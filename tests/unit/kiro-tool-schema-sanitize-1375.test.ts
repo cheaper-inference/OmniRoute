@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 
 import { sanitizeKiroTools } from "../../open-sse/utils/kiroSanitizer.ts";
 const { convertKiroToOpenAI } =
@@ -46,11 +47,12 @@ test("sanitizeKiroTools: strips unsupported JSON-Schema keywords recursively", (
 });
 
 test("sanitizeKiroTools: drops empty required array and guarantees required:[]", () => {
+  const required: string[] = [];
   const { tools: out } = sanitizeKiroTools([
     {
       toolSpecification: {
         name: "noop",
-        inputSchema: { json: { type: "object", properties: {}, required: [] } },
+        inputSchema: { json: { type: "object", properties: {}, required } },
       },
     },
   ]);
@@ -96,10 +98,17 @@ test("sanitizeKiroTools: short names are left untouched with an empty nameMap", 
 });
 
 test("sanitizeKiroTools: non-array input is returned untouched", () => {
-  const { tools, nameMap } = sanitizeKiroTools(undefined);
+  const { tools, nameMap } = sanitizeKiroTools<undefined>(undefined);
   assert.equal(tools, undefined);
   assert.equal(nameMap.size, 0);
 });
+
+function streamedToolName(chunk: unknown) {
+  const call = z.object({ function: z.object({ name: z.string() }) });
+  const choice = z.object({ delta: z.object({ tool_calls: z.array(call).min(1) }) });
+  return z.object({ choices: z.array(choice).min(1) }).parse(chunk).choices[0].delta.tool_calls[0]
+    .function.name;
+}
 
 test("kiro-to-openai: streamed tool name is reverse-mapped via state.toolNameMap (#1375)", () => {
   const longName = "b".repeat(80);
@@ -115,21 +124,21 @@ test("kiro-to-openai: streamed tool name is reverse-mapped via state.toolNameMap
   ]);
   const truncated = out[0].toolSpecification.name;
 
-  const result = convertKiroToOpenAI(
+  const result: unknown = convertKiroToOpenAI(
     { _eventType: "toolUseEvent", toolUseId: "call_9", name: truncated, input: {} },
     { toolNameMap: nameMap }
   );
 
-  assert.equal(result.choices[0].delta.tool_calls[0].function.name, longName);
+  assert.equal(streamedToolName(result), longName);
 });
 
 test("kiro-to-openai: unmapped tool name passes through unchanged", () => {
-  const result = convertKiroToOpenAI(
+  const result: unknown = convertKiroToOpenAI(
     { _eventType: "toolUseEvent", toolUseId: "call_10", name: "read_file", input: {} },
-    { toolNameMap: new Map() }
+    { toolNameMap: new Map<string, string>() }
   );
 
-  assert.equal(result.choices[0].delta.tool_calls[0].function.name, "read_file");
+  assert.equal(streamedToolName(result), "read_file");
 });
 
 // Root schema unions and keyword-named properties. Kiro rejects top-level
@@ -142,7 +151,13 @@ function sanitizeOne(json: unknown) {
   const { tools: out } = sanitizeKiroTools([
     { toolSpecification: { name: "dynamic_tool", inputSchema: { json } } },
   ]);
-  return out[0].toolSpecification.inputSchema.json;
+  return z
+    .looseObject({
+      type: z.literal("object"),
+      properties: z.record(z.string(), z.unknown()),
+      required: z.array(z.string()),
+    })
+    .parse(out[0].toolSpecification.inputSchema.json);
 }
 
 test("sanitizeKiroTools: flattens a root oneOf into one object schema (required = intersection)", () => {
@@ -301,7 +316,7 @@ test("sanitizeKiroTools: does not mutate the input tool definitions", () => {
     ],
   };
   const tools = [{ toolSpecification: { name: "t", inputSchema: { json } } }];
-  const snapshot = JSON.parse(JSON.stringify(tools));
+  const snapshot = structuredClone(tools);
 
   sanitizeKiroTools(tools);
 
