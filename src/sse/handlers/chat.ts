@@ -1268,8 +1268,7 @@ async function handleAdmittedChat(
     ]);
     if (managedLease && isManagedComboUnsupported(combo, settings, allCombos))
       return managedComboRejection();
-    // A configured fusion judge the agent guard refuses fails before the panel fans out. So does a
-    // judge or a pipeline step without a price, for a key under a dollar limit.
+    // A fusion judge or a pipeline step that policy refuses fails before another model is charged.
     const judged = { request, combo, settings, apiKeyInfo, sourceFormat };
     const judgeRefusal =
       agentGuardFusionJudgeRefusal({ ...judged, trustedLiveTest: isComboLiveTest }) ??
@@ -2131,10 +2130,9 @@ async function handleSingleModelChat(
     modelStr,
     request
   );
-  if (budgetRejection) return budgetRejection;
   const priced = { request, apiKeyInfo, provider, model, modelStr, body, isCombo, runtimeOptions };
-  const priceRejection = await priceGate.refuseUnpricedModel(priced, sourceFormat);
-  if (priceRejection) return priceRejection;
+  const rejection = budgetRejection ?? (await priceGate.refuseUnpricedModel(priced, sourceFormat));
+  if (rejection) return rejection;
   const bypassProviderQuotaPolicy = hasProviderQuotaBypassScope(apiKeyInfo?.scopes);
   const forcedConnectionId =
     typeof runtimeOptions.forcedConnectionId === "string"
