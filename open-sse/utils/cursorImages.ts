@@ -441,46 +441,27 @@ export function sniffCursorImageFormat(
 export function sniffCursorImageDimensions(
   data: Uint8Array
 ): { width: number; height: number } | undefined {
+  return readCursorImageDimensions(data, sniffCursorImageFormat(data));
+}
+
+function readCursorImageDimensions(
+  data: Uint8Array,
+  format: ReturnType<typeof sniffCursorImageFormat>
+): { width: number; height: number } | undefined {
   // PNG: signature + IHDR chunk (width/height at bytes 16..23)
-  if (
-    data.byteLength >= 24 &&
-    data[0] === 0x89 &&
-    data[1] === 0x50 &&
-    data[2] === 0x4e &&
-    data[3] === 0x47 &&
-    data[4] === 0x0d &&
-    data[5] === 0x0a &&
-    data[6] === 0x1a &&
-    data[7] === 0x0a
-  ) {
+  if (format === "png" && data.byteLength >= 24) {
     const width = ((data[16]! << 24) | (data[17]! << 16) | (data[18]! << 8) | data[19]!) >>> 0;
     const height = ((data[20]! << 24) | (data[21]! << 16) | (data[22]! << 8) | data[23]!) >>> 0;
     if (width > 0 && height > 0) return { width, height };
   }
   // GIF: "GIF8" + width/height as little-endian u16 at bytes 6..9
-  if (
-    data.byteLength >= 10 &&
-    data[0] === 0x47 &&
-    data[1] === 0x49 &&
-    data[2] === 0x46 &&
-    data[3] === 0x38
-  ) {
+  if (format === "gif" && data.byteLength >= 10) {
     const width = data[6]! | (data[7]! << 8);
     const height = data[8]! | (data[9]! << 8);
     if (width > 0 && height > 0) return { width, height };
   }
   // WebP: RIFF....WEBP + VP8X / VP8 / VP8L
-  if (
-    data.byteLength >= 30 &&
-    data[0] === 0x52 &&
-    data[1] === 0x49 &&
-    data[2] === 0x46 &&
-    data[3] === 0x46 &&
-    data[8] === 0x57 &&
-    data[9] === 0x45 &&
-    data[10] === 0x42 &&
-    data[11] === 0x50
-  ) {
+  if (format === "webp" && data.byteLength >= 30) {
     const fourcc = String.fromCharCode(data[12]!, data[13]!, data[14]!, data[15]!);
     if (fourcc === "VP8X") {
       const width = 1 + (data[24]! | (data[25]! << 8) | (data[26]! << 16));
@@ -500,7 +481,7 @@ export function sniffCursorImageDimensions(
     }
   }
   // JPEG: scan for SOF0/SOF2 marker with dimensions
-  if (data.byteLength >= 4 && data[0] === 0xff && data[1] === 0xd8) {
+  if (format === "jpeg") {
     let offset = 2;
     while (offset + 8 < data.byteLength) {
       if (data[offset] !== 0xff) break;
@@ -553,7 +534,7 @@ export async function prepareCursorImageForWire(input: {
   }
 
   const format = sniffCursorImageFormat(input.data);
-  const sniffed = sniffCursorImageDimensions(input.data);
+  const sniffed = readCursorImageDimensions(input.data, format);
   if (sniffed) {
     const edge = Math.max(sniffed.width, sniffed.height);
     const pixels = sniffed.width * sniffed.height;
