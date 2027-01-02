@@ -1,0 +1,1 @@
+- **fix(quota):** the background refresh reads the quota of an active account before the cached reading expires. It used to start up to a minute late, and until then the limits of a Codex account counted as unknown ([#25679](https://github.com/cheaper-inference/OmniRoute/pull/25679)) — thanks @b3nw
