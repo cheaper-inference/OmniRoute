@@ -10,6 +10,68 @@ export const GLOBAL_SKILL_OWNER_ID = "system";
 const GLOBAL_SKILL_OWNER_IDS = [GLOBAL_SKILL_OWNER_ID, "skillsmp", "skillssh"] as const;
 const GLOBAL_SKILL_OWNER_ID_SET = new Set<string>(GLOBAL_SKILL_OWNER_IDS);
 
+interface StoredSkillRow {
+  id: string;
+  api_key_id: string;
+  name: string;
+  version: string;
+  description: string | null;
+  schema: string;
+  handler: string;
+  enabled: number;
+  mode: string | null;
+  source_provider: string | null;
+  tags: unknown;
+  install_count: unknown;
+  created_at: string;
+  updated_at: string;
+}
+
+function parseStoredTags(tags: unknown): string[] {
+  if (typeof tags !== "string") return [];
+  try {
+    const parsed: unknown = JSON.parse(tags);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function decodeStoredSkill(row: StoredSkillRow): Skill | null {
+  let schema: Skill["schema"];
+  try {
+    schema = JSON.parse(row.schema);
+  } catch {
+    // One corrupt row must not abort the load for every other skill of the scope.
+    log.warn("skills.registry.skip_corrupt_row", { id: row.id });
+    return null;
+  }
+  const tags = parseStoredTags(row.tags);
+  return {
+    id: row.id,
+    apiKeyId: row.api_key_id,
+    name: row.name,
+    version: row.version,
+    description: row.description || "",
+    schema,
+    handler: row.handler,
+    enabled: row.enabled === 1,
+    mode: row.mode === "off" || row.mode === "auto" ? row.mode : "on",
+    sourceProvider:
+      row.source_provider === "skillsmp" || row.source_provider === "skillssh"
+        ? row.source_provider
+        : row.source_provider
+          ? "local"
+          : undefined,
+    tags,
+    installCount: typeof row.install_count === "number" ? row.install_count : 0,
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
 class SkillRegistry {
   private static instance: SkillRegistry;
   private registeredSkills: Map<string, Skill> = new Map();
@@ -372,47 +434,9 @@ class SkillRegistry {
           this.versionCache.clear();
         }
 
-        for (const row of rows as any[]) {
-          let schema: Skill["schema"];
-          try {
-            schema = JSON.parse(row.schema);
-          } catch {
-            // One corrupt row must not abort the load for every other skill of the scope.
-            log.warn("skills.registry.skip_corrupt_row", { id: row.id });
-            continue;
-          }
-          const tags = (() => {
-            try {
-              if (typeof row.tags !== "string") return [];
-              const parsed = JSON.parse(row.tags);
-              return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : [];
-            } catch {
-              return [];
-            }
-          })();
-
-          const skill: Skill = {
-            id: row.id,
-            apiKeyId: row.api_key_id,
-            name: row.name,
-            version: row.version,
-            description: row.description || "",
-            schema,
-            handler: row.handler,
-            enabled: row.enabled === 1,
-            mode: row.mode === "off" || row.mode === "auto" ? row.mode : "on",
-            sourceProvider:
-              row.source_provider === "skillsmp" || row.source_provider === "skillssh"
-                ? row.source_provider
-                : row.source_provider
-                  ? "local"
-                  : undefined,
-            tags,
-            installCount: typeof row.install_count === "number" ? row.install_count : 0,
-            createdAt: new Date(row.created_at),
-            updatedAt: new Date(row.updated_at),
-          };
-          this.cacheSkill(skill);
+        for (const row of rows as StoredSkillRow[]) {
+          const skill = decodeStoredSkill(row);
+          if (skill) this.cacheSkill(skill);
         }
         if (apiKeyId) {
           this.loadedApiKeyIds.add(apiKeyId);

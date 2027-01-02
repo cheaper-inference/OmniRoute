@@ -461,3 +461,36 @@ test("concurrent loadFromDatabase calls during cache miss only query DB once (no
     Date.now = originalNow;
   }
 });
+
+test("reload skips corrupt schemas but keeps valid skills with malformed or mixed tags", async () => {
+  for (const [name, tags] of [
+    ["bad-schema", "[]"],
+    ["bad-tags", "{"],
+    ["mixed-tags", '["alpha",3,null,"beta"]'],
+  ]) {
+    const skill = await skillRegistry.register({
+      name,
+      version: "1.0.0",
+      description: "test",
+      schema: { input: {}, output: {} },
+      handler: "test-handler",
+      apiKeyId: "key-a",
+    });
+    coreDb
+      .getDbInstance()
+      .prepare("UPDATE skills SET schema = ?, tags = ? WHERE id = ?")
+      .run(name === "bad-schema" ? "{" : JSON.stringify(skill.schema), tags, skill.id);
+  }
+  resetRegistryState();
+  await skillRegistry.loadFromDatabase("key-a");
+  assert.deepEqual(
+    skillRegistry
+      .list()
+      .map(({ name, tags }) => ({ name, tags }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    [
+      { name: "bad-tags", tags: [] },
+      { name: "mixed-tags", tags: ["alpha", "beta"] },
+    ]
+  );
+});
