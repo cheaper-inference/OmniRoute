@@ -182,7 +182,10 @@ function genId(): string {
 //   lineDrop  — consuming a "Tool result (…): …" line to its newline (dropped)
 //   userWait  — saw "User:", holding to see whether "<tool_result>" follows
 
-const TRIGGERS = ["Assistant called tool", "Tool result (", "<tool_result>", "User:"] as const;
+const CALL_TRIGGER = "Assistant called tool";
+const TRIGGERS = [CALL_TRIGGER, "Tool result (", "<tool_result>", "User:"] as const;
+/** For a request that permits no tool: a narrated call is the model's text. */
+const TRIGGERS_WITHOUT_CALL = TRIGGERS.filter((trigger) => trigger !== CALL_TRIGGER);
 const MAX_TRIGGER_LEN = 20; // length of "Assistant called tool"
 const NARRATION_MARKER = " with arguments: ";
 const XML_OPEN = "<tool_result>";
@@ -214,6 +217,7 @@ type ScrubState = "scan" | "narrHead" | "narrJson" | "delims" | "xml" | "lineDro
 
 type ScrubCtx = {
   state: ScrubState;
+  triggers: readonly string[];
   buf: string;
   out: string;
   // narrJson bookkeeping
@@ -230,10 +234,10 @@ function flush(c: ScrubCtx, text: string): void {
 
 // Largest prefix length of b that cannot still extend into a trigger
 // (i.e. no suffix starting inside the prefix is a proper prefix of a trigger).
-function safeLen(b: string): number {
+function safeLen(b: string, triggers: readonly string[]): number {
   for (let i = Math.max(0, b.length - MAX_TRIGGER_LEN); i < b.length; i++) {
     const sfx = b.slice(i);
-    for (const t of TRIGGERS) {
+    for (const t of triggers) {
       if (t.startsWith(sfx) && sfx.length < t.length) return i;
     }
   }
@@ -243,7 +247,7 @@ function safeLen(b: string): number {
 function scanStep(c: ScrubCtx): void {
   let best = -1;
   let bestTrig = "";
-  for (const t of TRIGGERS) {
+  for (const t of c.triggers) {
     const i = c.buf.indexOf(t);
     if (i !== -1 && (best === -1 || i < best)) {
       best = i;
@@ -251,7 +255,7 @@ function scanStep(c: ScrubCtx): void {
     }
   }
   if (best === -1) {
-    const n = safeLen(c.buf);
+    const n = safeLen(c.buf, c.triggers);
     flush(c, c.buf.slice(0, n));
     c.buf = c.buf.slice(n);
     return; // stay in scan, buf holds the partial suffix
@@ -265,7 +269,7 @@ function enterState(c: ScrubCtx, trig: string): void {
   // Every branch must invoke its step function: enterState is also reached
   // recursively (delims → scan → enterState on a batch feed), and without
   // the step call the machine settles mid-construct and drops the rest.
-  if (trig === "Assistant called tool") {
+  if (trig === CALL_TRIGGER) {
     c.state = "narrHead";
     narrHeadStep(c);
   } else if (trig === "Tool result (") {
@@ -457,11 +461,14 @@ function finishResidue(c: ScrubCtx): void {
   // narrJson/delims/xml/lineDrop: truncated dialect — drop.
 }
 
+/** `mayCallTools` false: the request permits no tool, so a narrated call stays in the text. */
 export function createNarrationStreamScrubber(
-  onToolCall?: (tc: RecoveredToolCall) => void
+  onToolCall?: (tc: RecoveredToolCall) => void,
+  mayCallTools = true
 ): NarrationStreamScrubber {
   const c: ScrubCtx = {
     state: "scan",
+    triggers: mayCallTools ? TRIGGERS : TRIGGERS_WITHOUT_CALL,
     buf: "",
     out: "",
     jsonScanned: 0,
@@ -492,9 +499,12 @@ export function createNarrationStreamScrubber(
  * Batch scrub: remove every history-dialect construct from `text`.
  * Returns the cleaned content and whether anything changed.
  */
-export function scrubKimiNarrationText(text: string): { content: string; changed: boolean } {
+export function scrubKimiNarrationText(
+  text: string,
+  mayCallTools = true
+): { content: string; changed: boolean } {
   if (!text) return { content: text, changed: false };
-  const s = createNarrationStreamScrubber();
+  const s = createNarrationStreamScrubber(undefined, mayCallTools);
   const content = s.feed(text) + s.finish();
   return { content, changed: content !== text };
 }
@@ -505,6 +515,8 @@ export interface KimiRecoveryCtx {
   totalText: string;
   toolCalls: Array<{ id: string; name: string; argumentsJson: string }>;
   emittedToolCallIndex?: number;
+  /** False: the request permits no tool. Absent = true. */
+  mayCallTools?: boolean;
 }
 
 /**
@@ -542,7 +554,8 @@ export function applyKimiToolCallRecovery(
 ): boolean {
   if (!ctx.totalText) return false;
   let recovered = false;
-  if (ctx.toolCalls.length === 0) {
+  const mayCallTools = ctx.mayCallTools !== false;
+  if (mayCallTools && ctx.toolCalls.length === 0) {
     const r = recoverKimiToolCallNarration(ctx.totalText);
     if (r && r.toolCalls.length > 0) {
       ctx.totalText = r.content;
@@ -550,7 +563,7 @@ export function applyKimiToolCallRecovery(
       recovered = true;
     }
   }
-  const scrubbed = scrubKimiNarrationText(ctx.totalText);
+  const scrubbed = scrubKimiNarrationText(ctx.totalText, mayCallTools);
   if (scrubbed.changed) ctx.totalText = scrubbed.content;
   return recovered;
 }

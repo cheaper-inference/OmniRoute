@@ -49,6 +49,7 @@ import {
 } from "../utils/cursorAgentCliVersion.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { generateToolCallId } from "../translator/helpers/toolCallHelper.ts";
+import { toolChoiceForbidsCalls } from "../translator/webTools.ts";
 import {
   parseComposerToolCalls,
   createStreamingState,
@@ -312,9 +313,15 @@ export type StreamCtx = {
   // so mimicry of the gateway's own serialization never streams to the client.
   // A finalize-time scrub alone cannot retract already-emitted deltas.
   narrationScrubber: NarrationStreamScrubber;
+  // False when the request permits no tool: text that looks like a call stays text.
+  mayCallTools: boolean;
 };
 
-export function newStreamCtx(model: string, emit: (chunk: string) => void): StreamCtx {
+export function newStreamCtx(
+  model: string,
+  emit: (chunk: string) => void,
+  mayCallTools = true
+): StreamCtx {
   const ctx: StreamCtx = {
     responseId: `chatcmpl-cursor-${Date.now()}`,
     created: Math.floor(Date.now() / 1000),
@@ -341,10 +348,11 @@ export function newStreamCtx(model: string, emit: (chunk: string) => void): Stre
     pendingBuiltinExecs: new Map(),
     requiresColdResume: false,
     composerVisibleEmittedLength: 0,
-    composerToolParserState: isComposerModel(model) ? createStreamingState() : null,
+    composerToolParserState: mayCallTools && isComposerModel(model) ? createStreamingState() : null,
     composerInlineToolCallsEmitted: false,
     // Assigned below (the scrubber's onToolCall callback closes over `ctx`).
     narrationScrubber: undefined as unknown as NarrationStreamScrubber,
+    mayCallTools,
   };
   ctx.narrationScrubber = createNarrationStreamScrubber((tc) => {
     // A narrated call surfaced by the scrubber mid-stream is emitted as a
@@ -363,7 +371,7 @@ export function newStreamCtx(model: string, emit: (chunk: string) => void): Stre
         },
       ],
     });
-  });
+  }, mayCallTools);
   return ctx;
 }
 
@@ -1406,6 +1414,8 @@ export class CursorExecutor extends BaseExecutor {
       ? openAIToolsToMcpDefs(body.tools as OpenAITool[])
       : undefined;
     const mcpTools = selectCursorBridgeTools(declaredMcpTools, body.tool_choice);
+    const mayCallTools =
+      Boolean(declaredMcpTools?.length) && !toolChoiceForbidsCalls(body.tool_choice);
     const clientPlatform = inferCursorClientPlatform(messages);
     const todoHistory = extractLatestTodoHistory(messages);
 
@@ -1626,7 +1636,7 @@ export class CursorExecutor extends BaseExecutor {
       const sseStream = new ReadableStream(
         {
           start: async (controller) => {
-            const ctx = newStreamCtx(model, (s) => controller.enqueue(enc.encode(s)));
+            const ctx = newStreamCtx(model, (s) => controller.enqueue(enc.encode(s)), mayCallTools);
             ctx.priorReportedUsage = sessionToUse.reportedUsage ?? null;
             try {
               await this.driveH2(h2, ctx, mcpTools, blobStore, clientPlatform, todoHistory, signal);
@@ -1684,7 +1694,7 @@ export class CursorExecutor extends BaseExecutor {
     }
 
     // Non-streaming: drive to completion, return chat.completion JSON.
-    const ctx = newStreamCtx(model, () => {});
+    const ctx = newStreamCtx(model, () => {}, mayCallTools);
     ctx.priorReportedUsage = sessionToUse.reportedUsage ?? null;
     try {
       await this.driveH2(h2, ctx, mcpTools, blobStore, clientPlatform, todoHistory, signal);
@@ -1757,7 +1767,7 @@ export class CursorExecutor extends BaseExecutor {
     // parser state never reached "ready"), try a full non-streaming parse on
     // the accumulated visible content so we still emit structured tool_calls
     // and don't leak the markers as plain text.
-    if (isComposerModel(ctx.model) && !ctx.composerInlineToolCallsEmitted && ctx.totalText) {
+    if (ctx.composerToolParserState && !ctx.composerInlineToolCallsEmitted && ctx.totalText) {
       const parsed = parseComposerToolCalls(ctx.totalText);
       if (parsed.toolCalls.length > 0) {
         ctx.composerInlineToolCallsEmitted = true;
@@ -1842,7 +1852,7 @@ export class CursorExecutor extends BaseExecutor {
     // Composer DeepSeek inline tool-call fallback (decolua/9router#1335): for
     // non-streaming requests, the streaming parser never runs — parse the
     // accumulated visible content once here instead.
-    if (isComposerModel(ctx.model) && !ctx.composerInlineToolCallsEmitted && ctx.totalText) {
+    if (ctx.composerToolParserState && !ctx.composerInlineToolCallsEmitted && ctx.totalText) {
       const parsed = parseComposerToolCalls(ctx.totalText);
       if (parsed.toolCalls.length > 0) {
         ctx.composerInlineToolCallsEmitted = true;

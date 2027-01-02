@@ -58,6 +58,7 @@ import { logger } from "../utils/logger.ts";
 import { buildErrorBody, readErrorBodyText } from "../utils/error.ts";
 import {
   type AntigravityCollectedStream,
+  permittedAntigravityTools,
   processAntigravitySSEText,
   flushAntigravitySSEText,
 } from "./antigravity/sseCollect.ts";
@@ -1420,6 +1421,7 @@ export class AntigravityExecutor extends BaseExecutor {
         usage: null,
         remainingCredits: null,
         pendingThoughtSignature: null,
+        permittedTools: permittedAntigravityTools(transformedBody),
         signatureNamespace: rawNamespace
           ? scopeGeminiThoughtSignatureNamespace(rawNamespace, model)
           : null,

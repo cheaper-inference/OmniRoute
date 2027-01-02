@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { normalizeOpenAICompatibleFinishReasonString } from "../../utils/finishReason.ts";
 import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
+import { sentGeminiToolNames } from "../../translator/helpers/geminiToolsSanitizer.ts";
 import {
   buildGeminiThoughtSignatureKey,
   storeGeminiThoughtSignature,
@@ -23,6 +24,8 @@ export type AntigravityCollectedStream = {
   remainingCredits: Array<{ creditType: string; creditAmount: string }> | null;
   pendingThoughtSignature?: string | null;
   signatureNamespace?: string | null;
+  /** Names that text may turn into a call (`permittedAntigravityTools`). Absent = not known. */
+  permittedTools?: ReadonlySet<string> | null;
   /** A `finishReason`, or `[DONE]` with no error event before it, arrived: the answer is complete. */
   ended?: boolean;
   upstreamError?: { code?: unknown; status?: unknown; message?: unknown };
@@ -65,6 +68,53 @@ export function parseAntigravityTextualToolCall(
   } catch {
     return null;
   }
+}
+
+type SentTool = {
+  functionDeclarations?: Array<{ name?: unknown }>;
+  function_declarations?: Array<{ name?: unknown }>;
+};
+
+/**
+ * The tools that the sent request lets the model call, as the request spells them. Null when the
+ * body carries no `request`.
+ */
+export function permittedAntigravityTools(
+  sent: Record<string, unknown>
+): ReadonlySet<string> | null {
+  const request = sent.request as
+    | {
+        tools?: unknown;
+        toolConfig?: {
+          functionCallingConfig?: { mode?: unknown; allowedFunctionNames?: unknown };
+        };
+      }
+    | undefined;
+  if (!request) return null;
+  const { mode, allowedFunctionNames: allowed } = request.toolConfig?.functionCallingConfig ?? {};
+  if (String(mode).toUpperCase() === "NONE") return new Set();
+  const declared = (Array.isArray(request.tools) ? (request.tools as SentTool[]) : [])
+    .flatMap((tool) => tool?.functionDeclarations ?? tool?.function_declarations ?? [])
+    .map((declaration) => declaration?.name)
+    .filter((name): name is string => typeof name === "string");
+  return new Set(
+    Array.isArray(allowed) && allowed.length > 0
+      ? declared.filter((name) => allowed.includes(name))
+      : declared
+  );
+}
+
+/**
+ * The model may write the name as the request sent it or as the client declared it
+ * (`mcp__docs__read`, sent as `mcp_docs_read`), in another casing, and after a prefix
+ * (`functions.read_file`). The renaming is repeated here because the executor has no name map.
+ */
+function permitsTextualCall(permitted: ReadonlySet<string>, name: string): boolean {
+  const sent = new Set([...permitted].map((tool) => tool.toLowerCase()));
+  const withoutPrefix = [name.replace(/^[^.:/]*[.:/]/, ""), name.replace(/^.*[.:/]/, "")];
+  return [name, ...withoutPrefix]
+    .flatMap((written) => [written, ...sentGeminiToolNames(written, { stripNamespace: true })])
+    .some((written) => sent.has(written.toLowerCase()));
 }
 
 export function addAntigravityTextualToolCall(
@@ -151,7 +201,11 @@ export function processAntigravitySSEPayload(
         }
         if (typeof part.text === "string" && !part.thought) {
           const textualToolCall = parseAntigravityTextualToolCall(part.text);
-          if (textualToolCall) {
+          const permitted = collected.permittedTools;
+          if (
+            textualToolCall &&
+            (!permitted || permitsTextualCall(permitted, textualToolCall.name))
+          ) {
             addAntigravityTextualToolCall(collected, textualToolCall);
           } else {
             collected.textContent += part.text;

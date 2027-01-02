@@ -1,6 +1,6 @@
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { solveDeepSeekPowAsync } from "../lib/deepseek-pow.ts";
-import { type OpenAIToolCall } from "../translator/webTools.ts";
+import { toolChoiceForbidsCalls, type OpenAIToolCall } from "../translator/webTools.ts";
 import {
   serializeDeepSeekToolPrompt,
   parseDeepSeekToolCalls,
@@ -987,7 +987,8 @@ export class DeepSeekWebExecutor extends BaseExecutor {
     // back into OpenAI tool_calls on the way out.
     const requestedTools = bodyObj.tools;
     const hasTools = Array.isArray(requestedTools) && requestedTools.length > 0;
-    const toolSystemPrompt = hasTools ? serializeDeepSeekToolPrompt(requestedTools) : "";
+    const mayCallTools = hasTools && !toolChoiceForbidsCalls(bodyObj.tool_choice);
+    const toolSystemPrompt = mayCallTools ? serializeDeepSeekToolPrompt(requestedTools) : "";
 
     const messages = (Array.isArray(bodyObj.messages) ? bodyObj.messages : []) as Array<{
       role: string;
@@ -1238,7 +1239,7 @@ export class DeepSeekWebExecutor extends BaseExecutor {
       // Tool-call translation: buffer the full reply and parse <tool> blocks into
       // OpenAI tool_calls. Buffering (even for stream clients) is acceptable because
       // tool invocations are short and need the complete block to parse. (#2820)
-      if (hasTools) {
+      if (mayCallTools) {
         let { content, reasoningContent, responseMessageId } = await collectSSEContent(
           resp.body!,
           clientModel

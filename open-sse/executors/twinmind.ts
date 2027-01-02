@@ -15,6 +15,7 @@ import {
   makeExecutorErrorResult as makeErrorResult,
   sanitizeErrorMessage,
 } from "../utils/error.ts";
+import { toolChoiceForbidsCalls } from "../translator/webTools.ts";
 import { TWINMIND_CHAT_URL } from "../services/twinmindModels.ts";
 import {
   asRecord,
@@ -406,7 +407,10 @@ export function buildTwinmindQuery(body: JsonRecord): string {
   const messages = body.messages;
   const tools = isList(body.tools) && body.tools.length > 0 ? body.tools : null;
   const traffic = messagesHaveTwinmindToolTraffic(messages);
-  if (tools || traffic) {
+  if (toolChoiceForbidsCalls(body.tool_choice)) {
+    // No catalog and no format to copy. The earlier turns stay in the history.
+    if (tools || traffic) return flattenTwinmindMessages(messages);
+  } else if (tools || traffic) {
     const catalog = tools ? formatTwinmindToolDefs(tools) : TOOL_INSTRUCTIONS;
     const history = flattenTwinmindMessages(messages, true);
     const tail = buildTwinmindToolTail(tools, traffic);
@@ -1067,8 +1071,9 @@ export class TwinmindExecutor extends BaseExecutor {
     const modelId = mapTwinmindModel(requestedModel);
     const baseQuery = buildTwinmindQuery(bodyObj);
     const hasTools =
-      (isList(bodyObj.tools) && bodyObj.tools.length > 0) ||
-      messagesHaveTwinmindToolTraffic(bodyObj.messages);
+      !toolChoiceForbidsCalls(bodyObj.tool_choice) &&
+      ((isList(bodyObj.tools) && bodyObj.tools.length > 0) ||
+        messagesHaveTwinmindToolTraffic(bodyObj.messages));
     const maxToolTries = hasTools ? 4 : 1;
 
     if (!baseQuery) {

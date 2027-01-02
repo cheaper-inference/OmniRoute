@@ -750,6 +750,16 @@ function buildToolReminder(toolPrompt: string): string {
   );
 }
 
+/** `tool_choice` "none" (string or {type:"none"}): the tools are declared, but no call is allowed. */
+export function toolChoiceForbidsCalls(toolChoice: unknown): boolean {
+  return (
+    toolChoice === "none" ||
+    (typeof toolChoice === "object" &&
+      toolChoice !== null &&
+      (toolChoice as { type?: unknown }).type === "none")
+  );
+}
+
 /**
  * Extract tools from an OpenAI request body and inject the tool contract when
  * tools are present. Every web-cookie executor that wants tool-call support
@@ -771,15 +781,12 @@ export function prepareToolMessages(
   messages: Array<{ role: string; content: unknown }>
 ): ToolPrepResult {
   const requestedTools = bodyObj.tools;
-  // tool_choice "none" (string or {type:"none"}) declares tools but forbids calling them:
-  // inject no contract, and report hasTools=false so callers do not parse <tool> blocks either.
-  const toolChoice = bodyObj.tool_choice;
-  const toolsDisabled =
-    toolChoice === "none" ||
-    (typeof toolChoice === "object" &&
-      toolChoice !== null &&
-      (toolChoice as { type?: unknown }).type === "none");
-  const hasTools = Array.isArray(requestedTools) && requestedTools.length > 0 && !toolsDisabled;
+  // With calls forbidden, inject no contract, and report hasTools=false so callers do not parse
+  // <tool> blocks either.
+  const hasTools =
+    Array.isArray(requestedTools) &&
+    requestedTools.length > 0 &&
+    !toolChoiceForbidsCalls(bodyObj.tool_choice);
   if (!hasTools) return { hasTools: false, requestedTools, effectiveMessages: messages };
 
   const toolPrompt = serializeToolsToPrompt(requestedTools);
