@@ -19,6 +19,11 @@ import ImageResultsInline, {
 } from "../ImageResultsInline";
 import { useStreamMetrics } from "../../hooks/useStreamMetrics";
 import { getModelPricing } from "@/lib/playground/types";
+import {
+  isInterruptedStream,
+  isTerminalStreamFrame,
+  readStreamDataLine,
+} from "@/lib/playground/streamCompletion";
 import type { ConfigState } from "../StudioConfigPane";
 import {
   PLAYGROUND_IMAGE_STREAM_HEADER,
@@ -334,6 +339,8 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       // KEA-9392: a turn that fails after the response is committed to 200 reports the failure
       // as a `data:` frame. Keep the first one; it is shown once the stream ends.
       let streamError: { message: string | null } | null = null;
+      // The connection may close after delivering partial text without completing a turn.
+      let finished = false;
       // A network chunk can end mid-line: keep the tail until its newline arrives, or a frame
       // split across two reads (an error body is the longest one) is never parsed.
       let buffered = "";
@@ -351,20 +358,24 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
           buffered = done ? "" : (lines.pop() ?? "");
 
           for (const rawLine of lines) {
-            const line = rawLine.trimEnd();
-            if (line === "data: [DONE]") continue;
-            if (line.startsWith("data: ")) {
+            const data = readStreamDataLine(rawLine);
+            if (data === "[DONE]") {
+              finished = true;
+              continue;
+            }
+            if (data !== null) {
               try {
-                const parsed = JSON.parse(line.slice(6)) as {
+                const parsed = JSON.parse(data) as {
                   type?: string;
                   delta?: string;
-                  choices?: Array<{ delta?: { content?: string } }>;
+                  choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
                   usage?: { prompt_tokens?: number; completion_tokens?: number };
                   response?: {
                     usage?: { input_tokens?: number; output_tokens?: number };
                   };
                 };
                 streamError ??= readStreamError(parsed);
+                finished ||= isTerminalStreamFrame(parsed);
                 const delta = nativeCodex
                   ? parsed.type === "response.output_text.delta"
                     ? (parsed.delta ?? "")
@@ -400,8 +411,14 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       // KEA-9392: never end a turn silently. An in-band failure, or a stream that closed
       // without any content, is reported; an answer that never started is removed so no empty
       // bubble is left (what already streamed is kept, as on Stop).
-      if (streamError || !assistantResponse) {
-        setError(streamError ? (streamError.message ?? t("streamFailed")) : t("emptyResponse"));
+      if (streamError || !assistantResponse || isInterruptedStream(finished, assistantResponse)) {
+        setError(
+          streamError
+            ? (streamError.message ?? t("streamFailed"))
+            : !assistantResponse
+              ? t("emptyResponse")
+              : t("streamInterrupted")
+        );
         if (!assistantResponse) setMessages((prev) => prev.slice(0, targetIndex));
         setResponseDuration(Date.now() - startTime);
         setLoading(false);

@@ -592,6 +592,83 @@ describe("ChatTab", () => {
     );
   });
 
+  it("keeps partial text on unexpected EOF, reports interruption and retries only on request", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        buildRawSseResponse([
+          `data: ${JSON.stringify({ choices: [{ delta: { content: "Interrupted answer" } }] })}\n\n`,
+        ])
+      )
+      .mockResolvedValueOnce(buildSseResponse("Complete answer"));
+    const metrics = vi.fn();
+    const el = renderChatTab(makeConfig(), metrics);
+    await sendMessage(el, "original question");
+    await waitFor(() => el.textContent?.includes("The response was interrupted") === true);
+    expect(el.querySelector("[data-testid='markdown-content']")?.textContent).toBe(
+      "Interrupted answer"
+    );
+    expect(metrics).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const retry = Array.from(el.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Regenerate")
+    );
+    expect(retry).toBeDefined();
+    await act(async () => retry?.click());
+    await waitFor(() => el.textContent?.includes("Complete answer") === true);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const retryBody = JSON.parse(String(fetchSpy.mock.calls[1][1]?.body));
+    expect(retryBody.messages.filter((m: { role: string }) => m.role !== "system")).toEqual([
+      { role: "user", content: "original question" },
+    ]);
+    expect(el.textContent).not.toContain("Interrupted answer");
+    expect(metrics).toHaveBeenCalledTimes(1);
+  });
+
+
+  it.each([
+    { name: "compact SSE done marker", terminalChunks: ["data:[DO", "NE]\r\n\r\n"] },
+    {
+      name: "Chat Completions finish reason",
+      terminalChunks: ['data:{"choices":[{"finish_reason":"stop"}]}\r\n\r\n'],
+    },
+  ])("accepts $name as successful completion", async ({ terminalChunks }) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      buildRawSseResponse([
+        `data:${JSON.stringify({ choices: [{ delta: { content: "Complete answer" } }] })}\r\n\r\n`,
+        ...terminalChunks,
+      ])
+    );
+    const metrics = vi.fn();
+    const el = renderChatTab(makeConfig(), metrics);
+    await sendMessage(el, "question");
+    await waitFor(() => metrics.mock.calls.length === 1);
+    expect(el.querySelector("[data-testid='markdown-content']")?.textContent).toBe(
+      "Complete answer"
+    );
+    expect(el.textContent).not.toContain("The response was interrupted");
+  });
+
+  it("reports unexpected native Responses EOF without success metrics", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      buildRawSseResponse([
+        `data: ${JSON.stringify({ type: "response.output_text.delta", delta: "Partial native answer" })}\n\n`,
+      ])
+    );
+    const config = makeConfig();
+    config.model = "cgpt-codex/luna";
+    const metrics = vi.fn();
+    const el = renderChatTab(config, metrics);
+    await sendMessage(el, "question");
+    await waitFor(() => el.textContent?.includes("The response was interrupted") === true);
+    expect(el.querySelector("[data-testid='markdown-content']")?.textContent).toBe(
+      "Partial native answer"
+    );
+    expect(metrics).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("falls back to a generic message when the in-band error has no text (KEA-9392)", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       buildRawSseResponse([KEEPALIVE_FRAME, 'data: {"error":{}}\n\n'])
