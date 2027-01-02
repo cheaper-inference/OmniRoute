@@ -10,6 +10,7 @@ import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isConnectionMediaKind, isMediaServiceEnabled } from "@/shared/constants/serviceKinds";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import type { loadCatalogConnections } from "./catalogConnections";
+import { isBuiltinMediaRow } from "./catalogNodeModality";
 
 type ServiceScope = {
   connectionsByProvider: Map<
@@ -26,9 +27,14 @@ function serviceKind(type: unknown, subtype: unknown) {
   return undefined;
 }
 
-function connectionOwner(owner: string, kind: unknown, prefixes: Record<string, string>) {
+function connectionOwner(
+  owner: string,
+  kind: unknown,
+  prefixes: Record<string, string>,
+  builtinRow: boolean
+) {
   const credentials = kind === "tts" ? getSpeechProvider(owner)?.credentialProviderId : undefined;
-  return credentials || prefixes[owner] || owner;
+  return credentials || (!builtinRow && prefixes[owner]) || owner;
 }
 
 function serviceModelIds(owner: string, id: string, root: unknown, kind: unknown) {
@@ -88,7 +94,7 @@ export function filterProviderServices(
     )
       return [row];
     const kind = serviceKind(type, subtype);
-    const owner = connectionOwner(owned_by, kind, providerNodeIdByPrefix);
+    const owner = connectionOwner(owned_by, kind, providerNodeIdByPrefix, isBuiltinMediaRow(row));
     const accounts = connectionsByProvider.get(owner);
     // The base catalog also contains credential-free providers.
     if (!accounts?.length) return allowedIds?.length ? [] : [row];

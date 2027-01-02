@@ -223,3 +223,28 @@ test("the builtin canonical connection also takes precedence over its alias", as
   await builtinConnection(true);
   assert.equal((await getModelInfo("wb/custom-model")).provider, "workbuddy");
 });
+
+test("an empty entry in the node list does not break the prefix checks", async () => {
+  await legacyNode(NODE_ID, "workbuddy");
+  const { getDbReadCacheLoader, registerDbReadCacheLoaders, invalidateDbCache } =
+    await import("../../src/lib/db/cacheInvalidation.ts");
+  const { canGrandfatherProviderPrefix, getProviderPrefixCollisions } =
+    await import("../../src/lib/providers/providerPrefixCollision.ts");
+  const load = getDbReadCacheLoader("getProviderNodes");
+  assert.ok(load);
+  registerDbReadCacheLoaders({
+    getProviderNodes: async (filter) => [null, ...(await load(filter))],
+  });
+  invalidateDbCache("nodes");
+  try {
+    assert.equal(await canGrandfatherProviderPrefix("workbuddy"), true);
+    const collisions = await getProviderPrefixCollisions();
+    assert.deepEqual(
+      collisions.map((collision) => collision.nodeId),
+      [NODE_ID]
+    );
+  } finally {
+    registerDbReadCacheLoaders({ getProviderNodes: load });
+    invalidateDbCache("nodes");
+  }
+});

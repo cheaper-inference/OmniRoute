@@ -9,13 +9,17 @@ import {
   updateProviderConnection,
   updateProviderNode,
 } from "@/models";
+import { canGrandfatherProviderPrefix } from "@/lib/providers/providerPrefixCollision";
 import { isClaudeCodeCompatibleProvider } from "@/shared/constants/providers";
 import {
   applyCompatibleQuotaCheck,
   compatibleQuotaAuthFor,
   isCompatibleQuotaProvider,
 } from "@/shared/utils/compatibleQuotaCheck";
-import { updateProviderNodeSchema } from "@/shared/validation/schemas";
+import {
+  updateProviderNodeFieldsSchema,
+  updateProviderNodeSchema,
+} from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { validateProviderNodeBaseUrl } from "../urlGuard";
 import { resolveCustomJsonNodeConfig } from "../customJsonNode";
@@ -225,6 +229,16 @@ async function syncNodeConnections(
   );
 }
 
+/** True when the body leaves a built-in's name that this provider had first and keeps in chat. */
+async function keepsBuiltinPrefix(node: JsonRecord | null, rawBody: unknown): Promise<boolean> {
+  const prefix = asRecord(rawBody).prefix;
+  return (
+    typeof prefix === "string" &&
+    node?.prefix === prefix.trim() &&
+    (await canGrandfatherProviderPrefix(prefix.trim()))
+  );
+}
+
 // PUT /api/provider-nodes/[id] - Update provider node
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   let rawBody: unknown;
@@ -244,11 +258,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   try {
     const { id } = await params;
-    const validation = validateBody(updateProviderNodeSchema, rawBody);
+    const node = await getProviderNodeById(id);
+    const schema = (await keepsBuiltinPrefix(node, rawBody))
+      ? updateProviderNodeFieldsSchema
+      : updateProviderNodeSchema;
+    const validation = validateBody(schema, rawBody);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const node = await getProviderNodeById(id);
 
     if (!node) {
       return NextResponse.json({ error: "Provider node not found" }, { status: 404 });

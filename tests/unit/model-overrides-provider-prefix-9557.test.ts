@@ -9,6 +9,7 @@ process.env.DATA_DIR = moduleDataDir;
 
 const coreDb = await import("../../src/lib/db/core.ts");
 const nodes = await import("../../src/lib/db/providers/nodes.ts");
+const connections = await import("../../src/lib/db/providers.ts");
 const models = await import("../../src/lib/db/models.ts");
 const overrides = await import("../../src/lib/db/modelCapabilityOverrides.ts");
 const contextOverrides = await import("../../src/lib/db/modelContextOverrides.ts");
@@ -448,7 +449,7 @@ describe("issue #9557: model overrides expose configured provider prefix, not no
     assert.equal(overrides.listModelCapabilityOverrides().length, 1);
   });
 
-  it("reserved prefix (cx → codex) is not advertised and not canonicalized to any node", async () => {
+  it("reserved prefix (cx → codex) is not advertised and not canonicalized to any node with an active Codex connection", async () => {
     const RESERVED = "cx";
     const reservedNodeId = "openai-compatible-chat-99999999-2222-4333-8444-555555555555";
     await nodes.createProviderNode({
@@ -458,6 +459,15 @@ describe("issue #9557: model overrides expose configured provider prefix, not no
       name: "Reserved Hijack",
       apiType: "chat",
       baseUrl: "https://example.com/cx/v1",
+    });
+    // Runtime routes `cx/` to codex only while Codex has an active connection (#17278).
+    await connections.createProviderConnection({
+      provider: "codex",
+      name: "codex account",
+      authType: "apikey",
+      apiKey: "synthetic-codex-key",
+      isActive: true,
+      testStatus: "active",
     });
 
     const index = await prefixIndex.getProviderPrefixIndex();

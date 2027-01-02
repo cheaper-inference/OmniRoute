@@ -101,10 +101,7 @@ import {
   isModelsDevEffortTiersEnabled,
   isSystemOneGeminiBackendEnabled,
 } from "@/shared/utils/featureFlags";
-import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
-} from "@/lib/providerNodePrefixes";
+import { getKeptProviderNodePrefixes } from "@/lib/providerNodePrefixes";
 import {
   applyCatalogPostFilters,
   dropEffortTierRows,
@@ -163,11 +160,12 @@ import { getVisionCapabilityFields, getCustomVisionCapabilityFields } from "./ca
 import {
   buildAliasMaps,
   prefixRoutesToProvider,
-  resolveCanonicalProviderId as resolveCanonicalProviderIdFromMaps,
   getProviderPrefixes as getProviderPrefixesFromMaps,
   getComboTargetModelId as getComboTargetModelIdFromMaps,
 } from "./catalogProviderMaps";
 import {
+  builtinRow,
+  createNodePrefixLookups,
   customOverlayEndpointFields,
   indexNodeApiTypes,
   nodeModelEndpoints,
@@ -503,7 +501,6 @@ async function prepareCatalogBuild(
   };
   await yieldCatalogBuildTurn();
 
-  const capabilityResolutionSnapshot = createModelCapabilityResolutionSnapshot();
   const { aliasToProviderId, providerIdToAlias } = buildAliasMaps();
   // Lean catalog defaults to canonical ids; an explicit ?prefix= still wins.
   const leanCatalog = settings.leanCatalog === true;
@@ -521,8 +518,6 @@ async function prepareCatalogBuild(
   ): boolean =>
     leanCatalog && !includeAlias && isNoAuthProviderKey(canonicalProviderId, providerId, alias);
   const modelsDevEffortTiers = isModelsDevEffortTiersEnabled(); // #15944, default off
-  const resolveCanonicalProviderId = (aliasOrProviderId: string, fallbackProviderId?: string) =>
-    resolveCanonicalProviderIdFromMaps(aliasToProviderId, aliasOrProviderId, fallbackProviderId);
   const aliasMaps = { aliasToProviderId, providerIdToAlias };
   // Issue #96: Allow blocking specific providers from the models list
   const blockedProviders = normalizeBlockedProviderSet(settings.blockedProviders);
@@ -571,15 +566,16 @@ async function prepareCatalogBuild(
 
   // Get provider nodes (for compatible providers with custom prefixes)
   let providerNodes = [];
+  let keptPrefixes: ReadonlySet<string> = new Set();
   try {
     providerNodes = await getCachedProviderNodes();
+    keptPrefixes = await getKeptProviderNodePrefixes();
   } catch (e) {
     console.log("Could not fetch provider nodes");
   }
 
   // Build map of provider node ID to prefix and type for compatible providers
   const providerIdToPrefix: Record<string, string> = {};
-  const providerNodeIdByPrefix: Record<string, string> = {};
   const nodeIdToProviderType: Record<string, string> = {};
   const nodeApiTypes = indexNodeApiTypes(providerNodes);
   for (const node of providerNodes) {
@@ -593,11 +589,11 @@ async function prepareCatalogBuild(
       nodeIdToProviderType[node.id] = node.type;
     }
   }
-  for (const prefix of new Set(Object.values(providerIdToPrefix))) {
-    if (isProviderNodePrefixReserved(prefix)) continue;
-    const winner = selectCompatibleNodeForPrefix(providerNodes, prefix);
-    if (winner?.id) providerNodeIdByPrefix[prefix] = winner.id;
-  }
+  const { providerNodeIdByPrefix, keptPrefixOwners, resolveCanonicalProviderId } =
+    createNodePrefixLookups(aliasMaps, providerNodes, providerIdToPrefix, keptPrefixes);
+  const capabilityResolutionSnapshot = createModelCapabilityResolutionSnapshot({
+    keptPrefixOwners,
+  });
 
   // #8327: `resolveCanonicalProviderId`/`canonicalProviderId` only know the static
   // AI_PROVIDERS/PROVIDER_MODELS alias maps, so a compatible-provider node (whose raw
@@ -1790,8 +1786,7 @@ async function prepareCatalogBuild(
           root: openRouterModel.id,
           parent: null,
           name: getOpenRouterDisplayName(openRouterModel),
-          type: modelType,
-          ...(isFree ? { free: true } : {}),
+          ...builtinRow({ type: modelType, ...(isFree ? { free: true } : {}) }),
           ...(typeof openRouterModel.context_length === "number"
             ? { context_length: openRouterModel.context_length }
             : {}),
@@ -2309,7 +2304,7 @@ async function prepareCatalogBuild(
             permission: [],
             root: bareModelId,
             parent: null,
-            custom: true,
+            ...(prefix ? { custom: true } : builtinRow({ custom: true })),
             ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(classification.subtype ? { subtype: classification.subtype } : {}),
@@ -2341,7 +2336,7 @@ async function prepareCatalogBuild(
             permission: [],
             root: bareModelId,
             parent: includeAlias ? aliasId : null,
-            custom: true,
+            ...builtinRow({ custom: true }),
             ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(typeof model.inputTokenLimit === "number"

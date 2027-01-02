@@ -56,9 +56,9 @@ export async function canGrandfatherProviderPrefix(prefix: string): Promise<bool
   const builtinProvider = builtinForPrefix(prefix);
   if (!builtinProvider) return false; // Non-registry reservations (retired tombstones) stay closed.
   const nodes = await getCachedProviderNodes();
-  const matching = nodes.filter(
-    (node) => compatibleTypes.has(String(node.type)) && node.prefix === prefix
-  );
+  const matching = nodes
+    .filter((node) => node !== null)
+    .filter((node) => compatibleTypes.has(String(node.type)) && node.prefix === prefix);
   if (matching.length === 0) return false;
   const shadowed = getProviderConnectionsCount({ provider: builtinProvider, isActive: true }) > 0;
   for (const node of matching) {
@@ -78,7 +78,7 @@ export async function getProviderPrefixCollisions(): Promise<ProviderPrefixColli
   const active = new Map<string, boolean>();
   const collisions: ProviderPrefixCollision[] = [];
   for (const node of nodes) {
-    if (typeof node.prefix !== "string") continue;
+    if (typeof node?.prefix !== "string") continue;
     const builtinProvider = builtinForNode(node.type, node.prefix);
     if (!builtinProvider) continue;
     if (!active.has(builtinProvider)) {

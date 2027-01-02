@@ -447,17 +447,49 @@ test("P6 independent nodes keep separate identities for the same model", async (
   );
 });
 
-for (const prefix of [null, "openai"]) {
-  test(`P7 node with ${prefix === null ? "missing" : "reserved"} prefix is not advertised by UUID or name`, async () => {
+test("P7 node with missing prefix is not advertised by UUID or name", async () => {
+  const id = "openai-compatible-ineligible";
+  await seedNode(id, null);
+  await models.addCustomModel(id, "ineligible-only", "Ineligible");
+  await models.replaceSyncedAvailableModelsForConnection(id, "ineligible-connection", [
+    { id: "ineligible-synced", name: "Ineligible synced" },
+  ]);
+  const result = await getCatalog({ authorization: `Bearer ${apiKey}` });
+  assert.equal(result.status, 200);
+  assert.ok(!result.body.models?.some((entry) => entry.name.includes("ineligible")));
+});
+
+for (const builtInActive of [false, true]) {
+  test(`P7 node with reserved prefix is ${builtInActive ? "not advertised by UUID or name with" : "advertised by name, not UUID, without"} an active built-in connection`, async () => {
     const id = "openai-compatible-ineligible";
-    await seedNode(id, prefix);
+    await seedNode(id, "openai");
     await models.addCustomModel(id, "ineligible-only", "Ineligible");
     await models.replaceSyncedAvailableModelsForConnection(id, "ineligible-connection", [
       { id: "ineligible-synced", name: "Ineligible synced" },
     ]);
+    if (builtInActive) {
+      await providers.createProviderConnection({
+        provider: "openai",
+        authType: "apikey",
+        apiKey: "synthetic-openai",
+        testStatus: "active",
+      });
+    }
     const result = await getCatalog({ authorization: `Bearer ${apiKey}` });
     assert.equal(result.status, 200);
-    assert.ok(!result.body.models?.some((entry) => entry.name.includes("ineligible")));
+    assert.deepEqual(
+      result.body.models
+        ?.filter((entry) => entry.name.includes("ineligible"))
+        .map((entry) => entry.name)
+        .sort(),
+      builtInActive ? [] : ["models/openai/ineligible-only", "models/openai/ineligible-synced"]
+    );
+    assert.ok(!JSON.stringify(result.body).includes(id));
+    // The built-in catalog is listed only when its own connection is active.
+    assert.equal(
+      result.body.models?.some((entry) => entry.name === "models/openai/gpt-4o"),
+      builtInActive
+    );
   });
 }
 

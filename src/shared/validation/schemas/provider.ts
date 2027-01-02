@@ -616,49 +616,50 @@ export const createProviderNodeSchema = z
     }
   });
 
-export const updateProviderNodeSchema = z
-  .object({
-    name: z.string().trim().min(1, "Name is required"),
-    prefix: z.string().trim().min(1, "Prefix is required"),
-    apiType: z
-      .enum([
-        "chat",
-        "responses",
-        "embeddings",
-        "audio-transcriptions",
-        "audio-speech",
-        "images-generations",
-        "custom-json",
-      ])
-      .optional(),
-    baseUrl: z.string().trim().min(1, "Base URL is required"),
-    chatPath: z.string().trim().startsWith("/").max(500).optional().or(z.literal("")),
-    modelsPath: z.string().trim().startsWith("/").max(500).optional().or(z.literal("")),
-    // #2166: same optional remote icon URL as createProviderNodeSchema — empty string
-    // clears a previously stored custom icon.
-    iconUrl: providerNodeIconUrlSchema,
-    customHeaders: customHeadersSchema,
-    customJson: customJsonConfigSchema.optional(),
-    dailyQuotaResetTimezone: dailyQuotaResetTimezoneSchema,
-    dailyQuotaResetHour: dailyQuotaResetHourSchema,
-    // "Quota check" toggle for compatible nodes: written to the node's connections as a
-    // standard-credits `quotaEndpoint` (src/shared/utils/compatibleQuotaCheck.ts).
-    quotaCheck: z
-      .object({ enabled: z.boolean(), path: compatibleQuotaPathSchema.optional() })
-      .optional(),
-  })
-  .superRefine((value, ctx) => {
-    // Reserved-prefix guard (tokenrouter bug) — same rationale as the guard in
-    // createProviderNodeSchema: renaming a node's prefix onto a built-in
-    // registry id/alias would make it unreachable via that prefix.
-    if (isReservedProviderPrefix(value.prefix)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: reservedProviderPrefixMessage(value.prefix),
-        path: ["prefix"],
-      });
-    }
-  });
+/** The fields alone, for a node that already has the prefix it sends. */
+export const updateProviderNodeFieldsSchema = z.object({
+  name: z.string().trim().min(1, "Name is required"),
+  prefix: z.string().trim().min(1, "Prefix is required"),
+  apiType: z
+    .enum([
+      "chat",
+      "responses",
+      "embeddings",
+      "audio-transcriptions",
+      "audio-speech",
+      "images-generations",
+      "custom-json",
+    ])
+    .optional(),
+  baseUrl: z.string().trim().min(1, "Base URL is required"),
+  chatPath: z.string().trim().startsWith("/").max(500).optional().or(z.literal("")),
+  modelsPath: z.string().trim().startsWith("/").max(500).optional().or(z.literal("")),
+  // #2166: same optional remote icon URL as createProviderNodeSchema — empty string
+  // clears a previously stored custom icon.
+  iconUrl: providerNodeIconUrlSchema,
+  customHeaders: customHeadersSchema,
+  customJson: customJsonConfigSchema.optional(),
+  dailyQuotaResetTimezone: dailyQuotaResetTimezoneSchema,
+  dailyQuotaResetHour: dailyQuotaResetHourSchema,
+  // "Quota check" toggle for compatible nodes: written to the node's connections as a
+  // standard-credits `quotaEndpoint` (src/shared/utils/compatibleQuotaCheck.ts).
+  quotaCheck: z
+    .object({ enabled: z.boolean(), path: compatibleQuotaPathSchema.optional() })
+    .optional(),
+});
+
+export const updateProviderNodeSchema = updateProviderNodeFieldsSchema.superRefine((value, ctx) => {
+  // Reserved-prefix guard (tokenrouter bug) — same rationale as the guard in
+  // createProviderNodeSchema: renaming a node's prefix onto a built-in
+  // registry id/alias would make it unreachable via that prefix.
+  if (isReservedProviderPrefix(value.prefix)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: reservedProviderPrefixMessage(value.prefix),
+      path: ["prefix"],
+    });
+  }
+});
 
 export const providerNodeValidateSchema = z.object({
   baseUrl: z.string().trim().min(1, "Base URL and API key required"),

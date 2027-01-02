@@ -64,6 +64,7 @@ import {
   launchViewFromKeyMetadata,
   type CatalogLaunchView,
 } from "./catalogLaunchView";
+import { isBuiltinMediaRow } from "./catalogNodeModality";
 import { extractCatalogApiKey, wantsEmptyCodexModels } from "./catalogRequest";
 import {
   attachCatalogPricing,
@@ -545,6 +546,14 @@ export function withoutNonPositiveTokenLimits<T extends Record<string, unknown>>
   return copy as T;
 }
 
+/** A built-in's media row takes the built-in's data, not that of a custom provider with its name. */
+function rowSnapshot<T extends Parameters<typeof enrichCatalogModelEntry>[2]>(
+  row: Record<string, unknown>,
+  snapshot: T
+): T {
+  return isBuiltinMediaRow(row) ? { ...snapshot, providerNodeIdsByPrefix: undefined } : snapshot;
+}
+
 /**
  * Enrich the selected models and serialise the catalog response.
  *
@@ -596,7 +605,7 @@ export async function finalizeCatalogResponse(
     if (model.owned_by === "combo") {
       listedModel = maybeOmitCatalogModelName(model, includeModelNames);
     } else {
-      const snapshot = { ...enrichmentSnapshot, capabilityResolutionSnapshot };
+      const snapshot = rowSnapshot(model, { ...enrichmentSnapshot, capabilityResolutionSnapshot });
       const entry = withRoutedModelTokenLimits(
         enrichCatalogModelEntry(model, undefined, snapshot),
         model,

@@ -26,6 +26,7 @@ function contextFallbackModelId(model: Record<string, unknown>): string | undefi
 
 export function createDefaultContextFallback({
   aliasToProviderId,
+  providerNodeIdByPrefix,
   capabilityResolutionSnapshot,
 }: EnrichmentContext) {
   return (model: Record<string, unknown>): number | undefined => {
@@ -35,7 +36,9 @@ export function createDefaultContextFallback({
 
     const provider = typeof model.owned_by === "string" ? model.owned_by : null;
     if (!provider) return undefined;
-    const canonicalId = aliasToProviderId[provider] || provider;
+    // The name of a built-in may belong to a custom provider that had it first.
+    const builtinId = aliasToProviderId[provider];
+    const canonicalId = builtinId ? providerNodeIdByPrefix[provider] || builtinId : provider;
 
     // #20415: a passthrough provider's default is a placeholder, not a real window.
     const registry = REGISTRY[canonicalId];
