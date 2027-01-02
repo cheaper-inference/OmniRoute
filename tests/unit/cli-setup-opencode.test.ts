@@ -81,6 +81,11 @@ describe("omniroute setup opencode", () => {
     assert.equal(r.exitCode, 0);
 
     // dist copied into the OpenCode plugins dir
+    assert.equal(r.pluginTargetDir, path.join(CONFIG_DIR, "plugins", "omniroute"));
+    assert.deepEqual(
+      fs.readFileSync(path.join(r.pluginTargetDir, "dist", "index.cjs")),
+      fs.readFileSync(path.join(FAKE_PLUGIN_DIR, "dist", "index.cjs"))
+    );
     assert.ok(fs.existsSync(path.join(CONFIG_DIR, "plugins", "omniroute", "dist", "index.js")));
     assert.ok(fs.existsSync(path.join(CONFIG_DIR, "plugins", "omniroute", "package.json")));
 

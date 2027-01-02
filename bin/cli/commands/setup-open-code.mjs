@@ -22,8 +22,8 @@
  * entry in place (path + baseURL) without duplicating it.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 
