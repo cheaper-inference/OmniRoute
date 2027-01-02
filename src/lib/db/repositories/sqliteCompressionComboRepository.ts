@@ -228,6 +228,20 @@ function findDefaultCombo(): CompressionCombo | null {
   return rowToCompressionCombo(row);
 }
 
+/** Shared column order from name through is_default in both write statements. */
+function comboWriteValues(combo: CompressionCombo) {
+  return [
+    combo.name,
+    combo.description,
+    JSON.stringify(combo.pipeline),
+    JSON.stringify(combo.languagePacks),
+    combo.outputMode ? 1 : 0,
+    combo.outputModeIntensity,
+    JSON.stringify(combo.outputStyles),
+    combo.isDefault ? 1 : 0,
+  ] as const;
+}
+
 function insertCombo(combo: CompressionCombo): void {
   ensureCompressionComboTables();
   const db = getDbInstance();
@@ -241,19 +255,7 @@ function insertCombo(combo: CompressionCombo): void {
       )
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
-    ).run(
-      combo.id,
-      combo.name,
-      combo.description,
-      JSON.stringify(combo.pipeline),
-      JSON.stringify(combo.languagePacks),
-      combo.outputMode ? 1 : 0,
-      combo.outputModeIntensity,
-      JSON.stringify(combo.outputStyles),
-      combo.isDefault ? 1 : 0,
-      combo.createdAt,
-      combo.updatedAt
-    );
+    ).run(combo.id, ...comboWriteValues(combo), combo.createdAt, combo.updatedAt);
   })();
 }
 
@@ -269,18 +271,7 @@ function updateCombo(combo: CompressionCombo): void {
           output_mode_intensity = ?, output_styles = ?, is_default = ?, updated_at = ?
       WHERE id = ?
     `
-    ).run(
-      combo.name,
-      combo.description,
-      JSON.stringify(combo.pipeline),
-      JSON.stringify(combo.languagePacks),
-      combo.outputMode ? 1 : 0,
-      combo.outputModeIntensity,
-      JSON.stringify(combo.outputStyles),
-      combo.isDefault ? 1 : 0,
-      combo.updatedAt,
-      combo.id
-    );
+    ).run(...comboWriteValues(combo), combo.updatedAt, combo.id);
   })();
 }
 

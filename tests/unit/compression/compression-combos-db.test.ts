@@ -146,3 +146,37 @@ test("assigns routing combos to compression combos", () => {
   assert.equal(combosDb.getCompressionComboForRoutingCombo("routing-a"), null);
   assert.equal(combosDb.getCompressionComboForRoutingCombo("routing-b")?.id, combo.id);
 });
+
+test("combo writes round-trip the shared fields and preserve the original creation time", async () => {
+  const repo = combosDb.getCompressionComboRepository();
+  const original: Parameters<typeof repo.insert>[0] = {
+    id: "round-trip",
+    name: "Original",
+    description: "First version",
+    pipeline: [{ engine: "rtk", intensity: "standard" }],
+    languagePacks: ["en", "pt-BR"],
+    outputMode: true,
+    outputModeIntensity: "lite",
+    outputStyles: [{ id: "terse-prose", level: "full" }],
+    isDefault: false,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-02T00:00:00Z",
+  };
+  await repo.insert(original);
+  assert.deepEqual(await repo.findById(original.id), original);
+  const updated: typeof original = {
+    ...original,
+    name: "Changed",
+    description: "Second version",
+    pipeline: [{ engine: "caveman", intensity: "full" }],
+    languagePacks: ["de"],
+    outputMode: false,
+    outputModeIntensity: "full",
+    outputStyles: [{ id: "less-code", level: "lite" }],
+    isDefault: true,
+    createdAt: "2026-02-01T00:00:00Z",
+    updatedAt: "2026-02-02T00:00:00Z",
+  };
+  await repo.update(updated);
+  assert.deepEqual(await repo.findDefault(), { ...updated, createdAt: original.createdAt });
+});
