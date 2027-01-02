@@ -966,15 +966,13 @@ export async function validateResponseQuality(
             else controller.close();
           }
         },
-        ...(managesReader
-          ? {
-              cancel(reason: unknown) {
-                replayCancelled = true;
-                carriedRead = undefined;
-                cancelPeekReader(reason);
-              },
-            }
-          : {}),
+        // Always release the reader: a replay that is dropped must also release the tee branch
+        // that it reads from, or that branch keeps a copy of every later chunk.
+        cancel(reason: unknown) {
+          replayCancelled = true;
+          carriedRead = undefined;
+          cancelPeekReader(reason);
+        },
       });
       return new Response(stream, {
         status: response.status,
