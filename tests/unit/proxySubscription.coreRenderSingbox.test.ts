@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { z } from "zod";
+import type { NeedsCoreNode } from "../../src/lib/proxySubscription/parse.ts";
+
 const { buildCoreModel, OWNED_TAG_PREFIX } =
   await import("../../src/lib/proxySubscription/coreConfig/model.ts");
 const { renderSingBox, isSingBoxShape } =
@@ -11,28 +14,46 @@ function objNode(name: string, extra: Record<string, unknown> = {}): never {
   throw new Error(`test helper miswired: ${name} ${JSON.stringify(extra)}`);
 }
 
+const endpoint = z.object({ tag: z.string(), type: z.string() });
+const configSchema = z.looseObject({
+  inbounds: z.array(endpoint),
+  outbounds: z.array(endpoint),
+  route: z
+    .object({ rules: z.array(z.object({ outbound: z.string() })), final: z.string().optional() })
+    .optional(),
+});
+
+function readConfig(text: string) {
+  return configSchema.parse(JSON.parse(text));
+}
+
+function vlessNode(name: string, source: NonNullable<NeedsCoreNode["source"]>): NeedsCoreNode {
+  return { name, source, rawProtocol: "vless", detail: name };
+}
+
 function modelOf(count: number, opts?: { clash?: boolean; uri?: boolean }) {
-  const nodes = Array.from({ length: count }, (_, i) => ({
-    name: `node-${i + 1}`,
-    source:
+  const nodes = Array.from({ length: count }, (_, i) =>
+    vlessNode(
+      `node-${i + 1}`,
       opts?.clash || opts?.uri
         ? {
-            kind: "uri" as const,
+            kind: "uri",
             value: `vless://11111111-2222-4333-8444-55555555555${i}@example.com:443#node-${i + 1}`,
           }
         : {
-            kind: "object" as const,
+            kind: "object",
             value: {
               type: "vless",
               server: `10.0.0.${i + 1}`,
               server_port: 443 + i,
               uuid: `uuid-${i + 1}`,
             },
-          },
-  }));
+          }
+    )
+  );
   return buildCoreModel(
     ["socks5://127.0.0.1:1080 selector=a", "http://127.0.0.1:8080 selector=b"],
-    nodes as never
+    nodes
   );
 }
 
@@ -58,17 +79,18 @@ function realisticExisting(): string {
 }
 
 test("preserves dns, log, clash_api and user rules verbatim (deep compare)", () => {
-  const before = JSON.parse(realisticExisting());
+  const before = readConfig(realisticExisting());
   const res = renderSingBox(modelOf(4), realisticExisting());
   assert.equal(res.ok, true);
   if (!res.ok) return;
-  const after = JSON.parse(res.text);
+  const after = readConfig(res.text);
   assert.deepEqual(after.log, before.log);
   assert.deepEqual(after.dns, before.dns);
   assert.deepEqual(after.experimental, before.experimental);
   assert.ok(after.inbounds.some((i: { tag: string }) => i.tag === "user-in"));
   assert.ok(after.outbounds.some((o: { tag: string }) => o.tag === "direct"));
   assert.ok(after.outbounds.some((o: { tag: string }) => o.tag === "user-pick"));
+  assert.ok(after.route);
   assert.ok(after.route.rules.some((r: { outbound: string }) => r.outbound === "direct"));
   assert.equal(after.route.final, "direct");
 });
@@ -91,17 +113,14 @@ test("removed member disappears, neighbors stay", () => {
   assert.equal(first.ok, true);
   if (!first.ok) return;
   const removedTag = `${OWNED_TAG_PREFIX}${m.nodes[3].tag}`;
-  const small = buildCoreModel(
-    ["socks5://127.0.0.1:1080 selector=a", "http://127.0.0.1:8080 selector=b"],
-    m.nodes.slice(0, 3) as never
-  );
+  const small = modelOf(3);
   const second = renderSingBox(small, first.text);
   assert.equal(second.ok, true);
   if (!second.ok) return;
-  const after = JSON.parse(second.text);
+  const after = readConfig(second.text);
   const tags = after.outbounds.map((o: { tag: string }) => o.tag);
   assert.ok(!tags.includes(removedTag), `removed ${removedTag} still present`);
-  for (const n of small.nodes) assert.ok(tags.includes(`${OWNED_TAG_PREFIX}${n.tag}`));
+  for (const n of m.nodes.slice(0, 3)) assert.ok(tags.includes(`${OWNED_TAG_PREFIX}${n.tag}`));
 });
 
 test("refuses {} / not-json / array roots", () => {
@@ -119,7 +138,7 @@ test("standard uri nodes render through the canonical form, irreducible ones are
   assert.equal(rejected.length, 0);
   const shape = res.skipped.filter((s) => s.reason === "source_not_singbox_shape");
   assert.equal(shape.length, 0);
-  const after = JSON.parse(res.text);
+  const after = readConfig(res.text);
   assert.equal(after.outbounds.filter((o: { type: string }) => o.type === "vless").length, 2);
   for (const n of m.nodes)
     assert.ok(
@@ -128,26 +147,28 @@ test("standard uri nodes render through the canonical form, irreducible ones are
 });
 
 test("uri nodes with an unsupported flow are rejected, never degraded", () => {
-  const irreducible = buildCoreModel(["socks5://127.0.0.1:1080 selector=a"], [
-    { name: "bad", source: { kind: "uri", value: "vless://u@10.9.0.1:443?flow=bogus#bad" } },
-  ] as never);
+  const irreducible = buildCoreModel(
+    ["socks5://127.0.0.1:1080 selector=a"],
+    [vlessNode("bad", { kind: "uri", value: "vless://u@10.9.0.1:443?flow=bogus#bad" })]
+  );
   const res = renderSingBox(irreducible, null);
   assert.equal(res.ok, true);
   if (!res.ok) return;
   const rejected = res.skipped.filter((s) => s.reason === "converter_unsupported");
   assert.equal(rejected.length, 1);
-  const after = JSON.parse(res.text);
+  const after = readConfig(res.text);
   assert.ok(!after.outbounds.some((o: { type: string }) => o.type === "vless"));
 });
 
 test("group with only irreducible nodes emits neither group nor listener", () => {
-  const single = buildCoreModel(["socks5://127.0.0.1:1080 selector=solo"], [
-    { name: "x", source: { kind: "uri", value: "vless://u@1.1.1.1:443?flow=bogus#x" } },
-  ] as never);
+  const single = buildCoreModel(
+    ["socks5://127.0.0.1:1080 selector=solo"],
+    [vlessNode("x", { kind: "uri", value: "vless://u@1.1.1.1:443?flow=bogus#x" })]
+  );
   const res = renderSingBox(single, null);
   assert.equal(res.ok, true);
   if (!res.ok) return;
-  const after = JSON.parse(res.text);
+  const after = readConfig(res.text);
   assert.deepEqual(after.outbounds, []);
   assert.deepEqual(after.inbounds, []);
 });
@@ -166,35 +187,37 @@ test("pre-existing owned-prefix tag is treated as owned (documented)", () => {
 });
 
 test("functional: realistic file with 2 listeners, 2 groups, 6 nodes", () => {
-  const nodes = Array.from({ length: 6 }, (_, i) => ({
-    name: `n${i + 1}`,
-    source: {
-      kind: "object" as const,
+  const nodes = Array.from({ length: 6 }, (_, i) =>
+    vlessNode(`n${i + 1}`, {
+      kind: "object",
       value: { type: "vless", server: `10.1.0.${i + 1}`, server_port: 443 },
-    },
-  }));
+    })
+  );
   const m = buildCoreModel(
     ["socks5://127.0.0.1:1080 selector=a", "socks5://127.0.0.1:1081 selector=b"],
-    nodes as never
+    nodes
   );
   const res = renderSingBox(m, realisticExisting());
   assert.equal(res.ok, true);
   if (!res.ok) return;
-  const after = JSON.parse(res.text);
+  const after = readConfig(res.text);
   const selectors = after.outbounds.filter(
     (o: { type: string; tag: string }) =>
       o.type === "selector" && o.tag.startsWith(OWNED_TAG_PREFIX)
   );
   assert.equal(selectors.length, 2);
-  assert.deepEqual(after.dns, JSON.parse(realisticExisting()).dns);
-  assert.deepEqual(after.log, JSON.parse(realisticExisting()).log);
+  const before = readConfig(realisticExisting());
+  assert.deepEqual(after.dns, before.dns);
+  assert.deepEqual(after.log, before.log);
 });
 
 test("groups with only irreducible members are reported as empty_group", () => {
-  const nodes = Array.from({ length: 6 }, (_, i) => ({
-    name: `u${i + 1}`,
-    source: { kind: "uri" as const, value: `vless://u@10.2.0.${i + 1}:443?flow=bogus#u${i + 1}` },
-  })) as never[];
+  const nodes = Array.from({ length: 6 }, (_, i) =>
+    vlessNode(`u${i + 1}`, {
+      kind: "uri",
+      value: `vless://u@10.2.0.${i + 1}:443?flow=bogus#u${i + 1}`,
+    })
+  );
   const m = buildCoreModel(
     [
       "socks5://127.0.0.1:1080 selector=g1",
@@ -213,19 +236,13 @@ test("groups with only irreducible members are reported as empty_group", () => {
 });
 
 test("mixed rendered and irreducible groups report only the irreducible ones", () => {
-  const rendered = {
-    name: "ok",
-    source: {
-      kind: "object" as const,
-      value: { type: "vless", server: "10.3.0.1", server_port: 443, uuid: "u-ok" },
-    },
-  } as never;
+  const rendered = vlessNode("ok", {
+    kind: "object",
+    value: { type: "vless", server: "10.3.0.1", server_port: 443, uuid: "u-ok" },
+  });
   const m = buildCoreModel(
     ["socks5://127.0.0.1:1080 selector=solo", "socks5://127.0.0.1:1081 selector=other"],
-    [
-      rendered,
-      { name: "x", source: { kind: "uri", value: "vless://u@10.3.0.2:443?flow=bogus#x" } } as never,
-    ]
+    [rendered, vlessNode("x", { kind: "uri", value: "vless://u@10.3.0.2:443?flow=bogus#x" })]
   );
   assert.ok(m.groups.every((g) => g.members.length > 0));
   const res = renderSingBox(m, null);
