@@ -788,6 +788,22 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "N4",
   },
+  moondream: {
+    ...e2({
+      live: [
+        {
+          modelId: "moondream3.1-9B-A2B",
+          monthlyTokens: 0,
+          freeType: "recurring-credit",
+          poolKey: "moondream",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote: /\$5 of credit every month/i,
+    }),
+    lastWave: "M3",
+  },
   "experiential-labs": {
     ...e2({
       live: [],
@@ -797,12 +813,12 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     lastWave: "N4",
   },
   synap: daily(
-    1_500_000,
+    900_000,
     "tokens",
     "synap-free",
     ["qwen3-coder-30b"],
     "caution",
-    /50,000 tokens and 10 requests per day from day 8/i,
+    /30,000 tokens and 25 requests per day from day 2/i,
     { lastWave: "N2" }
   ),
   "bee-heossi": {

@@ -40,7 +40,11 @@ import {
   type HeldValues,
   type ValuePrefixes,
 } from "./credentialSpans";
-import { redactCredentials } from "./guardrails/credentialMasker";
+import {
+  exactValuePartialTailIndex,
+  setCredentialExactValues,
+} from "@/shared/utils/credentialExactValues";
+import { redactCredentials, syncCredentialExactValues } from "./guardrails/credentialMasker";
 
 export interface CredentialTransformOptions {
   windowSize?: number;
@@ -107,7 +111,10 @@ export function isCredentialTransformEnabled(gate: CredentialGate): boolean {
  * fakes. Fail-open to the historical behavior on reader errors.
  */
 export async function resolveCredentialGate(args: {
-  getSettings?: () => Promise<{ credentialRedactionEnabled?: unknown } | null>;
+  getSettings?: () => Promise<{
+    credentialRedactionEnabled?: unknown;
+    credentialExactValues?: unknown;
+  } | null>;
   resolveDisabledGuardrails?: (input: {
     apiKeyInfo?: unknown;
     body?: unknown;
@@ -123,6 +130,7 @@ export async function resolveCredentialGate(args: {
   let enabled = false;
   if (policy) {
     enabled = policy.enabled;
+    if (enabled) await syncCredentialExactValues();
   } else {
     try {
       const reader = args.getSettings ?? (await import("./db/settings")).getSettings;
@@ -130,6 +138,7 @@ export async function resolveCredentialGate(args: {
       enabled =
         settings?.credentialRedactionEnabled === true ||
         process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+      if (enabled) setCredentialExactValues(settings?.credentialExactValues);
     } catch {
       enabled = process.env.CREDENTIAL_REDACTION_ENABLED === "true";
     }
@@ -276,6 +285,8 @@ export function findCredentialPartialTailIndex(buffer: string): number | undefin
     const at = tailPatternOccurrence(tail, pattern);
     if (at !== -1 && (earliest === undefined || base + at < earliest)) earliest = base + at;
   }
+  const exactAt = exactValuePartialTailIndex(buffer);
+  if (exactAt !== undefined && (earliest === undefined || exactAt < earliest)) earliest = exactAt;
   return earliest;
 }
 
@@ -357,6 +368,7 @@ function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore 
       content: "",
       reasoning: "",
       reasoning_content: "",
+      refusal: "",
       toolArgs: "",
       partialJson: "",
     };
@@ -372,6 +384,7 @@ function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore 
         buf.content = "";
         buf.reasoning = "";
         buf.reasoning_content = "";
+        buf.refusal = "";
         buf.toolArgs = "";
         buf.partialJson = "";
       }
@@ -1067,6 +1080,7 @@ export function createCredentialSseTransform(
 
   return createSseTextTransform(processor, onFlush, undefined, {
     processToolArgs: true,
+    omitLogprobs: true,
     contiguousToolCalls: true,
     // Only after a Responses lane is drained: dropping the buffer also drops its
     // WeakMap-backed overflow continuation state without recycling identities.

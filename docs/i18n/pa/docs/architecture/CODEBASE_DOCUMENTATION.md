@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ਡੋਮੇਨ ਮੋਡੀਊਲ (ਹਰੇਕ ਕੋਲ ਇੱਕ ਜਾਂ `creditBalance.ts` ਤੋਂ ਵੱਧ ਟੇਬਲ ਹਨ): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts` `evals.ts` `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts` `webhooks.ts` `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`
 
-`migrations/` ਕੋਲ 281 ਸੰਸਕਰਣਾਂ ਵਾਲੀਆਂ `.sql` ਫਾਈਲਾਂ (ਆਦਿਕ, ਟ੍ਰਾਂਜੈਕਸ਼ਨਲ) ਹਨ ਅਤੇ ਬੂਟ ਹੋਣ 'ਤੇ `migrationRunner.ts` ਦੁਆਰਾ ਚਲਾਇਆ ਜਾਂਦਾ ਹੈ।
+`migrations/` ਕੋਲ 291 ਸੰਸਕਰਣਾਂ ਵਾਲੀਆਂ `.sql` ਫਾਈਲਾਂ (ਆਦਿਕ, ਟ੍ਰਾਂਜੈਕਸ਼ਨਲ) ਹਨ ਅਤੇ ਬੂਟ ਹੋਣ 'ਤੇ `migrationRunner.ts` ਦੁਆਰਾ ਚਲਾਇਆ ਜਾਂਦਾ ਹੈ।
 
 ਮਾਈਗ੍ਰੇਸ਼ਨ (ਕੁੱਲ 123):
 
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, ਪਲੱਸ `claudeIdentity.ts` (ਸਾਂਝੀ ਪਛਾਣ ਸਹਾਇਕ) ਅਤੇ `index.ts` (ਰਜਿਸਟਰੀ) `devin-desktop`
 
-> ਨੋਟ: ਇੱਥੇ ਸੂਚੀਬੱਧ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ `default.ts` ਦੁਆਰਾ ਆਮ OpenAI- ਅਨੁਕੂਲ ਐਗਜ਼ੀਕਿਊਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੇਵਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਪੂਰਾ ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ (541 ਪ੍ਰਦਾਤਾ) `src/shared/constants/providers.ts` ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।
+> ਨੋਟ: ਇੱਥੇ ਸੂਚੀਬੱਧ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ `default.ts` ਦੁਆਰਾ ਆਮ OpenAI- ਅਨੁਕੂਲ ਐਗਜ਼ੀਕਿਊਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੇਵਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਪੂਰਾ ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ (590 ਪ੍ਰਦਾਤਾ) `src/shared/constants/providers.ts` ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।
 
 ### 4.3 `open-sse/translator/`
 

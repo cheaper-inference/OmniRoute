@@ -75,7 +75,7 @@ Rivi lasketaan mukaan ilmaisiin lukuihin, kun kaikki tämä pätee:
 
 Mitä kukin julkinen määrä tarkoittaa:
 
-- **Palveluntarjoajat, joilla on ilmainen pääsy** (78 tänään: 75 API -avaimella, 1 ilman avainta, 2 työkalutilin kautta): palveluntarjoajat, joilla on vähintään yksi luettelorivi, joka antaa ilmaisen pääsyn sen saavuttamisen perusteella.
+- **Palveluntarjoajat, joilla on ilmainen pääsy** (79 tänään: 76 API -avaimella, 1 ilman avainta, 2 työkalutilin kautta): palveluntarjoajat, joilla on vähintään yksi luettelorivi, joka antaa ilmaisen pääsyn sen saavuttamisen perusteella.
 - **Katalogirivit vapaalla pääsyllä** (214 tänään): yksi rivi toimittajaa ja mallia kohti.
 - **Poolit, joilla on julkaistu kiintiö** (12 tänään): jaetut kiintiöt todellisen luvun takana, jokainen lasketaan kerran.
 - **Erilliset ilmaiset mallit** (185 tänään): rivit ryhmitelty mallin ID mukaan.

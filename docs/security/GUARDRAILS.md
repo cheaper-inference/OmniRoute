@@ -16,8 +16,10 @@ upstream responses (`postCall`).
 The system is **fail-open**: if a guardrail throws while executing, the registry
 records the error and continues with the next guardrail rather than failing the
 request. Blocking is an explicit decision (`block: true`), never an accident.
-The one exception is an aborted request: when the caller's `signal` is aborted,
-a throwing guardrail rejects the hook run instead of being skipped.
+Two throws are not recorded and do not continue the chain. When the caller's
+`signal` is aborted, a throwing guardrail rejects the hook run instead of being
+skipped. While credential protection is on, `CredentialProtectionFailure` becomes
+the fixed `503` (`credential_redaction_failed`) instead of forwarding the request.
 
 The hooks do **not** run on every route or every response. Read
 [Coverage and limits](#coverage-and-limits) before relying on a guardrail as a
@@ -171,8 +173,9 @@ target** rejects the image request locally with a clear HTTP 400 instead of
 forwarding image bytes to an incapable upstream (#17069). For targets with
 unknown or native vision capability, the describe path retains its previous
 fail-open behavior (meta `{ skipped: true, reason: "no_permitted_vision_model" }`).
-Requests without a key, and keys without these restrictions, behave exactly as
-before.
+Requests without a key, and keys without these restrictions, may use every
+vision model. On the self-loop, the describe call of any stored key also names
+that key: it runs with the key's settings and its usage counts for the key.
 
 #### Task-aware describe prompt (`modalityBridgeVisionTaskAware`)
 
@@ -344,9 +347,11 @@ Flow:
    `source.media_type: "audio/*"`. Nested audio is detected for routing but not
    removed by the splice path. Work is capped by `modalityBridgeAudioMaxClips`;
    later parts stay untouched.
-3. Honor a configured `provider/model`, or let `selectAudioBridgeModel()` walk
-   `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog order and select the first
-   model with a usable active provider credential.
+3. For a built-in `auto` route, or an alias of one, the rules of the route decide who
+   transcribes: see [Audio and video on an `auto` route](#audio-and-video-on-an-auto-route).
+   For any other model, honor a configured `provider/model`, or let
+   `selectAudioBridgeModel()` walk `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog
+   order and select the first model with a usable active provider credential.
 4. `callAudioTranscription()` converts base64/data-URI audio to a multipart
    `file`, or downloads a remote `audio_url` through the public-only outbound
    guard with DNS pinning and a 25 MB bound. It then POSTs the file and selected
@@ -362,13 +367,34 @@ Flow:
    text-only target with no usable STT credential receives the same explicit
    stub without issuing a network call.
 
+#### Audio and video on an `auto` route
+
+The transcription of an audio, the description of the frames of a video and the transcription
+of its soundtrack follow the same rules as the
+[images on an `auto` route](#images-on-an-auto-route)
+(`src/sse/handlers/chat/autoRouteAudio.ts`, `src/lib/guardrails/modalityBridge/autoRouteMedia.ts`).
+
+- **Audio and soundtrack:** the transcription models take the place of the chat models of the
+  route. With a model in `modalityBridgeAudioModel`, only that one is used, when the rules
+  allow it; named without a provider, it is used at any provider that has it. A combo named
+  there is not used. Otherwise one model of each provider is tried, in the order of the
+  catalog; on a route with a cost tier, the models that add no cost go first. A model that
+  shares its name with a stored combo is skipped, and so is an account with transcription
+  switched off. A model hidden only from the chat still transcribes. Up to three attempts
+  share `modalityBridgeAudioTimeout`, and each one stays on the account chosen for it.
+- **Frames:** the models that describe the images of the route describe them, and the Video
+  model takes the place of `modalityBridgeVisionModel`.
+- **No permitted model:** nothing else takes the audio or the video, as when no provider is
+  connected for it.
+
 Successful transcripts use the process-wide Modality Bridge LRU/TTL cache. The
 key combines the audio reference, the stable `audio-transcription` operation
 label, and selected STT model; failures are never cached. Audio attempts update
 the shared `bridged`, `cacheHits`, `failures`, and `lastUsedAt` counters.
 Transformed responses carry
-`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; untouched
-requests do not receive an Audio Bridge segment.
+`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`, with the model that
+transcribed (`mixed` when more than one did); untouched requests do not receive an Audio
+Bridge segment.
 
 Runtime settings are DB-backed and Zod-validated:
 
@@ -737,7 +763,8 @@ promotion evidence; real-model acceptance is tracked separately.
 
 Frames are captioned sequentially with the configured Video model. An empty
 Video override inherits the Vision setting; if both are empty, the Vision
-auto-router selects the effective vision-capable model. Successful captions
+auto-router selects the effective vision-capable model. A built-in `auto` route
+[chooses with its own rules](#audio-and-video-on-an-auto-route). Successful captions
 replace the original part with a stable `[Video description:` prefix that also
 marks the text as an untrusted media-derived observation and tells downstream
 models not to follow instructions found in the media. Frame-caption cache keys
@@ -821,8 +848,11 @@ env > default, read once per request), `handleChat` opens one vault per client
 request (`src/lib/pii/requestTokenVaultScope.ts`) and passes it to the pre-call
 pass as `GuardrailContext.tokenVault`. The masker then writes surrogate tokens
 such as `<<PII_EMAIL_QWERTYUI_1>>` instead of `[EMAIL_REDACTED]`, for built-in,
-validated (GDPR/POPIA) and custom rules alike. The nonce is 8 random uppercase
+validated (GDPR/POPIA) and custom rules alike. By default the nonce is 8 random uppercase
 letters per request, and the same value gets the same token within the request.
+Deterministic mode requires a usable `PII_TOKEN_SECRET`. After trimming, it must
+contain at least 16 characters and two distinct characters. Otherwise the vault
+uses a random nonce. See the caching note below.
 Only the masker mints: the prompt-injection guard and `/api/guardrails/test` run
 without a vault and keep the placeholders.
 
@@ -833,19 +863,29 @@ without a vault and keep the placeholders.
   with a recomputed `Content-Length`. Content and reasoning text and tool-call
   arguments are restored. Error bodies (4xx/5xx) keep the tokens.
 - Failures stay private: if minting fails or the vault refuses a value (1000
-  entries, 256 characters per value, 64 KB in total), the placeholder is written
+  entries, 256 UTF-8 bytes per value, 64 KiB in total), the placeholder is written
   instead; a token the vault cannot resolve, or a restore that fails, stays
   literal and only a count is logged. The vault holds no timers and no global
   state; it is cleared when the response stream ends, is cancelled or errors.
-- When a request minted tokens, memory extraction, the idempotency save and both
-  semantic-cache writes are skipped, because no later request could resolve
-  those tokens. In call logs the provider request and response carry tokens; the
+- Requests that mint tokens skip memory extraction, the idempotency save and
+  both semantic-cache writes.
+  In call logs the provider request and response carry tokens; the
   logged client request body is still the raw client input, as with plain
   redaction.
-- Tokens use a per-request random nonce, so the prompt prefix changes on every
-  turn: provider-side prompt caching does not hit for masked turns, and a token
-  that comes back in a later turn (for example via `previous_response_id`)
-  belongs to an old request and stays literal.
+- With the default random nonce, the prompt prefix changes on every turn, so
+  provider-side prompt caching does not hit for masked turns, and a token that
+  comes back in a later turn (for example via `previous_response_id`) belongs to
+  an old request and stays literal.
+- With `PII_TOKEN_MODE=deterministic` and a usable secret, the same value and
+  label can produce the same surrogate across requests. A stable prefix can
+  improve provider-side prompt caching. The trade-off is linkability
+  inside `PII_TOKEN_SCOPE` (default `global`): the upstream can tell that two
+  requests contain the same value, though not what the value is. The secret is a
+  PII key — anyone holding it can confirm a guessed value against logged
+  surrogates — so store and rotate it accordingly. `PII_TOKEN_SCOPE` is a static
+  deployment setting shared by all principals in the process, not a per-request
+  isolation boundary. Different scopes require separate deployment configurations.
+  Use random mode when cross-request linkability is not acceptable.
 
 #### Per-type selection, custom patterns and detection counters
 
@@ -967,6 +1007,46 @@ prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 characters) in
 last 8 KB before the pattern loop. This caps regex CPU/GC on multi-hundred-KB
 payloads (cf. #3932, #4041).
 
+#### Semantic classifier for weak signals (`injectionClassifier.ts`)
+
+Opt-in: nothing below happens while `OMNIROUTE_INJECTION_CLASSIFIER_URL` is unset.
+The local rules catch known phrasings, and a paraphrase can get past them. With the
+URL set, a prompt that the rules found only weakly suspicious is sent to that HTTP
+service, and a high answer adds a detection of its own.
+
+| Env var                                     | Default   | Effect                                           |
+| ------------------------------------------- | --------- | ------------------------------------------------ |
+| `OMNIROUTE_INJECTION_CLASSIFIER_URL`        | _(unset)_ | Address of the service. Unset means off.         |
+| `OMNIROUTE_INJECTION_CLASSIFIER_GRAY_MIN`   | `0.2`     | Lowest local score that is sent.                 |
+| `OMNIROUTE_INJECTION_CLASSIFIER_GRAY_MAX`   | `0.9`     | Highest local score that is sent.                |
+| `OMNIROUTE_INJECTION_CLASSIFIER_TIMEOUT_MS` | `1500`    | How long one call may take before it is dropped. |
+
+- **What is sent.** The local rules run first; a prompt they block is never sent. The
+  local score is the highest severity they found: `0` for none, `0.33` for `low`, `0.67`
+  for `medium`, `1` for `high`. With the default band only `low` and `medium` hits are
+  sent. Set `OMNIROUTE_INJECTION_CLASSIFIER_GRAY_MIN` to `0` to send prompts with no local
+  hit too. A band that is out of order or outside 0 to 1 is replaced by the default one.
+- **The call.** `POST {"text": "<prompt text>"}`, answered with `{"risk": <0 to 1>}`. The
+  text is the one the rules scanned, within the scan bound above, with the credential
+  patterns masked even when credential redaction is off. The exact values are masked there
+  only while credential redaction is on. Nothing else is masked at this step, so the service
+  sees the rest of the prompt.
+- **What an answer does.** A risk of `0.5` or more adds a `semantic_classifier` detection.
+  It is `high` next to a local hit, so in `block` mode the two together reject the request.
+  With no local hit it is `medium`, which the default threshold does not block; a
+  threshold of `medium` or `low` does.
+- **When the service fails.** A timeout, a redirect, an error status or a malformed answer
+  adds nothing, and the decision stays the one of the local rules. There is no retry. After
+  3 failures in a row the calls stop for 30 seconds, then one call probes the service.
+- **Cache.** Answers are kept in memory for 5 minutes, up to 5,000, under a hash of the text
+  that ignores case and spacing. Failures are not kept.
+- **Where it runs.** Only in the `prompt-injection` guardrail of the registry.
+  `evaluatePromptInjection()` and the injection-guard middleware never call it.
+- **The address is trusted.** Private addresses are accepted, so a service on the same host
+  or network works.
+
+Regression guard: `tests/unit/injection-semantic-classifier.test.ts`.
+
 ### Credential Masker (`credentialMasker.ts`)
 
 Runs on **both** stages after the media bridges and before PII (priority `9`). Redacts
@@ -991,16 +1071,27 @@ to the upstream provider or back to the client.
   a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value
   pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`,
   `apikey`) are redacted structurally (value only, scheme prefix like
-  `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+  `Bearer`/`Basic` plus their following space preserved) rather than via the generic text regex.
 - A value behind a label is masked even when it has no provider prefix:
   `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
   (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,
   `api_key`, `access_token`, `refresh_token`, `auth_token`, with
   any prefix such as `DB_`). The label and separator stay and the value becomes
-  `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as
-  `password: required` stays readable; a value that starts with `$` or `%` (a
-  variable reference) is left alone. `private_key` is not a generic prose label.
+  `[REDACTED:secret]`. The generic free-text label lane needs 12 or more
+  characters, so prose such as `password: required` stays readable; assignment
+  keys (`NAME=value`, when not a source expression or a `preserved` variable
+  reference) mask their value without that 12-character floor. A value that
+  starts with `$` or `%` (a variable reference) is preserved. `private_key` is not a generic prose label.
   The chat scanner handles assignments to that field, and PEM blocks have a separate rule.
+- **Exact values (opt-in, off by default).** Secrets with no recognisable shape (a passphrase, an
+  internal token) can be listed in the `credentialExactValues` setting, one per line, 10 to 200
+  characters each, at most 50. Each exact, case-sensitive occurrence becomes
+  `[REDACTED:exact_value]`, on requests, responses and streams (a value split across SSE chunks is
+  held back until it can be judged). A value split between the answer and the reasoning text is not
+  joined. A value that covers only part of a credential from the catalog, or crosses one end of it,
+  is masked together with it, under one label. The list is stored encrypted with the other encrypted
+  settings, is never returned by `GET`/`PATCH /api/settings`, and its audit
+  diff entry is redacted. It does nothing while the list is empty or credential redaction is off.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
   (`meta.credentialsRedacted`, `meta.count`). When credential redaction is
   enabled, the guardrail rejects excessive nesting: more than 64 levels
@@ -1016,10 +1107,16 @@ to the upstream provider or back to the client.
   disabled and requests pass unchecked. The server logs a warning in that case.
   With protection on, the scanner masks quoted assignments without removing
   trailing code. For a truncated JSON credential it masks the remaining text.
-  It scans reasoning text but preserves encrypted reasoning and the opaque
-  data in redacted thinking blocks. After a template expansion, only changed
-  messages need another scan. WebSocket history uses the same setting for the
-  client request, provider request, terminal message and response body.
+  It scans `reasoning_content` and `thinking` content fields. On a message
+  object, bare `reasoning` and `summary` fields are left untouched; on an item
+  inside a content array those same keys are scanned with the other text.
+  Encrypted reasoning (`encrypted_content`, `reasoning_encrypted_content`) and
+  the opaque `data` of redacted thinking blocks are left untouched. After a
+  template expansion, only changed messages
+  need another scan. Codex WebSocket history gates the structured scan on this
+  setting (so off runs no rescan and never turns a stored code body into
+  `null`), and layers the always-on lightweight `redactCredentialsForLog` log
+  redaction and masked model/service-tier fields on the stored copies.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 
@@ -1281,7 +1378,8 @@ to the registry, which skips matching guardrails (`skipped: true` in `results`).
 In `block` mode the operator's choice wins: `prompt-injection` is dropped from
 channels 2 to 5, the ones a request can fill. As nothing stores channel 1 today, there
 is no exception per API key: a server that needs one uses `warn` or `log` mode. In those
-modes, and for every other guardrail, the channels work as described above.
+modes the channels work as described above. While credential protection is on,
+`credential-masker` stays enabled even when a channel names it.
 
 The disable list only affects the **registry**. Prompt-injection `block` mode is
 a mandatory boundary: the injection-guard middleware
@@ -1325,7 +1423,9 @@ For each request flowing through `src/sse/handlers/chat.ts` and
    model-generated PII, never a restored original.
 
 Guardrails that throw are recorded with `error: <message>` and logged via
-`logger.warn`, but the chain continues — fail-open by design.
+`logger.warn`, but the chain continues — fail-open by design. An aborted
+request and `CredentialProtectionFailure` leave the chain instead of being
+recorded.
 
 ## Coverage and limits
 
@@ -1343,6 +1443,12 @@ deliberately when the behavior changes.
 | Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), piped in `streamingPipeline.ts` when `PII_RESPONSE_SANITIZATION` is on. It is not a guardrail, so the disable channels don't affect it.                                                                                                                                                                                                                         |
 | Reversible PII vault                | Requests handled by `handleChat` only, when `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on. Tokens are minted by the `pii-masker` pre-call and restored at the `handleChat` exit (`src/lib/pii/requestTokenVaultScope.ts`). Disabling `pii-masker` for a request means nothing is minted.                                                                                                                  |
 | Injection-guard middleware (legacy) | Every prompt-bearing `/v1` route, chat-family included (see [route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection only.                                                                                                                                                                                                                                                             |
+
+With a response mask on (`PII_RESPONSE_SANITIZATION` in `redact` or `block`
+mode, or credential redaction), `logprobs` comes back empty: `null` in
+`/v1/chat/completions` and `/v1/completions`, `[]` in `/v1/responses`. The values
+are per token of the provider's reply, so they do not line up with the masked text.
+With `PII_RESPONSE_SANITIZATION`, the call log leaves them out too.
 
 ### What is not covered
 
@@ -1389,6 +1495,7 @@ Environment variables read by the built-in guardrails:
 | `INJECTION_GUARD_MODE`                | `prompt-injection`         | Mode for the injection guard; also a DB feature flag that **overrides** the env vars (DB > ENV).                 |
 | `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimum severity that `MODE=block` rejects: `high` (default), `medium`, or `low`.                                |
 | `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Legacy alias for `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                              |
+| `OMNIROUTE_INJECTION_CLASSIFIER_URL`  | `prompt-injection`         | Opt-in classifier service for weak local signals. See the `injectionClassifier.ts` section above.                |
 | `PII_REDACTION_ENABLED`               | `pii-masker`               | When `true`, request PII is redacted (independent of injection mode).                                            |
 | `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | With `PII_REDACTION_ENABLED`, mint reversible tokens and restore them in 2xx responses.                          |
 | `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream)  | Controls response-side masker behavior.                                                                          |

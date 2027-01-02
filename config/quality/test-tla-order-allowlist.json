@@ -19,7 +19,6 @@
     "tests/unit/db-proxies-split.test.ts",
     "tests/unit/db-proxies-ventilated.test.ts",
     "tests/unit/db-settings-split.test.ts",
-    "tests/unit/db-usageanalytics-split.test.ts",
     "tests/unit/deepseek-web-images.test.ts",
     "tests/unit/image-generation-handler.test.ts",
     "tests/unit/log-rotation-reopen-16373.test.ts",

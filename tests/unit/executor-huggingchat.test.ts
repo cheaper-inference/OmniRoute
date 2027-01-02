@@ -105,3 +105,29 @@ describe("HuggingChatExecutor", () => {
     }
   });
 });
+
+it("selects the first string message from upstream JSON errors", async (t) => {
+  const cases = [
+    [{ message: "top level", error: "ignored" }, "top level"],
+    [{ message: 42, error: "direct reason" }, "direct reason"],
+    [{ error: { message: "nested reason" } }, "nested reason"],
+    [{ message: "", error: "ignored" }, ""],
+  ] as const;
+  let index = 0;
+  t.mock.method(globalThis, "fetch", async () => Response.json(cases[index++][0], { status: 422 }));
+  for (const [, expected] of cases) {
+    const result = await new mod.HuggingChatExecutor().execute({
+      model: "test",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: false,
+      credentials: { apiKey: "hf-chat=fake" },
+      signal: null,
+    });
+    assert.equal(result.response.status, 422);
+    const json = await result.response.json();
+    assert.equal(
+      json.error.message,
+      "HuggingChat conversation creation failed (HTTP 422)" + (expected ? ": " + expected : "")
+    );
+  }
+});

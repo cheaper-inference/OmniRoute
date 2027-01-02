@@ -35,7 +35,14 @@ export const ADMIN_SCOPE_PREFIXES: readonly string[] = [
 export const ADMIN_MUTATION_PREFIXES: readonly string[] = [
   "/api/resilience", // persist policy, reset breakers and mutate account cooldowns
   "/api/providers", // POST add provider / rotate key = admin; GET status = read
-  "/api/cli-tools/apply", // writes config onto the host filesystem
+  // A node's address, headers and removal apply to every connection under it, so node
+  // changes ask for the same scope as /api/providers.
+  "/api/provider-nodes",
+  // Host CLI config writers: each one sets (or restores) the address and key a CLI uses.
+  "/api/cli-tools/apply",
+  "/api/cli-tools/guide-settings",
+  "/api/cli-tools/hermes-agent-settings",
+  "/api/cli-tools/backups",
   // Creating/patching/regenerating an API key can attach the `manage` scope, and a
   // manage-scoped key is full-access on every management route (including token mint),
   // so a `write` token must not be able to reach it (GHSA-35gq-52m5-wgw2).
@@ -57,6 +64,10 @@ export const ADMIN_MUTATION_PREFIXES: readonly string[] = [
  * token must not be able to rewrite it. The other `/api/settings/*` sub-routes (proxies, combo
  * defaults, model aliases, compression, purges…) are ordinary configuration and keep the
  * method-inferred scope — matching `/api/settings` as a prefix would raise all of them.
+ *
+ * Two kinds of edit ask for more than the inferred scope inside their handlers, because only
+ * the handler sees the body: a proxy or a log export destination that gets a new address while
+ * it keeps its saved credential needs `admin` (`savedCredentialAddress.ts`).
  */
 const ADMIN_MUTATION_EXACT_PATHS: readonly string[] = [
   "/api/settings",

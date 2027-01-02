@@ -730,3 +730,47 @@ describe("root type coercion (#6359)", () => {
     assert.equal(out.function.parameters.type, "object");
   });
 });
+
+it("keeps depth 32 but truncates the next nested schema across keyword types", () => {
+  let schema = { title: "beyond" };
+  const path = [];
+  for (let i = 32; i >= 0; i--) {
+    const key = ["properties", "items", "anyOf", "additionalProperties"][i % 4];
+    path.unshift(key);
+    schema = {
+      title: String(i),
+      [key]: key === "properties" ? { child: schema } : key === "anyOf" ? [schema] : schema,
+    };
+  }
+  let current = sanitizeOpenAITool({ type: "function", parameters: schema }).parameters;
+  for (const [index, key] of path.entries()) {
+    assert.equal(current.title, String(index));
+    current =
+      key === "properties"
+        ? current.properties.child
+        : key === "anyOf"
+          ? current.anyOf[0]
+          : current[key];
+  }
+  assert.deepEqual(current, {});
+});
+
+it("keeps malformed scalar keywords distinct from omitted or empty subschemas", () => {
+  const parameters = {
+    type: "object",
+    properties: { flag: false, bad: 42 },
+    items: false,
+    anyOf: "bad",
+    oneOf: [false, { enum: [null, 0] }],
+    additionalProperties: 42,
+    enum: "literal",
+    required: ["flag", "missing", "flag", 0],
+  };
+  assert.deepEqual(sanitizeOpenAITool({ type: "function", parameters }).parameters, {
+    type: "object",
+    properties: { flag: false, bad: {} },
+    oneOf: [{}, { enum: [0] }],
+    enum: "literal",
+    required: ["flag", "flag"],
+  });
+});

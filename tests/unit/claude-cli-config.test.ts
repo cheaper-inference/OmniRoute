@@ -32,17 +32,30 @@ describe("claudeCliConfig", () => {
 });
 
 describe("buildClaudeDiscoverySettingsSnippet", () => {
+  function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+
+  function readSnippetEnv(snippet: string) {
+    const settings: unknown = JSON.parse(snippet);
+    assert.ok(
+      isRecord(settings) && isRecord(settings.env),
+      "Expected a settings object with an env block"
+    );
+    return settings.env;
+  }
+
   it("emits a settings.json env block with the gateway URL and the discovery flag", () => {
     const snippet = buildClaudeDiscoverySettingsSnippet({
       baseUrl: "http://192.168.0.111:20128/",
       apiKeyPlaceholder: "<sua chave>",
     });
-    const parsed = JSON.parse(snippet);
+    const env = readSnippetEnv(snippet);
 
     // Trailing slash normalized — Claude Code appends /v1/messages itself.
-    assert.equal(parsed.env.ANTHROPIC_BASE_URL, "http://192.168.0.111:20128");
-    assert.equal(parsed.env.ANTHROPIC_AUTH_TOKEN, "<sua chave>");
-    assert.equal(parsed.env.CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY, "1");
+    assert.equal(env.ANTHROPIC_BASE_URL, "http://192.168.0.111:20128");
+    assert.equal(env.ANTHROPIC_AUTH_TOKEN, "<sua chave>");
+    assert.equal(env.CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY, "1");
   });
 
   it("never emits a real key — the caller passes the placeholder to render", () => {
@@ -55,12 +68,12 @@ describe("buildClaudeDiscoverySettingsSnippet", () => {
   });
 
   it("carries the auto-compact window only when a window is supplied", () => {
-    const without = JSON.parse(
+    const without = readSnippetEnv(
       buildClaudeDiscoverySettingsSnippet({ baseUrl: "http://x", apiKeyPlaceholder: "k" })
     );
-    assert.equal("CLAUDE_CODE_AUTO_COMPACT_WINDOW" in without.env, false);
+    assert.equal("CLAUDE_CODE_AUTO_COMPACT_WINDOW" in without, false);
 
-    const withWindow = JSON.parse(
+    const withWindow = readSnippetEnv(
       buildClaudeDiscoverySettingsSnippet({
         baseUrl: "http://x",
         apiKeyPlaceholder: "k",
@@ -68,12 +81,12 @@ describe("buildClaudeDiscoverySettingsSnippet", () => {
       })
     );
     // Emitted as a string: Claude Code reads settings env values as strings.
-    assert.equal(withWindow.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW, "230000");
+    assert.equal(withWindow.CLAUDE_CODE_AUTO_COMPACT_WINDOW, "230000");
   });
 
   it("ignores a non-positive or non-finite auto-compact window", () => {
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-      const parsed = JSON.parse(
+      const env = readSnippetEnv(
         buildClaudeDiscoverySettingsSnippet({
           baseUrl: "http://x",
           apiKeyPlaceholder: "k",
@@ -81,7 +94,7 @@ describe("buildClaudeDiscoverySettingsSnippet", () => {
         })
       );
       assert.equal(
-        "CLAUDE_CODE_AUTO_COMPACT_WINDOW" in parsed.env,
+        "CLAUDE_CODE_AUTO_COMPACT_WINDOW" in env,
         false,
         `window ${bad} must not reach the snippet`
       );

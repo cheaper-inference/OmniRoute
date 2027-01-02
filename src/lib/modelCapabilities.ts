@@ -41,7 +41,12 @@ import {
   getProviderNodeIdByPrefixSync,
   getProviderNodePrefixSync,
 } from "@/lib/db/providers/nodePrefix";
-import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
+import {
+  getCustomModelThinkingFlag,
+  getCustomModelTokenLimits,
+  getCustomModelVisionOverride,
+  getSyncedAvailableModelVision,
+} from "@/lib/db/models";
 import { getCompatibleVisionCatalog } from "@/lib/db/models/syncedAvailableModelVision";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
@@ -100,7 +105,7 @@ export { createModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityRe
 export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
-import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { getProviderAlias, isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getCompatibleVisionEvidence, scopeNodeModel } from "@/lib/compatibleModelVision";
 import { getInputModalities, hasCodexInlineAudio } from "@/lib/db/models/inputModalities";
 
@@ -1050,6 +1055,24 @@ function standardVisionSources(
   };
 }
 
+function customTokenLimits(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+) {
+  // The dashboard saves a built-in provider's custom rows under its alias.
+  const { provider, model } = resolved;
+  const ids = provider ? [...new Set([provider, getProviderAlias(provider)])] : [];
+  return getCustomModelTokenLimits(ids, model, snapshot?.customModelsByProvider);
+}
+
+/** The input limit set on a custom model, or null. */
+export function getCustomModelInputLimit(
+  input: CapabilityInput,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): number | null {
+  return customTokenLimits(resolveCapabilityInput(input), snapshot).input;
+}
+
 export function getExplicitModelOutputCap(
   input: CapabilityInput,
   snapshot?: ModelCapabilityResolutionSnapshot | null
@@ -1065,6 +1088,9 @@ export function getExplicitModelOutputCap(
   // max_tokens fallback use the limit that made the compatibility filter reject.
   const observed = observedOutputCeilingFor(resolved);
   if (observed !== null) return observed;
+
+  const custom = customTokenLimits(resolved, snapshot).output;
+  if (custom !== null) return custom;
 
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
@@ -1091,6 +1117,23 @@ function resolveSyncedEffortTierFallback(
 ): string[] | null {
   if (!syncedEfforts || syncedEfforts.length === 0) return null;
   return isModelsDevEffortTiersEnabled() ? knownReasoningEffortTiers(syncedEfforts) : null;
+}
+
+/**
+ * The operator's "Thinking capable" mark on a custom model. Rows are stored under the node id, while
+ * a prefix-addressed lookup arrives with the node's prefix: map it back after the direct match, as
+ * getBooleanCapabilityOverride() does.
+ */
+function hasCustomThinkingMark(
+  resolved: { provider: string | null; model: string | null },
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): boolean {
+  const { provider, model } = resolved;
+  if (!provider || !model) return false;
+  const rows = snapshot?.customModelsByProvider;
+  if (getCustomModelThinkingFlag(provider, model, rows)) return true;
+  const nodeId = getProviderNodeIdByPrefixSync(provider);
+  return !!nodeId && nodeId !== provider && getCustomModelThinkingFlag(nodeId, model, rows);
 }
 
 /** Resolve model capabilities with executor transport limits ahead of advertised catalog claims. */
@@ -1172,15 +1215,20 @@ export function getResolvedModelCapabilities(
   const reasoningEffortsOverride = usePersistedOverrides
     ? getReasoningEffortsCapabilityOverride(resolved, snapshot)
     : null;
-  const supportsThinking = reasoningEffortsOverride
-    ? true
-    : reasoningDenied
-      ? false
-      : (synced?.reasoning ??
-        (typeof registryModel?.supportsReasoning === "boolean"
-          ? registryModel.supportsReasoning
-          : null) ??
-        (typeof spec?.supportsThinking === "boolean" ? spec.supportsThinking : null));
+  const catalogThinking = reasoningDenied
+    ? false
+    : (synced?.reasoning ??
+      (typeof registryModel?.supportsReasoning === "boolean"
+        ? registryModel.supportsReasoning
+        : null) ??
+      (typeof spec?.supportsThinking === "boolean" ? spec.supportsThinking : null));
+  // The operator's "Thinking capable" mark on a custom model (opt-in) outranks the catalog and
+  // the name heuristic; the override-free view (reconciliation) never sees it.
+  const supportsThinking =
+    reasoningEffortsOverride ||
+    (usePersistedOverrides && catalogThinking !== true && hasCustomThinkingMark(resolved, snapshot))
+      ? true
+      : catalogThinking;
 
   const authoritativeContextWindow = getAuthoritativeStaticContextWindow(
     resolved.provider,
@@ -1212,6 +1260,7 @@ export function getResolvedModelCapabilities(
     spec,
     authoritativeContextWindow,
     observedMaxOutputTokens: observedOutputCeilingFor(resolved),
+    custom: usePersistedOverrides ? customTokenLimits(resolved, snapshot) : undefined,
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;
@@ -1271,16 +1320,19 @@ export function getResolvedModelCapabilities(
           vision.synced,
           vision.capability
         );
-  // #17289: WorkBuddy's DeepSeek Flash endpoint was observed to accept image_url
-  // (unlike other gateways serving the same upstream id). Provider-scoped, not a
-  // global DeepSeek name heuristic, and only applied while the verdict is still
+  // #17289 / #25171: provider-scoped DeepSeek V4.1 Flash vision evidence for
+  // gateways verified to accept image_url without globalizing a DeepSeek name
+  // heuristic to unverified gateways. Only applied while the verdict is still
   // unknown: an explicit operator override, synced denial or registry value wins.
+  const hasProviderScopedDeepseekFlashVision =
+    (resolved.provider === "workbuddy" &&
+      /^(?:global:|cn:)?deepseek-v4\.1-flash$/i.test(resolved.model ?? "")) ||
+    (resolved.provider === "vercel-ai-gateway" &&
+      /^deepseek\/deepseek-v4\.1-flash(?:-(?:1017|1214))?(?:-(?:fast|ultrafast))?$/i.test(
+        resolved.model ?? ""
+      ));
   const effectiveSupportsVision =
-    supportsVision === null &&
-    resolved.provider === "workbuddy" &&
-    /^(?:global:|cn:)?deepseek-v4\.1-flash$/i.test(resolved.model ?? "")
-      ? true
-      : supportsVision;
+    supportsVision === null && hasProviderScopedDeepseekFlashVision ? true : supportsVision;
   const supportsAudio =
     textOnlyTransport ||
     !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "audio")
@@ -1312,7 +1364,7 @@ export function getResolvedModelCapabilities(
     inputDeclarations,
     modalitiesInput,
     modalitiesOutput,
-    supportsVision,
+    supportsVision: effectiveSupportsVision,
   });
 
   // #8250: when resolve promoted vision over a contradictory attachment=false,
@@ -1321,7 +1373,7 @@ export function getResolvedModelCapabilities(
     ? getBooleanCapabilityOverride(resolved, "attachment", snapshot)
     : null;
   let attachment = textOnlyTransport ? false : (attachmentOverride ?? synced?.attachment ?? null);
-  if (supportsVision === true && attachment === false && attachmentOverride === null) {
+  if (effectiveSupportsVision === true && attachment === false && attachmentOverride === null) {
     attachment = true;
   }
 

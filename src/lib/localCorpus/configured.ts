@@ -42,9 +42,9 @@ function getConfiguredIndex(dynamicRoot?: string): LocalCorpusIndex {
     parseInt(process.env.OMNIROUTE_CORPUS_CACHE_SIZE || "5", 10) || 5
   );
   if (indexCache.size >= maxCacheSize) {
-    const firstKey = indexCache.keys().next().value;
-    if (firstKey) {
-      indexCache.delete(firstKey);
+    const first = indexCache.keys().next();
+    if (first.done === false && first.value) {
+      indexCache.delete(first.value);
     }
   }
 
@@ -68,7 +68,12 @@ export async function searchConfiguredLocalCorpus(
 
 export async function readConfiguredLocalCorpus(
   relativePath: string,
-  options: { startLine?: number; endLine?: number; absoluteRootPath?: string; rootPath?: string } = {}
+  options: {
+    startLine?: number;
+    endLine?: number;
+    absoluteRootPath?: string;
+    rootPath?: string;
+  } = {}
 ) {
   const root = options.absoluteRootPath || options.rootPath;
   return getConfiguredIndex(root).read(relativePath, options);

@@ -1,4 +1,8 @@
-import { resolveLocalProviderBaseUrl } from "@/shared/utils/localProviderBaseUrl";
+import { getProbeConnectionId } from "@/shared/utils/probeOrigin";
+import {
+  matchesProviderNodeEndpoint,
+  resolveLocalProviderBaseUrl,
+} from "@/shared/utils/localProviderBaseUrl";
 import { handleEmbedding } from "@omniroute/open-sse/handlers/embeddings.ts";
 import {
   parseEmbeddingModel,
@@ -124,6 +128,13 @@ export interface EmbeddingHandlerOptions {
   isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
   requestedModel?: string | null;
   comboName?: string | null;
+  /**
+   * Also look up a stored combo whose name contains "/". Off by default: internal callers
+   * (Memory, Qdrant, the model test) configure a `provider/model` and must get that model.
+   */
+  slashedComboNames?: boolean;
+  /** Optional abort signal to cancel upstream embedding fetches cleanly. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -142,7 +153,10 @@ export async function createEmbeddingResponse(
   const requestedModel = options.requestedModel ?? modelStr;
   const startTime = Date.now();
 
-  if (!modelStr.includes("/") || modelStr.startsWith("combo/")) {
+  // A combo target that contains "/" is a `provider/model`: dispatch it as-is, so a combo
+  // named after its own target cannot call itself forever.
+  const runsSlashedCombo = options.slashedComboNames === true && !options.comboName;
+  if (runsSlashedCombo || !modelStr.includes("/") || modelStr.startsWith("combo/")) {
     try {
       let combo = await getComboByName(modelStr);
       if (
@@ -222,11 +236,13 @@ export async function createEmbeddingResponse(
           settings,
           allCombos: allCombos as any,
           relayOptions: undefined,
-          signal: undefined,
+          signal: options.signal,
         });
       }
     } catch (err) {
+      // The key policy may have admitted this name as a combo, so never dispatch it directly.
       log.error("EMBED", `Combo resolution failed for ${modelStr}: ${err}`);
+      return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
     }
   }
   let dynamicProviders: ReturnType<typeof buildDynamicEmbeddingProvider>[] = [];
@@ -308,6 +324,7 @@ export async function createEmbeddingResponse(
     credentialsProviderId = dynamicNodeIdByPrefix.get(provider) ?? provider;
   }
   const keyConnections = options.allowedConnections ?? null;
+  const probeConnectionId = getProbeConnectionId();
 
   // #11088: synced-endpoint route — the connection advertising this endpoint
   // supplies credentials and its configured base URL directly.
@@ -541,14 +558,29 @@ export async function createEmbeddingResponse(
       !("allRateLimited" in keyedCredentials) &&
       !("allExpired" in keyedCredentials)
     ) {
+      const connection = keyedCredentials as {
+        connectionId?: string;
+        apiKey?: unknown;
+        accessToken?: unknown;
+        providerSpecificData?: { baseUrl?: unknown };
+      };
       const token =
-        (typeof (keyedCredentials as { apiKey?: unknown }).apiKey === "string" &&
-          (keyedCredentials as { apiKey?: string }).apiKey) ||
-        (typeof (keyedCredentials as { accessToken?: unknown }).accessToken === "string" &&
-          (keyedCredentials as { accessToken?: string }).accessToken) ||
-        "";
+        (typeof connection.apiKey === "string" && connection.apiKey) ||
+        (typeof connection.accessToken === "string" && connection.accessToken);
+      const selected = probeConnectionId && connection.connectionId === probeConnectionId;
+      const accountBaseUrl = connection.providerSpecificData?.baseUrl;
+      if (
+        selected &&
+        (token || accountBaseUrl != null) &&
+        !matchesProviderNodeEndpoint(accountBaseUrl, providerConfig.baseUrl, "/embeddings")
+      ) {
+        return errorResponse(
+          HTTP_STATUS.BAD_REQUEST,
+          "The selected account endpoint does not match the embeddings provider node"
+        );
+      }
+      if (selected || token) credentials = keyedCredentials;
       if (token) {
-        credentials = keyedCredentials;
         providerConfig = {
           ...providerConfig,
           authType: "apikey",
@@ -556,6 +588,15 @@ export async function createEmbeddingResponse(
         };
       }
     }
+  }
+
+  if (
+    probeConnectionId &&
+    (!credentials ||
+      !("connectionId" in credentials) ||
+      credentials.connectionId !== probeConnectionId)
+  ) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Selected account is unavailable for this model");
   }
 
   // GHSA-3w2r: a run without any connection (local default, private-host node)
@@ -655,6 +696,7 @@ export async function createEmbeddingResponse(
         connectionIdForProxy ||
         null,
       connectionProvider: credentialsProviderId,
+      signal: options.signal,
     });
 
   const result = connectionIdForProxy
@@ -691,6 +733,7 @@ export async function createEmbeddingResponse(
     noteEmbeddingNotFound(credentialsProviderId, resolvedModel, connectionIdForProxy);
   }
   if (
+    !options.signal?.aborted &&
     credentials &&
     "connectionId" in credentials &&
     typeof credentials.connectionId === "string" &&

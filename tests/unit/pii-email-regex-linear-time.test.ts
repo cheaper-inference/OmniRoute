@@ -7,12 +7,19 @@ import { processPII } from "../../src/shared/utils/inputSanitizer.ts";
 // with many word boundaries: 4x the input cost about 16x the time. Assert how the
 // cost scales instead of a wall-clock limit, so a slow runner does not fail it. Time is
 // process CPU time, not wall time, so a busy runner that preempts the test does not
-// skew the ratio, and each size keeps its fastest of 7 interleaved runs. The 0.5 ms
+// skew the ratio, and each size keeps its fastest of 3 interleaved samples. The 0.5 ms
 // floor keeps timer noise on a fast linear scan from inflating the ratio.
+//
+// Process CPU time also counts garbage collection and other threads. A single short scan
+// often misses that extra time and a scan four times as long rarely does, so the fastest runs
+// of the two sizes are not comparable. Each sample therefore reads the same number of
+// characters: LARGE / SMALL scans of the small text against one scan of the large text.
 const SMALL = 10_000;
 const LARGE = 40_000;
 const MAX_RATIO = 8;
 const FLOOR_MS = 0.5;
+// A ratio at or over the limit is measured again. A quadratic scan stays over it every time.
+const MAX_MEASUREMENTS = 3;
 
 const SHAPES: Record<string, (n: number) => string> = {
   "ab-ab-": (n) => "ab-".repeat(n / 3 + 1).slice(0, n),
@@ -27,21 +34,33 @@ const SHAPES: Record<string, (n: number) => string> = {
   "A.A.A.": (n) => "A.".repeat(n / 2),
 };
 
-function cpuMs(text: string): number {
+type Scan = (text: string) => unknown;
+
+function cpuMs(scan: Scan, text: string, times: number): number {
   const start = process.cpuUsage();
-  processPII(text, false);
+  for (let i = 0; i < times; i++) scan(text);
   const used = process.cpuUsage(start);
   return (used.user + used.system) / 1000;
 }
 
-function scalingRatio(small: string, large: string): number {
+function measureRatio(scan: Scan, small: string, large: string): number {
+  const repeats = Math.round(large.length / small.length);
   let bestSmall = Infinity;
   let bestLarge = Infinity;
-  for (let i = 0; i < 7; i++) {
-    bestSmall = Math.min(bestSmall, cpuMs(small));
-    bestLarge = Math.min(bestLarge, cpuMs(large));
+  for (let i = 0; i < 3; i++) {
+    bestSmall = Math.min(bestSmall, cpuMs(scan, small, repeats) / repeats);
+    bestLarge = Math.min(bestLarge, cpuMs(scan, large, 1));
   }
   return bestLarge / Math.max(bestSmall, FLOOR_MS);
+}
+
+/** The lowest ratio of up to MAX_MEASUREMENTS, stopping at the first one under the limit. */
+function scalingRatio(scan: Scan, small: string, large: string): number {
+  let lowest = Infinity;
+  for (let i = 0; i < MAX_MEASUREMENTS && lowest >= MAX_RATIO; i++) {
+    lowest = Math.min(lowest, measureRatio(scan, small, large));
+  }
+  return lowest;
 }
 
 // Each shape ends in "@" so that a prefilter that skips the email rule on text without
@@ -53,10 +72,26 @@ for (const [label, make] of Object.entries(SHAPES)) {
     const small = withAt(make)(SMALL);
     const large = withAt(make)(LARGE);
     processPII(small, false);
-    const ratio = scalingRatio(small, large);
+    const ratio = scalingRatio((text) => processPII(text, false), small, large);
     assert.ok(ratio < MAX_RATIO, `40k/10k CPU time ratio ${ratio.toFixed(1)} (linear is about 4)`);
   });
 }
+
+test("the measurement reports a scan with quadratic cost", () => {
+  let hits = 0;
+  const rescanFromEachCharacter = (text: string) => {
+    for (let from = 0; from < text.length; from++) {
+      for (let i = from; i < text.length; i++) if (text.charCodeAt(i) === 64) hits++;
+    }
+  };
+  // Four times the text costs 16 times as much here. These sizes keep the test short.
+  const ratio = scalingRatio(rescanFromEachCharacter, "a".repeat(1_500), "a".repeat(6_000));
+  assert.equal(hits, 0);
+  assert.ok(
+    ratio >= MAX_RATIO,
+    `6k/1.5k CPU time ratio ${ratio.toFixed(1)} (quadratic is about 16)`
+  );
+});
 
 const redact = (text: string) => processPII(text, true, { enabledTypes: new Set(["email"]) });
 
@@ -160,28 +195,18 @@ test("response sanitizePII scales linearly on 40k/10k inputs with and without @"
     sanitizePII(smallAfterMatch);
     sanitizePII(largeAfterMatch);
 
-    const measureRatio = (small: string, large: string) => {
-      let bestSmall = Infinity;
-      let bestLarge = Infinity;
-      for (let i = 0; i < 7; i++) {
-        const s0 = process.cpuUsage();
-        sanitizePII(small);
-        const uSmall = process.cpuUsage(s0);
-        bestSmall = Math.min(bestSmall, (uSmall.user + uSmall.system) / 1000);
-
-        const s1 = process.cpuUsage();
-        sanitizePII(large);
-        const uLarge = process.cpuUsage(s1);
-        bestLarge = Math.min(bestLarge, (uLarge.user + uLarge.system) / 1000);
-      }
-      return bestLarge / Math.max(bestSmall, FLOOR_MS);
-    };
-
-    const ratioNoAt = measureRatio(smallNoAt, largeNoAt);
-    const ratioWithAt = measureRatio(smallWithAt, largeWithAt);
-    const ratioAfterMatch = measureRatio(smallAfterMatch, largeAfterMatch);
-    assert.ok(ratioNoAt < MAX_RATIO, `40k/10k non-@ CPU ratio ${ratioNoAt.toFixed(1)} (linear is about 4)`);
-    assert.ok(ratioWithAt < MAX_RATIO, `40k/10k @ CPU ratio ${ratioWithAt.toFixed(1)} (linear is about 4)`);
+    const scan = (text: string) => sanitizePII(text);
+    const ratioNoAt = scalingRatio(scan, smallNoAt, largeNoAt);
+    const ratioWithAt = scalingRatio(scan, smallWithAt, largeWithAt);
+    const ratioAfterMatch = scalingRatio(scan, smallAfterMatch, largeAfterMatch);
+    assert.ok(
+      ratioNoAt < MAX_RATIO,
+      `40k/10k non-@ CPU ratio ${ratioNoAt.toFixed(1)} (linear is about 4)`
+    );
+    assert.ok(
+      ratioWithAt < MAX_RATIO,
+      `40k/10k @ CPU ratio ${ratioWithAt.toFixed(1)} (linear is about 4)`
+    );
     assert.ok(
       ratioAfterMatch < MAX_RATIO,
       `40k/10k post-match @ CPU ratio ${ratioAfterMatch.toFixed(1)} (linear is about 4)`

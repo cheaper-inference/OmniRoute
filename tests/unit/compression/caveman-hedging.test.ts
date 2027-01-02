@@ -4,21 +4,18 @@ import { getRulesForContext } from "../../../open-sse/services/compression/cavem
 import { applyRulesToText } from "../../../open-sse/services/compression/caveman.ts";
 
 describe("hedging and context condensation rules", () => {
-  it("should remove hedging phrases", () => {
-    const rules = getRulesForContext("all").filter((r) => r.name === "hedging");
-    assert.ok(rules.length > 0);
-    const { text } = applyRulesToText("It seems like this function is working correctly", rules);
-    assert.ok(!text.toLowerCase().includes("it seems like"));
+  it("should keep hedging phrases, which carry the writer's doubt", () => {
+    const input = "It seems like this function is working correctly";
+    assert.equal(applyRulesToText(input, getRulesForContext("all")).text, input);
+    const guess = "This is probably safe";
+    assert.equal(applyRulesToText(guess, getRulesForContext("all")).text, guess);
   });
 
   it("should convert explanatory prefix to shorter form", () => {
     const rules = getRulesForContext("all").filter((r) => r.name === "explanatory_prefix");
     assert.ok(rules.length > 0);
-    const { text } = applyRulesToText(
-      "The function appears to be handling the data processing",
-      rules
-    );
-    assert.ok(text.includes("Function:"));
+    const { text } = applyRulesToText("This module is handling the data processing", rules);
+    assert.ok(text.includes("Module:"));
   });
 
   it("should convert questions to directives", () => {

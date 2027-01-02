@@ -61,10 +61,12 @@ interface CavemanOutputModeConfig {
 
 interface CompressionConfig {
   enabled: boolean;
+  allowLossyByDefault?: boolean;
   defaultMode?: RuntimeCompressionConfig["defaultMode"];
   autoTriggerMode?: RuntimeCompressionConfig["autoTriggerMode"];
   autoTriggerTokens: number;
   comboOverrides?: RuntimeCompressionConfig["comboOverrides"];
+  compressionComboId?: string | null;
   stackedPipeline?: RuntimeCompressionConfig["stackedPipeline"];
   enginesExplicit?: boolean;
   preserveSystemPrompt: boolean;
@@ -109,6 +111,7 @@ const AUTO_TRIGGER_MAX = 100_000;
 
 const DEFAULT_CONFIG: CompressionConfig = {
   enabled: false,
+  allowLossyByDefault: false,
   autoTriggerTokens: 0,
   preserveSystemPrompt: true,
   engines: {},
@@ -201,10 +204,16 @@ function AutoTriggerInput({
   value,
   onCommit,
   ariaLabel,
+  min,
+  max,
+  disabled = false,
 }: {
   value: number;
   onCommit: (tokens: number) => void;
   ariaLabel: string;
+  min?: number;
+  max?: number;
+  disabled?: boolean;
 }) {
   // The edit not saved yet, or null while the field shows the current value.
   const [draft, setDraft] = useState<string | null>(null);
@@ -212,9 +221,8 @@ function AutoTriggerInput({
     const tokens = Number(text);
     // Keep a value the field itself rejects (non-integer, negative, over max) in the box
     // rather than coercing it; an empty box still means 0.
-    if (!Number.isInteger(tokens) || tokens < AUTO_TRIGGER_MIN || tokens > AUTO_TRIGGER_MAX) {
-      return;
-    }
+    const inRange = tokens >= (min ?? AUTO_TRIGGER_MIN) && tokens <= (max ?? AUTO_TRIGGER_MAX);
+    if (!Number.isInteger(tokens) || !inRange) return;
     setDraft(null);
     if (tokens !== value) onCommit(tokens);
   };
@@ -224,8 +232,9 @@ function AutoTriggerInput({
       aria-label={ariaLabel}
       size="xs"
       inputClassName="w-24"
-      min={AUTO_TRIGGER_MIN}
-      max={AUTO_TRIGGER_MAX}
+      min={min ?? AUTO_TRIGGER_MIN}
+      max={max ?? AUTO_TRIGGER_MAX}
+      disabled={disabled}
       value={draft ?? String(value)}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={(e) => commit(e.currentTarget.value)}
@@ -237,6 +246,62 @@ function AutoTriggerInput({
         if (e.key === "Enter") commit(e.currentTarget.value);
       }}
     />
+  );
+}
+
+// Ultra-only preset over the adaptive budget: floor + percentage + a one-stage ladder.
+// Turning it off also drops the ladder. Kept, it would leave every adaptive mode picked
+// later running Ultra alone, with no control on screen to undo it.
+function AutomaticUltraControl({
+  contextBudget,
+  saving,
+  onChange,
+}: {
+  contextBudget: ContextBudgetConfig;
+  saving: boolean;
+  onChange: (patch: Partial<ContextBudgetConfig>) => void;
+}) {
+  const t = useTranslations("settings");
+  const automaticUltra =
+    contextBudget.mode === "floor" &&
+    contextBudget.policy === "percentage" &&
+    contextBudget.ladderOverride?.length === 1 &&
+    contextBudget.ladderOverride[0].engine === "ultra";
+  return (
+    <>
+      <Toggle
+        label={t("compressionAdaptiveUltra")}
+        description={t("compressionAdaptiveUltraHint")}
+        data-testid="adaptive-ultra-toggle"
+        checked={automaticUltra}
+        disabled={saving}
+        onChange={(enabled) =>
+          onChange(
+            enabled
+              ? {
+                  mode: "floor",
+                  policy: "percentage",
+                  pct: contextBudget.policy === "percentage" ? contextBudget.pct : 0.8,
+                  ladderOverride: [{ engine: "ultra" }],
+                }
+              : { mode: "off", ladderOverride: undefined }
+          )
+        }
+      />
+      {automaticUltra && (
+        <label className="flex items-center justify-between gap-4">
+          <span className="text-sm text-text-muted">{t("compressionAdaptiveUltraThreshold")}</span>
+          <AutoTriggerInput
+            value={Math.round(contextBudget.pct * 100)}
+            min={1}
+            max={100}
+            disabled={saving}
+            ariaLabel={t("compressionAdaptiveUltraThreshold")}
+            onCommit={(percent) => onChange({ pct: percent / 100 })}
+          />
+        </label>
+      )}
+    </>
   );
 }
 
@@ -255,6 +320,7 @@ function AdaptiveContextBudgetDial({
   const target = getAdaptiveTargetSummary(contextBudget, 200000);
   return (
     <Card.Section className="mb-4 space-y-2">
+      <AutomaticUltraControl contextBudget={contextBudget} saving={saving} onChange={onChange} />
       <Select
         compact
         label={t("compressionAdaptiveMode")}
@@ -324,12 +390,14 @@ function buildPreviewConfig(config: CompressionConfig): RuntimeCompressionConfig
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: config.enabled,
+    allowLossyByDefault: config.allowLossyByDefault,
     defaultMode: config.defaultMode ?? DEFAULT_COMPRESSION_CONFIG.defaultMode,
     autoTriggerMode: config.autoTriggerMode,
     autoTriggerTokens: config.autoTriggerTokens,
     preserveSystemPrompt: config.preserveSystemPrompt,
     preserveSystemPromptMode: config.preserveSystemPromptMode,
     comboOverrides: config.comboOverrides ?? {},
+    compressionComboId: config.compressionComboId,
     stackedPipeline: config.stackedPipeline,
     engines: config.engines,
     enginesExplicit: config.enginesExplicit,
@@ -349,6 +417,7 @@ export default function CompressionPanel() {
   // Named-combo pipelines (id -> steps), so the "Effective pipeline" preview below can match
   // what a live request actually runs when an active profile is selected (#12063).
   const [namedCombos, setNamedCombos] = useState<NamedCombos>({});
+  const [legacyDefaultPipeline, setLegacyDefaultPipeline] = useState<NamedCombos[string]>();
   // #7530 — per-engine expandable guidance (tradeoffs/lossy/cache-impact); collapsed by
   // default so the grid stays scannable.
   const [expandedGuidance, setExpandedGuidance] = useState<Record<string, boolean>>({});
@@ -468,13 +537,20 @@ export default function CompressionPanel() {
 
     fetch("/api/context/combos")
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { combos?: Array<{ id: string; pipeline: NamedCombos[string] }> } | null) => {
-        if (ignore) return;
-        const combos = Array.isArray(data?.combos) ? data.combos : [];
-        const map: NamedCombos = {};
-        for (const combo of combos) map[combo.id] = combo.pipeline;
-        setNamedCombos(map);
-      })
+      .then(
+        (
+          data: {
+            combos?: Array<{ id: string; pipeline: NamedCombos[string]; isDefault?: boolean }>;
+          } | null
+        ) => {
+          if (ignore) return;
+          const combos = Array.isArray(data?.combos) ? data.combos : [];
+          const map: NamedCombos = {};
+          for (const combo of combos) map[combo.id] = combo.pipeline;
+          setNamedCombos(map);
+          setLegacyDefaultPipeline(combos.find((combo) => combo.isDefault)?.pipeline);
+        }
+      )
       .catch(() => {});
     return () => {
       ignore = true;
@@ -582,7 +658,7 @@ export default function CompressionPanel() {
   };
 
   const previewConfig = buildPreviewConfig(config);
-  const derived = deriveEffectivePreviewPlan(previewConfig, namedCombos);
+  const derived = deriveEffectivePreviewPlan(previewConfig, namedCombos, legacyDefaultPipeline);
   const autoTriggerDerived = deriveEffectiveAutoTriggerPreviewPlan(previewConfig, namedCombos);
   const derivedText = derivedPreviewText(derived, t);
   if (loading) {
@@ -680,6 +756,16 @@ export default function CompressionPanel() {
           </div>
         )}
       </Card.Section>
+
+      <Toggle
+        className="mb-4 flex w-full justify-between"
+        side="right"
+        label={t("compressionAllowLossyByDefault")}
+        description={t("compressionAllowLossyByDefaultDesc")}
+        checked={config.allowLossyByDefault === true}
+        onChange={(allowLossyByDefault) => save({ allowLossyByDefault })}
+        disabled={saving}
+      />
 
       {/* Adaptive context-budget dial — mode/policy persist via PUT contextBudget */}
       <AdaptiveContextBudgetDial

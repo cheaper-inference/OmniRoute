@@ -4,7 +4,7 @@
 
 ---
 
-> Model-Context-Protocol-Server mit 129 Tools für Routing-, Cache-, Komprimierungs-, Speicher-, Skill-, Proxy-, Pool-, Radar- und Kontextquellenoperationen.
+> Model-Context-Protocol-Server mit 133 Tools für Routing-, Cache-, Komprimierungs-, Speicher-, Skill-, Proxy-, Pool-, Radar- und Kontextquellenoperationen.
 >
 > Quelle der Wahrheit: `open-sse/mcp-server/server.ts` zählt unterschiedliche Werkzeugnamen mit `countUniqueMcpTools()`. Es verbindet die kanonischen Definitionen in `schemas/tools.ts` mit den Modulen Speicher, Fertigkeiten, Agentenfertigkeiten, GitHub Fähigkeiten, Pool, Gamification, Plugin, Notion, Obsidian, lokales Korpus, Komprimierung und Rosebud. Ein Werkzeug, das in mehr als einem Modul definiert ist, zählt einmal. Führen Sie für die aktuelle Nummer `npm run facts -- --key=code.mcpTools` von einer Quellkasse aus aus.
 
@@ -434,7 +434,7 @@ MCP-Tool-, Prompt- und Ressourcenregistrierungen können Beschreibungen zum Regi
 
 Die Beschreibungskomprimierung verkleinert die Metadaten jedes Tools; die **Reduzierung der Tool-Kardinalität** geht noch einen Schritt weiter, indem sie die _Anzahl_ der überhaupt angekündigten Tools reduziert. Werden im `tools/list`-Manifest weniger Tools veröffentlicht, sinken die Token-Kosten pro Anfrage, die das Modell des Clients für den Tool-Katalog aufbringen muss („Layer-5“-Komprimierung). Die Implementierung ist ein reiner, zustandsloser Filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), der in die Registrierungsschleife in `createMcpServer()` (`open-sse/mcp-server/server.ts`) eingebunden ist.
 
-**Opt-in, standardmäßig deaktiviert.** Der Filter wird nur ausgeführt, wenn mindestens eine von zwei Umgebungsvariablen gesetzt ist; ist keine von beiden gesetzt, werden alle 129 Tools unverändert angekündigt.
+**Opt-in, standardmäßig deaktiviert.** Der Filter wird nur ausgeführt, wenn mindestens eine von zwei Umgebungsvariablen gesetzt ist; ist keine von beiden gesetzt, werden alle 133 Tools unverändert angekündigt.
 
 | Variable         | Modus                                                                                            |
 | :--------------- | :----------------------------------------------------------------------------------------------- |

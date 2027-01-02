@@ -11,13 +11,18 @@
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
+import { isNoLog } from "@/lib/compliance/noLog";
 import { cloneLogPayload } from "@/lib/logPayloads";
-import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
+import { maskRequestForLog } from "@/lib/guardrails/requestLogMask";
+import { isNoLogRequested } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import * as log from "../utils/logger";
 
+type ChatPayloadRequest = { url: string; headers?: Headers };
+
 export interface AdmissionRejectionLogEntry {
-  path: string;
+  /** The refused request: its path names the row, its headers can keep the body out of it. */
+  request: ChatPayloadRequest;
   model: string;
   requestBody: unknown;
   apiKeyId: string | null;
@@ -37,25 +42,50 @@ export async function extractAdmissionRejectionReason(response: Response): Promi
   return FALLBACK_REASON;
 }
 
+/** Whether the request, or the key it presents, asks to leave the body out of the log. */
+async function omitsBody({ request, apiKeyId }: AdmissionRejectionLogEntry): Promise<boolean> {
+  if (isNoLogRequested(request.headers)) return true;
+  // saveCallLog reads the setting of a key that is already known.
+  if (apiKeyId) return false;
+  try {
+    // Lazy: the admission middleware loads this module without the key services.
+    const { resolveClientApiKey } = await import("../services/clientApiKeyResolver.ts");
+    const { getApiKeyMetadata } = await import("@/lib/db/apiKeys");
+    const { apiKey, valid } = await resolveClientApiKey(request);
+    const key = valid ? await getApiKeyMetadata(apiKey) : null;
+    return key !== null && (key.noLog === true || isNoLog(key.id));
+  } catch {
+    return true;
+  }
+}
+
+async function bodyForLog(entry: AdmissionRejectionLogEntry): Promise<unknown> {
+  const { requestBody } = entry;
+  if (requestBody == null || (await omitsBody(entry))) return null;
+  // Scan with the request credential policy first: a failed scan returns null and the body is
+  // omitted. A kept body still goes through maskRequestForLog (video, masker, exact values, PII).
+  const scanned = await protectLoggedCredentialBody(requestBody);
+  if (scanned == null) return null;
+  return cloneLogPayload(await maskRequestForLog(scanned)) ?? null;
+}
+
 export async function logAdmissionRejection(
   rejection: Response,
   entry: AdmissionRejectionLogEntry
 ): Promise<void> {
   try {
+    const { pathname: path } = new URL(entry.request.url);
     const admissionError = await extractAdmissionRejectionReason(rejection);
     await saveCallLog({
       method: "POST",
-      path: entry.path,
+      path,
       status: rejection.status,
       model: entry.model,
       requestedModel: entry.model,
       provider: "-",
       duration: 0,
       error: admissionError,
-      requestBody:
-        cloneLogPayload(
-          redactVideoTranscriptFieldsForLog(await protectLoggedCredentialBody(entry.requestBody))
-        ) ?? null,
+      requestBody: await bodyForLog(entry),
       apiKeyId: entry.apiKeyId,
       apiKeyName: entry.apiKeyName,
       correlationId: entry.correlationId,
@@ -78,7 +108,7 @@ export async function logAdmissionRejection(
           status: String(rejection.status),
           success: false,
           latencyMs: 0,
-          endpoint: entry.path,
+          endpoint: path,
         },
         { deduplicate: false }
       );
@@ -93,8 +123,6 @@ export function logHandlerRejection(
   void logAdmissionRejection(rejection, entry);
   return rejection;
 }
-
-type ChatPayloadRequest = { url: string; headers?: Headers };
 
 // The limit /api/models/probe and /api/v1/session-leases already use for a model name.
 const MAX_MODEL_LENGTH = 512;
@@ -114,7 +142,7 @@ function rejectWith(
   message: string
 ): Response {
   return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, message), {
-    path: new URL(request.url).pathname,
+    request,
     model: payloadModel(body),
     requestBody: body ?? null,
     apiKeyId: null,

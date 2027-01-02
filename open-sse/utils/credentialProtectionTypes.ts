@@ -19,15 +19,23 @@ export type CredentialScanOptions = Readonly<{
 }>;
 const FAILURE_MARKER = Symbol.for("omniroute.credentialProtectionFailure");
 
+export type CredentialFailureReason =
+  | "budget_exceeded"
+  | "queue_full"
+  | "queue_timeout"
+  | "scan_error"
+  | "scan_failed"
+  | "state_missing";
+
 export class CredentialProtectionFailure extends Error {
   readonly [FAILURE_MARKER] = true;
   readonly code = "credential_redaction_failed";
+  readonly reason: CredentialFailureReason;
 
-  constructor(cause?: unknown) {
+  constructor(reason: CredentialFailureReason = "scan_failed") {
     super("Credential protection could not complete");
     this.name = "CredentialProtectionFailure";
-    // Retained for server-side diagnosis only; nothing serialises it into a response.
-    if (cause !== undefined) this.cause = cause;
+    this.reason = reason;
   }
 }
 

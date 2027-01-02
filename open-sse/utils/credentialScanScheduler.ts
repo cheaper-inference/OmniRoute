@@ -2,7 +2,13 @@ import { CREDENTIAL_PATTERNS } from "./credentialPatterns.ts";
 import {
   CredentialProtectionFailure,
   type CredentialScanResult,
+  isCredentialProtectionFailure,
 } from "./credentialProtectionTypes.ts";
+
+// Pending queue and queue-residency bounds. Saturation fails closed with a fixed reason code:
+// pre-dispatch callers turn it into the fixed 503 and log callers omit the body.
+const MAX_PENDING_SCANS = 1024;
+const MAX_QUEUE_WAIT_NS = 15_000_000_000n;
 
 export class CredentialScanBudget {
   textUnits = 0;
@@ -25,7 +31,7 @@ export class CredentialScanBudget {
     this.work += units;
     this.quantum += units;
     if (this.work > 128 * (this.textUnits + this.slots + 1))
-      throw new CredentialProtectionFailure();
+      throw new CredentialProtectionFailure("budget_exceeded");
     if (this.quantum < 4096) return false;
     this.quantum = 0;
     this.checkTime();
@@ -34,14 +40,14 @@ export class CredentialScanBudget {
 
   dispatch(): void {
     if (++this.dispatches > 8 * CREDENTIAL_PATTERNS.length * (this.slots + 1)) {
-      throw new CredentialProtectionFailure();
+      throw new CredentialProtectionFailure("budget_exceeded");
     }
     this.checkTime();
   }
 
   allocate(slots: number): void {
     if (this.allocated + slots > 4 * this.textUnits + 16 * this.slots + 65536) {
-      throw new CredentialProtectionFailure();
+      throw new CredentialProtectionFailure("budget_exceeded");
     }
     this.allocated += slots;
   }
@@ -59,7 +65,7 @@ export class CredentialScanBudget {
 
   checkTime(): void {
     if (this.owned > 5000 + 500 * Math.ceil(this.textUnits / 1048576)) {
-      throw new CredentialProtectionFailure();
+      throw new CredentialProtectionFailure("budget_exceeded");
     }
   }
 }
@@ -74,8 +80,16 @@ type Job = {
   abort: (() => void) | null;
   resolve: ((result: CredentialScanResult) => void) | null;
   reject: ((error: unknown) => void) | null;
+  queued: boolean;
+  enqueuedAtNs: bigint;
 };
-type Queue = { head: Job | null; tail: Job | null; scheduled: boolean; pumping: boolean };
+type Queue = {
+  head: Job | null;
+  tail: Job | null;
+  scheduled: boolean;
+  pumping: boolean;
+  count: number;
+};
 const QUEUE_KEY = Symbol.for("omniroute.credentialScanQueue");
 const stores: typeof globalThis & { [QUEUE_KEY]?: Queue } = globalThis;
 const queue: Queue = (stores[QUEUE_KEY] ??= {
@@ -83,16 +97,24 @@ const queue: Queue = (stores[QUEUE_KEY] ??= {
   tail: null,
   scheduled: false,
   pumping: false,
+  count: 0,
 });
 
 function append(job: Job): void {
+  if (job.queued) return;
+  job.queued = true;
+  queue.count++;
   job.previous = queue.tail;
+  job.next = null;
   if (queue.tail) queue.tail.next = job;
   else queue.head = job;
   queue.tail = job;
 }
 
 function remove(job: Job): void {
+  if (!job.queued) return;
+  job.queued = false;
+  queue.count = Math.max(0, queue.count - 1);
   if (job.previous) job.previous.next = job.next;
   else if (queue.head === job) queue.head = job.next;
   if (job.next) job.next.previous = job.previous;
@@ -108,6 +130,7 @@ function clear(job: Job): void {
   job.abort = null;
   job.resolve = null;
   job.reject = null;
+  job.budget = null;
 }
 
 function schedule(): void {
@@ -115,39 +138,64 @@ function schedule(): void {
   queue.scheduled = true;
   setImmediate(pump);
 }
+function chargeJobSlice(
+  job: Job,
+  sliceStart: number,
+  cpuStart: { user: number; system: number }
+): void {
+  if (!job.budget) return;
+  // The smaller of CPU time and wall span: wall time includes OS preemption.
+  const cpu = process.cpuUsage(cpuStart);
+  const cpuMs = (cpu.user + cpu.system) / 1000;
+  job.budget.charge(Math.min(cpuMs, performance.now() - sliceStart));
+}
+
+function jobFailureReason(job: Job, error: unknown): unknown {
+  if (job.signal?.aborted) return job.signal.reason;
+  return isCredentialProtectionFailure(error)
+    ? error
+    : new CredentialProtectionFailure("scan_error");
+}
+
+function runQueuedJob(job: Job): void {
+  remove(job);
+  if (process.hrtime.bigint() - job.enqueuedAtNs > MAX_QUEUE_WAIT_NS) {
+    const reject = job.reject;
+    clear(job);
+    reject?.(new CredentialProtectionFailure("queue_timeout"));
+    return;
+  }
+  if (!job.cursor) return;
+  const sliceStart = performance.now();
+  const cpuStart = process.cpuUsage();
+  try {
+    const result = job.cursor.next();
+    chargeJobSlice(job, sliceStart, cpuStart);
+    if (result.done) {
+      const resolve = job.resolve;
+      clear(job);
+      resolve?.(result.value);
+    } else if (job.cursor) {
+      append(job);
+    }
+  } catch (error) {
+    const reject = job.reject;
+    const reason = jobFailureReason(job, error);
+    clear(job);
+    reject?.(reason);
+  }
+}
 
 function pump(): void {
   queue.scheduled = false;
   queue.pumping = true;
-  // Wall clock on purpose: the pump yields to timers and I/O on schedule even when slices bill CPU.
+  // Wall clock on purpose: the pump yields to timers and I/O even when slices bill CPU.
   const deadline = performance.now() + 4;
   try {
     do {
       const job = queue.head;
       if (!job || !job.cursor) break;
-      remove(job);
-      const sliceStart = performance.now();
-      const cpuStart = process.cpuUsage();
-      try {
-        const result = job.cursor.next();
-        if (job.budget) {
-          // Take the smaller of CPU time and wall span: wall time includes OS preemption by other
-          // processes, while process.cpuUsage() also counts worker threads doing unrelated work.
-          const cpu = process.cpuUsage(cpuStart);
-          const cpuMs = (cpu.user + cpu.system) / 1000;
-          job.budget.charge(Math.min(cpuMs, performance.now() - sliceStart));
-        }
-        if (result.done) {
-          const resolve = job.resolve;
-          clear(job);
-          resolve?.(result.value);
-        } else if (job.cursor) append(job);
-      } catch {
-        const reject = job.reject;
-        const reason = job.signal?.aborted ? job.signal.reason : new CredentialProtectionFailure();
-        clear(job);
-        reject?.(reason);
-      }
+      runQueuedJob(job);
     } while (performance.now() < deadline);
   } finally {
     queue.pumping = false;
@@ -165,6 +213,10 @@ export function scheduleCredentialScan(
       reject(signal.reason);
       return;
     }
+    if (queue.count >= MAX_PENDING_SCANS) {
+      reject(new CredentialProtectionFailure("queue_full"));
+      return;
+    }
     const job: Job = {
       budget,
       previous: null,
@@ -174,6 +226,8 @@ export function scheduleCredentialScan(
       abort: null,
       resolve,
       reject,
+      queued: false,
+      enqueuedAtNs: process.hrtime.bigint(),
     };
     job.abort = () => {
       const reject = job.reject;

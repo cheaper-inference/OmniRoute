@@ -21,18 +21,16 @@ export {
 } from "@/lib/guardrails/credentialProtectionScope";
 
 /**
- * Log the retained cause server-side.
+ * Log a fixed reason code server-side; never log raw exception text or request data.
  *
  * Branding keeps the response and the audit row fixed, which is correct, but on its own it also
- * hides what actually failed. The cause never travels to a client, so a store fault still needs to
- * appear somewhere an operator can read.
+ * hides what actually failed. The reason code never travels to a client, so an operator can still
+ * tell budget exhaustion from a scanner error.
  */
 function logProtectionCause(audit: { log?: Pick<Console, "warn"> }, error: unknown): void {
-  const cause = (error as { cause?: unknown }).cause;
-  const message =
-    cause instanceof Error ? cause.message : cause === undefined ? "scan_failed" : String(cause);
+  const reason = (error as { reason?: unknown })?.reason;
   (audit.log ?? console).warn?.("[guardrail] credential protection failed", {
-    cause: message,
+    reason: typeof reason === "string" ? reason : "scan_failed",
   });
 }
 
@@ -63,7 +61,7 @@ export async function withChatCredentialProtection<T>(
       return await run();
     } catch (error) {
       // A protection failure is recorded before the audit row is written, so history reports
-      // `failed` rather than the earlier `redacted`. The cause goes to the server log only: the
+      // `failed` rather than the earlier `redacted`. The fixed reason code goes to the server log only: the
       // response and the audit row stay fixed-shape, but an operator still learns what broke.
       if (isCredentialProtectionFailure(error)) {
         markCredentialProtectionFailure();

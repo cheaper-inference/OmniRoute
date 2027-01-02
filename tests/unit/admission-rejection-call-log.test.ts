@@ -34,6 +34,8 @@ function uniqueCorrelationId(label: string): string {
 }
 
 type RejectionRow = {
+  id: string;
+  hasRequestBody?: boolean;
   status?: number;
   model?: string;
   error?: string | null;
@@ -313,4 +315,60 @@ test("unreadable rejection bodies still leave a row with the fallback reason", a
     if (holder.status === "admitted") holder.lease.release("success");
     runtimeModule.resetAdaptiveAdmissionRuntimeForTests();
   }
+});
+
+test("admission rejection log body is credential-scanned under policy and respects noLog", async () => {
+  const { logAdmissionRejection } = await import("../../src/sse/handlers/admissionRejectionLog.ts");
+  const scope = await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const token = "sk-zyxwvutsrqponmlkjihgfedcba9876543210";
+  const rejection = () =>
+    new Response(JSON.stringify({ error: { code: "too_large", message: "too large" } }), {
+      status: 413,
+      headers: { "Content-Type": "application/json" },
+    });
+  const mkEntry = (label: string, headers = new Headers()) => ({
+    request: { url: "http://localhost/v1/chat/completions", headers },
+    model: "gpt-x",
+    requestBody: {
+      password: token,
+      messages: [
+        { role: "user", content: token },
+        { role: "user", content: 'api_key="\\u0073k-zyxwvutsrqponmlkjihgfedcba9876543210"' },
+      ],
+    },
+    apiKeyId: `admission-${label}`,
+    apiKeyName: `admission-${label}`,
+    correlationId: uniqueCorrelationId(label),
+  });
+
+  const onEntry = mkEntry("cred-on");
+  await scope.runWithCredentialPolicy({ enabled: true, source: "saved" }, () =>
+    logAdmissionRejection(rejection(), onEntry)
+  );
+  const onRows = await rowsByCorrelation(onEntry.correlationId);
+  assert.equal(onRows.length, 1);
+  const onDetail = await callLogs.getCallLogById(onRows[0].id);
+  assert.ok(onDetail);
+  const onBody = onDetail.requestBody as { messages: Array<{ content: string }> };
+  assert.equal(onBody.messages[0].content.includes(token), false);
+  assert.equal(onBody.messages[1].content.includes("\\u0073"), false);
+  assert.equal(onBody.messages[1].content.includes("zyxwvutsrqponmlkjihgfedcba9876543210"), false);
+
+  const offEntry = mkEntry("cred-off");
+  await scope.runWithCredentialPolicy({ enabled: false, source: "default" }, () =>
+    logAdmissionRejection(rejection(), offEntry)
+  );
+  const offRows = await rowsByCorrelation(offEntry.correlationId);
+  assert.equal(offRows.length, 1);
+  const offDetail = await callLogs.getCallLogById(offRows[0].id);
+  const offBody = offDetail?.requestBody as { messages: Array<{ content: string }> };
+  assert.ok(offBody.messages[0].content.includes(token));
+
+  const nlEntry = mkEntry("cred-nolog", new Headers({ "x-omniroute-no-log": "true" }));
+  await scope.runWithCredentialPolicy({ enabled: true, source: "saved" }, () =>
+    logAdmissionRejection(rejection(), nlEntry)
+  );
+  const nlRows = await rowsByCorrelation(nlEntry.correlationId);
+  assert.equal(nlRows.length, 1);
+  assert.equal(nlRows[0].hasRequestBody, false);
 });

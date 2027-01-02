@@ -4,6 +4,7 @@ import type { AutoVariant } from "@omniroute/open-sse/services/autoCombo/autoPre
 import {
   AUTO_TEMPLATE_VARIANTS,
   FLAT_TIER_OVERLAY_IDS,
+  parseFamilySuffix,
   VALID_AUTO_VARIANTS,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import {
@@ -11,10 +12,7 @@ import {
   type AutoCategory,
   type AutoTier,
 } from "@omniroute/open-sse/services/autoCombo/suffixComposition.ts";
-import {
-  isValidModelFamily,
-  type ModelFamily,
-} from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
+import type { ModelFamily } from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
 import type {
   EmptyPoolKind,
   EmptyPoolReason,
@@ -23,8 +21,12 @@ import {
   failClosedAutoConfig,
   isEmptyClosedRoute,
 } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
-import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
+import type {
+  PoolModels,
+  VirtualAutoCombo,
+} from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
+import { getComboOverBuiltInRoute } from "@/lib/combos/storedAutoCombo";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { isAutoRequestResolvedCapabilitiesEnabled } from "@/shared/utils/featureFlags";
@@ -104,12 +106,8 @@ function classifyAutoModel(
       spec: { category: parsedSuffix.category, tier: parsedSuffix.tier },
     };
   }
-  if (isValidModelFamily(suffix)) {
-    return {
-      recognizedBuiltInAuto: true,
-      spec: { family: suffix as ModelFamily },
-    };
-  }
+  const familySpec = parseFamilySuffix(suffix);
+  if (familySpec) return { recognizedBuiltInAuto: true, spec: familySpec };
   return { recognizedBuiltInAuto };
 }
 
@@ -151,7 +149,9 @@ export async function resolveAutoRoutingState(
 ): Promise<AutoRoutingState> {
   const isAutoRouting = isReservedComboName(model);
   if (isAutoRouting) model = model.toLowerCase();
-  const classified = classifyAutoModel(model);
+  const classified = (await getComboOverBuiltInRoute(model))
+    ? { recognizedBuiltInAuto: false }
+    : classifyAutoModel(model);
 
   if (!isAutoRouting) {
     return { model, ...classified, isAutoRouting, response: null };
@@ -265,12 +265,17 @@ async function waitForModelLock(
 /**
  * Builds the pool of an `auto` route. A closed route left empty is built once more after a missing
  * quota is read and, for a caller that gives its `signal`, after a locked model comes back.
- * Throws when it cannot be built.
+ * Throws when it cannot be built. `models` replaces the chat models of the accounts: the rules of
+ * the route then pick among them.
  */
 export async function buildAutoRoute(
   state: AutoRoutingState,
   key?: RouteKey | null,
-  { traceInvocationId, signal }: { traceInvocationId?: string; signal?: AbortSignal | null } = {}
+  {
+    traceInvocationId,
+    signal,
+    models,
+  }: { traceInvocationId?: string; signal?: AbortSignal | null; models?: PoolModels } = {}
 ): Promise<VirtualAutoCombo> {
   const { createVirtualAutoCombo: createVirtual } =
     await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
@@ -288,7 +293,8 @@ export async function buildAutoRoute(
       state.model,
       traceInvocationId,
       // #16419 opt-in: resolved capabilities also feed the snapshot weights.
-      isAutoRequestResolvedCapabilitiesEnabled()
+      isAutoRequestResolvedCapabilitiesEnabled(),
+      models
     );
     return explainForKey(route, key);
   };

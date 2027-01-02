@@ -564,6 +564,42 @@ test("the exposed client snapshot redacts the body and keeps the endpoint", asyn
   assert.deepEqual(scanned.effectiveInput, [{ role: "user", content: "reply" }]);
 });
 
+test("pending body and client raw log wrappers scan credentials before video redaction", async (t) => {
+  enableRedaction(t);
+  const scope = await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const token = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+  const raw = {
+    endpoint: "/v1/chat/completions",
+    headers: { "x-test": "1" },
+    body: { model: "gpt", password: token, messages: [{ role: "user", content: "hi" }] },
+    effectiveInput: [{ role: "user", content: `token ${token}` }],
+  };
+
+  const pending = (await scope.redactScannedPendingBody(raw.body, false)) as {
+    password: string;
+    model: string;
+  };
+  assert.equal(pending.model, "gpt");
+  assert.equal(String(pending.password).includes(token), false);
+
+  const logged: unknown[][] = [];
+  const logger = { logClientRawRequest: (...args: unknown[]) => logged.push(args) };
+  await scope.logScannedClientRawRequest(logger, raw, false);
+  assert.equal(logged.length, 1);
+  const loggedBody = logged[0][1] as { password: string };
+  assert.equal(String(loggedBody.password).includes(token), false);
+  const loggedInput = logged[0][3] as Array<{ content: string }>;
+  assert.equal(JSON.stringify(loggedInput).includes(token), false);
+  assert.equal(raw.body.password, token, "the caller's body is never mutated");
+  await scope.logScannedClientRawRequest(logger, null, false);
+  assert.equal(logged.length, 1, "a null snapshot does not log");
+
+  const offPending = await scope.runWithCredentialPolicy({ enabled: false, source: "saved" }, () =>
+    scope.redactScannedPendingBody(raw.body, false)
+  );
+  assert.equal(offPending, raw.body, "policy off keeps the original body reference");
+});
+
 test("every rejection logged before the scan carries a null body", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");
@@ -665,4 +701,113 @@ test("a scan that omits a websocket body keeps its usage and service tier", asyn
   assert.deepEqual(context.usage, { input_tokens: 11, output_tokens: 7, total_tokens: 18 });
   assert.equal(context.serviceTier, "priority");
   assert.equal(context.requestBody, null, "the omitted body must stay omitted from the log");
+});
+
+test("a failed chat scan logs a fixed reason code and never undefined", async () => {
+  const warns: unknown[][] = [];
+  const request = new Request("http://localhost/v1/chat/completions", { method: "POST" });
+  const policies = async () => ({ enabled: true, source: "environment" as const });
+  const nonStringReason = new CredentialProtectionFailure();
+  Object.defineProperty(nonStringReason, "reason", { value: 42 });
+  for (const thrown of [new CredentialProtectionFailure("queue_full"), nonStringReason]) {
+    await assert.rejects(
+      withChatCredentialProtection(
+        request,
+        async () => {
+          throw thrown;
+        },
+        { log: { warn: (...args: unknown[]) => warns.push(args) } },
+        policies
+      )
+    );
+  }
+  assert.equal(warns.length, 2);
+  assert.deepEqual(warns[0][1], { reason: "queue_full" });
+  assert.deepEqual(warns[1][1], { reason: "scan_failed" });
+  const rawCall = withChatCredentialProtection(
+    request,
+    async () => {
+      throw new Error("raw-exception-must-not-leak");
+    },
+    { log: { warn: (...args: unknown[]) => warns.push(args) } },
+    policies
+  );
+  await assert.rejects(rawCall, /raw-exception-must-not-leak/);
+  assert.equal(warns.length, 2);
+  assert.equal(JSON.stringify(warns).includes("undefined"), false);
+});
+
+test("log scans deduplicate per request and honor the caller abort signal", async (t) => {
+  enableRedaction(t);
+  const token = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+  const shared = { content: `token ${token}` };
+  await scope.runWithCredentialPolicy({ enabled: true, source: "saved" }, async () => {
+    const first = (await scope.protectLoggedCredentialBody(shared, undefined, null)) as {
+      content: string;
+    };
+    assert.equal(first.content.includes(token), false);
+    const controller = new AbortController();
+    controller.abort(new Error("client gone"));
+    const cached = await scope.protectLoggedCredentialBody(shared, undefined, controller.signal);
+    assert.equal(cached, first, "second log scan of the same body reuses the first result");
+    const fresh = await scope.protectLoggedCredentialBody(
+      { content: `token ${token}` },
+      undefined,
+      controller.signal
+    );
+    assert.equal(fresh, null, "an aborted caller omits an unscanned body");
+  });
+});
+
+test("a failed log scan keeps a string reason code", async () => {
+  const warns: unknown[][] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => {
+    warns.push(args);
+  };
+  const marker = Symbol.for("omniroute.credentialProtectionFailure");
+  const branded = new Error("cross-bundle");
+  Object.defineProperty(branded, marker, { value: true });
+  Object.defineProperty(branded, "reason", { value: 7 });
+  const named = new CredentialProtectionFailure("queue_timeout");
+  try {
+    await scope.runWithCredentialPolicy({ enabled: true, source: "saved" }, async () => {
+      const omitted = await scope.protectLoggedCredentialBody(
+        { content: "one" },
+        async () => {
+          throw branded;
+        }
+      );
+      assert.equal(omitted, null);
+      const kept = await scope.protectLoggedCredentialBody({ content: "two" }, async () => {
+        throw named;
+      });
+      assert.equal(kept, null);
+    });
+  } finally {
+    console.warn = original;
+  }
+  assert.equal(warns.length, 2);
+  assert.deepEqual(warns[0][1], { reason: "scan_failed" });
+  assert.deepEqual(warns[1][1], { reason: "queue_timeout" });
+});
+
+test("WS history gates structured scan on policy and layers baseline log redaction", async () => {
+  const { buildHistoryContext } =
+    await import("../../src/app/api/internal/codex-responses-ws/history.ts");
+  const token = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+  const code = "const total = compute(1, 2);\nif (total > 0) return total;";
+  const off = await scope.runWithCredentialPolicy({ enabled: false, source: "default" }, () =>
+    buildHistoryContext({
+      connectionId: "conn-1",
+      status: 200,
+      model: token,
+      clientRequest: { input: code },
+      providerRequest: { input: `token ${token}` },
+    })
+  );
+  assert.ok(off.requestBody !== null && typeof off.requestBody === "object");
+  assert.equal((off.requestBody as { input?: string }).input, code);
+  assert.equal(JSON.stringify(off.providerRequest).includes(token), false);
+  assert.equal(String(off.model).includes(token), false);
 });

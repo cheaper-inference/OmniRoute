@@ -100,11 +100,11 @@ test("providers route accepts managed local, audio, web-cookie and search provid
       },
     },
     {
-      provider: "clarifai",
+      provider: "arcee-ai",
       body: {
-        provider: "clarifai",
-        apiKey: "clarifai-pat",
-        name: "Clarifai Primary",
+        provider: "arcee-ai",
+        apiKey: "arcee-key",
+        name: "Arcee AI Primary",
       },
     },
     {

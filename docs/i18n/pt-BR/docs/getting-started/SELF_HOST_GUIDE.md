@@ -39,7 +39,7 @@ OmniRoute fornece um `docker-compose.yml` sofisticado com perfis (`base`, `web`,
 
 - Docker Engine 24 + (ou Docker Desktop 4.30 +) com o plugin Compose v2.
 - ~ 2 GB RAM grátis (ver [Dimensionamento](#sizing-the-container) ).
-- Uma chave API do provedor de qualquer provedor compatível (OpenAI, Anthropic, Google ou um dos [78 provedores com acesso gratuito](./FREE-TIERS-GUIDE.md) ).
+- Uma chave API do provedor de qualquer provedor compatível (OpenAI, Anthropic, Google ou um dos [79 provedores com acesso gratuito](./FREE-TIERS-GUIDE.md) ).
 
 Não é necessário nenhum conjunto de ferramentas de construção, nenhum Node, nenhum clone de git: você baixa dois arquivos (o arquivo de composição e o modelo env, Etapa 1) e a imagem é extraída.
 
@@ -128,7 +128,7 @@ Todos os três se ligam** apenas loopback** por padrão. Redis é** não** publi
 http://127.0.0.1:20128/v1
 ```
 
-Para a escolha do provedor, consulte o [Guia de níveis gratuitos](./FREE-TIERS-GUIDE.md) — OmniRoute coloca 78 provedores com acesso gratuito atrás de um endpoint, para que você possa executar `model: "auto"` para escolher a melhor opção gratuita por solicitação.
+Para a escolha do provedor, consulte o [Guia de níveis gratuitos](./FREE-TIERS-GUIDE.md) — OmniRoute coloca 79 provedores com acesso gratuito atrás de um endpoint, para que você possa executar `model: "auto"` para escolher a melhor opção gratuita por solicitação.
 
 ---
 
@@ -313,6 +313,6 @@ Para a dimensão completa de auditoria de cadeia de suprimentos/imagem/dependên
 
 - [Guia Docker](../guides/DOCKER_GUIDE.md) perfis —, Caddy HTTPS, túneis, tags de imagem
 - Guia [de início rápido](./QUICK-START.md) — de 3 minutos para usuários iniciantes
-- [Guia de níveis gratuitos](./FREE-TIERS-GUIDE.md) — 78 provedores com acesso gratuito
+- [Guia de níveis gratuitos](./FREE-TIERS-GUIDE.md) — 79 provedores com acesso gratuito
 - [Guia de provedores](./PROVIDERS-GUIDE.md) — conectando e configurando provedores
 - [Solução de problemas](../guides/TROUBLESHOOTING.md) — resolução mais profunda de problemas

@@ -426,11 +426,13 @@ test("the refusal keeps its decision trace, closed with the same status", async 
 test("the refusal is logged and counted for the key", async () => {
   const key = await h.seedApiKey();
   await chat(OPUS, {}, key.key);
-  const usage = await h.waitFor(() =>
-    h.core
-      .getDbInstance()
-      .prepare("SELECT status, success FROM usage_history WHERE api_key_id = ?")
-      .get(key.id)
+  const usage = await h.waitFor(
+    () =>
+      h.core
+        .getDbInstance()
+        .prepare("SELECT status, success FROM usage_history WHERE api_key_id = ?")
+        .get(key.id),
+    10_000
   );
   assert.deepEqual({ ...usage }, { status: "503", success: 0 });
   await h.callLogsDb.waitForCallLogSaves(10_000);
@@ -453,8 +455,9 @@ for (const [who, model] of [
     await setAlias("my-opus", OPUS);
     const content = "write to ana.souza@example.com";
     assert.equal((await chat(model, { messages: [{ role: "user", content }] })).status, 503);
+    // The row is written after the refusal answers: wait for the row, then for its body.
+    const { id } = await h.waitFor(() => h.getLatestCallLog(), 10_000);
     await h.callLogsDb.waitForCallLogSaves(10_000);
-    const { id } = await h.getLatestCallLog();
     const { requestBody } = await h.callLogsDb.getCallLogById(id);
     assert.match(requestBody.messages[0].content, /^write to \[/);
   });

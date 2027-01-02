@@ -39,7 +39,7 @@ OmniRoute dodává sofistikovaný `docker-compose.yml` s profily (`base`, `web`,
 
 - Docker Engine 24 + (nebo Docker Desktop 4.30 +) s pluginem Compose v2.
 - ~ 2 GB RAM zdarma (viz [Velikost](#sizing-the-container) ).
-- Klíč poskytovatele API od libovolného podporovaného poskytovatele (OpenAI, Anthropic, Google nebo jednoho ze [78 poskytovatelů s volným přístupem](./FREE-TIERS-GUIDE.md) ).
+- Klíč poskytovatele API od libovolného podporovaného poskytovatele (OpenAI, Anthropic, Google nebo jednoho ze [79 poskytovatelů s volným přístupem](./FREE-TIERS-GUIDE.md) ).
 
 Není vyžadován žádný řetězec nástrojů pro sestavení, žádný uzel, žádný klon git: stáhnete dva soubory (soubor pro vytvoření a šablonu env, krok 1) a obrázek se stáhne.
 
@@ -128,7 +128,7 @@ Všechny tři se váží** pouze zpětná smyčka** standardně. Redis je** ne**
 http://127.0.0.1:20128/v1
 ```
 
-Výběr poskytovatele najdete v průvodci [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute umisťuje 78 poskytovatelů s volným přístupem za jeden koncový bod, takže můžete spustit `model: "auto"` a vybrat si nejlepší bezplatnou možnost na žádost.
+Výběr poskytovatele najdete v průvodci [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute umisťuje 79 poskytovatelů s volným přístupem za jeden koncový bod, takže můžete spustit `model: "auto"` a vybrat si nejlepší bezplatnou možnost na žádost.
 
 ---
 
@@ -313,6 +313,6 @@ Než odhalíte mimo smyčku:
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profily, Caddy HTTPS, tunely, značky obrázků
 - [Rychlý start](./QUICK-START.md) — 3minutová cesta pro začínající uživatele
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 poskytovatelů s volným přístupem
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 poskytovatelů s volným přístupem
 - [Průvodce poskytovatelů](./PROVIDERS-GUIDE.md) — připojení a konfigurace poskytovatelů
 - [Odstraňování problémů](../guides/TROUBLESHOOTING.md) — řešení hlubších problémů

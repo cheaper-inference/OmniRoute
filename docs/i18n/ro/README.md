@@ -12,11 +12,11 @@
 
 **Creat de [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nu opri niciodată programarea. Fiecare instrument AI → 541 de furnizori — 140+ cu o ofertă gratuită — printr-un singur endpoint. Claude Code, Codex, Cursor, Cline, Copilot și Antigravity către Claude / GPT / Gemini GRATUITE, cu fallback automat. Compresia RTK + Caveman suprapusă economisește 15–95% din tokenuri (~89% în medie) — nu atinge niciodată limitele. 541 de furnizori AI · 140+ cu o ofertă gratuită · 22 de strategii de rutare · $0 pentru început. ~11,8B de tokenuri gratuite pe lună, însumând fiecare rând din catalog, inclusiv ofertele expirate"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nu opri niciodată programarea. Fiecare instrument AI → 590 de furnizori — 140+ cu o ofertă gratuită — printr-un singur endpoint. Claude Code, Codex, Cursor, Cline, Copilot și Antigravity către Claude / GPT / Gemini GRATUITE, cu fallback automat. Compresia RTK + Caveman suprapusă economisește 15–95% din tokenuri (~89% în medie) — nu atinge niciodată limitele. 590 de furnizori AI · 140+ cu o ofertă gratuită · 22 de strategii de rutare · $0 pentru început. ~11,8B de tokenuri gratuite pe lună, însumând fiecare rând din catalog, inclusiv ofertele expirate"/>
 
 <br/>
 
-**~11,8B\* de tokenuri gratuite pe lună. 541 de furnizori, 78 cu acces gratuit. 311 de modele gratuite distincte.**
+**~11,8B\* de tokenuri gratuite pe lună. 590 de furnizori, 78 cu acces gratuit. 312 de modele gratuite distincte.**
 
 OmniRoute pune nivelurile gratuite ale zecilor de furnizori AI în spatele unui singur API `/v1`, împreună cu cheile tale plătite și orice endpoint personalizat compatibil cu OpenAI sau Anthropic. Alege o rută pentru fiecare solicitare și trece la următorul furnizor când unul își atinge limita. Urmărește fiecare cotă, astfel încât să știi ce a mai rămas, iar compresia prompturilor face ca fiecare cotă să dureze mai mult. Totul este gratuit și open source.
 
@@ -55,7 +55,7 @@ OmniRoute pune nivelurile gratuite ale zecilor de furnizori AI în spatele unui 
 
 ## ~11,8B\* de tokenuri gratuite / lună din nivelurile gratuite ale terților
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Cardul bugetului pentru nivelurile gratuite OmniRoute. ~11,8B de tokenuri gratuite pe lună, însumând fiecare rând din catalog, inclusiv ofertele expirate; ~135M pe lună dacă fiecare cotă partajată este numărată o singură dată. Până la ~266M în prima ta lună, cu credite de înscriere acordate o singură dată. 34 de grupuri cu o cotă publicată și 369 de rânduri din catalog cu acces gratuit printr-un singur endpoint, catalog auditat la 2026-12-16. Bara arată de unde provine cifra reală, cu câte un segment pentru fiecare grup. Creditele de înscriere și furnizorii gratuiți fără o limită de tokenuri sunt listați separat și nu sunt adăugați la aceasta. Tokenurile utilizate și rămase, în timp real, la /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Cardul bugetului pentru nivelurile gratuite OmniRoute. ~11,8B de tokenuri gratuite pe lună, însumând fiecare rând din catalog, inclusiv ofertele expirate; ~135M pe lună dacă fiecare cotă partajată este numărată o singură dată. Până la ~266M în prima ta lună, cu credite de înscriere acordate o singură dată. 34 de grupuri cu o cotă publicată și 370 de rânduri din catalog cu acces gratuit printr-un singur endpoint, catalog auditat la 2026-12-16. Bara arată de unde provine cifra reală, cu câte un segment pentru fiecare grup. Creditele de înscriere și furnizorii gratuiți fără o limită de tokenuri sunt listați separat și nu sunt adăugați la aceasta. Tokenurile utilizate și rămase, în timp real, la /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Promisiunea
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Un singur endpoint și 541 de furnizori. Fallback-ul automat menține rutarea cât timp este disponibilă o altă țintă sănătoasă. Șase piloni: fallback rezilient între 541 de furnizori · economii de până la 95% la tokenuri pentru sarcinile de lucru eligibile · $0 pentru început, cu peste 140 de furnizori care oferă o opțiune gratuită și 59 de furnizori gratuiți permanent, recurenți/fără cheie · 39 de integrări CLI/agent printr-o singură configurație · compatibilitate cu OpenAI, Claude, Gemini și Responses API la /v1 · controale pentru producție, inclusiv disjunctoare, stealth TLS, 129 de instrumente MCP, A2A, memorie, măsuri de protecție, evaluări și peste 65.000 de declarații statice de test în peste 9.500 de fișiere de test urmărite."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Un singur endpoint și 590 de furnizori. Fallback-ul automat menține rutarea cât timp este disponibilă o altă țintă sănătoasă. Șase piloni: fallback rezilient între 590 de furnizori · economii de până la 95% la tokenuri pentru sarcinile de lucru eligibile · $0 pentru început, cu peste 140 de furnizori care oferă o opțiune gratuită și 60 de furnizori gratuiți permanent, recurenți/fără cheie · 39 de integrări CLI/agent printr-o singură configurație · compatibilitate cu OpenAI, Claude, Gemini și Responses API la /v1 · controale pentru producție, inclusiv disjunctoare, stealth TLS, 133 de instrumente MCP, A2A, memorie, măsuri de protecție, evaluări și peste 65.000 de declarații statice de test în peste 9.500 de fișiere de test urmărite."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Conexiunile banate, expirate și fără credite sunt stări terminale, nu perioa
 
 ## Ce diferențiază OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ce diferențiază OmniRoute — O prezentare datată a funcționalităților, comparativ cu 9router, OpenRouter, CLIProxyAPI și LiteLLM, pentru 13 capabilități. OmniRoute: 541 de furnizori, peste 140 de furnizori cu o opțiune gratuită, 22 de strategii de rutare, compresie a tokenurilor prin 13 motoare, server MCP integrat cu 129 de instrumente, protocol pentru agenți A2A, memorie persistentă, măsuri de protecție, agenți cloud, stealth pentru amprenta TLS, Desktop/Termux/PWA și 67 de localizări i18n ale interfeței. OmniRoute este licențiat sub MIT și poate fi găzduit autonom. Capabilitățile și numărul furnizorilor concurenților se pot schimba; consultați metodologia asociată."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ce diferențiază OmniRoute — O prezentare datată a funcționalităților, comparativ cu 9router, OpenRouter, CLIProxyAPI și LiteLLM, pentru 13 capabilități. OmniRoute: 590 de furnizori, peste 140 de furnizori cu o opțiune gratuită, 22 de strategii de rutare, compresie a tokenurilor prin 13 motoare, server MCP integrat cu 133 de instrumente, protocol pentru agenți A2A, memorie persistentă, măsuri de protecție, agenți cloud, stealth pentru amprenta TLS, Desktop/Termux/PWA și 67 de localizări i18n ale interfeței. OmniRoute este licențiat sub MIT și poate fi găzduit autonom. Capabilitățile și numărul furnizorilor concurenților se pot schimba; consultați metodologia asociată."/>
 
 <sub>📊 Metodologia completă și detalii pentru fiecare funcționalitate comparativ cu 9router, OpenRouter, CLIProxyAPI și LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai și Zoo Code nu se află în catalog sau în manifestul CLI. Configura�
 
 <a id="ai-providers"></a>
 
-## 541 furnizori AI, 78 cu acces gratuit
+## 590 furnizori AI, 78 cu acces gratuit
 
 Fiecare număr reprezintă ceva diferit. Niciunul nu este adăugat la altul.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ce numără fiecare cifră. 541 de furnizori înregistrați. Peste 140 marcați cu o ofertă gratuită. 78 cu acces gratuit: 75 cu o cheie API, 1 fără cheie, 2 printr-un cont de instrument și 0 printr-un chat web. 369 de rânduri în catalog cu acces gratuit, 311 modele gratuite distincte, 40 de furnizori recurenți sau fără cheie și 34 de pool-uri cu o cotă publicată. ~11,8 miliarde de tokeni gratuiți pe lună, însumând fiecare rând din catalog, inclusiv ofertele încheiate; ~135 de milioane pe lună dacă fiecare cotă partajată este numărată o singură dată."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ce numără fiecare cifră. 590 de furnizori înregistrați. Peste 140 marcați cu o ofertă gratuită. 78 cu acces gratuit: 75 cu o cheie API, 1 fără cheie, 2 printr-un cont de instrument și 0 printr-un chat web. 370 de rânduri în catalog cu acces gratuit, 312 modele gratuite distincte, 40 de furnizori recurenți sau fără cheie și 34 de pool-uri cu o cotă publicată. ~11,8 miliarde de tokeni gratuiți pe lună, însumând fiecare rând din catalog, inclusiv ofertele încheiate; ~135 de milioane pe lună dacă fiecare cotă partajată este numărată o singură dată."/>
 
 <sub>Catalogul de chat: liste statice de modele de la 255 dintre furnizori, 3.335 de perechi furnizor/model, 1.614 ID-uri brute distincte de modele.</sub>
 
@@ -769,7 +769,7 @@ Fiecare număr reprezintă ceva diferit. Niciunul nu este adăugat la altul.
   </tr>
 </table>
 
-<sub>18 dintre cei 541 furnizori înregistrați sunt afișați. Vezi-i pe toți în [Referința furnizorilor](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 dintre cei 590 furnizori înregistrați sunt afișați. Vezi-i pe toți în [Referința furnizorilor](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## CLI complet, MCP și A2A
 
-> OmniRoute include un client de linie de comandă cu **91 de comenzi și grupuri de comenzi de nivel superior** (754 de comenzi dacă sunt numărate și subcomenzile), un **server MCP cu 129 instrumente și 34 de domenii**, precum și un **agent A2A cu 6 competențe**. Scripturile, terminalele și agenții AI pot opera cu toții același gateway.
+> OmniRoute include un client de linie de comandă cu **91 de comenzi și grupuri de comenzi de nivel superior** (754 de comenzi dacă sunt numărate și subcomenzile), un **server MCP cu 133 instrumente și 34 de domenii**, precum și un **agent A2A cu 6 competențe**. Scripturile, terminalele și agenții AI pot opera cu toții același gateway.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Un agent sau propriul dvs. cod poate controla rutarea, furnizorii, combinațiile
 | Interfață                | Endpoint sau comandă       | Utilizați-o pentru                                                                               |
 | ------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------ |
 | MCP prin stdio           | `omniroute --mcp`          | Claude Desktop, Cursor și alți clienți MCP locali                                                |
-| MCP prin Streamable HTTP | `/api/mcp/stream`          | Clienți MCP la distanță: 129 instrumente, 34 de domenii, fiecare apel scris în jurnalul de audit |
+| MCP prin Streamable HTTP | `/api/mcp/stream`          | Clienți MCP la distanță: 133 instrumente, 34 de domenii, fiecare apel scris în jurnalul de audit |
 | MCP prin SSE             | `/api/mcp/sse`             | Clienți care utilizează în continuare transportul SSE                                            |
 | Descoperire A2A          | `/.well-known/agent.json`  | Fișa agentului: le comunică altor agenți ce poate face OmniRoute                                 |
 | Execuție A2A             | `POST /a2a`                | Sarcini JSON-RPC 2.0, sincrone sau transmise prin SSE, în cadrul celor 6 competențe              |
@@ -1484,10 +1484,10 @@ Cu ce este construit OmniRoute, conform declarațiilor din [`package.json`](../.
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x de la 22.22.2 și 24.x până la 26.x). Bun 1.4.5 este fixat doar pentru rularea câtorva scripturi de compilare și a unei căi de compatibilitate cu eforturi rezonabile; nu este un runtime acceptat</td></tr>
   <tr><td nowrap><b>Limbaj</b></td><td>TypeScript 6 pentru aplicație și motorul de streaming (<code>src/</code> și <code>open-sse/</code>); CLI-ul <code>omniroute</code> din <code>bin/</code> este JavaScript în module ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, împreună cu Keak CI UI Kit inclus în proiect (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bază de date</b></td><td>SQLite cu jurnalizare WAL prin better-sqlite3, cu un lanț de rezervă pentru drivere — 213 de module în <code>src/lib/db/</code>, 281 de migrări</td></tr>
+  <tr><td nowrap><b>Bază de date</b></td><td>SQLite cu jurnalizare WAL prin better-sqlite3, cu un lanț de rezervă pentru drivere — 231 de module în <code>src/lib/db/</code>, 291 de migrări</td></tr>
   <tr><td nowrap><b>Memorie</b></td><td>Căutare full-text SQLite FTS5 + reprezentări vectoriale cu cuantizare int8 și degradare tipizată; Qdrant opțional</td></tr>
   <tr><td nowrap><b>Schematizări</b></td><td>Zod 4 — contracte API și validarea intrărilor/ieșirilor instrumentelor MCP</td></tr>
-  <tr><td nowrap><b>Protocoale</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 instrumente) + A2A v0.3 (JSON-RPC 2.0 + SSE), cu compatibilitate pentru clienții A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protocoale</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 instrumente) + A2A v0.3 (JSON-RPC 2.0 + SSE), cu compatibilitate pentru clienții A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + punte WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compresie</b></td><td>15 motoare încorporate, inclusiv RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT în mod implicit), headroom și OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentificare &amp; securitate</b></td><td>OAuth 2.0 (PKCE) + JWT + chei API + autentificare MCP cu domeniu de aplicare · conectare opțională prin Entra ID, OIDC și TOTP · AES-256-GCM pentru datele inactive · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Estimarea costurilor, urmărirea cotelor, bugetele echipei și datele despre niv
 | [Șabloane de chei](../../guides/KEY-TEMPLATES.md)                                    | Instantanee reutilizabile, fără secrete, ale setărilor cheilor API              | `docs/guides/KEY-TEMPLATES.md`             |
 | [Raportarea intrărilor din cache](../../ops/CACHED_INPUT_REPORTING.md)               | Cum sunt afișate tokenurile citite din cache în analize                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetria cotelor](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                              | Telemetria cotelor furnizorilor comparativ cu evidența contabilă                | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Niveluri gratuite și bugetul tokenurilor gratuite](docs/reference/FREE_TIERS.md)    | 34 de grupuri cu o cotă publicată și 369 de rânduri de catalog cu acces gratuit | `docs/reference/FREE_TIERS.md`             |
+| [Niveluri gratuite și bugetul tokenurilor gratuite](docs/reference/FREE_TIERS.md)    | 34 de grupuri cu o cotă publicată și 370 de rânduri de catalog cu acces gratuit | `docs/reference/FREE_TIERS.md`             |
 | [Clasamentele furnizorilor gratuiți](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Clasamente ELO Arena și fiabilitatea traficului real pentru furnizorii gratuiți | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitorizare și observabilitate](docs/ops/MONITORING_GUIDE.md)                      | Endpointuri de sănătate, metrici și jurnale                                     | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigarea pentru monitorizare și costuri](docs/architecture/MONITORING_SECTIONS.md) | Structura paginilor de monitorizare și costuri                                  | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ API HTTP, OpenAPI, MCP, A2A, ACP și agenți cloud. Subiect: **API-uri și proto
 | [Exemple de cod pentru pornire rapidă](../../../examples/quickstart/README.md) | Scripturi Python, Node.js, PHP și cURL gata de copiat și lipit            | `examples/quickstart/README.md`            |
 | [Strategia backendului Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)        | Cele trei moduri Relay pentru `/api/v1/relay/chat/completions`            | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Depanarea Relay](docs/reference/RELAY_TROUBLESHOOTING.md)                     | Probleme Relay în Vercel, Deno și Cloudflare                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Ghidul MCP Server](docs/frameworks/MCP-SERVER.md)                             | Instalare, transporturi și referința celor 129 instrumente                | `docs/frameworks/MCP-SERVER.md`            |
+| [Ghidul MCP Server](docs/frameworks/MCP-SERVER.md)                             | Instalare, transporturi și referința celor 133 instrumente                | `docs/frameworks/MCP-SERVER.md`            |
 | [README server MCP](../../../open-sse/mcp-server/README.md)                    | Instrumente MCP, configurații IDE, clienți Python/TS/Go                   | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                         | Integrarea serverului MCP pentru conversia documentelor în Markdown       | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Indexul integrărilor](../../integrations/README.md)                           | Servicii și instrumente externe care se integrează cu OmniRoute           | `docs/integrations/README.md`              |

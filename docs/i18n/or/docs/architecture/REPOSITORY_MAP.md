@@ -265,11 +265,11 @@ API ମାର୍ଗଗୁଡ଼ିକ `Route → CORS → Zod validation → opt
 | ପଥ                    | ଉଦ୍ଦେଶ୍ୟ                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` ସିଙ୍ଗଲେଟନ୍ (WAL ଜର୍ଣ୍ଣାଲିଂ)                                                                      |
-| `db/migrations/`      | ସଂଖ୍ୟାଯୁକ୍ତ, idempotent `.sql` ସ୍ଥାନାନ୍ତରଣ (ଲେଖିବା ସମୟରେ 281 ଫାଇଲ; `check-migration-numbering.mjs` ରାକ୍ଷୀ ସଂଖ୍ୟାକରଣ) |
+| `db/migrations/`      | ସଂଖ୍ୟାଯୁକ୍ତ, idempotent `.sql` ସ୍ଥାନାନ୍ତରଣ (ଲେଖିବା ସମୟରେ 291 ଫାଇଲ; `check-migration-numbering.mjs` ରାକ୍ଷୀ ସଂଖ୍ୟାକରଣ) |
 | `db/migrationRunner/` | ସ୍ଥାନାନ୍ତରଣ ରନର୍।                                                                                               |
 | `db/adapters/`        | SQLite ଡ୍ରାଇଭର ଆଡାପ୍ଟର (better-sqlite3, ନୋଡ: sqlite, bun: sqlite, sql.js)                                      |
 | `db/repositories/`    | SQLite ରେପୋଜିଟୋରୀ ପ୍ରୟୋଗ (କମ୍ବୋ, ଖେଳ ପଡିଆ ପ୍ରିସେଟ୍, ରାଉଟିଙ୍ଗ୍ ବିନ୍ୟାସ)                                                   |
-| `db/<domain>.ts`      | ପ୍ରାୟ 213 ଡୋମେନ୍ ମଡ୍ୟୁଲ୍ (ପ୍ରଦାନକାରୀ, କମ୍ବୋ, apiKeys, ସେଟିଂସମୂହ, ବ୍ୟବହାର,…) — ସର୍ବଦା ସିଧାସଳଖ ଆମଦାନି କରେ।                  |
+| `db/<domain>.ts`      | ପ୍ରାୟ 231 ଡୋମେନ୍ ମଡ୍ୟୁଲ୍ (ପ୍ରଦାନକାରୀ, କମ୍ବୋ, apiKeys, ସେଟିଂସମୂହ, ବ୍ୟବହାର,…) — ସର୍ବଦା ସିଧାସଳଖ ଆମଦାନି କରେ।                  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

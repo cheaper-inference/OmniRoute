@@ -10,7 +10,6 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "deepinfra",
   "vercel-ai-gateway",
   "qianfan",
-  "lambda-ai",
   "runcrate",
   "sambanova",
   "nscale",
@@ -25,7 +24,6 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "friendliai",
   "llamagate",
   "heroku",
-  "galadriel",
   "databricks",
   "snowflake",
   "wandb",
@@ -60,6 +58,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "ashna",
   "gapgpt",
   "hooshyar",
+  "nodehelix",
 ];
 
 test("chat-openai-compat providers are registered across provider metadata, registry and local catalog", () => {

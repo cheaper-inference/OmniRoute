@@ -1,6 +1,9 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 import { getSettings } from "@/lib/db/settings";
 import { getCredentialPolicy } from "./credentialProtectionScope";
+import { exactValueRanges, setCredentialExactValues } from "@/shared/utils/credentialExactValues";
+import { exactAndCatalogSpans, maskSpans, mergeSpans } from "../credentialSpans";
+import { withoutLogprobs } from "@/lib/responseLogprobs";
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 
 export { CREDENTIAL_PATTERNS };
@@ -29,14 +32,30 @@ export interface CredentialRedactionResult {
  * the request awaited the provider cannot turn its own post-call mask off. Callers with no scope
  * (scripts, stored turns, tests) read the setting.
  */
+/**
+ * Load the exact-value list for a request whose switch came from the credential protection scope.
+ * The scope pins the on/off switch once per request; exact values are data and still come from
+ * settings so they mask inside a scoped request the same way an unscoped one masks them.
+ */
+export async function syncCredentialExactValues(): Promise<void> {
+  try {
+    const settings = await getSettings();
+    setCredentialExactValues(settings.credentialExactValues);
+  } catch {}
+}
+
 export async function isCredentialRedactionEnabled(): Promise<boolean> {
   const scoped = getCredentialPolicy();
-  if (scoped) return scoped.enabled;
+  if (scoped) {
+    if (scoped.enabled) await syncCredentialExactValues();
+    return scoped.enabled;
+  }
   const settings = await getSettings();
-  return (
+  const enabled =
     settings.credentialRedactionEnabled === true ||
-    process.env.CREDENTIAL_REDACTION_ENABLED === "true"
-  );
+    process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+  if (enabled) setCredentialExactValues(settings.credentialExactValues);
+  return enabled;
 }
 
 // Signed or encrypted fields and long base64 blobs must replay byte for byte. Only patterns with a
@@ -64,8 +83,34 @@ const OPAQUE_FIELD_KEYS = new Set([
 ]);
 const BASE64_BLOB = /^[A-Za-z0-9+/_-]{256,}={0,2}$/;
 
+/**
+ * Mask the operator's exact values, at `ranges`, together with what the catalog finds. A value and
+ * a credential that cross are one masked stretch, counted once, under the label it shows.
+ */
+function redactWithExactValues(
+  text: string,
+  ranges: Array<[number, number]>,
+  opaque: boolean
+): CredentialRedactionResult {
+  const reads = (name: string) => !opaque || OPAQUE_PATTERN_NAMES.has(name);
+  const spans = mergeSpans(exactAndCatalogSpans(text, ranges, reads));
+  const counts = new Map<string, number>();
+  for (const { name, label } of spans) {
+    const type = name ?? label;
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  const result = maskSpans(text, spans);
+  return {
+    text: result,
+    detections: [...counts].map(([type, count]) => ({ type, count })),
+    modified: result !== text,
+  };
+}
+
 export function redactCredentials(text: string, opaque = false): CredentialRedactionResult {
   if (typeof text !== "string" || !text) return { text, detections: [], modified: false };
+  const ranges = exactValueRanges(text);
+  if (ranges.length) return redactWithExactValues(text, ranges, opaque);
   let result = text;
   const detections: Array<{ type: string; count: number }> = [];
   for (const p of CREDENTIAL_PATTERNS) {
@@ -182,8 +227,8 @@ function redactResponse(
   response: unknown,
   detections: Array<{ type: string; count: number }>
 ): { modified: boolean; response: unknown } {
-  const r = walkValue(response, detections);
-  return { modified: r.modified, response: r.value };
+  const r = walkValue(withoutLogprobs(response), detections);
+  return { modified: r.value !== response, response: r.value };
 }
 const TOO_DEEP_BLOCK = {
   block: true,

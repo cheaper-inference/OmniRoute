@@ -32,6 +32,7 @@ const NO_SERVER: Record<string, string> = {
   doctor: "checks this machine",
   env: "changes only this process",
   "fcc-claude": `starts a tool; ${OTHER_TEST}`,
+  fork: "manages local worktrees; launch and chat pass the address to Claude Code",
   gateway: "manages the local gateway",
   "keys list": "reads the local database",
   "keys remove": "edits the local database",
@@ -42,7 +43,6 @@ const NO_SERVER: Record<string, string> = {
   open: `opens the browser; ${OTHER_TEST}`,
   packs: "manages local files",
   plugin: "manages local packages",
-  "policy evaluate": "always ends in 'required option': the program takes its --api-key",
   provider: "prints a fixed help text",
   "providers available": "prints the catalog",
   "providers list": "reads the local database",
@@ -55,6 +55,7 @@ const NO_SERVER: Record<string, string> = {
   repl: `needs a terminal; ${OTHER_TEST}`,
   restart: "restarts the local server",
   restore: "restores the local database",
+  review: "reads a local patch or asks GitHub through gh",
   run: `starts a tool; ${OTHER_TEST}`,
   runtime: "manages the dependencies of this installation",
   serve: "starts the local server",
@@ -64,6 +65,8 @@ const NO_SERVER: Record<string, string> = {
   "setup-qwen": `only writes the address; ${OTHER_TEST}`,
   status: "checks this machine",
   stop: "stops the local server",
+  "sync remote":
+    "needs a configured storage first; covered by sync-remote-portable-export.test.mjs",
   "tokens scopes": "prints a fixed list",
   tray: "controls the local tray",
   uninstall: "removes this installation",
@@ -116,6 +119,8 @@ const OWN_CREDENTIAL: Record<string, string> = { "sync bundle": "Bearer sync-tok
 /** They ask /v1, which takes an API key. The contexts of this test only have an access token. */
 const API_KEY_ONLY = ["files content", "files upload", "setup-claude", "setup-codex"];
 
+const TOOL_RESULT = { recommendedCombo: { id: "x", name: "x" }, alternatives: [] };
+
 /** One reply that lets every command go on to its last request. */
 const REPLY = {
   id: "x",
@@ -131,8 +136,15 @@ const REPLY = {
   models: [{ id: "x", provider: "x", name: "x" }],
   keys: [{ id: "x", name: "x" }],
   budgets: {},
+  node: { id: "x" },
+  nodes: [{ id: "x", name: "x", prefix: "x" }],
   lockedIdentifiers: [],
-  result: { content: [{ type: "text", text: "{}" }] },
+  skills: [{ id: "x", name: "x" }],
+  execution: { id: "x", status: "success" },
+  breakers: [{ name: "x", state: "CLOSED" }],
+  window: { now: 0 },
+  meta: { degraded: [] },
+  result: { content: [{ type: "text", text: JSON.stringify(TOOL_RESULT) }] },
 };
 
 const { createProgram } = await import("../../bin/cli/program.mjs");
@@ -169,7 +181,7 @@ function argsFor(name: string, command: Command) {
   const required = command.registeredArguments.filter((argument) => argument.required);
   const mandatory = command.options.filter((o) => o.mandatory && o.defaultValue === undefined);
   const generated = [
-    ...required.map((argument) => valueFor(argument.name())),
+    ...required.map((argument) => argument.argChoices?.[0] ?? valueFor(argument.name())),
     ...mandatory.flatMap((o) => [o.long ?? "", o.argChoices?.[0] ?? valueFor(o.attributeName())]),
   ];
   const has = (option: string) => command.options.some((o) => o.long === option);

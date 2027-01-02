@@ -20,6 +20,7 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import { hasUsableWebSessionCredential } from "@/shared/providers/webSessionCredentials";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
+import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getTokenLimit } from "../contextManager";
 import {
@@ -74,6 +75,7 @@ import { filterExcludedCandidates } from "./candidateOverrides";
 import { getExcludedConnectionIds } from "@/lib/db/autoCandidateOverrides";
 import { isNoAuthProviderReadyForAutoRouting } from "./noAuthReadiness";
 import { declaresOnlyNonChatEndpoints, getModelEndpointDecision } from "../modelEndpointPolicy.ts";
+import { isDevinBinAvailable } from "../../executors/devinCliBinary.ts";
 import {
   filterResilienceBlockedCandidates,
   buildConnectionResilienceMap,
@@ -93,8 +95,8 @@ import { createCooperativeYieldBudget, type CooperativeYieldBudget } from "./coo
 export { computeAdvertisedLimits };
 
 /** #4235 Phase B: optional category/tier overlay for `auto/<category>:<tier>` combos.
- * #6453: optional `family` overlay for `auto/<family>` combos (e.g. `auto/glm`) —
- * mutually exclusive with category/tier, applied instead of them when present. */
+ * #6453: optional `family` overlay for `auto/<family>[:<tier>]` combos (e.g. `auto/glm`) —
+ * mutually exclusive with the category, applied instead of it when present. */
 export interface AutoComboSpec {
   category?: AutoCategory;
   tier?: AutoTier;
@@ -640,8 +642,49 @@ export async function readActiveCatalog(
   return catalog;
 }
 
+/** Models that a route picks from in place of the chat models of its accounts. */
+export interface PoolModels {
+  byProvider: ReadonlyMap<string, readonly string[]>;
+  /** The endpoint they serve: a model may be hidden from the chat alone. */
+  endpoint: string;
+  /** The service they are for: an account may have it switched off. */
+  serviceKind: ConnectionMediaKind;
+}
+
+function listPoolModels(
+  connectionsByProvider: ReadonlyMap<string, VirtualFactoryConn[]>,
+  { byProvider, serviceKind }: PoolModels,
+  hiddenModelsMap: ReadonlyMap<string, Set<string>>
+): VirtualAutoComboCandidate[] {
+  const candidates: VirtualAutoComboCandidate[] = [];
+  for (const [provider, connections] of connectionsByProvider) {
+    for (const model of byProvider.get(provider) ?? []) {
+      if (hiddenModelsMap.get(provider)?.has(model)) continue;
+      const allowedConnectionIds = connections
+        .filter(
+          ({ providerSpecificData }) =>
+            isMediaServiceEnabled(providerSpecificData, serviceKind) &&
+            !isModelExcludedByConnection(model, providerSpecificData)
+        )
+        .map(({ id }) => id);
+      if (allowedConnectionIds.length === 0) continue;
+      candidates.push({
+        provider,
+        connectionId: null,
+        allowedConnectionIds,
+        model,
+        modelStr: `${provider}/${model}`,
+        costPer1MTokens: resolveVirtualCost(provider, model),
+      });
+    }
+  }
+  return candidates;
+}
+
 export async function prepareVirtualAutoComboInputs(
   options: {
+    /** Without it, the pool is made of chat models. */
+    models?: PoolModels;
     includeResolvedCapabilities?: boolean;
     resolutionSnapshot?: ModelCapabilityResolutionSnapshot;
     traceInvocationId?: string;
@@ -672,7 +715,7 @@ export async function prepareVirtualAutoComboInputs(
       !isMicrosoftDesignerWebRetiredProviderId(connection.provider) &&
       !isRuntimeRetiredProviderId(connection.provider)
   );
-  const hiddenModelsMap = getHiddenModelsByProvider();
+  const hiddenModelsMap = getHiddenModelsByProvider(options.models?.endpoint);
   // #7622: a no-auth provider's own provider_connections row (#6557) can carry
   // `providerSpecificData.excludedModels` regardless of its isActive state (the
   // dispatch-time enforcement in auth.ts does not gate on isActive either), so
@@ -687,13 +730,14 @@ export async function prepareVirtualAutoComboInputs(
   const validConnections = runtimeConnections.filter((conn) => {
     if (!hasUsableConnectionCredential(conn)) return false;
     const providerId = resolveProviderId(conn.provider);
+    // Host runtime availability is not account health; never cool down credentials.
+    if (providerId === "devin-cli" && !isDevinBinAvailable()) return false;
     return (
       !BROWSER_BACKED_NOAUTH_PROVIDER_IDS.has(providerId) ||
       isNoAuthProviderReadyForAutoRouting(providerId)
     );
   });
 
-  const candidatePool: VirtualAutoComboCandidate[] = [];
   const registry = getProviderRegistry();
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
@@ -710,7 +754,11 @@ export async function prepareVirtualAutoComboInputs(
   // Catalog-scale pools can contain hundreds of models. Keep both candidate construction
   // and capability preparation cooperative instead of monopolising one event-loop turn.
   const candidateBuildYield = createCooperativeYieldBudget();
-  for (const [providerId, providerConnections] of connectionsByProvider) {
+  const { models: poolModels } = options;
+  const candidatePool: VirtualAutoComboCandidate[] = poolModels
+    ? listPoolModels(connectionsByProvider, poolModels, hiddenModelsMap)
+    : [];
+  for (const [providerId, providerConnections] of poolModels ? [] : connectionsByProvider) {
     const providerInfo = registry[providerId];
     if (hasNativeAutoComboInventory(providerId)) {
       try {
@@ -854,14 +902,16 @@ export async function prepareVirtualAutoComboInputs(
   const connectedPool = (bypassNoAuthAllowlist: boolean): VirtualAutoComboCandidate[] =>
     [
       ...candidatePool,
-      ...getNoAuthCandidates(
-        connectedProviders,
-        blockedProviders,
-        disabledNoAuthProviders,
-        noAuthProviderSpecificData,
-        hiddenModelsMap,
-        bypassNoAuthAllowlist
-      ),
+      ...(poolModels
+        ? []
+        : getNoAuthCandidates(
+            connectedProviders,
+            blockedProviders,
+            disabledNoAuthProviders,
+            noAuthProviderSpecificData,
+            hiddenModelsMap,
+            bypassNoAuthAllowlist
+          )),
     ].filter(({ provider, model }) => !isKnownToolCallOnlyModel(provider, model));
   const buildPreparedPool = (connected: VirtualAutoComboCandidate[]) => {
     let pool = connected;
@@ -1128,9 +1178,9 @@ async function applyCandidateOverrides(
  * connected. Operators who want the old "never break routing, lose the bias"
  * behavior can opt back in via the env var below.
  *
- * #6453: `auto/<family>` narrows by model family instead of category/tier. The
- * two overlays are mutually exclusive on the spec (family takes precedence when
- * both are somehow present, which callers never do in practice).
+ * #6453: `auto/<family>[:<tier>]` narrows by model family instead of category. The
+ * two are mutually exclusive on the spec (family takes precedence when both are
+ * somehow present, which callers never do in practice).
  */
 function narrowPoolByCategoryTier(
   candidatePool: VirtualAutoComboCandidate[],
@@ -1150,9 +1200,7 @@ function narrowPoolByCategoryTier(
   );
   if (narrowed.length > 0) return narrowed;
 
-  const label = spec?.family
-    ? `auto/${spec.family}`
-    : `auto/${spec?.category ?? ""}${spec?.tier ? `:${spec.tier}` : ""}`;
+  const label = `auto/${spec?.family ?? spec?.category ?? ""}${spec?.tier ? `:${spec.tier}` : ""}`;
   if (allowsUnfilteredAutoPool(spec)) {
     // Opt-in legacy behavior (category/tier only): warn loudly, then keep the full pool.
     log.warn(
@@ -1500,9 +1548,11 @@ export async function createVirtualAutoCombo(
   apiKeyId?: string,
   autoChannel?: string,
   traceInvocationId?: string,
-  includeResolvedCapabilities?: boolean
+  includeResolvedCapabilities?: boolean,
+  models?: PoolModels
 ): Promise<VirtualAutoCombo> {
   const prepared = await prepareVirtualAutoComboInputs({
+    models,
     includeResolvedCapabilities,
     traceInvocationId,
   });

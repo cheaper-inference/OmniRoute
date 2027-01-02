@@ -527,6 +527,7 @@ test("queued cancellation does not wait for sibling scans", async () => {
   const cancelled = new AbortController();
   const reason = new DOMException("Aborted", "AbortError");
   const text = "z".repeat(4 * 1024 * 1024);
+  const start = performance.now();
   const first = protectCredentialContent(text, {
     ...options,
     carrier: "text",
@@ -537,7 +538,6 @@ test("queued cancellation does not wait for sibling scans", async () => {
     carrier: "text",
     signal: cancelled.signal,
   });
-  const start = performance.now();
   cancelled.abort(reason);
   await assert.rejects(second, (error: unknown) => error === reason);
   assert.ok(performance.now() - start <= 100);
@@ -692,4 +692,79 @@ test("each slice is billed its full charge, not a fraction", async (t) => {
     () => scheduleCredentialScan(scanSlices(7_000), null, budget),
     (error: unknown) => isCredentialProtectionFailure(error)
   );
+});
+
+test("scheduler converts non-branded scanner errors with a fixed reason and no leaked text", async () => {
+  const leak = "synthetic-credential-material-should-never-log-90210";
+  function* failing(): Generator<
+    void,
+    { value: string; modified: boolean; detections: never[]; countsSaturated: boolean },
+    void
+  > {
+    throw new Error("scanner crashed on " + leak);
+    yield;
+    return { value: "", modified: false, detections: [], countsSaturated: false };
+  }
+  await assert.rejects(scheduleCredentialScan(failing(), null), (error: unknown) => {
+    assert.equal(isCredentialProtectionFailure(error), true);
+    assert.equal((error as { reason?: string }).reason, "scan_error");
+    assert.equal((error as Error).message, "Credential protection could not complete");
+    assert.equal((error as Error).cause, undefined);
+    assert.equal(JSON.stringify(error).includes(leak), false);
+    return true;
+  });
+});
+
+test("budget failures carry budget_exceeded", () => {
+  const budget = new CredentialScanBudget();
+  assert.throws(
+    () => budget.step(1_000_000),
+    (error: unknown) => {
+      assert.equal(isCredentialProtectionFailure(error), true);
+      assert.equal((error as { reason?: string }).reason, "budget_exceeded");
+      return true;
+    }
+  );
+});
+
+test("saturated scheduler queue rejects overflow at admission and frees slots after draining", async () => {
+  function* trivial(): Generator<
+    void,
+    { value: string; modified: boolean; detections: never[]; countsSaturated: boolean },
+    void
+  > {
+    return { value: "done", modified: false, detections: [], countsSaturated: false };
+  }
+  const pending = Array.from({ length: 1024 }, () => scheduleCredentialScan(trivial(), null));
+  await assert.rejects(scheduleCredentialScan(trivial(), null), (error: unknown) => {
+    assert.equal(isCredentialProtectionFailure(error), true);
+    assert.equal((error as { reason?: string }).reason, "queue_full");
+    return true;
+  });
+  await Promise.all(pending);
+  const after = await scheduleCredentialScan(trivial(), null);
+  assert.equal(after.value, "done");
+});
+
+test("a queued job that waits past the residency ceiling rejects with queue_timeout", async (t) => {
+  const realHrtime = process.hrtime.bigint.bind(process.hrtime);
+  let offsetNs = 0n;
+  t.mock.method(process.hrtime, "bigint", () => realHrtime() + offsetNs);
+  function* neverStarts(): Generator<
+    void,
+    { value: string; modified: boolean; detections: never[]; countsSaturated: boolean },
+    void
+  > {
+    yield;
+    return { value: "unreachable", modified: false, detections: [], countsSaturated: false };
+  }
+  const started = performance.now();
+  void started;
+  const pending = scheduleCredentialScan(neverStarts(), null);
+  offsetNs = 16_000_000_000n;
+  await assert.rejects(pending, (error: unknown) => {
+    assert.equal(isCredentialProtectionFailure(error), true);
+    assert.equal((error as { reason?: string }).reason, "queue_timeout");
+    return true;
+  });
 });

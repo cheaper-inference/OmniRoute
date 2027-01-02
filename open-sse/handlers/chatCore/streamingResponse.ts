@@ -5,6 +5,7 @@ import type {
   HttpAttemptRejectionSlot,
 } from "../../utils/providerHttpAttempts.ts";
 import { projectFailureUsageErrorCode } from "./failureUsage.ts";
+import { applyTransportReplayPolicy } from "../../utils/noReplayResponse.ts";
 import {
   isComboPerModelTimeoutAbort,
   isHedgeCancelledReasonError,
@@ -25,11 +26,7 @@ import {
 import { recoverAnthropicThinkingSignature } from "../chatCore/thinkingSignatureRecovery.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
 import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
-import {
-  isClientAbortError,
-  isDeadlineAbortReason,
-  raceClientAbort,
-} from "../../utils/clientAbort.ts";
+import { isClientAbortError, isDeadlineAbortReason } from "../../utils/clientAbort.ts";
 import { markCodexScopeRateLimited } from "../chatCore/codexFailover.ts";
 import { deleteSessionAccountAffinityBestEffort } from "@/lib/db/sessionAccountAffinity";
 import { buildStreamingResponseHeaders, stripStaleForwardingHeaders } from "./responseHeaders.ts";
@@ -49,7 +46,9 @@ import { FORMATS } from "../../translator/formats.ts";
 
 import { COLORS } from "../../utils/stream.ts";
 
-import * as tokens from "../../services/tokenRefresh.ts";
+import { isUnrecoverableRefreshError } from "../../services/tokenRefresh.ts";
+import { isRefreshNotStartedError } from "../../services/tokenRefresh/refreshNotStarted.ts";
+import { runReactiveRefresh } from "./reactiveRefresh.ts";
 
 import { runWithCapture } from "../../utils/providerRequestLogging.ts";
 
@@ -120,6 +119,9 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
+import { isLocalExecutionFailureError } from "../../services/combo/comboPredicates.ts";
+import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   markBlocked as markAccountSemaphoreBlocked,
   PIPELINE_ACCOUNT_BLOCK_MS,
@@ -141,6 +143,7 @@ import {
   resolveFamilyFallbackBillingModel,
 } from "./familyFallbackBilling.ts";
 import type { PersistAttemptLogsArgs } from "./attemptLogging.ts";
+import { routingTraceContext } from "./routingTraceContext.ts";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
 import {
@@ -180,12 +183,14 @@ export async function runStreamingResponse(deps: StreamingDeps) {
   if (result?.carry?.providerResponse && result.response?.response) {
     inheritCodexResponseFence(result.carry.providerResponse, result.response.response);
     inheritApiKeyFailureFence(result.carry.providerResponse, result.response.response);
+    inheritNoSameConnectionReplayResponse(result.carry.providerResponse, result.response.response);
   }
   return result;
 }
 
 async function runStreamingResponseInner(deps: StreamingDeps) {
   const {
+    agentContext,
     apiKeyInfo,
     persistAttemptLogs: persistAttemptLogsFor,
     buildUpstreamHeadersForExecute,
@@ -212,6 +217,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     getManagedLeaseFenceErrorCode,
     handleCredentialsRefreshed,
     isCombo,
+    skipSameUrl429Retry,
     isOpencodeClient,
     log,
     managedLease,
@@ -225,6 +231,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     provider,
     providerRequestCapture,
     reqLogger,
+    routingLabels,
     resilienceSettings,
     retryAfterHeaderMaxMs,
     sessionAffinityKey,
@@ -255,6 +262,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         undefined,
         pendingScope.owner ?? pendingRequestId
       ));
+  const routingTrace = routingTraceContext(clientRawRequest?.headers, correlationId);
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
     hasApiKeyMetadata: Boolean(apiKeyInfo),
@@ -299,13 +307,16 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     persistFailureUsageFor(status, errorCode, undefined, billingModel);
     emitFamilyFallbackFailureEvent(model, {
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      ...routingLabels,
       latencyMs: Date.now() - startTime,
       status,
       connectionId: getCurrentConnectionId(),
       apiKeyId: apiKeyInfo?.id,
+      client: agentContext?.client,
     });
   };
   // #3229: diagnostic of the response `providerResponse` holds; replacing it must replace this.
@@ -706,6 +717,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         getRetryAfterMs(error)
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+      if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
+      applyTransportReplayPolicy(error, result.response);
       return {
         response: {
           ...result,
@@ -736,6 +749,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       upstreamErrorType
     );
     localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+    if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
+    applyTransportReplayPolicy(error, result.response);
     return {
       // A response that already arrived makes a later failure mid-response, not a
       // pre-response drop (#23766).
@@ -815,34 +830,22 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         }
       : undefined;
 
-    // #4038: build a compare-and-swap reread so getAccessToken can skip the persist if a
-    // concurrent writer (sibling request / HealthCheck / replica) already rotated this
-    // connection's refresh_token past the one we presented — overwriting would revert it
-    // and revoke the token family. No connectionId ⇒ no guard (behavior unchanged).
-    const casConnectionId =
-      typeof credentials?.connectionId === "string" ? credentials.connectionId.trim() : "";
-    const casReread = casConnectionId
-      ? async () => {
-          const latest = await getProviderConnectionById(casConnectionId);
-          return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
-        }
-      : null;
-
     const refreshSignal = clientRawRequest?.signal?.aborted
       ? clientRawRequest.signal
       : streamController.signal;
+    const refreshCarry = () => ({
+      upstreamHttpSelection,
+      translatedBody,
+      currentModel,
+      effectiveServiceTier,
+      finalBody,
+      pipelineRecovered,
+      providerHeaders,
+      providerResponse,
+      providerUrl,
+    });
     const abortStreamingRefresh = () => {
-      const carry = {
-        upstreamHttpSelection,
-        translatedBody,
-        currentModel,
-        effectiveServiceTier,
-        finalBody,
-        pipelineRecovered,
-        providerHeaders,
-        providerResponse,
-        providerUrl,
-      };
+      const carry = refreshCarry();
       if (isHedgeCancelledSignal(refreshSignal)) {
         streamController.handleError(createSafeAbortError());
         return {
@@ -877,6 +880,32 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         carry,
       };
     };
+    // The VACUUM began after the pipeline's own refresh: refuse as that refresh would have.
+    const refuseHeldRefresh = (error: unknown) => {
+      releasePendingRow();
+      const held = localLimiterErrors.getClientSafeLocalRateLimitError(error)!;
+      const { status, code } = held;
+      const message = formatProviderError(held, provider, model, status);
+      appendRequestLog({
+        model: failureBillingModel(),
+        provider,
+        connectionId,
+        status: `FAILED ${status}`,
+      }).catch(() => {});
+      persistAttemptLogs({
+        upstreamHttpSelection,
+        status,
+        error: message,
+        providerRequest: providerRequestCapture.latest()?.body,
+        clientResponse: buildErrorBody(status, message),
+        claudeCacheMeta: claudePromptCacheLogMeta,
+        cacheSource: "upstream",
+      });
+      persistFailureUsage(status, projectPublicErrorIdentifier(code, "upstream_error"));
+      const result = createStreamingErrorResult(status, message, code);
+      localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+      return { response: { ...result, errorCode: code }, carry: refreshCarry() };
+    };
     if (refreshSignal.aborted) return abortStreamingRefresh();
 
     let newCredentials: null | {
@@ -884,36 +913,27 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       copilotToken?: string;
     };
     try {
-      newCredentials = (await raceClientAbort(
-        tokens.refreshWithRetry(
-          () =>
-            tokens.runWithCasGuard(
-              casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
-              () =>
-                tokens.runWithOnPersist(persistFn, () =>
-                  executor.refreshCredentials(credentials, log)
-                )
-            ),
-          3,
-          log,
-          provider, // Explicitly pass the provider to avoid universally tripping the "unknown" circuit breaker
-          {
-            ...(casConnectionId ? { connectionId: casConnectionId } : {}),
-            scope: resilienceSettings.tokenRefreshBreaker.scope,
-            failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
-            cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
-            signal: refreshSignal,
-          }
-        ),
-        refreshSignal
-      )) as null | {
-        accessToken?: string;
-        copilotToken?: string;
-      };
+      newCredentials = await runReactiveRefresh({
+        executor,
+        credentials,
+        persist: persistFn,
+        connectionId:
+          typeof credentials?.connectionId === "string" ? credentials.connectionId.trim() : "",
+        attemptedRefreshToken,
+        readLatestRefreshToken: async (id) => {
+          const latest = await getProviderConnectionById(id);
+          return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
+        },
+        log,
+        provider,
+        breaker: resilienceSettings.tokenRefreshBreaker,
+        signal: refreshSignal,
+      });
     } catch (refreshErr) {
       if (refreshSignal.aborted || isClientAbortError(refreshErr)) {
         return abortStreamingRefresh();
       }
+      if (isRefreshNotStartedError(refreshErr)) return refuseHeldRefresh(refreshErr);
       throw refreshErr;
     }
     if (refreshSignal.aborted) return abortStreamingRefresh();
@@ -969,8 +989,10 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
                 ? handleCredentialsRefreshed
                 : onCredentialsRefreshed,
               skipUpstreamRetry: isCombo,
+              skipSameUrl429Retry,
               contextEditing: { enabled: contextEditingEnabled },
               correlationId,
+              apiKeyId: cachePrincipalId,
             })
           )
         );
@@ -1020,7 +1042,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       }
     } else {
       log?.warn?.("TOKEN", `${provider?.toUpperCase()} | refresh failed`);
-      if (tokens.isUnrecoverableRefreshError(newCredentials) && onCredentialsRefreshed) {
+      if (isUnrecoverableRefreshError(newCredentials) && onCredentialsRefreshed) {
         // Front 3 (reuse-race tolerance): before deactivating, re-read the DB.
         // If a sibling/concurrent refresh already rotated this connection's
         // refresh_token (common for Codex/OpenAI under one shared Auth0 client),

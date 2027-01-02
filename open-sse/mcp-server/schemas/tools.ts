@@ -27,6 +27,7 @@ import {
 // Re-exported here for backward compatibility (many modules import them from ./tools.ts).
 export type { AuditLevel, McpToolDefinition } from "./toolDefinition.ts";
 import type { McpToolDefinition } from "./toolDefinition.ts";
+import { listModelsCatalogOutput } from "./listModelsCatalog.ts";
 export { pickFastestModelInput, pickFastestModelOutput } from "./pickFastestModel.ts";
 export * from "./ccrTools.ts";
 export {
@@ -587,6 +588,165 @@ export const webFetchTool: McpToolDefinition<typeof webFetchInput, typeof webFet
   sourceEndpoints: ["/v1/web/fetch"],
 };
 
+// --- Tool 11: omniroute_web_map ---
+export const webMapInput = z.object({
+  url: z
+    .string({ error: "URL is required" })
+    .min(1, "URL is required")
+    .describe("The base public http(s) URL to map"),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(100_000)
+    .optional()
+    .default(5000)
+    .describe("Maximum number of discovered URLs to return"),
+  search: z
+    .string()
+    .max(500)
+    .optional()
+    .describe("Optional search query to filter and rank discovered URLs"),
+  sitemap: z.enum(["skip", "include", "only"]).optional().describe("Sitemap handling mode"),
+  includeSubdomains: z.boolean().optional().describe("Include subdomains when discovering URLs"),
+  ignoreQueryParameters: z
+    .boolean()
+    .optional()
+    .describe("Ignore query parameters when deduplicating URLs"),
+  ignoreCache: z.boolean().optional().describe("Bypass cached sitemap/crawl discovery results"),
+});
+
+export const webMapOutput = z.object({
+  success: z.boolean(),
+  id: z.string().optional(),
+  links: z.array(z.union([z.string(), z.record(z.string(), z.unknown())])),
+});
+
+export const webMapTool: McpToolDefinition<typeof webMapInput, typeof webMapOutput> = {
+  name: "omniroute_web_map",
+  description:
+    "Discovers and maps URLs on a website using OmniRoute's Firecrawl map gateway (/v1/web/map). Returns matching links from sitemaps and page discovery.",
+  inputSchema: webMapInput,
+  outputSchema: webMapOutput,
+  scopes: ["execute:search"],
+  auditLevel: "basic",
+  phase: 1,
+  sourceEndpoints: ["/v1/web/map"],
+};
+
+// --- Image tools: omniroute_generate_image / omniroute_edit_image / omniroute_list_image_models ---
+export const generateImageInput = z.object({
+  prompt: z
+    .string({ error: "Prompt is required" })
+    .min(1, "Prompt is required")
+    .max(32000)
+    .describe("Text description of the image to generate"),
+  model: z
+    .string({ error: "Model is required" })
+    .min(1, "Model is required")
+    .describe(
+      "Image model id as listed by omniroute_list_image_models, e.g. openrouter/google/gemini-3.1-flash-image or a combo name"
+    ),
+  n: z.number().int().min(1).max(10).optional().default(1).describe("Number of images (default 1)"),
+  size: z.string().optional().describe('Output size, e.g. "1024x1024" (provider dependent)'),
+  quality: z.string().optional().describe("Quality hint, e.g. low | medium | high | hd"),
+  style: z.string().optional().describe("Style hint (provider dependent)"),
+  background: z.string().optional().describe("Background hint, e.g. transparent | opaque | auto"),
+  output_format: z.string().optional().describe("png | jpeg | webp (provider dependent)"),
+  negative_prompt: z.string().optional().describe("What to avoid (provider dependent)"),
+  seed: z.number().int().optional().describe("Seed for reproducibility (provider dependent)"),
+  extra: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("Extra provider-specific fields merged into the /v1/images/generations body"),
+});
+
+export const editImageInput = z.object({
+  prompt: z
+    .string({ error: "Prompt is required" })
+    .min(1, "Prompt is required")
+    .max(32000)
+    .describe("Instruction describing how to edit the image(s)"),
+  model: z
+    .string({ error: "Model is required" })
+    .min(1, "Model is required")
+    .describe("Image-edit capable model id (see omniroute_list_image_models)"),
+  images: z
+    .array(z.string().min(1))
+    .min(1, "At least one image is required")
+    .max(16)
+    .describe("Source image(s) as data URLs (data:image/png;base64,...) or http(s) URLs"),
+  mask: z
+    .string()
+    .optional()
+    .describe(
+      "Optional mask as an inline PNG data URL (data:image/png;base64,...). OpenAI image edits reject a mask sent as a link. Not every provider supports masks."
+    ),
+  n: z.number().int().min(1).max(10).optional().default(1).describe("Number of images (default 1)"),
+  size: z.string().optional().describe('Output size, e.g. "1024x1024"'),
+  quality: z.string().optional().describe("Quality hint"),
+  output_format: z.string().optional().describe("png | jpeg | webp (provider dependent)"),
+  extra: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("Extra provider-specific fields merged into the /v1/images/edits body"),
+});
+
+export const listImageModelsInput = z.object({
+  provider: z.string().optional().describe("Filter by provider name"),
+});
+
+const imageToolOutput = z.object({
+  content: z.array(
+    z.union([
+      z.object({ type: z.literal("text"), text: z.string() }),
+      z.object({ type: z.literal("image"), data: z.string(), mimeType: z.string() }),
+    ])
+  ),
+});
+
+export const generateImageTool: McpToolDefinition<
+  typeof generateImageInput,
+  typeof imageToolOutput
+> = {
+  name: "omniroute_generate_image",
+  description:
+    "Generates image(s) from a text prompt through OmniRoute's /v1/images/generations gateway (combos, fallback and accounting apply). Returns MCP image content blocks (base64) plus a text block with model, revised prompt and any URL.",
+  inputSchema: generateImageInput,
+  outputSchema: imageToolOutput,
+  scopes: ["generate:images"],
+  auditLevel: "basic",
+  phase: 2,
+  sourceEndpoints: ["/v1/images/generations"],
+};
+
+export const editImageTool: McpToolDefinition<typeof editImageInput, typeof imageToolOutput> = {
+  name: "omniroute_edit_image",
+  description:
+    "Edits or composes image(s) from source images (data URLs or http(s) URLs) and a prompt through OmniRoute's /v1/images/edits gateway. Returns MCP image content blocks (base64).",
+  inputSchema: editImageInput,
+  outputSchema: imageToolOutput,
+  scopes: ["generate:images"],
+  auditLevel: "basic",
+  phase: 2,
+  sourceEndpoints: ["/v1/images/edits"],
+};
+
+export const listImageModelsTool: McpToolDefinition<
+  typeof listImageModelsInput,
+  typeof listModelsCatalogOutput
+> = {
+  name: "omniroute_list_image_models",
+  description:
+    "Lists image-capable models (capability=image) available through OmniRoute, to pick a `model` for omniroute_generate_image / omniroute_edit_image.",
+  inputSchema: listImageModelsInput,
+  outputSchema: listModelsCatalogOutput,
+  scopes: ["read:models"],
+  auditLevel: "none",
+  phase: 2,
+  sourceEndpoints: ["/v1/models"],
+};
+
 // ============ Phase 2: Advanced Tools (8) ============
 
 // --- Tool 9: omniroute_simulate_route ---
@@ -1001,7 +1161,7 @@ export const syncPricingInput = z.object({
   sources: z
     .array(z.string())
     .optional()
-    .describe("External pricing sources to sync from (default: ['litellm'])"),
+    .describe("External pricing sources to sync from (default: ['litellm']; also 'freetheai')"),
   dryRun: z
     .boolean()
     .optional()
@@ -1023,7 +1183,7 @@ export const syncPricingTool: McpToolDefinition<typeof syncPricingInput, typeof 
   {
     name: "omniroute_sync_pricing",
     description:
-      "Syncs pricing data from external sources (LiteLLM) into OmniRoute. Synced pricing fills gaps not covered by hardcoded defaults without overwriting user-set prices. Use dryRun=true to preview.",
+      "Syncs pricing data from external sources (LiteLLM, FreeTheAi) into OmniRoute. Synced pricing fills gaps not covered by hardcoded defaults without overwriting user-set prices. Use dryRun=true to preview.",
     inputSchema: syncPricingInput,
     outputSchema: syncPricingOutput,
     scopes: ["pricing:write"],
@@ -1548,6 +1708,10 @@ export const MCP_TOOLS = [
   webSearchTool,
   xSearchTool,
   webFetchTool,
+  webMapTool,
+  generateImageTool,
+  editImageTool,
+  listImageModelsTool,
   simulateRouteTool,
   setBudgetGuardTool,
   setRoutingStrategyTool,

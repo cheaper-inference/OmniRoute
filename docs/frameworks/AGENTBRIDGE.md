@@ -22,7 +22,7 @@ When an IDE agent (e.g., GitHub Copilot, Cursor, Claude Code) makes an API call,
 
 This means you can:
 
-- **Reroute an agent to another provider** (for the agents that support mapping, see §4): Copilot asking for an OpenAI model? Send it to Anthropic Claude, Gemini, or any of OmniRoute's 541 providers.
+- **Reroute an agent to another provider** (for the agents that support mapping, see §4): Copilot asking for an OpenAI model? Send it to Anthropic Claude, Gemini, or any of OmniRoute's 590 providers.
 - **Apply model mappings**: `gemini-3-flash` → `claude-sonnet-4.7`, without changing the agent.
 - **Observe all agent traffic**: every intercepted request is published to the [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
 - **Apply OmniRoute resilience**: combo routing, circuit breakers, fallbacks, and cost tracking work for the mapped requests too.
@@ -239,9 +239,11 @@ even though the MITM log shows the backend's bootstrap calls returning `200`. Tw
 required, and both matter:
 
 1. Point the runtime at the CA explicitly:
+
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
+
 2. **Launch the IDE from that shell.** Starting it from the desktop icon / Dock / Start menu
    does **not** inherit shell exports, and `~/.config/environment.d/*.conf` only applies after
    a fresh graphical login. Fully quit the IDE first — Electron's singleton lock means a second
@@ -476,7 +478,7 @@ lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternatively, configure a non-privileged port in AgentBridge settings and set up `iptables` / `pf` redirect rules.
+Or move the other service to a different port. AgentBridge itself cannot move: the DNS redirect sends the agent's hosts to `127.0.0.1` but keeps the destination port, so the proxy has to listen on 443. OmniRoute always starts it there, and `MITM_LOCAL_PORT` does not change that.
 
 ### Certificate not trusted
 

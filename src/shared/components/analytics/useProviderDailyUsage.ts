@@ -10,12 +10,14 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
+import type { AnalyticsBillingFilter } from "@/lib/usage/subscriptionBilling";
 import type { ProviderDailyUsageRow } from "./RequestCountTable";
 
 export function useProviderDailyUsage(
   range: string,
   dateFilter: string,
-  sharedRows?: ProviderDailyUsageRow[]
+  sharedRows?: ProviderDailyUsageRow[],
+  billingFilter: AnalyticsBillingFilter = "all"
 ) {
   const tCommon = useTranslations("common");
   const timeZone = useDisplayTimeZone();
@@ -23,6 +25,7 @@ export function useProviderDailyUsage(
   const params = new URLSearchParams({ timeZone });
   if (dateFilter) params.set("date", dateFilter);
   else params.set("range", range);
+  if (billingFilter !== "all") params.set("billingType", billingFilter);
   const query = params.toString();
   const [result, setResult] = useState<{
     query: string;

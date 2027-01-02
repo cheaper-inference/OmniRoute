@@ -52,7 +52,7 @@ export async function GET(request: Request) {
       },
       { headers: CORS_HEADERS }
     );
-  } catch (error) {
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to read quota state";
     return NextResponse.json(buildErrorBody(500, message), {
       status: 500,
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   if (authError) return authError;
 
   try {
-    const body = await request.json().catch(() => null);
+    const body: unknown = await request.json().catch(() => null);
     const parsed = QuotaStateActionSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(buildErrorBody(400, parsed.error.message), {
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
       { success: true, message: `Cleared quota state for connection ${connectionId} (${model}).` },
       { headers: CORS_HEADERS }
     );
-  } catch (error) {
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to update quota state";
     return NextResponse.json(buildErrorBody(500, message), {
       status: 500,

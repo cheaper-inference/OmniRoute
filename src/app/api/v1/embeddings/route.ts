@@ -3,6 +3,7 @@ import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEnd
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   resolveKeyConnectionScope,
@@ -71,7 +72,7 @@ async function postHandler(request, _context) {
   if (authError) return authError;
 
   // Enforce API key policies (model restrictions + budget limits)
-  // createEmbeddingResponse runs a combo for a bare stored name or `combo/<name>`.
+  // createEmbeddingResponse runs a combo for any stored name or `combo/<name>`.
   const policy = await enforceApiKeyPolicy(request, body.model, {
     comboRouting: "exact-or-prefixed",
   });
@@ -101,12 +102,13 @@ async function postHandler(request, _context) {
     connectionId: null,
     allowedConnections: scope.allowedConnections,
     isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
+    slashedComboNames: true,
   });
 }
 
 const guardedPostHandler = withInjectionGuard(postHandler);
 
-export function POST(request, context?) {
+function postWithInternalTestMark(request, context?) {
   const internalMark = trustedInternalTestMark(request.headers);
   if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
     return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
@@ -115,3 +117,5 @@ export function POST(request, context?) {
   }
   return guardedPostHandler(request, context);
 }
+
+export const POST = withEndUserAttribution(postWithInternalTestMark);

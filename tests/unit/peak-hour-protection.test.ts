@@ -156,3 +156,19 @@ test("normalizer drops malformed windows but keeps operator intent", () => {
     }
   );
 });
+
+test("normalizer ignores non-object windows and preserves first-seen valid weekdays", () => {
+  const times = { startUtc: "08:00", endUtc: "09:00" };
+  const config = normalizePeakHourProtection({
+    windows: [
+      null,
+      false,
+      [],
+      "bad",
+      { ...times, days: [null, 3, " FRI ", ["mon"], "Tue", "fri"] },
+      { ...times, days: [false, "bad"] },
+      { ...times, days: "mon" },
+    ],
+  });
+  assert.deepEqual(config?.windows, [{ ...times, days: ["fri", "tue"] }, times, times]);
+});

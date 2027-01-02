@@ -228,7 +228,7 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 
 תומך** 22 אסטרטגיות ניתוב** (ראה `src/shared/constants/routingStrategies.ts`):
 
-| אִסטרָטֶגִיָה       | הִתְנַהֲגוּת                                                        |
+| אִסטרָטֶגִיָה            | הִתְנַהֲגוּת                                                             |
 | ------------------- | ------------------------------------------------------------------- |
 | `priority`          | רשימה מסודרת של יעד ראשון                                           |
 | `weighted`          | הסתברותי לפי משקל לכל יעד                                           |
@@ -488,9 +488,9 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/` מחזיקה את שכבת התצורה:
 
-| קוֹבֶץ                        | מַטָרָה                            |
+| קוֹבֶץ                          | מַטָרָה                               |
 | ----------------------------- | ---------------------------------- |
-| `providerRegistry.ts`         | רישום מודל צ'אט מעל קטלוג ספקי 541 |
+| `providerRegistry.ts`         | רישום מודל צ'אט מעל קטלוג ספקי 590 |
 | `providerModels.ts`           | כינויים של מודלים, מיפוי פורמטים   |
 | `constants.ts`                | פסק זמן, מגבלות, קודי סטטוס        |
 | `defaultThinkingSignature.ts` | חתימת חשיבה Claude ברירת מחדל      |

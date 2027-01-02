@@ -61,7 +61,7 @@ function translateOrFallback(
   return typeof t.has === "function" && t.has(key) ? t(key) : fallback;
 }
 
-function sanitizeComboRuntimeConfig(config?: Record<string, any> | null) {
+function sanitizeComboRuntimeConfig(config?: Record<string, unknown> | null) {
   if (!config || typeof config !== "object") return {};
   return Object.fromEntries(
     Object.entries(config).filter(
@@ -310,7 +310,7 @@ export default function ComboDefaultsTab() {
       // Swap positions
       [keys[idx], keys[target]] = [keys[target], keys[idx]];
       // Rebuild object in new order
-      const reordered: Record<string, any> = {};
+      const reordered: Record<string, unknown> = {};
       for (const k of keys) {
         reordered[k] = prev[k];
       }

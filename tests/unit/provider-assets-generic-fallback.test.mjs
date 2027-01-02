@@ -380,7 +380,11 @@ test("provider bundle retires exactly the 77 unresolved assets and keeps the gen
   // in the bundle (#18820) — 151 → 152.
   // bharatcode: contributor-supplied official site icon with a provenance record
   // (unresolved status, non-blocking) ships in the bundle (#24225) — 152 → 153.
-  assert.equal(distributedAssets.length, 153, "all 153 non-target assets must remain");
+  // CrofAI, Galadriel, Lambda AI and the Gitlawb GMI Cloud route are retired and their
+  // icons leave the bundle — 153 → 149.
+  // NodeHelix: official team-supplied logomark with a provenance record (unresolved status,
+  // non-blocking) ships in the bundle: 149 → 150.
+  assert.equal(distributedAssets.length, 150, "all 150 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 

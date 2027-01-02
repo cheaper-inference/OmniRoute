@@ -248,7 +248,7 @@ test("the root layout server-renders Editions and inlines THEME_BOOT_SCRIPT in <
 
 test("the error page outside the root layout applies the stored palette too", () => {
   const globalError = read("src/app/global-error.tsx");
-  assert.match(globalError, /normalizeAppearancePalette\(parsed\?\.state\?\.palette\)/);
+  assert.match(globalError, /normalizeAppearancePalette\(state\?\.palette\)/);
   assert.match(
     globalError,
     /data-ci-appearance=\{palette === "classic" \? undefined : EDITIONS_APPEARANCE_VALUE\}/

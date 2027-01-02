@@ -109,6 +109,12 @@ function stripBase64ImageDataUris(value: string): string {
   return parts.join("");
 }
 
+function startsSurrogatePair(value: string, index: number, code: number): boolean {
+  if (code < 0xd800 || code > 0xdbff) return false;
+  const next = value.charCodeAt(index + 1);
+  return next >= 0xdc00 && next <= 0xdfff;
+}
+
 /** Length of a JSON-encoded string, including the surrounding quotes. */
 export function encodedStringLength(value: string, stripBase64 = false): number {
   const target = stripBase64 ? stripBase64ImageDataUris(value) : value;
@@ -124,10 +130,7 @@ export function encodedStringLength(value: string, stripBase64 = false): number 
     } else if (code >= 0xd800 && code <= 0xdfff) {
       // Surrogates: a well-formed pair serializes as its two code units (2 chars); a LONE
       // surrogate is escaped as \uXXXX since ES2019 well-formed JSON.stringify.
-      const isHigh = code <= 0xdbff;
-      const next = isHigh ? target.charCodeAt(i + 1) : NaN;
-      const paired = isHigh && next >= 0xdc00 && next <= 0xdfff;
-      if (paired) {
+      if (startsSurrogatePair(target, i, code)) {
         len += 2;
         i++; // consume the low surrogate
       } else {

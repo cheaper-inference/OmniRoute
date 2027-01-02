@@ -1,1 +1,0 @@
-- **fix(dashboard):** the eight switches of the Modality Bridge settings sit at the right edge of their rows, as on the other settings pages.

@@ -18,8 +18,11 @@
  * never turn into a second failure on the response path.
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
-import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
+import { maskRequestForLog } from "@/lib/guardrails/requestLogMask";
+import { readComboNoLogFlag } from "@omniroute/open-sse/handlers/chatCore/comboNoLog.ts";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
+import { bindEndUserAttribution } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -46,8 +49,19 @@ export interface RejectedRequestUsageInput {
    * dashboard log detail had no request to inspect — see #7360 follow-up.
    */
   requestBody?: unknown;
-  /** When true (per-key `no_log` or `x-omniroute-no-log` header), omit payload artifacts. */
+  /**
+   * When true (combo Logging off, per-key `no_log` or `x-omniroute-no-log` header), omit payload
+   * artifacts.
+   */
   noLog?: boolean;
+  /** Writes only the call_logs row: there is no key whose usage the refusal counts against. */
+  logOnly?: boolean;
+}
+
+async function rejectedBodyForLog(noLog: boolean, requestBody: unknown): Promise<unknown> {
+  if (noLog || requestBody == null) return null;
+  const scanned = await protectLoggedCredentialBody(requestBody);
+  return scanned == null ? null : maskRequestForLog(scanned);
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -69,6 +83,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     startTime,
     requestBody = null,
     noLog = false,
+    logOnly = false,
   } = input;
 
   const now = Date.now();
@@ -87,15 +102,9 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     duration,
     tokens: {},
     error: error || null,
-    // #12150 P2 item 7: this request was rejected BEFORE the guardrail chain ran
-    // (circuit-breaker-open / combo-exhausted), so the video-bridge guardrail
-    // never redacted the transcript. Redact defensively here — a no-op clone for
-    // any non-video body, structured field substitution (never bypassable by cue
-    // content) for a video one. See videoBridgeSnapshotRedaction.ts.
-    requestBody:
-      noLog || requestBody == null
-        ? null
-        : redactVideoTranscriptFieldsForLog(await protectLoggedCredentialBody(requestBody)),
+    // This is what the client sent, before any guardrail: video transcripts (#12150 P2 item 7),
+    // personal data and credentials are masked here. When a scan fails, the body is omitted.
+    requestBody: await rejectedBodyForLog(noLog, requestBody),
     noLog,
     comboName,
     comboStepId,
@@ -106,9 +115,11 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     sessionTag,
   }).catch(() => {});
 
+  if (logOnly) return;
+
   // 2. usage_history — so the per-api-key usage counter reflects rejected
   //    traffic (success:false), matching persistFailureUsage semantics.
-  await saveRequestUsage(
+  await bindEndUserAttribution(saveRequestUsage, () => noLog)(
     {
       provider,
       model,
@@ -147,6 +158,36 @@ export function summarizeComboAttemptedModels(models: unknown): string {
     )
     .filter((entry): entry is string => Boolean(entry));
   return modelStrings.length > 0 ? modelStrings.join(", ") : "-";
+}
+
+/**
+ * What a rejected combo request sent, who it belongs to, and whether its body may be kept: the
+ * combo's Logging switch, the API key's no-log flag and the `x-omniroute-no-log` header all opt
+ * out, as they do for a request that reaches handleChatCore.
+ */
+export function comboRejectionFields(
+  combo: { name: string; config?: unknown },
+  apiKeyInfo: { id?: string | null; name?: string | null; noLog?: unknown } | null | undefined,
+  clientRequest:
+    | {
+        endpoint?: string | null;
+        headers?: Record<string, unknown> | Headers | null;
+        body?: unknown;
+      }
+    | null
+    | undefined
+): Pick<
+  RejectedRequestUsageInput,
+  "endpoint" | "requestBody" | "comboName" | "apiKeyId" | "apiKeyName" | "noLog"
+> {
+  return {
+    endpoint: clientRequest?.endpoint,
+    requestBody: clientRequest?.body ?? null,
+    comboName: combo.name,
+    apiKeyId: apiKeyInfo?.id ?? null,
+    apiKeyName: apiKeyInfo?.name ?? null,
+    noLog: readComboNoLogFlag(combo) || resolveNoLogEnabled(apiKeyInfo, clientRequest?.headers),
+  };
 }
 
 /**

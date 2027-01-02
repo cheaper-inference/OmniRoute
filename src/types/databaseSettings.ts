@@ -112,6 +112,12 @@ export interface DatabaseSettings {
   };
 }
 
+/**
+ * From this size on, a full-file scan or rebuild can take minutes on a slow disk, so it never
+ * runs on the event loop and an automatic full VACUUM is left to the operator.
+ */
+export const LARGE_DB_BYTES = 128 * 1024 * 1024;
+
 /** Default database settings */
 export const DEFAULT_DATABASE_SETTINGS: Omit<DatabaseSettings, "location" | "stats"> = {
   logs: {

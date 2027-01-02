@@ -228,6 +228,77 @@ test("#12150 P2 item 7: a rejected request's persisted body has its video transc
   assert.equal(transcriptField, "[redacted-video-transcript]");
 });
 
+test("rejected request body is credential-scanned under policy and kept raw when policy is off", async () => {
+  const scope = await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const token = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+  await scope.runWithCredentialPolicy({ enabled: true, source: "saved" }, () =>
+    recordRejectedRequestUsage({
+      status: 503,
+      model: "gpt-x",
+      provider: "openai",
+      error: "rejected",
+      apiKeyId: "key-redact-on",
+      apiKeyName: "redact-on",
+      correlationId: "corr-redact-on",
+      requestBody: {
+        password: token,
+        messages: [
+          { role: "user", content: token },
+          { role: "user", content: 'api_key="\\u0073k-abcdefghijklmnopqrstuvwxyz0123456789"' },
+        ],
+      },
+    })
+  );
+  await scope.runWithCredentialPolicy({ enabled: false, source: "default" }, () =>
+    recordRejectedRequestUsage({
+      status: 503,
+      model: "gpt-x",
+      provider: "openai",
+      error: "rejected",
+      apiKeyId: "key-redact-off",
+      apiKeyName: "redact-off",
+      correlationId: "corr-redact-off",
+      requestBody: { password: token, messages: [{ role: "user", content: token }] },
+    })
+  );
+  await callLogs.waitForCallLogSaves(2_000);
+  const onRows = (
+    await callLogs.getCallLogs({ correlationId: "corr-redact-on", limit: 10 })
+  ).filter((r: { correlationId?: string | null }) => r.correlationId === "corr-redact-on");
+  assert.equal(onRows.length, 1);
+  const onDetail = await callLogs.getCallLogById(onRows[0].id);
+  assert.ok(onDetail);
+  const onBody = onDetail.requestBody as { messages: Array<{ content: string }> };
+  assert.equal(onBody.messages[0].content.includes(token), false);
+  assert.ok(onBody.messages[0].content.includes("[REDACTED"), "content carries a marker");
+  assert.equal(onBody.messages[1].content.includes("\\u0073"), false);
+  assert.equal(onBody.messages[1].content.includes("abcdefghijklmnopqrstuvwxyz0123456789"), false);
+
+  const offRows = (
+    await callLogs.getCallLogs({ correlationId: "corr-redact-off", limit: 10 })
+  ).filter((r: { correlationId?: string | null }) => r.correlationId === "corr-redact-off");
+  assert.equal(offRows.length, 1);
+  const offDetail = await callLogs.getCallLogById(offRows[0].id);
+  const offBody = offDetail?.requestBody as { messages: Array<{ content: string }> };
+  assert.ok(offBody.messages[0].content.includes(token), "policy off keeps non-sensitive-key text");
+
+  await recordRejectedRequestUsage({
+    status: 503,
+    model: "gpt-x",
+    provider: "openai",
+    noLog: true,
+    apiKeyName: "no-log-on",
+    correlationId: "corr-nolog-on",
+    requestBody: { password: token },
+  });
+  await callLogs.waitForCallLogSaves(2_000);
+  const nlRows = (await callLogs.getCallLogs({ correlationId: "corr-nolog-on", limit: 10 })).filter(
+    (r: { correlationId?: string | null }) => r.correlationId === "corr-nolog-on"
+  );
+  assert.equal(nlRows.length, 1);
+  assert.equal(nlRows[0].hasRequestBody, false, "noLog always omits the body");
+});
+
 test("combo-exhausted rejection without a request body still logs cleanly (no request body available)", async () => {
   await recordRejectedRequestUsage({
     status: 503,

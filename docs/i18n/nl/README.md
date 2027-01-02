@@ -12,11 +12,11 @@
 
 **Gemaakt door [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Stop nooit met coderen. Elke AI-tool → 541 providers — 140+ met een gratis aanbod — via één endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity naar GRATIS Claude / GPT / Gemini met automatische fallback. RTK + Caveman gestapelde compressie bespaart 15–95% tokens (~89% gemiddeld) — bereik nooit limieten. 541 AI-providers · 140+ met een gratis aanbod · 22 routeringsstrategieën · $0 om te beginnen. ~11,8B gratis tokens per maand, opgeteld over elke catalogusregel, inclusief beëindigde aanbiedingen"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Stop nooit met coderen. Elke AI-tool → 590 providers — 140+ met een gratis aanbod — via één endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity naar GRATIS Claude / GPT / Gemini met automatische fallback. RTK + Caveman gestapelde compressie bespaart 15–95% tokens (~89% gemiddeld) — bereik nooit limieten. 590 AI-providers · 140+ met een gratis aanbod · 22 routeringsstrategieën · $0 om te beginnen. ~11,8B gratis tokens per maand, opgeteld over elke catalogusregel, inclusief beëindigde aanbiedingen"/>
 
 <br/>
 
-**~11,8B\* gratis tokens per maand. 541 providers, 78 met gratis toegang. 311 unieke gratis modellen.**
+**~11,8B\* gratis tokens per maand. 590 providers, 78 met gratis toegang. 312 unieke gratis modellen.**
 
 OmniRoute plaatst de gratis niveaus van tientallen AI-providers achter één `/v1` API, samen met je betaalde sleutels en elk aangepast OpenAI-compatibel of Anthropic-endpoint. Het kiest voor elk verzoek een route en gaat naar de volgende provider wanneer een provider zijn limiet bereikt. Het houdt elk quotum bij, zodat je weet wat er nog over is, en promptcompressie zorgt ervoor dat elk quotum langer meegaat. Dit alles is gratis en open source.
 
@@ -55,7 +55,7 @@ OmniRoute plaatst de gratis niveaus van tientallen AI-providers achter één `/v
 
 ## ~11,8B\* gratis tokens / maand via gratis niveaus van derden
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-kaart voor het budget van gratis niveaus. ~11,8B gratis tokens per maand, opgeteld over elke catalogusregel, inclusief beëindigde aanbiedingen; ~135M per maand wanneer elk gedeeld quotum slechts één keer wordt geteld. Tot ~266M in je eerste maand met eenmalige aanmeldingscredits. 34 pools met een gepubliceerd quotum en 369 catalogusregels met gratis toegang achter één endpoint, catalogus gecontroleerd op 2026-12-16. De balk toont waar het werkelijke cijfer vandaan komt, met één segment per pool. Aanmeldingscredits en gratis providers zonder tokenlimiet worden afzonderlijk vermeld en nooit bij het totaal opgeteld. Live gebruikte en resterende tokens op /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-kaart voor het budget van gratis niveaus. ~11,8B gratis tokens per maand, opgeteld over elke catalogusregel, inclusief beëindigde aanbiedingen; ~135M per maand wanneer elk gedeeld quotum slechts één keer wordt geteld. Tot ~266M in je eerste maand met eenmalige aanmeldingscredits. 34 pools met een gepubliceerd quotum en 370 catalogusregels met gratis toegang achter één endpoint, catalogus gecontroleerd op 2026-12-16. De balk toont waar het werkelijke cijfer vandaan komt, met één segment per pool. Aanmeldingscredits en gratis providers zonder tokenlimiet worden afzonderlijk vermeld en nooit bij het totaal opgeteld. Live gebruikte en resterende tokens op /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # De belofte
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Eén endpoint en 541 providers. Automatische fallback houdt de routering actief zolang er een andere gezonde doelprovider beschikbaar is. Zes pijlers: veerkrachtige fallback over 541 providers · tot 95% tokenbesparing bij geschikte workloads · $0 om te starten met 140+ providers met een gratis aanbod en 59 terugkerende/keyless providers die voor altijd gratis zijn · 39 CLI/agentintegraties via één configuratie · compatibiliteit met OpenAI, Claude, Gemini en de Responses API op /v1 · productiecontroles waaronder circuit breakers, TLS-stealth, MCP met 129 tools, A2A, geheugen, guardrails, evals en meer dan 65.000 statische testdeclaraties verspreid over meer dan 9.500 bijgehouden testbestanden."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Eén endpoint en 590 providers. Automatische fallback houdt de routering actief zolang er een andere gezonde doelprovider beschikbaar is. Zes pijlers: veerkrachtige fallback over 590 providers · tot 95% tokenbesparing bij geschikte workloads · $0 om te starten met 140+ providers met een gratis aanbod en 60 terugkerende/keyless providers die voor altijd gratis zijn · 39 CLI/agentintegraties via één configuratie · compatibiliteit met OpenAI, Claude, Gemini en de Responses API op /v1 · productiecontroles waaronder circuit breakers, TLS-stealth, MCP met 133 tools, A2A, geheugen, guardrails, evals en meer dan 65.000 statische testdeclaraties verspreid over meer dan 9.500 bijgehouden testbestanden."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Verbannen, verlopen en verbindingen zonder credits zijn terminale statussen, gee
 
 ## Wat OmniRoute onderscheidt
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Wat OmniRoute onderscheidt — een gedateerde momentopname van functies versus 9router, OpenRouter, CLIProxyAPI en LiteLLM voor 13 mogelijkheden. OmniRoute: 541 providers, 140+ providers met een gratis aanbod, 22 routeringsstrategieën, tokencompressie met 13 engines, een ingebouwde MCP-server met 129 tools, het A2A-agentprotocol, persistent geheugen, guardrails, cloudagents, TLS-fingerprint-stealth, Desktop/Termux/PWA en 67 i18n-UI-lokalisaties. OmniRoute heeft een MIT-licentie en kan zelf worden gehost. Functies en aantallen van concurrenten kunnen veranderen; zie de gekoppelde methodologie."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Wat OmniRoute onderscheidt — een gedateerde momentopname van functies versus 9router, OpenRouter, CLIProxyAPI en LiteLLM voor 13 mogelijkheden. OmniRoute: 590 providers, 140+ providers met een gratis aanbod, 22 routeringsstrategieën, tokencompressie met 13 engines, een ingebouwde MCP-server met 133 tools, het A2A-agentprotocol, persistent geheugen, guardrails, cloudagents, TLS-fingerprint-stealth, Desktop/Termux/PWA en 67 i18n-UI-lokalisaties. OmniRoute heeft een MIT-licentie en kan zelf worden gehost. Functies en aantallen van concurrenten kunnen veranderen; zie de gekoppelde methodologie."/>
 
 <sub>📊 Volledige methodologie en details per functie versus 9router, OpenRouter, CLIProxyAPI en LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai en Zoo Code staan niet in de catalogus of het CLI-manifest. Configureer
 
 <a id="ai-providers"></a>
 
-## 541 AI-providers, 78 met gratis toegang
+## 590 AI-providers, 78 met gratis toegang
 
 Elk getal telt iets anders. Geen enkel getal wordt bij een ander opgeteld.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Wat elk getal telt. 541 geregistreerde providers. 140+ gemarkeerd met een gratis aanbod. 78 met gratis toegang: 75 met een API-sleutel, 1 zonder sleutel, 2 via een toolaccount en 0 via een webchat. 369 catalogusregels met gratis toegang, 311 verschillende gratis modellen, 40 terugkerende of sleutelvrije providers en 34 pools met een gepubliceerde quota. ~11.8B gratis tokens per maand als elke catalogusregel wordt opgeteld, inclusief beëindigde aanbiedingen; ~135M per maand als elke gedeelde quota één keer wordt geteld."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Wat elk getal telt. 590 geregistreerde providers. 140+ gemarkeerd met een gratis aanbod. 78 met gratis toegang: 75 met een API-sleutel, 1 zonder sleutel, 2 via een toolaccount en 0 via een webchat. 370 catalogusregels met gratis toegang, 312 verschillende gratis modellen, 40 terugkerende of sleutelvrije providers en 34 pools met een gepubliceerde quota. ~11.8B gratis tokens per maand als elke catalogusregel wordt opgeteld, inclusief beëindigde aanbiedingen; ~135M per maand als elke gedeelde quota één keer wordt geteld."/>
 
 <sub>Chatcatalogus: statische modellijsten van 255 van de providers, 3,335 provider/model-paren, 1,614 verschillende onbewerkte model-ID's.</sub>
 
@@ -769,7 +769,7 @@ Elk getal telt iets anders. Geen enkel getal wordt bij een ander opgeteld.
   </tr>
 </table>
 
-<sub>18 van de 541 geregistreerde providers worden weergegeven. Bekijk ze allemaal in de [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 van de 590 geregistreerde providers worden weergegeven. Bekijk ze allemaal in de [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Volledige CLI, MCP en A2A
 
-> OmniRoute wordt geleverd met een opdrachtregelclient met **91 opdrachten en opdrachtgroepen op het hoogste niveau** (754 opdrachten inclusief subopdrachten), een **MCP-server met 129 tools en 34 scopes**, en een **A2A-agent met 6 vaardigheden**. Scripts, terminals en AI-agents kunnen allemaal dezelfde gateway gebruiken.
+> OmniRoute wordt geleverd met een opdrachtregelclient met **91 opdrachten en opdrachtgroepen op het hoogste niveau** (754 opdrachten inclusief subopdrachten), een **MCP-server met 133 tools en 34 scopes**, en een **A2A-agent met 6 vaardigheden**. Scripts, terminals en AI-agents kunnen allemaal dezelfde gateway gebruiken.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Een agent, of je eigen code, kan routing, providers, combo's, cache, compressie 
 | Interface               | Endpoint of opdracht       | Gebruik dit voor                                                                            |
 | ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
 | MCP via stdio           | `omniroute --mcp`          | Claude Desktop, Cursor en andere lokale MCP-clients                                         |
-| MCP via Streamable HTTP | `/api/mcp/stream`          | Externe MCP-clients: 129 tools, 34 scopes, elke aanroep wordt naar het auditlog geschreven  |
+| MCP via Streamable HTTP | `/api/mcp/stream`          | Externe MCP-clients: 133 tools, 34 scopes, elke aanroep wordt naar het auditlog geschreven  |
 | MCP via SSE             | `/api/mcp/sse`             | Clients die nog steeds het SSE-transport gebruiken                                          |
 | A2A-discovery           | `/.well-known/agent.json`  | Agent Card: vertelt andere agents wat OmniRoute kan doen                                    |
 | A2A-uitvoering          | `POST /a2a`                | JSON-RPC 2.0-taken, synchroon of gestreamd via SSE, voor alle 6 vaardigheden                |
@@ -1482,10 +1482,10 @@ Waarmee OmniRoute is gebouwd, zoals gedeclareerd in [`package.json`](../../../pa
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x vanaf 22.22.2 en 24.x tot en met 26.x). Bun 1.4.5 is uitsluitend vastgezet voor het uitvoeren van enkele buildscripts en een compatibiliteitspad met best effort; het is geen ondersteunde runtime</td></tr>
   <tr><td nowrap><b>Taal</b></td><td>TypeScript 6 voor de app en de streamingengine (<code>src/</code> en <code>open-sse/</code>); de <code>omniroute</code>-CLI in <code>bin/</code> is ES-module-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, met de meegeleverde Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite met WAL-journaling via better-sqlite3, met een fallbackketen voor stuurprogramma's — 213 modules in <code>src/lib/db/</code>, 281 migraties</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite met WAL-journaling via better-sqlite3, met een fallbackketen voor stuurprogramma's — 231 modules in <code>src/lib/db/</code>, 291 migraties</td></tr>
   <tr><td nowrap><b>Geheugen</b></td><td>SQLite FTS5 full-text search + int8-gekwantiseerde vector-embeddings met getypeerd verval; optioneel Qdrant</td></tr>
   <tr><td nowrap><b>Schemata</b></td><td>Zod 4 — API-contracten en validatie van MCP-toolinvoer en -uitvoer</td></tr>
-  <tr><td nowrap><b>Protocollen</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) met clientcompatibiliteit voor A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protocollen</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) met clientcompatibiliteit voor A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket-bridge (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compressie</b></td><td>15 ingebouwde engines, waaronder RTK, Caveman, LLMLingua-2 (ONNX, standaard TinyBERT), headroom en OmniGlyph</td></tr>
   <tr><td nowrap><b>Authenticatie &amp; beveiliging</b></td><td>OAuth 2.0 (PKCE) + JWT + API-sleutels + MCP-authenticatie met scope · optioneel aanmelden met Entra ID, OIDC en TOTP · AES-256-GCM voor gegevens in rust · DOMPurify</td></tr>
@@ -1629,7 +1629,7 @@ Kostenraming, quotabijhouden, team- en gratis-tiergegevens. Onderwerp: **Gebruik
 | [Sleutelsjablonen](../../guides/KEY-TEMPLATES.md)                               | Herbruikbare, geheimvrije momentopnamen van API-sleutelinstellingen                      | `docs/guides/KEY-TEMPLATES.md`             |
 | [Rapportage van gecachte invoer](../../ops/CACHED_INPUT_REPORTING.md)           | Hoe tokens voor het lezen uit de cache in analyses worden weergegeven                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Quotatelemetrie](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                            | Quotatelemetrie van providers versus boekhouding                                         | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Gratis niveaus en budget voor gratis tokens](docs/reference/FREE_TIERS.md)     | 34 pools met een gepubliceerd quota en 369 catalogusregels met gratis toegang            | `docs/reference/FREE_TIERS.md`             |
+| [Gratis niveaus en budget voor gratis tokens](docs/reference/FREE_TIERS.md)     | 34 pools met een gepubliceerd quota en 370 catalogusregels met gratis toegang            | `docs/reference/FREE_TIERS.md`             |
 | [Ranglijsten van gratis providers](docs/guides/FREE_PROVIDER_RANKINGS.md)       | Arena ELO-ranglijsten en betrouwbaarheid op basis van echt verkeer voor gratis providers | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoring en observeerbaarheid](docs/ops/MONITORING_GUIDE.md)                 | Health-endpoints, metrieken en logs                                                      | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigatie voor monitoring en kosten](docs/architecture/MONITORING_SECTIONS.md) | Structuur van de monitoring- en kostenpagina's                                           | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1745,7 +1745,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP en cloudagents. Onderwerp: **API's en agentprot
 | [Quickstart-codevoorbeelden](../../../examples/quickstart/README.md)          | Python-, Node.js-, PHP- en cURL-scripts om te kopiëren en plakken              | `examples/quickstart/README.md`            |
 | [Relay-backendstrategie](docs/reference/RELAY_BACKEND_STRATEGY.md)            | De drie relaymodi voor `/api/v1/relay/chat/completions`                        | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Probleemoplossing voor relay](docs/reference/RELAY_TROUBLESHOOTING.md)       | Vercel-, Deno- en Cloudflare-relayproblemen                                    | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server-handleiding](docs/frameworks/MCP-SERVER.md)                       | Installatie, transporten en de referentie voor 129 tools                       | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server-handleiding](docs/frameworks/MCP-SERVER.md)                       | Installatie, transporten en de referentie voor 133 tools                       | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Server-README](../../../open-sse/mcp-server/README.md)                   | MCP-tools, IDE-configuraties, Python/TS/Go-clients                             | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Integratie van de MCP-server voor het converteren van documenten naar Markdown | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Index van integraties](../../integrations/README.md)                         | Externe services en tools die met OmniRoute integreren                         | `docs/integrations/README.md`              |

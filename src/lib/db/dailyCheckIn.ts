@@ -37,6 +37,7 @@ const ELIGIBLE_CONNECTION = `
   SELECT c.id, c.provider FROM provider_connections c
   INNER JOIN daily_check_in_enabled_providers e ON e.provider = c.provider
   WHERE c.id = @connection AND c.provider = @provider AND c.is_active = 1 AND c.auth_type = 'oauth'
+    AND LOWER(TRIM(COALESCE(c.test_status, ''))) <> 'banned'
 `;
 
 /** Reserve before contacting the provider so an uncertain response or a restart cannot repeat a claim. */

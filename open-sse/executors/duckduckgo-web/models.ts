@@ -38,25 +38,34 @@ export function normalizeDuckDuckGoModel(model: string | undefined): string {
 // /duckchat/v1/models. When the live list is unavailable (`null` or empty),
 // pass the request through untouched so an offline probe can never silently
 // rewrite an otherwise valid model id.
-export function pickDuckDuckGoModel(requested: string, liveIds: ReadonlySet<string> | null): string {
+export function pickDuckDuckGoModel(
+  requested: string,
+  liveIds: ReadonlySet<string> | null
+): string {
   if (!liveIds || liveIds.size === 0) return requested;
   if (liveIds.has(requested)) return requested;
   const aliased = DUCKDUCKGO_MODEL_ALIASES[requested] ?? requested;
   return liveIds.has(aliased) ? aliased : DUCKDUCKGO_DEFAULT_MODEL;
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isFreeModel(model: unknown): model is { accessTier: unknown[]; id?: unknown } {
+  if (!model || typeof model !== "object" || !("accessTier" in model)) return false;
+  const tiers = model.accessTier;
+  return isUnknownArray(tiers) && tiers.some((tier) => tier === "free");
+}
+
 export function extractFreeDuckDuckGoModelIds(value: unknown): Set<string> {
-  if (!value || typeof value !== "object") return new Set();
-  const models = (value as { models?: unknown }).models;
-  if (!Array.isArray(models)) return new Set();
+  if (!value || typeof value !== "object" || !("models" in value)) return new Set();
+  const models = value.models;
+  if (!isUnknownArray(models)) return new Set();
   return new Set(
     models
-      .filter((model) => {
-        if (!model || typeof model !== "object") return false;
-        const tiers = (model as { accessTier?: unknown }).accessTier;
-        return Array.isArray(tiers) && tiers.some((tier) => tier === "free");
-      })
-      .map((model) => String((model as { id?: unknown }).id ?? ""))
+      .filter(isFreeModel)
+      .map((model) => String(model.id ?? ""))
       .filter(Boolean)
   );
 }

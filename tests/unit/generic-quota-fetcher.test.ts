@@ -165,6 +165,11 @@ test("registerGenericQuotaFetchers registers Claude, GLM, and OpenCode Go via th
   // semantics are exercised by the source code review.
 });
 
+test("Cheaper Inference balance remains outside inference quota preflight", () => {
+  registerGenericQuotaFetchers();
+  assert.equal(getQuotaFetcher("cheaperinference"), undefined);
+});
+
 test("convertUsageToQuotaInfo skips Antigravity quota entries with an unknown fraction", () => {
   const result = convertUsageToQuotaInfo({
     quotas: {
@@ -448,4 +453,68 @@ test("convertUsageToQuotaInfo blocks when both base and freetrial are exhausted"
   const result = convertUsageToQuotaInfo(usage, { provider: "kiro" });
   assert.equal(result?.percentUsed, 1);
   assert.equal(result?.limitReached, true);
+});
+
+test("convertUsageToQuotaInfo maps OpenKodo five_hour/plan/weekly without the monthly plan poisoning window5h", () => {
+  const usage = {
+    plan: "OpenKodo · Go",
+    quotas: {
+      plan: {
+        used: 80_000_000,
+        total: 120_000_000,
+        remaining: 40_000_000,
+        resetAt: "2027-01-01T00:00:00.000Z",
+      },
+      five_hour: {
+        used: 2_500_000,
+        total: 15_000_000,
+        remaining: 12_500_000,
+        resetAt: "2026-12-19T18:00:00.000Z",
+      },
+      weekly: {
+        used: 9_000_000,
+        total: 60_000_000,
+        remaining: 51_000_000,
+        resetAt: "2026-12-26T00:00:00.000Z",
+      },
+    },
+  };
+
+  const info = convertUsageToQuotaInfo(usage, { provider: "openkodo" });
+  assert.ok(info);
+  // window5h is the explicit five_hour bucket, not the worse monthly plan bucket.
+  assert.ok(Math.abs((info.window5h?.percentUsed ?? 0) - 1 / 6) < 1e-9);
+  assert.equal(info.window5h?.resetAt, "2026-12-19T18:00:00.000Z");
+  assert.equal(info.window7d?.percentUsed, 0.15);
+  assert.equal(info.window7d?.resetAt, "2026-12-26T00:00:00.000Z");
+  // Aggregate worst still reflects the monthly plan window (2/3), not 5h.
+  assert.ok(Math.abs(info.percentUsed - 2 / 3) < 1e-9);
+  assert.equal(info.limitReached, false);
+});
+
+test("convertUsageToQuotaInfo keeps an absent OpenKodo five_hour window undefined instead of falling back to plan", () => {
+  const usage = {
+    plan: "OpenKodo · Go",
+    quotas: {
+      plan: {
+        used: 80_000_000,
+        total: 120_000_000,
+        remaining: 40_000_000,
+        resetAt: "2027-01-01T00:00:00.000Z",
+      },
+      weekly: {
+        used: 9_000_000,
+        total: 60_000_000,
+        remaining: 51_000_000,
+        resetAt: "2026-12-26T00:00:00.000Z",
+      },
+    },
+  };
+
+  const info = convertUsageToQuotaInfo(usage, { provider: "openkodo" });
+  assert.ok(info);
+  assert.equal(info.window5h, undefined);
+  assert.equal(info.window7d?.percentUsed, 0.15);
+  assert.equal(info.window7d?.resetAt, "2026-12-26T00:00:00.000Z");
+  assert.ok(Math.abs(info.percentUsed - 2 / 3) < 1e-9);
 });

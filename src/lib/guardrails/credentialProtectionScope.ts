@@ -14,10 +14,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import {
   CredentialProtectionFailure,
+  isCredentialProtectionFailure,
   type CredentialPolicy,
 } from "@omniroute/open-sse/utils/credentialProtectionTypes.ts";
 import { protectCredentialContent } from "@omniroute/open-sse/utils/credentialStructuredScanner.ts";
 import { getSettings } from "@/lib/db/settings";
+import { logClientRawRequestRedacted, redactPendingBody } from "./videoBridgeSnapshotRedaction";
 
 type ProtectionOutcome = "unchanged" | "redacted" | "failed";
 
@@ -30,6 +32,8 @@ type ScopeState = {
   initialProtected: boolean;
   outcome: ProtectionOutcome;
   finalized: boolean;
+  requestSignal: AbortSignal | null;
+  loggedScans: WeakMap<object, Promise<unknown>>;
 };
 
 const storage = new AsyncLocalStorage<ScopeState>();
@@ -69,7 +73,7 @@ export function resolveCredentialPolicy(): Promise<CredentialPolicy> {
 
 export function currentState(): ScopeState {
   const state = storage.getStore();
-  if (!state) throw new CredentialProtectionFailure();
+  if (!state) throw new CredentialProtectionFailure("state_missing");
   return state;
 }
 
@@ -94,6 +98,8 @@ export function runWithCredentialPolicy<T>(
     initialProtected: false,
     outcome: "unchanged",
     finalized: false,
+    requestSignal: null,
+    loggedScans: new WeakMap(),
   };
   return storage.run(state, run);
 }
@@ -167,6 +173,7 @@ export async function protectInitialCredentialBody(
   signal: AbortSignal | null
 ): Promise<unknown> {
   const state = currentState();
+  noteRequestSignal(state, signal);
   if (!state.policy.enabled) return body;
   // Only the first call scans: a second entry point in the same request must not double the
   // counts or redact already-masked markers again.
@@ -228,14 +235,60 @@ export async function expandAndRescanCredentialBody<T extends { messages?: unkno
  * A scan that fails returns null, so the exposed copy is omitted rather than stored raw.
  */
 export async function scanExposedSnapshot<T extends { body?: unknown; effectiveInput?: unknown }>(
-  snapshot: T | null | undefined
+  snapshot: T | null | undefined,
+  signal: AbortSignal | null = null
 ): Promise<T | null | undefined> {
   if (!snapshot) return snapshot;
+  const signalForLog = signal ?? storage.getStore()?.requestSignal ?? null;
   return {
     ...snapshot,
-    body: await protectLoggedCredentialBody(snapshot.body),
-    effectiveInput: await protectLoggedCredentialBody(snapshot.effectiveInput),
+    body: await protectLoggedCredentialBody(snapshot.body, undefined, signalForLog),
+    effectiveInput: await protectLoggedCredentialBody(
+      snapshot.effectiveInput,
+      undefined,
+      signalForLog
+    ),
   };
+}
+
+type ClientRawSnapshot = {
+  endpoint: unknown;
+  body: unknown;
+  headers?: unknown;
+  effectiveInput?: unknown;
+};
+
+/**
+ * Pending-request `clientRequest` value: credential scan under the request policy first (a failed
+ * scan omits the body), then video-cue redaction on that scanned copy. Kept here so the size-frozen
+ * chatCore.ts caller stays one call.
+ */
+export async function redactScannedPendingBody(
+  body: unknown,
+  videoBridgeObserved: boolean,
+  signal: AbortSignal | null = null
+): Promise<unknown> {
+  const bodyForLog = await protectLoggedCredentialBody(body, undefined, signal);
+  return redactPendingBody(bodyForLog, videoBridgeObserved);
+}
+
+/** Logged client raw request: scans `body` and `effectiveInput` before video-cue redaction. */
+export async function logScannedClientRawRequest(
+  reqLogger: {
+    logClientRawRequest: (
+      endpoint: unknown,
+      body: unknown,
+      headers?: unknown,
+      effectiveInput?: unknown
+    ) => void;
+  },
+  clientRawRequest: ClientRawSnapshot | null | undefined,
+  videoBridgeObserved: boolean,
+  signal: AbortSignal | null = null
+): Promise<void> {
+  const scanned = await scanExposedSnapshot(clientRawRequest, signal);
+  if (!scanned) return;
+  logClientRawRequestRedacted(reqLogger, scanned, videoBridgeObserved);
 }
 
 /**
@@ -245,20 +298,58 @@ export async function scanExposedSnapshot<T extends { body?: unknown; effectiveI
  * keep the log row but omit its body.
  */
 
-export async function protectLoggedCredentialBody(
+function noteRequestSignal(state: ScopeState, signal: AbortSignal | null): void {
+  if (signal && !state.requestSignal) state.requestSignal = signal;
+}
+
+async function runLoggedScan(
   body: unknown,
-  scan: typeof protectCredentialContent = protectCredentialContent
+  signal: AbortSignal | null,
+  scan: typeof protectCredentialContent
 ): Promise<unknown> {
-  if (body === null || body === undefined) return body;
-  const policy = storage.getStore()?.policy ?? (await resolveCredentialPolicy());
-  if (!policy.enabled) return body;
   try {
-    const result = await scan(body, { signal: null, carrier: "text" });
+    const result = await scan(body, { signal, carrier: "text" });
     return result.value;
-  } catch {
-    console.warn("[credential-protection] log body omitted: scan failed");
+  } catch (error) {
+    if (!signal?.aborted) {
+      const raw = isCredentialProtectionFailure(error) ? error.reason : undefined;
+      const reason = typeof raw === "string" ? raw : "scan_failed";
+      console.warn("[credential-protection] log body omitted: scan failed", { reason });
+    }
     return null;
   }
+}
+
+const logScan = protectCredentialContent;
+
+function scheduleLoggedScan(
+  body: unknown,
+  state: ScopeState | undefined,
+  scan: typeof protectCredentialContent,
+  signal: AbortSignal | null
+): Promise<unknown> {
+  const cache = state?.loggedScans;
+  if (!cache || typeof body !== "object" || scan !== logScan) {
+    return runLoggedScan(body, signal, scan);
+  }
+  const hit = cache.get(body);
+  if (hit) return hit;
+  const fresh = runLoggedScan(body, signal, scan);
+  cache.set(body, fresh);
+  return fresh;
+}
+
+export async function protectLoggedCredentialBody(
+  body: unknown,
+  scan: typeof protectCredentialContent = protectCredentialContent,
+  signal?: AbortSignal | null
+): Promise<unknown> {
+  if (body === null || body === undefined) return body;
+  const state = storage.getStore();
+  const policy = state?.policy ?? (await resolveCredentialPolicy());
+  if (!policy.enabled) return body;
+  const signalForLog = signal !== undefined ? signal : (state?.requestSignal ?? null);
+  return scheduleLoggedScan(body, state, scan, signalForLog);
 }
 
 /**
@@ -271,6 +362,7 @@ export async function protectDerivedCredentialBody(
   signal: AbortSignal | null
 ): Promise<unknown> {
   const state = currentState();
+  noteRequestSignal(state, signal);
   if (!state.policy.enabled) return body;
   // Derived content is the reconstructed input itself, not a request envelope. Scanning it as a
   // request would only descend the envelope keys, so an input array handed over directly would

@@ -674,3 +674,38 @@ test("web.fetch: fetchDepth 0 is included (not null)", () => {
     assert.ok(generated.includes("depth"), `${lang}: depth key present`);
   }
 });
+
+test("exported bodies keep explicit empty prompts and only include endpoint-specific options", () => {
+  const tools = [
+    { type: "function" as const, function: { name: "lookup", parameters: { type: "object" } } },
+  ];
+  const state = {
+    ...baseState,
+    prompt: "",
+    systemPrompt: "Rules",
+    stream: true,
+    tools,
+    params: { temperature: 0 },
+  };
+  const expected = {
+    "chat.completions": {
+      messages: [
+        { role: "system", content: "Rules" },
+        { role: "user", content: "" },
+      ],
+      stream: true,
+      temperature: 0,
+      tools,
+    },
+    responses: { input: "", stream: true, instructions: "Rules", temperature: 0, tools },
+    completions: { prompt: "", stream: true, temperature: 0 },
+    video: { prompt: "", temperature: 0 },
+    music: { prompt: "", temperature: 0 },
+    embeddings: { input: "" },
+  };
+  for (const endpoint of Object.keys(expected) as (keyof typeof expected)[]) {
+    const snippet = exportCode({ ...state, endpoint }, "curl");
+    const payload = JSON.stringify({ model: state.model, ...expected[endpoint] });
+    assert.ok(snippet.includes(`-d '${payload}'`), endpoint);
+  }
+});

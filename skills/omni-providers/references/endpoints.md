@@ -22,6 +22,7 @@
 - [`POST /api/providers/agy-auth/import-bulk`](#post-apiprovidersagy-authimport-bulk)
 - [`POST /api/providers/agy-auth/zip-extract`](#post-apiprovidersagy-authzip-extract)
 - [`POST /api/providers/agy-auth/apply-local`](#post-apiprovidersagy-authapply-local)
+- [`POST /api/providers/agy-acp/images`](#post-apiprovidersagy-acpimages)
 - [`GET /api/provider-nodes`](#get-apiprovider-nodes)
 - [`POST /api/provider-nodes`](#post-apiprovider-nodes)
 - [`PUT /api/provider-nodes/{id}`](#put-apiprovider-nodesid)
@@ -50,6 +51,7 @@
 - [`POST /api/providers/{id}/refresh-token`](#post-apiprovidersidrefresh-token)
 - [`POST /api/providers/{id}/sync-models`](#post-apiprovidersidsync-models)
 - [`POST /api/providers/bulk`](#post-apiprovidersbulk)
+- [`GET /api/providers/bulk-web-session`](#get-apiprovidersbulk-web-session)
 - [`POST /api/providers/bulk-web-session`](#post-apiprovidersbulk-web-session)
 - [`POST /api/providers/claude-auth/import`](#post-apiprovidersclaude-authimport)
 - [`POST /api/providers/claude-auth/import-bulk`](#post-apiprovidersclaude-authimport-bulk)
@@ -68,8 +70,11 @@
 - [`GET /api/providers/health-autopilot`](#get-apiprovidershealth-autopilot)
 - [`POST /api/providers/health-autopilot/actions`](#post-apiprovidershealth-autopilotactions)
 - [`GET /api/providers/health-matrix`](#get-apiprovidershealth-matrix)
+- [`GET /api/providers/import`](#get-apiprovidersimport)
 - [`POST /api/providers/import`](#post-apiprovidersimport)
 - [`GET /api/providers/openrouter-stats`](#get-apiprovidersopenrouter-stats)
+- [`GET /api/providers/quarantine`](#get-apiprovidersquarantine)
+- [`POST /api/providers/quarantine`](#post-apiprovidersquarantine)
 - [`GET /api/providers/quota-windows`](#get-apiprovidersquota-windows)
 - [`POST /api/providers/volcengine-plan/connect`](#post-apiprovidersvolcengine-planconnect)
 - [`POST /api/providers/volcengine-plan/connect/{sessionId}/cancel`](#post-apiprovidersvolcengine-planconnectsessionidcancel)
@@ -273,6 +278,19 @@ Auto-detect and import the local Antigravity CLI (agy) login from disk
 
 ```bash
 curl -X POST http://localhost:20128/api/providers/agy-auth/apply-local \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### POST /api/providers/agy-acp/images
+
+Generate images with the local Antigravity CLI
+
+Requires management access from the host running OmniRoute. Uses the account already signed in to the host's agy CLI. Both model aliases select the CLI's built-in image action. The request cannot select an account or provide credentials. Each image uses a separate CLI turn.
+
+```bash
+curl -X POST http://localhost:20128/api/providers/agy-acp/images \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}'
@@ -584,9 +602,22 @@ curl -X POST http://localhost:20128/api/providers/bulk \
   -d '{}'
 ```
 
+### GET /api/providers/bulk-web-session
+
+GET providers › bulk web session capabilities
+
+Returns the atomic import capability for this server. Requires a dashboard session or a management API key even when login is disabled. `atomicCreateIfProviderAbsent` is true only on SQLite drivers that support insert-only atomic creation (better-sqlite3, node:sqlite, bun:sqlite) and false on sql.js.
+
+```bash
+curl http://localhost:20128/api/providers/bulk-web-session \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
 ### POST /api/providers/bulk-web-session
 
 POST providers › bulk web session
+
+Imports web-session credentials as cookie/token connections. When `createIfProviderAbsent` is true, each entry runs the provider-presence check and insert in one SQLite IMMEDIATE transaction: existing connections are never updated, reordered or decrypted, new connections are saved inactive with `testStatus: "unknown"`, validation and cloud sync are skipped, and an existing provider fails that entry with `errors[].code` set to `PROVIDER_ALREADY_EXISTS`. Requires the atomic capability from `GET`; on sql.js the entry fails without writing. Omitting the flag keeps the legacy active import behavior.
 
 ```bash
 curl -X POST http://localhost:20128/api/providers/bulk-web-session \
@@ -772,11 +803,22 @@ curl http://localhost:20128/api/providers/health-matrix \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN"
 ```
 
+### GET /api/providers/import
+
+GET providers › import capabilities
+
+Returns the atomic import capability for this server. Requires a dashboard session or a management API key even when login is disabled. `atomicCreateIfProviderAbsent` is true only on SQLite drivers that support insert-only atomic creation (better-sqlite3, node:sqlite, bun:sqlite) and false on sql.js.
+
+```bash
+curl http://localhost:20128/api/providers/import \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
 ### POST /api/providers/import
 
 POST providers › import
 
-The devin CLI-spawn fallback (webProvidersB.ts) is call-site gated on the trusted peer-locality header — loopback/LAN only (Hard Rules #15/#17, audit #15159 S-01, #15766 shape); the route is management-auth remote-reachable.
+Imports a heterogeneous list of API-key connections, one entry per row, returning HTTP 200 with per-entry partial-failure results (#6836). When `createIfProviderAbsent` is true, `validateKeys: false` is required; each entry runs the provider-presence check and insert in one SQLite IMMEDIATE transaction, leaving existing rows untouched, storing new connections inactive with `testStatus: "unknown"`, skipping upstream validation and cloud sync, and reporting an existing provider as `errors[].code = "PROVIDER_ALREADY_EXISTS"`. Requires the atomic capability from `GET`; on sql.js the entry fails without writing. Omitting the flag keeps the legacy active import behavior and name-collision suffixing. The devin CLI-spawn fallback (webProvidersB.ts) is call-site gated on the trusted peer-locality header — loopback/LAN only (Hard Rules #15/#17, audit #15159 S-01, #15766 shape); the route is management-auth remote-reachable.
 
 ```bash
 curl -X POST http://localhost:20128/api/providers/import \
@@ -792,6 +834,26 @@ GET providers › openrouter stats
 ```bash
 curl http://localhost:20128/api/providers/openrouter-stats \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### GET /api/providers/quarantine
+
+Read the quarantine status of a provider connection
+
+```bash
+curl http://localhost:20128/api/providers/quarantine \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/providers/quarantine
+
+Hold or release connections at one provider origin
+
+```bash
+curl -X POST http://localhost:20128/api/providers/quarantine \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
 ```
 
 ### GET /api/providers/quota-windows

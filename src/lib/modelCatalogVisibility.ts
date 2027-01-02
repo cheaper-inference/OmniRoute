@@ -1,9 +1,6 @@
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
-import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
-  type CompatibleNodeLike,
-} from "@/lib/providerNodePrefixes";
+import { selectCompatibleNodeForPrefix, type CompatibleNodeLike } from "@/lib/providerNodePrefixes";
+import { isAnsweredByBuiltin } from "@/lib/providers/builtinPrefix";
 
 /** One `(provider, modelId)` pair the `PATCH /api/provider-models` visibility toggle writes. */
 export type CatalogVisibilityTarget = { provider: string; modelId: string };
@@ -17,6 +14,7 @@ type CatalogRowLike = {
   root?: unknown;
   type?: unknown;
   subtype?: unknown;
+  supported_endpoints?: unknown;
 };
 
 /** Catalog row `type` -> the modality the `/v1/models` builder checks hidden flags under. */
@@ -28,6 +26,8 @@ const MODALITY_BY_TYPE: Record<string, string> = {
   moderation: "moderation",
   video: "videos",
   music: "music",
+  ocr: "ocr",
+  decisions: "decisions",
 };
 
 /**
@@ -62,7 +62,7 @@ function catalogRowModelId(row: CatalogRowLike): string {
 function buildNodeIdByPrefix(nodes: CompatibleNodeLike[]): Map<string, string> {
   const nodeIdByPrefix = new Map<string, string>();
   for (const node of nodes) {
-    if (!node.prefix || isProviderNodePrefixReserved(node.prefix)) continue;
+    if (!node.prefix || isAnsweredByBuiltin(node.prefix)) continue;
     const winner = selectCompatibleNodeForPrefix(nodes, node.prefix);
     if (winner?.id) nodeIdByPrefix.set(node.prefix, winner.id);
   }
@@ -119,9 +119,21 @@ export function createCatalogVisibilityAnnotator(
       return { visibility: { modality, targets: [derived] } };
     }
     const keys = [derived.provider, ...(EXTRA_HIDDEN_KEYS[derived.provider] ?? [])];
-    const stored = getStoredEntries(modality)
-      .filter((entry) => keys.some((key) => entry.matches(key, derived.modelId)))
-      .map(({ provider, modelId }) => ({ provider, modelId }));
+    const storedTargets = (scope: string) =>
+      getStoredEntries(scope)
+        .filter((entry) => keys.some((key) => entry.matches(key, derived.modelId)))
+        .map(({ provider, modelId }) => ({ provider, modelId }));
+    const stored = storedTargets(modality);
+    // Earlier versions wrote synced OCR and decision hides under chat. Only
+    // clear that scope when it actually hides the row and no service hide exists.
+    if (
+      !stored.length &&
+      (modality === "ocr" || modality === "decisions") &&
+      Array.isArray(row.supported_endpoints)
+    ) {
+      const legacy = storedTargets("chat");
+      if (legacy.length) return { hidden: true, visibility: { modality: "chat", targets: legacy } };
+    }
     return {
       hidden: true,
       visibility: { modality, targets: stored.length > 0 ? stored : [derived] },

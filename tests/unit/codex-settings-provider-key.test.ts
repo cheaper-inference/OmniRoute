@@ -21,6 +21,8 @@ process.env.JWT_SECRET = "codex-provider-key-test-secret";
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const route = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
+const { getCodexDesktopCatalogUrl } =
+  await import("../../src/lib/cliTools/codexModelCatalogWriter.ts");
 
 const call = async (method: "POST" | "DELETE", body?: Record<string, unknown>) => {
   const token = await new SignJWT({ authenticated: true, sub: "codex-provider-key-test" })
@@ -78,6 +80,23 @@ test("Apply repairs a provider entry that names OPENAI_API_KEY", async () => {
   await fs.writeFile(
     CONFIG_PATH,
     '[model_providers.omniroute]\nbase_url = "http://localhost:20128/v1"\nenv_key = "OPENAI_API_KEY"\n'
+  );
+  assert.equal((await apply()).status, 200);
+  const provider = await readProvider();
+  assert.equal("env_key" in provider, false);
+  assert.equal(provider.experimental_bearer_token, PLACEHOLDER);
+});
+
+test("Apply gives the CLI its key when the entry was made for Codex Desktop", async () => {
+  await fs.mkdir(path.dirname(CONFIG_PATH), { recursive: true });
+  const baseUrl = "http://localhost:20128/v1";
+  await fs.writeFile(
+    CONFIG_PATH,
+    `[model_providers.omniroute]
+base_url = "${baseUrl}"
+env_key = "OMNIROUTE_API_KEY"
+model_catalog_url = "${getCodexDesktopCatalogUrl(baseUrl)}"
+`
   );
   assert.equal((await apply()).status, 200);
   const provider = await readProvider();

@@ -6,6 +6,7 @@ import { denoDeploySchema } from "@/shared/validation/freeProxySchemas";
 import { createProxy } from "@/lib/db/proxies";
 import { encrypt } from "@/lib/db/encryption";
 import { isPrivateRelayHostname } from "@/lib/proxyRelay/privateHostname";
+import { isRelayAuth } from "@/lib/proxyRelay/relayAuth";
 
 const DENO_API_BASE = process.env.DENO_DEPLOY_API_BASE || "https://api.deno.com/v2";
 const POLL_INTERVAL_MS = 2000;
@@ -83,13 +84,18 @@ export function resolveRelayTarget(
 // hardcoded call site below resolves even when the SWC-minified standalone build
 // mangles the source function's own name in `.toString()` output (#6149).
 function buildRelayWorker(relayAuth: string): string {
-  return `const resolveRelayTarget = ${resolveRelayTarget.toString()};
+  return `import { lookup as dnsLookup } from "node:dns/promises";
+
+const resolveRelayTarget = ${resolveRelayTarget.toString()};
 
 const isPrivateHostname = ${isPrivateRelayHostname.toString()};
 
+const isRelayAuth = ${isRelayAuth.toString()};
+
 Deno.serve(async (request) => {
-  const auth = request.headers.get("x-relay-auth");
-  if (auth !== "${relayAuth}") return new Response("Unauthorized", { status: 401 });
+  if (!isRelayAuth(request.headers.get("x-relay-auth"), "${relayAuth}")) {
+    return new Response("Unauthorized", { status: 401 });
+  }
   const target = request.headers.get("x-relay-target");
   if (!target) return new Response("missing x-relay-target", { status: 400 });
   let targetUrl;
@@ -107,6 +113,21 @@ Deno.serve(async (request) => {
   const resolved = resolveRelayTarget(target, relayPath);
   if (resolved.ok === false) {
     return new Response(resolved.reason, { status: resolved.status });
+  }
+  // The lookup takes an IPv6 address without the brackets that a URL puts around it.
+  const resolvedHost = new URL(resolved.url).hostname.replace(/^\\[|\\]$/g, "");
+  let addresses;
+  try {
+    addresses = await dnsLookup(resolvedHost, { all: true });
+  } catch {
+    return new Response("forbidden x-relay-target (dns lookup failed)", { status: 403 });
+  }
+  if (
+    !Array.isArray(addresses) ||
+    addresses.length === 0 ||
+    addresses.some((entry) => isPrivateHostname(entry.address))
+  ) {
+    return new Response("forbidden x-relay-target (private/loopback resolved address)", { status: 403 });
   }
   const headers = new Headers(request.headers);
   [

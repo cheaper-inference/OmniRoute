@@ -14,6 +14,8 @@ import { CredentialMaskerGuardrail } from "./credentialMasker";
 import { isCredentialProtectionFailure } from "@omniroute/open-sse/utils/credentialProtectionTypes.ts";
 import { getCredentialPolicy } from "./credentialProtectionScope";
 import { AgentGuardGuardrail } from "./agentGuard/guardrail";
+import { ResponseSanitizerGuardrail } from "./responseSanitizer";
+import { noteGuardrailFailOpen } from "@/lib/readinessChecks";
 
 /**
  * `preCall`/`postCall` may legitimately return nothing — that is the documented
@@ -233,6 +235,7 @@ export class GuardrailRegistry {
           stage: "pre",
         });
         logger.warn?.("GUARDRAIL", `${guardrail.name} pre-call failed open`, { error: message });
+        noteGuardrailFailOpen(guardrail.name);
       }
     }
 
@@ -312,6 +315,7 @@ export class GuardrailRegistry {
           stage: "post",
         });
         logger.warn?.("GUARDRAIL", `${guardrail.name} post-call failed open`, { error: message });
+        noteGuardrailFailOpen(guardrail.name);
       }
     }
 
@@ -337,6 +341,7 @@ export function registerDefaultGuardrails() {
   guardrailRegistry.register(new PIIMaskerGuardrail());
   guardrailRegistry.register(new CredentialMaskerGuardrail());
   guardrailRegistry.register(new PromptInjectionGuardrail());
+  guardrailRegistry.register(new ResponseSanitizerGuardrail());
   defaultGuardrailsRegistered = true;
 
   return guardrailRegistry;

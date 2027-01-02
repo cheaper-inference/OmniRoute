@@ -1,1 +1,0 @@
-- **fix(routing):** Empty model-family and constrained auto-routing pools no longer expand to unrelated or paid models; unfiltered auto routing and the explicit category/tier fallback setting retain their existing behavior (#23976).

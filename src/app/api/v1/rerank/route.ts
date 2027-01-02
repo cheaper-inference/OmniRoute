@@ -11,6 +11,7 @@ import { parseRerankModel } from "@omniroute/open-sse/config/rerankRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   isKeyScopeBlockedCredentials,
@@ -91,7 +92,7 @@ async function postHandler(request, _context) {
   const body = validation.data;
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
@@ -151,7 +152,10 @@ export async function handleValidatedRerankRequestBody(
   const modelStr = body.model;
   const requestedModel = meta.requestedModel ?? modelStr;
 
-  if (!modelStr.includes("/")) {
+  // A combo target that contains "/" is a `provider/model`: dispatch it as-is, so a combo
+  // named after its own target cannot call itself forever.
+  const isComboTarget = Boolean(meta.comboName);
+  if (!isComboTarget || !modelStr.includes("/")) {
     try {
       const combo = await getComboByName(modelStr);
       if (combo) {
@@ -187,7 +191,9 @@ export async function handleValidatedRerankRequestBody(
         });
       }
     } catch (err) {
+      // The key policy may have admitted this name as a combo, so never dispatch it directly.
       log.error("RERANK", `Combo resolution failed for ${modelStr}: ${err}`);
+      return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
     }
   }
 
@@ -531,7 +537,7 @@ export async function handleValidatedRerankRequestBody(
 
 const guardedPostHandler = withInjectionGuard(postHandler);
 
-export function POST(request, context?) {
+function postWithInternalTestMark(request, context?) {
   const internalMark = trustedInternalTestMark(request.headers);
   if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
     return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
@@ -540,3 +546,5 @@ export function POST(request, context?) {
   }
   return guardedPostHandler(request, context);
 }
+
+export const POST = withEndUserAttribution(postWithInternalTestMark);

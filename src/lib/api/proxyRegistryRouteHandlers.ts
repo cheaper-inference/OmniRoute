@@ -8,6 +8,10 @@ import {
   updateProxyAndAssign,
 } from "@/lib/db/proxies";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
+import {
+  keepsProxyCredentialAtNewAddress,
+  requireAdminForNewAddress,
+} from "@/lib/api/savedCredentialAddress";
 import { createProxyRegistrySchema, updateProxyRegistrySchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { preparePublicProxyNotes } from "@/lib/db/proxies/relayNotes";
@@ -103,6 +107,11 @@ export async function handleProxyUpdate(request: Request) {
     const changes = Object.fromEntries(
       Object.entries(rawChanges).filter(([_, v]) => v !== undefined)
     );
+    const stored = await getProxyById(id, { includeSecrets: true });
+    if (stored && keepsProxyCredentialAtNewAddress(stored, changes)) {
+      const scopeError = await requireAdminForNewAddress(request);
+      if (scopeError) return scopeError;
+    }
     if (assignment) {
       const result = await updateProxyAndAssign(id, changes, assignment);
       if (!result?.proxy) {

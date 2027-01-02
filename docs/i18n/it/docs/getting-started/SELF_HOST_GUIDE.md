@@ -39,7 +39,7 @@ OmniRoute fornisce un sofisticato `docker-compose.yml` con profili (`base`, `web
 
 - Docker Engine 24 + (o Docker Desktop 4.30 +) con il plugin Compose v2.
 - ~ 2 GB RAM gratis (vedi [Taglie](#sizing-the-container) ).
-- Una chiave API del provider di qualsiasi provider supportato (OpenAI, Anthropic, Google o uno dei [78 provider con accesso gratuito](./FREE-TIERS-GUIDE.md) ).
+- Una chiave API del provider di qualsiasi provider supportato (OpenAI, Anthropic, Google o uno dei [79 provider con accesso gratuito](./FREE-TIERS-GUIDE.md) ).
 
 Nessuna toolchain di build, nessun nodo, nessun clone git richiesto: scarichi due file (il file di composizione e il modello env, passaggio 1) e l'immagine viene estratta.
 
@@ -128,7 +128,7 @@ Tutti e tre si legano a** solo loopback** per impostazione predefinita. Redis è
 http://127.0.0.1:20128/v1
 ```
 
-Per la scelta del provider, consulta la [Guida ai livelli gratuiti](./FREE-TIERS-GUIDE.md) — OmniRoute inserisce 78 provider con accesso gratuito dietro un endpoint, quindi puoi eseguire `model: "auto"` per scegliere la migliore opzione gratuita per richiesta.
+Per la scelta del provider, consulta la [Guida ai livelli gratuiti](./FREE-TIERS-GUIDE.md) — OmniRoute inserisce 79 provider con accesso gratuito dietro un endpoint, quindi puoi eseguire `model: "auto"` per scegliere la migliore opzione gratuita per richiesta.
 
 ---
 
@@ -313,6 +313,6 @@ Per la dimensione del controllo completo della catena di fornitura/immagine/dipe
 
 - [Docker Guida](../guides/DOCKER_GUIDE.md) profili —, Caddy HTTPS, tunnel, tag immagine
 - [Quick Start](./QUICK-START.md) — percorso di 3 minuti per gli utenti alle prime armi
-- [Guida ai livelli gratuiti](./FREE-TIERS-GUIDE.md) — 78 fornitori con accesso gratuito
+- [Guida ai livelli gratuiti](./FREE-TIERS-GUIDE.md) — 79 fornitori con accesso gratuito
 - [Guida ai fornitori](./PROVIDERS-GUIDE.md) — per connettere e configurare i fornitori
 - [Risoluzione dei problemi](../guides/TROUBLESHOOTING.md) — risoluzione del problema più profonda

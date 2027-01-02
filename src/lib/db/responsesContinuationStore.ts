@@ -32,6 +32,7 @@
  */
 
 import { isDeepStrictEqual } from "node:util";
+import { storedContinuationInput } from "@omniroute/open-sse/utils/responsesContinuationInput.ts";
 import { getDbInstance } from "./core";
 import { readCallArtifact } from "../usage/callLogArtifacts";
 import { isEncryptedReasoningOmissionMarker } from "../logPayloads";
@@ -60,6 +61,16 @@ const TRUNCATED_ARRAY_MARKER = "_omniroute_truncated_array";
 
 function containsTruncatedArrayMarker(items: readonly unknown[]): boolean {
   return items.some((item) => isPlainRecord(item) && item[TRUNCATED_ARRAY_MARKER] === true);
+}
+
+// What truncateLogString (open-sse/utils/requestLogger.ts) leaves in a text it cut for the log.
+// With a CHAT_LOG_TEXT_LIMIT shorter than the mark, all that is left is the start of the mark.
+const CUT_LOG_TEXT_RE = /\n\[\.\.\.truncated \d{1,12} chars\.\.\.\]\n/;
+const CUT_MARK_START = "\n[...truncated ";
+
+function isCutLogText(text: string): boolean {
+  if (CUT_LOG_TEXT_RE.test(text) || text.startsWith(CUT_MARK_START)) return true;
+  return text !== "" && CUT_MARK_START.startsWith(text);
 }
 
 export type ContinuationPipeline = {
@@ -116,18 +127,24 @@ function extractContinuationState(
   // system/user message, rejected by the upstream provider). effectiveInput
   // is captured AFTER reconstruction runs (chat.ts) and is what this function
   // must chain off so a multi-hop continuation stays accurate.
-  // A stored artifact that carries the field but no array lost it to a failed scan (a log write
-  // never omits it on purpose), so chaining off `body.input` would silently drop every hop before
-  // this one. Only artifacts that predate the field may use the compat fallback.
-  const recordedEffectiveInput =
-    isPlainRecord(clientRawRequest) && "effectiveInput" in clientRawRequest;
-  const input = Array.isArray(clientRawRequest?.effectiveInput)
+  // A stored artifact that carries effectiveInput without an array lost it to a failed scan
+  // (or a non-array capture), so chaining off body.input would drop earlier turns. Only artifacts
+  // without the key may use body.input, and a cut string input is never the real text (fail closed).
+  const rawEffective = isPlainRecord(clientRawRequest)
     ? clientRawRequest.effectiveInput
-    : recordedEffectiveInput
-      ? undefined
-      : isPlainRecord(clientRawRequest?.body)
-        ? clientRawRequest.body.input
-        : undefined;
+    : undefined;
+  const rawInput = isPlainRecord(clientRawRequest?.body) ? clientRawRequest.body.input : undefined;
+  if (
+    (typeof rawEffective === "string" && isCutLogText(rawEffective)) ||
+    (typeof rawInput === "string" && isCutLogText(rawInput))
+  ) {
+    return null;
+  }
+  const omittedEffectiveInput =
+    isPlainRecord(clientRawRequest) &&
+    "effectiveInput" in clientRawRequest &&
+    !Array.isArray(clientRawRequest.effectiveInput);
+  const input = omittedEffectiveInput ? undefined : storedContinuationInput(clientRawRequest);
   // A streaming clientResponse is clientPayloadCollector.build()'s output, which
   // always nests the caller's summary under `.summary` (see
   // createStructuredSSECollector in streamPayloadCollector.ts) -- a non-streaming

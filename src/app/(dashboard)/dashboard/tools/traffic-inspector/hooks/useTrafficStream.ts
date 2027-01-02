@@ -116,6 +116,21 @@ function createPoller({
   };
 }
 
+function bufferPausedEvent(
+  event: WsEvent,
+  pendingRef: { current: InterceptedRequest[] },
+  setPendingCount: (count: number) => void
+) {
+  if (event.type === "new") {
+    pendingRef.current.push(event.data);
+    setPendingCount(pendingRef.current.length);
+  }
+  if (event.type === "update") {
+    const idx = pendingRef.current.findIndex((r) => r.id === event.data.id);
+    if (idx !== -1) pendingRef.current[idx] = event.data;
+  }
+}
+
 export function useTrafficStream(
   filters: FiltersState | ListFilters
 ): [TrafficStreamState, TrafficStreamActions] {
@@ -190,14 +205,7 @@ export function useTrafficStream(
         }
 
         if (pausedRef.current) {
-          if (event.type === "new") {
-            pendingRef.current.push(event.data);
-            setPendingCount(pendingRef.current.length);
-          }
-          if (event.type === "update") {
-            const idx = pendingRef.current.findIndex((r) => r.id === event.data.id);
-            if (idx !== -1) pendingRef.current[idx] = event.data;
-          }
+          bufferPausedEvent(event, pendingRef, setPendingCount);
           return;
         }
 
