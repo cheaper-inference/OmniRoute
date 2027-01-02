@@ -3,6 +3,7 @@ import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TranslationValues } from "next-intl";
 import {
   StatCard,
   CompactStatGrid,
@@ -33,7 +34,7 @@ const hover = (el: Element | null | undefined) =>
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: () => {
-    const t = (key: string, values?: Record<string, any>) => {
+    const t = (key: string, values?: TranslationValues) => {
       if (values) return `${key}:${JSON.stringify(values)}`;
       return key;
     };
@@ -55,7 +56,7 @@ describe("Analytics Token Hover Tooltips", () => {
   };
 
   beforeEach(() => {
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
   });
@@ -64,6 +65,7 @@ describe("Analytics Token Hover Tooltips", () => {
     act(() => roots.forEach((root) => root.unmount()));
     roots = [];
     container.remove();
+    vi.unstubAllGlobals();
     document.body.innerHTML = "";
   });
 
