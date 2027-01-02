@@ -89,6 +89,52 @@ interface FirecrawlScrapeOptions {
   credentials: WebFetchCredentials;
 }
 
+function scrapeContent(scraped: Record<string, unknown>, format: WebFetchFormat): string {
+  if (format === "html") return String(scraped.html ?? "");
+  if (format === "links") return JSON.stringify(scraped.links ?? []);
+  return String(scraped.markdown ?? scraped.content ?? "");
+}
+
+function parseScrapeResult(
+  data: Record<string, unknown>,
+  url: string,
+  format: WebFetchFormat,
+  includeMetadata: boolean
+): WebFetchResult {
+  const scraped = (data.data as Record<string, unknown> | null) ?? {};
+
+  const content = scrapeContent(scraped, format);
+  const rawLinks = scraped.links;
+  const links: string[] = Array.isArray(rawLinks) ? rawLinks.map((l) => String(l)) : [];
+
+  const rawMeta = scraped.metadata as Record<string, unknown> | null | undefined;
+  const metadata = includeMetadata
+    ? {
+        title: rawMeta?.title != null ? String(rawMeta.title) : null,
+        description: rawMeta?.description != null ? String(rawMeta.description) : null,
+      }
+    : null;
+
+  const screenshotUrl =
+    format === "screenshot"
+      ? scraped.screenshot != null
+        ? String(scraped.screenshot)
+        : null
+      : null;
+
+  return {
+    success: true,
+    data: {
+      provider: "firecrawl",
+      url,
+      content,
+      links,
+      metadata,
+      screenshot_url: screenshotUrl,
+    },
+  };
+}
+
 /**
  * Execute a Firecrawl scrape request.
  */
@@ -158,44 +204,7 @@ export async function firecrawlFetch(opts: FirecrawlScrapeOptions): Promise<WebF
 
     const data = (await response.json()) as Record<string, unknown>;
 
-    const scraped = (data.data as Record<string, unknown> | null) ?? {};
-
-    const content =
-      format === "html"
-        ? String(scraped.html ?? "")
-        : format === "links"
-          ? JSON.stringify(scraped.links ?? [])
-          : String(scraped.markdown ?? scraped.content ?? "");
-
-    const rawLinks = scraped.links;
-    const links: string[] = Array.isArray(rawLinks) ? rawLinks.map((l) => String(l)) : [];
-
-    const rawMeta = scraped.metadata as Record<string, unknown> | null | undefined;
-    const metadata = includeMetadata
-      ? {
-          title: rawMeta?.title != null ? String(rawMeta.title) : null,
-          description: rawMeta?.description != null ? String(rawMeta.description) : null,
-        }
-      : null;
-
-    const screenshotUrl =
-      format === "screenshot"
-        ? scraped.screenshot != null
-          ? String(scraped.screenshot)
-          : null
-        : null;
-
-    return {
-      success: true,
-      data: {
-        provider: "firecrawl",
-        url,
-        content,
-        links,
-        metadata,
-        screenshot_url: screenshotUrl,
-      },
-    };
+    return parseScrapeResult(data, url, format, includeMetadata);
   } catch (err: unknown) {
     if (err instanceof Error && err.name === "AbortError") {
       const body = buildErrorBody(504, "Firecrawl request timed out");
