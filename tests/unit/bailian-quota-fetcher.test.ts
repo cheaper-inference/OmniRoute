@@ -7,7 +7,7 @@ import {
   BAILIAN_WINDOW_WEEKLY,
   fetchBailianQuota,
   invalidateBailianQuotaCache,
-  registerBailianCodingPlanQuotaFetcher,
+  registerQwenTokenPlanQuotaFetcher,
 } from "../../open-sse/services/bailianQuotaFetcher.ts";
 import { preflightQuota } from "../../open-sse/services/quotaPreflight.ts";
 import {
@@ -512,11 +512,11 @@ test("ALIBABA_CODING_PLAN_QUOTA_URL env var overrides full URL", async () => {
   invalidateBailianQuotaCache(connectionId);
 });
 
-test("registerBailianCodingPlanQuotaFetcher exposes Bailian quota to preflight and monitor flows", async (t) => {
+test("registerQwenTokenPlanQuotaFetcher exposes Bailian quota to preflight and monitor flows", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2024-06-13T00:00:00Z") });
   const connectionId = `bailian-preflight-${Date.now()}`;
 
-  registerBailianCodingPlanQuotaFetcher();
+  registerQwenTokenPlanQuotaFetcher();
 
   // Use 100/100 (fully exhausted) to avoid floating-point boundary issues:
   // (1 - 0.98) * 100 = 2.0000000000000018, which is > DEFAULT_MIN_REMAINING_PERCENT (2),
@@ -550,13 +550,13 @@ test("registerBailianCodingPlanQuotaFetcher exposes Bailian quota to preflight a
       }
     );
 
-  const preflight = await preflightQuota("bailian-coding-plan", connectionId, {
+  const preflight = await preflightQuota("qwen-cloud-token-plan", connectionId, {
     apiKey: "test-key",
     providerSpecificData: { quotaPreflightEnabled: true },
   });
 
   touchSession("session-bailian", connectionId);
-  startQuotaMonitor("session-bailian", "bailian-coding-plan", connectionId, {
+  startQuotaMonitor("session-bailian", "qwen-cloud-token-plan", connectionId, {
     providerSpecificData: { quotaMonitorEnabled: true },
   });
 

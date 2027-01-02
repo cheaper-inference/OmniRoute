@@ -25,17 +25,13 @@ test("Alibaba-family endpoint matrix keeps product and region boundaries distinc
       "global-sg": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
       "china-beijing": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     },
-    "bailian-coding-plan": {
-      "global-sg": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
-      "china-beijing": "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1",
-    },
     "qwen-cloud": {
       "global-sg": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
       "china-beijing": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     },
     "qwen-cloud-token-plan": {
-      "global-sg": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
-      "china-beijing": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "global-sg": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+      "china-beijing": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
     },
   });
 });
@@ -43,7 +39,6 @@ test("Alibaba-family endpoint matrix keeps product and region boundaries distinc
 test("regional resolver defaults legacy alibaba-cn to Beijing and new families to Singapore", () => {
   assert.equal(getDefaultAlibabaProviderRegion("alibaba-cn"), "china-beijing");
   assert.equal(getDefaultAlibabaProviderRegion("alibaba"), "global-sg");
-  assert.equal(getDefaultAlibabaProviderRegion("bailian-coding-plan"), "global-sg");
   assert.equal(getDefaultAlibabaProviderRegion("qwen-cloud"), "global-sg");
   assert.equal(getDefaultAlibabaProviderRegion("qwen-cloud-token-plan"), "global-sg");
 
@@ -62,11 +57,11 @@ test("regional resolver normalizes old region names and preserves genuine custom
   assert.equal(normalizeAlibabaProviderRegion("cn"), "china-beijing");
 
   assert.equal(
-    resolveAlibabaProviderBaseUrl("bailian-coding-plan", {
+    resolveAlibabaProviderBaseUrl("qwen-cloud-token-plan", {
       region: "china",
       baseUrl: "https://coding-intl.dashscope.aliyuncs.com/apps/anthropic/v1/messages",
     }),
-    ALIBABA_PROVIDER_ENDPOINTS["bailian-coding-plan"]["china-beijing"],
+    ALIBABA_PROVIDER_ENDPOINTS["qwen-cloud-token-plan"]["china-beijing"],
     "a saved preset must not pin the old region"
   );
 
@@ -120,12 +115,12 @@ test("DefaultExecutor applies the regional endpoint to normal requests", () => {
     "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
   );
 
-  const codingPlan = new DefaultExecutor("bailian-coding-plan");
+  const codingPlan = new DefaultExecutor("qwen-cloud-token-plan");
   assert.equal(
     codingPlan.buildUrl("qwen3.7-plus", true, 0, {
       providerSpecificData: { region: "china-beijing" },
     }),
-    "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1/messages"
+    "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1/chat/completions"
   );
 
   const qwenCloud = new DefaultExecutor("qwen-cloud");
@@ -141,7 +136,7 @@ test("DefaultExecutor applies the regional endpoint to normal requests", () => {
     tokenPlan.buildUrl("qwen3.7-max", true, 0, {
       providerSpecificData: { region: "global-sg" },
     }),
-    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions"
+    "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions"
   );
 });
 
@@ -158,7 +153,7 @@ test("provider validation probes the selected Coding Plan region", async () => {
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "sk-sp-test",
       providerSpecificData: {
         region: "china-beijing",
@@ -169,7 +164,7 @@ test("provider validation probes the selected Coding Plan region", async () => {
     // The stored URL is a RETIRED preset, so it must not pin the connection: the
     // china-beijing selector still wins and routes to the Token Plan CN host.
     assert.deepEqual(urls, [
-      "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1/messages",
+      "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1/chat/completions",
     ]);
   } finally {
     globalThis.fetch = originalFetch;
@@ -222,7 +217,7 @@ test("provider validation probes the selected Qwen Cloud Token Plan region", asy
     });
     assert.equal(result.valid, true);
     assert.deepEqual(urls, [
-      "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1/chat/completions",
     ]);
   } finally {
     globalThis.fetch = originalFetch;
@@ -304,26 +299,55 @@ test("Qwen Cloud model discovery follows the selected region", () => {
   );
 });
 
-test("Qwen Cloud Token Plan remains a flat-rate provider with chat models only", () => {
-  assert.equal(APIKEY_PROVIDERS["qwen-cloud-token-plan"]?.name, "Qwen Cloud Token Plan");
+test("every official Token Plan endpoint follows the region, and an address of its own does not", () => {
+  const plan = "qwen-cloud-token-plan";
+  const china = "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1";
+  for (const host of ["token-plan.maas.qwencloudapi.com", "token-plan.maas.qianwenaiapi.com"]) {
+    for (const path of [
+      "/compatible-mode/v1/responses",
+      "/compatible-mode/v1/chat/completions",
+      "/apps/anthropic/v1",
+      "/apps/anthropic/v1/messages/",
+    ]) {
+      const data = { baseUrl: `https://${host}${path}`, region: "china-beijing" };
+      assert.equal(resolveAlibabaProviderBaseUrl(plan, data), china, data.baseUrl);
+    }
+  }
+  const own = "https://proxy.example/compatible-mode/v1/responses";
+  assert.equal(resolveAlibabaProviderBaseUrl(plan, { baseUrl: own }), own);
+  // Chat of the other families never goes to the Responses API by itself.
+  const other = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/responses";
+  assert.equal(resolveAlibabaProviderBaseUrl("alibaba", { baseUrl: other }), other);
+});
+
+test("a Responses or Anthropic address leads to the media and model list next to it", () => {
+  const plan = "qwen-cloud-token-plan";
+  const root = "https://proxy.example";
+  for (const path of ["/compatible-mode/v1/responses", "/apps/anthropic/v1/messages"]) {
+    const data = { baseUrl: `${root}${path}` };
+    assert.equal(resolveAlibabaProviderMediaBaseUrl(plan, data), `${root}/api/v1`);
+    assert.equal(resolveAlibabaProviderModelsUrl(plan, data), `${root}/compatible-mode/v1/models`);
+  }
+});
+
+test("Qwen (Alibaba) Token Plan is a flat-rate provider with chat models only", () => {
+  assert.equal(APIKEY_PROVIDERS["qwen-cloud-token-plan"]?.name, "Qwen (Alibaba) Token Plan");
   assert.equal(REGISTRY["qwen-cloud-token-plan"]?.format, "openai");
   assert.equal(isFlatRateProvider("qwen-cloud-token-plan"), true);
 
   const modelIds = REGISTRY["qwen-cloud-token-plan"].models.map((model) => model.id);
-  // #14273 registered the qwen3.8-flash and deepseek-v4.1-flash vision chat leaves.
+  // The current models of the plan (2027-01-02).
   assert.deepEqual(modelIds, [
+    "auto",
+    "qwen4-max",
+    "qwen4-35b-a3b",
     "qwen3.8-max",
-    "qwen3.7-max",
-    "qwen3.7-plus",
     "qwen3.8-flash",
-    "qwen3.6-flash",
-    "glm-5.2",
-    "deepseek-v4-pro",
-    "deepseek-v4.1-flash",
-    "deepseek-v4-flash-0731",
+    "glm-5.4",
+    "deepseek-v4.1-flash-1214",
   ]);
 
-  const qwen38 = REGISTRY["qwen-cloud-token-plan"].models[0];
+  const qwen38 = REGISTRY["qwen-cloud-token-plan"].models.find(({ id }) => id === "qwen3.8-max")!;
   assert.equal(qwen38.supportsReasoning, true);
   assert.equal(qwen38.supportsVision, true);
   assert.equal(qwen38.contextLength, 1_000_000);
@@ -336,15 +360,10 @@ test("dashboard folds legacy China connections into the unified Alibaba card", (
   assert.equal(connectionBelongsToProviderPage("alibaba-cn", "alibaba"), true);
   assert.equal(connectionBelongsToProviderPage("qwen-cloud", "alibaba"), false);
 
-  for (const providerId of [
-    "alibaba",
-    "alibaba-cn",
-    "bailian-coding-plan",
-    "qwen-cloud",
-    "qwen-cloud-token-plan",
-  ]) {
+  for (const providerId of ["alibaba", "alibaba-cn", "qwen-cloud-token-plan", "qwen-cloud"]) {
     assert.equal(isAlibabaRegionalProvider(providerId), true);
   }
+  assert.equal(isAlibabaRegionalProvider("bailian-coding-plan"), false, "merged, not a provider");
 });
 
 /**

@@ -54,7 +54,7 @@ export async function resolveVideoModelTarget(
 }
 
 /**
- * I2V models that accept an omitted prompt (the source image already carries
+ * Models that accept an omitted prompt (the source image or reference already carries
  * enough context). Mirrors the allow-list the direct route applies before
  * promptRequiredResponse(); kept here so combo targets get identical rules.
  */
@@ -62,9 +62,10 @@ export function isVideoPromptOptional(parsed: { provider: string | null; model: 
   return (
     (parsed.model === "happyhorse-1.1-i2v" &&
       (parsed.provider === "alibaba" ||
-        parsed.provider === "bailian-coding-plan" ||
         parsed.provider === "qwen-cloud-token-plan" ||
         parsed.provider === "qwen-cloud")) ||
+    (parsed.provider === "qwen-cloud-token-plan" &&
+      (parsed.model === "wan3.0-video" || parsed.model === "happywan")) ||
     (parsed.provider === "qwen-cloud" && parsed.model === "wan2.7-i2v") ||
     (parsed.provider === "alibaba" &&
       (parsed.model === "wan2.7-i2v-2026-04-25" || parsed.model === "wan2.6-i2v-flash"))

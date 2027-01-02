@@ -1,4 +1,5 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { decryptSecretColumn } from "../secretColumns";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { REDACTED_SECRET } from "@/shared/utils/proxySecrets";
@@ -93,7 +94,7 @@ export function normalizeAssignmentScopeId(scope: ProxyScope, scopeId?: string |
   return scope === "global"
     ? "__global__"
     : scope === "provider" && scopeId
-      ? canonicalKimiProvider(scopeId)
+      ? canonicalMergedProvider(canonicalKimiProvider(scopeId))
       : scopeId || null;
 }
 

@@ -1,4 +1,3 @@
-import { canonicalKimiModel } from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * POST /api/v1/relay/chat/completions/bifrost
  *
@@ -33,6 +32,7 @@ import { canonicalKimiModel } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { stripSensitiveResponseHeaders } from "@omniroute/open-sse/utils/upstreamResponseHeaders";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
+import { isListed } from "../relayModelList";
 import { wouldRefuseAgent } from "@/lib/guardrails/agentGuard/enforcement";
 import { isRedactionOn } from "@/shared/services/bifrost/redactionSwitches";
 import * as log from "@/sse/utils/logger";
@@ -275,14 +275,7 @@ export async function POST(request: Request) {
     const allowedModels: string[] = JSON.parse(token.allowedModels);
     if (allowedModels.length > 0 && !allowedModels.includes("*")) {
       const model = (body as { model?: string }).model || "";
-      const canonicalModel = canonicalKimiModel(model);
-      const allowed = allowedModels
-        .map(canonicalKimiModel)
-        .some(
-          (p) =>
-            canonicalModel === p || (p.endsWith("*") && canonicalModel.startsWith(p.slice(0, -1)))
-        );
-      if (!allowed) {
+      if (!isListed(allowedModels, model)) {
         return new Response(
           JSON.stringify(buildErrorBody(403, `Model "${model}" not allowed by this relay token`)),
           { status: 403, headers: JSON_CORS_HEADERS }

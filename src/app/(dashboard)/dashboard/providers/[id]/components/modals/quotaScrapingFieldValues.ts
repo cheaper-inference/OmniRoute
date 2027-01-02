@@ -11,7 +11,7 @@ import { MISTRAL_PROVIDERS } from "@/lib/providers/mistralPayAsYouGo";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 
 /** Providers whose quota lives behind the Qwen/Model Studio console gateway (#9603). */
-export const QWEN_TOKEN_PLAN_PROVIDERS = new Set(["qwen-cloud-token-plan", "bailian-coding-plan"]);
+export const QWEN_TOKEN_PLAN_PROVIDERS = new Set(["qwen-cloud-token-plan"]);
 
 /** Providers whose quota lives behind the Volcano Engine console gateway. */
 export const VOLCENGINE_PLAN_PROVIDERS = new Set([
@@ -133,7 +133,7 @@ function assignConsoleSessionProviderData(
   } else if (QWEN_TOKEN_PLAN_PROVIDERS.has(provider ?? "") && values.qwenCloudCookie?.trim()) {
     // Optional access: callers (AddApiKeyModal/EditConnectionModal form state, and
     // existing tests) may pass a partial form object without the newer fields —
-    // bailian-coding-plan previously matched no branch here at all.
+    // the Token Plan previously matched no branch here at all.
     target.qwenCloudCookie = values.qwenCloudCookie.trim();
     if (values.qwenCloudSecToken?.trim()) {
       target.qwenCloudSecToken = values.qwenCloudSecToken.trim();

@@ -19,6 +19,8 @@ interface VideoModel {
   isMarket?: boolean;
   supportedSizes?: string[];
   mediaCapabilities?: Record<string, unknown>;
+  /** Reachable only as `<provider>/<id>`: the bare id keeps the provider that already owns it. */
+  requireProviderPrefix?: boolean;
   /** Override the provider-level job preset for this model. */
   jobPreset?: string;
 }
@@ -80,27 +82,14 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
   "qwen-cloud-token-plan": {
     id: "qwen-cloud-token-plan",
     alias: "qct",
-    baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/api/v1",
-    statusUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/api/v1/tasks",
+    baseUrl: "https://token-plan.maas.qwencloudapi.com/api/v1",
+    statusUrl: "https://token-plan.maas.qwencloudapi.com/api/v1/tasks",
     authType: "apikey",
     authHeader: "bearer",
     format: "dashscope-video",
     models: [
-      { id: "happyhorse-1.1-i2v", name: "HappyHorse 1.1 I2V" },
-      { id: "happyhorse-1.1-t2v", name: "HappyHorse 1.1 T2V" },
-      { id: "happyhorse-1.1-r2v", name: "HappyHorse 1.1 R2V" },
-    ],
-  },
-
-  "bailian-coding-plan": {
-    id: "bailian-coding-plan",
-    alias: "bcp",
-    baseUrl: "https://coding-intl.dashscope.aliyuncs.com/api/v1",
-    statusUrl: "https://coding-intl.dashscope.aliyuncs.com/api/v1/tasks",
-    authType: "apikey",
-    authHeader: "bearer",
-    format: "dashscope-video",
-    models: [
+      { id: "happywan", name: "HappyWan", requireProviderPrefix: true },
+      { id: "wan3.0-video", name: "Wan 3.0 Video" },
       { id: "happyhorse-1.1-i2v", name: "HappyHorse 1.1 I2V" },
       { id: "happyhorse-1.1-t2v", name: "HappyHorse 1.1 T2V" },
       { id: "happyhorse-1.1-r2v", name: "HappyHorse 1.1 R2V" },

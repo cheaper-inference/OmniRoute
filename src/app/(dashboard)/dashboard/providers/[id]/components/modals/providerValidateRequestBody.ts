@@ -6,6 +6,7 @@ import type { ByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.t
  */
 type ValidateFormFields = {
   validationModelId?: string;
+  targetFormat?: string;
   endpointMode?: ByteplusEndpointMode;
   customUserAgent: string;
   baseUrl: string;
@@ -60,6 +61,7 @@ export function buildProviderValidateRequestBody(options: {
     provider,
     apiKey,
     validationModelId: formData.validationModelId || undefined,
+    targetFormat: formData.targetFormat || undefined,
     endpointMode: provider === "byteplus" ? formData.endpointMode : undefined,
     customUserAgent: trimmedOrUndefined(formData.customUserAgent),
     baseUrl: trimmedOrUndefined(formData.baseUrl),

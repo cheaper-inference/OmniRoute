@@ -37,7 +37,6 @@ The following provider IDs are derived from the startup `registerQuotaFetcher`
 registry (dedicated fetchers other than Codex):
 
 - `agentrouter`
-- `bailian-coding-plan`
 - `context7`
 - `deepseek`
 - `firecrawl`

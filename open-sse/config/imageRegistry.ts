@@ -5,6 +5,7 @@
  * Each provider has its own request format and endpoint.
  */
 
+import { renameMergedProviderPrefix } from "./mergedProviders.ts";
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { getModelsByProviderId } from "./providerModels.ts";
@@ -152,6 +153,7 @@ export function parseImageModel(
 } {
   if (!modelStr || hasUnsafeModelIdSyntax(modelStr)) return { provider: null, model: null };
 
+  modelStr = renameMergedProviderPrefix(modelStr);
   const directAlias = resolveImageModelAlias(modelStr);
   if (directAlias) {
     return directAlias;
@@ -188,7 +190,8 @@ export function parseImageModel(
   // Try to find the model in every provider, excluding cookie-auth (web) bridges
   for (const [providerId, config] of Object.entries(visibleImageProviders())) {
     const modelConfig = config.models.find(
-      (model) => model.id === modelStr || model.catalogId === modelStr
+      (model) =>
+        !model.requireProviderPrefix && (model.id === modelStr || model.catalogId === modelStr)
     );
     if (
       config.authHeader !== "cookie" &&

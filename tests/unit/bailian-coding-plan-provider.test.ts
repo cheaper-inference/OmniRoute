@@ -6,39 +6,43 @@ import assert from "node:assert/strict";
 // in CI even though the module evaluation is well-formed.
 import { APIKEY_PROVIDERS, OAUTH_PROVIDERS } from "../../src/shared/constants/providers.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
-import { BAILIAN_CODING_PLAN_MODELS } from "../../open-sse/config/providers/registry/bailian-coding-plan/index.ts";
+import { QWEN_CLOUD_TOKEN_PLAN_MODELS } from "../../open-sse/config/providers/registry/qwen-cloud-token-plan/index.ts";
 import {
   validateBody,
   createProviderSchema,
   updateProviderConnectionSchema,
 } from "../../src/shared/validation/schemas.ts";
 
-test("APIKEY_PROVIDERS includes bailian-coding-plan", () => {
+test("APIKEY_PROVIDERS includes qwen-cloud-token-plan", () => {
   assert.ok(
-    APIKEY_PROVIDERS["bailian-coding-plan"],
-    "bailian-coding-plan should be present in APIKEY_PROVIDERS"
+    APIKEY_PROVIDERS["qwen-cloud-token-plan"],
+    "qwen-cloud-token-plan should be present in APIKEY_PROVIDERS"
   );
 
-  const provider = APIKEY_PROVIDERS["bailian-coding-plan"];
-  assert.equal(provider.id, "bailian-coding-plan", "Provider id should be 'bailian-coding-plan'");
-  assert.equal(provider.alias, "bcp", "Provider alias should be 'bcp'");
-  assert.equal(provider.name, "Alibaba Token Plan");
+  const provider = APIKEY_PROVIDERS["qwen-cloud-token-plan"];
+  assert.equal(
+    provider.id,
+    "qwen-cloud-token-plan",
+    "Provider id should be 'qwen-cloud-token-plan'"
+  );
+  assert.equal(provider.alias, "qct", "Provider alias should be 'qct'");
+  assert.equal(provider.name, "Qwen (Alibaba) Token Plan");
 });
 
-test("bailian-coding-plan not in OAUTH_PROVIDERS", () => {
+test("qwen-cloud-token-plan not in OAUTH_PROVIDERS", () => {
   assert.equal(
-    OAUTH_PROVIDERS["bailian-coding-plan"],
+    OAUTH_PROVIDERS["qwen-cloud-token-plan"],
     undefined,
-    "bailian-coding-plan should NOT be present in OAUTH_PROVIDERS"
+    "qwen-cloud-token-plan should NOT be present in OAUTH_PROVIDERS"
   );
 });
 
 // Schema validation tests for providerSpecificData.baseUrl
-const VALID_BAILIAN_URL = "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1";
+const VALID_BAILIAN_URL = "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1";
 
 test("createProviderSchema accepts valid baseUrl in providerSpecificData", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-test-key",
     name: "Test Bailian",
     providerSpecificData: {
@@ -58,7 +62,7 @@ test("createProviderSchema accepts valid baseUrl in providerSpecificData", () =>
 
 test("createProviderSchema accepts missing providerSpecificData", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-test-key",
     name: "Test Bailian",
   });
@@ -68,7 +72,7 @@ test("createProviderSchema accepts missing providerSpecificData", () => {
 
 test("createProviderSchema accepts empty providerSpecificData", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-test-key",
     name: "Test Bailian",
     providerSpecificData: {},
@@ -79,7 +83,7 @@ test("createProviderSchema accepts empty providerSpecificData", () => {
 
 test("createProviderSchema rejects invalid baseUrl in providerSpecificData", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-test-key",
     name: "Test Bailian",
     providerSpecificData: {
@@ -101,7 +105,7 @@ test("createProviderSchema rejects invalid baseUrl in providerSpecificData", () 
 
 test("createProviderSchema rejects malformed baseUrl (no protocol)", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-test-key",
     name: "Test Bailian",
     providerSpecificData: {
@@ -114,7 +118,7 @@ test("createProviderSchema rejects malformed baseUrl (no protocol)", () => {
 
 test("createProviderSchema rejects baseUrl with non-string value", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-test-key",
     name: "Test Bailian",
     providerSpecificData: {
@@ -223,22 +227,22 @@ test("updateProviderConnectionSchema accepts http protocol", () => {
 });
 
 // ============================================================================
-// ROUTE-LEVEL TESTS: Static model listing behavior for bailian-coding-plan
+// ROUTE-LEVEL TESTS: Static model listing behavior for qwen-cloud-token-plan
 // ============================================================================
 
 // Import the exported helper function from the route
 const { getStaticModelsForProvider } = await import("../../src/lib/providers/staticModels.ts");
 
-test("getStaticModelsForProvider returns 6 models for bailian-coding-plan", () => {
-  const models = getStaticModelsForProvider("bailian-coding-plan");
+test("getStaticModelsForProvider returns 7 models for qwen-cloud-token-plan", () => {
+  const models = getStaticModelsForProvider("qwen-cloud-token-plan");
 
-  assert.ok(models, "Should return models for bailian-coding-plan");
+  assert.ok(models, "Should return models for qwen-cloud-token-plan");
   assert.ok(Array.isArray(models), "Should return an array");
-  assert.equal(models.length, 6, "Should return exactly 6 models");
+  assert.equal(models.length, 7, "Should return exactly 7 models");
 });
 
-test("getStaticModelsForProvider returns correct model IDs for bailian-coding-plan", () => {
-  const models = getStaticModelsForProvider("bailian-coding-plan");
+test("getStaticModelsForProvider returns correct model IDs for qwen-cloud-token-plan", () => {
+  const models = getStaticModelsForProvider("qwen-cloud-token-plan");
 
   if (!models) {
     assert.fail("Models should not be undefined");
@@ -246,38 +250,40 @@ test("getStaticModelsForProvider returns correct model IDs for bailian-coding-pl
   }
 
   const expectedIds = [
-    "qwen3.8-max-preview",
-    "qwen3.7-max",
-    "qwen3.7-plus",
-    "qwen3.6-flash",
-    "glm-5.2",
-    "deepseek-v4-pro",
+    "auto",
+    "qwen4-max",
+    "qwen4-35b-a3b",
+    "qwen3.8-max",
+    "qwen3.8-flash",
+    "glm-5.4",
+    "deepseek-v4.1-flash-1214",
   ];
 
   const actualIds = models.map((m) => m.id);
   assert.deepEqual(actualIds, expectedIds);
 });
 
-test("bailian-coding-plan models match the documented reasoning and vision capabilities", () => {
+test("qwen-cloud-token-plan models match the documented reasoning and vision capabilities", () => {
   assert.deepEqual(
-    BAILIAN_CODING_PLAN_MODELS.map(({ id, supportsReasoning, supportsVision }) => ({
+    QWEN_CLOUD_TOKEN_PLAN_MODELS.map(({ id, supportsReasoning, supportsVision }) => ({
       id,
       supportsReasoning,
       supportsVision: supportsVision === true,
     })),
     [
-      { id: "qwen3.8-max-preview", supportsReasoning: true, supportsVision: true },
-      { id: "qwen3.7-max", supportsReasoning: true, supportsVision: false },
-      { id: "qwen3.7-plus", supportsReasoning: true, supportsVision: true },
-      { id: "qwen3.6-flash", supportsReasoning: true, supportsVision: true },
-      { id: "glm-5.2", supportsReasoning: true, supportsVision: false },
-      { id: "deepseek-v4-pro", supportsReasoning: true, supportsVision: false },
+      { id: "auto", supportsReasoning: true, supportsVision: false },
+      { id: "qwen4-max", supportsReasoning: true, supportsVision: true },
+      { id: "qwen4-35b-a3b", supportsReasoning: true, supportsVision: true },
+      { id: "qwen3.8-max", supportsReasoning: true, supportsVision: true },
+      { id: "qwen3.8-flash", supportsReasoning: true, supportsVision: true },
+      { id: "glm-5.4", supportsReasoning: true, supportsVision: true },
+      { id: "deepseek-v4.1-flash-1214", supportsReasoning: true, supportsVision: true },
     ]
   );
 });
 
 test("getStaticModelsForProvider returns models with correct structure", () => {
-  const models = getStaticModelsForProvider("bailian-coding-plan");
+  const models = getStaticModelsForProvider("qwen-cloud-token-plan");
 
   if (!models) {
     assert.fail("Models should not be undefined");
@@ -335,11 +341,11 @@ test("getStaticModelsForProvider returns models for other static providers", () 
   }
 });
 
-test("getStaticModelsForProvider returns models matching registry for bailian-coding-plan", async () => {
+test("getStaticModelsForProvider returns models matching registry for qwen-cloud-token-plan", async () => {
   const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
 
-  const models = getStaticModelsForProvider("bailian-coding-plan");
-  const registryEntry = REGISTRY["bailian-coding-plan"];
+  const models = getStaticModelsForProvider("qwen-cloud-token-plan");
+  const registryEntry = REGISTRY["qwen-cloud-token-plan"];
 
   assert.ok(models, "Static models should be defined");
   assert.ok(registryEntry, "Registry entry should exist");
@@ -365,8 +371,8 @@ test("getStaticModelsForProvider returns models matching registry for bailian-co
   }
 });
 
-test("bailian-coding-plan static models have no duplicates", () => {
-  const models = getStaticModelsForProvider("bailian-coding-plan");
+test("qwen-cloud-token-plan static models have no duplicates", () => {
+  const models = getStaticModelsForProvider("qwen-cloud-token-plan");
 
   if (!models) {
     assert.fail("Models should not be undefined");
@@ -379,8 +385,8 @@ test("bailian-coding-plan static models have no duplicates", () => {
   assert.equal(ids.length, uniqueIds.size, "All model IDs should be unique (no duplicates)");
 });
 
-test("bailian-coding-plan static models are complete and valid", () => {
-  const models = getStaticModelsForProvider("bailian-coding-plan");
+test("qwen-cloud-token-plan static models are complete and valid", () => {
+  const models = getStaticModelsForProvider("qwen-cloud-token-plan");
 
   if (!models) {
     assert.fail("Models should not be undefined");
@@ -409,11 +415,11 @@ test("bailian-coding-plan static models are complete and valid", () => {
 });
 
 // ============================================================================
-// SCENARIO C TESTS: validateProviderApiKey for bailian-coding-plan
+// SCENARIO C TESTS: validateProviderApiKey for qwen-cloud-token-plan
 // These test the key validation outcomes with mocked fetch
 // ============================================================================
 
-test("validateProviderApiKey returns invalid for 401 response (bailian-coding-plan)", async () => {
+test("validateProviderApiKey returns invalid for 401 response (qwen-cloud-token-plan)", async () => {
   const originalFetch = globalThis.fetch;
 
   globalThis.fetch = async () =>
@@ -424,10 +430,10 @@ test("validateProviderApiKey returns invalid for 401 response (bailian-coding-pl
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "invalid-key",
       providerSpecificData: {
-        baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
       },
     });
 
@@ -442,7 +448,7 @@ test("validateProviderApiKey returns invalid for 401 response (bailian-coding-pl
   }
 });
 
-test("validateProviderApiKey returns invalid for 403 response (bailian-coding-plan)", async () => {
+test("validateProviderApiKey returns invalid for 403 response (qwen-cloud-token-plan)", async () => {
   const originalFetch = globalThis.fetch;
 
   globalThis.fetch = async () =>
@@ -453,10 +459,10 @@ test("validateProviderApiKey returns invalid for 403 response (bailian-coding-pl
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "forbidden-key",
       providerSpecificData: {
-        baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
       },
     });
 
@@ -471,11 +477,11 @@ test("validateProviderApiKey returns invalid for 403 response (bailian-coding-pl
   }
 });
 
-test("validateProviderApiKey returns valid for 400 response (bailian-coding-plan)", async () => {
+test("validateProviderApiKey returns valid for 400 response (qwen-cloud-token-plan)", async () => {
   const originalFetch = globalThis.fetch;
 
   // 400 means auth passed but request was malformed
-  // This is a valid auth path for bailian-coding-plan
+  // This is a valid auth path for qwen-cloud-token-plan
   globalThis.fetch = async () =>
     new Response(JSON.stringify({ error: "invalid request" }), {
       status: 400,
@@ -484,10 +490,10 @@ test("validateProviderApiKey returns valid for 400 response (bailian-coding-plan
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "valid-key",
       providerSpecificData: {
-        baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
       },
     });
 
@@ -502,7 +508,7 @@ test("validateProviderApiKey returns valid for 400 response (bailian-coding-plan
   }
 });
 
-test("validateProviderApiKey returns valid for 200 response (bailian-coding-plan)", async () => {
+test("validateProviderApiKey returns valid for 200 response (qwen-cloud-token-plan)", async () => {
   const originalFetch = globalThis.fetch;
 
   globalThis.fetch = async () =>
@@ -513,10 +519,10 @@ test("validateProviderApiKey returns valid for 200 response (bailian-coding-plan
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "valid-key",
       providerSpecificData: {
-        baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
       },
     });
 
@@ -527,7 +533,7 @@ test("validateProviderApiKey returns valid for 200 response (bailian-coding-plan
   }
 });
 
-test("validateProviderApiKey returns invalid for 500 response (bailian-coding-plan)", async () => {
+test("validateProviderApiKey returns invalid for 500 response (qwen-cloud-token-plan)", async () => {
   const originalFetch = globalThis.fetch;
 
   globalThis.fetch = async () =>
@@ -538,10 +544,10 @@ test("validateProviderApiKey returns invalid for 500 response (bailian-coding-pl
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "bad-key",
       providerSpecificData: {
-        baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
       },
     });
 
@@ -552,7 +558,7 @@ test("validateProviderApiKey returns invalid for 500 response (bailian-coding-pl
   }
 });
 
-test("validateProviderApiKey avoids double /messages suffix for bailian-coding-plan", async () => {
+test("validateProviderApiKey probes the chat endpoint for a saved Anthropic preset of qwen-cloud-token-plan", async () => {
   const originalFetch = globalThis.fetch;
   const urls = [];
 
@@ -566,10 +572,10 @@ test("validateProviderApiKey avoids double /messages suffix for bailian-coding-p
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "valid-key",
       providerSpecificData: {
-        baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1/messages",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1/messages",
       },
     });
 
@@ -577,7 +583,7 @@ test("validateProviderApiKey avoids double /messages suffix for bailian-coding-p
     assert.equal(urls.length, 1);
     assert.equal(
       urls[0],
-      "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1/messages",
+      "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions",
       "Should probe exactly one /messages suffix"
     );
   } finally {
@@ -590,31 +596,35 @@ test("validateProviderApiKey avoids double /messages suffix for bailian-coding-p
 // These test that the schema (used by POST route) accepts valid bailian data
 // ============================================================================
 
-test("POST /api/providers validation: bailian-coding-plan with baseUrl passes schema", () => {
+test("POST /api/providers validation: qwen-cloud-token-plan with baseUrl passes schema", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-placeholder-key",
     name: "Test Bailian Provider",
     providerSpecificData: {
-      baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+      baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
     },
   });
 
-  assert.equal(validation.success, true, "Schema should accept valid bailian-coding-plan payload");
+  assert.equal(
+    validation.success,
+    true,
+    "Schema should accept valid qwen-cloud-token-plan payload"
+  );
   if (validation.success) {
-    assert.equal(validation.data.provider, "bailian-coding-plan");
+    assert.equal(validation.data.provider, "qwen-cloud-token-plan");
     assert.equal(
       validation.data.providerSpecificData?.baseUrl,
-      "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1"
+      "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1"
     );
   }
 });
 
-test("POST /api/providers validation: bailian-coding-plan with custom baseUrl passes schema", () => {
+test("POST /api/providers validation: qwen-cloud-token-plan with custom baseUrl passes schema", () => {
   const customUrl = "https://custom.dashscope.aliyuncs.com/apps/anthropic/v1";
 
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-another-placeholder",
     name: "Custom Bailian",
     providerSpecificData: {
@@ -630,7 +640,7 @@ test("POST /api/providers validation: bailian-coding-plan with custom baseUrl pa
 
 test("POST /api/providers validation rejects non-http(s) baseUrl", () => {
   const validation = validateBody(createProviderSchema, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "sk-placeholder-key",
     name: "Bad URL Scheme",
     providerSpecificData: {

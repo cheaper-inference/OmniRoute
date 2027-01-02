@@ -286,7 +286,6 @@ export async function registerQuotaFetchers(): Promise<void> {
 
   const [
     { registerCodexQuotaFetcher },
-    { registerBailianCodingPlanQuotaFetcher },
     { registerQwenTokenPlanQuotaFetcher },
     { registerDeepseekQuotaFetcher },
     { registerMoonshotQuotaFetcher, registerMoonshotFetchersForNodes },
@@ -299,7 +298,6 @@ export async function registerQuotaFetchers(): Promise<void> {
   ] = await Promise.all([
     import("@omniroute/open-sse/services/codexQuotaFetcher"),
     import("@omniroute/open-sse/services/bailianQuotaFetcher"),
-    import("@omniroute/open-sse/services/qwenTokenPlanQuotaFetcher"),
     import("@omniroute/open-sse/services/deepseekQuotaFetcher"),
     import("@omniroute/open-sse/services/moonshotQuotaFetcher"),
     import("@omniroute/open-sse/services/sensenovaQuotaFetcher"),
@@ -311,7 +309,6 @@ export async function registerQuotaFetchers(): Promise<void> {
   ]);
 
   registerCodexQuotaFetcher();
-  registerBailianCodingPlanQuotaFetcher();
   registerQwenTokenPlanQuotaFetcher();
   registerDeepseekQuotaFetcher();
   registerMoonshotQuotaFetcher();

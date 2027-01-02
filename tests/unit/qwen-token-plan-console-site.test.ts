@@ -40,7 +40,7 @@ test("a QwenCloud console cookie resolves to the QwenCloud console", () => {
 });
 
 test("the provider decides when the cookie carries no console marker", () => {
-  assert.equal(resolveConsoleSite("session=opaque", "bailian-coding-plan").consoleSite, "ALIYUN");
+  assert.equal(resolveConsoleSite("session=opaque", "alibaba").consoleSite, "ALIYUN");
   assert.equal(
     resolveConsoleSite("session=opaque", "qwen-cloud-token-plan").consoleSite,
     "QWENCLOUD"
@@ -81,7 +81,7 @@ test("fetch sends the Alibaba console identity for an aliyun cookie", async () =
   }) as typeof globalThis.fetch;
 
   const quota = await fetchQwenTokenPlanQuota(connectionId, {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     providerSpecificData: {
       qwenCloudCookie: "cna=x; login_aliyunid_ticket=abc",
       qwenCloudSecToken: "tok",
@@ -109,13 +109,13 @@ test("fetch sends the Alibaba console identity for an aliyun cookie", async () =
   invalidateQwenTokenPlanQuotaCache(connectionId);
 });
 
-test("bailian-coding-plan points at the Token Plan endpoint, not the Coding Plan one", async () => {
-  const { bailian_coding_planProvider } =
-    await import("../../open-sse/config/providers/registry/bailian-coding-plan/index.ts");
-  // The catalog entry is named "Alibaba Token Plan" and links to token-plan-overview;
+test("qwen-cloud-token-plan points at the Token Plan endpoint, not the Coding Plan one", async () => {
+  const { qwen_cloud_token_planProvider } =
+    await import("../../open-sse/config/providers/registry/qwen-cloud-token-plan/index.ts");
+  // The catalog entry is named "Qwen (Alibaba) Token Plan" and links to token-plan-overview;
   // coding-intl.dashscope.aliyuncs.com only accepts Coding Plan keys (401 otherwise).
   assert.equal(
-    bailian_coding_planProvider.baseUrl,
-    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1"
+    qwen_cloud_token_planProvider.baseUrl,
+    "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions"
   );
 });

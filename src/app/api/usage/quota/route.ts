@@ -1,3 +1,4 @@
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { NextResponse } from "next/server";
 import { getProviderConnections } from "@/lib/db/providers";
 import {
@@ -130,7 +131,7 @@ function buildQuotaEntry(
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const providerFilter = searchParams.get("provider");
+    const providerFilter = canonicalMergedProvider(searchParams.get("provider") ?? "") || null;
     const connectionIdFilter = searchParams.get("connectionId");
 
     const connectionsRaw = await getProviderConnections({ isActive: true });

@@ -85,7 +85,7 @@ export function AlibabaProviderRegionChoices({
   onSelect: (value: AlibabaProviderRegion) => void;
 }) {
   const t = useTranslations("providers");
-  const globalRegionLabel = provider === "bailian-coding-plan" ? "Singapore" : "Global";
+  const globalRegionLabel = provider === "qwen-cloud-token-plan" ? "Singapore" : "Global";
   const choices: RegionChoice<AlibabaProviderRegion>[] = [
     {
       value: "china-beijing",
@@ -233,7 +233,7 @@ function AlibabaProviderRegionField({
         {
           value: "global-sg",
           label:
-            provider === "bailian-coding-plan"
+            provider === "qwen-cloud-token-plan"
               ? "Singapore"
               : `${t("apiRegionInternational")} (Singapore)`,
         },

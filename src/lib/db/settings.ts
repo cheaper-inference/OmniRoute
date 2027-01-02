@@ -651,10 +651,10 @@ export async function getProxyConfig() {
     raw.global = migrateProxyEntry(raw.global);
     migrated = true;
   }
-  if (raw.providers) {
-    for (const [k, v] of Object.entries(raw.providers)) {
+  for (const map of [raw.providers, raw.keys]) {
+    for (const [k, v] of Object.entries(toProxyMap(map))) {
       if (typeof v === "string") {
-        raw.providers[k] = migrateProxyEntry(v);
+        map[k] = migrateProxyEntry(v);
         migrated = true;
       }
     }
@@ -666,6 +666,7 @@ export async function getProxyConfig() {
     );
     if (raw.global !== undefined) insert.run("global", JSON.stringify(raw.global));
     if (raw.providers) insert.run("providers", JSON.stringify(raw.providers));
+    if (raw.keys) insert.run("keys", JSON.stringify(raw.keys));
   }
 
   return raw;

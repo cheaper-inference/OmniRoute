@@ -19,6 +19,7 @@ import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { isNeedsCoreNode } from "@/lib/proxySubscription/needsCore";
 import { parseLocalCoreEndpoints } from "@/lib/proxySubscription/coreEndpoint";
+import { ACCOUNT_RULE_PREFIX } from "@/lib/proxySubscription/scopes";
 import { parseSelectorTag } from "@/lib/proxySubscription/selectorEndpoint";
 import type { SelectorEarlyReasonCounts } from "@/lib/proxySubscription/selectorEarlyReasons";
 import { InlineCode } from "@omniroute/ui-kit/inline-code";
@@ -611,7 +612,8 @@ export default function SubscriptionTab() {
                 >
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {providers.map((p) => {
-                      const checked = form.ruleProviders.includes(p.id);
+                      const rules = [p.id, `${ACCOUNT_RULE_PREFIX}${p.id}`];
+                      const checked = form.ruleProviders.some((rule) => rules.includes(rule));
                       return (
                         <Checkbox
                           key={p.id}
@@ -621,7 +623,7 @@ export default function SubscriptionTab() {
                             setForm({
                               ...form,
                               ruleProviders: checked
-                                ? form.ruleProviders.filter((x) => x !== p.id)
+                                ? form.ruleProviders.filter((x) => !rules.includes(x))
                                 : [...form.ruleProviders, p.id],
                             })
                           }

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Card, Button, CardSkeleton } from "@/shared/components";
 import FalNativeGate from "./components/FalNativeGate";
+import ProviderInfoNotice from "@/shared/components/ProviderInfoNotice";
 import ProviderTosNotice from "@/shared/components/ProviderTosNotice";
 import {
   NOAUTH_PROVIDERS,
@@ -666,6 +667,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       />
 
       <ProviderTosNotice providerId={providerId} />
+      <ProviderInfoNotice providerId={providerId} />
 
       {providerId === "zed" && (
         <div id="keychain-import-card">

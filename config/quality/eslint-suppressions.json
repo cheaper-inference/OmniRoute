@@ -14,11 +14,6 @@
       "count": 8
     }
   },
-  "open-sse/config/providers/registry/bailian-coding-plan/index.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/config/providers/registry/claude/index.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 6

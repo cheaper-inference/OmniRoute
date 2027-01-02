@@ -11,6 +11,7 @@ import {
   getProviderModel,
   getProviderModels,
 } from "../../config/providerModels.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import {
   getLearnedReasoningEffort,
   clampToLearned,
@@ -1029,9 +1030,12 @@ export function sanitizeReasoningEffortForProvider(
   const providerModelIdForClamp = modelStr.startsWith(`${provider}/`)
     ? modelStr.slice(provider.length + 1)
     : modelStr;
-  const declaredEfforts = getProviderModels(provider).find(
-    (entry) =>
-      entry.id === providerModelIdForClamp || entry.aliases?.includes(providerModelIdForClamp)
+  const declaredEfforts = (
+    getProviderModels(provider).find(
+      (entry) =>
+        entry.id === providerModelIdForClamp || entry.aliases?.includes(providerModelIdForClamp)
+    ) ??
+    getRegistryEntry(provider)?.unlistedModels?.find(({ id }) => id === providerModelIdForClamp)
   )?.supportedThinkingEfforts;
   const declaredRanked = (Array.isArray(declaredEfforts) ? declaredEfforts : [])
     .map((tier) => ({ tier, rank: REASONING_EFFORT_ORDER.indexOf(tier) }))

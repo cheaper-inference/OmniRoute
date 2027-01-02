@@ -1,8 +1,11 @@
 // Audio/speech + miscellaneous API-key provider validators: deepgram, assemblyai, elevenlabs,
-// inworld, kie, aws-polly, bailian-coding-plan, reka, maritalk, nlpcloud, runwayml, nous-research,
+// inworld, kie, aws-polly, qwen-cloud-token-plan, reka, maritalk, nlpcloud, runwayml, nous-research,
 // poe. Extracted from validation.ts (god-file decomposition) — top-level functions with no
 // dispatcher-state captures; behavior is byte-identical to the original inline defs.
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { resolveAlternateFormat } from "@omniroute/open-sse/config/providers/alternateFormats.ts";
+import { resolveAlternateUrl } from "@omniroute/open-sse/executors/default/alternateUrl.ts";
+import { normalizeOpenAIChatUrl } from "@omniroute/open-sse/executors/default/urlNormalizers.ts";
 import { POE_DEFAULT_BASE_URL } from "@omniroute/open-sse/config/providers/registry/poe/index.ts";
 import { normalizeBaseUrl } from "./urlHelpers";
 import {
@@ -29,7 +32,10 @@ import {
   buildMaritalkModelsUrl,
 } from "@omniroute/open-sse/config/maritalk.ts";
 import { signAwsRequest } from "@omniroute/open-sse/utils/awsSigV4.ts";
-import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
+import {
+  customAlibabaProviderBaseUrl,
+  resolveAlibabaProviderBaseUrl,
+} from "@/shared/constants/alibabaProviderRegions";
 import { resolveAzureSpeechVoicesUrl } from "@omniroute/open-sse/executors/azureSpeechTts.ts";
 import { serviceAccountHeaders } from "@omniroute/open-sse/executors/googleCloudTts.ts";
 import { speechflowHeaders } from "@omniroute/open-sse/executors/speechflowStt.ts";
@@ -353,38 +359,50 @@ export async function validateAwsPollyProvider({ apiKey, providerSpecificData = 
   }
 }
 
-export async function validateBailianCodingPlanProvider({
+const TOKEN_PLAN = "qwen-cloud-token-plan";
+
+/**
+ * The request that checks a Token Plan key. The key is the same for every protocol, so only an
+ * address of its own has to be asked over the protocol that the connection speaks there.
+ */
+function tokenPlanProbe(apiKey: string, providerSpecificData: any) {
+  const model = providerSpecificData.validationModelId || "qwen3.8-flash";
+  const alternate = customAlibabaProviderBaseUrl(TOKEN_PLAN, providerSpecificData)
+    ? resolveAlternateFormat(getRegistryEntry(TOKEN_PLAN), providerSpecificData)
+    : null;
+  const messages = [{ role: "user", content: "test" }];
+  return {
+    url: alternate
+      ? resolveAlternateUrl(TOKEN_PLAN, alternate, { providerSpecificData }, model, false)
+      : normalizeOpenAIChatUrl(resolveAlibabaProviderBaseUrl(TOKEN_PLAN, providerSpecificData)),
+    headers:
+      alternate?.format === "claude"
+        ? applyCustomUserAgent(
+            {
+              "Content-Type": "application/json",
+              "x-api-key": apiKey,
+              "anthropic-version": "2023-06-01",
+            },
+            providerSpecificData
+          )
+        : buildBearerHeaders(apiKey, providerSpecificData),
+    body:
+      alternate?.format === "openai-responses"
+        ? { model, max_output_tokens: 16, input: messages }
+        : { model, max_tokens: 1, messages },
+  };
+}
+
+export async function validateQwenCloudTokenPlanProvider({
   apiKey,
   providerSpecificData = {},
 }: any) {
   try {
-    const rawBaseUrl = normalizeBaseUrl(
-      resolveAlibabaProviderBaseUrl("bailian-coding-plan", providerSpecificData)
-    );
-    const baseUrl = rawBaseUrl.endsWith("/messages")
-      ? rawBaseUrl.slice(0, -"/messages".length)
-      : rawBaseUrl;
-    // bailian-coding-plan uses DashScope Anthropic-compatible messages endpoint
-    // It does NOT expose /v1/models — use messages probe directly
-    const messagesUrl = `${baseUrl}/messages`;
-
-    const response = await validationWrite(messagesUrl, {
+    const { url, headers, body } = tokenPlanProbe(apiKey, providerSpecificData);
+    const response = await validationWrite(url, {
       method: "POST",
-      headers: applyCustomUserAgent(
-        {
-          "Content-Type": "application/json",
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-        },
-        providerSpecificData
-      ),
-      body: JSON.stringify({
-        // qwen3-coder-plus belonged to the retired Coding Plan host and is absent from
-        // BAILIAN_CODING_PLAN_MODELS; probe with a model this plan actually serves.
-        model: providerSpecificData.validationModelId || "qwen3.7-max",
-        max_tokens: 1,
-        messages: [{ role: "user", content: "test" }],
-      }),
+      headers,
+      body: JSON.stringify(body),
     });
 
     // 401/403 => invalid key. An expired/lapsed Token Plan subscription yields the
@@ -398,43 +416,6 @@ export async function validateBailianCodingPlanProvider({
           "check it in the Model Studio console",
       };
     }
-
-    // Non-auth 4xx (e.g., 400 bad request) means auth passed but request was malformed
-    if (response.status >= 400 && response.status < 500) {
-      return { valid: true, error: null };
-    }
-
-    if (response.ok) {
-      return { valid: true, error: null };
-    }
-
-    return { valid: false, error: `Validation failed: ${response.status}` };
-  } catch (error: any) {
-    return toValidationErrorResult(error);
-  }
-}
-
-export async function validateQwenCloudTokenPlanProvider({
-  apiKey,
-  providerSpecificData = {},
-}: any) {
-  try {
-    const baseUrl = normalizeBaseUrl(
-      resolveAlibabaProviderBaseUrl("qwen-cloud-token-plan", providerSpecificData)
-    ).replace(/\/chat\/completions$/i, "");
-    const response = await validationWrite(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: buildBearerHeaders(apiKey, providerSpecificData),
-      body: JSON.stringify({
-        model: providerSpecificData.validationModelId || "qwen3.7-max",
-        max_tokens: 1,
-        messages: [{ role: "user", content: "test" }],
-      }),
-    });
-
-    if (response.status === 401 || response.status === 403) {
-      return { valid: false, error: "Invalid API key" };
-    }
     if (response.status === 429) {
       return {
         valid: true,
@@ -442,6 +423,8 @@ export async function validateQwenCloudTokenPlanProvider({
         warning: "Provider accepted the key but is rate limited (429)",
       };
     }
+    // 400 and 422 name a fault in the request, so the key was accepted. Any other status, such as
+    // 404 from a wrong address, says nothing about the key.
     if (response.ok || response.status === 400 || response.status === 422) {
       return { valid: true, error: null };
     }

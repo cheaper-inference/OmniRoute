@@ -108,13 +108,13 @@ test("retired Qwen Web surfaces stay absent while official Qwen providers remain
   assert.equal(PROVIDER_ID_TO_ALIAS["qwen-cloud-token-plan"], "qct");
   assert.ok(
     getModelsByProviderId("qwen-cloud-token-plan").some((model) => model.id === "qwen3.8-max"),
-    "official Qwen Cloud Token Plan models must remain routable"
+    "official Token Plan models must remain routable"
   );
   assert.deepEqual(
     [
       providers.APIKEY_PROVIDERS["qwen-cloud"].name,
       providers.APIKEY_PROVIDERS["qwen-cloud-token-plan"].name,
     ],
-    ["Qwen Cloud", "Qwen Cloud Token Plan"]
+    ["Qwen Cloud", "Qwen (Alibaba) Token Plan"]
   );
 });

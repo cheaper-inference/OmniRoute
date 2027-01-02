@@ -1062,8 +1062,7 @@ export async function handleImageGeneration({
   if (
     providerConfig.format === "alibaba-image" ||
     providerConfig.format === "qwen-cloud-image" ||
-    providerConfig.format === "qwen-token-plan-image" ||
-    providerConfig.format === "bailian-coding-plan-image"
+    providerConfig.format === "qwen-cloud-token-plan-image"
   ) {
     return handleAlibabaImageGeneration({
       model,

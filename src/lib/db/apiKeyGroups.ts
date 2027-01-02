@@ -2,6 +2,10 @@ import {
   canonicalKimiProvider,
   canonicalKimiModel,
 } from "@omniroute/open-sse/config/kimiProvider.ts";
+import {
+  canonicalMergedModel,
+  canonicalMergedProvider,
+} from "@omniroute/open-sse/config/mergedProviders.ts";
 /**
  * API Key Groups DB — CRUD operations for team/enterprise key grouping
  *
@@ -397,7 +401,7 @@ function decideModelAccess(
     (p) =>
       p.accessType === "deny" &&
       matchesModelPattern(p.modelPattern, model, provider, inputKind) &&
-      (!p.provider || canonicalKimiProvider(p.provider) === canonicalKimiProvider(provider || ""))
+      matchesProvider(p.provider, provider)
   );
 
   if (denyRules.length > 0) {
@@ -411,7 +415,7 @@ function decideModelAccess(
       p.accessType === "allow" &&
       activeGroupIds.has(p.groupId) &&
       matchesModelPattern(p.modelPattern, model, provider, inputKind) &&
-      (!p.provider || canonicalKimiProvider(p.provider) === canonicalKimiProvider(provider || ""))
+      matchesProvider(p.provider, provider)
   );
 
   if (allowRules.length > 0) {
@@ -447,6 +451,12 @@ function modelPatternToRegex(pattern: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
+/** Whether a rule for `ruleProvider` (none = any) is about the provider of the request. */
+function matchesProvider(ruleProvider: string | null, provider: string | undefined): boolean {
+  const canonical = (name: string) => canonicalMergedProvider(canonicalKimiProvider(name));
+  return !ruleProvider || canonical(ruleProvider) === canonical(provider || "");
+}
+
 function matchesModelPattern(
   pattern: string,
   model: string,
@@ -454,7 +464,9 @@ function matchesModelPattern(
   inputKind: "wire" | "local-qualified"
 ): boolean {
   if (pattern === "*") return true;
-  const models = [model];
+  // A rule on one name of a merged provider covers the same model under its other names.
+  pattern = canonicalMergedModel(pattern);
+  const models = [...new Set([model, canonicalMergedModel(model)])];
   if (inputKind === "local-qualified" && canonicalKimiProvider(provider || "") === "kimi") {
     const canonical = canonicalKimiModel(model);
     if (canonical.startsWith("kimi/")) models.push(canonical, "moonshot/" + canonical.slice(5));

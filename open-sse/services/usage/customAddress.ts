@@ -10,7 +10,7 @@ const JINA_SITES = ["jina.ai"];
 
 /** Sites of the same provider that its registry entry does not name. */
 const OTHER_OWN_SITES: Record<string, readonly string[]> = {
-  "bailian-coding-plan": ["alibabacloud.com"],
+  "qwen-cloud-token-plan": ["alibabacloud.com", "aliyuncs.com", "qianwenaiapi.com"],
   github: ["github.com"],
   glm: ZHIPU_SITES,
   "glm-cn": ZHIPU_SITES,
@@ -35,7 +35,6 @@ const OWN_READING = new Set([
   "agentrouter",
   "stepfun",
   "tokenrouter",
-  "qwen-cloud-token-plan",
   "xiaomi-mimo",
   "xiaomi-mimo-token-plan",
   "muse-code",
@@ -85,14 +84,14 @@ export const FIXED_ADDRESS: ReadonlySet<string> = new Set([
 
 /** Console credential that, when given, reads the balance in place of the connection's key. */
 const CONSOLE_CREDENTIAL: Record<string, string> = {
-  "bailian-coding-plan": "consoleApiKey",
+  "qwen-cloud-token-plan": "consoleApiKey",
   "volcengine-agent-plan": "volcConsoleCookie",
   "volcengine-coding-plan": "volcConsoleCookie",
 };
 
 /** Settings with which the operator already chose where the balance is read. */
 const USAGE_ADDRESS_SETTINGS: Record<string, readonly string[]> = {
-  "bailian-coding-plan": ["ALIBABA_CODING_PLAN_QUOTA_URL", "ALIBABA_CODING_PLAN_HOST"],
+  "qwen-cloud-token-plan": ["ALIBABA_CODING_PLAN_QUOTA_URL", "ALIBABA_CODING_PLAN_HOST"],
   clinepass: ["OMNIROUTE_CLINEPASS_USAGE_URL"],
   ha: ["HYPERAGENT_USAGE_URL"],
   hyperagent: ["HYPERAGENT_USAGE_URL"],
@@ -104,7 +103,7 @@ const USAGE_ADDRESS_SETTINGS: Record<string, readonly string[]> = {
 };
 
 /** Readers that also take a console session, and read with it when the key may not be used. */
-const CONSOLE_SESSION_READING = new Set(["bailian-coding-plan", "ollama-cloud"]);
+const CONSOLE_SESSION_READING = new Set(["qwen-cloud-token-plan", "ollama-cloud"]);
 
 export const CUSTOM_ADDRESS_USAGE_MESSAGE =
   "This connection uses its own address, so its usage is not read from the provider.";

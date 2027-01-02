@@ -11,9 +11,9 @@ const { getSpeechProvider, parseSpeechModel } =
   await import("../../open-sse/config/audioRegistry.ts");
 
 const SG_URL =
-  "https://token-plan.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer";
+  "https://token-plan.maas.qwencloudapi.com/api/v1/services/audio/tts/SpeechSynthesizer";
 const BJ_URL =
-  "https://token-plan.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer";
+  "https://token-plan.maas.qianwenaiapi.com/api/v1/services/audio/tts/SpeechSynthesizer";
 // Public IP literal: the SSRF guard validates it without a real DNS lookup.
 const RESULT_URL = "http://8.8.8.8/tts/speech.mp3";
 
@@ -46,7 +46,7 @@ function installFetch(responses: Array<() => Response>): Captured[] {
   return calls;
 }
 
-test("registry exposes qwen-audio-3.0-tts-plus under qwen-cloud-token-plan and its qct alias", () => {
+test("registry exposes qwen-audio-3.0-tts-plus under qwen-cloud-token-plan and its bcp alias", () => {
   const provider = getSpeechProvider("qwen-cloud-token-plan");
   assert.ok(provider, "qwen-cloud-token-plan speech provider must exist");
   assert.equal(provider.format, "dashscope-tts");
@@ -55,7 +55,7 @@ test("registry exposes qwen-audio-3.0-tts-plus under qwen-cloud-token-plan and i
     provider.models.map((m: { id: string }) => m.id),
     ["qwen-audio-3.0-tts-plus"]
   );
-  assert.deepEqual(parseSpeechModel("qct/qwen-audio-3.0-tts-plus"), {
+  assert.deepEqual(parseSpeechModel("bcp/qwen-audio-3.0-tts-plus"), {
     provider: "qwen-cloud-token-plan",
     model: "qwen-audio-3.0-tts-plus",
   });
@@ -65,7 +65,7 @@ test("inline base64 audio is returned without a second fetch", async () => {
   const calls = installFetch([() => jsonResponse({ output: { audio: { data: "3q2+7w==" } } })]);
 
   const res = await handleAudioSpeech({
-    body: { model: "qct/qwen-audio-3.0-tts-plus", input: "Router check.", voice: "longanlufeng" },
+    body: { model: "bcp/qwen-audio-3.0-tts-plus", input: "Router check.", voice: "longanlufeng" },
     credentials: { apiKey: "sk-tp" },
   });
 
@@ -110,7 +110,7 @@ test("a result URL pointing at a private host is refused, never fetched", async 
   ]);
 
   const res = await handleAudioSpeech({
-    body: { model: "qct/qwen-audio-3.0-tts-plus", input: "Hello" },
+    body: { model: "bcp/qwen-audio-3.0-tts-plus", input: "Hello" },
     credentials: { apiKey: "sk-tp" },
   });
 
@@ -128,7 +128,7 @@ test("a DashScope { code, message } body surfaces as a sanitized error", async (
   ]);
 
   const res = await handleAudioSpeech({
-    body: { model: "qct/qwen-audio-3.0-tts-plus", input: "Hello" },
+    body: { model: "bcp/qwen-audio-3.0-tts-plus", input: "Hello" },
     credentials: { apiKey: "bad" },
   });
 
@@ -142,7 +142,7 @@ test("upstream HTTP errors keep their status", async () => {
   installFetch([() => jsonResponse({ code: "Throttling", message: "Requests throttled" }, 429)]);
 
   const res = await handleAudioSpeech({
-    body: { model: "qct/qwen-audio-3.0-tts-plus", input: "Hello" },
+    body: { model: "bcp/qwen-audio-3.0-tts-plus", input: "Hello" },
     credentials: { apiKey: "sk-tp" },
   });
 
@@ -153,7 +153,7 @@ test("a response with neither inline audio nor a URL is an error, not empty audi
   installFetch([() => jsonResponse({ output: { audio: { data: "" } } })]);
 
   const res = await handleAudioSpeech({
-    body: { model: "qct/qwen-audio-3.0-tts-plus", input: "Hello" },
+    body: { model: "bcp/qwen-audio-3.0-tts-plus", input: "Hello" },
     credentials: { apiKey: "sk-tp" },
   });
 
@@ -164,7 +164,7 @@ test("Beijing-region connections hit the cn-beijing Token Plan host", async () =
   const calls = installFetch([() => jsonResponse({ output: { audio: { data: "AAAA" } } })]);
 
   const res = await handleAudioSpeech({
-    body: { model: "qct/qwen-audio-3.0-tts-plus", input: "Hello" },
+    body: { model: "bcp/qwen-audio-3.0-tts-plus", input: "Hello" },
     credentials: { apiKey: "sk-tp", providerSpecificData: { region: "china-beijing" } },
   });
 

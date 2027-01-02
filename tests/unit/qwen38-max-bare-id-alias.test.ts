@@ -7,7 +7,7 @@ import { hasKnownProviderModel } from "../../open-sse/services/model.ts";
 
 /**
  * Bare `qwen3.8-max` was an unroutable id: the model ships everywhere as
- * `qwen3.8-max-preview` (bailian-coding-plan, qoder, qwen-cloud-token-plan),
+ * `qwen3.8-max-preview` (qwen-cloud-token-plan and qoder at that time),
  * and nothing in the repo declared the short form. A client sending it therefore
  *
  *   1. missed MODEL_SPECS, so `getModelContextLimit()` fell through to the
@@ -26,7 +26,7 @@ import { hasKnownProviderModel } from "../../open-sse/services/model.ts";
  *
  * SINCE THEN the premise has half-expired: `qwen-cloud-token-plan` and `qwen-web`
  * now list the BARE id and no longer carry `-preview` at all, so the rewrite that
- * rescues `qoder`/`bailian-coding-plan` would break those two. `resolveModelAlias`
+ * rescues `qoder` would break those two. `resolveModelAlias`
  * already handles this — `hasKnownProviderModel` short-circuits the built-in alias
  * when the provider serves the id itself — which is why the alias map keeps the
  * entry rather than dropping it. The assertions below pin BOTH halves.
@@ -63,7 +63,7 @@ test("both ids carry the real 1M window, not the 128k fallback", () => {
 // `-preview`. `qwen-web` served the BARE id too before its retirement
 // (provenance HOLD, #11713); it no longer exists as a provider at all.
 const SERVES_BARE = ["qwen-cloud-token-plan"];
-const SERVES_PREVIEW = ["qoder", "bailian-coding-plan"];
+const SERVES_PREVIEW = ["qoder"];
 
 // Pin the premise, not just the outcome: if a catalog flips, this fails first and says
 // which provider moved, instead of leaving the lifecycle assertions below unexplained.
@@ -93,4 +93,9 @@ test("chatCore lifecycle rewrites the model only where the provider needs it", (
     assert.equal(effectiveModel, BARE, `effectiveModel for ${provider}`);
     assert.equal(lifecycleError, null, `unexpected lifecycle rejection for ${provider}`);
   }
+});
+
+test("the Token Plan sends a saved preview id as the released model", () => {
+  const [resolvedModel, effectiveModel] = resolveLifecycle("qwen-cloud-token-plan", CANONICAL);
+  assert.deepEqual([resolvedModel, effectiveModel], [BARE, BARE]);
 });

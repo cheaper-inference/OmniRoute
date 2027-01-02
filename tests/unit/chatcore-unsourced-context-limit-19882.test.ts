@@ -18,12 +18,15 @@ const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { estimateTokens, resolveTokenLimit } =
   await import("../../open-sse/services/contextManager.ts");
 
-const CUSTOM_PROVIDER = "bailian-coding-plan-19882";
+const CUSTOM_PROVIDER = "qwen-cloud-token-plan-19882";
 const CUSTOM_MODEL = "qwen4-max-preview-19882";
 const SIBLING_MODEL = "qwen4-sibling-19882";
 const COMBO_NAME = "unsourced-context-19882";
 const BASE_URL = "https://bcp19882.example.test/v1";
-const ENV_KEYS = ["CONTEXT_LENGTH_BAILIAN_CODING_PLAN_19882", "CONTEXT_LENGTH_DEFAULT"];
+const ENV_KEYS = [
+  `CONTEXT_LENGTH_${CUSTOM_PROVIDER.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`,
+  "CONTEXT_LENGTH_DEFAULT",
+];
 const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 const originalFetch = globalThis.fetch;

@@ -16,6 +16,7 @@ import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
 import { modelLimitNames, modelUsageFilter } from "./tokenLimitModelName";
 import { getBudgetWindow, type BudgetResetInterval } from "@/domain/costRules";
+import { mergedProviderNames } from "@/shared/constants/mergedProviders";
 import type { TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
 
 export { readKimiBudgetHistory } from "./kimiBudgetHistory";
@@ -286,7 +287,7 @@ export function getTokenLimitsForRequest(
     }
   }
   const kimi = canonicalKimiProvider(effectiveProvider) === "kimi";
-  const providers = kimi ? ["kimi", "moonshot"] : [provider || ""];
+  const providers = kimi ? ["kimi", "moonshot"] : mergedProviderNames(provider || "");
   const models = kimi
     ? [wire, "kimi/" + wire, "moonshot/" + wire]
     : modelLimitNames(db, provider, model);
@@ -349,6 +350,12 @@ export function getWindowUsage(limit: TokenLimit, now = Date.now()): number {
   return toNumber(asRecord(row).tokens_used);
 }
 
+/** Usage keeps the provider id that it was written with, also after that provider was merged. */
+function providerUsageFilter(provider: string): { sql: string; args: string[] } {
+  const names = mergedProviderNames(provider);
+  return { sql: `provider IN (${names.map(() => "?").join(",")})`, args: names };
+}
+
 // Directional usage comes from the shared history so each completed usage row
 // counts once, including endpoints that do not update the chat token counter.
 function getDirectionalWindowUsage(
@@ -362,7 +369,7 @@ function getDirectionalWindowUsage(
     limit.scopeType === "model"
       ? modelUsageFilter(db, limit.scopeValue)
       : limit.scopeType === "provider"
-        ? { sql: "provider = ?", args: [limit.scopeValue] }
+        ? providerUsageFilter(limit.scopeValue)
         : null;
   const row = db
     .prepare(

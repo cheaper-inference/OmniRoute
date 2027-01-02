@@ -1,8 +1,7 @@
 export const ALIBABA_PROVIDER_REGION_VALUES = ["global-sg", "china-beijing"] as const;
 
 export type AlibabaProviderRegion = (typeof ALIBABA_PROVIDER_REGION_VALUES)[number];
-export type AlibabaProviderFamily =
-  "alibaba" | "bailian-coding-plan" | "qwen-cloud" | "qwen-cloud-token-plan";
+export type AlibabaProviderFamily = "alibaba" | "qwen-cloud" | "qwen-cloud-token-plan";
 
 export const ALIBABA_PROVIDER_ENDPOINTS: Readonly<
   Record<AlibabaProviderFamily, Readonly<Record<AlibabaProviderRegion, string>>>
@@ -11,29 +10,22 @@ export const ALIBABA_PROVIDER_ENDPOINTS: Readonly<
     "global-sg": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
     "china-beijing": "https://dashscope.aliyuncs.com/compatible-mode/v1",
   },
-  // The catalog entry is the personal TOKEN Plan (see providers/apikey/regional.ts:
-  // name "Alibaba Token Plan"). The legacy coding-intl/coding hosts serve the separate
-  // Coding Plan product and reject Token Plan keys with 401 invalid_api_key — verified
-  // live 2026-08-18 against the same key that returns 429 (quota) on the host below.
-  // Keeps /apps/anthropic/v1 because the registry entry is format "claude".
-  "bailian-coding-plan": {
-    "global-sg": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
-    "china-beijing": "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1",
-  },
   "qwen-cloud": {
     "global-sg": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
     "china-beijing": "https://dashscope.aliyuncs.com/compatible-mode/v1",
   },
+  // One plan, sold by Qwen Cloud and by Alibaba Model Studio. The coding-intl/coding hosts serve the
+  // separate Coding Plan product and reject Token Plan keys with 401 invalid_api_key (verified live
+  // 2026-08-18 against a key that returned 429 (quota) on the Token Plan host).
   "qwen-cloud-token-plan": {
-    "global-sg": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
-    "china-beijing": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "global-sg": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+    "china-beijing": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
   },
 };
 
 const REGIONAL_PROVIDER_IDS = new Set([
   "alibaba",
   "alibaba-cn",
-  "bailian-coding-plan",
   "qwen-cloud",
   "qwen-cloud-token-plan",
 ]);
@@ -48,7 +40,6 @@ function canonicalProviderFamily(providerId: string): AlibabaProviderFamily | nu
   if (providerId === "alibaba-cn") return "alibaba";
   if (
     providerId === "alibaba" ||
-    providerId === "bailian-coding-plan" ||
     providerId === "qwen-cloud" ||
     providerId === "qwen-cloud-token-plan"
   ) {
@@ -87,40 +78,44 @@ function normalizeEndpoint(value: string): string {
  */
 const LEGACY_FAMILY_PRESETS: Readonly<Record<AlibabaProviderFamily, readonly string[]>> = {
   alibaba: [],
-  // Retired 2026-08-18 — Coding Plan hosts, wrong product for this Token Plan entry.
-  "bailian-coding-plan": [
+  "qwen-cloud": [],
+  "qwen-cloud-token-plan": [
+    // Coding Plan hosts, retired 2026-08-18 by the merged bailian-coding-plan: a different product.
     "https://coding-intl.dashscope.aliyuncs.com/apps/anthropic/v1",
     "https://coding.dashscope.aliyuncs.com/apps/anthropic/v1",
+    // Former presets of both providers: the same servers over the Anthropic protocol, and the
+    // aliyuncs.com names of both hosts.
+    "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1",
+    "https://token-plan.maas.qianwenaiapi.com/apps/anthropic/v1",
+    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+    "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1",
+    "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
   ],
-  "qwen-cloud": [],
-  "qwen-cloud-token-plan": [],
-};
-
-/**
- * Media (AIGC) roots, when they differ from the chat root.
- *
- * Only bailian-coding-plan diverges: its CHAT traffic moved to the Token Plan host
- * (2026-08), but image/video generation keeps running on the DashScope AIGC service
- * (`/api/v1/services/aigc/…`) — see imageRegistry.ts / videoRegistry.ts, which pin those
- * hosts literally. Deriving media from the chat root would have silently repointed every
- * Bailian image/video call at a host that does not serve AIGC.
- */
-const ALIBABA_PROVIDER_MEDIA_OVERRIDES: Partial<
-  Record<AlibabaProviderFamily, Readonly<Record<AlibabaProviderRegion, string>>>
-> = {
-  "bailian-coding-plan": {
-    "global-sg": "https://coding-intl.dashscope.aliyuncs.com/api/v1",
-    "china-beijing": "https://coding.dashscope.aliyuncs.com/api/v1",
-  },
 };
 
 function isFamilyPresetUrl(family: AlibabaProviderFamily, value: string): boolean {
-  const normalized = normalizeEndpoint(value);
+  const saved = stripTrailingSlashes(value.trim());
+  // The Token Plan hosts also serve the Responses API.
+  const normalized = normalizeEndpoint(
+    family === "qwen-cloud-token-plan" ? saved.replace(/\/responses$/i, "") : saved
+  );
   const isCurrentPreset = ALIBABA_PROVIDER_REGION_VALUES.some(
     (region) => normalizeEndpoint(ALIBABA_PROVIDER_ENDPOINTS[family][region]) === normalized
   );
   if (isCurrentPreset) return true;
   return LEGACY_FAMILY_PRESETS[family].some((preset) => normalizeEndpoint(preset) === normalized);
+}
+
+/** The custom address saved on a connection, or "" when it has none or only a former preset. */
+export function customAlibabaProviderBaseUrl(
+  providerId: string,
+  providerSpecificData?: unknown
+): string {
+  const family = canonicalProviderFamily(providerId);
+  const { baseUrl } = asRecord(providerSpecificData);
+  const saved = typeof baseUrl === "string" ? stripTrailingSlashes(baseUrl.trim()) : "";
+  return family && saved && isFamilyPresetUrl(family, saved) ? "" : saved;
 }
 
 export function isAlibabaRegionalProvider(providerId: string | null | undefined): boolean {
@@ -255,7 +250,10 @@ export function resolveAlibabaProviderModelsUrl(
 ): string {
   const baseUrl = stripTrailingSlashes(
     resolveAlibabaProviderBaseUrl(providerId, providerSpecificData, fallback).trim()
-  ).replace(/\/(?:chat\/completions|messages|models)$/i, "");
+  )
+    .replace(/\/(?:chat\/completions|responses|messages|models)$/i, "")
+    // DashScope, also behind a workspace host, lists its models next to the OpenAI protocol.
+    .replace(/\/apps\/anthropic(?:\/v1)?$/i, "/compatible-mode/v1");
   return baseUrl ? `${baseUrl}/models` : "";
 }
 
@@ -268,25 +266,13 @@ export function resolveAlibabaProviderMediaBaseUrl(
   providerSpecificData?: unknown,
   fallback = ""
 ): string {
-  const family = canonicalProviderFamily(providerId);
-  const data = asRecord(providerSpecificData);
-  const configuredBaseUrl =
-    typeof data.baseUrl === "string" && data.baseUrl.trim() ? data.baseUrl.trim() : "";
-  const mediaOverride = family ? ALIBABA_PROVIDER_MEDIA_OVERRIDES[family] : undefined;
-
-  // A custom base URL still drives media, as before — the override only replaces the
-  // preset-derived host.
-  if (
-    family &&
-    mediaOverride &&
-    (!configuredBaseUrl || isFamilyPresetUrl(family, configuredBaseUrl))
-  ) {
-    return mediaOverride[resolveAlibabaProviderRegion(providerId, data)];
-  }
-
   return stripTrailingSlashes(
     resolveAlibabaProviderBaseUrl(providerId, providerSpecificData, fallback).trim()
   )
-    .replace(/\/compatible-mode\/v1(?:\/(?:chat\/completions|models))?$/i, "/api/v1")
-    .replace(/\/apps\/anthropic(?:\/v1)?(?:\/messages)?$/i, "/api/v1");
+    .replace(
+      /\/compatible-mode\/v1(?:\/(?:chat\/completions|responses|messages|models))?$/i,
+      "/api/v1"
+    )
+    .replace(/\/apps\/anthropic(?:\/v1)?(?:\/messages)?$/i, "/api/v1")
+    .replace(/\/messages$/i, "");
 }

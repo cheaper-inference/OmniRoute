@@ -90,7 +90,7 @@ describe("CustomModelsSection add form", () => {
       root.render(
         <CustomModelsSection
           providerId="qwen-cloud-token-plan"
-          providerAlias="qct"
+          providerAlias="bcp"
           onCopy={() => {}}
         />
       );

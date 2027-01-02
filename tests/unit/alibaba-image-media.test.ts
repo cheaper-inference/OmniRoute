@@ -30,7 +30,7 @@ test("Alibaba owns an independent five-model image catalog", () => {
       "wan2.6-t2i",
     ]
   );
-  assert.notEqual(IMAGE_PROVIDERS.alibaba.models, IMAGE_PROVIDERS["bailian-coding-plan"].models);
+  assert.equal(IMAGE_PROVIDERS["bailian-coding-plan"], undefined, "merged into the Token Plan");
   assert.notEqual(IMAGE_PROVIDERS.alibaba.models, IMAGE_PROVIDERS["qwen-cloud-token-plan"].models);
   assert.deepEqual(parseImageModel("ali/qwen-image-3.0-pro"), {
     provider: "alibaba",
@@ -49,7 +49,7 @@ test("Alibaba registration preserves existing bare duplicate-model routing", () 
     model: "z-image-turbo",
   });
   assert.deepEqual(parseImageModel("qwen-image-2.0"), {
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     model: "qwen-image-2.0",
   });
   assert.deepEqual(parseImageModel("qwen-image-3.0-pro"), {
@@ -69,7 +69,7 @@ test("Alibaba image URLs follow only the selected Alibaba region", () => {
   );
   assert.notEqual(
     resolveAlibabaProviderMediaBaseUrl("alibaba", { region: "global-sg" }),
-    resolveAlibabaProviderMediaBaseUrl("bailian-coding-plan", { region: "global-sg" })
+    resolveAlibabaProviderMediaBaseUrl("qwen-cloud", { region: "china-beijing" })
   );
   assert.notEqual(
     resolveAlibabaProviderMediaBaseUrl("alibaba", { region: "global-sg" }),

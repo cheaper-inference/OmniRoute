@@ -9,6 +9,7 @@
  */
 
 import { randomBytes } from "crypto";
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { v4 as uuidv4 } from "uuid";
 import { getDbInstance, rowToCamel } from "./core";
@@ -126,7 +127,8 @@ function maybeResetWindow(
  * Check if a new registered key can be issued for the given provider/account.
  * Returns { allowed: true } or { allowed: false, errorCode, errorMessage }.
  */
-export function checkQuota(provider = "", accountId = ""): QuotaCheckResult {
+export function checkQuota(requestedProvider = "", accountId = ""): QuotaCheckResult {
+  const provider = canonicalMergedProvider(requestedProvider);
   const db = getDbInstance();
   const today = nowDay();
   const hour = nowHour();
@@ -230,15 +232,8 @@ export function issueRegisteredKey(
   params: IssueKeyParams
 ): RegisteredKeyWithSecret | { idempotencyConflict: true; existing: RegisteredKey } {
   const db = getDbInstance();
-  const {
-    name,
-    provider = "",
-    accountId = "",
-    idempotencyKey,
-    expiresAt,
-    dailyBudget,
-    hourlyBudget,
-  } = params;
+  const { name, accountId = "", idempotencyKey, expiresAt, dailyBudget, hourlyBudget } = params;
+  const provider = canonicalMergedProvider(params.provider ?? "");
 
   // ── idempotency check ──
   if (idempotencyKey) {
@@ -334,7 +329,7 @@ export function listRegisteredKeys(
   const args: string[] = [];
   if (opts.provider) {
     sql += " AND provider = ?";
-    args.push(opts.provider);
+    args.push(canonicalMergedProvider(opts.provider));
   }
   if (opts.accountId) {
     sql += " AND account_id = ?";
@@ -440,7 +435,7 @@ export function setProviderKeyLimit(
       updated_at = datetime('now')
   `
   ).run(
-    provider,
+    canonicalMergedProvider(provider),
     limits.maxActiveKeys ?? null,
     limits.dailyIssueLimit ?? null,
     limits.hourlyIssueLimit ?? null,
@@ -476,8 +471,9 @@ export function setAccountKeyLimit(
 
 export function getProviderKeyLimit(provider: string): ProviderKeyLimit | null {
   const db = getDbInstance();
-  const row = db.prepare("SELECT * FROM provider_key_limits WHERE provider = ?").get(provider) as
-    ProviderKeyLimitRow | undefined;
+  const row = db
+    .prepare("SELECT * FROM provider_key_limits WHERE provider = ?")
+    .get(canonicalMergedProvider(provider)) as ProviderKeyLimitRow | undefined;
   return row ? (rowToCamel(row) as unknown as ProviderKeyLimit) : null;
 }
 

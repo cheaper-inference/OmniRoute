@@ -1324,7 +1324,12 @@ export function getResolvedModelCapabilities(
   // gateways verified to accept image_url without globalizing a DeepSeek name
   // heuristic to unverified gateways. Only applied while the verdict is still
   // unknown: an explicit operator override, synced denial or registry value wins.
-  const hasProviderScopedDeepseekFlashVision =
+  // The Token Plan listing has ids only, and the registry has its current models.
+  const hasProviderScopedVision =
+    (resolved.provider === "qwen-cloud-token-plan" &&
+      /^(?:qwen3\.7-plus|qwen3\.6-flash|deepseek-v4\.1-flash(?:-1017)?)$/.test(
+        resolved.model ?? ""
+      )) ||
     (resolved.provider === "workbuddy" &&
       /^(?:global:|cn:)?deepseek-v4\.1-flash$/i.test(resolved.model ?? "")) ||
     (resolved.provider === "vercel-ai-gateway" &&
@@ -1332,7 +1337,7 @@ export function getResolvedModelCapabilities(
         resolved.model ?? ""
       ));
   const effectiveSupportsVision =
-    supportsVision === null && hasProviderScopedDeepseekFlashVision ? true : supportsVision;
+    supportsVision === null && hasProviderScopedVision ? true : supportsVision;
   const supportsAudio =
     textOnlyTransport ||
     !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "audio")

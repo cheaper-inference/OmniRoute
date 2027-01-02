@@ -69,17 +69,6 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     website: "https://z.ai/subscribe",
     apiHint: "Preset GLM profile with higher token budget, thinking enabled, and longer timeout.",
   },
-  "bailian-coding-plan": {
-    id: "bailian-coding-plan",
-    serviceKinds: ["llm"],
-    alias: "bcp",
-    name: "Alibaba Token Plan",
-    icon: "code",
-    color: "#FF6A00",
-    textIcon: "BCP",
-    website: "https://www.alibabacloud.com/help/en/model-studio/token-plan-overview",
-    apiHint: "Use an Alibaba Token Plan key and select its Singapore or Beijing region.",
-  },
   "qwen-cloud": {
     id: "qwen-cloud",
     serviceKinds: ["llm"],
@@ -98,12 +87,13 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     id: "qwen-cloud-token-plan",
     serviceKinds: ["llm"],
     alias: "qct",
-    name: "Qwen Cloud Token Plan",
+    name: "Qwen (Alibaba) Token Plan",
     icon: "cloud",
     color: "#615CED",
     textIcon: "QCT",
     website: "https://www.qwencloud.com/pricing/token-plan",
-    apiHint: "Use a Qwen Cloud Token Plan key and select its Singapore or Beijing region.",
+    apiHint:
+      "Use a Token Plan key from the Qwen Cloud or the Alibaba Model Studio console and select its Singapore or Beijing region.",
   },
   kimi: {
     id: "kimi",

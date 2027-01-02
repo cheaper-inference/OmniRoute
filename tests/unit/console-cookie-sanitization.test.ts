@@ -67,7 +67,7 @@ test("edit round-trip with a blank form keeps the stored console cookie", () => 
   const sanitizedView = sanitizeProviderSpecificDataForResponse(stored) ?? {};
   const incoming: Record<string, unknown> = { ...sanitizedView };
   assignQuotaScrapingProviderData(
-    "bailian-coding-plan",
+    "qwen-cloud-token-plan",
     { ...EMPTY_QUOTA_SCRAPING_FIELDS },
     incoming
   );

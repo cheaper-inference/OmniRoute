@@ -31,7 +31,7 @@ import {
   registerCodexQuotaFetcher,
 } from "../../open-sse/services/codexQuotaFetcher.ts";
 import { registerAgentrouterQuotaFetcher } from "../../open-sse/services/agentrouterQuotaFetcher.ts";
-import { registerBailianCodingPlanQuotaFetcher } from "../../open-sse/services/bailianQuotaFetcher.ts";
+import { registerQwenTokenPlanQuotaFetcher } from "../../open-sse/services/bailianQuotaFetcher.ts";
 import { registerContext7QuotaFetcher } from "../../open-sse/services/context7QuotaFetcher.ts";
 import { registerDeepseekQuotaFetcher } from "../../open-sse/services/deepseekQuotaFetcher.ts";
 import { registerFirecrawlQuotaFetcher } from "../../open-sse/services/firecrawlQuotaFetcher.ts";
@@ -43,7 +43,6 @@ import { registerLyceumQuotaFetcher } from "../../open-sse/services/lyceumQuotaF
 import { registerMoonshotQuotaFetcher } from "../../open-sse/services/moonshotQuotaFetcher.ts";
 import { registerOpencodeQuotaFetcher } from "../../open-sse/services/opencodeQuotaFetcher.ts";
 import { registerOpenrouterQuotaFetcher } from "../../open-sse/services/openrouterQuotaFetcher.ts";
-import { registerQwenTokenPlanQuotaFetcher } from "../../open-sse/services/qwenTokenPlanQuotaFetcher.ts";
 import { registerXaiOauthQuotaFetcher } from "../../open-sse/services/xaiOauthQuotaFetcher.ts";
 import { clearQuotaMonitors } from "../../open-sse/services/quotaMonitor.ts";
 
@@ -322,7 +321,7 @@ test("every bespoke quota fetcher registers an invalidator for all of its provid
   __resetQuotaCacheInvalidatorsForTests();
 
   registerAgentrouterQuotaFetcher();
-  registerBailianCodingPlanQuotaFetcher();
+  registerQwenTokenPlanQuotaFetcher();
   registerCodexQuotaFetcher();
   registerContext7QuotaFetcher();
   registerDeepseekQuotaFetcher();
@@ -335,14 +334,13 @@ test("every bespoke quota fetcher registers an invalidator for all of its provid
   registerMoonshotQuotaFetcher();
   registerOpencodeQuotaFetcher();
   registerOpenrouterQuotaFetcher();
-  registerQwenTokenPlanQuotaFetcher();
   registerTavilyQuotaFetcher();
   registerV0QuotaFetcher();
   registerXaiOauthQuotaFetcher();
 
   const keys = [
     "agentrouter",
-    "bailian-coding-plan",
+    "qwen-cloud-token-plan",
     "codex",
     "context7",
     "deepseek",
@@ -360,7 +358,6 @@ test("every bespoke quota fetcher registers an invalidator for all of its provid
     "opencode-go",
     "opencode-zen",
     "openrouter",
-    "qwen-cloud-token-plan",
     "tavily-search",
     "tavily",
     "v0-vercel",

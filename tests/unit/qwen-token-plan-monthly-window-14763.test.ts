@@ -18,8 +18,8 @@ import assert from "node:assert/strict";
 import {
   fetchQwenTokenPlanQuota,
   invalidateQwenTokenPlanQuotaCache,
-  registerQwenTokenPlanQuotaFetcher,
 } from "../../open-sse/services/qwenTokenPlanQuotaFetcher.ts";
+import { registerQwenTokenPlanQuotaFetcher } from "../../open-sse/services/bailianQuotaFetcher.ts";
 
 const originalFetch = globalThis.fetch;
 

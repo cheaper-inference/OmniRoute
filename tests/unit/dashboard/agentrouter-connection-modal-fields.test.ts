@@ -105,10 +105,10 @@ test("buildAddProviderSpecificData omits consoleApiKey + newApiUserId for other 
   assert.equal(data?.newApiUserId, undefined);
 });
 
-test("buildAddProviderSpecificData still supports bailian-coding-plan consoleApiKey without newApiUserId", () => {
+test("buildAddProviderSpecificData still supports qwen-cloud-token-plan consoleApiKey without newApiUserId", () => {
   const data = buildAddProviderSpecificData(
     baseAddOptions({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       formData: {
         ...BASE_FORM_DATA,
         consoleApiKey: "oracle-token",

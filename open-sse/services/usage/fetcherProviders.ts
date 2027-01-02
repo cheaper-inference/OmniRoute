@@ -51,7 +51,6 @@ export const USAGE_FETCHER_PROVIDERS = [
   "mistral-vibe",
   // ClinePass 5-hour / weekly / monthly limits (GET /api/v1/users/me/plan/usage-limits)
   "clinepass",
-  "bailian-coding-plan",
   "qwen-cloud-token-plan",
   "nanogpt",
   // NaN.Builders per-model token counters (GET cloud-api.nan.builders/api/usage/quota)

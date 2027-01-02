@@ -95,7 +95,7 @@ test("Kimi Code API-key validation uses the messages endpoint for both provider 
   }
 });
 
-test("bailian-coding-plan validation accepts 400 as valid auth path", async () => {
+test("qwen-cloud-token-plan validation accepts 400 as valid auth path", async () => {
   const originalFetch = globalThis.fetch;
 
   globalThis.fetch = async () =>
@@ -106,7 +106,7 @@ test("bailian-coding-plan validation accepts 400 as valid auth path", async () =
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "valid-bailian-key",
     });
 
@@ -117,7 +117,7 @@ test("bailian-coding-plan validation accepts 400 as valid auth path", async () =
   }
 });
 
-test("bailian-coding-plan validation rejects 401 as invalid key", async () => {
+test("qwen-cloud-token-plan validation rejects 401 as invalid key", async () => {
   const originalFetch = globalThis.fetch;
 
   globalThis.fetch = async () =>
@@ -128,7 +128,7 @@ test("bailian-coding-plan validation rejects 401 as invalid key", async () => {
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "bad-bailian-key",
     });
 
@@ -141,7 +141,7 @@ test("bailian-coding-plan validation rejects 401 as invalid key", async () => {
   }
 });
 
-test("bailian-coding-plan validation rejects 403 as invalid key", async () => {
+test("qwen-cloud-token-plan validation rejects 403 as invalid key", async () => {
   const originalFetch = globalThis.fetch;
 
   globalThis.fetch = async () =>
@@ -152,7 +152,7 @@ test("bailian-coding-plan validation rejects 403 as invalid key", async () => {
 
   try {
     const result = await validateProviderApiKey({
-      provider: "bailian-coding-plan",
+      provider: "qwen-cloud-token-plan",
       apiKey: "bad-bailian-key",
     });
 
@@ -162,5 +162,71 @@ test("bailian-coding-plan validation rejects 403 as invalid key", async () => {
     assert.match(String(result.error), /^Invalid API key/);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+/** The result of a Token Plan key check, with the request that it sent. */
+async function checkTokenPlanKey(
+  providerSpecificData: Record<string, unknown>,
+  answer: (request: { url: string; headers: Headers }) => number
+) {
+  const originalFetch = globalThis.fetch;
+  const sent: Array<{ url: string; headers: Headers; body: Record<string, unknown> }> = [];
+  globalThis.fetch = (async (url: string | URL | Request, init: RequestInit = {}) => {
+    const request = {
+      url: String(url),
+      headers: new Headers(init.headers),
+      body: JSON.parse(String(init.body)) as Record<string, unknown>,
+    };
+    sent.push(request);
+    const status = answer(request);
+    return Response.json({ message: status === 200 ? "ok" : "Not Found" }, { status });
+  }) as typeof fetch;
+  try {
+    const result = await validateProviderApiKey({
+      provider: "qwen-cloud-token-plan",
+      apiKey: "plan-key",
+      providerSpecificData,
+    });
+    return { result, ...sent[0] };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test("qwen-cloud-token-plan validation does not accept a key at an address that does not exist", async () => {
+  for (const status of [404, 405]) {
+    const { result } = await checkTokenPlanKey(
+      { baseUrl: "https://gateway.example/wrong" },
+      () => status
+    );
+    assert.equal(result.valid, false, String(status));
+  }
+});
+
+test("qwen-cloud-token-plan validation asks the address that requests go to", async () => {
+  const workspace = "https://ws-1.ap-southeast-1.maas.aliyuncs.com";
+  const cases = [
+    [{}, "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions"],
+    // The key of the plan is the same for every protocol.
+    [
+      { targetFormat: "claude" },
+      "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions",
+    ],
+    [{ baseUrl: "https://gateway.example" }, "https://gateway.example/v1/chat/completions"],
+    [
+      { baseUrl: `${workspace}/compatible-mode/v1`, targetFormat: "claude" },
+      `${workspace}/apps/anthropic/v1/messages`,
+    ],
+    [
+      { baseUrl: "https://gateway.example/v1", targetFormat: "openai-responses" },
+      "https://gateway.example/v1/responses",
+    ],
+  ] as const;
+  for (const [data, url] of cases) {
+    const sent = await checkTokenPlanKey(data, () => 200);
+    assert.equal(sent.url, url);
+    assert.equal(sent.result.valid, true);
+    assert.equal("input" in sent.body, url.endsWith("/responses"), url);
   }
 });

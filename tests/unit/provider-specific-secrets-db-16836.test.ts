@@ -257,7 +257,9 @@ test("#16836 nested access/session credentials remain opaque on disk", async () 
   assert.equal(stored.chatgptUserId, "visible-user-16836");
 
   const loaded = await connections.getProviderConnectionById(id);
-  const updated = await connections.updateProviderConnection(id, { name: "Renamed nested secrets" });
+  const updated = await connections.updateProviderConnection(id, {
+    name: "Renamed nested secrets",
+  });
   const lazy = (await connections.getProviderConnections({ provider: "agentrouter" })).find(
     (entry) => entry.id === id
   );

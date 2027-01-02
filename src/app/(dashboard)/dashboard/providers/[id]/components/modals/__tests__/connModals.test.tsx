@@ -70,8 +70,11 @@ describe("conn-modals (Phase 1c extraction)", () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     while (cleanups.length) cleanups.pop()?.();
+    // Radix restores the focus on a 0 ms timer after a dialog unmounts. Without this wait, the timer
+    // of the last test can run after jsdom is torn down.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
   });
@@ -310,8 +313,8 @@ describe("conn-modals (Phase 1c extraction)", () => {
     const c = renderModal(
       <AddApiKeyModal
         isOpen={true}
-        provider="bailian-coding-plan"
-        providerName="Alibaba Token Plan"
+        provider="qwen-cloud-token-plan"
+        providerName="Qwen (Alibaba) Token Plan"
         isCompatible={false}
         onSave={vi.fn().mockResolvedValue(undefined)}
         onClose={vi.fn()}

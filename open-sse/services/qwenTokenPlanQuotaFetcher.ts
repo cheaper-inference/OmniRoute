@@ -24,16 +24,10 @@
  * "Temporarily Removed" (observed for 5-hour), so every window is optional.
  *
  * Cache: usage 60s per connection; subscription/quota-config (slow-moving tier data)
- * 1h per connection. Registration: registerQwenTokenPlanQuotaFetcher() at startup.
+ * 1h per connection. Registration: bailianQuotaFetcher.ts, for the `qwen-cloud-token-plan` provider.
  */
 
-import {
-  registerQuotaCacheInvalidator,
-  registerQuotaFetcher,
-  registerQuotaWindows,
-  type QuotaInfo,
-} from "./quotaPreflight.ts";
-import { registerMonitorFetcher } from "./quotaMonitor.ts";
+import type { QuotaInfo } from "./quotaPreflight.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 
@@ -72,7 +66,7 @@ const CONSOLE_SITES: Record<"qwencloud" | "aliyun", TokenPlanConsoleSite> = {
 };
 
 /** Providers served by the Alibaba (Model Studio) console rather than QwenCloud. */
-const ALIYUN_CONSOLE_PROVIDERS = new Set(["bailian-coding-plan", "alibaba", "alibaba-cn"]);
+const ALIYUN_CONSOLE_PROVIDERS = new Set(["alibaba", "alibaba-cn"]);
 
 /**
  * Pick the console identity for a cookie: the login ticket names its console
@@ -371,7 +365,7 @@ async function resolveTierInfo(
 // ─── Core fetcher ────────────────────────────────────────────────────────────
 
 /**
- * Fetch the personal Token Plan quota for a qwen-cloud-token-plan connection.
+ * Fetch the personal Token Plan quota for a connection.
  * Returns percentUsed = max across the windows present in the usage response,
  * or null when no cookie is configured / the console session expired.
  */
@@ -394,10 +388,10 @@ export async function fetchQwenTokenPlanQuota(
   const cookie = getCookie(providerSpecificData);
   if (!cookie) return null;
 
-  const site = resolveConsoleSite(
-    cookie,
-    typeof connection?.provider === "string" ? connection.provider : undefined
-  );
+  // The field of an Alibaba console cookie names the console of a cookie without a marker.
+  const isAlibabaCookie = cookie === toTrimmedString(providerSpecificData?.alibabaConsoleCookie);
+  const provider = isAlibabaCookie ? "alibaba" : connection?.provider;
+  const site = resolveConsoleSite(cookie, typeof provider === "string" ? provider : undefined);
 
   const secToken =
     getConfiguredSecToken(providerSpecificData) ||
@@ -443,21 +437,4 @@ export function invalidateQwenTokenPlanQuotaCache(connectionId: string): void {
   usageCache.delete(connectionId);
   tierCache.delete(connectionId);
   secTokenCache.delete(connectionId);
-}
-
-// ─── Registration ────────────────────────────────────────────────────────────
-
-/**
- * Register the Qwen Token Plan quota fetcher with the preflight and monitor systems.
- * Call once at server startup (src/sse/handlers/chat.ts), BEFORE registerGenericQuotaFetchers().
- */
-export function registerQwenTokenPlanQuotaFetcher(): void {
-  registerQuotaFetcher("qwen-cloud-token-plan", fetchQwenTokenPlanQuota);
-  registerQuotaCacheInvalidator("qwen-cloud-token-plan", invalidateQwenTokenPlanQuotaCache);
-  registerMonitorFetcher("qwen-cloud-token-plan", fetchQwenTokenPlanQuota);
-  registerQuotaWindows("qwen-cloud-token-plan", [
-    QWEN_TOKEN_PLAN_WINDOW_5H,
-    QWEN_TOKEN_PLAN_WINDOW_WEEKLY,
-    QWEN_TOKEN_PLAN_WINDOW_MONTHLY,
-  ]);
 }

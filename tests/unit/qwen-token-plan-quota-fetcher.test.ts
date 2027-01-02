@@ -15,8 +15,8 @@ import {
   extractQwenSecToken,
   fetchQwenTokenPlanQuota,
   invalidateQwenTokenPlanQuotaCache,
-  registerQwenTokenPlanQuotaFetcher,
 } from "../../open-sse/services/qwenTokenPlanQuotaFetcher.ts";
+import { registerQwenTokenPlanQuotaFetcher } from "../../open-sse/services/bailianQuotaFetcher.ts";
 
 const originalFetch = globalThis.fetch;
 
@@ -279,16 +279,17 @@ test("extractQwenSecToken pulls SEC_TOKEN out of dashboard HTML", () => {
   assert.equal(extractQwenSecToken("<html>nothing</html>"), null);
 });
 
-test("registerQwenTokenPlanQuotaFetcher registers without throwing", () => {
+test("the Token Plan quota fetcher registers without throwing", () => {
   registerQwenTokenPlanQuotaFetcher();
 });
 
-test("qwen-cloud-token-plan and bailian-coding-plan are wired into the usage/UI lists", async () => {
+test("qwen-cloud-token-plan is wired into the usage/UI lists", async () => {
   const { USAGE_FETCHER_PROVIDERS } = await import("../../open-sse/services/usage.ts");
   const { USAGE_SUPPORTED_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 
   assert.ok((USAGE_FETCHER_PROVIDERS as readonly string[]).includes("qwen-cloud-token-plan"));
-  assert.ok((USAGE_SUPPORTED_PROVIDERS as readonly string[]).includes("qwen-cloud-token-plan"));
   // #9603 UI gap: coding-plan connections were filtered out of /dashboard/quota
-  assert.ok((USAGE_SUPPORTED_PROVIDERS as readonly string[]).includes("bailian-coding-plan"));
+  assert.ok((USAGE_SUPPORTED_PROVIDERS as readonly string[]).includes("qwen-cloud-token-plan"));
+  // merged into qwen-cloud-token-plan
+  assert.ok(!(USAGE_SUPPORTED_PROVIDERS as readonly string[]).includes("bailian-coding-plan"));
 });
