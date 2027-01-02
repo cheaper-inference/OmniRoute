@@ -23,6 +23,11 @@ const RETIRED_GITHUB_COPILOT_MODEL_IDS = new Set([
   // https://docs.github.com/en/copilot/reference/ai-models/supported-models
   "claude-opus-5",
   "gpt-5.6-terra",
+  // Retired upstream on 2026-11-30, 2026-12-14 (two models) and 2026-12-18.
+  "claude-opus-4.8-fast",
+  "gemini-3.8-flash",
+  "grok-4.6",
+  "kimi-k3",
   // Removed from OmniRoute's curated Copilot catalog by operator choice.
   // These entries do not imply that GitHub has retired the models upstream.
   "claude-sonnet-4.6",
