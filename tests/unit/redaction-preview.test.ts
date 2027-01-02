@@ -150,8 +150,9 @@ test("a recogniser that throws leaves the text unchanged", () => {
   assert.equal(out.text, sample);
 });
 
-function runCli(args: string[]): string {
+function runCli(args: string[], stdin?: string): string {
   const run = spawnSync("node", ["scripts/dev/redaction-preview/redaction-preview.mjs", ...args], {
+    input: stdin,
     encoding: "utf8",
   });
   return run.stdout;
@@ -159,23 +160,27 @@ function runCli(args: string[]): string {
 
 test("the cli reports unavailable without echoing the input", () => {
   const line = "the quick brown fox";
-  const out = runCli(["--unavailable", "--text", line]);
+  const out = runCli(["--unavailable"], line);
   assert.match(out, /^status: unavailable\n/);
   assert.equal(out.includes(line), false);
 });
 
 test("a missing model directory is unavailable and prints no input", () => {
   const line = "the quick brown fox";
-  const out = runCli(["--model", "/tmp/no-such-redaction-model", "--text", line]);
+  const out = runCli(["--model", "/tmp/no-such-redaction-model"], line);
+  assert.match(out, /^status: unavailable\n/);
   assert.match(out, /reason: model directory/);
   assert.equal(out.includes(line), false);
 });
 
 test("a directory without the model files is unavailable", () => {
   const dir = mkdtempSync(join(tmpdir(), "redaction-model-"));
+  const line = "the quick brown fox";
   try {
-    const out = runCli(["--model", dir, "--text", "the quick brown fox"]);
+    const out = runCli(["--model", dir], line);
+    assert.match(out, /^status: unavailable\n/);
     assert.match(out, /reason: model directory/);
+    assert.equal(out.includes(line), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -193,7 +198,8 @@ test("a model directory with a broken tokenizer fails and prints no input", () =
     ]) {
       spawnSync("sh", ["-c", `printf '{}\n' > "$1"`, "sh", join(dir, name)]);
     }
-    const out = runCli(["--model", dir, "--text", line]);
+    const out = runCli(["--model", dir], line);
+    assert.match(out, /^status: failed\n/);
     assert.match(out, /reason: tokenizer/);
     assert.equal(out.includes(line), false);
   } finally {
@@ -203,7 +209,7 @@ test("a model directory with a broken tokenizer fails and prints no input", () =
 
 test("no model counts the copied rules and does not print the input", () => {
   const line = ["ada", "example.com"].join("@");
-  const out = runCli(["--text", "write to " + line + " today"]);
+  const out = runCli([], "write to " + line + " today");
   assert.match(out, /^status: ok\n/);
   assert.match(out, /count: email 1/);
   assert.equal(out.includes(line), false);
