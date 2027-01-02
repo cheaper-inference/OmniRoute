@@ -13,7 +13,7 @@ import { isMainModule } from "../lib/is-main-module.mjs";
 
 const ROOT = process.cwd();
 const DEFAULT_TSCONFIG = "tsconfig.typecheck-core.json";
-const DEFAULT_COMPILER_VERSION = "7.0.2";
+const COMPILER_DIR = path.join(ROOT, "node_modules", "typescript-7");
 const DIAGNOSTIC_START = /^(.+?)\((\d+),(\d+)\): error (TS\d+):\s*(.*)$/;
 const GLOBAL_DIAGNOSTIC_START = /^error (TS\d+):\s*(.*)$/;
 
@@ -182,24 +182,17 @@ function installBaseDependencies(baseRoot) {
   if (result.status !== 0) throw new Error(`npm ci for the base worktree exited ${result.status}`);
 }
 
-function runTypeScript(root, tsconfig, compilerVersion) {
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  const result = run(
-    npm,
-    [
-      "exec",
-      "--yes",
-      `--package=typescript@${compilerVersion}`,
-      "--",
-      "tsc",
-      "--pretty",
-      "false",
-      "--noEmit",
-      "-p",
-      tsconfig,
-    ],
-    { cwd: root }
-  );
+function runTypeScript(root, tsconfig, overrideVersion) {
+  // Use the candidate's locked compiler for both trees, including bases predating
+  // the alias. Only an explicit --compiler-version requests a separate npm install.
+  const args = ["--pretty", "false", "--noEmit", "--incremental", "false", "-p", tsconfig];
+  const result = overrideVersion
+    ? run(
+        process.platform === "win32" ? "npm.cmd" : "npm",
+        ["exec", "--yes", "--package=typescript@" + overrideVersion, "--", "tsc", ...args],
+        { cwd: root }
+      )
+    : run(process.execPath, [path.join(COMPILER_DIR, "bin", "tsc"), ...args], { cwd: root });
   if (result.error) throw result.error;
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
   const diagnostics = parseTscDiagnostics(output, { root });
@@ -236,7 +229,7 @@ function appendSummary({ baseRef, baseCount, headCount, added, removed, skipped 
 function main() {
   const baseRef = argument("--base-ref", process.env.TS7_BASE_REF ?? "");
   const tsconfig = argument("--tsconfig", DEFAULT_TSCONFIG);
-  const compilerVersion = argument("--compiler-version", DEFAULT_COMPILER_VERSION);
+  const overrideVersion = argument("--compiler-version");
   if (!baseRef) {
     console.log("[ts7-ratchet] SKIP — --base-ref is required outside a pull request");
     return 0;
@@ -245,6 +238,9 @@ function main() {
     throw new Error(`tsconfig not found: ${tsconfig}`);
   }
 
+  const compilerVersion =
+    overrideVersion ||
+    JSON.parse(fs.readFileSync(path.join(COMPILER_DIR, "package.json"), "utf8")).version;
   const baseCommit = resolveCommit(baseRef);
   const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-ts7-ratchet-"));
   const baseRoot = path.join(temporaryRoot, "base");
@@ -261,8 +257,8 @@ function main() {
     console.log(
       `[ts7-ratchet] TypeScript ${compilerVersion}; base=${baseCommit}; config=${tsconfig}`
     );
-    const base = runTypeScript(baseRoot, tsconfig, compilerVersion);
-    const head = runTypeScript(ROOT, tsconfig, compilerVersion);
+    const base = runTypeScript(baseRoot, tsconfig, overrideVersion);
+    const head = runTypeScript(ROOT, tsconfig, overrideVersion);
     const { added, removed } = diffDiagnosticMultisets(base.diagnostics, head.diagnostics);
     const parserBlocked = hasParserPrerequisite(base.diagnostics);
 

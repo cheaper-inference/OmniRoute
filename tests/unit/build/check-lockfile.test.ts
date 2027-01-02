@@ -20,6 +20,7 @@ import {
   LOCKFILES,
   getLockfileLintConfig,
   buildLockfileLintArgs,
+  findWrongAliasTargets,
   getWorkspaceDependencyCheckCommand,
   lintLockfiles,
   runWorkspaceDependencyCheck,
@@ -318,6 +319,37 @@ test("policy: a package that resolves to the address of another package is refus
   });
   assert.equal(status, 1, output);
   assert.match(output, /expected: semver\s+actual: other-package/);
+});
+
+test("policy: the typescript-7 alias may resolve to typescript and to nothing else", (t) => {
+  const packageAt = (target: string) => ({
+    name: target,
+    version: "7.1.2",
+    resolved: `https://registry.npmjs.org/${target}/-/${target}-7.1.2.tgz`,
+    integrity: COMPLETE_HASH,
+  });
+  const { status, output } = lintPackages(t, {
+    "node_modules/typescript-7": packageAt("typescript"),
+  });
+  assert.equal(status, 0, output);
+  const other = lintPackages(t, { "node_modules/semver": packageAt("typescript") });
+  assert.equal(other.status, 1, other.output);
+
+  const directory = mkdtempSync(path.join(os.tmpdir(), "omniroute-lockfile-alias-"));
+  t.after(() =>
+    rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  );
+  const lockfilePath = path.join(directory, "package-lock.json");
+  const wrongTargets = (location: string, entry: object) => {
+    writeFileSync(lockfilePath, JSON.stringify({ packages: { "": {}, [location]: entry } }));
+    return findWrongAliasTargets({ ...getLockfileLintConfig(), lockfilePath }).length;
+  };
+  const alias = "node_modules/typescript-7";
+  assert.equal(wrongTargets(alias, packageAt("typescript")), 0);
+  assert.equal(wrongTargets(alias, packageAt("other-package")), 1);
+  assert.equal(wrongTargets(`node_modules/example/${alias}`, packageAt("other-package")), 1);
+  assert.equal(wrongTargets(alias, { ...packageAt("typescript"), version: "7.1.3" }), 1);
+  assert.equal(wrongTargets("node_modules/semver", packageAt("semver")), 0);
 });
 
 test("policy: complete hashes, workspace links and bundled packages are accepted", (t) => {
