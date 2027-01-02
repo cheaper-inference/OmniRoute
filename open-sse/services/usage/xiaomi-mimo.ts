@@ -144,7 +144,7 @@ function isSessionRejected(status: number, body: JsonRecord): boolean {
 /** `tokenPlan/usage` → the `month_total_token` item (used/limit in Credits). */
 export function parseMonthUsage(body: JsonRecord): { used: number; total: number } | null {
   const monthUsage = toRecord(toRecord(body["data"])["monthUsage"]);
-  const items = Array.isArray(monthUsage["items"]) ? monthUsage["items"] : [];
+  const items: readonly unknown[] = Array.isArray(monthUsage["items"]) ? monthUsage["items"] : [];
   for (const raw of items) {
     const item = toRecord(raw);
     if (item["name"] !== "month_total_token") continue;
