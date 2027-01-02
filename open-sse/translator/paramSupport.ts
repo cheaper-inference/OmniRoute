@@ -378,11 +378,6 @@ function renameIfAbsent(body: Record<string, unknown>, from: string, to: string)
 // Spec ChatCompletionRequest: temperature is 0–1.5 (OpenAI allows up to 2).
 const MISTRAL_MAX_TEMPERATURE = 1.5;
 
-// Mistral models where sampling is controlled by reasoning_effort (Mistral Vibe CLI v3.2.5/v3.2.8):
-// non-1 temperature and top_p trigger HTTP 400 code 3051.
-const MISTRAL_REASONING_CONTROLLED_SAMPLING_MODEL =
-  /^(?:mistral-5-(?:flash|nano)|mistral-large-4)/i;
-
 function foldMistralReasoning(body: Record<string, unknown>, model: string): void {
   if (Object.hasOwn(body, "reasoning")) {
     const r =
@@ -396,16 +391,6 @@ function foldMistralReasoning(body: Record<string, unknown>, model: string): voi
   }
   if (body.reasoning_effort !== undefined) {
     body.reasoning_effort = mistralReasoningEffort(model, body.reasoning_effort);
-  }
-}
-
-function normalizeMistralSampling(body: Record<string, unknown>, model: string): void {
-  if (MISTRAL_REASONING_CONTROLLED_SAMPLING_MODEL.test(model.slice(model.lastIndexOf("/") + 1))) {
-    if (body.temperature !== undefined && body.temperature !== 1) delete body.temperature;
-    if (body.top_p !== undefined) delete body.top_p;
-  }
-  if (typeof body.temperature === "number" && body.temperature > MISTRAL_MAX_TEMPERATURE) {
-    body.temperature = MISTRAL_MAX_TEMPERATURE;
   }
 }
 
@@ -437,7 +422,9 @@ function applyMistralChatNormalization(
   if (isBlockedByConfig(provider, model, "reasoning")) delete body.reasoning;
   foldMistralReasoning(body, model);
   for (const key of MISTRAL_CHAT_DROP_FIELDS) delete body[key];
-  normalizeMistralSampling(body, model);
+  if (typeof body.temperature === "number" && body.temperature > MISTRAL_MAX_TEMPERATURE) {
+    body.temperature = MISTRAL_MAX_TEMPERATURE;
+  }
   normalizeMistralServiceTier(body);
   body.messages = stripMessageFields(body.messages, ["extra_content"]);
 }

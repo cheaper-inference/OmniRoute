@@ -69,25 +69,40 @@ function extractErrorMessage(
 //   "temperature is controlled by reasoning_effort for this model; omit it or use 1.0."
 // Checked BEFORE KNOWN_OFFENDING_FIELDS so `reasoning_effort` inside that message is not matched.
 const SAMPLING_PARAM_REFUSAL_RE =
-  /\b(temperature|top_p)\b\s+(?:is\s+controlled\s+by\s+reasoning_effort|sampling\s+is\s+not\s+enabled)\b/i;
+  /\b(temperature|top_p)\b\s+(?:is\s+controlled\s+by\s+reasoning_effort|sampling\s+is\s+not\s+enabled)\b/gi;
 
-function findMistralSamplingRefusal(bodyText: string): string | null {
+/** A refusal can name both params: pick the first one that the request still carries. */
+function pickRefusedParam(named: string[], sent?: Record<string, unknown>): string | null {
+  const fields = named.map((name) => name.toLowerCase());
+  return fields.find((field) => sent?.[field] !== undefined) ?? fields[0] ?? null;
+}
+
+function findMistralSamplingRefusal(
+  bodyText: string,
+  sent?: Record<string, unknown>
+): string | null {
   if (pydanticDetail(bodyText).length > 0) return null;
-  const direct = SAMPLING_PARAM_REFUSAL_RE.exec(bodyText)?.[1]?.toLowerCase();
-  if (direct) return direct;
+  const direct = Array.from(bodyText.matchAll(SAMPLING_PARAM_REFUSAL_RE), (match) => match[1]);
+  if (direct.length > 0) return pickRefusedParam(direct, sent);
   const record = parseJsonObject(bodyText);
   if (!record) return null;
   const err = asObject(record.error) ?? record;
   if (String(err.code ?? record.code ?? "") !== "3051") return null;
   const param = typeof err.param === "string" ? err.param : "";
   const candidate = `${param} ${extractErrorMessage(record, err)}`;
-  return /\b(temperature|top_p)\b/i.exec(candidate)?.[1]?.toLowerCase() ?? null;
+  return pickRefusedParam(candidate.match(/\b(?:temperature|top_p)\b/gi) ?? [], sent);
 }
 
-/** Return the first known-offending field literally named in a 400 body, or null. */
-export function findOffendingField(bodyText: string): string | null {
+/**
+ * Return the first known-offending field literally named in a 400 body, or null. `sent` is the
+ * request body: it tells which sampling param is still there when the refusal names both.
+ */
+export function findOffendingField(
+  bodyText: string,
+  sent?: Record<string, unknown>
+): string | null {
   if (typeof bodyText !== "string" || !bodyText) return null;
-  const samplingRefusal = findMistralSamplingRefusal(bodyText);
+  const samplingRefusal = findMistralSamplingRefusal(bodyText, sent);
   if (samplingRefusal) return samplingRefusal;
   for (const field of KNOWN_OFFENDING_FIELDS) {
     if (!bodyText.includes(field)) continue;

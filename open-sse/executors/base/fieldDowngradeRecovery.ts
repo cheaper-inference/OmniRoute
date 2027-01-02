@@ -317,7 +317,7 @@ async function applyOffendingFieldRecovery(
   afterAutoLearn = false
 ): Promise<Response | null> {
   const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
-  const offending = findOffendingField(errText);
+  const offending = findOffendingField(errText, record);
   if (
     !offending ||
     (offending === "reasoning" && !afterAutoLearn && isAutoLearnOn(params.provider)) ||

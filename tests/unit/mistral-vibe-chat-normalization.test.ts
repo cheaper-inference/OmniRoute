@@ -291,8 +291,8 @@ test("proactive Mistral Chat normalization: folds top-level reasoning -> reasoni
   }
 });
 
-test("proactive Mistral Chat normalization: drops non-1 temperature and top_p on reasoning-controlled models", () => {
-  const controlledModels = [
+test("Mistral Chat normalization: temperature and top_p go out on every model, Large 4 and Mistral 5 included", () => {
+  const models = [
     "mistral-5-flash",
     "mistral-5-flash-latest",
     "mistral-5-nano-2603",
@@ -300,45 +300,29 @@ test("proactive Mistral Chat normalization: drops non-1 temperature and top_p on
     "mistral-large-4-latest",
     "mistral-vibe/mistral-large-4",
     "mistral/mistral-5-flash",
+    "mistral-small-latest",
+    "mistral-large-latest",
   ];
 
   for (const provider of ["mistral", "mistral-vibe"]) {
-    for (const model of controlledModels) {
-      const dropped: Record<string, unknown> = {
-        model,
-        messages: [{ role: "user", content: "hi" }],
-        temperature: 0.7,
-        top_p: 0.9,
-        reasoning_effort: "high",
-      };
-      stripUnsupportedParams(provider, model, dropped);
-      assert.equal("temperature" in dropped, false, `${provider}/${model} drops temperature 0.7`);
-      assert.equal("top_p" in dropped, false, `${provider}/${model} drops top_p`);
-      assert.equal(dropped.reasoning_effort, "high");
-
-      // temperature === 1.0 is accepted by Mistral and kept; top_p is still dropped
-      const tempOne: Record<string, unknown> = {
-        model,
-        messages: [{ role: "user", content: "hi" }],
-        temperature: 1.0,
-        top_p: 1.0,
-      };
-      stripUnsupportedParams(provider, model, tempOne);
-      assert.equal(tempOne.temperature, 1, `${provider}/${model} keeps temperature === 1`);
-      assert.equal("top_p" in tempOne, false, `${provider}/${model} drops top_p even when 1.0`);
-    }
-
-    // Non-controlled models keep temperature (clamped at 1.5) and top_p
-    for (const model of ["mistral-small-latest", "mistral-large-latest"]) {
-      const kept: Record<string, unknown> = {
-        model,
-        messages: [{ role: "user", content: "hi" }],
-        temperature: 0.7,
-        top_p: 0.9,
-      };
-      stripUnsupportedParams(provider, model, kept);
-      assert.equal(kept.temperature, 0.7, `${provider}/${model} keeps temperature`);
-      assert.equal(kept.top_p, 0.9, `${provider}/${model} keeps top_p`);
+    for (const model of models) {
+      for (const [temperature, sent] of [
+        [0.7, 0.7],
+        [1, 1],
+        [1.8, 1.5],
+      ]) {
+        const body: Record<string, unknown> = {
+          model,
+          messages: [{ role: "user", content: "hi" }],
+          temperature,
+          top_p: 0.9,
+          reasoning_effort: "high",
+        };
+        stripUnsupportedParams(provider, model, body);
+        assert.equal(body.temperature, sent, `${provider}/${model} sends temperature ${sent}`);
+        assert.equal(body.top_p, 0.9, `${provider}/${model} sends top_p`);
+        assert.equal(body.reasoning_effort, "high");
+      }
     }
   }
 });
@@ -431,6 +415,68 @@ test("findOffendingField: Mistral temperature/top_p refusals strip sampling para
   });
   assert.equal(findOffendingField(code3051TopK), "top_k");
   assert.equal(findOffendingField("Unsupported parameter: reasoning_effort"), "reasoning_effort");
+});
+
+test("applyFieldDowngradeRecovery: temperature and top_p refused together both leave, and nothing else", async () => {
+  const refusal = (message: string) =>
+    new Response(
+      JSON.stringify({ object: "error", message, param: null, code: "3051", raw_status_code: 400 }),
+      { status: 400 }
+    );
+  const wordings: Record<string, (named: string[]) => string> = {
+    "one param per answer": ([first]) =>
+      `${first} is controlled by reasoning_effort for this model; omit it or use 1.0.`,
+    "every refused param": (named) =>
+      `${named.join(" and ")} are controlled by reasoning_effort for this model; omit them or use 1.0.`,
+    "always both params": () =>
+      "temperature and top_p are controlled by reasoning_effort for this model; omit them or use 1.0.",
+    "always both, one sentence each": () =>
+      "temperature is controlled by reasoning_effort for this model. top_p is controlled by reasoning_effort for this model.",
+  };
+
+  for (const [wording, text] of Object.entries(wordings)) {
+    for (const sampling of [
+      { temperature: 0.7, top_p: 0.9 },
+      { temperature: 0.7 },
+      { top_p: 0.9 },
+    ]) {
+      const answer = (sent: Record<string, unknown>) => {
+        const refused = ["temperature", "top_p"].filter((field) => sent[field] !== undefined);
+        return refused.length > 0 ? refusal(text(refused)) : new Response("{}", { status: 200 });
+      };
+      const body: Record<string, unknown> = {
+        model: "mistral-large-4",
+        messages: [{ role: "user", content: "hi" }],
+        reasoning_effort: "high",
+        max_tokens: 50,
+        ...sampling,
+      };
+      const response = await applyFieldDowngradeRecovery({
+        response: answer(body),
+        url: "https://api.mistral.ai/v1/chat/completions",
+        provider: "mistral",
+        model: "mistral-large-4",
+        body,
+        fetchOptions: { method: "POST" },
+        fetchFn: async (_url, init) => answer(JSON.parse(String(init.body))),
+        serializeBody: (v) => JSON.stringify(v),
+        strippedFields: new Set<string>(),
+        log: null,
+      });
+      const label = `${wording}, ${Object.keys(sampling).join(" + ")}`;
+      assert.equal(response.status, 200, label);
+      assert.deepEqual(
+        body,
+        {
+          model: "mistral-large-4",
+          messages: [{ role: "user", content: "hi" }],
+          reasoning_effort: "high",
+          max_tokens: 50,
+        },
+        label
+      );
+    }
+  }
 });
 
 test("applyFieldDowngradeRecovery: drops temperature (not reasoning_effort) on Mistral 400 sampling refusal", async () => {
