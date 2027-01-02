@@ -16,12 +16,13 @@ const { clearCodexGithubCatalogCacheForTests } =
   await import("../../src/app/api/providers/[id]/models/discovery/codex.ts");
 const { resetCodexClientVersionCacheForTests } =
   await import("../../open-sse/config/codexClient.ts");
-const { setSafeOutboundPinnedFetchTestOverride } =
-  await import("../../src/shared/network/safeOutboundFetch.ts");
+const { answerCodexVersionLookup } = await import("../helpers/codexVersionLookup.ts");
 
 const originalFetch = globalThis.fetch;
+// The npm registry is down in the whole file.
+const restoreVersionLookup = answerCodexVersionLookup(() => new Response("down", { status: 503 }));
 test.after(() => {
-  setSafeOutboundPinnedFetchTestOverride(undefined);
+  restoreVersionLookup();
   globalThis.fetch = originalFetch;
   delete process.env.CODEX_CLIENT_VERSION;
   core.resetDbInstance();
@@ -64,8 +65,6 @@ test("#16714: a degraded (refresh-failed) discovery must not replace a fuller sy
     hostOf(input) === "chatgpt.com"
       ? Response.json({ models: [entry("gpt-old-a"), entry("gpt-old-b"), entry("gpt-new-gated")] })
       : Response.json({ models: [] });
-  // The npm registry call is pinned (pinDns); route it through the test seam so no real network is used.
-  setSafeOutboundPinnedFetchTestOverride(() => async () => new Response("down", { status: 503 }));
   const healthy = await call(c.id);
   assert.deepEqual(healthy.models.map((m: { id: string }) => m.id).sort(), [
     "gpt-new-gated",
