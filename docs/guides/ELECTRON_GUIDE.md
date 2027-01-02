@@ -247,9 +247,9 @@ prefer the `.env` file, then fully quit (tray, **Quit**) and relaunch.
 
 ### Running without a window
 
-Start the app with `--headless` to run its server with no window and no tray icon; the dashboard
-still opens in a browser. `OMNIROUTE_HEADLESS=true` also turns the dashboard off (see
-[Headless Mode](./HEADLESS.md)).
+Start the app with `--headless` to run its server with no window and no tray icon. It does not open a
+browser for you: open the dashboard at `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` also turns
+the dashboard off (see [Headless Mode](./HEADLESS.md)).
 
 - **Write exactly `true`.** The server and the CLI also accept `1`, `yes` and `on`. In the app, those
   values open the window on `{"error":"dashboard disabled (headless)"}`, a `404`.
