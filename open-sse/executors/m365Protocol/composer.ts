@@ -7,10 +7,11 @@ import {
 } from "./citations.ts";
 
 type JsonRecord = Record<string, unknown>;
-const record = (value: unknown): JsonRecord | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : null;
+const isUnknownArray = (value: unknown): value is unknown[] => Array.isArray(value);
+const isRecord = (value: unknown): value is JsonRecord =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const record = (value: unknown): JsonRecord | null => (isRecord(value) ? value : null);
+
 export const M365_MAX_TEXT_LENGTH = 1_000_000;
 export const M365_MAX_MESSAGES = 256;
 
@@ -27,9 +28,9 @@ function cursorCardText(
   message: JsonRecord
 ): string | undefined {
   const match = typeof cursor?.j === "string" ? CARD_CURSOR.exec(cursor.j) : null;
-  if (!match || match[1] !== id || !Array.isArray(message.adaptiveCards)) return undefined;
+  if (!match || match[1] !== id || !isUnknownArray(message.adaptiveCards)) return undefined;
   const card = record(message.adaptiveCards[Number(match[2])]);
-  const body = card && Array.isArray(card.body) ? record(card.body[Number(match[3])]) : null;
+  const body = card && isUnknownArray(card.body) ? record(card.body[Number(match[3])]) : null;
   return typeof body?.text === "string" ? body.text : undefined;
 }
 export interface M365ComposerOptions {
@@ -166,7 +167,7 @@ export class M365TurnComposer {
     this.updateCursor(cursor);
     // Sources often ride on the update that streams the text citing them.
     this.citations.add(argument.references);
-    const messages = Array.isArray(argument.messages) ? argument.messages : [];
+    const messages: unknown[] = isUnknownArray(argument.messages) ? argument.messages : [];
     let progress = false;
     for (const value of messages) {
       const message = record(value);
@@ -179,9 +180,9 @@ export class M365TurnComposer {
   private consumeFinal(value: JsonRecord): void {
     // Match the canonical final envelopes accepted by the transport. Result metadata
     // describes completion/refusal, not an assistant message; only compose messages.
-    const argument = Array.isArray(value.arguments) ? record(value.arguments[0]) : null;
+    const argument = isUnknownArray(value.arguments) ? record(value.arguments[0]) : null;
     const rawItem = value.item ?? argument?.item;
-    const item = record(Array.isArray(rawItem) ? rawItem[0] : rawItem);
+    const item = record(isUnknownArray(rawItem) ? rawItem[0] : rawItem);
     if (item) this.consume(item);
   }
   private reasoningUpdate(): string {
@@ -197,7 +198,7 @@ export class M365TurnComposer {
   }
   push(frame: unknown): M365ComposedUpdate {
     const value = record(frame);
-    if (value?.type === 1 && value.target === "update" && Array.isArray(value.arguments)) {
+    if (value?.type === 1 && value.target === "update" && isUnknownArray(value.arguments)) {
       for (const argument of value.arguments) {
         const item = record(argument);
         if (item) this.consume(item);
