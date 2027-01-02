@@ -172,7 +172,7 @@ test(
       );
       assert.equal(contents.captured["package.json"], MANIFEST);
       assert.equal(contents.captured["dist/BUILD_SHA"], "590c551\n");
-      assert.equal(contents.captured["dist/big.bin"].length, BIG.length);
+      assert.equal(contents.captured["dist/big.bin"], BIG.toString("utf8"));
       assert.equal(contents.captured["empty.txt"], "");
       assert.equal("missing" in contents.captured, false);
     }
@@ -305,9 +305,15 @@ test("describeManifestMismatch covers match, mismatch, absent and invalid manife
   assert.deepEqual(describeManifestMismatch('{"name":"omniroute","version":"3.8.54"}', expected), [
     'version "3.8.54" (expected "3.8.55")',
   ]);
-  assert.deepEqual(describeManifestMismatch("null", expected), [
-    'name "undefined" (expected "omniroute")',
-    'version "undefined" (expected "3.8.55")',
+  for (const raw of ["null", "false", "42", "[]", '"text"']) {
+    assert.deepEqual(describeManifestMismatch(raw, expected), [
+      'name "undefined" (expected "omniroute")',
+      'version "undefined" (expected "3.8.55")',
+    ]);
+  }
+  assert.deepEqual(describeManifestMismatch('{"name":false,"version":42}', expected), [
+    'name "false" (expected "omniroute")',
+    'version "42" (expected "3.8.55")',
   ]);
   assert.deepEqual(describeManifestMismatch(undefined, expected), [
     "no package/package.json (not an npm tarball?)",
