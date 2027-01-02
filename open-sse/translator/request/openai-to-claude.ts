@@ -234,6 +234,8 @@ export function openaiToClaudeRequest(
   const disableToolPrefix = body?._disableToolPrefix === true;
   const routedProvider = credentials?._provider;
   const isKimiCoding = routedProvider === "kimi-coding" || routedProvider === "kimi-coding-apikey";
+  // Ant Ling reads only the on/off `type` of `thinking`, so no budget may raise the client's limit.
+  const fitsThinkingBudget = !isKimiCoding && routedProvider !== "ant-ling";
   // The caller preserves client cache markers (alwaysPreserveClientCache=always, a caching-aware
   // client): a request that carries markers keeps them where the client put them.
   const clientManagedCache =
@@ -326,7 +328,7 @@ export function openaiToClaudeRequest(
   // Replaces the previous unconditional `budget + 8192` inflation, which
   // could exceed model caps (e.g. Opus 4.7's 128000 ceiling) and trigger
   // HTTP 400 from Anthropic.
-  if (!isKimiCoding) {
+  if (fitsThinkingBudget) {
     const fitted = fitThinkingToMaxTokens(
       model,
       Number(result.max_tokens) || 0,

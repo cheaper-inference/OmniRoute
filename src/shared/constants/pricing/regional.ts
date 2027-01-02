@@ -5,6 +5,40 @@
 import { GLM_PRICING } from "./shared-tiers";
 
 export const DEFAULT_PRICING_REGIONAL = {
+  // Ant Ling bills in CNY: its own tariff (Ant Ling Studio) converted at 6.68 CNY per USD, the
+  // rate of 2027-01-01. https://developer.ant-ling.com/en/docs/models/price/ (checked 2027-01-02):
+  // ¥2.20/8.80/0.22, ¥2.00/6.00/0.40, ¥0.50/1.50/0.10 and ¥2.00/6.00/0.40 for input, output and
+  // cache read. The Ling-3.1-flash discount ended on 2027-01-01, and Ling-3.0-tiny has no price.
+  "ant-ling": {
+    "Ling-3.3-flash": {
+      input: 0.33,
+      output: 1.32,
+      cached: 0.033,
+      reasoning: 1.32,
+      cache_creation: 0.33,
+    },
+    "Ling-3.2-flash": {
+      input: 0.3,
+      output: 0.9,
+      cached: 0.06,
+      reasoning: 0.9,
+      cache_creation: 0.3,
+    },
+    "Ling-3.2-air": {
+      input: 0.075,
+      output: 0.225,
+      cached: 0.015,
+      reasoning: 0.225,
+      cache_creation: 0.075,
+    },
+    "Ling-3.1-flash": {
+      input: 0.3,
+      output: 0.9,
+      cached: 0.06,
+      reasoning: 0.9,
+      cache_creation: 0.3,
+    },
+  },
   glm: GLM_PRICING,
   glmt: GLM_PRICING,
   kimi: {

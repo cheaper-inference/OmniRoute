@@ -190,3 +190,18 @@ test("mixed-case lookups prefer the selected provider's exact model price", () =
   );
   assert.equal(cost, 12);
 });
+
+test("a retired name without its own price costs what its successor costs", () => {
+  const cost = (model: string, prices: Record<string, Record<string, unknown>>) =>
+    computeUsageRowCost(
+      { provider: "ant-ling", model, promptTokens: 1 },
+      { other: { "ling-2.6-1t": { marker: 9 } }, "ant-ling": prices },
+      {},
+      (name) => name,
+      (resolved) => Number(resolved?.marker ?? 0)
+    );
+  const successor = { "ling-3.3-flash": { marker: 3 } };
+  assert.equal(cost("Ling-3.3-flash", successor), 3);
+  assert.equal(cost("Ling-2.6-1T", successor), 3);
+  assert.equal(cost("Ling-2.6-1T", { ...successor, "ling-2.6-1t": { marker: 2 } }), 2);
+});

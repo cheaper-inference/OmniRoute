@@ -58,6 +58,7 @@ import {
 import { normalizeClaudeHaikuConstraints } from "../../services/claudeHaikuConstraints.ts";
 import { hasExplicitReasoningField } from "../../services/adaptiveEffort.ts";
 import { applyDefaultReasoningEffort } from "../../services/defaultReasoningEffort.ts";
+import { normalizeAntLingThinking } from "../../services/antLingThinking.ts";
 import { normalizeMimoThinking } from "../../services/mimoThinking.ts";
 import {
   isOpencodeGoProvider,
@@ -519,6 +520,13 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
   return withDefaults;
 }
 
+/** Providers that take thinking as a plain on/off switch, in the shape each one documents. */
+function normalizeThinkingSwitch(body: Body, provider: string | null | undefined): Body {
+  if (provider === "xiaomi-mimo") return normalizeMimoThinking(body);
+  if (provider === "ant-ling") return normalizeAntLingThinking(body);
+  return body;
+}
+
 function hasClaudeOutputEffort(body?: Body): boolean {
   return (body?.output_config as Body | undefined)?.effort !== undefined;
 }
@@ -779,7 +787,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       buildAdaptiveEffortContext(opts, hadExplicitReasoning)
     );
   }
-  if (provider === "xiaomi-mimo") bodyToSend = normalizeMimoThinking(bodyToSend);
+  bodyToSend = normalizeThinkingSwitch(bodyToSend, provider);
   if (isOpencodeGoProvider(provider)) bodyToSend = stripBooleanReasoning(bodyToSend);
   const { strippedParams } = stripUnsupportedParams(
     bodyToSend,

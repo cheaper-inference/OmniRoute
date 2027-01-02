@@ -577,16 +577,16 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     id: "ant-ling",
     serviceKinds: ["llm"],
     alias: "ling",
-    name: "Ant Ling / Ring (inclusionAI)",
+    name: "Ant Ling (inclusionAI)",
     icon: "auto_awesome",
     color: "#1677FF",
     textIcon: "AL",
     website: "https://developer.ant-ling.com/en/docs/",
     hasFree: true,
     freeNote:
-      "The new billing platform issues one ¥10 inference coupon per account on the first of each month, expiring at month end. Link Alipay before your first API call. The former daily token allowance ended.",
+      "Each account gets one ¥10 coupon on the first of each month, which expires at month end, and a new account also gets a one-time ¥20 voucher for 60 days. Link Alipay before your first API call. The former daily token allowance ended.",
     authHint:
-      "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the provider is OpenAI-compatible and also exposes an Anthropic-compatible surface.",
+      "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the connection can switch to the Anthropic-compatible endpoint instead. An account may send 2 requests per second.",
   },
   sarvam: {
     id: "sarvam",

@@ -13,6 +13,7 @@ import {
   resolveCanonicalProviderModel,
   resolveProviderAlias,
 } from "@omniroute/open-sse/services/model.ts";
+import { resolveRetiredModel } from "@omniroute/open-sse/services/modelDeprecation.ts";
 import {
   findModelSpecIdByExactOrAlias,
   getAuthoritativeContextWindow,
@@ -1163,11 +1164,14 @@ export function getResolvedModelCapabilities(
   // so a tool-bearing combo request treats the target as incompatible and
   // silently reorders it behind models with confirmed capabilities. Resolve
   // the variant's capabilities from its base model when every direct source
-  // misses.
+  // misses. A retired name that no source describes is read from the model that
+  // answers for it; one with data of its own (MiMo V2.5 Pro) keeps that.
   let effortBaseModelId: string | null = null;
   if (!spec && !registryModel && !synced && resolved.provider && resolved.model) {
-    const baseModelId = stripKnownEffortSuffix(resolved.model);
-    if (baseModelId && baseModelId !== resolved.model) {
+    const baseModelId =
+      stripKnownEffortSuffix(resolved.model) ??
+      resolveRetiredModel(resolved.model, resolved.provider);
+    if (baseModelId !== resolved.model) {
       effortBaseModelId = baseModelId;
       spec = getStaticSpec(baseModelId, resolved.rawModel, resolved.provider);
       registryModel = getRegistryModel(resolved.provider, baseModelId);

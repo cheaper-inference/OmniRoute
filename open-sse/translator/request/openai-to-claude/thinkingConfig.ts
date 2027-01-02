@@ -153,7 +153,12 @@ export function claudeThinkingFromOpenAIRequest(
   }
   // Convert OpenAI reasoning_effort to Claude thinking format (#627).
   // Clients like OpenCode send reasoning_effort via @ai-sdk/openai-compatible.
-  return body?.reasoning_effort
-    ? effortThinkingConfig(String(body.reasoning_effort).toLowerCase(), model)
+  if (body?.reasoning_effort) {
+    return effortThinkingConfig(String(body.reasoning_effort).toLowerCase(), model);
+  }
+  // The OpenRouter form `reasoning: {effort: "none"}` is the same opt-out.
+  const effort = (body?.reasoning as Record<string, unknown> | null | undefined)?.effort;
+  return typeof effort === "string" && THINKING_OPT_OUT_EFFORTS.has(effort.trim().toLowerCase())
+    ? { thinking: { type: "disabled" } }
     : {};
 }
