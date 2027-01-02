@@ -74,7 +74,7 @@ export function extractThinkingFromContent(text: string): {
   const thinkingParts: string[] = [];
   let hasThinkTags = false;
 
-  let cleaned = text.replace(THINK_TAG_REGEX, (_match, _tagName, thinkContent) => {
+  let cleaned = text.replace(THINK_TAG_REGEX, (_match, _tagName: string, thinkContent: string) => {
     hasThinkTags = true;
     const trimmed = thinkContent.trim();
     if (trimmed) {
