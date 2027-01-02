@@ -13,6 +13,7 @@ import type {
   HealthCheckResult,
   Memory,
 } from "./backend";
+import { checkBackendHealth } from "./checkBackendHealth";
 import { MemoryType } from "./types";
 
 // ─── SSRF guard helpers (no DNS resolution) ────────────────────────────
@@ -40,12 +41,14 @@ function ipv4ToLong(host: string): number | null {
 function isIpv4Blocked(ip: string): boolean {
   const n = ipv4ToLong(ip);
   if (n === null) return false;
-  return BLOCKED_IPV4.some(([base, mask]) => ((n & mask) >>> 0) === (base >>> 0));
+  return BLOCKED_IPV4.some(([base, mask]) => (n & mask) >>> 0 === base >>> 0);
 }
 
 function isIpv6Blocked(ip: string): boolean {
   const h = ip.toLowerCase();
-  return h === "::1" || h === "::" || h.startsWith("fe80") || h.startsWith("fc") || h.startsWith("fd");
+  return (
+    h === "::1" || h === "::" || h.startsWith("fe80") || h.startsWith("fc") || h.startsWith("fd")
+  );
 }
 
 function isIpLiteral(host: string): boolean {
@@ -383,15 +386,11 @@ export class GenericMemoryBackend implements MemoryBackend {
 
   // ─── Health ───
 
-  async health(): Promise<HealthCheckResult> {
-    const start = Date.now();
-    try {
+  health(): Promise<HealthCheckResult> {
+    return checkBackendHealth(async () => {
       const endpoint = this.getEndpoints().health;
       await this.request<{ status: string }>("GET", endpoint);
-      return { ok: true, latencyMs: Date.now() - start };
-    } catch (e) {
-      return { ok: false, latencyMs: Date.now() - start, error: String(e) };
-    }
+    });
   }
 }
 
