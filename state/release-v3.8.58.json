@@ -25,7 +25,7 @@
         "labeledAt": "2027-01-02T01:05:42Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2027-01-02T01:16:56.037Z",
     "attempts": 0,
     "bisect": null,
@@ -50,7 +50,8 @@
         "Gate / CI",
         "Unit Tests (2/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -2006,9 +2007,26 @@
       "sha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
       "detail": "re-running the failed jobs of b35 once (Gate / CI, Unit Tests (2/16)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53232546768"
+    },
+    {
+      "at": "2027-01-02T02:24:12.551Z",
+      "type": "checks-green",
+      "batchId": "b35",
+      "prs": [
+        25539,
+        25554
+      ],
+      "sha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+      "detail": "green after re-running Gate / CI, Unit Tests (2/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53235418489"
     }
   ],
-  "updatedAt": "2027-01-02T02:00:12.729Z",
+  "updatedAt": "2027-01-02T02:24:40.019Z",
   "batchWindow": 7,
   "lastFullReadAt": "2027-01-02T01:52:38.000Z",
   "stack": [
@@ -2054,5 +2072,9 @@
       "startedAt": "2027-01-02T01:53:34.005Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2027-01-02T02:24:40.019Z"
+  }
 }
