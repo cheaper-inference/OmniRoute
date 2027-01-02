@@ -36,67 +36,75 @@ import {
 
 // ── Generator Functions ───────────────────────────────────────────────────
 
+function legacyRequestConfig(entry: RegistryEntry): LegacyProvider {
+  const p: LegacyProvider = { format: entry.format };
+
+  // URL(s)
+  if (entry.baseUrls) {
+    p.baseUrls = entry.baseUrls;
+  } else if (entry.baseUrl) {
+    p.baseUrl = entry.baseUrl;
+  }
+  if (entry.responsesBaseUrl) {
+    p.responsesBaseUrl = entry.responsesBaseUrl;
+  }
+  if (entry.messagesUrl) {
+    p.messagesUrl = entry.messagesUrl;
+  }
+  if (entry.requestDefaults) {
+    p.requestDefaults = entry.requestDefaults;
+  }
+  if (typeof entry.timeoutMs === "number") {
+    p.timeoutMs = entry.timeoutMs;
+  }
+  // #11526 follow-up: the headers-wait cap override must reach the executor's
+  // LegacyProvider config — dropping it here silently fell back to the 110s
+  // global cap even for providers whose registry entry overrides it (observed:
+  // opencode-go deepseek thinking generations 504ing at exactly 110s despite
+  // fetchStartTimeoutCapMs on the registry entry).
+  if (typeof entry.fetchStartTimeoutCapMs === "number") {
+    p.fetchStartTimeoutCapMs = entry.fetchStartTimeoutCapMs;
+  }
+
+  // Headers
+  const mergedHeaders = {
+    ...(entry.headers || {}),
+    ...(entry.extraHeaders || {}),
+  };
+  if (Object.keys(mergedHeaders).length > 0) {
+    p.headers = mergedHeaders;
+  }
+
+  return p;
+}
+
+function legacyProvider(entry: RegistryEntry): LegacyProvider {
+  const p = legacyRequestConfig(entry);
+  // OAuth
+  if (entry.oauth) {
+    if (entry.oauth.clientIdEnv) {
+      p.clientId = process.env[entry.oauth.clientIdEnv] || entry.oauth.clientIdDefault;
+    }
+    if (entry.oauth.clientSecretEnv) {
+      p.clientSecret = process.env[entry.oauth.clientSecretEnv] || entry.oauth.clientSecretDefault;
+    }
+    if (entry.oauth.tokenUrl) p.tokenUrl = entry.oauth.tokenUrl;
+    if (entry.oauth.refreshUrl) p.refreshUrl = entry.oauth.refreshUrl;
+    if (entry.oauth.authUrl) p.authUrl = entry.oauth.authUrl;
+  }
+
+  // Cursor-specific
+  if (entry.chatPath) p.chatPath = entry.chatPath;
+  if (entry.clientVersion) p.clientVersion = entry.clientVersion;
+
+  return p;
+}
+
 /** Generate legacy PROVIDERS object shape for constants.js backward compatibility */
 export function generateLegacyProviders(): Record<string, LegacyProvider> {
   const providers: Record<string, LegacyProvider> = {};
   for (const [id, entry] of Object.entries(REGISTRY)) {
-    const p: LegacyProvider = { format: entry.format };
-
-    // URL(s)
-    if (entry.baseUrls) {
-      p.baseUrls = entry.baseUrls;
-    } else if (entry.baseUrl) {
-      p.baseUrl = entry.baseUrl;
-    }
-    if (entry.responsesBaseUrl) {
-      p.responsesBaseUrl = entry.responsesBaseUrl;
-    }
-    if (entry.messagesUrl) {
-      p.messagesUrl = entry.messagesUrl;
-    }
-    if (entry.requestDefaults) {
-      p.requestDefaults = entry.requestDefaults;
-    }
-    if (typeof entry.timeoutMs === "number") {
-      p.timeoutMs = entry.timeoutMs;
-    }
-    // #11526 follow-up: the headers-wait cap override must reach the executor's
-    // LegacyProvider config — dropping it here silently fell back to the 110s
-    // global cap even for providers whose registry entry overrides it (observed:
-    // opencode-go deepseek thinking generations 504ing at exactly 110s despite
-    // fetchStartTimeoutCapMs on the registry entry).
-    if (typeof entry.fetchStartTimeoutCapMs === "number") {
-      p.fetchStartTimeoutCapMs = entry.fetchStartTimeoutCapMs;
-    }
-
-    // Headers
-    const mergedHeaders = {
-      ...(entry.headers || {}),
-      ...(entry.extraHeaders || {}),
-    };
-    if (Object.keys(mergedHeaders).length > 0) {
-      p.headers = mergedHeaders;
-    }
-
-    // OAuth
-    if (entry.oauth) {
-      if (entry.oauth.clientIdEnv) {
-        p.clientId = process.env[entry.oauth.clientIdEnv] || entry.oauth.clientIdDefault;
-      }
-      if (entry.oauth.clientSecretEnv) {
-        p.clientSecret =
-          process.env[entry.oauth.clientSecretEnv] || entry.oauth.clientSecretDefault;
-      }
-      if (entry.oauth.tokenUrl) p.tokenUrl = entry.oauth.tokenUrl;
-      if (entry.oauth.refreshUrl) p.refreshUrl = entry.oauth.refreshUrl;
-      if (entry.oauth.authUrl) p.authUrl = entry.oauth.authUrl;
-    }
-
-    // Cursor-specific
-    if (entry.chatPath) p.chatPath = entry.chatPath;
-    if (entry.clientVersion) p.clientVersion = entry.clientVersion;
-
-    providers[id] = p;
+    providers[id] = legacyProvider(entry);
   }
   return providers;
 }
