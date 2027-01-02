@@ -68,3 +68,35 @@ test("rejects when a Claude target's default output budget does not fit", () => 
     contextLimit: 128_000,
   });
 });
+
+test("without a request body the default must fit the remaining whole tokens", () => {
+  assert.deepEqual(enforceOutputTokenBudget(undefined, 7.1, 10.9, 2), {
+    ok: true,
+    body: {},
+    availableOutputTokens: 2,
+    adjustedFields: [],
+  });
+  assert.deepEqual(enforceOutputTokenBudget(undefined, 7.1, 10.9, 3), {
+    ok: false,
+    estimatedInputTokens: 8,
+    contextLimit: 10,
+  });
+});
+
+test("only a usable translator limit replaces a default that exceeds the window", () => {
+  for (const field of ["max_tokens", "max_completion_tokens"]) {
+    assert.deepEqual(enforceOutputTokenBudget({ [field]: 5 }, 8, 10, 3), {
+      ok: true,
+      body: { [field]: 2 },
+      availableOutputTokens: 2,
+      adjustedFields: [field],
+    });
+    for (const value of [0, Infinity, "1"]) {
+      assert.deepEqual(enforceOutputTokenBudget({ [field]: value }, 8, 10, 3), {
+        ok: false,
+        estimatedInputTokens: 8,
+        contextLimit: 10,
+      });
+    }
+  }
+});
