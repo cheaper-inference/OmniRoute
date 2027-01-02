@@ -49,12 +49,12 @@ const BUILT_IN_ALIASES: Record<string, string> = {
   "fireworks/accounts/fireworks/models/kimi-k2": "moonshotai/Kimi-K2",
   "kimi-k2": "moonshotai/Kimi-K2",
 
-  // Qwen — preview-only providers (bailian-coding-plan, qoder, qwen-cloud-token-plan)
+  // Qwen — preview-only providers (qoder)
   // still serve the model solely under the `-preview` id; without this rewrite the
   // bare id missed MODEL_SPECS there and the context preflight fell back to
   // contextManager's `default: 128000`. Providers that list the GA id as-is
-  // (alibaba, qwen-cloud, kilocode, clinepass, xkiro, opencode-go — #14181) are
-  // exempted by the provider-aware check in resolveModelAlias.
+  // (alibaba, qwen-cloud, qwen-cloud-token-plan, kilocode, clinepass, xkiro, opencode-go — #14181)
+  // are exempted by the provider-aware check in resolveModelAlias.
   "qwen3.8-max": "qwen3.8-max-preview",
 
   // OpenCode Zen rotated its free DeepSeek snapshot on 2026-10-18: the upstream
@@ -99,6 +99,8 @@ const MIMO_V2_5_SUCCESSORS: Record<string, string> = {
 };
 
 const RETIRED_BY_PROVIDER: Record<string, Record<string, string>> = {
+  // The Token Plan serves only the exact ids of its list, and that has the released model.
+  "qwen-cloud-token-plan": { "qwen3.8-max-preview": "qwen3.8-max" },
   "xiaomi-mimo": MIMO_V2_5_SUCCESSORS,
   "xiaomi-mimo-token-plan": MIMO_V2_5_SUCCESSORS,
   apmix: MIMO_V2_5_SUCCESSORS,

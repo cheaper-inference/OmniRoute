@@ -1320,8 +1320,8 @@ test("specialty validators cover remaining status branches for Deepgram, Assembl
       throw new Error("inworld offline");
     }
     // Alibaba-family hosts: dashscope.aliyuncs.com (pay-as-you-go / AIGC) and
-    // *.maas.aliyuncs.com (Token Plan).
-    if (target.match(/(?:dashscope|maas)\.aliyuncs\.com/i)) {
+    // token-plan.maas.qwencloudapi.com (Token Plan).
+    if (target.match(/(?:dashscope|maas)\.(?:aliyuncs|qwencloudapi)\.com/i)) {
       return new Response(JSON.stringify({ error: "server" }), { status: 500 });
     }
     if (target.match(/longcat/i)) {
@@ -1335,10 +1335,10 @@ test("specialty validators cover remaining status branches for Deepgram, Assembl
   const eleven = await validateProviderApiKey({ provider: "elevenlabs", apiKey: "el-key" });
   const inworld = await validateProviderApiKey({ provider: "inworld", apiKey: "iw-key" });
   const bailian = await validateProviderApiKey({
-    provider: "bailian-coding-plan",
+    provider: "qwen-cloud-token-plan",
     apiKey: "bailian-key",
     providerSpecificData: {
-      baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1/messages",
+      baseUrl: "https://token-plan.maas.qwencloudapi.com/apps/anthropic/v1/messages",
     },
   });
   const longcatInvalid = await validateProviderApiKey({ provider: "longcat", apiKey: "lc-key" });

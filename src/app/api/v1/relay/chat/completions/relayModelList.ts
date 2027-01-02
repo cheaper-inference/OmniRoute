@@ -1,12 +1,18 @@
 import { canonicalKimiModel } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { canonicalMergedModel } from "@omniroute/open-sse/config/mergedProviders.ts";
 
 type RelayModels = { model?: unknown; models?: unknown; fallbacks?: unknown };
 
-function isListed(rules: string[], model: string): boolean {
-  const name = canonicalKimiModel(model);
+/** Whether a relay token that lists `rules` may use `model`, under any name of its provider. */
+export function isListed(rules: string[], model: string): boolean {
+  const asked = canonicalKimiModel(model);
+  const names = [asked, canonicalMergedModel(asked)];
   return rules.some((entry) => {
-    const rule = canonicalKimiModel(entry);
-    return name === rule || (rule.endsWith("*") && name.startsWith(rule.slice(0, -1)));
+    const rule = canonicalMergedModel(canonicalKimiModel(entry));
+    return (
+      names.includes(rule) ||
+      (rule.endsWith("*") && names.some((name) => name.startsWith(rule.slice(0, -1))))
+    );
   });
 }
 

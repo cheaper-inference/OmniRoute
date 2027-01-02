@@ -381,7 +381,7 @@ export const CONFIGURABLE_BASE_URL_PROVIDERS = new Set([
 export const DEFAULT_PROVIDER_BASE_URLS: Record<string, string> = {
   "azure-openai": "https://example-resource.openai.azure.com",
   "azure-ai": "https://example-resource.services.ai.azure.com/openai/v1",
-  "bailian-coding-plan": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
+  "qwen-cloud-token-plan": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
   "xiaomi-mimo": "https://api.xiaomimimo.com/v1",
   siliconflow: "https://api.siliconflow.com/v1",
   "searxng-search": "http://localhost:8888/search",
@@ -459,8 +459,8 @@ export function getProviderBaseUrlHint(
   switch (providerId) {
     case "azure-openai":
       return t ? t("azureOpenAiBaseUrlHint") : undefined;
-    case "bailian-coding-plan":
-      return t ? t("bailianBaseUrlHint") : undefined;
+    case "qwen-cloud-token-plan":
+      return t ? t("tokenPlanBaseUrlHint") : undefined;
     case "xiaomi-mimo":
       return t ? t("xiaomiMimoBaseUrlHint") : undefined;
     case "heroku":
@@ -502,7 +502,7 @@ const BUILTIN_BASE_URL_PLACEHOLDER_EXAMPLES: Readonly<Record<string, string>> = 
 
 // These ids have no literal example: the placeholder is their configured default URL.
 const DEFAULT_BASED_PLACEHOLDER_PROVIDERS = new Set([
-  "bailian-coding-plan",
+  "qwen-cloud-token-plan",
   "xiaomi-mimo",
   "comfyui",
   "firecrawl",

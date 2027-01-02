@@ -15096,6 +15096,120 @@ paths:
       responses:
         "200":
           description: OK
+  /api/providers/{id}/quota-login:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    delete:
+      tags:
+        - Providers
+      summary: "Log out of the console that reads the quota of a Token Plan connection"
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: The login is removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, loggedIn]
+                properties:
+                  status:
+                    type: string
+                    enum: [none, waiting, working, done, failed]
+                    description: How the last login went.
+                  error:
+                    type: string
+                    description: Why the last login failed.
+                  loggedIn:
+                    type: boolean
+                    description: Whether the connection has a login that Alibaba did not end.
+        "400":
+          description: Invalid connection id, or not a Token Plan connection
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+    get:
+      tags:
+        - Providers
+      summary: "Status of the quota login of a Token Plan connection"
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Status of the last login and whether one is saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, loggedIn]
+                properties:
+                  status:
+                    type: string
+                    enum: [none, waiting, working, done, failed]
+                    description: How the last login went.
+                  error:
+                    type: string
+                    description: Why the last login failed.
+                  loggedIn:
+                    type: boolean
+                    description: Whether the connection has a login that Alibaba did not end.
+        "400":
+          description: Invalid connection id, or not a Token Plan connection
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+    post:
+      tags:
+        - Providers
+      summary: "Start a quota login, or complete it with the address after the login"
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                callbackUrl:
+                  type: string
+                  maxLength: 4096
+                  description: >
+                    The address that the browser could not open after the login. Left out, a new
+                    login starts.
+      responses:
+        "200":
+          description: >
+            `authUrl`, the login page to open, when a login starts. The status fields when
+            `callbackUrl` completes one.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authUrl:
+                    type: string
+                  status:
+                    type: string
+                    enum: [waiting, working, done, failed]
+                  error:
+                    type: string
+                  loggedIn:
+                    type: boolean
+        "400":
+          description: Invalid request, or an address of another login
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+        "409":
+          description: No login is waiting for an address
   /api/providers/{id}/refresh:
     parameters:
       - $ref: "#/components/parameters/ResourceId"

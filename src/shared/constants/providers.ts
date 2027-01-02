@@ -8,6 +8,7 @@ export type RiskNoticeVariant =
   | "official-client-only"
   | "unofficial-service";
 
+import { MERGED_PROVIDER_IDS } from "./mergedProviders.ts";
 import { NOAUTH_PROVIDERS } from "./providers/noauth";
 export { supportsNoAuthProviderProxy } from "./providers/noauth";
 import { OAUTH_PROVIDERS } from "./providers/oauth";
@@ -515,6 +516,7 @@ function getOrCreateAliasToId(): Record<string, string> {
         if ((p as any).alias) _ALIAS_TO_ID[(p as any).alias] = (p as any).id;
       }
     }
+    Object.assign(_ALIAS_TO_ID, MERGED_PROVIDER_IDS);
   }
   return _ALIAS_TO_ID;
 }
@@ -602,6 +604,10 @@ function buildProviderByKey(): Map<string, AiProviderDefinition> {
         if (key && !index.has(key)) index.set(key, provider);
       }
     }
+  }
+  for (const [former, current] of Object.entries(MERGED_PROVIDER_IDS)) {
+    const provider = index.get(current);
+    if (provider && !index.has(former)) index.set(former, provider);
   }
   return index;
 }

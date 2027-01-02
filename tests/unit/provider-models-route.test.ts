@@ -425,7 +425,7 @@ test("provider models route continues probing past a REDIRECT_BLOCKED endpoint (
 });
 
 test("provider models route returns static catalog entries for providers with hardcoded models", async () => {
-  const connection = await seedConnection("bailian-coding-plan", {
+  const connection = await seedConnection("qwen-cloud-token-plan", {
     apiKey: "bailian-key",
   });
 
@@ -433,11 +433,14 @@ test("provider models route returns static catalog entries for providers with ha
   const body = (await response.json()) as any;
 
   assert.equal(response.status, 200);
-  assert.equal(body.provider, "bailian-coding-plan");
-  assert.equal(body.models.length, providerRegistry.REGISTRY["bailian-coding-plan"].models?.length);
+  assert.equal(body.provider, "qwen-cloud-token-plan");
+  assert.equal(
+    body.models.length,
+    providerRegistry.REGISTRY["qwen-cloud-token-plan"].models?.length
+  );
   assert.deepEqual(
     body.models.map((model) => model.id),
-    providerRegistry.REGISTRY["bailian-coding-plan"].models?.map((model) => model.id)
+    providerRegistry.REGISTRY["qwen-cloud-token-plan"].models?.map((model) => model.id)
   );
 });
 

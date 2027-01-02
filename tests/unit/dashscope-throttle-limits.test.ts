@@ -37,9 +37,9 @@ test.afterEach(() => {
 
 for (const [provider, message] of [
   ["alibaba", "Free allocated quota exceeded."],
-  ["bailian-coding-plan", "hour allocated quota exceeded"],
-  ["bailian-coding-plan", "week allocated quota exceeded"],
-  ["bailian-coding-plan", "month allocated quota exceeded"],
+  ["qwen-cloud-token-plan", "hour allocated quota exceeded"],
+  ["qwen-cloud-token-plan", "week allocated quota exceeded"],
+  ["qwen-cloud-token-plan", "month allocated quota exceeded"],
 ]) {
   test(`a spent allowance is not a short rate limit: ${message}`, () => {
     assert.equal(read(provider, message, THROTTLING).reason, "quota_exhausted");

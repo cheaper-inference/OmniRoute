@@ -210,6 +210,20 @@ export async function base64File(file: Blob): Promise<string> {
   return Buffer.from(await file.arrayBuffer()).toString("base64");
 }
 
+/** The kind of audio by its file extension, or by its MIME type when the name does not tell. */
+export function audioFormat({ providerConfig, file }: TranscriptionRequest): string {
+  const { id, supportedFormats = [] } = providerConfig;
+  const extension = String(file.name).split(".").pop();
+  const subtype = file.type.split(";")[0].replace(/^\w+\/(?:x-)?/, "");
+  const format = [extension, subtype]
+    .map((value) => value.toLowerCase())
+    .find((value) => supportedFormats.includes(value));
+  if (!format) {
+    throw new AudioAdapterError(400, `${id} audio must be one of: ${supportedFormats.join(", ")}`);
+  }
+  return format;
+}
+
 /** Refuses subtitles, instead of answering a caller who needs the times with plain text. */
 export function refuseSubtitles({ providerConfig, formData }: TranscriptionRequest): void {
   const format = textField(formData.get("response_format"))?.toLowerCase();

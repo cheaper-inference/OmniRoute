@@ -1,5 +1,5 @@
 /**
- * DashScope SpeechSynthesizer TTS (Qwen Cloud Token Plan — `qwen-audio-3.0-tts-plus`).
+ * DashScope SpeechSynthesizer TTS (Qwen (Alibaba) Token Plan — `qwen-audio-3.0-tts-plus`).
  *
  * POST {model, input:{text, voice}, parameters:{format, sample_rate}} → JSON. A non-streaming
  * call usually leaves `output.audio.data` empty and returns an expiring `output.audio.url`

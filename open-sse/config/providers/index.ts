@@ -292,7 +292,6 @@ import { alibaba_cnProvider } from "./registry/alibaba/cn/index.ts";
 import { doubaoProvider } from "./registry/doubao/index.ts";
 import { doubao_webProvider } from "./registry/doubao/web/index.ts";
 import { kilo_gatewayProvider } from "./registry/kilo-gateway/index.ts";
-import { bailian_coding_planProvider } from "./registry/bailian-coding-plan/index.ts";
 import { gigachatProvider } from "./registry/gigachat/index.ts";
 import { devin_cliProvider } from "./registry/devin-cli/index.ts";
 import { devin_cli_agenticProvider } from "./registry/devin-cli-agentic/index.ts";
@@ -641,7 +640,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   doubao: doubaoProvider,
   "doubao-web": doubao_webProvider,
   "kilo-gateway": kilo_gatewayProvider,
-  "bailian-coding-plan": bailian_coding_planProvider,
   gigachat: gigachatProvider,
   "devin-cli": devin_cliProvider,
   "devin-cli-agentic": devin_cli_agenticProvider,

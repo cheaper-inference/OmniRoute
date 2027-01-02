@@ -1,5 +1,5 @@
 /**
- * usage/bailian.ts — Bailian (Alibaba Token Plan) usage fetcher.
+ * usage/bailian.ts — Qwen (Alibaba) Token Plan usage fetcher, with the Coding Plan API as fallback.
  *
  * Extracted from services/usage.ts (god-file decomposition): the Bailian family —
  * delegates to the dedicated bailianQuotaFetcher and shapes the triple-window
@@ -13,7 +13,7 @@ import { fetchBailianQuota, type BailianTripleWindowQuota } from "../bailianQuot
 import { getQwenTokenPlanUsage } from "./qwen-token-plan.ts";
 
 /**
- * Bailian (Alibaba Token Plan) Usage
+ * Qwen (Alibaba) Token Plan Usage
  * Fetches triple-window quota (5h, weekly, monthly) and returns worst-case.
  */
 export async function getBailianCodingPlanUsage(
@@ -22,16 +22,11 @@ export async function getBailianCodingPlanUsage(
   providerSpecificData?: Record<string, unknown>
 ) {
   try {
-    // The catalog entry is "Alibaba Token Plan" and now points at the Token Plan
+    // The catalog entry is "Qwen (Alibaba) Token Plan" and now points at the Token Plan
     // endpoint, so prefer the Token Plan quota (console cookie) when one is
     // configured. The Coding Plan path below stays as the fallback for accounts
     // that really do hold a Coding Plan key (#9603).
-    const tokenPlanUsage = await getQwenTokenPlanUsage(
-      connectionId,
-      apiKey,
-      providerSpecificData,
-      "bailian-coding-plan"
-    );
+    const tokenPlanUsage = await getQwenTokenPlanUsage(connectionId, apiKey, providerSpecificData);
     if ("quotas" in tokenPlanUsage) return tokenPlanUsage;
 
     const connection = { apiKey, providerSpecificData };
@@ -50,16 +45,16 @@ export async function getBailianCodingPlanUsage(
     const remainingPercentage = Math.round(remaining);
 
     return {
-      plan: "Alibaba Token Plan",
+      plan: "Qwen (Alibaba) Token Plan",
       used,
       total,
       remaining,
       remainingPercentage,
       resetAt: bailianQuota.resetAt,
       unlimited: false,
-      displayName: "Alibaba Token Plan",
+      displayName: "Qwen (Alibaba) Token Plan",
     };
   } catch (error) {
-    return { message: `Alibaba Token Plan error: ${(error as Error).message}` };
+    return { message: `Qwen (Alibaba) Token Plan error: ${(error as Error).message}` };
   }
 }

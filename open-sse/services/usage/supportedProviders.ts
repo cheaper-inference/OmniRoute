@@ -106,8 +106,6 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "openadapter",
   "syntx",
   "stx",
-  // Alibaba Coding Plan triple-window quota (#9603 UI gap — fetcher existed, list entry missing)
-  "bailian-coding-plan",
   // Qwen Cloud / Model Studio personal Token Plan (cookie-authenticated console gateway)
   "qwen-cloud-token-plan",
   // AgentRouter (New-API) console balance quota (consoleApiKey + newApiUserId)

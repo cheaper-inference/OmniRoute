@@ -14,7 +14,7 @@ it("uses Singapore only for the Alibaba coding plan and keeps its global region 
   const view = render(<AlibabaProviderRegionChoices onSelect={onSelect} />);
   fireEvent.click(screen.getByText("Global"));
   view.rerender(
-    <AlibabaProviderRegionChoices provider="bailian-coding-plan" onSelect={onSelect} />
+    <AlibabaProviderRegionChoices provider="qwen-cloud-token-plan" onSelect={onSelect} />
   );
   fireEvent.click(screen.getByText("Singapore"));
   fireEvent.click(screen.getByText("Beijing"));

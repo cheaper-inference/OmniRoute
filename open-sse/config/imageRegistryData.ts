@@ -36,6 +36,8 @@ export interface ImageModelEntry {
   name: string;
   inputModalities?: string[];
   imageRequired?: boolean;
+  /** Reachable only as `<provider>/<id>`: the bare id keeps the provider that already owns it. */
+  requireProviderPrefix?: boolean;
   /** Only the image edits endpoint can serve this model. */
   editOnly?: boolean;
   /** Also answers text on the chat endpoint, although the static chat list does not name it. */
@@ -248,24 +250,25 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     id: "qwen-cloud-token-plan",
     alias: "qct",
     baseUrl:
-      "https://token-plan.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
+      "https://token-plan.maas.qwencloudapi.com/api/v1/services/aigc/multimodal-generation/generation",
     authType: "apikey",
     authHeader: "bearer",
-    format: "qwen-token-plan-image",
+    format: "qwen-cloud-token-plan-image",
     models: [
       {
-        id: "wan2.7-image",
-        name: "Wan 2.7 Image",
+        id: "qwen-image-3.5",
+        name: "Qwen Image 3.5",
         inputModalities: ["text", "image"],
       },
       {
-        id: "wan2.7-image-pro",
-        name: "Wan 2.7 Image Pro",
+        id: "qwen-image-3.0-pro",
+        name: "Qwen Image 3.0 Pro",
         inputModalities: ["text", "image"],
+        requireProviderPrefix: true,
       },
     ],
-    // Both models share 1K/2K support. The Pro model also accepts explicit 4K
-    // dimensions, which callers can still pass through the permissive request schema.
+    // Older models of the plan: they answer by name and are not in the catalog.
+    routingAliases: ["wan2.7-image", "wan2.7-image-pro", "qwen-image-2.0", "qwen-image-2.0-pro"],
     supportedSizes: ["1024x1024", "2048x2048"],
   },
 
@@ -930,42 +933,6 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
   // Firefly keeps the bare ids and these are prefix-only. See the module for the
   // full collision note.
   cheaperinference: CHEAPERINFERENCE_IMAGE_PROVIDER,
-
-  // Keep Bailian Coding Plan after existing duplicate model owners so adding
-  // explicit `bailian-coding-plan/` and `bcp/` routes does not change
-  // historical bare-model routing.
-  "bailian-coding-plan": {
-    id: "bailian-coding-plan",
-    alias: "bcp",
-    baseUrl:
-      "https://coding-intl.dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
-    authType: "apikey",
-    authHeader: "bearer",
-    format: "bailian-coding-plan-image",
-    models: [
-      {
-        id: "wan2.7-image",
-        name: "Wan 2.7 Image",
-        inputModalities: ["text", "image"],
-      },
-      {
-        id: "wan2.7-image-pro",
-        name: "Wan 2.7 Image Pro",
-        inputModalities: ["text", "image"],
-      },
-      {
-        id: "qwen-image-2.0",
-        name: "Qwen Image 2.0",
-        inputModalities: ["text", "image"],
-      },
-      {
-        id: "qwen-image-2.0-pro",
-        name: "Qwen Image 2.0 Pro",
-        inputModalities: ["text", "image"],
-      },
-    ],
-    supportedSizes: ["1024x1024", "2048x2048"],
-  },
 
   // Keep Alibaba after existing duplicate model owners so adding explicit
   // `alibaba/` and `ali/` routes does not change historical bare-model routing.

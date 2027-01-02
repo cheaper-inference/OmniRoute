@@ -28,6 +28,10 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
   // the cloud-console account to anyone who can read the database.
   "qwenCloudCookie",
   "qwenCloudSecToken",
+  // Console login of the Token Plan (open-sse/services/qwenTokenPlanLogin.ts).
+  "qwenConsoleRefreshToken",
+  "qwenConsoleAccessToken",
+  "qwenConsoleToken",
   "volcConsoleCookie",
   "volcCsrfToken",
   // Ollama Cloud's optional quota-scraping session credentials are the same
@@ -134,7 +138,8 @@ export const PROVIDER_SPECIFIC_SECRET_FIELDS = [
  * (mirrors sub2api stripping `codex_fingerprint_seed`) and the runtime-only Codex
  * identity carriers (in-memory per request, never persisted), connection-level
  * custom header origins, and `rawAuthJson`, the whole Grok Build auth.json that imports
- * before this change kept (no longer written; a migration removes it). The server-side
+ * before this change kept (no longer written; a migration removes it), and the id, region and
+ * end of a console login, which a form must not write back with older values. The server-side
  * partial-update merge keeps them alive without the client round-tripping them.
  */
 export const PROVIDER_SPECIFIC_RESPONSE_ONLY_FIELDS = [
@@ -146,6 +151,9 @@ export const PROVIDER_SPECIFIC_RESPONSE_ONLY_FIELDS = [
   "codexOriginalIdentityHeaders",
   "codexTurnStateEcho",
   "customHeaderOverrideNames",
+  "qwenConsoleAccessTokenExpiresAt",
+  "qwenConsoleRegion",
+  "qwenConsoleLoginId",
 ] as const;
 
 export type ProviderSpecificSecretField = (typeof PROVIDER_SPECIFIC_SECRET_FIELDS)[number];

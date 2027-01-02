@@ -83,7 +83,7 @@ describe("detectCachingContext", () => {
       {
         tools: [{ name: "lookup", cache_control: { type: "ephemeral" } }],
       },
-      { provider: "bailian-coding-plan", targetFormat: "claude" }
+      { provider: "qwen-cloud-token-plan", targetFormat: "claude" }
     );
 
     assert.equal(ctx.hasCacheControl, true);

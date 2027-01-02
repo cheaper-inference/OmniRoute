@@ -8,7 +8,9 @@
  * move; apiKeys.ts imports them back for getApiKeys/getApiKeyById/getApiKeyMetadata.
  */
 
+import { renameMergedProviderPrefix } from "@/shared/constants/mergedProviders";
 import type { AccessSchedule, RateLimitRule } from "./types";
+import { storedQuotaModelName } from "@/lib/quota/quotaModelNaming";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 export { parseModelAccessMode } from "./modelAccessMode";
 
@@ -17,14 +19,15 @@ export { parseModelAccessMode } from "./modelAccessMode";
  */
 export function parseAllowedModels(value: unknown): string[] {
   // Was a third copy of parseStringList's body, and drifted from it at #14500.
-  return parseStringList(value);
+  // A rule written for a merged provider covers the provider that serves its models now.
+  return parseStringList(value).map(renameMergedProviderPrefix);
 }
 
 export function parseAllowedCombos(value: unknown): string[] {
   // Migration 149 may already be recorded before an older writer creates a key.
   // Preserve those legacy NULL rows as allow-all while keeping explicit [] deny-all.
   if (value === null || value === undefined) return [ALL_COMBOS_ACCESS_RULE];
-  return parseStringList(value);
+  return parseStringList(value).map(storedQuotaModelName);
 }
 
 export function parseNoLog(value: unknown): boolean {

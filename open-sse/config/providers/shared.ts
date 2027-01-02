@@ -62,6 +62,11 @@ export interface RegistryModel {
    * that reuse a generic word or another vendor's model name.
    */
   requiresProviderPrefix?: boolean;
+  /**
+   * A bare id already meant another provider when this entry was added, so the entry alone does not
+   * infer this provider. An imported model list still does, as for any model.
+   */
+  bareIdNeedsImport?: boolean;
   toolCalling?: boolean;
   supportsReasoning?: boolean;
   /**
@@ -183,6 +188,11 @@ export interface RegistryEntry {
   requestDefaults?: ProviderRequestDefaults;
   oauth?: RegistryOAuth;
   models: RegistryModel[];
+  /**
+   * Models that the provider still serves but that no list shows anymore. Their bare id still
+   * finds this provider, and a reasoning effort that they refuse is still replaced.
+   */
+  unlistedModels?: readonly Omit<RegistryModel, "name">[];
   /**
    * Opt-in for unionRegistryDispatchModels: targetFormat-tagged models join
    * authoritative live catalogs (dispatch AND listing) when this provider's
@@ -370,6 +380,11 @@ export interface RegistryEntry {
    * via providerSpecificData.targetFormat; ver config/providers/alternateFormats.ts.
    */
   alternateFormats?: import("./alternateFormats.ts").AlternateFormat[];
+  /**
+   * The provider serves every model over each declared protocol, so a request is sent in the
+   * protocol of its client when the connection names none.
+   */
+  followsClientProtocol?: boolean;
 }
 
 /**

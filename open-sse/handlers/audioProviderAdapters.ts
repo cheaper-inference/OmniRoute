@@ -1,5 +1,6 @@
 /** Voice provider adapters by the `format` of their audio registry entry. */
 import { handleCambAiSpeech } from "../executors/cambAiTts.ts";
+import { handleDashscopeTranscription } from "../executors/dashscopeAsr.ts";
 import { handleGoogleCloudTranscription } from "../executors/googleCloudStt.ts";
 import { handleGoogleCloudSpeech } from "../executors/googleCloudTts.ts";
 import { handleLemonfoxTranscription } from "../executors/lemonfoxStt.ts";
@@ -31,4 +32,5 @@ export const TRANSCRIPTION_FORMAT_ADAPTERS = new Map<string, TranscriptionAdapte
   ["lemonfox-stt", handleLemonfoxTranscription],
   ["voicegain-stt", handleVoicegainTranscription],
   ["google-cloud-stt", handleGoogleCloudTranscription],
+  ["dashscope-asr", handleDashscopeTranscription],
 ]);

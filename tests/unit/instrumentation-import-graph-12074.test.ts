@@ -56,7 +56,6 @@ test("startup still registers bespoke, batch, and generic quota fetchers", async
   for (const provider of [
     "agentrouter",
     "codex",
-    "bailian-coding-plan",
     "qwen-cloud-token-plan",
     "deepseek",
     "openrouter",

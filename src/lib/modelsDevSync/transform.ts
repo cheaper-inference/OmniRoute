@@ -156,7 +156,7 @@ export const MODELS_DEV_PROVIDER_MAP: Record<string, string[]> = {
   // Additional providers that may overlap with OmniRoute
   alibaba: ["ali", "alibaba"],
   "alibaba-cn": ["ali-cn", "alibaba-cn", "alibaba-china"],
-  "alibaba-coding-plan": ["bcp", "bailian-coding-plan"],
+  "alibaba-coding-plan": ["qct", "qwen-cloud-token-plan"],
   zai: ["zai", "glm"], // GLM models via Z.AI
   "zai-coding-plan": ["zai", "glm"],
   moonshotai: ["kimi"],

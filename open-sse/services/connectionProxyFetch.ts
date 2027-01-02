@@ -28,6 +28,8 @@ interface ConnectionProxyFetchDeps {
   fetchFn?: typeof globalThis.fetch;
   /** Optional async gate run immediately before the fetch is dispatched. */
   beforeFetch?: () => Promise<void>;
+  /** The answer can carry a rotated token, so the proxy probe must not discard it (#20626). */
+  isCommitted?: boolean;
 }
 
 async function defaultResolveProxyForConnection(
@@ -99,7 +101,8 @@ export async function fetchWithConnectionProxy(
   deps: ConnectionProxyFetchDeps = {}
 ): Promise<Response | null> {
   const fetchFn = deps.fetchFn ?? globalThis.fetch;
-  const { runWithProxyContext } = await import("../utils/proxyFetch.ts");
+  const { runCommittedWithProxyContext, runWithProxyContext } =
+    await import("../utils/proxyFetch.ts");
   const { sanitizeErrorMessage } = await import("../utils/error.ts");
   // Importing the proxy transport replaces globalThis.fetch with its own
   // interceptor as a side effect. When the caller provided the fetch (a test
@@ -138,7 +141,10 @@ export async function fetchWithConnectionProxy(
   };
   if (!proxy) return task();
   try {
-    return await runWithProxyContext(proxy, task);
+    return await (deps.isCommitted ? runCommittedWithProxyContext : runWithProxyContext)(
+      proxy,
+      task
+    );
   } catch (error) {
     requestActive = false;
     console.warn(

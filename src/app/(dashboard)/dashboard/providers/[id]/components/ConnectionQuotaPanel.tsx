@@ -27,6 +27,7 @@ import {
 import { getBarColor, formatCountdown } from "../../../usage/components/ProviderLimits/utils";
 import type { ProviderQuotaCacheEntry } from "../hooks/useProviderQuota";
 import type { ConnectionRowConnection } from "./ConnectionRow";
+import { TokenPlanQuotaPrompt } from "./TokenPlanQuotaLogin";
 
 export interface ConnectionQuotaPanelProps {
   providerId: string;
@@ -252,6 +253,12 @@ export default function ConnectionQuotaPanel({
             );
           })
         )}
+        <TokenPlanQuotaPrompt
+          providerId={providerKey}
+          connectionId={connection.id}
+          message={messageText}
+          onLogin={onRefresh}
+        />
         {creditRows.map((row) => (
           <span
             key={row.name}

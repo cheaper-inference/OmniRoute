@@ -1,3 +1,4 @@
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { z } from "zod";
 import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
 import { jamaiBaseProjectIdSchema } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
@@ -313,7 +314,12 @@ export const bulkWebSessionImportSchema = z.object({
 });
 
 export const providerModelMutationSchema = z.object({
-  provider: z.string().trim().min(1, "provider is required").max(120),
+  provider: z
+    .string()
+    .trim()
+    .min(1, "provider is required")
+    .max(120)
+    .transform(canonicalMergedProvider),
   modelId: z.string().trim().min(1, "modelId is required").max(240),
   modelName: z.string().trim().max(240).optional(),
   source: z.string().trim().max(80).optional(),
@@ -946,9 +952,15 @@ const googleCloudProjectIdSchema = z
 
 export const validateProviderApiKeySchema = z
   .object({
-    provider: z.string().trim().min(1, "Provider and API key required"),
+    provider: z
+      .string()
+      .trim()
+      .min(1, "Provider and API key required")
+      .transform(canonicalMergedProvider),
     apiKey: z.string().trim().optional(),
     validationModelId: z.string().trim().optional(),
+    // API protocol of the connection, as in providerSpecificData.targetFormat.
+    targetFormat: z.string().trim().max(64).optional(),
     endpointMode: z.enum(BYTEPLUS_ENDPOINT_MODES).optional(),
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),

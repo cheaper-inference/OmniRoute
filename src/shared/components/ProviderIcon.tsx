@@ -230,6 +230,7 @@ const LOCAL_SVG_ALIASES: Record<string, string> = {
   "desearch-search": "desearch",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
+  "bailian-coding-plan": "qwencloud", // merged into it; past usage keeps this id
   qwenwork: "qwen",
   "qwenwork-enterprise": "qwen",
 };

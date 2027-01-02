@@ -14,7 +14,7 @@ function envelope(ids: unknown[]) {
 }
 
 test("the Singapore Token Plan uses the fixed OpenAI-compatible listing with the plan key", () => {
-  for (const provider of ["bailian-coding-plan"]) {
+  for (const provider of ["qwen-cloud-token-plan"]) {
     const request = buildTokenPlanCatalogRequest(
       provider,
       {
@@ -24,10 +24,7 @@ test("the Singapore Token Plan uses the fixed OpenAI-compatible listing with the
       },
       "test-plan-key"
     );
-    assert.equal(
-      request.url,
-      "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models"
-    );
+    assert.equal(request.url, "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/models");
     assert.deepEqual(request.init, {
       method: "GET",
       headers: { Accept: "application/json", Authorization: "Bearer test-plan-key" },
@@ -38,7 +35,7 @@ test("the Singapore Token Plan uses the fixed OpenAI-compatible listing with the
 });
 
 test("Beijing keeps its regional public catalog without forwarding credentials", () => {
-  for (const provider of ["bailian-coding-plan"]) {
+  for (const provider of ["qwen-cloud-token-plan"]) {
     const request = buildTokenPlanCatalogRequest(
       provider,
       {
@@ -54,7 +51,7 @@ test("Beijing keeps its regional public catalog without forwarding credentials",
     const data = JSON.parse(new URLSearchParams(request.init.body).get("params")!).Data;
     assert.equal(data.edition, "PERSONAL");
   }
-  assert.equal(isTokenPlanCatalogProvider("qwen-cloud-token-plan"), false);
+  assert.equal(isTokenPlanCatalogProvider("qwen-cloud-token-plan"), true);
   assert.equal(isTokenPlanCatalogProvider("qwen-cloud"), false);
   assert.equal(isTokenPlanCatalogProvider("alibaba"), false);
   assert.throws(() => buildTokenPlanCatalogRequest("qwen-cloud-token-plan", {}, ""));

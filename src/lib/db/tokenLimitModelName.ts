@@ -5,20 +5,23 @@
  * @module lib/db/tokenLimitModelName
  */
 import type { SqliteAdapter } from "./adapters/types";
+import { mergedProviderNames } from "@/shared/constants/mergedProviders";
 import {
   getProviderAlias,
   getProviderByAlias,
   resolveProviderId,
 } from "@/shared/constants/providers";
 
-/** Prefixes that name `provider`: its id, its short alias, or the prefix of a custom provider. */
+/**
+ * Prefixes that name `provider`: its id, its short alias, the names of a provider that was merged
+ * into it, or the prefix of a custom provider.
+ */
 function prefixesOf(db: SqliteAdapter, provider: string): string[] {
   const id = resolveProviderId(provider);
   const node = db.prepare("SELECT prefix FROM provider_nodes WHERE id = ?").get(provider) as
     { prefix?: string | null } | undefined;
-  return [...new Set([provider, id, getProviderAlias(id), node?.prefix])].filter(
-    (prefix): prefix is string => Boolean(prefix)
-  );
+  const names = [provider, getProviderAlias(id), ...mergedProviderNames(id), node?.prefix];
+  return [...new Set(names)].filter((prefix): prefix is string => Boolean(prefix));
 }
 
 /** Every name under which a model limit may be stored for this call. */
@@ -57,7 +60,8 @@ export function modelUsageFilter(
     id: string;
   }>;
   const id = resolveProviderId(prefix);
-  const providers = [...new Set([prefix, id, getProviderAlias(id), ...nodes.map((n) => n.id)])];
+  const names = [prefix, getProviderAlias(id), ...mergedProviderNames(id)];
+  const providers = [...new Set([...names, ...nodes.map((n) => n.id)])];
   return {
     sql: `(model = ? OR (provider IN (${providers.map(() => "?").join(",")}) AND model = ?))`,
     args: [scopeValue, ...providers, scopeValue.slice(slash + 1)],

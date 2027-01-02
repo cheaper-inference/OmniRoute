@@ -24,18 +24,13 @@
  * "Temporarily Removed" (observed for 5-hour), so every window is optional.
  *
  * Cache: usage 60s per connection; subscription/quota-config (slow-moving tier data)
- * 1h per connection. Registration: registerQwenTokenPlanQuotaFetcher() at startup.
+ * 1h per connection. Registration: bailianQuotaFetcher.ts, for the `qwen-cloud-token-plan` provider.
  */
 
-import {
-  registerQuotaCacheInvalidator,
-  registerQuotaFetcher,
-  registerQuotaWindows,
-  type QuotaInfo,
-} from "./quotaPreflight.ts";
-import { registerMonitorFetcher } from "./quotaMonitor.ts";
+import type { QuotaInfo } from "./quotaPreflight.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { readTokenPlanWithLogin, type TokenPlanEndpoint } from "./qwenTokenPlanLogin.ts";
 
 const DEFAULT_GATEWAY_HOST = "https://cs-data.qwencloud.com";
 const DEFAULT_DASHBOARD_URL = "https://home.qwencloud.com/";
@@ -72,7 +67,7 @@ const CONSOLE_SITES: Record<"qwencloud" | "aliyun", TokenPlanConsoleSite> = {
 };
 
 /** Providers served by the Alibaba (Model Studio) console rather than QwenCloud. */
-const ALIYUN_CONSOLE_PROVIDERS = new Set(["bailian-coding-plan", "alibaba", "alibaba-cn"]);
+const ALIYUN_CONSOLE_PROVIDERS = new Set(["alibaba", "alibaba-cn"]);
 
 /**
  * Pick the console identity for a cookie: the login ticket names its console
@@ -132,9 +127,16 @@ interface UsageCacheEntry {
 interface TierCacheEntry {
   specCode: string | null;
   tierLimits: { fiveHour: number | null; weekly: number | null; monthly: number | null };
+  /** The source that answered. The login and the cookie can belong to different accounts. */
+  sourceId: string;
   fetchedAt: number;
 }
 
+/**
+ * The read under way by connection. Everybody who asks meanwhile gets its answer. An invalidation
+ * drops it, so that an answer from before a login or logout does not fill the caches after it.
+ */
+const reads = new Map<string, Promise<QwenTokenPlanQuota | null>>();
 const usageCache = new Map<string, UsageCacheEntry>();
 const tierCache = new Map<string, TierCacheEntry>();
 const secTokenCache = new Map<string, { token: string; fetchedAt: number }>();
@@ -336,54 +338,87 @@ function parseUsageWindows(
   return windows;
 }
 
+/** Reads one part of the plan, or null when the console does not answer it. */
+type ReadPlan = (endpoint: TokenPlanEndpoint) => Promise<unknown | null>;
+
+interface PlanSource {
+  id: string;
+  read: ReadPlan;
+  site: TokenPlanConsoleSite;
+}
+
 async function resolveTierInfo(
   connectionId: string,
-  cookie: string,
-  secToken: string,
-  site: TokenPlanConsoleSite
+  { id: sourceId, read }: PlanSource
 ): Promise<TierCacheEntry> {
   const cached = tierCache.get(connectionId);
-  if (cached && Date.now() - cached.fetchedAt < TIER_CACHE_TTL_MS) {
+  if (cached?.sourceId === sourceId && Date.now() - cached.fetchedAt < TIER_CACHE_TTL_MS) {
     return cached;
   }
 
   const [quotaConfig, subscription] = await Promise.all([
-    callGateway(connectionId, "quota-config", cookie, secToken, site),
-    callGateway(connectionId, "subscription", cookie, secToken, site),
+    read("quota-config"),
+    read("subscription"),
   ]);
 
   const specCode = toTrimmedString(toRecord(subscription)["specCode"]) || null;
   const tierRecord = specCode ? toRecord(toRecord(quotaConfig)[specCode]) : {};
-  const entry: TierCacheEntry = {
+  return {
     specCode,
     tierLimits: {
       fiveHour: toNumberOrNull(tierRecord["five_hour"]),
       weekly: toNumberOrNull(tierRecord["weekly"]),
       monthly: toNumberOrNull(tierRecord["monthly"]),
     },
+    sourceId,
     fetchedAt: Date.now(),
   };
-
-  tierCache.set(connectionId, entry);
-  return entry;
 }
 
 // ─── Core fetcher ────────────────────────────────────────────────────────────
 
-/**
- * Fetch the personal Token Plan quota for a qwen-cloud-token-plan connection.
- * Returns percentUsed = max across the windows present in the usage response,
- * or null when no cookie is configured / the console session expired.
- */
-export async function fetchQwenTokenPlanQuota(
+/** The console session of a pasted cookie, or null without one. */
+async function openCookieSource(
   connectionId: string,
-  connection?: Record<string, unknown>
-): Promise<QuotaInfo | null> {
-  const cached = usageCache.get(connectionId);
-  if (cached && Date.now() - cached.fetchedAt < USAGE_CACHE_TTL_MS) {
-    return cached.quota;
-  }
+  providerSpecificData: Record<string, unknown> | undefined,
+  providerId: unknown
+): Promise<PlanSource | null> {
+  const cookie = getCookie(providerSpecificData);
+  if (!cookie) return null;
 
+  // The field of an Alibaba console cookie names the console of a cookie without a marker.
+  const isAlibabaCookie = cookie === toTrimmedString(providerSpecificData?.alibabaConsoleCookie);
+  const provider = isAlibabaCookie ? "alibaba" : providerId;
+  const site = resolveConsoleSite(cookie, typeof provider === "string" ? provider : undefined);
+  const secToken =
+    getConfiguredSecToken(providerSpecificData) ||
+    (await resolveSecToken(connectionId, cookie, site));
+  return {
+    id: cookie,
+    site,
+    read: (endpoint) => callGateway(connectionId, endpoint, cookie, secToken, site),
+  };
+}
+
+/** The saved console login, which renews itself. */
+function loginSource(
+  connectionId: string,
+  providerSpecificData: Record<string, unknown> | undefined
+): PlanSource {
+  return {
+    id: "login",
+    site: CONSOLE_SITES.aliyun,
+    read: async (endpoint) => {
+      const answer = await readTokenPlanWithLogin(connectionId, providerSpecificData, endpoint);
+      return answer && answer.payload;
+    },
+  };
+}
+
+async function readPlanQuota(
+  connectionId: string,
+  connection: Record<string, unknown> | undefined
+): Promise<{ quota: QwenTokenPlanQuota; tier: TierCacheEntry } | null> {
   const providerSpecificData =
     connection?.providerSpecificData &&
     typeof connection.providerSpecificData === "object" &&
@@ -391,20 +426,13 @@ export async function fetchQwenTokenPlanQuota(
       ? (connection.providerSpecificData as Record<string, unknown>)
       : undefined;
 
-  const cookie = getCookie(providerSpecificData);
-  if (!cookie) return null;
-
-  const site = resolveConsoleSite(
-    cookie,
-    typeof connection?.provider === "string" ? connection.provider : undefined
-  );
-
-  const secToken =
-    getConfiguredSecToken(providerSpecificData) ||
-    (await resolveSecToken(connectionId, cookie, site));
-
-  const usagePayload = await callGateway(connectionId, "usage", cookie, secToken, site);
-  if (usagePayload === null) return null;
+  let source: PlanSource | null = loginSource(connectionId, providerSpecificData);
+  let usagePayload = await source.read("usage");
+  if (usagePayload === null) {
+    source = await openCookieSource(connectionId, providerSpecificData, connection?.provider);
+    usagePayload = source && (await source.read("usage"));
+  }
+  if (!source || usagePayload === null) return null;
 
   const windows = parseUsageWindows(usagePayload);
   const windowEntries = Object.values(windows);
@@ -412,7 +440,7 @@ export async function fetchQwenTokenPlanQuota(
 
   const worst = windowEntries.reduce((max, w) => (w.percentUsed > max.percentUsed ? w : max));
 
-  const tier = await resolveTierInfo(connectionId, cookie, secToken, site);
+  const tier = await resolveTierInfo(connectionId, source);
   // Legacy sliding windows keep the weekly total; a monthly-only account (#14763) uses
   // the monthly tier limit instead of fabricating a 100-credit budget.
   const hasLegacyWindow =
@@ -427,37 +455,53 @@ export async function fetchQwenTokenPlanQuota(
     percentUsed: worst.percentUsed,
     resetAt: worst.resetAt,
     windows,
-    consoleSite: site.consoleSite,
+    consoleSite: source.site.consoleSite,
     specCode: tier.specCode,
     tierLimits: tier.tierLimits,
     limitReached: worst.percentUsed >= 1,
   };
 
-  usageCache.set(connectionId, { quota, fetchedAt: Date.now() });
-  return quota;
+  return { quota, tier };
+}
+
+/**
+ * Fetch the personal Token Plan quota for a connection.
+ * Returns percentUsed = max across the windows present in the usage response,
+ * or null without a console login or cookie, and when the console does not accept it.
+ */
+export async function fetchQwenTokenPlanQuota(
+  connectionId: string,
+  connection?: Record<string, unknown>
+): Promise<QuotaInfo | null> {
+  const cached = usageCache.get(connectionId);
+  if (cached && Date.now() - cached.fetchedAt < USAGE_CACHE_TTL_MS) {
+    return cached.quota;
+  }
+  const running = reads.get(connectionId);
+  if (running) return running;
+
+  const isCurrent = () => reads.get(connectionId) === read;
+  const read = readPlanQuota(connectionId, connection)
+    .then((result) => {
+      if (!result) return null;
+      if (isCurrent()) {
+        tierCache.set(connectionId, result.tier);
+        usageCache.set(connectionId, { quota: result.quota, fetchedAt: Date.now() });
+      }
+      return result.quota;
+    })
+    .finally(() => {
+      if (isCurrent()) reads.delete(connectionId);
+    });
+  reads.set(connectionId, read);
+  return read;
 }
 
 // ─── Invalidation ────────────────────────────────────────────────────────────
 
 export function invalidateQwenTokenPlanQuotaCache(connectionId: string): void {
+  reads.delete(connectionId);
   usageCache.delete(connectionId);
   tierCache.delete(connectionId);
   secTokenCache.delete(connectionId);
-}
-
-// ─── Registration ────────────────────────────────────────────────────────────
-
-/**
- * Register the Qwen Token Plan quota fetcher with the preflight and monitor systems.
- * Call once at server startup (src/sse/handlers/chat.ts), BEFORE registerGenericQuotaFetchers().
- */
-export function registerQwenTokenPlanQuotaFetcher(): void {
-  registerQuotaFetcher("qwen-cloud-token-plan", fetchQwenTokenPlanQuota);
-  registerQuotaCacheInvalidator("qwen-cloud-token-plan", invalidateQwenTokenPlanQuotaCache);
-  registerMonitorFetcher("qwen-cloud-token-plan", fetchQwenTokenPlanQuota);
-  registerQuotaWindows("qwen-cloud-token-plan", [
-    QWEN_TOKEN_PLAN_WINDOW_5H,
-    QWEN_TOKEN_PLAN_WINDOW_WEEKLY,
-    QWEN_TOKEN_PLAN_WINDOW_MONTHLY,
-  ]);
 }

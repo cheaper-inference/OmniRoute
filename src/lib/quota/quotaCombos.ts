@@ -210,6 +210,11 @@ export async function syncQuotaCombos(poolId: string): Promise<void> {
     if (typeof provider !== "string" || provider.length === 0) continue;
 
     const modelIds = await resolveProviderModelIds(provider, connId);
+    // A model that left the catalog is not added to a pool, but a pool that has it keeps it.
+    for (const { id } of REGISTRY[provider as keyof typeof REGISTRY]?.unlistedModels ?? []) {
+      if (modelIds.includes(id)) continue;
+      if (await getComboByName(quotaModelName(groupName, provider, id))) modelIds.push(id);
+    }
 
     for (const modelId of modelIds) {
       // B4: use groupName (not pool.name) as the first arg so combos carry the group slug.

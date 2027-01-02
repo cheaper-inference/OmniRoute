@@ -2406,7 +2406,7 @@ export async function GET(
     }
 
     const xaiOauthLiveConfig = provider === "xai-oauth" ? getXaiOauthLiveModelsConfig() : undefined;
-    if (isTokenPlanCatalogProvider(provider)) {
+    if (isTokenPlanCatalogProvider(provider, connection.providerSpecificData)) {
       const cachedResponse = maybeReturnCachedDiscovery();
       if (cachedResponse) return cachedResponse;
       const disabledResponse = maybeReturnAutoFetchDisabled();

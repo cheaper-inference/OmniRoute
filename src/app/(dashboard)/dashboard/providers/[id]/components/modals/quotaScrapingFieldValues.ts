@@ -11,7 +11,20 @@ import { MISTRAL_PROVIDERS } from "@/lib/providers/mistralPayAsYouGo";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 
 /** Providers whose quota lives behind the Qwen/Model Studio console gateway (#9603). */
-export const QWEN_TOKEN_PLAN_PROVIDERS = new Set(["qwen-cloud-token-plan", "bailian-coding-plan"]);
+export const QWEN_TOKEN_PLAN_PROVIDERS = new Set(["qwen-cloud-token-plan"]);
+
+/**
+ * The plan is sold through two consoles. Each one has its own portal, gateway host and login ticket,
+ * and the quota reader takes the console from the ticket in the cookie.
+ */
+export const qwenCloudCookieHint = (isEdit: boolean) =>
+  (isEdit ? "Leave blank to keep the stored cookie. " : "") +
+  "Copy it from the console where you bought the plan: log in, press F12 › Network, reload the " +
+  "page, filter by api.json and copy the WHOLE Cookie value from Request Headers. At " +
+  "modelstudio.console.alibabacloud.com, take it from a request to " +
+  "bailian-singapore-cs.alibabacloud.com (it contains login_aliyunid_ticket). At " +
+  "home.qwencloud.com, take it from a request to cs-data.qwencloud.com (it contains " +
+  "login_qwencloud_ticket). It expires with the browser session.";
 
 /** Providers whose quota lives behind the Volcano Engine console gateway. */
 export const VOLCENGINE_PLAN_PROVIDERS = new Set([
@@ -133,7 +146,7 @@ function assignConsoleSessionProviderData(
   } else if (QWEN_TOKEN_PLAN_PROVIDERS.has(provider ?? "") && values.qwenCloudCookie?.trim()) {
     // Optional access: callers (AddApiKeyModal/EditConnectionModal form state, and
     // existing tests) may pass a partial form object without the newer fields —
-    // bailian-coding-plan previously matched no branch here at all.
+    // the Token Plan previously matched no branch here at all.
     target.qwenCloudCookie = values.qwenCloudCookie.trim();
     if (values.qwenCloudSecToken?.trim()) {
       target.qwenCloudSecToken = values.qwenCloudSecToken.trim();

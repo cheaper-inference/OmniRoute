@@ -9,6 +9,8 @@
  * remainder as the model id (model ids may contain "/" for namespaced models).
  */
 
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
+
 export const QUOTA_MODEL_PREFIX = "qtSd/";
 
 /**
@@ -48,9 +50,10 @@ export function quotaModelName(groupName: string, provider: string, model: strin
  *
  * Segments: ["qtSd", groupSlug, provider, ...modelParts]
  * Requires at least 4 segments. Model is the remainder joined by "/".
+ * The old name of a merged provider is returned as the id that serves it now.
  */
 export function parseQuotaModelName(
-  name: string,
+  name: string
 ): { groupSlug: string; provider: string; model: string } | null {
   if (!name.startsWith(QUOTA_MODEL_PREFIX)) {
     return null;
@@ -66,7 +69,7 @@ export function parseQuotaModelName(
   }
 
   const groupSlug = parts[0];
-  const provider = parts[1];
+  const provider = canonicalMergedProvider(parts[1]);
   const model = parts.slice(2).join("/");
 
   if (groupSlug.length === 0 || provider.length === 0 || model.length === 0) {
@@ -74,6 +77,14 @@ export function parseQuotaModelName(
   }
 
   return { groupSlug, provider, model };
+}
+
+/** The name under which the combo of a quota model is stored. Any other name stays unchanged. */
+export function storedQuotaModelName(name: string): string {
+  const parsed = parseQuotaModelName(name);
+  return parsed
+    ? `${QUOTA_MODEL_PREFIX}${parsed.groupSlug}/${parsed.provider}/${parsed.model}`
+    : name;
 }
 
 /**

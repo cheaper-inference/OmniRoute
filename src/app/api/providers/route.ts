@@ -1,3 +1,4 @@
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { projectProviderPrefixCollisions } from "@/lib/providers/providerPrefixCollision";
 import { getAllProviderLimitsCache } from "@/lib/db/providerLimits";
 import {
@@ -144,7 +145,7 @@ export async function GET(request: Request) {
 
   try {
     const url = new URL(request.url);
-    const provider = url.searchParams.get("provider")?.trim();
+    const provider = canonicalMergedProvider((url.searchParams.get("provider") ?? "").trim());
     const limitValue = url.searchParams.get("limit");
     const offsetValue = url.searchParams.get("offset");
     const parsedLimit = limitValue ? clampPageValue(Number.parseInt(limitValue, 10)) : undefined;

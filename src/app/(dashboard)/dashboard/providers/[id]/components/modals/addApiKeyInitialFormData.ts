@@ -30,6 +30,7 @@ export function createInitialAddApiKeyFormData({
     defaultModel: "",
     priority: 1,
     baseUrl: initialBaseUrl || defaultBaseUrl,
+    targetFormat: "",
     cx: "",
     region: showsRegion ? defaultRegion : "",
     vertexProjectId: "",

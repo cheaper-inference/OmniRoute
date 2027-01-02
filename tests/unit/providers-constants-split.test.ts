@@ -126,7 +126,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Chenzk API is retired: its domain expired after the announced shutdown (420 → 419).
 // ainetcafe is retired: its API address does not answer anymore (419 → 418).
 // Empower is retired: its API address does not answer anymore (418 → 417).
-const APIKEY_PROVIDER_COUNT = 417;
+// bailian-coding-plan is merged into qwen-cloud-token-plan: one plan, sold in two consoles (417 → 416).
+const APIKEY_PROVIDER_COUNT = 416;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

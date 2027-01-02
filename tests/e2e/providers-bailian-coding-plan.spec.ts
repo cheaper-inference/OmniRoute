@@ -3,8 +3,8 @@ import { gotoDashboardRoute } from "./helpers/dashboardAuth";
 
 // #7882 replaced this provider's free-text Base URL field with a region step:
 // the endpoint is now derived from the choice ("global-sg" ->
-// token-plan.ap-southeast-1.maas.aliyuncs.com, "china-beijing" ->
-// token-plan.cn-beijing.maas.aliyuncs.com,
+// token-plan.maas.qwencloudapi.com, "china-beijing" ->
+// token-plan.maas.qianwenaiapi.com,
 // see src/shared/constants/alibabaProviderRegions.ts), so the modal persists
 // providerSpecificData.region instead of a baseUrl. A per-connection base-URL
 // override still exists, but it moved to Advanced in the edit-connection modal.
@@ -35,7 +35,7 @@ test.describe("Bailian Coding Plan Provider", () => {
           body: JSON.stringify({
             connection: {
               id: "conn-bailian-test",
-              provider: "bailian-coding-plan",
+              provider: "qwen-cloud-token-plan",
               name: payload.name || "Test Connection",
               testStatus: "active",
               providerSpecificData: payload.providerSpecificData,
@@ -64,7 +64,7 @@ test.describe("Bailian Coding Plan Provider", () => {
       });
     });
 
-    await gotoDashboardRoute(page, "/dashboard/providers/bailian-coding-plan");
+    await gotoDashboardRoute(page, "/dashboard/providers/qwen-cloud-token-plan");
     await page.waitForLoadState("domcontentloaded");
 
     // Dismiss any pre-existing dialog/overlay that may appear on page load
@@ -122,7 +122,7 @@ test.describe("Bailian Coding Plan Provider", () => {
   // free-text Base URL field, which #7882 removed for this provider — an invalid
   // URL is no longer reachable from this modal. Replaced with the other half of
   // the region contract: the China-mainland choice must persist as typed, since
-  // that is what selects the token-plan.cn-beijing.maas.aliyuncs.com endpoint.
+  // that is what selects the token-plan.maas.qianwenaiapi.com endpoint.
   test("region step persists the China-mainland (Beijing) choice", async ({ page }) => {
     const capturedPayloads: { createProvider?: Record<string, unknown> } = {};
 
@@ -146,7 +146,7 @@ test.describe("Bailian Coding Plan Provider", () => {
           body: JSON.stringify({
             connection: {
               id: "conn-bailian-cn",
-              provider: "bailian-coding-plan",
+              provider: "qwen-cloud-token-plan",
               name: payload.name || "Test Connection",
               testStatus: "active",
               providerSpecificData: payload.providerSpecificData,
@@ -175,7 +175,7 @@ test.describe("Bailian Coding Plan Provider", () => {
       });
     });
 
-    await gotoDashboardRoute(page, "/dashboard/providers/bailian-coding-plan");
+    await gotoDashboardRoute(page, "/dashboard/providers/qwen-cloud-token-plan");
     await page.waitForLoadState("domcontentloaded");
 
     // Dismiss any pre-existing dialog/overlay that may appear on page load

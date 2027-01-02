@@ -1104,32 +1104,6 @@
       "stream": "https://qianfan.baidubce.com/v2/chat/completions"
     }
   },
-  "bailian-coding-plan": {
-    "format": "claude",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Anthropic-Version": "2023-06-01",
-        "Content-Type": "application/json",
-        "x-api-key": "<CRED>"
-      },
-      "nonStream": {
-        "Anthropic-Version": "2023-06-01",
-        "Content-Type": "application/json",
-        "x-api-key": "<CRED>"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Anthropic-Version": "2023-06-01",
-        "Content-Type": "application/json",
-        "x-api-key": "<CRED>"
-      }
-    },
-    "url": {
-      "nonStream": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1",
-      "stream": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1"
-    }
-  },
   "baseten": {
     "format": "openai",
     "headers": {
@@ -8253,8 +8227,8 @@
       }
     },
     "url": {
-      "nonStream": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
-      "stream": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions"
+      "nonStream": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions",
+      "stream": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions"
     }
   },
   "qwenwork": {

@@ -120,4 +120,40 @@ describe("Proxy subscription form: selector-only (feedless) subscription", () =>
     expect(writes(fetchMock)).toHaveLength(0);
     expect(document.body.textContent).toContain("proxySubscription.urlRequired");
   });
+
+  it("shows a rule about one connection as checked, and removes it", async () => {
+    const subscription = {
+      id: "s1",
+      name: "feed",
+      url: "https://feed.example/list",
+      enabled: true,
+      mode: "rule",
+      ruleProviders: ["account:c1"],
+      updateIntervalMinutes: 60,
+      lastNodes: [],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      Response.json(
+        String(input).includes("/api/providers")
+          ? { connections: ["c1", "c2"].map((id) => ({ id, name: `plan ${id}`, provider: "p" })) }
+          : { items: [subscription] }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await act(async () => root.render(<SubscriptionTab />));
+    await click("edit");
+    const box = (name: string) => {
+      const label = Array.from(document.body.querySelectorAll("label")).find((item) =>
+        item.textContent?.includes(name)
+      );
+      const input = label?.querySelector("input") ?? label?.control;
+      if (!(input instanceof HTMLElement)) throw new Error(`Missing checkbox: ${name}`);
+      return input as HTMLInputElement;
+    };
+    const checked = (name: string) =>
+      box(name).checked ?? box(name).getAttribute("aria-checked") === "true";
+    expect([checked("plan c1"), checked("plan c2")]).toEqual([true, false]);
+    await act(async () => box("plan c1").click());
+    expect(checked("plan c1")).toBe(false);
+  });
 });

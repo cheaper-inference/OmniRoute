@@ -1,3 +1,4 @@
+import { canonicalMergedProvider } from "@omniroute/open-sse/config/mergedProviders.ts";
 import { clearLegacyVisionOverride } from "@/lib/providerModels/visionOverrides";
 import {
   listProviderOutputOverrides,
@@ -262,7 +263,7 @@ export async function GET(request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const provider = searchParams.get("provider");
+    const provider = canonicalMergedProvider(searchParams.get("provider") ?? "") || null;
     const requestDefaultsFor = searchParams.get("requestDefaultsFor");
     if (requestDefaultsFor !== null) {
       const query = validateBody(
@@ -760,7 +761,7 @@ type VisibilityPatch =
 
 /** Parse + validate the PATCH visibility body; returns a 400 response on bad input. */
 function parseVisibilityPatch(searchParams: URLSearchParams, rawBody: unknown): VisibilityPatch {
-  const provider = searchParams.get("provider");
+  const provider = canonicalMergedProvider(searchParams.get("provider") ?? "") || null;
   if (!provider) {
     return {
       error: Response.json(
@@ -929,7 +930,7 @@ export async function DELETE(request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const provider = searchParams.get("provider");
+    const provider = canonicalMergedProvider(searchParams.get("provider") ?? "") || null;
     const modelId = searchParams.get("model");
     const resetOverride = searchParams.get("resetOverride") === "true";
     const resetEndpoints = searchParams.get("resetEndpoints") === "true";

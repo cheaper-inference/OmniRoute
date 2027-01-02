@@ -58,7 +58,7 @@ const OFFICIAL_CLAUDE_FORMAT_PROVIDERS = new Set(["claude", "anthropic"]);
 
 /**
  * Third-party Claude-format providers (replicas like Minimax, ZAI,
- * bailian-coding-plan, agentrouter, wafer) inherit Anthropic's stream shape
+ * agentrouter, wafer) inherit Anthropic's stream shape
  * but their reasoning warm-ups run significantly longer than first-party
  * claude/anthropic — enough that a default 80s readiness window 504s before
  * the upstream emits its first non-ping event. The `format: "claude"` entry

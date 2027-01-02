@@ -42,7 +42,7 @@ test("resolveModelAlias leaves qwen3.8-max untouched for opencode-go (#14181)", 
 });
 
 test("resolveModelAlias still rewrites qwen3.8-max for preview-only providers (#14181)", () => {
-  // qoder / bailian-coding-plan serve only the -preview id: the built-in rewrite
+  // qoder / qwen-cloud-token-plan serve only the -preview id: the built-in rewrite
   // remains the correct behaviour there (and for callers with no provider in hand).
   assert.equal(resolveModelAlias("qwen3.8-max", "qoder"), "qwen3.8-max-preview");
   assert.equal(resolveModelAlias("qwen3.8-max"), "qwen3.8-max-preview");

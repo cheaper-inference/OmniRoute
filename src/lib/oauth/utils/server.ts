@@ -67,11 +67,13 @@ function parseRequestUrl(target: string | undefined): URL | null {
  * Start a local HTTP server to receive OAuth callback
  * @param {Function} onCallback - Called with query params when callback received
  * @param {number} fixedPort - Optional fixed port number (default: random)
+ * @param {string} callbackPath - Path of the redirect, when it is not one of the usual two
  * @returns {Promise<{server: http.Server, port: number, close: Function}>}
  */
 export function startLocalServer(
   onCallback: (params: Record<string, string>) => void,
-  fixedPort: number | null = null
+  fixedPort: number | null = null,
+  callbackPath?: string
 ): Promise<{ server: any; port: number; close: () => void }> {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
@@ -82,7 +84,7 @@ export function startLocalServer(
         return;
       }
 
-      if (url.pathname === "/callback" || url.pathname === "/auth/callback") {
+      if (["/callback", "/auth/callback", callbackPath].includes(url.pathname)) {
         const params = Object.fromEntries(url.searchParams);
 
         // Send success response to browser with auto-close attempt

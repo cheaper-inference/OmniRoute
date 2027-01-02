@@ -948,6 +948,21 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsTools: true,
     supportsVision: true,
   },
+  // Limits only: whether the next two read images differs between providers.
+  // https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen3-7-plus
+  "qwen3.7-plus": {
+    maxOutputTokens: 131072,
+    contextWindow: 1000000,
+    supportsThinking: true,
+    supportsTools: true,
+  },
+  // https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen3-6-flash
+  "qwen3.6-flash": {
+    maxOutputTokens: 65536,
+    contextWindow: 1000000,
+    supportsThinking: true,
+    supportsTools: true,
+  },
   "qwen3.6-plus": {
     maxOutputTokens: 65536,
     contextWindow: 1000000,
@@ -1213,6 +1228,16 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsTools: true,
   },
   "deepseek-v4-flash": {
+    maxOutputTokens: 384000,
+    contextWindow: 1000000,
+    thinkingBudgetCap: 380000,
+    supportsThinking: true,
+    supportsTools: true,
+  },
+  // Limits only: some providers serve this model without image input (#25171).
+  // https://docs.modelstudio.console.alibabacloud.com/en/model-studio/deepseek-v4-1-flash
+  "deepseek-v4.1-flash": {
+    aliases: ["deepseek-v4.1-flash-1017"],
     maxOutputTokens: 384000,
     contextWindow: 1000000,
     thinkingBudgetCap: 380000,

@@ -17,7 +17,7 @@ test("audioMiscProviders exposes its thirteen validators", () => {
     "validateInworldProvider",
     "validateKieProvider",
     "validateAwsPollyProvider",
-    "validateBailianCodingPlanProvider",
+    "validateQwenCloudTokenPlanProvider",
     "validateRekaProvider",
     "validateMaritalkProvider",
     "validateNlpCloudProvider",

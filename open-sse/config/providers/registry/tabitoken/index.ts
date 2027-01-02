@@ -24,9 +24,9 @@ import { getAnthropicCompatHeaders } from "../../shared.ts";
  * `headers` carries only `Anthropic-Version`, and it has to live on the entry rather
  * than come from the executor: `default.ts` defaults that header solely for provider
  * ids prefixed `anthropic-compatible-` (buildHeaders, the `startsWith` branch), so a
- * plain `format: "claude"` entry would POST `/v1/messages` without it. Six sibling
+ * plain `format: "claude"` entry would POST `/v1/messages` without it. Five sibling
  * third-party Claude entries (wafer, zai, xiaomi-mimo, xiaomi-mimo-token-plan,
- * bailian-coding-plan, deepseek) set it for exactly this reason. Entry-level headers
+ * deepseek) set it for exactly this reason. Entry-level headers
  * are merged for every format (base.ts::buildHeadersPreamble), so the OpenAI alternate
  * below also sends it — a documented no-op on `/chat/completions` (see the same note in
  * executors/github.ts).

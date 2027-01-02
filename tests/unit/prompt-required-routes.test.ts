@@ -39,10 +39,11 @@ test("Alibaba plan and Qwen Cloud I2V models allow media-only requests", async (
     "alibaba/happyhorse-1.1-i2v",
     "alibaba/wan2.7-i2v-2026-04-25",
     "alibaba/wan2.6-i2v-flash",
-    "bailian-coding-plan/happyhorse-1.1-i2v",
+    "qwen-cloud-token-plan/happyhorse-1.1-i2v",
     "qwen-cloud/happyhorse-1.1-i2v",
     "qwen-cloud/wan2.7-i2v",
-    "qwen-cloud-token-plan/happyhorse-1.1-i2v",
+    "qwen-cloud-token-plan/wan3.0-video",
+    "qwen-cloud-token-plan/happywan",
   ]) {
     const response = await videoRoute.POST(
       new Request("http://localhost/api/v1/videos/generations", {

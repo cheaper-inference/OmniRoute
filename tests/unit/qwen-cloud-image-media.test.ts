@@ -29,13 +29,10 @@ test("Qwen Cloud owns an independent six-model image catalog", () => {
       "z-image-turbo",
     ]
   );
+  assert.equal(IMAGE_PROVIDERS["bailian-coding-plan"], undefined, "merged into the Token Plan");
   assert.notEqual(
     IMAGE_PROVIDERS["qwen-cloud"].models,
     IMAGE_PROVIDERS["qwen-cloud-token-plan"].models
-  );
-  assert.notEqual(
-    IMAGE_PROVIDERS["qwen-cloud"].models,
-    IMAGE_PROVIDERS["bailian-coding-plan"].models
   );
   assert.notEqual(IMAGE_PROVIDERS["qwen-cloud"].models, IMAGE_PROVIDERS.alibaba.models);
   assert.deepEqual(parseImageModel("qwc/qwen-image-3.0-pro"), {
