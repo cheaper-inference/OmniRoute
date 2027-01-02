@@ -12,6 +12,7 @@ import {
   type CatalogOrderSpec,
 } from "../src/catalog-order.js";
 import type { LegacyModel } from "../src/legacy-model.js";
+import type { OmniRouteEnrichmentMap } from "../src/shared/enrich.js";
 import type { OmniRouteRawModelEntry } from "../src/shared/models-map.js";
 
 const baseOpts = {
@@ -29,7 +30,7 @@ type Raw = OmniRouteRawModelEntry;
 async function publish(
   rawModels: Raw[],
   opts: Record<string, unknown> = {},
-  enrichment: Map<string, unknown> = new Map()
+  enrichment: OmniRouteEnrichmentMap = new Map()
 ): Promise<{ collected: CollectedCatalog; payload: { info: unknown; models: unknown[] } }> {
   const all = { ...baseOpts, ...opts };
   const collected = await collectCatalog(all as never, {

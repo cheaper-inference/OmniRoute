@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { collectCatalog, type ResolvedOptions } from "../src/catalog.js";
+import { collectCatalog, type CombosFetcher, type ResolvedOptions } from "../src/catalog.js";
 import { parsePluginOptions, toResolvedOptions } from "../src/options.js";
 import type { Logger } from "../src/shared/logger.js";
 
@@ -48,7 +48,7 @@ function enrichmentOf(...pairs: Array<[string, string]>) {
 }
 
 const stubModels = async () => [{ id: "cc/a" }, { id: "alpha/b" }];
-const stubCombos = async () => [
+const stubCombos: CombosFetcher = async () => [
   {
     id: "mix",
     name: "Mix",
