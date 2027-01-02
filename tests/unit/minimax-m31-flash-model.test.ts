@@ -11,6 +11,22 @@ import { sanitizeReasoningEffortForProvider } from "../../open-sse/executors/bas
 import { getDefaultPricing } from "../../src/shared/constants/pricing.ts";
 
 describe("MiniMax M3.1 Flash registry entries", () => {
+  it("keeps regional catalogs in sync without sharing mutable models or effort lists", () => {
+    const globalModels = REGISTRY.minimax.models;
+    const chinaModels = REGISTRY["minimax-cn"].models;
+    assert.deepEqual(chinaModels, globalModels);
+    assert.notEqual(chinaModels, globalModels);
+    for (const [index, model] of globalModels.entries()) {
+      assert.notEqual(chinaModels[index], model);
+      if (model.supportedThinkingEfforts) {
+        assert.notEqual(
+          chinaModels[index].supportedThinkingEfforts,
+          model.supportedThinkingEfforts
+        );
+      }
+    }
+  });
+
   for (const providerId of ["minimax", "minimax-cn"]) {
     it(`${providerId} lists MiniMax-M3.1-Flash right after the default MiniMax-M3`, () => {
       const ids = REGISTRY[providerId].models.map((m) => m.id);
