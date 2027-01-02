@@ -3,80 +3,34 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b56",
+    "batchId": "b57",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b56-e85e23a5a5c3",
-    "candidateSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
-    "baseSha": "ba47e258426a776a8829f3e80d52fde06d5542e0",
-    "treeSha": "884e5b21d29721915181f6f08e52a967c80f6536",
+    "candidateRef": "omni-queue/release-v3.8.58/b57-5a968e1e87bd",
+    "candidateSha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+    "baseSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+    "treeSha": "15909448e4fc15edbec55484914d372e2474d1ac",
     "prs": [
       {
-        "n": 25692,
-        "head": "cc824a09fd3a43e5170d11fecddfb54f1fe33d73",
-        "title": "fix(resilience): store operator providerErrorRules on globalThis across Next.js server chunks",
-        "author": "AlejandroAkbal",
-        "labeledAt": "2027-01-02T14:12:03Z"
-      },
-      {
-        "n": 25681,
-        "head": "b60074cf7792a10dee26839a8e7908eea88b669a",
-        "title": "fix(sse): keep pinned and leased accounts out of OAuth session spreading",
-        "author": "b3nw",
-        "labeledAt": "2027-01-02T14:12:39Z"
-      },
-      {
-        "n": 25710,
-        "head": "8da2d19f7646e1a7804d59b4793325e2bad0530a",
-        "title": "fix(electron): read .env files in the desktop app by the same rules as the command line",
+        "n": 25712,
+        "head": "290ac9874fc0ebb462868573b3b259863ce319d3",
+        "title": "fix(deps): update js-yaml to 5.7.0 and 4.4.1",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T14:14:31Z"
-      },
-      {
-        "n": 25679,
-        "head": "e17a9a7e99665bc100685f03345c867a072f3ef8",
-        "title": "fix(domain): refresh active quota entries before ACTIVE_TTL_MS expiry",
-        "author": "b3nw",
-        "labeledAt": "2027-01-02T14:25:21Z"
-      },
-      {
-        "n": 25711,
-        "head": "cc9e3f39af0180958f0cdabecb49bbab04d5089a",
-        "title": "fix(dashboard): make the provider quota card follow the Usage page",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T14:26:15Z"
-      },
-      {
-        "n": 25650,
-        "head": "64e9753a356cc230b68939f7acc77acf75023ee3",
-        "title": "fix(compression): preserve surviving local_shell_call and apply_patch_call on Responses restore",
-        "author": "xqnode",
-        "labeledAt": "2027-01-02T14:29:12Z"
+        "labeledAt": "2027-01-02T15:07:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T14:39:19.569Z",
+    "stage": "testing",
+    "startedAt": "2027-01-02T15:10:11.600Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "fad9261e20d1a79e4db01241c2182219adca4061",
-    "chainPrs": [
-      {
-        "n": 25687,
-        "head": "1ba3ee5b7f31c1519a882c318406edffe0b4a982",
-        "title": "docs(electron): explain how to run the desktop app without a window",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T13:25:14Z"
-      },
-      {
-        "n": 25584,
-        "head": "0112d550b392236f54eeba974e5b0458ed5e2941",
-        "title": "fix(translator): use a DSML or Dots tool call only when the request permits that tool",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T14:03:49Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+      "ref": "omni-queue/release-v3.8.58/b56-e85e23a5a5c3",
+      "status": "green",
+      "startedAt": "2027-01-02T14:39:19.569Z",
+      "signatures": []
+    },
     {
       "baseSha": "ba47e258426a776a8829f3e80d52fde06d5542e0",
       "ref": "omni-queue/release-v3.8.58/b55-ba47e258426a",
@@ -139,85 +93,21 @@
       "status": "green",
       "startedAt": "2027-01-02T07:32:02.587Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
-      "ref": "omni-queue/release-v3.8.58/b46-8559c4f8babe",
-      "status": "green",
-      "startedAt": "2027-01-02T06:09:40.587Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 56,
-    "ciRuns": 57,
-    "landedPrs": 103,
-    "landedBatches": 51,
+    "batchSeq": 57,
+    "ciRuns": 58,
+    "landedPrs": 109,
+    "landedBatches": 52,
     "redBatches": 3,
     "bisections": 0,
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T16:44:46.247Z",
-      "type": "batch-started",
-      "batchId": "b7",
-      "prs": [
-        25450,
-        25453,
-        25454,
-        25455,
-        25227
-      ],
-      "sha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
-      "detail": "5 PR(s) on 3f789b2aff54; window 6; stacked on b6, compared with cca4562deb8b",
-      "labeledAt": {
-        "25227": "2027-01-01T16:43:36Z",
-        "25450": "2027-01-01T16:15:06Z",
-        "25453": "2027-01-01T16:25:41Z",
-        "25454": "2027-01-01T16:30:22Z",
-        "25455": "2027-01-01T16:32:02Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167826353"
-    },
-    {
-      "at": "2027-01-01T16:45:08.613Z",
-      "type": "checks-green",
-      "batchId": "b6",
-      "prs": [
-        25447,
-        25449,
-        25451,
-        25358,
-        25324,
-        25325,
-        25457
-      ],
-      "sha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167858128"
-    },
-    {
-      "at": "2027-01-01T16:45:41.486Z",
-      "type": "land-blessed",
-      "batchId": "b6",
-      "prs": [
-        25447,
-        25449,
-        25451,
-        25358,
-        25324,
-        25325,
-        25457
-      ],
-      "sha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167858128"
-    },
     {
       "at": "2027-01-01T16:45:44.861Z",
       "type": "landed",
@@ -2796,13 +2686,55 @@
       ],
       "sha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53315244432"
+    },
+    {
+      "at": "2027-01-02T15:09:28.535Z",
+      "type": "land-blessed",
+      "batchId": "b56",
+      "prs": [
+        25692,
+        25681,
+        25710,
+        25679,
+        25711,
+        25650
+      ],
+      "sha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53315244432"
+    },
+    {
+      "at": "2027-01-02T15:09:31.415Z",
+      "type": "landed",
+      "batchId": "b56",
+      "prs": [
+        25692,
+        25681,
+        25710,
+        25679,
+        25711,
+        25650
+      ],
+      "sha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53315244432"
+    },
+    {
+      "at": "2027-01-02T15:10:14.943Z",
+      "type": "batch-started",
+      "batchId": "b57",
+      "prs": [
+        25712
+      ],
+      "sha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+      "detail": "1 PR(s) on e85e23a5a5c3; window 7",
+      "labeledAt": {
+        "25712": "2027-01-02T15:07:01Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53315244432"
     }
   ],
-  "updatedAt": "2027-01-02T15:09:26.170Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T15:04:58.332Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T15:09:26.170Z"
-  }
+  "updatedAt": "2027-01-02T15:10:16.254Z",
+  "batchWindow": 7
 }
