@@ -19,8 +19,7 @@
  * applies a short 5s cooldown without tripping the provider circuit breaker.
  */
 
-import { getOrCreateApiKey } from "@/lib/services/apiKey";
-import { getSupervisor } from "@/lib/services/registry";
+import { readNineRouterRuntime } from "@/lib/services/nineRouterRuntime";
 import { stripInternalBodyFields } from "../config/cliFingerprints.ts";
 import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import {
@@ -140,11 +139,9 @@ export class NineRouterExecutor extends BaseExecutor {
   }
 
   async execute(input: ExecuteInput) {
-    // G-01: re-lookup supervisor state per request (port may change on restart/update)
-    const supervisor = getSupervisor("9router");
-    const status = supervisor?.getStatus();
-    if (!supervisor || status?.state !== "running") {
-      const stateLabel = status?.state ?? "unknown";
+    const runtime = readNineRouterRuntime();
+    if (!runtime.running) {
+      const stateLabel = runtime.stateLabel;
       const msg = `9router is not running (state: ${stateLabel})`;
       input.log?.warn?.("9ROUTER", msg);
       return {
@@ -154,11 +151,8 @@ export class NineRouterExecutor extends BaseExecutor {
         transformedBody: null,
       };
     }
-    const dynamicPort = status.port;
-    const dynamicBaseUrl = `http://127.0.0.1:${dynamicPort}`;
-
-    // G-01: re-read apiKey per request — never cached in constructor
-    const apiKey = await getOrCreateApiKey("9router");
+    const { port: dynamicPort, baseUrl: dynamicBaseUrl } = runtime;
+    const apiKey = await runtime.pendingApiKey;
     const dynamicCredentials: ProviderCredentials = { ...input.credentials, apiKey };
 
     // G-01: strip "9router/" prefix before forwarding to upstream
