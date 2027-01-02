@@ -2,9 +2,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  shingles, jaccard, findNearDuplicates, applyFuzzyPass,
+  shingles,
+  jaccard,
+  findNearDuplicates,
+  applyFuzzyPass,
+  runFuzzyPass,
 } from "../../../open-sse/services/compression/engines/session-dedup/fuzzy.ts";
-import { retrieveBlock, resetCcrStore } from "../../../open-sse/services/compression/engines/ccr/index.ts";
+import {
+  retrieveBlock,
+  resetCcrStore,
+} from "../../../open-sse/services/compression/engines/ccr/index.ts";
 
 test("shingles: k=3 word windows, deterministic, empty when < k words", () => {
   assert.equal(shingles("one two", 3).size, 0);
@@ -46,7 +53,13 @@ test("applyFuzzyPass: near-dup message → CCR marker, recoverable; below thresh
     { role: "user", content: A },
     { role: "user", content: Aprime },
   ];
-  const out = applyFuzzyPass(messages, { minJaccard: 0.85, shingleSize: 3, maxBlocks: 200, minBlockChars: 10, principalId: "p1" });
+  const out = applyFuzzyPass(messages, {
+    minJaccard: 0.85,
+    shingleSize: 3,
+    maxBlocks: 200,
+    minBlockChars: 10,
+    principalId: "p1",
+  });
   assert.equal(out.fuzzyCount, 1);
   const marker = out.messages[1].content as string;
   assert.match(marker, /^\[CCR retrieve hash=[0-9a-f]{24} chars=\d+\]$/);
@@ -54,4 +67,65 @@ test("applyFuzzyPass: near-dup message → CCR marker, recoverable; below thresh
   const hash = marker.match(/hash=([0-9a-f]{24})/)![1];
   assert.equal(retrieveBlock(hash, "p1"), Aprime);
   assert.equal(out.messages[0].content, A); // first occurrence intact
+});
+
+test("fuzzy replacement requires opt-in and retrieval support and stops at the live turn", (t) => {
+  resetCcrStore();
+  t.after(() => resetCcrStore());
+  const text = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron";
+  const messages = [
+    { role: "system", content: text },
+    { role: "user", content: text },
+    { role: "assistant", content: text + " pi" },
+    { role: "user", content: text + " rho" },
+  ];
+  for (const result of [
+    runFuzzyPass(messages, { fuzzy: false }, 10, "example", true),
+    runFuzzyPass(messages, { fuzzy: true }, 10, "example", false),
+    runFuzzyPass(
+      messages,
+      { fuzzy: { enabled: true, minJaccard: 1, shingleSize: 2 } },
+      10,
+      "example",
+      true
+    ),
+  ]) {
+    assert.equal(result.fuzzyCount, 0);
+    assert.equal(result.messages, messages);
+  }
+  const result = runFuzzyPass(messages, { fuzzy: true }, 10, "example", true, 3);
+  assert.equal(result.fuzzyCount, 1);
+  assert.deepEqual(result.messages.slice(0, 2), messages.slice(0, 2));
+  assert.equal(result.messages[3], messages[3]);
+  assert.equal(messages[2].content, text + " pi");
+  assert.match(String(result.messages[2].content), /^\[CCR retrieve /);
+});
+
+test("short or structured messages stay intact when replacement cannot save space", (t) => {
+  resetCcrStore();
+  t.after(() => resetCcrStore());
+  const short = { role: "user", content: "one two three" };
+  const structured = { role: "assistant", content: [{ type: "text", text: "one two three" }] };
+  for (const messages of [
+    [short, structured],
+    [short, structured, short],
+  ]) {
+    const result = runFuzzyPass(messages, { fuzzy: true }, 1, "example", true);
+    assert.equal(result.fuzzyCount, 0);
+    assert.equal(result.messages, messages);
+  }
+});
+
+test("an unreadable message leaves the entire input untouched", () => {
+  const messages = [
+    {
+      role: "user",
+      get content(): string {
+        throw new Error("unavailable");
+      },
+    },
+  ];
+  const result = runFuzzyPass(messages, { fuzzy: true }, 1, "example", true);
+  assert.equal(result.messages, messages);
+  assert.equal(result.fuzzyCount, 0);
 });

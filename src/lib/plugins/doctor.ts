@@ -7,11 +7,10 @@
  * @module plugins/doctor
  */
 
-import { stat } from "fs/promises";
+import { readFile, stat } from "fs/promises";
 import { join } from "path";
 import { safeValidateManifest } from "./manifest";
 import { getPluginByName } from "../db/plugins";
-import { readFile } from "fs/promises";
 import { logger } from "../../../open-sse/utils/logger.ts";
 
 const log = logger("PLUGIN_DOCTOR");
@@ -28,10 +27,19 @@ export interface DoctorResult {
   overall: "healthy" | "degraded" | "unhealthy";
 }
 
+async function readManifest(manifestPath: string) {
+  const raw = await readFile(manifestPath, "utf-8");
+  const parsed: unknown = JSON.parse(raw);
+  return safeValidateManifest(parsed);
+}
+
 /**
  * Run diagnostic checks on a plugin.
  */
-export async function runPluginDoctor(pluginDir: string, pluginName: string): Promise<DoctorResult> {
+export async function runPluginDoctor(
+  pluginDir: string,
+  pluginName: string
+): Promise<DoctorResult> {
   const checks: DoctorCheck[] = [];
 
   // Check 1: directory_exists
@@ -49,13 +57,11 @@ export async function runPluginDoctor(pluginDir: string, pluginName: string): Pr
   // Check 2: manifest_valid
   const manifestPath = join(pluginDir, "plugin.json");
   try {
-    const raw = await readFile(manifestPath, "utf-8");
-    const parsed = JSON.parse(raw);
-    const result = safeValidateManifest(parsed);
+    const result = await readManifest(manifestPath);
     checks.push({
       name: "manifest_valid",
       status: result.success ? "pass" : "fail",
-      message: result.success ? undefined : (result as { success: false; errors: string[] }).errors.join("; "),
+      message: result.success === false ? result.errors.join("; ") : undefined,
     });
   } catch (err: unknown) {
     checks.push({
@@ -67,29 +73,37 @@ export async function runPluginDoctor(pluginDir: string, pluginName: string): Pr
 
   // Check 3: entry_point_exists
   try {
-    const raw = await readFile(manifestPath, "utf-8");
-    const parsed = JSON.parse(raw);
-    const result = safeValidateManifest(parsed);
+    const result = await readManifest(manifestPath);
     if (result.success) {
       const entryPoint = join(pluginDir, result.data.main);
       try {
         await stat(entryPoint);
         checks.push({ name: "entry_point_exists", status: "pass" });
       } catch {
-        checks.push({ name: "entry_point_exists", status: "fail", message: `Entry point not found: ${result.data.main}` });
+        checks.push({
+          name: "entry_point_exists",
+          status: "fail",
+          message: `Entry point not found: ${result.data.main}`,
+        });
       }
     } else {
-      checks.push({ name: "entry_point_exists", status: "warn", message: "Skipped — manifest invalid" });
+      checks.push({
+        name: "entry_point_exists",
+        status: "warn",
+        message: "Skipped — manifest invalid",
+      });
     }
   } catch {
-    checks.push({ name: "entry_point_exists", status: "warn", message: "Skipped — manifest unreadable" });
+    checks.push({
+      name: "entry_point_exists",
+      status: "warn",
+      message: "Skipped — manifest unreadable",
+    });
   }
 
   // Check 4: can_spawn (simplified — check entry point is .js/.mjs)
   try {
-    const raw = await readFile(manifestPath, "utf-8");
-    const parsed = JSON.parse(raw);
-    const result = safeValidateManifest(parsed);
+    const result = await readManifest(manifestPath);
     if (result.success) {
       const main = result.data.main;
       const ext = main.split(".").pop();

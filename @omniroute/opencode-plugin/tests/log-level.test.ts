@@ -11,7 +11,7 @@ import {
   OmniRoutePlugin,
   type OmniRouteRawModelEntry,
 } from "../src/index.js";
-import { createLogger, getLogLevel, logger, setLogLevel, type LogLevel } from "../src/logger.js";
+import { getLogLevel, logger, setLogLevel, type LogLevel } from "../src/logger.js";
 
 type ConsoleMethod = "error" | "info" | "log" | "warn";
 type ConsoleEntries = Record<ConsoleMethod, unknown[][]>;

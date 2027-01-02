@@ -23,9 +23,9 @@ async function publish() {
   });
   const payload = buildProviderPayload(collected, baseOpts);
   assert.equal(collected.counts.models, 1);
-  const model = payload.models[0] as unknown as Record<string, any>;
+  const model = payload.models[0];
   assert.ok(model, "model must be published");
-  return { info: payload.info as unknown as Record<string, any>, model };
+  return { info: payload.info, model };
 }
 
 describe("stable payload", () => {
@@ -33,21 +33,18 @@ describe("stable payload", () => {
     const { info } = await publish();
     assert.equal(info.id, "omniroute");
     assert.equal(info.package, "@opencode/ai/providers/openai-compatible");
-    assert.equal((info.settings as Record<string, unknown>).baseURL, "https://gw.example.com/v1");
-    assert.equal((info.settings as Record<string, unknown>).apiKey, "k");
+    assert.ok(info.settings);
+    assert.equal(info.settings.baseURL, "https://gw.example.com/v1");
+    assert.equal(info.settings.apiKey, "k");
   });
 
   it("publishes each model with package, endpoint, variants", async () => {
     const { model } = await publish();
     assert.equal(model.package, "@opencode/ai/providers/openai-compatible");
-    assert.equal((model.settings as Record<string, unknown>).baseURL, "https://gw.example.com/v1");
+    assert.ok(model.settings);
+    assert.equal(model.settings.baseURL, "https://gw.example.com/v1");
     assert.ok(model.headers !== undefined);
-    const variants = model.variants as Array<{
-      id: string;
-      settings: unknown;
-      body: unknown;
-      headers: unknown;
-    }>;
+    const variants = model.variants;
     assert.deepEqual(
       variants.map((v) => v.id),
       ["low", "high"]

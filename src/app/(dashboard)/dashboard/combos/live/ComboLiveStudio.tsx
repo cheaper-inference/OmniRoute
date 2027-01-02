@@ -417,5 +417,3 @@ export function ComboLiveStudio({
     </Tabs>
   );
 }
-
-export default ComboLiveStudio;

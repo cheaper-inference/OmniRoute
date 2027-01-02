@@ -267,3 +267,37 @@ test("prepublish Step 11 fixture resolves workspace: protocols in dist package.j
   const sourcePkg = readJson(sourcePkgPath);
   assert.equal((sourcePkg.dependencies as Record<string, string>)["@scope/other"], "workspace:*");
 });
+
+test("collectWorkspaceVersions skips non-string YAML entries while retaining valid neighbors", (t) => {
+  const root = tmpDir("mixed-workspace-");
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  writeJson(path.join(root, "package.json"), { workspaces: ["local"] });
+  writeJson(path.join(root, "local", "package.json"), { name: "local", version: "1.0.0" });
+  writeJson(path.join(root, "lib", "package.json"), { name: "lib", version: "2.0.0" });
+  fs.writeFileSync(
+    path.join(root, "pnpm-workspace.yaml"),
+    'packages: [false, null, 3, {dir: missing}, "", lib, local]\n'
+  );
+  assert.deepEqual(
+    [...collectWorkspaceVersions(root)],
+    [
+      ["local", "1.0.0"],
+      ["lib", "2.0.0"],
+    ]
+  );
+});
+
+test("workspace detection and resolution ignore non-record dependency fields", () => {
+  const invalid = {
+    dependencies: ["workspace:*"],
+    devDependencies: null,
+    peerDependencies: "workspace:^",
+  };
+  assert.equal(hasWorkspaceProtocol(invalid), false);
+  const pkg = { ...invalid, optionalDependencies: { lib: "workspace:~" } };
+  assert.equal(hasWorkspaceProtocol(pkg), true);
+  assert.deepEqual(resolvePackageJsonWorkspaceProtocols(pkg, new Map([["lib", "2.0.0"]])), {
+    ...invalid,
+    optionalDependencies: { lib: "~2.0.0" },
+  });
+});

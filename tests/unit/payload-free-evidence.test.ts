@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { hasPayloadFreeEvidence } from "../../src/shared/utils/payloadFreeEvidence.ts";
+import {
+  hasPayloadFreeEvidence,
+  hasPayloadPaidEvidence,
+} from "../../src/shared/utils/payloadFreeEvidence.ts";
 
 // Entry shapes are trimmed from real public /models payloads (2026-09-27).
 describe("hasPayloadFreeEvidence", () => {
@@ -114,5 +117,40 @@ describe("hasPayloadFreeEvidence", () => {
       hasPayloadFreeEvidence({ id: "m", pricing: { input: "0", output: "0.000001" } }),
       false
     );
+  });
+});
+
+describe("hasPayloadPaidEvidence", () => {
+  it("treats malformed entries and non-finite prices as neither paid nor free", () => {
+    for (const entry of [
+      null,
+      [],
+      { pricing: { input: Number.NaN, output: 0 } },
+      { pricing: { input: 0, output: Infinity } },
+    ]) {
+      assert.equal(hasPayloadPaidEvidence(entry), false);
+      assert.equal(hasPayloadFreeEvidence(entry), false);
+    }
+  });
+
+  it("lets a paid flag at either level override conflicting free markers", () => {
+    for (const entry of [
+      { isFree: true, pricing: { is_free: false } },
+      { free: false, pricing: { isFree: true } },
+    ]) {
+      assert.equal(hasPayloadPaidEvidence(entry), true);
+      assert.equal(hasPayloadFreeEvidence(entry), false);
+    }
+  });
+
+  it("bounds recursive pricing scans without skipping a later billable field", () => {
+    const pricing: Record<string, unknown> = {};
+    pricing.tiers = [pricing];
+    assert.equal(hasPayloadPaidEvidence({ pricing }), false);
+
+    pricing.request = "0.01";
+    const entry = { id: "example:free", pricing };
+    assert.equal(hasPayloadPaidEvidence(entry), true);
+    assert.equal(hasPayloadFreeEvidence(entry), false);
   });
 });

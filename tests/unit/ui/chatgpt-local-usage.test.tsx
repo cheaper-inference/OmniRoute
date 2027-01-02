@@ -70,3 +70,20 @@ it("rejects malformed or non-local statistics instead of inventing values", asyn
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(screen.queryByText("0")).toBeNull();
 });
+
+it.each([{ requests: -1 }, { tokens: "234" }, { activeDays: null }, { source: "remote" }])(
+  "rejects invalid local usage fields %o",
+  async (fields) => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        source: "retained_local_history",
+        requests: 5,
+        tokens: 234,
+        activeDays: 2,
+        ...fields,
+      })
+    );
+    render(<ChatGptLocalUsage connectionId="first" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Local usage could not be loaded");
+  }
+);

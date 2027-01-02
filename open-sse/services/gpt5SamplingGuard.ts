@@ -35,8 +35,16 @@ const ACTIVE_EFFORT_SUFFIX = /-(low|medium|high|xhigh|minimal)$/i;
 // Suffix that encodes the explicit non-reasoning mode, e.g. `gpt-5.4-none`.
 const NONE_EFFORT_SUFFIX = /-none$/i;
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
 }
 
 /**
@@ -98,10 +106,10 @@ const REASONING_FIELDS = ["reasoning_effort", "reasoning"] as const;
  * without a `type`, the OpenAI Chat Completions convention).
  */
 function hasFunctionTools(record: JsonRecord): boolean {
-  if (!Array.isArray(record.tools) || record.tools.length === 0) return false;
-  return record.tools.some((toolValue) => {
-    const tool = asRecord(toolValue);
-    if (!tool) return false;
+  const tools = record.tools;
+  if (!isUnknownArray(tools) || tools.length === 0) return false;
+  return tools.some((tool) => {
+    if (!isRecord(tool)) return false;
     const toolType = typeof tool.type === "string" ? tool.type : "";
     return toolType === "" || toolType === "function";
   });

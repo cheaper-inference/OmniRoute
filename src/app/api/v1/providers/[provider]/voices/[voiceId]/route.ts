@@ -15,9 +15,11 @@ export async function OPTIONS() {
   return fishAudioOptionsResponse();
 }
 
+type VoiceRouteContext = { params: Promise<{ provider: string; voiceId: string }> };
+
 async function resolveVoiceRequest(
   request: Request,
-  params: Promise<{ provider: string; voiceId: string }>,
+  params: VoiceRouteContext["params"],
   requireMutationAuth = false
 ): Promise<{ pathname: string } | { rejection: Response }> {
   const { provider, voiceId } = await params;
@@ -39,19 +41,13 @@ async function resolveVoiceRequest(
   return { pathname: `/model/${voiceId}` };
 }
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ provider: string; voiceId: string }> }
-) {
+export async function GET(request: Request, { params }: VoiceRouteContext) {
   const resolved = await resolveVoiceRequest(request, params);
   if ("rejection" in resolved) return resolved.rejection;
   return proxyFishAudioRequest(request, resolved.pathname, { method: "GET" });
 }
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ provider: string; voiceId: string }> }
-) {
+export async function PATCH(request: Request, { params }: VoiceRouteContext) {
   const resolved = await resolveVoiceRequest(request, params, true);
   if ("rejection" in resolved) return resolved.rejection;
   return proxyFishAudioRequest(request, resolved.pathname, {
@@ -61,10 +57,7 @@ export async function PATCH(
   });
 }
 
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ provider: string; voiceId: string }> }
-) {
+export async function DELETE(request: Request, { params }: VoiceRouteContext) {
   const resolved = await resolveVoiceRequest(request, params, true);
   if ("rejection" in resolved) return resolved.rejection;
   return proxyFishAudioRequest(request, resolved.pathname, { method: "DELETE" });

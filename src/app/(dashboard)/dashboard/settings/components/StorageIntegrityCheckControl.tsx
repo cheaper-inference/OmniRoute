@@ -8,30 +8,33 @@ import Notice from "@/shared/components/Notice";
 
 type IntegrityState = {
   integrityCheck: "ok" | "error" | null;
-  lastIntegrityCheckAt: string | null;
+  lastIntegrityCheckAt: string | number | null;
 };
 
-function formatCheckedAt(value: string | null, locale: string): string | null {
+function formatCheckedAt(
+  value: IntegrityState["lastIntegrityCheckAt"],
+  locale: string
+): string | null {
   if (!value) return null;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return null;
   return parsed.toLocaleString(locale);
 }
 
-function applyApiState(
-  setState: React.Dispatch<React.SetStateAction<IntegrityState>>,
-  data: {
-    stats?: {
-      integrityCheck?: IntegrityState["integrityCheck"];
-      lastIntegrityCheckAt?: string | null;
-    } | null;
-  } | null
-) {
-  if (!data?.stats) return;
-  setState({
-    integrityCheck: data.stats.integrityCheck ?? null,
-    lastIntegrityCheckAt: data.stats.lastIntegrityCheckAt ?? null,
-  });
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function readIntegrityState(data: unknown): IntegrityState {
+  const { integrityCheck: result, lastIntegrityCheckAt: checkedAt } = isRecord(data) ? data : {};
+  return {
+    integrityCheck: result === "ok" || result === "error" ? result : null,
+    lastIntegrityCheckAt: !checkedAt
+      ? null
+      : typeof checkedAt === "number" || typeof checkedAt === "boolean"
+        ? Number(checkedAt)
+        : String(checkedAt),
+  };
 }
 
 function useStoredIntegrity(setState: React.Dispatch<React.SetStateAction<IntegrityState>>) {
@@ -41,8 +44,10 @@ function useStoredIntegrity(setState: React.Dispatch<React.SetStateAction<Integr
       try {
         const res = await fetch("/api/settings/database");
         if (!res.ok || cancelled) return;
-        const data = await res.json().catch(() => null);
-        if (!cancelled) applyApiState(setState, data);
+        const data: unknown = await res.json().catch(() => null);
+        if (!cancelled && isRecord(data) && data.stats) {
+          setState(readIntegrityState(data.stats));
+        }
       } catch {
         // Keep the last known state on load failure.
       }
@@ -72,12 +77,9 @@ export default function StorageIntegrityCheckControl() {
     setStatus({ type: "", message: "" });
     try {
       const res = await fetch("/api/settings/database/integrity-check", { method: "POST" });
-      const data = await res.json().catch(() => null);
+      const data: unknown = await res.json().catch(() => null);
       if (res.ok) {
-        setState({
-          integrityCheck: data?.integrityCheck ?? null,
-          lastIntegrityCheckAt: data?.lastIntegrityCheckAt ?? null,
-        });
+        setState(readIntegrityState(data));
         setStatus({ type: "", message: "" });
       } else {
         setStatus({

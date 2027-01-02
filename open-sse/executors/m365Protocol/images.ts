@@ -42,7 +42,8 @@ export interface M365ImageAnnotation {
 }
 
 /** Swappable `fetch` for the upload request (tests only); resolved per call, never bound early. */
-let uploadFetch: typeof fetch = (input, init) => fetch(input, init);
+let uploadFetch: typeof fetch = (input: RequestInfo | URL, init?: RequestInit) =>
+  fetch(input, init);
 /** Replace the upload `fetch` for a test; returns a function restoring the previous one. */
 export function __setM365UploadFetchForTesting(impl: typeof fetch): () => void {
   const previous = uploadFetch;
@@ -52,20 +53,19 @@ export function __setM365UploadFetchForTesting(impl: typeof fetch): () => void {
   };
 }
 
-const record = (value: unknown): Record<string, unknown> =>
-  value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
 /**
  * The image reference of a message content part, or null for any other part. Accepts the Chat
  * Completions shape (`image_url: { url }` or a bare string) and the Responses `input_image`.
  */
 export function m365ImagePartRef(part: unknown): string | null {
-  const value = record(part);
-  if (value.type !== "image_url" && value.type !== "input_image") return null;
-  const image = value.image_url;
-  const ref = typeof image === "string" ? image : record(image).url;
+  if (!isRecord(part)) return null;
+  if (part.type !== "image_url" && part.type !== "input_image") return null;
+  const image = part.image_url;
+  const ref = typeof image === "string" ? image : isRecord(image) ? image.url : undefined;
   if (typeof ref !== "string" || !ref)
     throw new M365ExecutorError(400, "m365_image_invalid", "An image part has no image URL.");
   return ref;
@@ -100,7 +100,7 @@ async function fetchImageUrl(ref: string, signal?: AbortSignal): Promise<Buffer>
       signal,
     });
     return result.buffer;
-  } catch (error) {
+  } catch (error: unknown) {
     if (signal?.aborted) throw error;
     throw invalidImage("Could not fetch the image from a public HTTPS URL.");
   }
@@ -219,7 +219,7 @@ export async function uploadM365Image(upload: M365ImageUpload): Promise<M365Imag
       body: form,
       signal,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     if (upload.signal?.aborted) throw error;
     throw uploadFailure(502);
   }
@@ -229,7 +229,8 @@ export async function uploadM365Image(upload: M365ImageUpload): Promise<M365Imag
   }
   let docId: unknown;
   try {
-    docId = record(await response.json()).docId;
+    const payload: unknown = await response.json();
+    docId = isRecord(payload) ? payload.docId : undefined;
   } catch {
     docId = undefined;
   }

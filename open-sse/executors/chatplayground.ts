@@ -26,6 +26,14 @@ import {
 
 export const CHATPLAYGROUND_MAX_MESSAGE_CHARS = 15_000;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 /**
  * Strip CHAT_ID sentinel tokens from response text.
  * By default, leaves token-level leading/trailing whitespace intact to avoid
@@ -100,8 +108,8 @@ export function buildChatPlaygroundPayload(
   body: unknown,
   modelData: ChatPlaygroundModel
 ): Record<string, unknown> {
-  const req = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
-  const messages = Array.isArray(req.messages) ? req.messages : [];
+  const req = isRecord(body) ? body : {};
+  const messages = isList(req.messages) ? req.messages : [];
 
   if (modelData.endpoint === "perplexity") {
     return { messages, modelName: modelData.modelName, botId: modelData.id };
@@ -166,17 +174,13 @@ export function stripCitationsLine(text: string): string {
 /** Count characters in a Chat Completions message `content` (string or multipart). */
 export function countChatPlaygroundMessageChars(content: unknown): number {
   if (typeof content === "string") return content.length;
-  if (!Array.isArray(content)) return 0;
+  if (!isList(content)) return 0;
   let charCount = 0;
   for (const part of content) {
     if (typeof part === "string") {
       charCount += part.length;
-    } else if (
-      part &&
-      typeof part === "object" &&
-      typeof (part as { text?: unknown }).text === "string"
-    ) {
-      charCount += (part as { text: string }).text.length;
+    } else if (isRecord(part) && typeof part.text === "string") {
+      charCount += part.text.length;
     }
   }
   return charCount;
@@ -186,8 +190,15 @@ export function findOversizedChatPlaygroundMessage(
   messages: Array<Record<string, unknown>>,
   maxChars = CHATPLAYGROUND_MAX_MESSAGE_CHARS
 ): { index: number; charCount: number } | null {
+  return firstOversizedMessage(messages, maxChars);
+}
+
+function firstOversizedMessage(messages: readonly unknown[], maxChars: number) {
   for (let i = 0; i < messages.length; i++) {
-    const charCount = countChatPlaygroundMessageChars(messages[i]?.content);
+    const message = messages[i];
+    const charCount = countChatPlaygroundMessageChars(
+      isRecord(message) ? message.content : undefined
+    );
     if (charCount > maxChars) return { index: i, charCount };
   }
   return null;
@@ -251,7 +262,7 @@ export function createPerplexityOpenAiResponse(
   const streamId = randomUUID().slice(0, 12);
   const created = Math.floor(Date.now() / 1000);
   const encoder = new TextEncoder();
-  const singleChunkStream = new ReadableStream({
+  const singleChunkStream = new ReadableStream<Uint8Array>({
     start(controller) {
       enqueueCleanedSseDelta(controller, encoder, streamId, created, model, content, true);
       enqueueSseCompletion(controller, encoder, streamId, created, model);
@@ -318,17 +329,15 @@ export class ChatPlaygroundExecutor extends BaseExecutor {
     let authHeaders: Record<string, string>;
     try {
       authHeaders = (await resolveChatPlaygroundAuth(credentials)).headers;
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       return makeErrorResult(401, sanitizeErrorMessage(msg), body, chatUrl);
     }
 
     const endpointUrl = `${chatUrl}/${modelData.endpoint}`;
     const payload = buildChatPlaygroundPayload(body, modelData);
-    const messages = Array.isArray(payload.messages)
-      ? (payload.messages as Array<Record<string, unknown>>)
-      : [];
-    const oversized = findOversizedChatPlaygroundMessage(messages);
+    const messages = isList(payload.messages) ? payload.messages : [];
+    const oversized = firstOversizedMessage(messages, CHATPLAYGROUND_MAX_MESSAGE_CHARS);
     if (oversized) {
       return makeErrorResult(
         400,
@@ -346,7 +355,7 @@ export class ChatPlaygroundExecutor extends BaseExecutor {
         body: JSON.stringify(payload),
         signal,
       });
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       return makeErrorResult(
         502,

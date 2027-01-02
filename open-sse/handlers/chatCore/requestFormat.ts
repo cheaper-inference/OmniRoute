@@ -17,6 +17,13 @@ import {
 } from "./passthroughHelpers.ts";
 import { FORMATS } from "../../translator/formats.ts";
 
+function headerEntries(
+  headers: Headers | Record<string, unknown> | null | undefined
+): Iterable<[string, unknown]> {
+  if (headers instanceof Headers) return headers as unknown as Iterable<[string, string]>;
+  return headers && typeof headers === "object" ? Object.entries(headers) : [];
+}
+
 /** True when the request originates from a Copilot client (matched by user-agent or any header). */
 function isCopilotClient(
   headers: Headers | Record<string, unknown> | null | undefined,
@@ -27,16 +34,9 @@ function isCopilotClient(
 
   if (isMatch(userAgent)) return true;
 
-  if (headers instanceof Headers) {
-    for (const [key, value] of headers as unknown as Iterable<[string, string]>) {
-      if (isMatch(key) || isMatch(value)) return true;
-    }
-  } else if (headers && typeof headers === "object") {
-    for (const [key, value] of Object.entries(headers)) {
-      if (isMatch(key) || isMatch(value)) return true;
-    }
+  for (const [key, value] of headerEntries(headers)) {
+    if (isMatch(key) || isMatch(value)) return true;
   }
-
   return false;
 }
 
@@ -50,26 +50,11 @@ function isOpencodeClient(
 
   if (matchesUserAgent(userAgent)) return true;
 
-  if (headers instanceof Headers) {
-    for (const [key, value] of headers as unknown as Iterable<[string, string]>) {
-      if (
-        matchesHeaderKey(key) ||
-        (key.toLowerCase() === "user-agent" && matchesUserAgent(value))
-      ) {
-        return true;
-      }
-    }
-  } else if (headers && typeof headers === "object") {
-    for (const [key, value] of Object.entries(headers)) {
-      if (
-        matchesHeaderKey(key) ||
-        (key.toLowerCase() === "user-agent" && matchesUserAgent(value))
-      ) {
-        return true;
-      }
+  for (const [key, value] of headerEntries(headers)) {
+    if (matchesHeaderKey(key) || (key.toLowerCase() === "user-agent" && matchesUserAgent(value))) {
+      return true;
     }
   }
-
   return false;
 }
 

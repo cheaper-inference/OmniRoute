@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readBoundedStreamText } from "../utils/boundedStreamText.ts";
 
 // The IDE's requests are sent by its backend, the "hub" (the same Go binary as the CLI), and
 // carry the hub's version line, not the IDE application's. This is the hub release feed.
@@ -183,31 +184,12 @@ async function fetchJsonWithTimeout(fetchImpl: FetchLike, url: string): Promise<
 async function readBoundedBody(response: Response, signal: AbortSignal): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) throw new Error("Empty version response");
-  const cancel = () => {
-    void reader.cancel().catch(() => {});
-  };
-  signal.addEventListener("abort", cancel, { once: true });
-  const decoder = new TextDecoder();
-  let bytes = 0;
-  let text = "";
-  try {
-    signal.throwIfAborted();
-    for (;;) {
-      const part = await reader.read();
-      signal.throwIfAborted();
-      if (part.done) break;
-      bytes += part.value.byteLength;
-      if (bytes > ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES) {
-        cancel();
-        throw new Error("Version response too large");
-      }
-      text += decoder.decode(part.value, { stream: true });
-    }
-    return text + decoder.decode();
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    reader.releaseLock();
-  }
+  return readBoundedStreamText(
+    reader,
+    signal,
+    ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES,
+    () => new Error("Version response too large")
+  );
 }
 
 /** Both updater feeds answer with `[{ version, execution_id }]`; the newest version wins. */

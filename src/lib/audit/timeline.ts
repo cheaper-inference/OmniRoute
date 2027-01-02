@@ -15,22 +15,9 @@ export interface DayGroup {
   entries: AuditLogEntry[];
 }
 
-/**
- * Returns YYYY-MM-DD for a given ISO timestamp (using local server time).
- */
-function toDayKey(iso: string): string {
-  const d = new Date(iso);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-/**
- * Returns YYYY-MM-DD for a given epoch ms (local server time).
- */
-function epochToDayKey(ms: number): string {
-  const d = new Date(ms);
+/** Local YYYY-MM-DD for an ISO timestamp or epoch milliseconds. */
+function toDayKey(timestamp: string | number): string {
+  const d = new Date(timestamp);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -51,8 +38,8 @@ export function groupByDay(entries: AuditLogEntry[], referenceNowMs?: number): D
   if (!entries.length) return [];
 
   const nowMs = referenceNowMs ?? Date.now();
-  const todayKey = epochToDayKey(nowMs);
-  const yesterdayKey = epochToDayKey(nowMs - 24 * 60 * 60 * 1000);
+  const todayKey = toDayKey(nowMs);
+  const yesterdayKey = toDayKey(nowMs - 24 * 60 * 60 * 1000);
 
   // Sort descending by timestamp
   const sorted = [...entries].sort((a, b) => {
@@ -98,11 +85,7 @@ export function groupByDay(entries: AuditLogEntry[], referenceNowMs?: number): D
  * @param locale - "en" or "pt-BR"
  * @param referenceNowMs - Override for "now" (ms since epoch). Defaults to Date.now().
  */
-export function relativeTime(
-  iso: string,
-  locale: "en" | "pt-BR",
-  referenceNowMs?: number
-): string {
+export function relativeTime(iso: string, locale: "en" | "pt-BR", referenceNowMs?: number): string {
   const nowMs = referenceNowMs ?? Date.now();
   const then = new Date(iso).getTime();
   if (!Number.isFinite(then)) {

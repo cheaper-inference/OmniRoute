@@ -4,8 +4,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
+import { z } from "zod";
 
-process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "nvidia-cli-12849-"));
+const dataDir = mkdtempSync(join(tmpdir(), "nvidia-cli-12849-"));
+process.env.DATA_DIR = dataDir;
 process.env.NODE_ENV = "test";
 process.env.OMNIROUTE_CONTEXT_KEYCHAIN_DISABLED = "1";
 process.env.OMNIROUTE_BASE_URL = "http://127.0.0.1:20128";
@@ -16,13 +18,15 @@ const { ensureProviderSchema, upsertApiKeyProviderConnection } =
   await import("../../bin/cli/provider-store.mjs");
 const { runTestCommand, runProvidersStatusCommand } =
   await import("../../bin/cli/commands/providers.mjs");
-const db = new Database(join(process.env.DATA_DIR, "storage.sqlite"));
+const db = new Database(join(dataDir, "storage.sqlite"));
 ensureProviderSchema(db);
-const connection = upsertApiKeyProviderConnection(db, {
-  provider: "nvidia",
-  name: "main",
-  apiKey: "synthetic-nvidia-secret",
-});
+const connection = z.object({ id: z.string() }).parse(
+  upsertApiKeyProviderConnection(db, {
+    provider: "nvidia",
+    name: "main",
+    apiKey: "synthetic-nvidia-secret",
+  })
+);
 db.prepare("UPDATE provider_connections SET test_status='active' WHERE id=?").run(connection.id);
 db.close();
 const originalFetch = globalThis.fetch;
@@ -30,6 +34,13 @@ const originalLog = console.log;
 const originalError = console.error;
 const logs: string[] = [];
 const requests: { path: string; method: string }[] = [];
+function readOutput(): unknown {
+  return JSON.parse(logs.join("\n"));
+}
+
+const statusCount = z.object({ count: z.number() });
+const statusConnection = z.object({ testStatus: z.string() });
+
 beforeEach(() => {
   logs.length = 0;
   requests.length = 0;
@@ -52,7 +63,7 @@ function mockServer(
     list?: unknown[];
   } = {}
 ) {
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (url: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(url)).pathname;
     requests.push({ path, method: init?.method || "GET" });
     if (options.online === false) throw new Error("offline");
@@ -100,14 +111,16 @@ test("single NVIDIA test delegates to the online server like test-all", async ()
   assert.ok(
     requests.some((r) => r.path === `/api/providers/${connection.id}/test` && r.method === "POST")
   );
-  const result = JSON.parse(logs.join("\n"));
+  const result = z
+    .object({ valid: z.boolean(), connection: z.object({ provider: z.string() }) })
+    .parse(readOutput());
   assert.equal(result.valid, true);
   assert.equal(result.connection.provider, "nvidia");
 });
 test("a real failed server probe remains a failure", async () => {
   mockServer({ testStatus: 401 });
   assert.equal(await runTestCommand("nvidia", { json: true }), 1);
-  const result = JSON.parse(logs.join("\n"));
+  const result = z.object({ valid: z.boolean(), error: z.string() }).parse(readOutput());
   assert.equal(result.valid, false);
   assert.equal(result.error, "Invalid API key");
 });
@@ -116,7 +129,7 @@ test("an unsupported offline probe is reported as skipped, preserving stored hea
   assert.equal(await runTestCommand("nvidia"), 3);
   assert.match(logs.join("\n"), /SKIP/);
   assert.doesNotMatch(logs.join("\n"), /FAIL/);
-  const check = new Database(join(process.env.DATA_DIR!, "storage.sqlite"));
+  const check = new Database(join(dataDir, "storage.sqlite"));
   try {
     assert.equal(
       check
@@ -132,7 +145,13 @@ test("an unsupported offline probe is reported as skipped, preserving stored hea
 test("status lists NVIDIA connections even without expiration entries and excludes credentials", async () => {
   mockServer({ connections: [nvidia] });
   assert.equal(await runProvidersStatusCommand({ json: true }), 0);
-  const result = JSON.parse(logs.join("\n"));
+  const result = statusCount
+    .extend({
+      connections: z
+        .array(statusConnection.extend({ provider: z.string(), rateLimitedUntil: z.string() }))
+        .min(1),
+    })
+    .parse(readOutput());
   assert.equal(result.count, 1);
   assert.equal(result.connections[0].provider, "nvidia");
   assert.equal(result.connections[0].testStatus, "active");
@@ -160,7 +179,23 @@ test("status merges expiration details and filters the complete connection list"
     ],
   });
   assert.equal(await runProvidersStatusCommand({ json: true, provider: "codex" }), 0);
-  const result = JSON.parse(logs.join("\n"));
+  const result = statusCount
+    .extend({
+      connections: z
+        .array(
+          statusConnection.extend({
+            name: z.string(),
+            connectionName: z.string(),
+            expiryType: z.string(),
+            alertDays: z.number(),
+            lastChecked: z.string(),
+            note: z.string(),
+            status: z.string(),
+          })
+        )
+        .min(1),
+    })
+    .parse(readOutput());
   assert.equal(result.count, 1);
   assert.equal(result.connections[0].name, "OAuth");
   assert.equal(result.connections[0].connectionName, "OAuth");
@@ -174,7 +209,7 @@ test("status merges expiration details and filters the complete connection list"
 test("status still lists connections if optional expiration metadata is unavailable", async () => {
   mockServer({ connections: [nvidia], expirationStatus: 500 });
   assert.equal(await runProvidersStatusCommand({ json: true }), 0);
-  assert.equal(JSON.parse(logs.join("\n")).count, 1);
+  assert.equal(statusCount.parse(readOutput()).count, 1);
 });
 test("status does not hide a management-auth failure behind an empty list", async () => {
   mockServer({ catalogStatus: 403 });
@@ -185,5 +220,5 @@ test("status does not hide a management-auth failure behind an empty list", asyn
 test("status tolerates malformed optional expiration JSON", async () => {
   mockServer({ connections: [nvidia], malformedExpiration: true });
   assert.equal(await runProvidersStatusCommand({ json: true }), 0);
-  assert.equal(JSON.parse(logs.join("\n")).count, 1);
+  assert.equal(statusCount.parse(readOutput()).count, 1);
 });

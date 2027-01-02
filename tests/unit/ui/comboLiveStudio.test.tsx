@@ -276,6 +276,25 @@ describe("ComboLiveStudio", () => {
       expect(text).toContain("daily-cascade");
     });
 
+    it("renders the request, strategy, ordered providers and final outcome in the cascade", () => {
+      const container = mount(<ComboLiveStudio run={SAMPLE_RUN} />);
+      expect(container.querySelector('[data-testid="request-node"]')?.textContent).toContain(
+        "daily-cascade"
+      );
+      expect(
+        container.querySelector('[data-testid="strategy-target-count"]')?.textContent
+      ).toContain("3");
+      expect(
+        Array.from(
+          container.querySelectorAll('[data-testid="provider-name"]'),
+          (node) => node.textContent
+        )
+      ).toEqual(["openai", "anthropic", "gemini"]);
+      expect(container.querySelector('[data-testid="response-outcome"]')?.textContent).toBe(
+        "succeeded"
+      );
+    });
+
     it("does NOT render the combo selector when a run prop is supplied", () => {
       const container = mount(<ComboLiveStudio run={SAMPLE_RUN} />);
       expect(container.querySelector("[data-testid='combo-selector']")).toBeNull();

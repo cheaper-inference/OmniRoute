@@ -29,7 +29,7 @@ export function useToolBatchStatuses(): UseToolBatchStatusesResult {
       }
       const data = (await res.json()) as ToolBatchStatusMap;
       setStatuses(data);
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg);
       setStatuses(null);

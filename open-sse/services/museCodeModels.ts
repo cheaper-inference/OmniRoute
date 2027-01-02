@@ -21,13 +21,21 @@ const MUSE_CODE_CATALOG_NAMESPACE = "muse-code";
 
 type JsonRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
 }
 
 function rowsOf(listing: unknown): JsonRecord[] {
   const data = asRecord(listing).data;
-  return Array.isArray(data) ? data.map(asRecord) : [];
+  return isUnknownArray(data) ? data.map(asRecord) : [];
 }
 
 function idOf(row: JsonRecord): string | null {
@@ -35,7 +43,7 @@ function idOf(row: JsonRecord): string | null {
 }
 
 function stringList(value: unknown): string[] {
-  return Array.isArray(value)
+  return isUnknownArray(value)
     ? value.filter((item): item is string => typeof item === "string" && item.length > 0)
     : [];
 }

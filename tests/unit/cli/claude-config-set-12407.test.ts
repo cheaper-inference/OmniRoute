@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
@@ -30,6 +31,13 @@ test("#12407: config set claude preserves existing settings and writes Claude Co
       )
     );
 
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      HOME: home,
+      USERPROFILE: home,
+      OMNIROUTE_API_KEY: "sk_test_12407",
+      OMNIROUTE_BASE_URL: "http://localhost:20128/v1",
+    };
     const { stdout, stderr } = await execFileAsync(
       process.execPath,
       [
@@ -45,19 +53,19 @@ test("#12407: config set claude preserves existing settings and writes Claude Co
       ],
       {
         cwd: repoRoot,
-        env: {
-          ...process.env,
-          HOME: home,
-          USERPROFILE: home,
-          OMNIROUTE_API_KEY: "sk_test_12407",
-          OMNIROUTE_BASE_URL: "http://localhost:20128/v1",
-        },
+        env,
         timeout: 30_000,
       }
     );
 
     assert.match(stdout + stderr, /Config written/);
-    const written = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+    const written = z
+      .looseObject({
+        model: z.string(),
+        effortLevel: z.string(),
+        env: z.record(z.string(), z.unknown()),
+      })
+      .parse(JSON.parse(await fs.readFile(settingsPath, "utf8")));
 
     assert.equal(written.model, "claude-fallback");
     assert.equal(written.effortLevel, "high");

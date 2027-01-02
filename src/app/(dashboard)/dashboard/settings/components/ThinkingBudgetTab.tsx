@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
 import { Slider } from "@omniroute/ui-kit/slider";
 import { Card } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
-import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { useTabSettings } from "./useTabSettings";
 
 // Dedicated i18n keys — do NOT reuse settings.auto / autoDesc (those are routing
 // "Auto Combo" strings and previously made Thinking Budget look like a routing mode).
@@ -46,50 +45,15 @@ const EFFORTS = [
 ];
 
 export default function ThinkingBudgetTab() {
-  const { schedule } = useResetTimeout();
-  const [config, setConfig] = useState({
-    mode: "passthrough",
-    customBudget: 10240,
-    effortLevel: "medium",
-  });
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState("");
-  const t = useTranslations("settings");
-
-  useEffect(() => {
-    fetch("/api/settings/thinking-budget")
-      .then((res) => res.json())
-      .then((data) => {
-        setConfig(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
-
-  const save = async (updates) => {
-    const newConfig = { ...config, ...updates };
-    setConfig(newConfig);
-    setSaving(true);
-    setStatus("");
-    try {
-      const res = await fetch("/api/settings/thinking-budget", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newConfig),
-      });
-      if (res.ok) {
-        setStatus("saved");
-        schedule(() => setStatus(""), 2000);
-      } else {
-        setStatus("error");
-      }
-    } catch {
-      setStatus("error");
-    } finally {
-      setSaving(false);
+  const { config, loading, saving, status, save } = useTabSettings(
+    "/api/settings/thinking-budget",
+    {
+      mode: "passthrough",
+      customBudget: 10240,
+      effortLevel: "medium",
     }
-  };
+  );
+  const t = useTranslations("settings");
 
   return (
     <Card>

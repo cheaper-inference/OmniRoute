@@ -12,6 +12,9 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+test.after(() => resetDbInstance());
 
 const { buildClaudeCodeCompatibleRequest } =
   await import("../../open-sse/services/claudeCodeCompatible.ts");
@@ -113,5 +116,23 @@ test("#15229: orphan tool results without a matching tool_call are skipped, not 
   assert.equal(
     (body.messages as Array<{ role: string }>).some((m) => m.role === "assistant"),
     false
+  );
+});
+
+test("tool history keeps object arguments and falls back for malformed JSON", () => {
+  const calls = ["{broken", { q: "second" }].map((args, index) => ({
+    id: "call_" + index,
+    type: "function",
+    function: { name: "probe", arguments: args },
+  }));
+  const body = build([
+    ...TURN1_MESSAGES,
+    { ...ASSISTANT_TOOL_CALLS, tool_calls: calls },
+    ...calls.map((call) => ({ ...TOOL_RESULT, tool_call_id: call.id })),
+  ]);
+  const assistant = body.messages[1] as { content: Array<Record<string, unknown>> };
+  assert.deepEqual(
+    assistant.content.filter((block) => block.type === "tool_use").map((block) => block.input),
+    [{}, { q: "second" }]
   );
 });

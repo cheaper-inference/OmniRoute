@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { z } from "zod";
 import { processLocale, setMessagesDir } from "../../scripts/i18n/sync-ui-keys.mjs";
 
 // #15562 moved the `localePath` declaration into loadMergedLocale(), leaving
@@ -15,12 +16,21 @@ test("processLocale writes the merged catalog for a single locale", async () => 
   writeFileSync(path.join(dir, "xx.json"), JSON.stringify({ greeting: "Hallo" }));
   setMessagesDir(dir);
 
-  const result = await processLocale("xx", source, { locales: [] }, { dryRun: false }, null);
+  const result: unknown = await processLocale(
+    "xx",
+    source,
+    { locales: [] },
+    { dryRun: false },
+    null
+  );
 
+  assert.ok(result !== null && typeof result === "object" && "addedPaths" in result);
   assert.deepEqual(result.addedPaths, ["farewell"]);
-  const written = JSON.parse(readFileSync(path.join(dir, "xx.json"), "utf8"));
+  const written = z
+    .object({ greeting: z.string(), farewell: z.string() })
+    .parse(JSON.parse(readFileSync(path.join(dir, "xx.json"), "utf8")));
   assert.equal(written.greeting, "Hallo");
-  assert.match(String(written.farewell), /__MISSING__/);
+  assert.match(written.farewell, /__MISSING__/);
 });
 
 test("processLocale leaves the file untouched in dry-run mode", async () => {

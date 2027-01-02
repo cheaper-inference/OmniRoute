@@ -112,44 +112,54 @@ export class IngestByteAdmissionController {
       const remaining = deadline - Date.now();
       if (remaining <= 0) return this.#timeout(sessionKey, bytes, startedAt);
 
-      let queue = this.#queues.get(sessionKey);
-      if (!queue) {
-        queue = [];
-        this.#queues.set(sessionKey, queue);
-        this.#fairKeys.push(sessionKey);
-      }
-      let resolveParked: (() => void) | null = null;
-      const waiter = { resolve: () => resolveParked?.() };
-      const parked = new Promise<void>((resolve) => {
-        resolveParked = resolve;
-        queue.push(waiter);
-      });
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      const races: Array<Promise<boolean>> = [
-        parked.then(() => false),
-        new Promise<boolean>((resolve) => {
-          timer = setTimeout(() => resolve(true), remaining);
-        }),
-      ];
-      let onAbort: (() => void) | null = null;
-      if (signal) {
-        races.push(
-          new Promise<boolean>((resolve) => {
-            onAbort = () => resolve(true);
-            signal.addEventListener("abort", onAbort, { once: true });
-            if (signal.aborted) resolve(true);
-          })
-        );
-      }
-      const timedOut = await Promise.race(races);
-      this.#removeWaiter(sessionKey, waiter);
-      if (timer) clearTimeout(timer);
-      if (onAbort) signal?.removeEventListener("abort", onAbort);
+      const pending = this.#parkWaiter(sessionKey, remaining, signal);
+      const timedOut = await pending.outcome;
+      pending.cleanup();
       if (timedOut) {
         if (signal?.aborted) return { status: "unavailable" };
         return this.#timeout(sessionKey, bytes, startedAt);
       }
     }
+  }
+
+  #parkWaiter(sessionKey: string, remaining: number, signal?: AbortSignal) {
+    let queue = this.#queues.get(sessionKey);
+    if (!queue) {
+      queue = [];
+      this.#queues.set(sessionKey, queue);
+      this.#fairKeys.push(sessionKey);
+    }
+    let resolveParked: (() => void) | null = null;
+    const waiter = { resolve: () => resolveParked?.() };
+    const parked = new Promise<void>((resolve) => {
+      resolveParked = resolve;
+      queue.push(waiter);
+    });
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const races: Array<Promise<boolean>> = [
+      parked.then(() => false),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(true), remaining);
+      }),
+    ];
+    let onAbort: (() => void) | null = null;
+    if (signal) {
+      races.push(
+        new Promise<boolean>((resolve) => {
+          onAbort = () => resolve(true);
+          signal.addEventListener("abort", onAbort, { once: true });
+          if (signal.aborted) resolve(true);
+        })
+      );
+    }
+    return {
+      outcome: Promise.race(races),
+      cleanup: () => {
+        this.#removeWaiter(sessionKey, waiter);
+        if (timer) clearTimeout(timer);
+        if (onAbort) signal?.removeEventListener("abort", onAbort);
+      },
+    };
   }
 
   #timeout(sessionKey: string, bytes: number, startedAt: number): IngestBudgetAcquireResult {

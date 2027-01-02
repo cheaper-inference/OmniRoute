@@ -11,6 +11,15 @@ import {
   upstreamMediaErrorText,
 } from "../../../utils/remoteMediaFetch.ts";
 
+function completedImageUrl(job: {
+  status?: string;
+  creation_url?: string;
+  output?: { image_url?: string };
+}): string | undefined {
+  if (job.status !== "completed" && job.status !== "succeeded") return undefined;
+  return job.creation_url || job.output?.image_url;
+}
+
 export async function handleHaiperImageGeneration({
   model,
   provider,
@@ -52,35 +61,33 @@ export async function handleHaiperImageGeneration({
         headers: { HAIPER_KEY: token },
       });
       const status = await statusRes.json();
-      if (status.status === "completed" || status.status === "succeeded") {
-        const imgUrl = status.creation_url || status.output?.image_url;
-        if (imgUrl) {
-          let buf: Buffer;
-          try {
-            ({ buffer: buf } = await downloadUpstreamMedia(imgUrl, UPSTREAM_MEDIA_LIMITS.image));
-          } catch (err) {
-            return {
-              success: false,
-              status: 502,
-              error: `Failed to download image: ${sanitizeErrorMessage(upstreamMediaErrorText(err))}`,
-            };
-          }
-          saveCallLog({
-            method: "POST",
-            path: "/v1/images/generations",
-            status: 200,
-            model: `${provider}/${model}`,
-            provider,
-            duration: Date.now() - startTime,
-          }).catch(() => {});
+      const imgUrl = completedImageUrl(status);
+      if (imgUrl) {
+        let buf: Buffer;
+        try {
+          ({ buffer: buf } = await downloadUpstreamMedia(imgUrl, UPSTREAM_MEDIA_LIMITS.image));
+        } catch (err) {
           return {
-            success: true,
-            data: {
-              created: Math.floor(Date.now() / 1000),
-              data: [{ b64_json: buf.toString("base64") }],
-            },
+            success: false,
+            status: 502,
+            error: `Failed to download image: ${sanitizeErrorMessage(upstreamMediaErrorText(err))}`,
           };
         }
+        saveCallLog({
+          method: "POST",
+          path: "/v1/images/generations",
+          status: 200,
+          model: `${provider}/${model}`,
+          provider,
+          duration: Date.now() - startTime,
+        }).catch(() => {});
+        return {
+          success: true,
+          data: {
+            created: Math.floor(Date.now() / 1000),
+            data: [{ b64_json: buf.toString("base64") }],
+          },
+        };
       }
       if (status.status === "failed") {
         saveCallLog({

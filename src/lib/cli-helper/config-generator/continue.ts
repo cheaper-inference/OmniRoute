@@ -2,6 +2,7 @@ import path from "node:path";
 import os from "node:os";
 import fs from "node:fs";
 
+import { configBaseUrl } from "./configBaseUrl.ts";
 import { readPrivateConfigFile } from "../privateConfigFile";
 
 let yaml: typeof import("js-yaml") | null = null;
@@ -21,11 +22,7 @@ export async function generateContinueConfig(options: {
   configPath?: string;
 }): Promise<string> {
   const y = await loadYaml();
-  let base = options.baseUrl;
-  let end = base.length;
-  while (end > 0 && base[end - 1] === "/") end--;
-  base = end < base.length ? base.slice(0, end) : base;
-  if (base.endsWith("/v1")) base = base.slice(0, -3);
+  const base = configBaseUrl(options.baseUrl);
 
   // Keep the user's other keys and models; replace only the OmniRoute entry.
   let config: Record<string, unknown> = {};

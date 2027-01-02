@@ -67,3 +67,44 @@ test("a multibyte character split across chunks stays inside its own stream", ()
   streamB.observe(frame("resp_stream_b"));
   assert.match(streamB.payload(), /resp_stream_b/);
 });
+
+test("aborting a parked request leaves the next waiter in the same lane eligible", async () => {
+  const shed: string[] = [];
+  const controller = new IngestByteAdmissionController({
+    maxInflightBytes: 10,
+    onShed: (reason) => shed.push(reason),
+  });
+  const held = controller.tryAcquire(10);
+  assert.ok(held);
+  const abort = new AbortController();
+  const first = controller.acquireWithin(10, 1_000, abort.signal, "same-lane");
+  const second = controller.acquireWithin(10, 1_000, undefined, "same-lane");
+  abort.abort();
+  assert.deepEqual(await first, { status: "unavailable" });
+  assert.equal(controller.inflightBytes, 10);
+  held.release();
+  const result = await second;
+  assert.equal(result.status, "acquired");
+  if (result.status === "acquired") result.lease.release();
+  assert.equal(controller.inflightBytes, 0);
+  assert.deepEqual(shed, []);
+});
+
+test("a timed-out waiter reports its lane once and does not consume the next release", async () => {
+  const shed: string[] = [];
+  const controller = new IngestByteAdmissionController({
+    maxInflightBytes: 10,
+    onShed: (reason, lane) => shed.push([reason, lane].join("/")),
+  });
+  const held = controller.tryAcquire(10);
+  assert.ok(held);
+  const expired = controller.acquireWithin(5, 15, undefined, "short");
+  const next = controller.acquireWithin(10, 1_000, undefined, "next");
+  assert.deepEqual(await expired, { status: "unavailable" });
+  held.release();
+  const result = await next;
+  assert.equal(result.status, "acquired");
+  if (result.status === "acquired") result.lease.release();
+  assert.equal(controller.inflightBytes, 0);
+  assert.deepEqual(shed, ["inflight_bytes_budget/short"]);
+});

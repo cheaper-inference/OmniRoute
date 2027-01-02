@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Input, Modal } from "@/shared/components";
-import Icon from "@/shared/components/Icon";
-import Notice from "@/shared/components/Notice";
+import { Input } from "@/shared/components";
+import RelayDeployDialog from "./RelayDeployDialog";
 
 interface DenoRelayModalProps {
   isOpen: boolean;
@@ -59,66 +58,41 @@ export default function DenoRelayModal({ isOpen, onClose, onDeployed }: DenoRela
   };
 
   return (
-    <Modal
+    <RelayDeployDialog
+      provider="deno"
       isOpen={isOpen}
       onClose={onClose}
-      closeOnOverlay={false}
-      title={
-        <span className="flex items-center gap-2">
-          <Icon name="terminal" />
-          {t("denoRelayModalTitle")}
-        </span>
-      }
-      footer={
-        <>
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={deploying}>
-            {t("cancel")}
-          </Button>
-          <Button variant="primary" size="sm" onClick={handleDeploy} loading={deploying}>
-            {deploying ? t("denoRelayDeploying") : t("denoRelayDeploy")}
-          </Button>
-        </>
-      }
+      deploying={deploying}
+      onDeploy={handleDeploy}
+      error={error}
     >
-      <div className="space-y-4">
-        <div className="rounded border border-warning/30 bg-warning-bg p-3 text-xs text-text-main space-y-1">
-          {t("denoRelayWarning")}
-        </div>
-
-        <div className="space-y-3">
-          <Input
-            id="deno-token"
-            type="password"
-            label={t("denoRelayTokenLabel")}
-            value={denoToken}
-            onChange={(e) => setDenoToken(e.target.value)}
-            placeholder="ddo_..."
-            hint={t("denoRelayTokenHint")}
-            autoComplete="off"
-          />
-          <Input
-            id="deno-org-domain"
-            type="text"
-            label={t("denoRelayOrgDomainLabel")}
-            value={orgDomain}
-            onChange={(e) => setOrgDomain(e.target.value)}
-            placeholder="your-org.deno.net"
-            hint={t("denoRelayOrgDomainHint")}
-          />
-          <Input
-            id="deno-project-name"
-            type="text"
-            label={t("denoRelayProjectNameLabel")}
-            value={projectName}
-            onChange={(e) => setProjectName(e.target.value)}
-            placeholder="omniroute-deno-relay"
-          />
-        </div>
-
-        {error && <Notice variant="critical">{error}</Notice>}
-
-        <p className="text-xs text-text-muted">{t("denoRelayFreeTierNote")}</p>
-      </div>
-    </Modal>
+      <Input
+        id="deno-token"
+        type="password"
+        label={t("denoRelayTokenLabel")}
+        value={denoToken}
+        onChange={(e) => setDenoToken(e.target.value)}
+        placeholder="ddo_..."
+        hint={t("denoRelayTokenHint")}
+        autoComplete="off"
+      />
+      <Input
+        id="deno-org-domain"
+        type="text"
+        label={t("denoRelayOrgDomainLabel")}
+        value={orgDomain}
+        onChange={(e) => setOrgDomain(e.target.value)}
+        placeholder="your-org.deno.net"
+        hint={t("denoRelayOrgDomainHint")}
+      />
+      <Input
+        id="deno-project-name"
+        type="text"
+        label={t("denoRelayProjectNameLabel")}
+        value={projectName}
+        onChange={(e) => setProjectName(e.target.value)}
+        placeholder="omniroute-deno-relay"
+      />
+    </RelayDeployDialog>
   );
 }

@@ -357,3 +357,22 @@ test("review#3: unreachable-budget warning propagates through applyStackedCompre
     `warning must propagate through the stacked seam, got: ${JSON.stringify(warnings)}`
   );
 });
+
+test("hard budgets and statistics use the request tokenizer without leaking it to the next body", () => {
+  const content = "123 你好世界";
+  const request = { ...makeBody(content), provider: "cx" };
+  const targetTokens = countTextTokens(content, { provider: request.provider });
+  assert.ok(countTextTokens(content) > targetTokens);
+
+  const fits = applyHardBudget(request, { targetTokens });
+  assert.equal(fits.stats, null);
+  const preserved = applyHardBudget(request, { targetTokens: targetTokens - 1 });
+  assert.equal(preserved.compressed, false);
+  assert.equal(
+    preserved.stats?.originalTokens,
+    countTextTokens(JSON.stringify(request), { provider: request.provider })
+  );
+  assert.match(preserved.stats?.validationWarnings?.[0] ?? "", /preserved content exceeds budget/);
+  const standard = applyHardBudget(makeBody(content), { targetTokens });
+  assert.match(standard.stats?.validationWarnings?.[0] ?? "", /preserved content exceeds budget/);
+});

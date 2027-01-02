@@ -243,3 +243,33 @@ test("extractImageParts extracts nested images with replaceable shapes and skips
   assert.equal(parts[0].imageUrl, "https://x/c.png");
   assert.deepEqual(parts[0].path, ["input_audio", "cover"]);
 });
+
+test("media presence stops at the requested kind while collection keeps message and part indexes", () => {
+  let laterReads = 0;
+  const image = { type: "image_url", image_url: { url: "https://x/i.png" } };
+  const messages = [
+    { content: "skip" },
+    { content: [{ type: "input_audio", input_audio: { data: "QUJD", format: "wav" } }, image] },
+    {
+      get content() {
+        laterReads++;
+        return [image];
+      },
+    },
+  ];
+  assert.equal(containsMediaKind(messages, "image"), true);
+  assert.equal(laterReads, 0);
+  assert.deepEqual(
+    detectMediaParts(messages).map(({ kind, messageIndex, partIndex }) => [
+      kind,
+      messageIndex,
+      partIndex,
+    ]),
+    [
+      ["audio", 1, 0],
+      ["image", 1, 1],
+      ["image", 2, 0],
+    ]
+  );
+  assert.equal(laterReads, 1);
+});

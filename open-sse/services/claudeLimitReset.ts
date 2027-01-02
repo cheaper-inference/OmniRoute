@@ -103,8 +103,16 @@ export type ClaudeResetCreditList = {
   availableCount: number;
 };
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function stringOrNull(value: unknown): string | null {
@@ -189,9 +197,7 @@ function parseGrantCredit(item: unknown): PublicClaudeResetCredit | null {
   const resetsLeft =
     typeof g.resets_left === "number" && Number.isFinite(g.resets_left) ? g.resets_left : 0;
   if (resetsLeft <= 0 && g.usable_now !== true) return null;
-  const clears = Array.isArray(g.clears)
-    ? g.clears.filter((c): c is string => typeof c === "string")
-    : [];
+  const clears = asArray(g.clears).filter((c): c is string => typeof c === "string");
   return {
     id,
     selectionToken: `grant:${id}`,
@@ -227,7 +233,7 @@ function parseSessionResetCredit(usageBody: unknown): PublicClaudeResetCredit | 
 
 export function parseAllClaudeResetCredits(usageBody: unknown): ClaudeResetCreditList {
   const cedar = asRecord(asRecord(usageBody).cedar_ember);
-  const grants = Array.isArray(cedar.grants) ? cedar.grants : [];
+  const grants = asArray(cedar.grants);
   const credits = grants
     .map(parseGrantCredit)
     .filter((credit): credit is PublicClaudeResetCredit => credit !== null);
@@ -346,7 +352,7 @@ export async function resolveClaudeOrganizationUuid(
   const psd = asRecord(providerSpecificData);
   const persisted = stringOrNull(psd.organizationUUID) ?? stringOrNull(psd.organization_uuid);
   if (persisted) return persisted;
-  const bootstrap = await fetchClaudeBootstrap(accessToken).catch(() => null);
+  const bootstrap = await fetchClaudeBootstrap(accessToken).catch((): null => null);
   return bootstrap?.organization_uuid ?? null;
 }
 

@@ -2,6 +2,7 @@ import { getCodexBackendIdentityHeaders } from "../../config/codexClient.ts";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import type { SearchResult } from "../search.ts";
 import { checkFallbackError, lockModel } from "../../services/accountFallback.ts";
+import { readBoundedStreamText } from "../../utils/boundedStreamText.ts";
 import { resolveSearchBaseUrl } from "./baseUrl.ts";
 import {
   emitSearchProxyEvent,
@@ -303,31 +304,12 @@ export function parseCodexSearchSse(text: string, maxResults: number) {
 async function readBody(response: Response, signal: AbortSignal): Promise<string> {
   if (!response.body) return "";
   const reader = response.body.getReader();
-  const cancel = () => {
-    void reader.cancel().catch(() => {});
-  };
-  signal.addEventListener("abort", cancel, { once: true });
-  const decoder = new TextDecoder();
-  let bytes = 0;
-  let text = "";
-  try {
-    signal.throwIfAborted();
-    while (true) {
-      const { done, value } = await reader.read();
-      signal.throwIfAborted();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > CODEX_SEARCH_MAX_BYTES) {
-        cancel();
-        throw new CodexSearchError();
-      }
-      text += decoder.decode(value, { stream: true });
-    }
-    return text + decoder.decode();
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    reader.releaseLock();
-  }
+  return readBoundedStreamText(
+    reader,
+    signal,
+    CODEX_SEARCH_MAX_BYTES,
+    () => new CodexSearchError()
+  );
 }
 
 function createCodexSearchCallLogger(

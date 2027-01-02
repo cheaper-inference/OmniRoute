@@ -34,6 +34,27 @@ type DiscoveryFetch = (
   }
 ) => Promise<Response>;
 
+function addCatalogPage(models: Map<string, ClaudeModel>, items: unknown[]) {
+  for (const item of items) {
+    const model = modelSchema.safeParse(item);
+    if (!model.success) continue;
+    const value = model.data;
+    models.set(value.id, {
+      id: value.id,
+      name: value.display_name || value.id,
+      owned_by: "claude",
+      ...(value.max_input_tokens ? { inputTokenLimit: value.max_input_tokens } : {}),
+      ...(value.max_tokens ? { outputTokenLimit: value.max_tokens } : {}),
+    });
+  }
+}
+
+function nextCatalogCursor(cursor: string | undefined, cursors: Set<string>): string {
+  if (!cursor || cursors.has(cursor)) throw new Error("Invalid Claude catalog pagination");
+  cursors.add(cursor);
+  return cursor;
+}
+
 /** Account-authenticated catalog; never invent model IDs from the local registry. */
 export async function fetchClaudeDiscoveryModels({
   accessToken,
@@ -61,25 +82,12 @@ export async function fetchClaudeDiscoveryModels({
     if (!response.ok) throw new Error(`Claude model discovery failed (HTTP ${response.status})`);
     const parsed = pageSchema.safeParse(await response.json());
     if (!parsed.success) throw new Error("Invalid Claude model catalog");
-    for (const item of parsed.data.data) {
-      const model = modelSchema.safeParse(item);
-      if (!model.success) continue;
-      const value = model.data;
-      models.set(value.id, {
-        id: value.id,
-        name: value.display_name || value.id,
-        owned_by: "claude",
-        ...(value.max_input_tokens ? { inputTokenLimit: value.max_input_tokens } : {}),
-        ...(value.max_tokens ? { outputTokenLimit: value.max_tokens } : {}),
-      });
-    }
+    addCatalogPage(models, parsed.data.data);
     if (!parsed.data.has_more) {
       if (!models.size) throw new Error("Empty Claude model catalog");
       return [...models.values()];
     }
-    cursor = parsed.data.last_id;
-    if (!cursor || cursors.has(cursor)) throw new Error("Invalid Claude catalog pagination");
-    cursors.add(cursor);
+    cursor = nextCatalogCursor(parsed.data.last_id, cursors);
   }
   throw new Error("Claude catalog pagination limit reached");
 }

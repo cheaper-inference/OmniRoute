@@ -17,7 +17,14 @@ import Database from "better-sqlite3";
 
 import { bootstrapEnv } from "../../scripts/build/bootstrap-env.mjs";
 
-function withTempEnv(fn) {
+interface TempEnvPaths {
+  tempRoot: string;
+  tempCwd: string;
+  tempHome: string;
+  dataDir: string;
+}
+
+function withTempEnv(fn: (paths: TempEnvPaths) => void) {
   const originalCwd = process.cwd();
   const originalEnv = { ...process.env };
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-bootstrap-test-"));
@@ -52,7 +59,7 @@ function withTempEnv(fn) {
   }
 }
 
-function captureStderr(fn) {
+function captureStderr(fn: () => void) {
   const write = mock.method(process.stderr, "write", () => true);
   try {
     fn();

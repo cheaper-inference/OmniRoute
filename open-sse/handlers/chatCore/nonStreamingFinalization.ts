@@ -1,4 +1,5 @@
 import { sumBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
+import type { PendingRequestIdentity } from "../../utils/pendingRequestCleanup.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Request-level finalization for non-streaming chat.
@@ -11,7 +12,6 @@ import type {
   ServerOwnedToolLoopResult,
 } from "@/lib/skills/toolLoopTypes.ts";
 import type { PersistAttemptLogsArgs } from "./attemptLogging.ts";
-import type { PendingRequestIdentity, PendingRequestMetadata } from "@/lib/usage/usageHistory.ts";
 import { type FailureUsageAggregate, toFailureUsageAggregate } from "./failureUsage.ts";
 
 export type NonStreamingFinalizationPlan =
@@ -101,10 +101,10 @@ export async function finalizeToolLoopError(input: {
   trackPendingRequest: (
     model: string,
     provider: string,
-    connectionId?: string,
-    isPending?: boolean,
-    metadata?: PendingRequestMetadata,
-    pendingRequestId?: PendingRequestIdentity
+    connectionId: string | undefined,
+    isPending: false,
+    metadata: undefined,
+    pendingRequestId: PendingRequestIdentity | undefined
   ) => void;
   pendingRequestId?: PendingRequestIdentity;
 }): Promise<ChatCoreErrorResult> {

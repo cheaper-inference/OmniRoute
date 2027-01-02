@@ -67,8 +67,14 @@ function esbuildChildren(): number[] {
           children.add(Number(pid));
         }
       }
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    } catch (error: unknown) {
+      if (
+        error === null ||
+        typeof error !== "object" ||
+        !("code" in error) ||
+        error.code !== "ENOENT"
+      )
+        throw error;
     }
   }
   return [...children];
@@ -84,13 +90,16 @@ test("native source writes survive idle restarts and forced close without esbuil
   t.mock.method(
     Worker.prototype,
     "postMessage",
-    function (this: Worker, ...args: Parameters<Worker["postMessage"]>) {
+    function (
+      this: Worker,
+      ...args: [value: unknown, transferList?: Parameters<Worker["postMessage"]>[1]]
+    ) {
       workers.add(this);
       return postMessage.apply(this, args);
     }
   );
   t.mock.method(Worker.prototype, "terminate", function (this: Worker) {
-    const terminated = terminate.call(this);
+    const terminated: Promise<number> = terminate.call(this);
     terminations.push(terminated);
     return terminated;
   });
@@ -174,7 +183,13 @@ test("source worker does not inherit CLI preloads", () => {
     { encoding: "utf8", timeout: 20_000 }
   );
   assert.equal(child.status, 0, child.stderr);
-  const result = JSON.parse(child.stdout);
+  const result: unknown = JSON.parse(child.stdout);
+  assert.ok(
+    result !== null &&
+      typeof result === "object" &&
+      "relPath" in result &&
+      typeof result.relPath === "string"
+  );
   assert.deepEqual(
     JSON.parse(fs.readFileSync(path.join(TEST_DATA_DIR, "call_logs", result.relPath), "utf8")),
     buildArtifact("cli-preloads")

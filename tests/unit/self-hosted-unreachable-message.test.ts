@@ -17,44 +17,59 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-describe("selfHostedEntry client error messages", () => {
-  it("returns a generic server_error 502 when the upstream connection is refused", async () => {
-    globalThis.fetch = (async () => {
-      throw new Error("connect ECONNREFUSED 10.0.0.5:11434");
-    }) as typeof fetch;
+function readClientError(text: string) {
+  const parsed: unknown = JSON.parse(text);
+  assert.ok(parsed && typeof parsed === "object" && "error" in parsed);
+  const { error } = parsed;
+  assert.ok(error && typeof error === "object" && "message" in error);
+  assert.ok(typeof error.message === "string");
+  return error;
+}
 
-    const providers = `providers:
-  - id: local
+describe("selfHostedEntry client error messages", () => {
+  for (const [id, reason] of [
+    ["local", new Error("connect ECONNREFUSED 10.0.0.5:11434")],
+    ["offline", { message: "internal transport detail" }],
+  ] as const) {
+    it(`returns a generic server_error 502 when ${id} rejects the request`, async () => {
+      globalThis.fetch = async () => Promise.reject(reason);
+
+      const providers = `providers:
+  - id: ${id}
     kind: openai
     baseUrl: http://10.0.0.5:11434/v1
     model: llama3
 `;
-    const body = { model: "local/llama3", messages: [{ role: "user", content: "hi" }] };
-    const resp = await handleSelfHostedCompletions(
-      new Request("http://localhost/v1/chat/completions", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }),
-      body,
-      { providers }
-    );
+      const body = { model: `${id}/llama3`, messages: [{ role: "user", content: "hi" }] };
+      const resp = await handleSelfHostedCompletions(
+        new Request("http://localhost/v1/chat/completions", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+        body,
+        { providers }
+      );
 
-    assert.equal(resp?.status, 502);
-    const text = await resp!.text();
-    assert.doesNotMatch(text, /10\.0\.0\.5|11434|ECONNREFUSED/);
-    const parsed = JSON.parse(text);
-    assert.equal(parsed.error.message, "Upstream provider unreachable");
-    assert.equal(parsed.error.type, "server_error");
-  });
+      assert.ok(resp);
+      assert.equal(resp.status, 502);
+      const text = await resp.text();
+      assert.doesNotMatch(text, /10\.0\.0\.5|11434|ECONNREFUSED|internal transport detail/);
+      const error = readClientError(text);
+      assert.equal(error.message, "Upstream provider unreachable");
+      assert.ok("type" in error);
+      assert.equal(error.type, "server_error");
+    });
+  }
 
   it("returns a 500 without the parser's error text when the config fails to parse", async () => {
     const providers = "providers: nope";
     let parserMessage = "";
     try {
       parseProvidersYaml(providers);
-    } catch (error) {
-      parserMessage = (error as Error).message;
+    } catch (error: unknown) {
+      assert.ok(error instanceof Error);
+      parserMessage = error.message;
     }
     assert.ok(parserMessage, "fixture must make the parser throw");
 
@@ -64,12 +79,13 @@ describe("selfHostedEntry client error messages", () => {
       { providers }
     );
 
-    assert.equal(resp?.status, 500);
-    const text = await resp!.text();
-    const parsed = JSON.parse(text);
-    assert.ok(parsed.error);
+    assert.ok(resp);
+    assert.equal(resp.status, 500);
+    const text = await resp.text();
+    const error = readClientError(text);
     assert.equal(text.includes(parserMessage), false);
-    assert.doesNotMatch(parsed.error.message, /providers list|nope/);
+    assert.ok(typeof error.message === "string");
+    assert.doesNotMatch(error.message, /providers list|nope/);
   });
 
   it("keeps a YAML syntax error's source snippet (and the key in it) out of the 500 and the log", async () => {
@@ -90,8 +106,9 @@ describe("selfHostedEntry client error messages", () => {
       console.error = originalError;
     }
 
-    assert.equal(resp?.status, 500);
-    assert.doesNotMatch(await resp!.text(), /sk-test-secret-value|unexpected end/);
+    assert.ok(resp);
+    assert.equal(resp.status, 500);
+    assert.doesNotMatch(await resp.text(), /sk-test-secret-value|unexpected end/);
     assert.doesNotMatch(logged.join("\n"), /sk-test-secret-value/);
   });
 });

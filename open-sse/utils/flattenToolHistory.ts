@@ -18,13 +18,13 @@ import { extractTextContent } from "../translator/helpers/geminiHelper.ts";
 export const TOOL_CALL_PREFIX = "[Called tools: ";
 export const TOOL_RESULT_PREFIX = "[Tool result: ";
 
-type ContentBlock = {
-  type?: string;
-  text?: string;
-  name?: string;
-  content?: unknown;
-  [k: string]: unknown;
-};
+function isContentArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isContentBlock(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && "type" in value;
+}
 
 type ToolCall = {
   function?: { name?: string };
@@ -54,26 +54,28 @@ function flattenOpenAIToolCalls(msg: Message, calls: ToolCall[]): Message {
   };
 }
 
-function collectToolBlocks(blocks: ContentBlock[]) {
+function collectToolBlocks(blocks: readonly unknown[]) {
   const textParts: string[] = [];
   const toolNames: string[] = [];
   const toolResults: string[] = [];
   for (const block of blocks) {
-    if (block?.type === "text" && typeof block.text === "string") {
+    if (!isContentBlock(block)) continue;
+    if (block.type === "text" && typeof block.text === "string") {
       textParts.push(block.text);
-    } else if (block?.type === "tool_use") {
-      toolNames.push(block.name || "tool");
-    } else if (block?.type === "tool_result") {
+    } else if (block.type === "tool_use") {
+      toolNames.push(`${block.name || "tool"}`);
+    } else if (block.type === "tool_result") {
       toolResults.push(extractTextContent(block.content) || String(block.content ?? ""));
     }
   }
   return { textParts, toolNames, toolResults };
 }
 
-function flattenContentBlocks(msg: Message, blocks: ContentBlock[]): Message {
-  const hasToolUse = blocks.some((c) => c?.type === "tool_use");
-  const hasToolResult = blocks.some((c) => c?.type === "tool_result");
-  if (!hasToolUse && !hasToolResult) return msg;
+function flattenContentBlocks(msg: Message, blocks: readonly unknown[]): Message {
+  const hasTool = blocks.some(
+    (block) => isContentBlock(block) && (block.type === "tool_use" || block.type === "tool_result")
+  );
+  if (!hasTool) return msg;
 
   const { textParts, toolNames, toolResults } = collectToolBlocks(blocks);
   let content = textParts.join("\n");
@@ -92,7 +94,7 @@ export function flattenToolHistory<T extends Message>(
   const out: Message[] = [];
   for (const raw of messages) {
     if (!isMessage(raw)) continue;
-    const msg = raw as Message;
+    const msg: Message = raw;
 
     // OpenAI tool / function role -> assistant prose
     if (msg.role === "tool" || msg.role === "function") {
@@ -111,8 +113,8 @@ export function flattenToolHistory<T extends Message>(
     }
 
     // Anthropic-style tool_use / tool_result blocks in content array
-    if (Array.isArray(msg.content)) {
-      out.push(flattenContentBlocks(msg, msg.content as ContentBlock[]));
+    if (isContentArray(msg.content)) {
+      out.push(flattenContentBlocks(msg, msg.content));
       continue;
     }
 
