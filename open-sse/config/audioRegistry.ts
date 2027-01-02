@@ -565,10 +565,16 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
-    // The speech proxy always sends `voice` and `speed`; Kokoro is the HIPS voice model that takes both.
-    defaultVoice: "af_bella",
+    // No `defaultVoice`: HIPS takes OpenAI voice names on every speech model and
+    // answers in the model's own voice, so the proxy's "alloy" default works.
     supportedFormats: ["mp3", "wav", "flac"],
-    models: [{ id: "kokoro-82m", name: "Kokoro 82M" }],
+    models: [
+      { id: "kokoro-82m", name: "Kokoro 82M" },
+      { id: "chatterbox-turbo", name: "Chatterbox Turbo" },
+      { id: "chatterbox-multilingual", name: "Chatterbox Multilingual" },
+      { id: "qwen3-tts", name: "Qwen3 TTS" },
+      { id: "realtime-tts-2", name: "Inworld Realtime TTS 2" },
+    ],
   },
 
   "azure-speech": {

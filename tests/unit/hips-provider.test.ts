@@ -16,6 +16,7 @@ import {
   parseTranscriptionModel,
 } from "../../open-sse/config/audioRegistry.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
+import { handleAudioSpeech } from "../../open-sse/handlers/audioSpeech.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 import { PROVIDER_MODELS_CONFIG } from "../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts";
@@ -49,12 +50,40 @@ test("hips is registered for images, embeddings, speech and transcription", () =
   );
 });
 
-test("hips speech defaults to a voice its model has", () => {
-  assert.deepEqual(
-    AUDIO_SPEECH_PROVIDERS.hips.models.map((m) => m.id),
-    ["kokoro-82m"]
+test("hips speech sends each model the default voice, speed and format", async (t) => {
+  const fetchMock = t.mock.method(
+    globalThis,
+    "fetch",
+    async (..._args: Parameters<typeof fetch>) =>
+      new Response(new Uint8Array([0xff, 0xfb]), { headers: { "content-type": "audio/mpeg" } })
   );
-  assert.equal(AUDIO_SPEECH_PROVIDERS.hips.defaultVoice, "af_bella");
+  const ids = AUDIO_SPEECH_PROVIDERS.hips.models.map((m) => m.id);
+  assert.deepEqual(ids, [
+    "kokoro-82m",
+    "chatterbox-turbo",
+    "chatterbox-multilingual",
+    "qwen3-tts",
+    "realtime-tts-2",
+  ]);
+
+  for (const id of ids) {
+    const response = await handleAudioSpeech({
+      body: { model: `hips/${id}`, input: "Hello" },
+      credentials: { apiKey: "unit-test-placeholder" },
+    });
+    assert.equal(response.status, 200, id);
+
+    const [url, init] = fetchMock.mock.calls.at(-1)!.arguments;
+    assert.equal(String(url), "https://ai.hips.com/v1/audio/speech");
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      model: id,
+      input: "Hello",
+      voice: "alloy",
+      response_format: "mp3",
+      speed: 1,
+    });
+  }
+  assert.equal(fetchMock.mock.callCount(), ids.length);
 });
 
 test("hips model discovery keeps chat models only", () => {
