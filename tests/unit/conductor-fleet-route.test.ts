@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createServer, type Server } from "node:http";
+import { z } from "zod";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-conductor-route-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -79,16 +80,24 @@ test("GET /api/conductor/fleet devolve snapshot whitelisted; sem hub → degrada
   process.env.CONDUCTOR_HUB_TOKEN = "tok";
   const res = await fleetRoute.GET(new Request("http://localhost/api/conductor/fleet"));
   assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.equal(body.offline, false);
-  assert.equal(body.runners[0].name, "devbox");
-  assert.equal(body.tasks[0].status, "working");
+  const body: unknown = await res.json();
+  const fleet = z
+    .object({
+      offline: z.boolean(),
+      runners: z.array(z.object({ name: z.string() })),
+      tasks: z.array(z.object({ status: z.string() })),
+    })
+    .parse(body);
+  assert.equal(fleet.offline, false);
+  assert.equal(fleet.runners[0].name, "devbox");
+  assert.equal(fleet.tasks[0].status, "working");
   assert.ok(!JSON.stringify(body).includes("VAZOU?"), "token de runner não vaza pela rota");
 
   delete process.env.CONDUCTOR_HUB_URL; // sem hub: degradado, nunca 500
   const down = await fleetRoute.GET(new Request("http://localhost/api/conductor/fleet"));
   assert.equal(down.status, 200);
-  assert.equal((await down.json()).offline, true);
+  const offlineBody: unknown = await down.json();
+  assert.partialDeepStrictEqual(offlineBody, { offline: true });
 });
 
 test("GET /api/conductor/tasks/[id] → 404 sanitizado quando o hub não conhece a task", async () => {
