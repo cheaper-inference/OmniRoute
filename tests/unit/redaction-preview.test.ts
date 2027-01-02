@@ -207,6 +207,20 @@ test("a model directory with a broken tokenizer fails and prints no input", () =
   }
 });
 
+test("a local model that finds a span reports evaluated and hides the input", (t) => {
+  const modelDir = process.env.REDACTION_MODEL_DIR;
+  if (!modelDir) {
+    t.skip("REDACTION_MODEL_DIR is not set");
+    return;
+  }
+  const line = "Zhang lives in Haidian";
+  const out = runCli(["--model", modelDir], line);
+  assert.match(out, /^status: evaluated\n/);
+  const spans = Number(out.match(/^spans: (\d+)$/m)?.[1] ?? "0");
+  assert.equal(spans > 0, true);
+  assert.equal(out.includes(line), false);
+});
+
 test("no model counts the copied rules and does not print the input", () => {
   const line = ["ada", "example.com"].join("@");
   const out = runCli([], "write to " + line + " today");
