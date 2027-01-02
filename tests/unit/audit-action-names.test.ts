@@ -14,8 +14,23 @@ const ROOT = join(import.meta.dirname, "../..");
 const EN = JSON.parse(readFileSync(join(ROOT, "src/i18n/messages/en.json"), "utf8"));
 const LABELS: Record<string, string> = EN.compliance.eventTypes;
 
-/** Actions put together at run time. A new call of that kind has to be listed here. */
+/** Every statement that inserts into `audit_log`. The scan below follows the callers of both. */
+const INSERTS = [
+  "src/lib/compliance/index.ts", // logAuditEvent
+  "src/lib/db/repositories/sqliteAuditLogRepository.ts", // insertAuthTouchAndTrim
+];
+
+/**
+ * Files that record an action without writing its name in the call, or that hand the recording
+ * function on, and the actions they record. A new file of that kind has to be listed here.
+ */
 const COMPOSED: Record<string, string[]> = {
+  // A read request accepted with an API key. Its name is a constant.
+  "src/lib/compliance/index.ts": ["api_key.auth.touch"],
+  // Hands logAuditEvent to nonStreamingResponse.ts.
+  "open-sse/handlers/chatCore.ts": [],
+  // Hands logAuditEvent to recordConsent, whose calls to `audit` the scan reads.
+  "src/server/selfService/lendingHandler.ts": [],
   // onAuditAccountRotation, called from providerExecutionPipeline.ts
   "open-sse/handlers/chatCore/nonStreamingResponse.ts": ["codex.account_rotation"],
   "open-sse/handlers/chatCore/streamingResponse.ts": ["codex.account_rotation"],
@@ -46,22 +61,46 @@ const WRAPPERS: Record<string, (action: string) => string[]> = {
 
 const ACTION = /^[a-zA-Z_]+(\.[a-zA-Z0-9_]+)+$/;
 
-function sourceFiles(dir: string): string[] {
+function sourceFiles(dir: string, kind = /\.tsx?$/): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(entry.name) ? [path] : [];
+    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : sourceFiles(path, kind);
+    return kind.test(entry.name) ? [path] : [];
   });
+}
+
+/** True when `node` is logAuditEvent renamed or used as a value, so its calls are elsewhere. */
+function handsRecorderOn(node: ts.Node): boolean {
+  if (!ts.isIdentifier(node) || node.text !== "logAuditEvent") return false;
+  const isMember = ts.isPropertyAccessExpression(node.parent) && node.parent.name === node;
+  const use = isMember ? node.parent : node;
+  const { parent } = use;
+  if (ts.isImportSpecifier(parent) || ts.isBindingElement(parent)) {
+    return parent.propertyName !== undefined;
+  }
+  const isCalled = ts.isCallExpression(parent) && parent.expression === use;
+  const isDeclared = ts.isFunctionDeclaration(parent) || ts.isPropertySignature(parent);
+  return !isCalled && !isDeclared && !ts.isTypeQueryNode(parent);
+}
+
+/** True when a call records an event and its action is not written in the call itself. */
+function hidesAction(node: ts.CallExpression, callee: string, source: ts.SourceFile): boolean {
+  if (!/^(logAuditEvent|insertAuthTouchAndTrim)$/.test(callee)) return false;
+  return !node.arguments.some(
+    (argument) =>
+      ts.isObjectLiteralExpression(argument) &&
+      argument.properties.some((property) => property.name?.getText(source) === "action")
+  );
 }
 
 function collectActions() {
   const actions = new Map<string, string>();
   const composedFiles = new Set<string>();
-  const files = [join(ROOT, "src"), join(ROOT, "open-sse")].flatMap(sourceFiles);
+  const files = ["src", "open-sse"].flatMap((dir) => sourceFiles(join(ROOT, dir)));
   for (const path of files) {
     const text = readFileSync(path, "utf8");
     if (
-      !/logAuditEvent|MfaAttempt|recordMfaFailure|openPasskeyAttempt|requireCurrentPassword|budget\/routeHelpers/.test(
+      !/logAuditEvent|insertAuthTouchAndTrim|MfaAttempt|recordMfaFailure|openPasskeyAttempt|requireCurrentPassword|budget\/routeHelpers/.test(
         text
       )
     )
@@ -77,8 +116,10 @@ function collectActions() {
       } else composedFiles.add(file);
     };
     const visit = (node: ts.Node): void => {
+      if (handsRecorderOn(node)) composedFiles.add(file);
       if (ts.isCallExpression(node)) {
         const callee = node.expression.getText(source).split(".").pop() ?? "";
+        if (hidesAction(node, callee, source)) composedFiles.add(file);
         const wrapper = Object.hasOwn(WRAPPERS, callee) ? WRAPPERS[callee] : undefined;
         for (const argument of node.arguments) {
           if (wrapper && ts.isStringLiteralLike(argument) && ACTION.test(argument.text)) {
@@ -118,7 +159,18 @@ test("the scan finds the actions of every kind of call", () => {
   }
 });
 
-test("a file that puts an audit action together at run time is listed in COMPOSED", () => {
+test("only the two known statements insert into audit_log", () => {
+  const found = ["src", "open-sse", "bin"]
+    .flatMap((dir) => sourceFiles(join(ROOT, dir), /\.(sql|[cm]?[jt]sx?)$/))
+    .flatMap((path) => {
+      const inserts = readFileSync(path, "utf8").match(/\bINTO\s+["'`]?audit_log\b/gi) ?? [];
+      return inserts.map(() => relative(ROOT, path).replaceAll("\\", "/"));
+    })
+    .sort();
+  assert.deepEqual(found, INSERTS, "follow the callers of the new statement in collectActions");
+});
+
+test("a file whose calls do not write the action they record is listed in COMPOSED", () => {
   const unlisted = [...composedFiles].filter((file) => !Object.hasOwn(COMPOSED, file));
   assert.deepEqual(unlisted, [], "list these files, and the actions they record, in COMPOSED");
 });

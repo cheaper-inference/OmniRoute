@@ -1919,6 +1919,7 @@
     "actorPlaceholder": "Filter by actor",
     "eventTypes": {
       "account.repeated_400": "Account Repeated 400 Errors",
+      "api_key.auth.touch": "API Key Read Request",
       "apiKey.activate": "API Key Activated",
       "apiKey.ban": "API Key Banned",
       "apiKey.create": "API Key Created",
