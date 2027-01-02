@@ -44,7 +44,13 @@ What a blocked request looks like:
 
 ### Unpriced usage
 
-If a request used a model with no configured price, its cost is unknown. By default (`UNPRICED_USAGE_BUDGET_POLICY=fail_closed`) the person's allowance is then treated as unverifiable and further requests are blocked with `budget_unpriced_usage`. Saving the person's rule again reopens that block. One person's unpriced call never blocks a pool. With `count_as_zero` the usage counts as $0 and priced spend keeps being enforced. See [`UNPRICED_USAGE_BUDGET_POLICY`](../reference/ENVIRONMENT.md).
+The cost of a model with no configured price is unknown. By default (`UNPRICED_USAGE_BUDGET_POLICY=fail_closed`) a chat request to such a model is refused before it is sent, with HTTP 400 and the code `model_price_missing`. The person's other models keep working, and a combo moves on to its next target. The same refusal applies to a key with a USD usage limit, a dollar budget or a monthly USD quota, and to a key whose team has a budget. Three cases are not refused:
+
+- The provider sends the cost of each request with the response.
+- The provider is a flat-rate subscription and the key has no USD usage limit and no team budget.
+- The provider is free and takes no sign-in. Its usage costs $0.
+
+Unpriced usage that is recorded another way, such as on an endpoint other than chat, still makes the allowance unverifiable, and further requests are blocked with `budget_unpriced_usage`. Saving the person's rule again reopens that block. One person's unpriced call never blocks a pool. With `count_as_zero` the usage counts as $0 and priced spend keeps being enforced. See [`UNPRICED_USAGE_BUDGET_POLICY`](../reference/ENVIRONMENT.md).
 
 ## Modes
 

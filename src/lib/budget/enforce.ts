@@ -51,11 +51,22 @@ function getBudgetRulesErrorPolicy(): BudgetRulesErrorPolicy {
   return raw === "" || raw === "fail_open" ? "fail_open" : "fail_closed";
 }
 
+function closesOnUnpriced(plan: ReturnType<typeof resolveBudgetPlan>): boolean {
+  return plan.allowances.length > 0 && getUnpricedUsageBudgetPolicy() === "fail_closed";
+}
+
+/** Whether usage without a price would close a Budget Rule allowance of this key. */
+export function budgetRulesCloseOnUnpricedUsage(apiKeyId: string): boolean {
+  return (
+    getBudgetRulesMode() === "enforce" && closesOnUnpriced(resolveBudgetPlan(apiKeyId, Date.now()))
+  );
+}
+
 function computeVerdict(apiKeyId: string, nowMs: number, store: BudgetCounterStore): BudgetVerdict {
   const plan = resolveBudgetPlan(apiKeyId, nowMs);
   if (plan.allowances.length === 0 && plan.pools.length === 0) return ALLOWED;
 
-  const failClosed = plan.allowances.length > 0 && getUnpricedUsageBudgetPolicy() === "fail_closed";
+  const failClosed = closesOnUnpriced(plan);
 
   for (const limit of plan.allowances) {
     const windowStart = windowStartMs(limit.period, nowMs);

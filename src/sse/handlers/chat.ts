@@ -288,6 +288,7 @@ import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTran
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
 import { bindKeyQuotaReservation } from "../../domain/keyQuota";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
+import * as priceGate from "./chat/unpricedModelGate";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { handleInternalUsageCommand } from "@/lib/usage/internalUsageCommand";
@@ -1267,15 +1268,11 @@ async function handleAdmittedChat(
     ]);
     if (managedLease && isManagedComboUnsupported(combo, settings, allCombos))
       return managedComboRejection();
-    // A configured fusion judge the agent guard refuses fails before the panel fans out.
-    const judgeRefusal = agentGuardFusionJudgeRefusal({
-      request,
-      combo,
-      settings,
-      apiKeyInfo,
-      sourceFormat,
-      trustedLiveTest: isComboLiveTest,
-    });
+    // A fusion judge or a pipeline step that policy refuses fails before another model is charged.
+    const judged = { request, combo, settings, apiKeyInfo, sourceFormat };
+    const judgeRefusal =
+      agentGuardFusionJudgeRefusal({ ...judged, trustedLiveTest: isComboLiveTest }) ??
+      (await priceGate.refuseUnpricedStep({ ...judged, body, correlationId: reqId }));
     if (judgeRefusal) return judgeRefusal;
     log.info(
       "CHAT",
@@ -1371,6 +1368,8 @@ async function handleAdmittedChat(
       if (agentGuardRefusal({ request, provider, modelStr: modelString, apiKeyInfo, recordState }))
         return "agent_guard_refused" as const;
       const resolvedModel = modelInfo.model || modelString;
+      const priced = { request, apiKeyInfo, provider, model: resolvedModel, modelStr: modelString };
+      if (await priceGate.refusesUnpricedModel(priced, recordState)) return "model_price_missing";
       const githubGate = await ghComboGate(comboPreselectedCredentials, provider, resolvedModel);
       if (githubGate !== null) return githubGate;
       const restrictions = await resolveScopedConnectionRestrictions(
@@ -1379,9 +1378,7 @@ async function handleAdmittedChat(
         antigravityEffort?.connectionIds
       );
       const { allowedConnections } = restrictions;
-      if (Array.isArray(allowedConnections) && allowedConnections.length === 0) {
-        return false;
-      }
+      if (Array.isArray(allowedConnections) && allowedConnections.length === 0) return false;
 
       const creds = await getProviderCredentialsWithQuotaPreflight(
         provider,
@@ -1630,6 +1627,7 @@ async function handleAdmittedChat(
 
     // A combo whose every guarded target the agent guard refused answers the policy error.
     response = settleAgentGuardCombo(request, response, sourceFormat, combo);
+    response = priceGate.settleUnpricedCombo(request, response, sourceFormat);
 
     // Record telemetry
     recordTelemetry(telemetry);
@@ -2132,7 +2130,9 @@ async function handleSingleModelChat(
     modelStr,
     request
   );
-  if (budgetRejection) return budgetRejection;
+  const priced = { request, apiKeyInfo, provider, model, modelStr, body, isCombo, runtimeOptions };
+  const rejection = budgetRejection ?? (await priceGate.refuseUnpricedModel(priced, sourceFormat));
+  if (rejection) return rejection;
   const bypassProviderQuotaPolicy = hasProviderQuotaBypassScope(apiKeyInfo?.scopes);
   const forcedConnectionId =
     typeof runtimeOptions.forcedConnectionId === "string"

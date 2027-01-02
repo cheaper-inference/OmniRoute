@@ -39,6 +39,7 @@ export const COMBO_SKIP_REASONS = [
   "availability",
   "model_not_in_catalog",
   "agent_guard_refused",
+  "model_price_missing",
   "credential_gate",
   "concurrency_cap",
   "admission_lane",

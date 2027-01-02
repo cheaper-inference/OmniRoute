@@ -16,6 +16,7 @@ const h = await createComboRoutingHarness("key-quota-monthly-unpriced");
 const { BaseExecutor, handleChat, buildRequest, seedApiKey, seedConnection, resetStorage } = h;
 const costRules = await import("../../src/domain/costRules.ts");
 const keyQuotaDb = await import("../../src/lib/db/keyQuota.ts");
+const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 
 // A fresh database has no synced catalog, so no pricing row exists for this id.
 const UNPRICED_MODEL_ID = "gpt-quota-unpriced-test";
@@ -35,6 +36,18 @@ async function keyWithMonthlyQuota(limitUsd: number) {
   const key = await seedApiKey({ name: "monthly-capped" });
   keyQuotaDb.upsertKeyQuotaLimits(key.id, { monthlyAmountUsd: limitUsd });
   return key;
+}
+
+/** A model without a price is only sent when its provider usually reports the cost of a request. */
+async function providerUsuallyReportsItsCost() {
+  await usageHistory.saveRequestUsage({
+    provider: "openai",
+    model: "gpt-reports-its-cost",
+    success: true,
+    status: "200",
+    tokens: { input: 10, output: 10, cost_usd: 0.002 },
+    timestamp: new Date().toISOString(),
+  });
 }
 
 function openAIStreamWithUsage(model: string, usage: Record<string, number>) {
@@ -63,7 +76,26 @@ test.after(async () => {
   await h.cleanup();
 });
 
+test("Q0: an unpriced metered model is refused before it is sent, and the monthly quota stays open", async () => {
+  await seedConnection("openai", { apiKey: "sk-openai-unpriced-refused" });
+  const key = await keyWithMonthlyQuota(1);
+  h.installRecordingFetch();
+
+  for (const stream of [false, true]) {
+    const refused = await handleChat(
+      buildRequest({ body: chatBody(UNPRICED_MODEL, stream), authKey: key.key })
+    );
+    assert.equal(refused.status, 400);
+    assert.match(await refused.text(), /"code":"model_price_missing"/);
+  }
+  assert.deepEqual(h.providersSeen(), [], "the refused calls must not reach the upstream");
+
+  const priced = await handleChat(buildRequest({ body: chatBody(PRICED_MODEL), authKey: key.key }));
+  assert.equal(priced.status, 200, await priced.clone().text());
+});
+
 test("Q1: a completed non-streaming call to an unpriced metered model closes the monthly quota", async () => {
+  await providerUsuallyReportsItsCost();
   await seedConnection("openai", { apiKey: "sk-openai-quota-unpriced" });
   const key = await keyWithMonthlyQuota(1);
   h.installRecordingFetch(() => h.buildOpenAIResponse("ok", UNPRICED_MODEL_ID, BIG_USAGE));
@@ -82,6 +114,7 @@ test("Q1: a completed non-streaming call to an unpriced metered model closes the
 });
 
 test("Q2: a completed streaming call to an unpriced metered model closes the monthly quota", async () => {
+  await providerUsuallyReportsItsCost();
   await seedConnection("openai", { apiKey: "sk-openai-quota-unpriced-stream" });
   const key = await keyWithMonthlyQuota(1);
   h.installRecordingFetch(() => openAIStreamWithUsage(UNPRICED_MODEL_ID, BIG_USAGE));

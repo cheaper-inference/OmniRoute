@@ -44,6 +44,14 @@ export async function getTeamUsageLimitStatusForApiKey(
   return team ? getTeamUsageLimitStatusForTeam(team.id, nowMs) : null;
 }
 
+/** Whether usage without a price would close the shared budget of this key's team. */
+export function teamBudgetClosesOnUnpricedUsage(apiKeyId: string): boolean {
+  const team = getActiveBillingTeamForApiKey(apiKeyId);
+  return Boolean(
+    team?.maxBudgetUsd && team.budgetDuration && getUnpricedUsageBudgetPolicy() === "fail_closed"
+  );
+}
+
 function teamBlockReason(
   spend: TeamCostTotals,
   maxBudgetUsd: number,

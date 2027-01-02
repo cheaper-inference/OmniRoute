@@ -8,6 +8,7 @@
  */
 
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
+import { isFreeNoSignInProvider } from "@/shared/utils/noAuthProviders";
 import { toNumber } from "@/shared/utils/numeric";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { resolveClaudeEffortVariantBase } from "@omniroute/open-sse/handlers/chatCore/claudeEffortVariant.ts";
@@ -171,14 +172,20 @@ export function getPricingLookupModels(provider: string, model: string): string[
   return keys;
 }
 
-/** Pricing row for (provider, model), trying {@link getPricingLookupModels} in order. */
+/** What a free provider without sign-in charges. Its catalog changes, so no per-model row exists. */
+const FREE_NO_SIGN_IN_PRICING = { input: 0, output: 0 } as const;
+
+/**
+ * Pricing row for (provider, model), trying {@link getPricingLookupModels} in order. A model of a
+ * free provider without sign-in has a known price of zero when no row, typed or synced, names it.
+ */
 export async function resolvePricingRow(provider: string, model: string) {
   const { getPricingForModel } = await import("@/lib/db/settings");
   for (const key of getPricingLookupModels(provider, model)) {
     const pricing = await getPricingForModel(provider, key);
     if (pricing) return pricing;
   }
-  return null;
+  return isFreeNoSignInProvider(provider) ? { ...FREE_NO_SIGN_IN_PRICING } : null;
 }
 
 /**

@@ -18,6 +18,7 @@ import { createComboRoutingHarness } from "./_comboRoutingHarness.ts";
 const h = await createComboRoutingHarness("metered-budget-unpriced");
 const { BaseExecutor, handleChat, buildRequest, seedApiKey, seedConnection, resetStorage } = h;
 const costRules = await import("../../src/domain/costRules.ts");
+const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 
 // A fresh database has no synced catalog, so no pricing row exists for this id.
 const UNPRICED_MODEL_ID = "gpt-budget-unpriced-test";
@@ -38,6 +39,18 @@ async function keyWithDailyBudget(limitUsd: number) {
   const key = await seedApiKey({ name: "budgeted" });
   costRules.setBudget(key.id, { dailyLimitUsd: limitUsd, resetInterval: "daily" });
   return key;
+}
+
+/** A model without a price is only sent when its provider usually reports the cost of a request. */
+async function providerUsuallyReportsItsCost() {
+  await usageHistory.saveRequestUsage({
+    provider: "openai",
+    model: "gpt-reports-its-cost",
+    success: true,
+    status: "200",
+    tokens: { input: 10, output: 10, cost_usd: 0.002 },
+    timestamp: new Date().toISOString(),
+  });
 }
 
 function openAIStreamWithUsage(model: string, usage: Record<string, number>) {
@@ -71,7 +84,26 @@ test.after(async () => {
   await h.cleanup();
 });
 
+test("U0: an unpriced metered model is refused before it is sent, and the dollar budget stays open", async () => {
+  await seedConnection("openai", { apiKey: "sk-openai-unpriced-refused" });
+  const key = await keyWithDailyBudget(1);
+  h.installRecordingFetch();
+
+  for (const stream of [false, true]) {
+    const refused = await handleChat(
+      buildRequest({ body: chatBody(UNPRICED_MODEL, stream), authKey: key.key })
+    );
+    assert.equal(refused.status, 400);
+    assert.match(await refused.text(), /"code":"model_price_missing"/);
+  }
+  assert.deepEqual(h.providersSeen(), [], "the refused calls must not reach the upstream");
+
+  const priced = await handleChat(buildRequest({ body: chatBody(PRICED_MODEL), authKey: key.key }));
+  assert.equal(priced.status, 200, await priced.clone().text());
+});
+
 test("U1: a completed non-streaming call to an unpriced metered model closes the dollar budget", async () => {
+  await providerUsuallyReportsItsCost();
   await seedConnection("openai", { apiKey: "sk-openai-unpriced" });
   const key = await keyWithDailyBudget(1);
   h.installRecordingFetch(() => h.buildOpenAIResponse("ok", UNPRICED_MODEL_ID, BIG_USAGE));
@@ -90,6 +122,7 @@ test("U1: a completed non-streaming call to an unpriced metered model closes the
 });
 
 test("U2: a completed streaming call to an unpriced metered model closes the dollar budget", async () => {
+  await providerUsuallyReportsItsCost();
   await seedConnection("openai", { apiKey: "sk-openai-unpriced-stream" });
   const key = await keyWithDailyBudget(1);
   h.installRecordingFetch(() => openAIStreamWithUsage(UNPRICED_MODEL_ID, BIG_USAGE));

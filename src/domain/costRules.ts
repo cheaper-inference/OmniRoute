@@ -684,6 +684,15 @@ export function recordUnpricedBudgetUsage(
   );
 }
 
+/** Whether usage without a price would close this key's dollar budget. */
+export function budgetClosesOnUnpricedUsage(apiKeyId: string): boolean {
+  if (isFeatureFlagEnabled("USAGE_LIMIT_IGNORE_UNPRICED")) return false;
+  const budget = getBudget(apiKeyId);
+  if (!budget) return false;
+  const now = Date.now();
+  return getEnforcedBudgetPeriods(budget, getPrimaryBudgetPeriod(budget, now), now).length > 0;
+}
+
 /**
  * Sync all budgets against the current clock so overdue resets get persisted.
  */

@@ -229,6 +229,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "model_lockout",
   "model_not_found",
   "model_not_supported",
+  "model_price_missing",
   "model_shutdown",
   "multipart_protocol_violation",
   "multiple_tool_requests",

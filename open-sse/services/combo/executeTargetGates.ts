@@ -96,20 +96,22 @@ export function collectCircuitOpenExclusions(
 }
 
 /**
- * An agent guard refusal is a policy refusal of this request. The target is skipped without a
- * provider failure, without a protected-priority stop, and the last known good stays.
+ * A policy refusal of this request or key, by the agent guard or for a model without a price. The
+ * target is skipped without a provider failure, without a protected-priority stop, and the last
+ * known good stays.
  */
-function skipAgentGuardRefusal(
+function skipPolicyRefusal(
   deps: AttemptLoopDeps,
   target: ResolvedComboTarget,
+  reason: "agent_guard_refused" | "model_price_missing",
   bumpFallback: () => void
 ): GateDecision {
-  deps.log.debug?.("COMBO", `Skipping ${target.modelStr}: refused by the agent guard`);
+  deps.log.debug?.("COMBO", `Skipping ${target.modelStr}: ${reason}`);
   recordComboDecision(deps.traceInvocationId, {
     step: target.executionKey,
     target: target.modelStr,
     decision: "skipped_before_dispatch",
-    reason: "agent_guard_refused",
+    reason,
   });
   bumpFallback();
   return { kind: "skip", result: null };
@@ -425,8 +427,8 @@ export async function evaluateExecuteTargetGates(opts: {
 
   if (deps.isModelAvailable) {
     const available = await deps.isModelAvailable(modelStr, targetForAttempt);
-    if (available === "agent_guard_refused")
-      return skipAgentGuardRefusal(deps, target, bumpFallback);
+    if (available === "agent_guard_refused" || available === "model_price_missing")
+      return skipPolicyRefusal(deps, target, available, bumpFallback);
     const skipReason = modelAvailabilitySkipReason(available);
     if (skipReason) {
       if (!recovery && typeof available === "object" && available.cachedQuotaExhausted === true) {
