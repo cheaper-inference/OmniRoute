@@ -2,186 +2,15 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": {
-    "batchId": "b33",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b33-43f6e3ea8196",
-    "candidateSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
-    "baseSha": "8ffbdd393beef5bae2f66898f137282751d48d63",
-    "treeSha": "827351a39eaabe9287227deb2850ec84fc31d25a",
-    "prs": [
-      {
-        "n": 25490,
-        "head": "b257d2608c5395aa8b4601680f7990489387b9b2",
-        "title": "ci(build): rehearse the npm package that npm-publish ships",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T00:16:49Z"
-      },
-      {
-        "n": 25536,
-        "head": "d887f8c8493ff66d12cc670cfa89fce80c4308be",
-        "title": "fix(antigravity): return the reply from /v1/antigravity without streaming",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T00:17:02Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T00:20:25.923Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
-    "chainPrs": [
-      {
-        "n": 25510,
-        "head": "1946f838a7f7d5866b1f0b205519ecb5b2aca9fc",
-        "title": "fix(providers): retire MonsterAPI",
-        "author": "backryun",
-        "labeledAt": "2027-01-01T22:05:46Z"
-      },
-      {
-        "n": 25512,
-        "head": "ae053ec44bea6f790c112222fb1368c4f69cf4b0",
-        "title": "fix(providers): retire Chenzk API",
-        "author": "backryun",
-        "labeledAt": "2027-01-01T22:06:02Z"
-      },
-      {
-        "n": 25461,
-        "head": "2b3c056116cce98291a2aa3998cf9cfa35efcf53",
-        "title": "docs(setup): add an Updating section to the setup guide",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:38:47Z"
-      },
-      {
-        "n": 25119,
-        "head": "7149866579f3c5235267e5be542fe9896cff0c99",
-        "title": "fix(chat): compressed request bodies are decoded a few at a time",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:38:59Z"
-      },
-      {
-        "n": 25504,
-        "head": "08ee94c71494928d0b2aa0df8ad010d254594125",
-        "title": "fix(claude): keep the account when one model is refused",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:40:51Z"
-      },
-      {
-        "n": 25105,
-        "head": "63db2975500a244bf27f34012fb24ecf222fcf7a",
-        "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:41:15Z"
-      },
-      {
-        "n": 25524,
-        "head": "9d750364a898dfb8b5deaefb041060d8bd439189",
-        "title": "fix(cli): recognise this machine's server on the port it runs on",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T22:51:02Z"
-      },
-      {
-        "n": 25479,
-        "head": "8547286b1877a5e410c2e4174040ea1e963c1eaa",
-        "title": "fix(translator): skip an empty inline data part for Gemini",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:55:13Z"
-      },
-      {
-        "n": 25481,
-        "head": "9b42195548a325bd957c51a3923d157072f4bc73",
-        "title": "fix(gemini): send minimal as low to Gemini 4 and read CONTINUATION as length",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:55:30Z"
-      },
-      {
-        "n": 25483,
-        "head": "3bfb1e7379c5333a3077bf2aa346e8dc85890334",
-        "title": "fix(sse): send the effort named in the model id on Responses targets",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:05:21Z"
-      },
-      {
-        "n": 25488,
-        "head": "6255b2194520d5da7d54cb1a6361d38fa4cd9f43",
-        "title": "fix(sse): send the effort named in a Claude model id to Anthropic",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:05:39Z"
-      },
-      {
-        "n": 25532,
-        "head": "c992cfeea69390d688d327263cb458979245eda2",
-        "title": "fix(db): wait for the process that is already migrating the database",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:14:26Z"
-      },
-      {
-        "n": 25477,
-        "head": "7e31b6175483fc31d1b90b647cfcda15dc508c96",
-        "title": "docs(cli-integrations): explain the OpenCode google provider and the missing interactions route",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T23:15:31Z"
-      },
-      {
-        "n": 25527,
-        "head": "c698d256932a024eab9918b2c22931116f216f8e",
-        "title": "fix(usage): do not read a provider balance for a connection with its own address",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:15:50Z"
-      },
-      {
-        "n": 25476,
-        "head": "4c39d33ff3bb4d8e48be6417a018351300200947",
-        "title": "fix(providers): drop Claude Opus 5 and GPT-5.6 Terra from the Copilot model list",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T23:23:45Z"
-      },
-      {
-        "n": 25531,
-        "head": "0187f400bf2083aad5878f06ab0a8026d4d4cc0f",
-        "title": "perf(bench): add opt-in ordinary long-context fixture",
-        "author": "HouMinXi",
-        "labeledAt": "2027-01-01T23:31:35Z"
-      },
-      {
-        "n": 25533,
-        "head": "ea4ea0cf5ea09376d54462cafc260b51ae0c4904",
-        "title": "fix(combo): keep skipping closed Veo tiers in chat combos",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:33:26Z"
-      },
-      {
-        "n": 25534,
-        "head": "85d260013c079074072b7b6855adb35911a62684",
-        "title": "docs: give the default chat admission wait as 30 s",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:37:08Z"
-      },
-      {
-        "n": 25480,
-        "head": "310763a2f64c6f8f43eff6d7e801b4b9a24d011f",
-        "title": "fix(translator): forward OpenAI refusal text to Gemini and Antigravity clients",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T23:46:31Z"
-      },
-      {
-        "n": 23294,
-        "head": "55490fd386cd26acdc2507645ff08444acc8d22b",
-        "title": "fix(sse): route xAI chat through the Responses API and refresh the Grok catalog",
-        "author": "backryun",
-        "labeledAt": "2027-01-01T23:48:12Z"
-      },
-      {
-        "n": 25482,
-        "head": "6d9e4726bb93e9102770be3c2dfeaf1466f1f447",
-        "title": "fix(translator): send a file given by URL to Gemini",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T23:49:30Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+      "ref": "omni-queue/release-v3.8.58/b33-43f6e3ea8196",
+      "status": "green",
+      "startedAt": "2027-01-02T00:20:25.923Z",
+      "signatures": []
+    },
     {
       "baseSha": "8ffbdd393beef5bae2f66898f137282751d48d63",
       "ref": "omni-queue/release-v3.8.58/b32-8ffbdd393bee",
@@ -244,13 +73,6 @@
       "status": "green",
       "startedAt": "2027-01-01T21:35:43.050Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
-      "ref": "omni-queue/release-v3.8.58/b23-1d7c3f2ba04d",
-      "status": "green",
-      "startedAt": "2027-01-01T21:02:52.859Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -259,8 +81,8 @@
   "counters": {
     "batchSeq": 33,
     "ciRuns": 33,
-    "landedPrs": 75,
-    "landedBatches": 28,
+    "landedPrs": 77,
+    "landedBatches": 29,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1996,13 +1818,31 @@
       ],
       "sha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53225528843"
+    },
+    {
+      "at": "2027-01-02T00:52:13.528Z",
+      "type": "land-blessed",
+      "batchId": "b33",
+      "prs": [
+        25490,
+        25536
+      ],
+      "sha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53225528843"
+    },
+    {
+      "at": "2027-01-02T00:52:17.731Z",
+      "type": "landed",
+      "batchId": "b33",
+      "prs": [
+        25490,
+        25536
+      ],
+      "sha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53225528843"
     }
   ],
-  "updatedAt": "2027-01-02T00:52:11.443Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T00:46:13.287Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T00:52:11.442Z"
-  }
+  "updatedAt": "2027-01-02T00:52:25.280Z",
+  "batchWindow": 7
 }
