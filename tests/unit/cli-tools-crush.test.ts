@@ -9,6 +9,20 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+
+const jsonObject = z.record(z.string(), z.unknown());
+const crushConfig = z.object({ providers: jsonObject });
+const omniRouteProvider = z.object({
+  type: z.string(),
+  base_url: z.string(),
+  models: z.array(z.object({ id: z.string() })),
+});
+
+function readProviders(configPath: string) {
+  const config: unknown = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+  return crushConfig.parse(config).providers;
+}
 
 // ── /api/cli-tools/crush-settings round-trip ─────────────────────────────────
 
@@ -86,7 +100,7 @@ test("crush-settings GET: returns 401 when auth required and no token", async ()
 test("crush-settings GET: returns 200 when auth not required", async () => {
   const res = await GET(new Request("http://localhost/api/cli-tools/crush-settings"));
   assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.ok(
     "installed" in body || "config" in body,
     "Response should contain installed or config field"
@@ -102,7 +116,7 @@ test("crush-settings POST: 400 when baseUrl is missing", async () => {
     })
   );
   assert.equal(res.status, 400, `Expected 400, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.ok(body.error !== undefined);
 });
 
@@ -136,17 +150,17 @@ test("crush-settings POST: writes crush.json with an openai-compat providers.omn
     );
     assert.ok([200, 403, 500].includes(res.status), `Unexpected status ${res.status}`);
     if (res.status === 200) {
-      const body = await res.json();
+      const body = jsonObject.parse(await res.json());
       assert.equal(body.success, true);
       const configPath = path.join(tmpHome, ".config", "crush", "crush.json");
       if (fs.existsSync(configPath)) {
-        const written = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-        const provider = written.providers?.omniroute;
-        assert.ok(provider, "providers.omniroute must be written");
+        const providers = readProviders(configPath);
+        assert.ok(Object.hasOwn(providers, "omniroute"), "providers.omniroute must be written");
+        const provider = omniRouteProvider.parse(providers.omniroute);
         assert.equal(provider.type, "openai-compat");
         assert.ok(provider.base_url.includes("localhost:20128"));
         assert.ok(provider.base_url.endsWith("/v1"));
-        assert.ok(Array.isArray(provider.models) && provider.models.length === 1);
+        assert.equal(provider.models.length, 1);
         assert.equal(provider.models[0].id, "openai/gpt-5.4-mini");
       }
     }
@@ -186,13 +200,13 @@ test("crush-settings DELETE: removes only the omniroute provider entry", async (
     );
     assert.ok([200, 403, 500].includes(res.status), `Expected 200/403/500, got ${res.status}`);
     if (res.status === 200) {
-      const body = await res.json();
+      const body = jsonObject.parse(await res.json());
       assert.equal(body.success, true);
       const configPath = path.join(crushDir, "crush.json");
       if (fs.existsSync(configPath)) {
-        const written = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-        assert.equal(written.providers?.omniroute, undefined);
-        assert.ok(written.providers?.other, "Unrelated providers must be preserved");
+        const providers = readProviders(configPath);
+        assert.equal(providers.omniroute, undefined);
+        assert.ok(providers.other, "Unrelated providers must be preserved");
       }
     }
   } finally {
