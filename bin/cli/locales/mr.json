@@ -1497,7 +1497,7 @@
     "token": "Claude क्लायंटने पाठवायचे टोकन (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} वर OmniRoute उपलब्ध नाही. ते 'omniroute serve' वापरून सुरू करा.",
     "notFound": "PATH मध्ये 'claude' CLI आढळले नाही.",
-    "toolsHelp": "Launch a coding tool (auto-starts the gateway, model list from your connected providers):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           list launchable tools\n  omniroute launch <tool> --help    options for a tool launch (--model, --all-models, ...)\n\nWithout a tool name, launch starts Claude Code with the options above (deprecated).",
+    "toolsHelp": "कोडिंग टूल सुरू करा (गेटवे आपोआप सुरू होतो, मॉडेल यादी तुमच्या कनेक्ट केलेल्या प्रदात्यांकडून येते):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           सुरू करता येणाऱ्या टूल्सची यादी दाखवते\n  omniroute launch <tool> --help    टूल सुरू करण्याचे पर्याय (--model, --all-models, ...)\n\nटूलचे नाव न दिल्यास, launch वरील पर्यायांसह Claude Code सुरू करते (ही पद्धत कालबाह्य आहे).",
     "gatewayDescription": "omniroute launch ने सुरू केलेल्या गेटवेची तपासणी करा किंवा त्यावर नियंत्रण ठेवा"
   },
   "run": {

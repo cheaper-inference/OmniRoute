@@ -16698,7 +16698,7 @@
       },
       "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
         "label": "រក្សាការបិទចរន្តឡើងវិញ - កំណត់ការចាក់សោរឡើងវិញបន្ទាប់ពីជោគជ័យ",
-        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+        "description": "បន្ទាប់ពីការឆ្លើយតបជជែកជោគជ័យ រក្សាការចាក់សោម៉ូដែលដែលរយៈពេលរង់ចាំរបស់វាបានមកពីការកំណត់ឡើងវិញដែលបានផ្ទៀងផ្ទាត់ពី upstream (Retry-After, X-RateLimit-Reset ឬ RetryInfo) រហូតដល់ពេលវេលាដែលបានប្រកាស ហើយការសាកល្បងផ្ទាល់ខាងក្នុងមិនដោះសោណាមួយ និងមិនសម្គាល់ថាកូតាមានសុខភាពល្អឡើយ។ បិទតាមលំនាំដើម៖ ដូចមុន រាល់ការឆ្លើយតបជោគជ័យដោះសោម៉ូដែល និងសម្គាល់ថាកូតាមានសុខភាពល្អ។"
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "ការឆ្លើយតប៖ បរាជ័យប្រែថាបញ្ចប់ដោយហេតុផលបោះបង់",
@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "គណនី Claude",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "ផ្ទៀងផ្ទាត់ Dario ជាមួយការជាវ Claude Pro/Max របស់អ្នក។ ចរាចរត្រូវបានគិតថ្លៃលើកញ្ចប់នៃការជាវរបស់អ្នក។ ត្រូវការគណនីយ៉ាងតិចមួយ មុនពេល Dario អាចបញ្ជូនសំណើបាន (រហូតដល់ពេលនោះ /health រាយការណ៍ថា degraded)។",
     "noAccounts": "មិនមានគណនីដែលត្រូវបានកំណត់នៅឡើយទេ។",
     "importTitle": "ចូលពី OmniRoute",
     "importDescription": "ប្រើតូកែន OAuth នៃការតភ្ជាប់ Claude ក្នុង OmniRoute ដែលមានស្រាប់ឡើងវិញ ជំនួសឱ្យការចូលម្ដងទៀត — រំលងជំហានអនុម័តក្នុងកម្មវិធីរុករកទាំងស្រុង។",

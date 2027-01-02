@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Shrani nastavitve hrambe",
     "storageAutoVacuumMode": "Način samodejnega izvajanja VACUUM",
-    "storageAutoVacuumPending": "{configured} je shranjen, vendar datoteka zbirke podatkov še vedno uporablja {live}. Uporabi se naslednjič, ko se zažene polni VACUUM. V veliki bazi podatkov jo zaženite z gumbom Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} je shranjen, vendar datoteka zbirke podatkov še vedno uporablja {live}. Uporabi se naslednjič, ko se zažene polni VACUUM. V veliki bazi podatkov jo zaženite z gumbom „Ročni VACUUM“.",
     "storageScheduledVacuum": "Načrtovani VACUUM",
     "storageVacuumHour": "Ura za VACUUM (0–23)",
     "storagePageSize": "Velikost strani (bajti)",
@@ -16825,7 +16825,7 @@
       },
       "QODER_REASONING_PASSTHROUGH": {
         "label": "Qoder: prehajanje zgodovine razmišljanja",
-        "description": "Keep the reasoning_content a client sent on assistant turns in the history sent to Qoder's HTTP (DashScope-compatible) route, so a thinking model sees its earlier reasoning. The reasoning parameters (reasoning_effort, enable_thinking, reasoning_budget_tokens) are always forwarded. Off by default: Qoder requests drop assistant reasoning_content exactly as before. The PAT / qodercli route is not changed."
+        "description": "Ohrani reasoning_content, ki ga je odjemalec poslal v korakih pomočnika, v zgodovini, poslani na pot HTTP storitve Qoder (združljivo z DashScope), da model z razmišljanjem vidi svoje prejšnje razmišljanje. Parametri razmišljanja (reasoning_effort, enable_thinking, reasoning_budget_tokens) se vedno posredujejo. Privzeto izklopljeno: zahteve za Qoder tako kot doslej izpustijo reasoning_content pomočnika. Pot PAT / qodercli se ne spremeni."
       },
       "OPENCLAW_CARD_API_VARIANT_ENABLED": {
         "label": "OpenClaw kartica API varianta",

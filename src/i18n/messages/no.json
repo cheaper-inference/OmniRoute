@@ -12803,7 +12803,7 @@
     "flowToolCursor": "Markør",
     "flowProviderOpenAI": "OpenAI",
     "flowProviderAnthropic": "Antropisk",
-    "flowProviderGemini": "Tvillingene",
+    "flowProviderGemini": "Gemini",
     "flowProviderGithubCopilot": "GitHub Copilot",
     "interactiveDiagram": "Interaktivt diagram synlig på skrivebordet",
     "ctaTitle": "Klar til å forenkle AI-infrastrukturen din?",

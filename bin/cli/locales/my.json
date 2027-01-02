@@ -861,7 +861,7 @@
     "output": "အထွက်ပုံစံ (table, json, jsonl, csv)",
     "quiet": "မလိုအပ်သော အထွက်များကို ဖျောက်ရန်",
     "no_color": "အရောင်ပါသော အထွက်ကို ပိတ်ရန်",
-    "timeout": "HTTP request timeout in milliseconds. Unless this or OMNIROUTE_HTTP_TIMEOUT_MS is set, chat and repl wait 21 minutes, chat --stream 30 seconds for the response headers, and eval run has no limit",
+    "timeout": "HTTP တောင်းဆိုမှု အချိန်ကန့်သတ်ချက် (မီလီစက္ကန့်)။ ဤရွေးချယ်မှု သို့မဟုတ် OMNIROUTE_HTTP_TIMEOUT_MS ကို မသတ်မှတ်ထားပါက chat နှင့် repl သည် 21 မိနစ် စောင့်ပြီး chat --stream သည် တုံ့ပြန်မှု header များအတွက် 30 စက္ကန့် စောင့်ကာ eval run တွင် ကန့်သတ်ချက် မရှိပါ",
     "api_key": "OmniRoute ဆာဗာအတွက် API key",
     "base_url": "OmniRoute ဆာဗာ၏ အခြေခံ URL",
     "context": "ဤ command အတွက် အသုံးပြုမည့် ဆာဗာ context/profile",

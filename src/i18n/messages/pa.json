@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "ਸੰਭਾਲ ਮਿਆਦ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਸੰਭਾਲੋ",
     "storageAutoVacuumMode": "ਆਟੋ ਵੈਕਿਊਮ ਮੋਡ",
-    "storageAutoVacuumPending": "{configured} ਨੂੰ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਪਰ ਡੇਟਾਬੇਸ ਫਾਈਲ ਅਜੇ ਵੀ {live} ਵਰਤੋਂ ਕਰਦੀ ਹੈ। ਇਹ ਅਗਲੀ ਵਾਰ ਜਦੋਂ ਪੂਰਾ VACUUM ਚੱਲਦਾ ਹੈ ਤਾਂ ਲਾਗੂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਵੱਡੇ ਡੇਟਾਬੇਸ 'ਤੇ, ਇਸਨੂੰ ਮੈਨੁਅਲ VACUUM ਬਟਨ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ।",
+    "storageAutoVacuumPending": "{configured} ਨੂੰ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਪਰ ਡੇਟਾਬੇਸ ਫਾਈਲ ਅਜੇ ਵੀ {live} ਵਰਤੋਂ ਕਰਦੀ ਹੈ। ਇਹ ਅਗਲੀ ਵਾਰ ਜਦੋਂ ਪੂਰਾ VACUUM ਚੱਲਦਾ ਹੈ ਤਾਂ ਲਾਗੂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਵੱਡੇ ਡੇਟਾਬੇਸ 'ਤੇ, ਇਸਨੂੰ “ਹੱਥੀਂ VACUUM” ਬਟਨ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ।",
     "storageScheduledVacuum": "ਨਿਰਧਾਰਤ ਵੈਕਿਊਮ",
     "storageVacuumHour": "ਵੈਕਿਊਮ ਘੰਟਾ (0-23)",
     "storagePageSize": "ਪੰਨਾ ਆਕਾਰ (ਬਾਈਟ)",
@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "Claude ਅਧਿਕਾਰਾਂ",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "ਆਪਣੀ Claude Pro/Max ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਨਾਲ Dario ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰੋ। ਟ੍ਰੈਫਿਕ ਦਾ ਖਰਚਾ ਤੁਹਾਡੀ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਦੇ ਪੂਲ ਵਿੱਚੋਂ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ। Dario ਦੇ ਬੇਨਤੀਆਂ ਰੂਟ ਕਰ ਸਕਣ ਤੋਂ ਪਹਿਲਾਂ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਖਾਤਾ ਲੋੜੀਂਦਾ ਹੈ (ਉਦੋਂ ਤੱਕ /health degraded ਦੱਸਦਾ ਹੈ)।",
     "noAccounts": "ਅਜੇ ਕਿਸੇ ਅਧਿਕਾਰ ਕਮਾਂਡ ਨਹੀਂ ਕੀਤੇ ਗਏ।",
     "importTitle": "OmniRoute ਤੋਂ ਆਏਗ",
     "importDescription": "ਮੌਜੂਦਾ OmniRoute Claude ਕਨਕਸ਼ਨ ਦੇ OAuth ਟੋਕਨਾਂ ਦੀ ਵਾਰੀ-ਵਰਤੋਂ ਕਰੋ ਫਿਰ ਲੌਗਿਨ ਕਰਨ ਦੀ ਬਜਾਏ — ਬ੍ਰਾਊਜ਼ਰ ਮਨਜ਼ੂਰੀ ਪੜਾਅ ਪੂਰੀ ਤਰ੍ਹਾਂ ਛੱਡ ਦਿਓ।",

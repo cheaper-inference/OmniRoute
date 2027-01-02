@@ -4618,7 +4618,7 @@
     "more": "+{count} ಇನ್ನಷ್ಟು",
     "reqs": "ವಿನಂತಿಗಳು",
     "success": "ಯಶಸ್ಸು",
-    "fallbackSummary": "{rate}% of requests fell back, ~{skips} targets skipped each",
+    "fallbackSummary": "{rate}% ವಿನಂತಿಗಳು ಫಾಲ್‌ಬ್ಯಾಕ್ ಆದವು, ಪ್ರತಿಯೊಂದರಲ್ಲೂ ~{skips} ಗುರಿಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ",
     "proxyConfigured": "ಪ್ರಾಕ್ಸಿ ಸಂರಚಿಸಲಾಗಿದೆ",
     "copyComboName": "ಸಂಯೋಜನೆಯ ಹೆಸರನ್ನು ನಕಲಿಸಿ",
     "enableCombo": "ಸಂಯೋಜನೆಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ",
@@ -9114,7 +9114,7 @@
       "coreBinaryPath": "ಕೋರ್ ಬೈನರಿ ಮಾರ್ಗ",
       "coreBinaryPathPlaceholder": "/usr/bin/sing-box",
       "coreBinaryPathHelp": "ಐಚ್ಛಿಕ: ಅಳವಡಿಸಲಾದ ಫೈಲ್ ಅನ್ನು ಬದಲಾಯಿಸುವ ಮೊದಲು ಕೋರ್ ಬೈನರಿಯೊಂದಿಗೆ ಉತ್ಪಾದಿಸಲಾದ ಫೈಲ್ ಅನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಪಕ್ಕದಲ್ಲೇ ಬರೆಯುವುದನ್ನು ಮುಂದುವರಿಸಲು ಖಾಲಿ ಬಿಡಿ. ಕಾಣೆದಾಗ ಕೋಶವನ್ನು ರಚಿಸಲಾಗುತ್ತದೆ.",
-      "urlFeedlessHint": "Leave empty for a selector-only subscription: set a control URL below, no feed is fetched, refreshed, or bound."
+      "urlFeedlessHint": "ಸೆಲೆಕ್ಟರ್ ಮಾತ್ರದ ಚಂದಾದಾರಿಕೆಗಾಗಿ ಖಾಲಿ ಬಿಡಿ: ಕೆಳಗೆ ನಿಯಂತ್ರಣ URL ಹೊಂದಿಸಿ; ಯಾವುದೇ ಫೀಡ್ ಅನ್ನು ಪಡೆಯಲಾಗುವುದಿಲ್ಲ, ರಿಫ್ರೆಶ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ ಅಥವಾ ಬೈಂಡ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ."
     },
     "bulkHealthcheck": "ಸಾಮೂಹಿಕ ಆರೋಗ್ಯ ಪರಿಶೀಲನೆ",
     "bulkHealthcheckDesc": "ಯಾವವು ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ ಎಂಬುದನ್ನು ಕಂಡುಹಿಡಿಯಲು ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ ಎಲ್ಲಾ ಪ್ರಾಕ್ಸಿಗಳನ್ನು ಗುರಿ URL ವಿರುದ್ಧ ಪರೀಕ್ಷಿಸಿ.",
@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "ಉಳಿಕೆ ಸೆಟ್ಟಿಂಗ್ಗಳನ್ನು ಉಳಿಸಿ",
     "storageAutoVacuumMode": "ಸ್ವಯಂಚಾಲಿತ ವ್ಯಾಕ್ಯೂಮ್ ಮೋಡ್",
-    "storageAutoVacuumPending": "{configured} ಅನ್ನು ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಡೇಟಾಬೇಸ್ ಫೈಲ್ ಇನ್ನೂ {live} ಬಳಸುತ್ತದೆ. ಮುಂದಿನ ಬಾರಿ ಪೂರ್ಣ VACUUM ರನ್ ಮಾಡಿದಾಗ ಇದನ್ನು ಅನ್ವಯಿಸಲಾಗುತ್ತದೆ. ದೊಡ್ಡ ಡೇಟಾಬೇಸ್ನಲ್ಲಿ, ಅದನ್ನು ಮ್ಯಾನುಯಲ್ VACUUM ಬಟನ್ನೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ.",
+    "storageAutoVacuumPending": "{configured} ಅನ್ನು ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಡೇಟಾಬೇಸ್ ಫೈಲ್ ಇನ್ನೂ {live} ಬಳಸುತ್ತದೆ. ಮುಂದಿನ ಬಾರಿ ಪೂರ್ಣ VACUUM ರನ್ ಮಾಡಿದಾಗ ಇದನ್ನು ಅನ್ವಯಿಸಲಾಗುತ್ತದೆ. ದೊಡ್ಡ ಡೇಟಾಬೇಸ್ನಲ್ಲಿ, ಅದನ್ನು “ಹಸ್ತಚಾಲಿತ VACUUM” ಬಟನ್ನೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ.",
     "storageScheduledVacuum": "ನಿಗದಿತ ವ್ಯಾಕ್ಯೂಮ್",
     "storageVacuumHour": "ವ್ಯಾಕ್ಯೂಮ್ ಗಂಟೆ (0-23)",
     "storagePageSize": "ಪುಟದ ಗಾತ್ರ (ಬೈಟ್ಗಳು)",
@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "Claude ಖಾತೆಗಳು",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "ನಿಮ್ಮ Claude Pro/Max ಚಂದಾದಾರಿಕೆಯೊಂದಿಗೆ Dario ಅನ್ನು ದೃಢೀಕರಿಸಿ. ಟ್ರಾಫಿಕ್ ವೆಚ್ಚವನ್ನು ನಿಮ್ಮ ಚಂದಾದಾರಿಕೆ ಪೂಲ್‌ನಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. Dario ವಿನಂತಿಗಳನ್ನು ರವಾನಿಸುವ ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಖಾತೆ ಅಗತ್ಯ (ಅಲ್ಲಿಯವರೆಗೆ /health degraded ಎಂದು ವರದಿ ಮಾಡುತ್ತದೆ).",
     "noAccounts": "ಯಾವುದೇ accounts ಕಟ್ಟಿಸಿಲ್ಲ.",
     "importTitle": "OmniRoute ರಿಂದ ಐಂಪೋರ್ಟ್ ಮಾಡಿ",
     "importDescription": "ಹೊಸದಾಗಿ ಲಾಗಿನ್ ಮಾಡುವ ಬದಲು ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ OmniRoute Claude ಸಂಪರ್ಕದ OAuth ಟೋಕನ್‌ಗಳನ್ನು ಮರುಬಳಕೆ ಮಾಡಿ — ಬ್ರೌಸರ್ ಅನುಮೋದನೆಯ ಹಂತವನ್ನು ಪೂರ್ಣವಾಗಿ ಕಳೆದುಹಾಕುತ್ತದೆ.",

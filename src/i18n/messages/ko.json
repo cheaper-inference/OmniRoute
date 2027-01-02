@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "보존 설정 저장",
     "storageAutoVacuumMode": "자동 VACUUM 모드",
-    "storageAutoVacuumPending": "{configured} 저장되었지만 데이터베이스 파일은 여전히 {live} 사용합니다. 다음에 전체 VACUUM 실행될 때 적용됩니다. 대규모 데이터베이스에서는 Manual VACUUM 버튼으로 시작하세요.",
+    "storageAutoVacuumPending": "{configured} 저장되었지만 데이터베이스 파일은 여전히 {live} 사용합니다. 다음에 전체 VACUUM 실행될 때 적용됩니다. 대규모 데이터베이스에서는 “수동 VACUUM” 버튼으로 시작하세요.",
     "storageScheduledVacuum": "예약된 VACUUM",
     "storageVacuumHour": "VACUUM 시간(0-23)",
     "storagePageSize": "페이지 크기(바이트)",

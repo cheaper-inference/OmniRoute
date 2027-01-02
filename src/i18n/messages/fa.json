@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "ذخیره تنظیمات نگهداری",
     "storageAutoVacuumMode": "حالت خلاء خودکار",
-    "storageAutoVacuumPending": "{configured} ذخیره شده است، اما فایل پایگاه داده همچنان از {live} استفاده می کند. دفعه بعد که VACUUM کامل اجرا می شود اعمال می شود. در یک پایگاه داده بزرگ، آن را با دکمه Manual VACUUM شروع کنید.",
+    "storageAutoVacuumPending": "{configured} ذخیره شده است، اما فایل پایگاه داده همچنان از {live} استفاده می کند. دفعه بعد که VACUUM کامل اجرا می شود اعمال می شود. در یک پایگاه داده بزرگ، آن را با دکمه «VACUUM دستی» شروع کنید.",
     "storageScheduledVacuum": "خلاء برنامه ریزی شده",
     "storageVacuumHour": "ساعت خلاء (0-23)",
     "storagePageSize": "اندازه صفحه (بایت)",

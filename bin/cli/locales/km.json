@@ -861,7 +861,7 @@
     "output": "ទម្រង់លទ្ធផល (table, json, jsonl, csv)",
     "quiet": "លាក់លទ្ធផលដែលមិនចាំបាច់",
     "no_color": "បិទការបង្ហាញលទ្ធផលជាពណ៌",
-    "timeout": "HTTP request timeout in milliseconds. Unless this or OMNIROUTE_HTTP_TIMEOUT_MS is set, chat and repl wait 21 minutes, chat --stream 30 seconds for the response headers, and eval run has no limit",
+    "timeout": "រយៈពេលកំណត់នៃសំណើ HTTP គិតជាមីលីវិនាទី។ បើមិនបានកំណត់ជម្រើសនេះ ឬ OMNIROUTE_HTTP_TIMEOUT_MS ទេ chat និង repl រង់ចាំ 21 នាទី chat --stream រង់ចាំ 30 វិនាទីសម្រាប់ header នៃការឆ្លើយតប ហើយ eval run គ្មានដែនកំណត់ទេ",
     "api_key": "សោ API សម្រាប់ម៉ាស៊ីនមេ OmniRoute",
     "base_url": "URL មូលដ្ឋានរបស់ម៉ាស៊ីនមេ OmniRoute",
     "context": "បរិបទ/ប្រវត្តិរូបម៉ាស៊ីនមេដែលត្រូវប្រើសម្រាប់ពាក្យបញ្ជានេះ",

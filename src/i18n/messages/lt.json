@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Išsaugoti saugojimo nuostatas",
     "storageAutoVacuumMode": "Automatinio VACUUM režimas",
-    "storageAutoVacuumPending": "{configured} yra išsaugotas, bet duomenų bazės failas vis tiek naudoja {live}. Jis taikomas kitą kartą, kai paleidžiamas visas VACUUM. Didelėje duomenų bazėje paleiskite ją mygtuku Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} yra išsaugotas, bet duomenų bazės failas vis tiek naudoja {live}. Jis taikomas kitą kartą, kai paleidžiamas visas VACUUM. Didelėje duomenų bazėje paleiskite ją mygtuku „Rankinis VACUUM“.",
     "storageScheduledVacuum": "Suplanuotas VACUUM vykdymas",
     "storageVacuumHour": "VACUUM vykdymo valanda (0–23)",
     "storagePageSize": "Puslapio dydis (baitais)",
@@ -10320,8 +10320,8 @@
     "codexAutoPingSaveError": "Nepavyko atnaujinti Codex automatinio tikrinimo nustatymo",
     "codexAutoPingToggleAria": "Perjungti Codex automatinį kvotos tikrinimą ryšiui {connection}",
     "antigravityAutoPingTitle": "Antigravitacinės kvotos automatinis tikrinimas",
-    "antigravityAutoPingDesc": "Iš naujo nustatę seanso kvotą, išsiųskite nedidelį Dvynių užklausą. Įjunkite jį kiekvienam ryšiui.",
-    "antigravityAutoPingWarning": "Kiekvienas ping sunaudoja nedidelį Dvynių kvotos kiekį. Išjungta pagal numatytuosius nustatymus.",
+    "antigravityAutoPingDesc": "Iš naujo nustatę seanso kvotą, išsiųskite nedidelę Gemini užklausą. Įjunkite ją kiekvienam ryšiui.",
+    "antigravityAutoPingWarning": "Kiekvienas ping sunaudoja nedidelį Gemini kvotos kiekį. Išjungta pagal numatytuosius nustatymus.",
     "antigravityAutoPingSaveError": "Nepavyko atnaujinti antigravitacijos automatinio ryšio nustatymo",
     "antigravityAutoPingToggleAria": "Perjungti antigravitacijos kvotos automatinį tikrinimą {connection}",
     "bankedResetAutoApplyTitle": "Automatiškai taikykite banko nustatymus iš naujo",
@@ -10655,7 +10655,7 @@
     "disableSessionStickinessDesc": "Cikliniai ir atsitiktiniai deriniai kiekvienai užklausai parenka kitą ryšį, užuot visą pokalbį pagal pirmojo pranešimo maišos reikšmę susieję su vienu ryšiu. Palikite šią parinktį išjungtą, kad kelių etapų pokalbiuose būtų išsaugoti užklausų podėlio atitikmenys. Atskirų derinių nuostatos turi pirmenybę.",
     "promptCacheAffinity": "Nukreipimas pagal užklausų podėlio lokalumą",
     "promptCacheAffinityDesc": "Sutampant užklausų podėlio raktams, teikti pirmenybę tai pačiai teikėjo paskyrai, kartu išsaugant perjungimą sutrikus veikimui arba viršijus kvotą.",
-    "geminiPromptCacheMode": "Dvyniai numanoma greitosios talpyklos apsauga",
+    "geminiPromptCacheMode": "Gemini numanoma greitosios talpyklos apsauga",
     "geminiPromptCacheModeDesc": "Išjungta pagal numatytuosius nustatymus. Kai įjungta, suspaudimas apsaugo talpykloje saugomą Gemini, Vertex AI Gemini ir Antigravity Gemini užklausų priešdėlį. Suspaudimas tiesioginėje zonoje išlaiko ankstesnius posūkius nepažeistus talpyklos praleidimo atveju.",
     "reasoningTokenBuffer": "Samprotavimo žetonų rezervas",
     "reasoningTokenBufferDesc": "Leisti derinių nukreipimui pridėti max_tokens rezervą tik žinomiems samprotavimo modeliams ir tik tada, kai visas rezervas telpa į žinomą išvesties ribą.",
@@ -16698,7 +16698,7 @@
       },
       "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
         "label": "Išsaugokite prieš srovę ir iš naujo nustatykite blokavimus po sėkmės",
-        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+        "description": "Po sėkmingo pokalbio atsakymo išlaiko modelių blokavimus, kurių laukimo laikotarpis gautas iš patvirtinto atstatymo laiko, kurį nurodė pirminis teikėjas (Retry-After, X-RateLimit-Reset arba RetryInfo), iki nurodyto momento; vidiniai tiesioginiai bandymai nepanaikina jokio blokavimo ir nepažymi, kad kvota tvarkinga. Pagal numatytuosius nustatymus išjungta: kaip ir anksčiau, kiekvienas sėkmingas atsakymas panaikina modelio blokavimą ir pažymi, kad kvota tvarkinga."
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Atsakymai: nesėkmingi posūkiai, kurie baigiasi nutraukus užbaigimą",

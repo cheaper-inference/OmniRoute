@@ -3722,7 +3722,7 @@
     "ccOnboardingCopy": "કોપી",
     "ccOnboardingCopied": "કોપી કરેલ",
     "ccOnboardingKeyPlaceholder": "'<તમારો OmniRoute API કી>'",
-    "ccOnboardingWindowNote": "Claude Code assumes a 1M context window for any model id it does not recognize (200K before v2.1.323). If the model's real window is smaller, add CLAUDE_CODE_MAX_CONTEXT_TOKENS with that window, in tokens.",
+    "ccOnboardingWindowNote": "Claude Code જે મોડેલ id ને ઓળખતું નથી તેના માટે 1M કન્ટેક્સ્ટ વિન્ડો ધારી લે છે (v2.1.323 પહેલાં 200K). જો મોડેલની વાસ્તવિક વિન્ડો નાની હોય, તો તે વિન્ડોનું માપ ટોકનમાં આપીને CLAUDE_CODE_MAX_CONTEXT_TOKENS ઉમેરો.",
     "ccOnboardingWindowLabel": "ઓટો-કોમ્પેક્ટ વિન્ડો (ટોકન્સ, વૈકલ્પિક)",
     "ccOnboardingWindowInvalid": "0 ઉપર પૂર્ણ સંખ્યા દાખલ કરો અથવા ફીલ્ડ ખાલી છોડી દો.",
     "failedSave": "સાચવવામાં નિષ્ફળ",
@@ -10320,8 +10320,8 @@
     "codexAutoPingSaveError": "Codex ઑટો-પિંગ સેટિંગ અપડેટ કરવામાં નિષ્ફળતા",
     "codexAutoPingToggleAria": "{connection} માટે Codex ક્વોટા ઑટો-પિંગ ટૉગલ કરો",
     "antigravityAutoPingTitle": "એન્ટિગ્રેવિટી ક્વોટા ઓટો-પિંગ",
-    "antigravityAutoPingDesc": "સત્ર ક્વોટા રીસેટ થયા પછી એક નાની મિથુન વિનંતી મોકલો. કનેક્શન દીઠ તેને સક્ષમ કરો.",
-    "antigravityAutoPingWarning": "દરેક પિંગ મિથુન ક્વોટાની થોડી રકમ વાપરે છે. મૂળભૂત રીતે બંધ.",
+    "antigravityAutoPingDesc": "સત્ર ક્વોટા રીસેટ થયા પછી એક નાની Gemini વિનંતી મોકલો. કનેક્શન દીઠ તેને સક્ષમ કરો.",
+    "antigravityAutoPingWarning": "દરેક પિંગ Gemini ક્વોટાની થોડી રકમ વાપરે છે. મૂળભૂત રીતે બંધ.",
     "antigravityAutoPingSaveError": "એન્ટિગ્રેવિટી ઓટો-પિંગ સેટિંગ અપડેટ કરવામાં નિષ્ફળ",
     "antigravityAutoPingToggleAria": "{connection} માટે એન્ટિગ્રેવિટી ક્વોટા ઑટો-પિંગને ટૉગલ કરો",
     "bankedResetAutoApplyTitle": "બેંક્ડ રીસેટ્સ સ્વતઃ-લાગુ કરો",
@@ -11658,7 +11658,7 @@
     "featureRoleNormalization": "ભૂમિકા સામાન્યકરણ",
     "featureRoleNormalizationDesc": "નોન-ઓપનએઆઈ લક્ષ્યો માટે નકશા વિકાસકર્તા → સિસ્ટમ. નકશા સિસ્ટમ → મૉડલ માટે વપરાશકર્તા કે જે સિસ્ટમની ભૂમિકાને સમર્થન આપતા નથી.",
     "featureToolCallIds": "ટૂલ કોલ આઈડી નોર્મલાઇઝેશન",
-    "featureToolCallIdsDesc": "Generates unique tool_call IDs when missing. Normalizes to 9-char format for providers like Mistral.",
+    "featureToolCallIdsDesc": "tool_call ID ન હોય ત્યારે અનન્ય ID બનાવે છે. Mistral જેવા પ્રદાતાઓ માટે તેને 9-અક્ષરના ફોર્મેટમાં ફેરવે છે.",
     "featureMissingToolResponse": "ટૂલ રિસ્પોન્સ ઇન્જેક્શન",
     "featureMissingToolResponseDesc": "જ્યારે ક્લાયન્ટ અનુરૂપ પ્રતિસાદો વિના tool_calls મોકલે ત્યારે ખાલી tool_result સંદેશાઓ ઇન્જેક્ટ કરે છે.",
     "featureThinkingBudget": "વિચારણાનું બજેટ",
@@ -16698,7 +16698,7 @@
       },
       "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
         "label": "સફળતા પછી અપસ્ટ્રીમ-રીસેટ લોકઆઉટ રાખો",
-        "description": "On a successful chat response, keep model lockouts whose cooldown was a verified upstream reset (Retry-After, X-RateLimit-Reset or RetryInfo) until the declared instant, and let internal live-test probes clear no lockout nor mark quota healthy. Off by default: every success clears the model lockout and marks quota healthy, as before."
+        "description": "ચેટનો સફળ જવાબ મળ્યા પછી પણ, જે મોડેલ લોકઆઉટનો કૂલડાઉન અપસ્ટ્રીમના ચકાસાયેલા રીસેટ (Retry-After, X-RateLimit-Reset અથવા RetryInfo) પરથી આવ્યો હોય તેને જાહેર કરેલા સમય સુધી જાળવી રાખે છે; આંતરિક લાઇવ-ટેસ્ટ પ્રોબ કોઈ લોકઆઉટ દૂર કરતા નથી અને ક્વોટાને સ્વસ્થ તરીકે ચિહ્નિત પણ કરતા નથી. મૂળભૂત રીતે બંધ: પહેલાંની જેમ, દરેક સફળ જવાબ મોડેલ લોકઆઉટ દૂર કરે છે અને ક્વોટાને સ્વસ્થ તરીકે ચિહ્નિત કરે છે."
       },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "પ્રતિભાવો: નિષ્ફળતા વળે છે જેનો અંત એબોર્ટ ફિનિશ કારણ સાથે થાય છે",
@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "Claude એકાઉન્ટ્સ",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "તમારા Claude Pro/Max સબ્સ્ક્રિપ્શન વડે Dario ને પ્રમાણિત કરો. ટ્રાફિકનો વપરાશ તમારા સબ્સ્ક્રિપ્શન પૂલમાંથી ગણાય છે. Dario વિનંતીઓ રૂટ કરી શકે તે પહેલાં ઓછામાં ઓછું એક એકાઉન્ટ જરૂરી છે (ત્યાં સુધી /health degraded સ્થિતિ બતાવે છે).",
     "noAccounts": "હજી સુધી કોઈ એકાઉન્ટ્સ કન્ફિગ્યુરેડ નથી.",
     "importTitle": "OmniRoute માંથી import કરો",
     "importDescription": "ફરીથી login કરવાને બદલે અસ્તિત્વ ધરાવતા OmniRoute Claude connection ના OAuth tokens ને ફરીથી વાપરો — બ્રાઉઝર approval step ને સંપૂર્ણપણે skip કરે છે.",

@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "ထိန်းသိမ်းကာလ ဆက်တင်များကို သိမ်းပါ",
     "storageAutoVacuumMode": "အလိုအလျောက် VACUUM မုဒ်",
-    "storageAutoVacuumPending": "{configured} ကို သိမ်းဆည်းထားသော်လည်း ဒေတာဘေ့စ်ဖိုင်သည် {live} အသုံးပြုနေဆဲဖြစ်သည်။ VACUUM အပြည့်အစုံကို နောက်တစ်ကြိမ်တွင် အသုံးပြုပါသည်။ ကြီးမားသောဒေတာဘေ့စ်တွင်၊ ၎င်းကို Manual VACUUM ခလုတ်ဖြင့် စတင်ပါ။",
+    "storageAutoVacuumPending": "{configured} ကို သိမ်းဆည်းထားသော်လည်း ဒေတာဘေ့စ်ဖိုင်သည် {live} အသုံးပြုနေဆဲဖြစ်သည်။ VACUUM အပြည့်အစုံကို နောက်တစ်ကြိမ်တွင် အသုံးပြုပါသည်။ ကြီးမားသောဒေတာဘေ့စ်တွင်၊ ၎င်းကို “VACUUM ကို ကိုယ်တိုင်လုပ်မည်” ခလုတ်ဖြင့် စတင်ပါ။",
     "storageScheduledVacuum": "အချိန်ဇယားအလိုက် VACUUM",
     "storageVacuumHour": "VACUUM ပြုလုပ်မည့် နာရီ (0-23)",
     "storagePageSize": "စာမျက်နှာအရွယ်အစား (ဘိုက်)",
@@ -16590,7 +16590,7 @@
       },
       "MISTRAL_AMBIGUOUS_401_SOFT_LOCKOUT": {
         "label": "Mistral Ambiguous 401 Soft Lockout",
-        "description": "A bare Mistral 401 ('{\"detail\":\"Unauthorized\"}', no explicit auth signal) is byte-identical for a revoked key and for exhausted quota. When enabled, such a 401 cools the connection down instead of parking it as expired, up to 3 times within an hour; the next one still parks it as expired, so a revoked key converges. Off by default: every bare Mistral 401 parks the connection as expired, as before."
+        "description": "Mistral 401 သက်သက် ('{\"detail\":\"Unauthorized\"}'၊ ထင်ရှားသော auth အချက်ပြမှု မပါ) သည် ရုပ်သိမ်းထားသော key နှင့် ကုန်သွားသော ခွဲတမ်း နှစ်မျိုးလုံးတွင် byte တစ်ခုမကျန် တူညီသည်။ ဖွင့်ထားလျှင် ထိုသို့သော 401 သည် ချိတ်ဆက်မှုကို သက်တမ်းကုန်အဖြစ် မထားဘဲ တစ်နာရီအတွင်း 3 ကြိမ်အထိ ခေတ္တနားစေသည်။ နောက်တစ်ကြိမ်တွင် သက်တမ်းကုန်အဖြစ် ထားဆဲဖြစ်သောကြောင့် ရုပ်သိမ်းထားသော key သည် နောက်ဆုံးတွင် ထိုအခြေအနေသို့ ရောက်သည်။ ပုံမှန်အားဖြင့် ပိတ်ထားသည်- ယခင်အတိုင်း Mistral 401 သက်သက်တိုင်းသည် ချိတ်ဆက်မှုကို သက်တမ်းကုန်အဖြစ် ထားသည်။"
       },
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch နှင့် ဖိုင် အလိုအလျောက် ရှင်းလင်းခြင်း",

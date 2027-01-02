@@ -18700,7 +18700,7 @@
   },
   "darioPanel": {
     "title": "ക്ലോഡ് അക്കൗണ്ടുകൾ",
-    "description": "Authenticate Dario with your Claude Pro/Max subscription. Traffic bills to your subscription pool. At least one account is required before Dario can route requests (until then /health reports degraded).",
+    "description": "നിങ്ങളുടെ Claude Pro/Max സബ്സ്ക്രിപ്ഷൻ ഉപയോഗിച്ച് Dario പ്രാമാണീകരിക്കുക. ട്രാഫിക്കിന്റെ ചെലവ് നിങ്ങളുടെ സബ്സ്ക്രിപ്ഷൻ പൂളിൽ നിന്നാണ് കണക്കാക്കുന്നത്. Dario-യ്ക്ക് അഭ്യർത്ഥനകൾ റൂട്ട് ചെയ്യാൻ കുറഞ്ഞത് ഒരു അക്കൗണ്ട് ആവശ്യമാണ് (അതുവരെ /health degraded എന്ന് കാണിക്കും).",
     "noAccounts": "അക്കൗണ്ടുകൾ ഇതുവരെ കോൺഫിഗർ ചെയ്തിട്ടില്ല.",
     "importTitle": "OmniRoute-ൽ നിന്ന് ഇംപോർട്ട് ചെയ്യുക",
     "importDescription": "വീണ്ടും ലോഗിൻ ചെയ്യുന്നതിനു പകരം നിലവിലുള്ള ഒരു OmniRoute Claude കണക്ഷന്റെ OAuth ടോക്കണുകൾ വീണ്ടും ഉപയോഗിക്കുക — ബ്രൗസർ അംഗീകാര ഘട്ടം പൂർണ്ണമായും ഒഴിവാക്കുന്നു.",

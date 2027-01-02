@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Zapisz ustawienia retencji",
     "storageAutoVacuumMode": "Tryb Auto Vacuum",
-    "storageAutoVacuumPending": "{configured} jest zapisywany, ale plik bazy danych nadal używa {live}. Jest on stosowany przy następnym uruchomieniu pełnego VACUUM. W przypadku dużej bazy danych uruchom ją przyciskiem Manual VACUUM.",
+    "storageAutoVacuumPending": "{configured} jest zapisywany, ale plik bazy danych nadal używa {live}. Jest on stosowany przy następnym uruchomieniu pełnego VACUUM. W przypadku dużej bazy danych uruchom ją przyciskiem „Ręczne VACUUM”.",
     "storageScheduledVacuum": "Zaplanowane vacuum",
     "storageVacuumHour": "Godzina vacuum (0-23)",
     "storagePageSize": "Rozmiar strony (bajty)",

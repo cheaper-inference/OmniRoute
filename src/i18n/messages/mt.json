@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Id-daqs totali tal-midja ġġenerata maħżuna. L-eqdem fajls jitneħħew l-ewwel. L-env MEDIA_STORE_MAX_MB jirbaħ meta jkun issettjat. Predefinit 2048.",
     "saveRetentionSettings": "Issejvja l-konfigurazzjoni taż-żamma",
     "storageAutoVacuumMode": "Modalità VACUUM Awtomatika",
-    "storageAutoVacuumPending": "{configured} jiġi ffrankat, iżda l-fajl tad-database għadu juża {live}. Jiġi applikat il-ħin li jmiss ta' VACUUM sħiħ. Fuq database kbira, ibdaha bil-buttuna Manwal VACUUM.",
+    "storageAutoVacuumPending": "{configured} jiġi ffrankat, iżda l-fajl tad-database għadu juża {live}. Jiġi applikat il-ħin li jmiss ta' VACUUM sħiħ. Fuq database kbira, ibdaha bil-buttuna “VACUUM Manwali”.",
     "storageScheduledVacuum": "VACUUM Skedat",
     "storageVacuumHour": "Siegħa tal-VACUUM (0-23)",
     "storagePageSize": "Daqs tal-Paġna (bytes)",

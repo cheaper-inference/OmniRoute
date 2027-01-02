@@ -10052,7 +10052,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Lưu cài đặt thời hạn lưu giữ",
     "storageAutoVacuumMode": "Chế độ dọn dẹp tự động",
-    "storageAutoVacuumPending": "{configured} đã được lưu nhưng tệp cơ sở dữ liệu vẫn sử dụng {live}. Nó được áp dụng vào lần tiếp theo chạy VACUUM đầy đủ. Trên cơ sở dữ liệu lớn, hãy khởi động nó bằng nút VACUUM thủ công.",
+    "storageAutoVacuumPending": "{configured} đã được lưu nhưng tệp cơ sở dữ liệu vẫn sử dụng {live}. Nó được áp dụng vào lần tiếp theo chạy VACUUM đầy đủ. Trên cơ sở dữ liệu lớn, hãy khởi động nó bằng nút “Chạy VACUUM thủ công”.",
     "storageScheduledVacuum": "Dọn dẹp theo lịch",
     "storageVacuumHour": "Giờ dọn dẹp (0-23)",
     "storagePageSize": "Kích thước trang (byte)",
