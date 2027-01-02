@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Input, Modal } from "@/shared/components";
-import Icon from "@/shared/components/Icon";
-import Notice from "@/shared/components/Notice";
+import { Input } from "@/shared/components";
+import RelayDeployDialog from "./RelayDeployDialog";
 
 interface VercelRelayModalProps {
   isOpen: boolean;
@@ -50,57 +49,32 @@ export default function VercelRelayModal({ isOpen, onClose, onDeployed }: Vercel
   };
 
   return (
-    <Modal
+    <RelayDeployDialog
+      provider="vercel"
       isOpen={isOpen}
       onClose={onClose}
-      closeOnOverlay={false}
-      title={
-        <span className="flex items-center gap-2">
-          <Icon name="cloud_upload" />
-          {t("vercelRelayModalTitle")}
-        </span>
-      }
-      footer={
-        <>
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={deploying}>
-            {t("cancel")}
-          </Button>
-          <Button variant="primary" size="sm" onClick={handleDeploy} loading={deploying}>
-            {deploying ? t("vercelRelayDeploying") : t("vercelRelayDeploy")}
-          </Button>
-        </>
-      }
+      deploying={deploying}
+      onDeploy={handleDeploy}
+      error={error}
     >
-      <div className="space-y-4">
-        <div className="rounded border border-warning/30 bg-warning-bg p-3 text-xs text-text-main space-y-1">
-          {t("vercelRelayWarning")}
-        </div>
-
-        <div className="space-y-3">
-          <Input
-            id="vercel-token"
-            type="password"
-            label={t("vercelRelayTokenLabel")}
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="vercel_pat_..."
-            hint={t("vercelRelayTokenHint")}
-            autoComplete="off"
-          />
-          <Input
-            id="vercel-project-name"
-            type="text"
-            label={t("vercelRelayProjectNameLabel")}
-            value={projectName}
-            onChange={(e) => setProjectName(e.target.value)}
-            placeholder="omniroute-relay"
-          />
-        </div>
-
-        {error && <Notice variant="critical">{error}</Notice>}
-
-        <p className="text-xs text-text-muted">{t("vercelRelayFreeTierNote")}</p>
-      </div>
-    </Modal>
+      <Input
+        id="vercel-token"
+        type="password"
+        label={t("vercelRelayTokenLabel")}
+        value={token}
+        onChange={(e) => setToken(e.target.value)}
+        placeholder="vercel_pat_..."
+        hint={t("vercelRelayTokenHint")}
+        autoComplete="off"
+      />
+      <Input
+        id="vercel-project-name"
+        type="text"
+        label={t("vercelRelayProjectNameLabel")}
+        value={projectName}
+        onChange={(e) => setProjectName(e.target.value)}
+        placeholder="omniroute-relay"
+      />
+    </RelayDeployDialog>
   );
 }
