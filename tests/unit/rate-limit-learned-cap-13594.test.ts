@@ -263,6 +263,44 @@ test("an explicit RPM override outranks a learned cap", async () => {
   assert.equal(learned.capRequests, 5, "cap still recorded for when the override goes");
 });
 
+test("header updates keep operator rpm and minTime overrides", async () => {
+  const connectionId = "tokenrouter-header-override-conn";
+  const captured = captureLimiters();
+  rateLimitManager.enableRateLimitProtection(connectionId);
+  rateLimitManager.refreshConnectionRateLimits(connectionId, { rpm: 100, minTime: 500 });
+
+  // Plenty of headroom upstream must not relax the operator's own pacing:
+  // the reservoir stays the override's and minTime stays at its floor.
+  rateLimitManager.updateFromHeaders(
+    "tokenrouter",
+    connectionId,
+    { [STANDARD_HEADERS.limit]: "1000", [STANDARD_HEADERS.remaining]: "900" },
+    200,
+    null
+  );
+  let update = captured.at(-1)!.updates.at(-1)!;
+  assert.equal(captured.at(-1)!.options.reservoir, 100);
+  assert.equal(update.minTime, 500);
+  assert.equal(update.reservoir, undefined, "headroom must not null the override reservoir");
+  assert.equal(update.reservoirRefreshAmount, undefined);
+  assert.equal(update.reservoirRefreshInterval, undefined);
+
+  // A low remaining count must not replace the override reservoir either,
+  // and the header-derived spacing never goes below the operator floor.
+  rateLimitManager.updateFromHeaders(
+    "tokenrouter",
+    connectionId,
+    { [STANDARD_HEADERS.limit]: "1000", [STANDARD_HEADERS.remaining]: "50" },
+    200,
+    null
+  );
+  update = captured.at(-1)!.updates.at(-1)!;
+  assert.equal(update.minTime, 500);
+  assert.equal(update.reservoir, undefined, "low remaining must not replace the override");
+  assert.equal(update.reservoirRefreshAmount, undefined);
+  assert.equal(update.reservoirRefreshInterval, undefined);
+});
+
 test("a header-learned update keeps the body-learned cap", async () => {
   const connectionId = "tokenrouter-merge-conn";
   captureLimiters();

@@ -1,0 +1,1 @@
+- **fix(resilience):** Rate-limit response headers no longer overwrite a connection's operator rpm and minTime overrides, so headroom upstream cannot relax pacing the operator set on purpose.
