@@ -103,6 +103,14 @@
         ]
       },
       {
+        "from": "../bin/cli/utils/untrustedCwdEnv.mjs",
+        "to": "bin/cli/utils/untrustedCwdEnv.mjs"
+      },
+      {
+        "from": "../src/shared/utils/requireApiKeyValue.mjs",
+        "to": "src/shared/utils/requireApiKeyValue.mjs"
+      },
+      {
         "from": "assets",
         "to": "assets",
         "filter": [

@@ -3,7 +3,7 @@
  * electron/main.js through tests/_helpers/electronMainProbe.cjs, with a temporary home folder.
  */
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -25,7 +25,7 @@ const lines = (values: Record<string, string>) =>
 
 type Result = {
   serverEnv: Record<string, string> | null;
-  messageBoxes: { title: string; message: string; detail: string }[];
+  messageBoxes: { message: string; detail: string; checkboxLabel: string }[];
   error?: string;
   output: string;
   savedEnv: string;
@@ -43,13 +43,10 @@ function createDatabase(dir: string, apiKey: string) {
   db.close();
 }
 
-/** Opens the app from `launchDir`, with the saved secrets and one connection in the data folder. */
-function openApp(
-  t: test.TestContext,
-  files: { launchEnv?: string; dataEnv?: string; otherDatabase?: string },
-  env: Record<string, string> = {},
-  args: string[] = []
-): Result {
+type Files = { launchEnv?: string; dataEnv?: string; saved?: Record<string, string> };
+
+/** A home folder with the saved secrets and one connection, and a folder to open the app from. */
+function createHome(t: test.TestContext, files: Files) {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-desktop-env-")));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const home = path.join(tmp, "home");
@@ -60,22 +57,32 @@ function openApp(
   fs.mkdirSync(path.join(resources, "app"), { recursive: true });
   fs.writeFileSync(path.join(resources, "app", "server.js"), "");
   createDatabase(dataDir, "enc:v1:00:00:00");
-  fs.writeFileSync(path.join(dataDir, "server.env"), lines(SAVED));
+  fs.writeFileSync(path.join(dataDir, "server.env"), lines(files.saved ?? SAVED));
   if (files.launchEnv) fs.writeFileSync(path.join(launchDir, ".env"), files.launchEnv);
   if (files.dataEnv) fs.writeFileSync(path.join(dataDir, ".env"), files.dataEnv);
-  if (files.otherDatabase) createDatabase(path.join(launchDir, files.otherDatabase), "plain");
 
-  const output = execFileSync(process.execPath, [PROBE, resources, ...args], {
-    cwd: launchDir,
-    env: { PATH: process.env.PATH ?? "", HOME: home, USERPROFILE: home, ...env },
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  const line = output.split("\n").find((text) => text.startsWith("PROBE "));
-  assert.ok(line, output);
-  const savedEnv = fs.readFileSync(path.join(dataDir, "server.env"), "utf8");
-  return { ...JSON.parse(line.slice(6)), output, savedEnv, dataDir, launchDir };
+  return function open(
+    options: { env?: Record<string, string>; args?: string[]; from?: string } = {}
+  ): Result {
+    const { stdout, stderr } = spawnSync(
+      process.execPath,
+      [PROBE, resources, ...(options.args ?? [])],
+      {
+        cwd: options.from ?? launchDir,
+        env: { PATH: process.env.PATH ?? "", HOME: home, USERPROFILE: home, ...options.env },
+        encoding: "utf8",
+      }
+    );
+    const output = stdout + stderr;
+    const line = output.split("\n").find((text) => text.startsWith("PROBE "));
+    assert.ok(line, output);
+    const savedEnv = fs.readFileSync(path.join(dataDir, "server.env"), "utf8");
+    return { ...JSON.parse(line.slice(6)), output, savedEnv, dataDir, launchDir };
+  };
 }
+
+const openApp = (t: test.TestContext, files: Files, env: Record<string, string> = {}) =>
+  createHome(t, files)({ env });
 
 function assertSavedSecretsInUse(result: Result) {
   assert.equal(result.error, undefined);
@@ -121,4 +128,139 @@ test("a value set in the data folder's .env still wins over the saved one", (t) 
   assert.equal(result.serverEnv?.API_KEY_SECRET, "from-data-env");
   assert.equal(result.serverEnv?.EXTRA_SETTING, "on");
   assert.equal(result.savedEnv, lines(SAVED));
+});
+
+const LAUNCH_ENV = lines({
+  DATA_DIR: "./other-data",
+  STORAGE_ENCRYPTION_KEY: "launch-storage-key",
+  EXTRA_SETTING: "on",
+  API_KEY_SECRET: "",
+  REQUIRE_API_KEY: "true",
+  LANG: "pt_BR.UTF-8",
+});
+const NOT_USED = "DATA_DIR, STORAGE_ENCRYPTION_KEY, EXTRA_SETTING";
+
+test("the .env of the folder the app is opened from sets only what the command line accepts", (t) => {
+  const result = openApp(t, { launchEnv: LAUNCH_ENV });
+  assertSavedSecretsInUse(result);
+  assert.equal(result.serverEnv?.EXTRA_SETTING, undefined);
+  assert.equal(result.serverEnv?.REQUIRE_API_KEY, "true");
+  assert.equal(result.serverEnv?.LANG, "pt_BR.UTF-8");
+});
+
+test("a message names the lines that were not used and says where to put them", (t) => {
+  const { messageBoxes, dataDir, launchDir } = openApp(t, { launchEnv: LAUNCH_ENV });
+  assert.equal(messageBoxes.length, 1);
+  const { detail } = messageBoxes[0];
+  assert.ok(detail.includes(path.join(launchDir, ".env")), detail);
+  assert.ok(detail.includes(`Not used: ${NOT_USED}\n`), detail);
+  assert.ok(detail.includes(path.join(dataDir, ".env")), detail);
+  assert.ok(detail.includes(`DATA_DIR=${path.join(launchDir, "other-data")}`), detail);
+  assert.ok(!detail.includes("launch-storage-key"), detail);
+});
+
+test("following the message brings the other data folder and its settings back", (t) => {
+  const open = createHome(t, { launchEnv: LAUNCH_ENV });
+  const { dataDir, launchDir } = open();
+  const otherData = path.join(launchDir, "other-data");
+  const moved = LAUNCH_ENV.replace("./other-data", otherData);
+  fs.writeFileSync(path.join(dataDir, ".env"), moved);
+  const { serverEnv, messageBoxes } = open();
+  assert.equal(serverEnv?.DATA_DIR, otherData);
+  assert.equal(serverEnv?.STORAGE_ENCRYPTION_KEY, "launch-storage-key");
+  assert.equal(serverEnv?.EXTRA_SETTING, "on");
+  assert.deepEqual(messageBoxes, []);
+});
+
+test("with the storage key only in that .env, nothing is replaced and moving the line is enough", (t) => {
+  const launchEnv = "STORAGE_ENCRYPTION_KEY=launch-storage-key\n";
+  const open = createHome(t, { launchEnv, saved: { JWT_SECRET: "saved-jwt-secret" } });
+  const first = open();
+  assert.equal(first.serverEnv, null);
+  assert.equal(first.savedEnv, "JWT_SECRET=saved-jwt-secret\n");
+  assert.equal(first.messageBoxes.length, 1);
+  fs.writeFileSync(path.join(first.dataDir, ".env"), launchEnv);
+  const second = open();
+  assert.equal(second.serverEnv?.STORAGE_ENCRYPTION_KEY, "launch-storage-key");
+  assert.equal(second.serverEnv?.JWT_SECRET, "saved-jwt-secret");
+});
+
+test("with the login secret only in that .env, a new one is used until the line is moved", (t) => {
+  const launchEnv = "JWT_SECRET=launch-jwt-secret\n";
+  const saved = { STORAGE_ENCRYPTION_KEY: "saved-storage-key" };
+  const open = createHome(t, { launchEnv, saved });
+  const first = open();
+  assert.ok(first.serverEnv?.JWT_SECRET);
+  assert.notEqual(first.serverEnv?.JWT_SECRET, "launch-jwt-secret");
+  assert.ok(first.messageBoxes[0].detail.includes("Not used: JWT_SECRET\n"));
+  fs.writeFileSync(path.join(first.dataDir, ".env"), launchEnv);
+  assert.equal(open().serverEnv?.JWT_SECRET, "launch-jwt-secret");
+});
+
+test("REQUIRE_API_KEY=false is a line not used, and the message says it can only be turned on", (t) => {
+  const { messageBoxes, serverEnv } = openApp(t, { launchEnv: "REQUIRE_API_KEY=false\n" });
+  assert.equal(serverEnv?.REQUIRE_API_KEY, undefined);
+  const { detail } = messageBoxes[0];
+  assert.ok(detail.includes("Not used: REQUIRE_API_KEY\n"), detail);
+  assert.ok(detail.includes("it can only turn on REQUIRE_API_KEY and set the language,"), detail);
+});
+
+test("the message stays away once the person asks, until other lines are left out", (t) => {
+  const open = createHome(t, { launchEnv: LAUNCH_ENV });
+  const first = open({ env: { PROBE_TICK_CHECKBOX: "1" } });
+  assert.equal(first.messageBoxes.length, 1);
+  assert.deepEqual(open().messageBoxes, []);
+  fs.appendFileSync(path.join(first.launchDir, ".env"), "ANOTHER_SETTING=on\n");
+  assert.equal(open().messageBoxes.length, 1);
+});
+
+test("without windows the names go to the log only", (t) => {
+  const result = createHome(t, { launchEnv: LAUNCH_ENV })({ args: ["--headless"] });
+  assertSavedSecretsInUse(result);
+  assert.deepEqual(result.messageBoxes, []);
+  assert.ok(result.output.includes(NOT_USED), result.output);
+});
+
+test("no message when every line of that .env is accepted or empty", (t) => {
+  const launchEnv = lines({ LANG: "pt_BR.UTF-8", JWT_SECRET: "" });
+  assert.deepEqual(openApp(t, { launchEnv }).messageBoxes, []);
+});
+
+test("no message about a line the process environment already sets", (t) => {
+  const launchEnv = "DATA_DIR=./other-data\n";
+  const result = createHome(t, { launchEnv })({ env: { DATA_DIR: "./third" } });
+  assert.equal(result.serverEnv?.DATA_DIR, path.join(result.launchDir, "third"));
+  assert.deepEqual(result.messageBoxes, []);
+});
+
+test("opened from the data folder, its .env sets every key", (t) => {
+  const open = createHome(t, { dataEnv: "EXTRA_SETTING=on\n" });
+  const result = open({ from: open().dataDir });
+  assert.equal(result.serverEnv?.EXTRA_SETTING, "on");
+  assert.deepEqual(result.messageBoxes, []);
+});
+
+test("the package ships the command line's rules where the app loads them from", () => {
+  const { build } = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "electron", "package.json"), "utf8")
+  );
+  const shipped = new Map<string, string>(
+    build.extraResources.map(({ from, to }: { from: string; to: string }) => [
+      path.join("resources", to),
+      path.join(ROOT, "electron", from),
+    ])
+  );
+  const pending = [path.join("resources", "app.asar", "lib", "envFileRules.js")];
+  shipped.set(pending[0], path.join(ROOT, "electron", "lib", "envFileRules.js"));
+  const seen: string[] = [];
+  while (pending.length > 0) {
+    const packaged = pending.pop() as string;
+    const source = shipped.get(packaged);
+    assert.ok(source, `${packaged} is not in the package`);
+    seen.push(path.relative(ROOT, source));
+    for (const [, file] of fs.readFileSync(source, "utf8").matchAll(/"(\.\.?\/[^"]+\.mjs)"/g)) {
+      pending.push(path.join(path.dirname(packaged), file));
+    }
+  }
+  assert.ok(seen.includes(path.join("bin", "cli", "utils", "untrustedCwdEnv.mjs")));
 });

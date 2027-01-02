@@ -18,7 +18,7 @@ const path = require("path");
  * @param {string} prefsPath - absolute path to electron-preferences.json
  * @param {(p: string) => boolean} [existsSync]
  * @param {(p: string, enc: string) => string} [readFileSync]
- * @returns {{remoteServerUrl: string|null, closeBehavior: "keep-loaded"|"unload"}}
+ * @returns {{remoteServerUrl: string|null, closeBehavior: "keep-loaded"|"unload", hiddenEnvNotice?: string}}
  */
 function readPreferences(prefsPath, existsSync = fs.existsSync, readFileSync = fs.readFileSync) {
   if (!existsSync(prefsPath)) return { remoteServerUrl: null, closeBehavior: "keep-loaded" };
@@ -29,7 +29,12 @@ function readPreferences(prefsPath, existsSync = fs.existsSync, readFileSync = f
         ? parsed.remoteServerUrl.trim()
         : null;
     const closeBehavior = parsed.closeBehavior === "unload" ? "unload" : "keep-loaded";
-    return { remoteServerUrl, closeBehavior };
+    const { hiddenEnvNotice } = parsed;
+    return {
+      remoteServerUrl,
+      closeBehavior,
+      ...(typeof hiddenEnvNotice === "string" && { hiddenEnvNotice }),
+    };
   } catch {
     return { remoteServerUrl: null, closeBehavior: "keep-loaded" };
   }
@@ -104,4 +109,23 @@ function writeCloseBehavior(
   }
 }
 
-module.exports = { readPreferences, writeRemoteServerUrl, writeCloseBehavior };
+/** Persist which message about unused .env lines the person asked not to see again. */
+function writeHiddenEnvNotice(prefsPath, hiddenEnvNotice) {
+  try {
+    fs.mkdirSync(path.dirname(prefsPath), { recursive: true });
+    const next = { ...readPreferences(prefsPath), hiddenEnvNotice };
+    fs.writeFileSync(prefsPath, JSON.stringify(next, null, 2) + "\n", "utf8");
+  } catch (err) {
+    console.error(
+      `[remoteServerPreferences] Failed to write preferences to ${prefsPath}:`,
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+}
+
+module.exports = {
+  readPreferences,
+  writeRemoteServerUrl,
+  writeCloseBehavior,
+  writeHiddenEnvNotice,
+};

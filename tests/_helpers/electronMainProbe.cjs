@@ -38,7 +38,8 @@ const electron = withDefaults({
   dialog: withDefaults({
     showMessageBox: (...args) => {
       messageBoxes.push(args.at(-1));
-      return Promise.resolve({ response: 0 });
+      const checkboxChecked = process.env.PROBE_TICK_CHECKBOX === "1";
+      return Promise.resolve({ response: 0, checkboxChecked });
     },
   }),
 });
