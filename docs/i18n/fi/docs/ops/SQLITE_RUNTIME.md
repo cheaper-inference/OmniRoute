@@ -47,7 +47,7 @@ tavua ja vertaa niitä tunnettuihin alustakohtaisiin tunnisteisiin:
 
 Jos tunniste ei täsmää, tiedosto ohitetaan ja varaketju jatkaa seuraavaan vaiheeseen.
 
-## Aktiivisen ajurin tarkistaminen
+## Tarkistetaan aktiivista ajuria
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Toteutus:
 - `scripts/postinstall.mjs` — npm:n asennuksen jälkeinen koukku (ei-kriittinen esilämmitys)
 - `src/lib/db/core.ts` — `ensureDbInitialized()`- / `getDriverInfo()`-viennit
 
-## Yhden kirjoittajan topologia (HA:ta ei tueta)
+## Yhden kirjoittajan topologia (HA ei tueta)
 
-Yllä kuvattu ajurien varaketju toimii silti **yhdessä prosessissa**. Oletusarvoista SQLiteä
-käyttävä OmniRoute on **yhden kirjoittajan** järjestelmä:
+Yllä oleva kuljettajan varaketju toimii edelleen** yksi prosessi** . Oletusarvo SQLite OmniRoute on a** yksittäinen kirjoittaja** :
 
-- Älä liitä kahta OmniRoute-replikaa samaan `storage.sqlite`-tiedostoon.
-- Kontin uudelleenkäynnistys, Recreate-käyttöönotto, OOM-lopetus tai HEALTHCHECK-uudelleenkäynnistys katkaisee
-  kaikki käynnissä olevat SSE-istunnot. Oletuspolku ei tyhjennä istuntoja hallitusti.
-- Orkestroijan elossaolotarkistus, joka tulkitsee hitaan `/healthz`-vastauksen kuolleeksi, lopettaa ainoan
-  replikan. Käytä mieluummin TCP-pohjaista elossaolotarkistusta ja HTTP `/healthz` -valmiustarkistusta. Katso
-  [Docker-opas — saatavuus](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  ja [Kubernetes-tarkistusten suositukset](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Älä liitä kahta OmniRoute-kopiota samaan `storage.sqlite` tiedostoon.
+- Uudessa asennuksessa ja päivityksen jälkeen ensimmäinen prosessi, joka avaa tietokannan, luo tai siirtää sen. Mikä tahansa muu OmniRoute-prosessi samalla koneella, joka avaa sen sillä välin, esimerkiksi editori, jossa on käynnissä `omniroute --mcp`, kirjaa odottavansa lokiin ja jatkaa, kun ensimmäinen päättyy. Jos ensimmäinen prosessi kuolee, seuraava ottaa heti vallan. Jos se on elossa, mutta ei lopu 10 minuutissa, odotusprosessi pysähtyy virheilmoituksella. Odotus käyttää tyhjää tiedostoa tietokannan vieressä, `storage.sqlite.migration-lock`. Jätä tiedosto paikalleen.
+- Säilön uudelleenkäynnistys, uudelleenkäyttöönotto, OOM kill tai HEALTHCHECK-uudelleenkäynnistys pudottavat jokaisen lennon aikana tapahtuvan SSE istunnon. Osakepolulla ei ole istuntokuluja.
+- Orkesterin eloisuus, joka kohtelee hidasta `/healthz` kuolleena, tappaa ainoan jäljennöksen. Mieluummin TCP elävyys + HTTP `/healthz` valmius. Katso [Docker Guide — saatavuus](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) ja [Kubernetes anturisuositukset](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

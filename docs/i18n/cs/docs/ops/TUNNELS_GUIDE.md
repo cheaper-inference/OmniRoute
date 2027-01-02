@@ -167,43 +167,55 @@ Odpověď obsahuje přiřazené `publicUrl` (např. `https://abcd-1234.ngrok-fre
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` řídí systémové CLI `tailscale`, aby zpřístupnilo
-místní port API prostřednictvím služby **Funnel** (veřejný internetový výstup Tailscale pro serve).
-Podporuje celý životní cyklus: instalaci, přihlášení, spuštění démona, povolení a zakázání.
+`src/lib/tailscaleTunnel.ts` organizuje systémový `tailscale` CLI k odhalení místního portu API přes** Trychtýř** (veřejný internetový výstup Tailscale pro obsluhu). Podporuje celý životní cyklus: instalace, přihlášení, spuštění démona, povolení, zakázání.
 
-Implementace spouští `tailscale funnel --bg <port>` (režim na pozadí). Veřejná
-adresa URL má tvar `https://<machine>.<tailnet>.ts.net/`.
+Implementace vyvolá `tailscale funnel --bg <port>` (režim na pozadí). Veřejné URL má tvar `https://<machine>.<tailnet>.ts.net/`.
 
 ### Předpoklady
 
-1. Nainstalujte Tailscale (nebo to nechte provést OmniRoute — viz koncový bod `install` níže).
-2. Přihlaste se (`tailscale login` nebo prostřednictvím koncového bodu `login` služby OmniRoute).
-3. Povolte Funnel pro svůj tailnet v konzoli pro správu Tailscale:
+1. Nainstalujte Tailscale (nebo nechte provést OmniRoute — viz koncový bod `install` níže).
+2. Přihlaste se (`tailscale login` nebo přes koncový bod `login` OmniRoute.
+3. Povolte cestu pro svůj tailnet v administrátorské konzoli Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-V systémech Linux a macOS vyžaduje ovládání démona (`tailscaled`) příkaz `sudo`.
-Koncové body POST přijímají volitelné pole `sudoPassword`, které je po dobu
-volání předáno do mezipaměti hesel MITM služby OmniRoute (`getCachedPassword` / `setCachedPassword`).
-Systém Windows používá výchozí instalaci služby v umístění
-`C:\Program Files\Tailscale\tailscale.exe`.
+Na Linux a macOS vyžaduje démon (`tailscaled`) ke kontrole `sudo`. Koncové body POST přijímají volitelné pole `sudoPassword`, které je po dobu trvání hovoru předáno do mezipaměti hesel MITM OmniRoute(`getCachedPassword` / `setCachedPassword`). Windows používá výchozí instalaci služby na `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Koncové body REST
+### Co povolit a zastavit se mění
 
-Tailscale nabízí bohatší rozhraní než ostatní backendy, protože instalace,
-přihlášení, démon a tunel představují samostatné oblasti.
+OmniRoute spravuje jeden záznam v Tailscale: `/` na portu 443, který ukazuje na svůj vlastní port API.
 
-| Koncový bod                           | Metoda | Účel                                                                      |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Souhrnný stav tunelu (`phase`, `tunnelUrl`, `apiUrl` atd.)                |
-| `/api/tunnels/tailscale/check`        | `GET`  | Kontrola nižší úrovně: nainstalováno? přihlášeno? démon spuštěn?          |
-| `/api/tunnels/tailscale/install`      | `POST` | Instalace Tailscale (události průběhu streamované přes SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Spuštění `tailscaled` v systému Linux/macOS                               |
-| `/api/tunnels/tailscale/login`        | `POST` | Zahájení přihlášení; vrátí `authUrl` k otevření v prohlížeči              |
-| `/api/tunnels/tailscale/enable`       | `POST` | Spuštění služby Funnel pro port API                                       |
-| `/api/tunnels/tailscale/disable`      | `POST` | Zastavení služby Funnel                                                   |
+**Umožnit** otevře tento záznam. Když je port 443 již používán jinou položkou Tailscale nebo když nelze přečíst aktuální položky, odpoví `409` s důvodem a nic nezmění.
 
-Všechny koncové body Tailscale vyžadují autentizaci pro správu (viz `routeUtils.ts ::
-requireTailscaleAuth`).
+**Zastávka** zavře daný záznam a poté znovu přečte záznamy, aby to potvrdil. Pokud to nelze potvrdit, odpoví `500`, tunel zůstane označen jako povolený a stav můžete zkontrolovat pomocí `tailscale funnel status`. Odpověď má další dvě pole:
+
+| Pole     | Hodnota          | Význam                                                                        |
+| -------- | ---------------- | ----------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Cesta je uzavřena                                                             |
+| `funnel` | `closed_port`    | Cesta je uzavřena a cesta je nyní vypnutá pro celý port 443                   |
+| `funnel` | `open_elsewhere` | Záznam OmniRoute je uzavřen, ale jiný ponechává port 443 otevřený             |
+| `daemon` | `stopped`        | OmniRoute začalo `tailscaled` a skončilo                                      |
+| `daemon` | `not_ours`       | OmniRoute nespustil `tailscaled`, takže běží dál                              |
+| `daemon` | `needs_password` | OmniRoute spustil `tailscaled`, ale k jeho zastavení potřebuje `sudoPassword` |
+| `daemon` | `unverified`     | Není jisté, zda OmniRoute začalo `tailscaled`, nebo zda skončilo              |
+| `daemon` | `kept_in_use`    | OmniRoute spustilo `tailscaled`, ale přes něj se podává něco jiného           |
+
+Na Windows je Tailscale službou celého stroje a OmniRoute ji nikdy nezastaví.
+
+### REST koncové body
+
+Tailscale má bohatší povrch než ostatní backendy, protože instalace, přihlášení, démon a tunel jsou samostatné záležitosti.
+
+| Koncový bod                           | Metoda | Účel                                                                    |
+| ------------------------------------- | ------ | ----------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Agregovaný stav tunelu (`phase`, `tunnelUrl`, `apiUrl` atd.)            |
+| `/api/tunnels/tailscale/check`        | `GET`  | Kontrola nižší úrovně: nainstalována? přihlášen? běží démon?            |
+| `/api/tunnels/tailscale/install`      | `POST` | Nainstalujte Tailscale (události průběhu streamované SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Začněte `tailscaled` na Linux/macOS                                     |
+| `/api/tunnels/tailscale/login`        | `POST` | Zahájit tok přihlášení; vrátí `authUrl` k otevření v prohlížeči         |
+| `/api/tunnels/tailscale/enable`       | `POST` | Spusťte cestu pro port API                                              |
+| `/api/tunnels/tailscale/disable`      | `POST` | Zastavte trychtýř                                                       |
+
+Všechny koncové body Tailscale vyžadují ověření správy (viz `routeUtils.ts :: requireTailscaleAuth`).
 
 Příklad povolení:
 
@@ -214,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Pokud služba Funnel není povolena v konzoli pro správu, odpověď obsahuje
-`funnelNotEnabled: true` a také adresu `enableUrl`, kterou lze otevřít v prohlížeči.
+Pokud není cesta povolena v administrátorské konzoli, odpověď obsahuje `funnelNotEnabled: true` plus `enableUrl`, které se mají otevřít v prohlížeči.
 
-### Volitelné proměnné prostředí
+### Volitelné env vars
 
-| Proměnná        | Účel                                           |
-| --------------- | ---------------------------------------------- |
-| `TAILSCALE_BIN` | Přepsání cesty k binárnímu souboru `tailscale` |
+| Variabilní      | Účel                               |
+| --------------- | ---------------------------------- |
+| `TAILSCALE_BIN` | Přepište binární cestu `tailscale` |
 
 ## Shrnutí koncového bodu
 
@@ -297,9 +308,13 @@ OmniRoute se pokusí o automatickou instalaci při prvním použití. Pokud je i
 
 Když odpověď na povolení obsahuje `funnelNotEnabled: true`, cesta je pro vaši koncovou síť deaktivována. Otevřete vrácený `enableUrl` (nebo stránku funkcí administrátorské konzole) a zapněte trychtýř.
 
+### "Port 443 je již používán jinou položkou Tailscale "
+
+Spusťte `tailscale serve status` a zjistěte, co používá port 443. Přesuňte tento záznam na jiný port nebo jej vypněte a poté trychtýř znovu povolte.
+
 ### Tunel URL změny break OAuth
 
-Použijte ngrok s rezervovanou doménou nebo Tailscale trychtýř (obojí stabilní na uzel). Rychlé tunely Cloudflare jsou svou konstrukcí pomíjivé a nedoporučují se pro dlouhotrvající zpětná volání OAuth.
+Použijte ngrok s rezervovanou doménou nebo Tailscale Funnel (obojí stabilní na uzel). Rychlé tunely Cloudflare jsou svou konstrukcí pomíjivé a nedoporučují se pro dlouhotrvající zpětná volání OAuth.
 
 ### Povolení odepřeno na Linux/macOS pro Tailscale
 

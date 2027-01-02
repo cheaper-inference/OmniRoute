@@ -100,9 +100,9 @@ Ograničavanje budžeta je neaktivno dok se ne poveže rješavač potrošnje: be
 
 ## Kompozicija
 
-`subscription` i `thrifty` su `AutoTier` vrijednosti, pa se komponuju sa svakom kategorijom: `auto/coding:thrifty`, `auto/reasoning:subscription` i tako dalje. Dva ravna ID-a (`auto/subscription`, `auto/thrifty`) su reklamirana u `/v1/models` i na kontrolnoj tabli.
+`subscription` i `thrifty` su `AutoTier` vrijednosti, tako da se sastavljaju sa svakom kategorijom i svakom [porodicom modela](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, itd. Dva ravna ID-a (`auto/subscription`, `auto/thrifty`) se oglašavaju u `/v1/models` i na kontrolnoj tabli.
 
-Nijedan ID nije plaćeni nivo, pa `isPaidTierAutoId()` vraća `false` za oba, a `auto/subscription` preživljava `hidePaidModels`.
+Niti jedan id nije plaćeni nivo, tako da `isPaidTierAutoId()` vraća `false` za oba, a `auto/subscription` preživljava `hidePaidModels`.
 
 ## Gdje se nalazi kod
 

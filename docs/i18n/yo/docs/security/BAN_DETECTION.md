@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute máa ń ṣàyẹ̀wò àwọn ìdáhùn àṣìṣe láti upstream fún àwọn àmì tó ń tọ́ka sí i pé
-**àkọọ́lẹ̀ olupèsè ti kú títí láé** (a ti dá a dúró / a ti mú un kúrò níṣiṣẹ́ / a ti fòfin dè é nítorí ToS), àti pé, nígbà tí
-àmì bá bá a mu, ó máa ń gbé àsopọ̀ náà sínú **ipò ìparí `banned`** kí a má bàa
-yan án mọ́ fún àwọn ìbéèrè. Èyí ni ohun tí káàdì ètò **Security → Banned Keywords**
-ń ṣètò ("Àwọn ọ̀rọ̀ àmì àfikún tí ń fa ìṣàwárí ìfòfindè àkọọ́lẹ̀ títí láé.
-Àwọn ọ̀rọ̀ àmì tí a fi sínú ètò tẹ́lẹ̀ máa ń ṣiṣẹ́ ní gbogbo ìgbà.").
+OmniRoute ṣe ayẹwo awọn idahun aṣiṣe ti oke fun awọn ifihan agbara ti o tọkasi olupese kan** iroyin ti ku patapata** (daduro / daṣiṣẹ / ToS-fifin) ati, nigba ti o baamu, gbe asopọ yẹn sinu a** ebute `banned` ipinle** nitorina ko tun yan fun awọn ibeere. Eyi ni ohun ti** Eto → Resilience → Awọn Koko ti a gbesele** awọn atunto kaadi eto ("Awọn koko-ọrọ afikun ti o nfa wiwa idinamọ iroyin yẹ. Awọn koko-ọrọ ti a ṣe sinu nigbagbogbo lo.”).
 
-Ojú-ìwé yìí ṣàkọsílẹ̀ àtòjọ tí a fi sínú ètò tẹ́lẹ̀, ìṣàn ìṣàwárí náà, ààlà iṣẹ́ rẹ̀, bí a ṣe lè fi
-àwọn ọ̀rọ̀ àmì àdáni kún un láìléwu, àti bí a ṣe lè mú àsopọ̀ tí a ti fi àmì sí padà bọ̀ sípò. Ipò ìparí
-náà fúnra rẹ̀ jẹ́ apá kan àwòṣe ìfaradà — wo
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Àwọn ipò ìparí").
+Oju-iwe yii ṣe akosilẹ atokọ ti a ṣe sinu, ṣiṣan wiwa, iwọn rẹ, bii o ṣe le ṣafikun awọn koko-ọrọ aṣa lailewu, ati bii o ṣe le gba asopọ ti asia pada. Ipinle ebute funrararẹ jẹ apakan ti awoṣe resilience — wo [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Awọn ipinlẹ Ipari").
 
-**Orísun òtítọ́:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-pẹ̀lú `open-sse/services/errorClassifier.ts` fún ẹ̀ka ìjẹ́rìísí tí kì í ṣe ti ìparí
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) àti fún
-ẹ̀ka 403 tó ń lò ó.
+**Orisun otitọ:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), pẹlu `open-sse/services/errorClassifier.ts` fun kilasi ijẹrisi ti kii ṣe ebute (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ati fun ẹka 403 ti o jẹ.
 
 ## Awọn koko-ọrọ ti a ṣe sinu
 
@@ -59,7 +47,9 @@ Akiyesi: Awọn gbolohun ọrọ igba diẹ ti o wọpọ bii**`rate limit`** / 
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,44 +60,40 @@ upstream error response
 ```
 
 - Baramu jẹ a** irú-insensitivity substring** wa lori idahun** ara** (`isAccountDeactivated`, `accountFallback.ts`).
-- Igbẹhin `banned` ti o duro titi ina lori ara ifihan agbara ti a fi ofin de ni eyikeyi ipo HTTP** ayafi 408, 429 ati 5xx** (ipo igba diẹ ti o sọ gbolohun ọrọ wiwọle nikan kii ṣe idinamọ), nipasẹ `markAccountUnavailable` → `checkFallbackError`. Awọn dín**`deactivated`** aami (`isActive=false` nigbati asopọ ko ni awọn bọtini API apoju) ti kọ nipasẹ ọna `chatCore.ts` inline lori**HTTP 401/403** (sọtọ nipasẹ `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Ṣe akiyesi ọna `markAccountUnavailable()` kọ ipo _different_ ebute kan —**`expired`** — fun ami ami `ACCOUNT_DEACTIVATED` kanna (nipasẹ `resolveTerminalConnectionStatus`), nitorina idinamọ kanna le dada bi boya `deactivated` tabi `expired` da lori ọna wo ni a mu esi naa. (Ọrọ asọye koodu agbalagba sọ pe “nigbati ara 401 kan ni awọn gbolohun ọrọ wọnyi” — ti o ṣe akiyesi ihuwasi lọwọlọwọ.)
+- A** ti a ṣe sinu** Kokoro ka nikan ni awọn ọrọ olupese ti ara rẹ. Oju-iwe HTML kan wa lati ọdọ aṣoju tabi CDN ni iwaju olupese, nitorina kii ṣe idajọ. Koko-ọrọ ti aṣiṣe nikan tun ṣe laarin awọn agbasọ (`Unknown value: '...'`) kii ṣe ọkan boya.** Aṣa** Koko ni bẹni sile.
+- Igbẹhin `banned` ti o duro titi ina lori ara ifihan agbara ti a fi ofin de ni eyikeyi ipo HTTP** ayafi 408, 429 ati 5xx** (ipo igba diẹ ti o sọ gbolohun ọrọ wiwọle nikan kii ṣe idinamọ), nipasẹ `markAccountUnavailable` → `checkFallbackError`. Awọn dín**`deactivated`** aami ti wa ni kikọ nipasẹ awọn opopo `chatCore.ts` ona lori**HTTP 401/403** (classified nipasẹ `classifyProviderError` → `ACCOUNT_DEACTIVATED`) nigbati asopọ ko ni awọn bọtini API apoju ati eto ti o wa loke yoo pa a. Pẹlu eto ni pipa, tabi ita aaye rẹ, ọna yẹn kọ `banned` o si fi `isActive` silẹ bi o ti jẹ. Ṣe akiyesi ọna `markAccountUnavailable()` kọ ipo _different_ ebute —**`expired`** — fun ami ami `ACCOUNT_DEACTIVATED` kanna (nipasẹ `resolveTerminalConnectionStatus`), nitorina idinamọ kanna le dada bi boya `deactivated` tabi `expired` da lori iru ọna ti o mu idahun naa. ( Ọrọ asọye koodu agbalagba sọ pe “nigbati ara 401 kan ni awọn gbolohun ọrọ wọnyi” — ti o ṣe akiyesi ihuwasi lọwọlọwọ.)
 - Asopọmọra `banned` kan ti yọkuro lati yiyan nibi gbogbo awọn ipo ebute ti wa ni filtered (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Ìwọ̀n — àwọn olùpèsè wo ni a máa ṣàyẹ̀wò
+## Dopin — eyi ti awọn olupese ti ṣayẹwo
 
-**Gbogbo àwọn olùpèsè.** Àyẹ̀wò náà ń ṣiṣẹ́ nínú ọ̀nà ìṣàkóso àṣìṣe gbogbogbò tí gbogbo ìbéèrè upstream tí ó kùnà ń gbà kọjá — kò **dá lórí** àwọn scraper OAuth/subscription nìkan. Ipò terminal tí ó yọrí sí jẹ́ ti **àsopọ̀** kọ̀ọ̀kan, kì í ṣe ti olùpèsè kọ̀ọ̀kan.
+**Gbogbo olupese.** Ayẹwo naa n ṣiṣẹ ninu opo gigun ti epo mimu aṣiṣe jeneriki pe gbogbo ibeere ti o kuna ni oke ti nṣan nipasẹ — o jẹ** kii ṣe** gated to OAuth/subscription scrapers. Abajade ebute ipinle jẹ fun** asopọ** , kii ṣe fun olupese.
 
-Síbẹ̀, àwọn _ọ̀rọ̀_ tí a fi sínú rẹ̀ tẹ́lẹ̀ dá lórí àwọn olùpèsè subscription/OAuth tí ewu ìfòfindè gidi wà fún wọn (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Olùpèsè API-key kan yóò fa detector náà ṣiṣẹ́ kìkì bí ara àṣìṣe rẹ̀ bá ní ọ̀kan lára àwọn substring náà gẹ́gẹ́ bí a ṣe kọ ọ́ gan-an.
+Iyẹn ti sọ, awọn _strings_ ti a ṣe sinu wa ni iṣalaye si awọn olupese subscription/OAuth pẹlu eewu wiwọle gidi (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Olupese bọtini API yoo rin oluwari nikan ti ara aṣiṣe rẹ ba ni ọkan ninu awọn gbolohun ọrọ gangan ninu.
 
-`autoDisableBannedScope` (`all` | `subscription`, àìyípadà rẹ̀ ni `all`) ń ṣàkóso bóyá ìbámu kan yóò tún yí `isActive=false`. `subscription` túmọ̀ sí àwọn seat tí wọ́n ń wọlé sí (àwọn subscription tí a sanwó fún àti àwọn àkọọ́lẹ̀ ọ̀fẹ́, pẹ̀lú àwọn session web-cookie). Ó ṣì máa ń ṣàkọsílẹ̀ `testStatus=banned` fún àwọn API key tí a ti sanwó wọn ṣáájú, ṣùgbọ́n ó fi wọ́n sílẹ̀ nínú routing pool. Àpẹẹrẹ tó lè dúró pẹ́ ni override fún olùpèsè kọ̀ọ̀kan àti àkọọ́lẹ̀ kọ̀ọ̀kan; enum gbogbogbò ni ìgbésẹ̀ àkọ́kọ́.
+`autoDisableBannedScope` (`all` | `subscription`, aiyipada `all`) n ṣakoso boya baramu tun yi lọ `isActive=false`. `subscription` tumọ si awọn ijoko ara-iwọle (awọn ṣiṣe alabapin sisan ati awọn akọọlẹ ọfẹ, pẹlu awọn akoko kuki wẹẹbu). O tun ṣe igbasilẹ `testStatus=banned` fun awọn bọtini API ti a ti san tẹlẹ ṣugbọn fi wọn silẹ ni adagun ipa-ọna. Apẹrẹ ti o tọ jẹ olupilẹṣẹ-olupese ati ifasilẹ-iroyin; agbaye enum ni akọkọ ge.
 
-## Àwọn ọ̀rọ̀ ìfòfindè àdáni
+Pẹlu `autoDisableBannedAccounts` pipa (aiyipada), tabi ni ita aaye, akọọlẹ ti a kọ ntọju `isActive=true`. Ko tun gba ijabọ, nitori ipo `banned` nikan yọkuro kuro ninu yiyan, ati idanwo ilera-igbakọọkan ti fo rẹ: idanwo ijẹrisi ti o kọja ko jẹri pe ṣiṣan oke gbe ikorira naa. Awọn iṣẹ abẹlẹ ti o pe ni oke lori ara wọn (amuṣiṣẹpọ awoṣe, ayẹwo ilera awoṣe, awọn pings ipin ati awọn ji, awọn kirẹditi atunto, iṣayẹwo ojoojumọ) foju akọọlẹ `banned` kan daradara. Isọdọtun ami kan, idanwo asopọ ti o kuna tabi itutu agbaiye tuntun ko rọpo ipo `banned` ti akọọlẹ kan ti o fi silẹ lori.
 
-Ṣàfikún tàbí yọ àwọn ọ̀rọ̀ kúrò ní **Security → Banned Keywords** (tí a tọ́jú gẹ́gẹ́ bí ètò gbogbogbò `customBannedSignals` nípasẹ̀ `PATCH /api/settings`). A máa **ṣàfikún wọn sí** àtòjọ tí a fi sínú rẹ̀ tẹ́lẹ̀ — wọn kì í rọ́pò rẹ̀ láé — wọ́n sì máa ń tún kojọpọ̀ lẹ́sẹ̀kẹsẹ̀ nígbà ìfipamọ́ (àti nígbà ìbẹ̀rẹ̀) nípasẹ̀ `setCustomBannedSignals()`. Ọ̀rọ̀ kọ̀ọ̀kan kò lè ju lẹ́tà 200 lọ; kò sí ààlà fún gígùn array náà.
+## Aṣa gbesele koko
 
-**⚠ Ewu false-positive — yan àwọn gbólóhùn pàtó.** Ìṣàwárí náà jẹ́ ìbámu substring tààrà lórí gbogbo ara ìdáhùn náà, ìbámu kan sì jẹ́ **títí láé** (cooldown ọdún 1, ìmúpadàbọ̀sípò ọwọ́). Ọ̀rọ̀ tí ó gbòòrò lè fòfin de àsopọ̀ tí ó ní ìlera pípé:
+Ṣafikun tabi yọ awọn ọrọ-ọrọ kuro ninu** Eto → Resilience → Awọn Koko ti a gbesele** (tẹsiwaju bi eto `customBannedSignals` agbaye nipasẹ `PATCH /api/settings`). Wọn jẹ** kun si** atokọ ti a ṣe sinu — kii ṣe rirọpo — ati atungbejade gbona lori fifipamọ (ati ni ibẹrẹ) nipasẹ `setCustomBannedSignals()`. Koko-ọrọ kọọkan jẹ capped ni awọn ohun kikọ 200; ko si orun-ipari iye to.
 
-- **Kò dáa:** `quota`, `limit`, `error`, `denied` — wọ́n máa ń hàn nínú ọ̀pọ̀ àṣìṣe tí ó jẹ́ ti ìgbà díẹ̀.
-- **Ó dáa:** gbogbo gbólóhùn ìfòfindè, bí àpẹẹrẹ `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Ewu rere-rere — yan awọn gbolohun ọrọ kan pato.** Wiwa jẹ ibaamu substring aise lori gbogbo ara idahun, ati pe ere kan jẹ** yẹ** (1-odun cooldown, Afowoyi imularada). Koko ọrọ gbooro le gbesele asopọ to ni ilera to pe:
 
-Yan gbólóhùn tó gùn jù lọ tí kò ní ìtumọ̀ méjì, tí olùpèsè náà máa ń dá padà nígbà ìfòfindè gidi. Bí o bá ń ṣiyèméjì, kọ́kọ́ wo `lastError` àsopọ̀ náà, lẹ́yìn náà ṣàfikún ọ̀rọ̀ náà gẹ́gẹ́ bí a ṣe kọ ọ́ gan-an.
+- **Buburu:** `quota`, `limit`, `error`, `denied` — farahan ninu ọpọlọpọ awọn aṣiṣe igba diẹ.
+- **O dara:** awọn gbolohun ọrọ idinamọ ni kikun, fun apẹẹrẹ `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Mímú àsopọ̀ tí a ti sàmì sí padà
+Ṣe ayanfẹ gbolohun ọrọ ti o gunjulo ti o gunjulo ti olupese yoo pada si idinamọ gidi kan. Nigbati o ba wa ni iyemeji, wo `lastError` asopọ ni akọkọ, lẹhinna ṣafikun ọrọ gangan.
 
-Àwọn ipò terminal `banned` / `deactivated` **kì í mú ara wọn padà láé** (a yọ wọ́n kúrò nínú tick proactive-recovery — àwọn cooldown `unavailable` nìkan ni wọ́n máa ń padà fúnra wọn). Olùdarí gbọ́dọ̀ pa wọ́n rẹ́ ní kedere:
+## Bọsipọ asopọ ti a fihan
 
-1. **Tún àsopọ̀ náà dánwò** — iṣẹ́ **Test** lórí dashboard
-   (`POST /api/providers/{id}/test`); probe tí ó ṣàṣeyọrí máa ń tún `testStatus` padà sí
-   `active`, ó sì máa ń pa àwọn field àṣìṣe rẹ́.
-2. **Tún ìfàṣẹsí ṣe / ṣàtúnṣe credentials** — fún àwọn olùpèsè OAuth, tún login
-   / refresh flow ṣiṣẹ́; àwọn route create/import ti olùpèsè máa ń ṣètò `isActive = true`.
-3. **Tún àsopọ̀ náà mú ṣiṣẹ́** — bí auto-disable bá ṣètò `isActive = false`
-   (scope `all`, tàbí `subscription` fún àsopọ̀ OAuth/cookie/session),
-   tún un tan lẹ́yìn títún àkọọ́lẹ̀ náà ṣe.
+Awọn ipinlẹ `banned` / `deactivated` ebute** ko laifọwọyi bọsipọ** (wọn ko yọkuro lati ami imupadabọ-aṣoju — nikan `unavailable` cooldowns gba pada funrawọn). Oṣiṣẹ gbọdọ pa wọn kuro ni gbangba:
 
-Kò sí bọ́tìnì "clear ban flag" lọ́tọ̀ — ìmúpadàbọ̀sípò jẹ́ títún dánwò, títún ìfàṣẹsí ṣe, tàbí títún mú un ṣiṣẹ́, ní ìbámu pẹ̀lú òfin gbogbogbò fún terminal-state nínú
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Tun-ṣe idanwo asopọ** — awọn Dasibodu** Idanwo** igbese (`POST /api/providers/{id}/test`); iwadii aṣeyọri tun `testStatus` pada si `active` o si ko awọn aaye aṣiṣe kuro.
+2. **Tun-jẹri / satunkọ awọn iwe-ẹri** — fun awọn olupese OAuth, wọle lẹẹkansi; fun API-bọtini olupese, fi titun kan bọtini. Awọn ọna create/import olupese ṣeto `isActive = true`. Itura ami kan nikan ko ko akọọlẹ kan ti o fi silẹ.
+3. **Tun-ṣe asopọ naa ṣiṣẹ** — ti o ba mu afọwọṣe mu ṣeto `isActive = false` (scope `all`, tabi `subscription` fun asopọ OAuth/cookie/session ), yi pada pada lẹhin titunṣe akọọlẹ naa. Ti akọọlẹ naa ba wa ni titan, yi pada si pipa ati tan lẹẹkansi. Ọna boya idanwo iwe-ẹri igbakọọkan le pa ipo naa kuro, ayafi lori awọn akọọlẹ ifaminsi Kimi, eyiti ijusilẹ ko si idanwo asopọ ti o yọ kuro.
+
+Ko si lọtọ “asia idinamọ kedere” bọtini — imularada ti wa ni tun-idanwo, tun-ifọwọsi, tabi tun-ṣiṣẹ, ibaamu ofin ebute-ipinle gbogbogbo ni [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Ìyàsọ́tọ̀ probe (model test-all)
 

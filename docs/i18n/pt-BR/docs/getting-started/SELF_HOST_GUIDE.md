@@ -6,11 +6,13 @@
 
 > **TL;DR** — três comandos, um endpoint local, zero taxas mensais. Sem cobrança SaaS, sem isolamento multilocatário, sem salto de processamento de prompt hospedado. Suas solicitações vão direto para o provedor que você escolher.
 
+<!-- -->
+
 > **Nota da versão:** este fluxo se aplica a partir de** v3.8.51** sobre. Os dois arquivos que ele usa (`docker-compose.selfhost.yml` e `.env.selfhost.example`) não estão na v3.8.50 ou em qualquer tag anterior. Na v3.8.50, use o [fluxo `docker run` de contêiner único no Guia Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute fornece um `docker-compose.yml` sofisticado com perfis (`base`, `web`,
 - ~ 2 GB RAM grátis (ver [Dimensionamento](#sizing-the-container) ).
 - Uma chave API do provedor de qualquer provedor compatível (OpenAI, Anthropic, Google ou um dos [79 provedores com acesso gratuito](./FREE-TIERS-GUIDE.md) ).
 
-Não é necessário nenhum conjunto de ferramentas de construção, nenhum Node, nenhum clone de git: você baixa dois arquivos (o arquivo de composição e o modelo env, Etapa 1) e a imagem é extraída.
+Não é necessário nenhum conjunto de ferramentas de construção, nenhum Node, nenhum git clone : você baixa dois arquivos (o arquivo de composição e o modelo env, Etapa 1) e a imagem é extraída.
 
 ---
 
 ## Etapa 1 Configuração — (1 min)
 
-Baixe os dois arquivos de auto-host em um diretório vazio, fixado na tag de lançamento, e crie seu `.env` a partir do modelo:
+Baixe os dois arquivos de auto-host em um diretório vazio e crie seu `.env` a partir do modelo. A ramificação `main` contém a versão mais recente:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Trabalhando a partir de um clone git da v3.8.51 ou posterior? Ambos os arquivos estão na raiz do repositório; basta executar `cp`.)
+(Trabalhando a partir de um git clone v3.8.51 ou posterior? Ambos os arquivos estão na raiz do repositório; basta executar o `cp`.)
 
 O arquivo de composição lê**`./.env` ao lado de `docker-compose.selfhost.yml`** (`env_file: .env`). Isso acontece** não** leia `~/.omniroute/.env`: esse arquivo pertence ao npm CLI install (comando `omniroute`, consulte [Compilação binária local](#local-binary-build-optional) ) e não tem efeito no fluxo Docker.
 
@@ -84,7 +86,7 @@ As outras variáveis (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Puxa `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compactado) e `redis:8.8.5-alpine`, inicia ambos e espera que Redis esteja íntegro antes de o aplicativo inicializar.
+Puxa `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compactado) e `redis:8.8.6-alpine`, inicia ambos e espera que Redis esteja íntegro antes de o aplicativo inicializar.
 
 ### Etapa 3: verificação — (30 s)
 
@@ -151,7 +153,7 @@ A memória é um teto de heap V8; buffers nativos (SQLite, ONNX, better-sqlite3)
 Prefere um binário em vez de Docker? O pacote npm tem o mesmo código:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **Não** vire `APP_BIND_HOST=0.0.0.0` enquanto `REQUIRE_API_KEY=false`. Isso publica um proxy `/v1` aberto em cada interface LAN/WAN — qualquer pessoa na rede pode queimar suas cotas de provedor. A ordem é fixa:
 
-1. Defina `REQUIRE_API_KEY=true` em `.env`.
+1. Defina `REQUIRE_API_KEY=true` em `.env` e reinicie OmniRoute: ele lê esse arquivo somente quando é iniciado. Com Docker Compose, execute `docker compose -f docker-compose.selfhost.yml up -d` novamente, porque `docker restart` mantém o valor antigo.
 2. Crie a senha de login no assistente de integração (veja acima) e faça login.
 3. _Só então_ defina `APP_BIND_HOST=0.0.0.0` (ou coloque um proxy reverso com aplicação de autenticação na frente e mantenha o loopback).
 
@@ -183,19 +185,43 @@ Para domínio TLS /a, execute Caddy ou Traefik na frente e deixe `APP_BIND_HOST`
 ## Dados, backups e redefinições
 
 - **Diretório de dados** : `./data` (montado em ligação a `/app/data`). Todos SQLite DBs, migrações, trilha de auditoria e chaves de provedor criptografadas residem aqui.
-- **Cópias de segurança** : o backup automático SQLite está ativado por padrão (`DISABLE_SQLITE_AUTO_BACKUP` não está definido como → ativado). Para um instantâneo manual:
+- **Cópias de segurança** : o backup automático SQLite está ativado por padrão (`DISABLE_SQLITE_AUTO_BACKUP` não está definido como → ativado). Para um backup manual, abra** Configurações** →** Em geral** →** Armazenar** no painel e clique em** Faça backup agora** .** Ver backups** na mesma carta restaura uma, e** Exportar banco de dados** baixa uma cópia para manter em outra máquina.** Importar banco de dados** carrega essa cópia de volta.
+
+  A cópia por si só não recupera as credenciais do seu provedor. Eles são criptografados e a chave está em `./data/server.env`, que OmniRoute cria na primeira inicialização. Guarde esse arquivo com a cópia, em local privado, pois isso desbloqueia as credenciais. Se você definir `STORAGE_ENCRYPTION_KEY` em `.env`, mantenha esse valor.
+
+  Se você executar o Compose a partir de um clone do repositório, dois scripts farão backup e restauração a partir do host. Pare OmniRoute antes de executar qualquer um deles:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Restaure com `./bin/restore-data.sh`.
-- **Redefinir a senha do painel** :
+
+  Para fazer backup:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Para restaurar:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Então inicie OmniRoute novamente:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Se você precisar `sudo` para os scripts, execute `sudo chown -R 1000:1000 ./data` antes de iniciá-lo (consulte a entrada `EACCES` em [Problemas comuns](#common-issues) ).
+
+- **Redefinir a senha do painel** (v3.8.57 ou posterior):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Redefinir políticas** (routing/failover/quota para os padrões de fábrica):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Alguns segundos depois você pode fazer login com a nova senha. Para imagens mais antigas, npm e aplicativo de desktop, consulte [Esqueci a senha do painel](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Para domínio TLS /a, execute Caddy ou Traefik na frente e deixe `APP_BIND_HOST`
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Os arquivos de auto-host não estão em seu diretório atual. Baixe-os primeiro (veja [a Etapa 1](#step-1--configure-1-min) ); eles são fornecidos a partir da v3.8.51, portanto, o URLs fixado por tag não existe para a v3.8.50 ou anterior. Na v3.8.50 use o [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+Os arquivos de auto-host não estão em seu diretório atual. Baixe-os primeiro (veja [a Etapa 1](#step-1--configure-1-min) ). Eles são para v3.8.51 e posteriores. Na v3.8.50 use o [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Duas maneiras de corrigir isso, sem alterar o padrão documentado:
 - **`chown` o diretório do host** ao usuário do contêiner para que a montagem de ligação seja gravável. A imagem é executada como o usuário `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Ative um volume nomeado gerenciado pelo Docker** em vez do bind mount: em `docker-compose.selfhost.yml`, comente a linha `- ./data:/app/data` e remova o comentário da alternativa `- omniroute-data:/app/data` logo abaixo dela, além da entrada `omniroute-data:` no nível superior `volumes:`. Observe que isso muda o local onde seus dados residem:
   - um novo volume nomeado é iniciado** vazio** — em uma instalação existente, copie `./data` primeiro ou OmniRoute inicializará como uma nova instância;
-  - `bin/snapshot-data.sh` e `bin/restore-data.sh` read/write `./data` diretamente no host, portanto, eles não verão o conteúdo de um volume nomeado, a menos que você faça backup dele separadamente, por exemplo:
+  - `bin/snapshot-data.sh` e `bin/restore-data.sh` funcionam em um diretório do host, portanto, não veem um volume nomeado. Faça backup separadamente, por exemplo:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,7 +328,7 @@ Antes de expor além do loopback:
 - [ ] `APP_BIND_HOST` deixado em `127.0.0.1` _a menos_ atrás de um proxy de aplicação de autenticação
 - [ ] TLS terminado por Caddy/Traefik/Cloudflare na frente (nunca HTTP simples em WAN)
 - [ ] Redis não publicado no host (a composição do próprio host já impõe isso)
-- [ ] volume `./data` com backup regular (`bin/snapshot-data.sh`)
+- [ ] `./data` faz backup regularmente, com sua chave de criptografia (consulte [Dados, backups e redefinições](#data-backups-and-resets) )
 - [ ] Chaves do provedor alternadas de acordo com a política do próprio provedor
 
 Para a dimensão completa de auditoria de cadeia de suprimentos/imagem/dependência, consulte [SECURITY.md](../../SECURITY.md) e [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

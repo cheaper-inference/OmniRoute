@@ -43,11 +43,11 @@ A2A funkciju kontrolē iestatījuma **Endpoints → A2A** slēdzis; pēc noklus�
 
 ---
 
-## JSON-RPC 2.0 metodes
+## JSON-RPC 2.0 metodes
 
-### `message/send` — Sinhrona izpilde
+### `message/send` — Sinhronā izpilde
 
-Nosūta ziņojumu prasmei un gaida pilnu atbildi.
+Nosūta ziņu prasmei un gaida pilnīgu atbildi.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,9 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Prasmei `smart-routing` lauks `metadata.combo` ir nepārprotama `metadata.model` pārrakstīšana vārtejas pieprasījumam; tas tiek nosūtīts kā faktiskais `model`, nevis kā ignorēts `x-combo` JSON lauks. Joprojām tiek piemērota vārtejas parastā API atslēgas un katra mērķa autorizācija. Nederīga vai tukša kombinācija tiek noraidīta.
+Attiecībā uz `smart-routing` `metadata.combo` ir tieša `metadata.model` ignorēšana vārtejas pieprasījumam; tas tiek nosūtīts kā īstais `model`, nevis kā ignorēts `x-combo` JSON lauks. Joprojām ir spēkā vārtejas parastā API atslēga un katra mērķa autorizācija. Nederīga vai tukša kombinācija tiek noraidīta.
 
-Rezultātā ir pieejami `requested_combo` (izsaucēja nolūks), `dispatched_model` (faktiskais vārtejas pieprasījums), `response_model` (vārtejas atbilde) un `confirmed_combo`. Pēdējā lauka vērtība ir `null`, ja vien vārteja nepārprotami neidentificē kombināciju. A2A lēmumu žurnālos izpilde tiek attiecināta tikai uz apstiprinātu kombināciju, neapstiprinātu pieprasījumu saglabājot kā `requestedCombo`.
+Rezultātā tiek parādīts `requested_combo` (zvanītāja nolūks), `dispatched_model` (faktiskais vārtejas pieprasījums), `response_model` (vārtejas atbilde) un `confirmed_combo`. Pēdējais lauks ir `null`, ja vien vārteja nepārprotami identificē kombināciju. A2A lēmumu žurnāli izpildi attiecina tikai uz apstiprinātu kombināciju, saglabājot neapstiprinātu pieprasījumu kā `requestedCombo`.
 
 **Atbilde:**
 
@@ -94,9 +94,43 @@ Rezultātā ir pieejami `requested_combo` (izsaucēja nolūks), `dispatched_mode
 }
 ```
 
-### `message/stream` — SSE straumēšana
+#### Nebloķējošs režīms — `configuration.returnImmediately`
 
-Darbojas tāpat kā `message/send`, bet reāllaika straumēšanai atgriež servera sūtītus notikumus.
+`message/send` gaida prasmi pēc noklusējuma. Izmantojot `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; tiek pieņemts arī proto nosaukums `return_immediately` ), atbilde tiek atgriezta, tiklīdz uzdevums ir izveidots, kamēr prasme turpina darboties. Sekojiet uzdevumam ar `tasks/get` līdz tā stāvoklis ir `completed` (artefakti atrodas uzdevumā), `failed` (prasme, kas neizdodas, atstāj vienu `error` artefaktu, kas nes ziņojumu; uzdevumam, kas ir ilgāks par savu TTL ir tukšs `artifacts` masīvs, un tā pēdējais `events` ieraksts `cancelled` ziņojumu, `Task expired` vai `TTL expired`). Prasmes rezultāts `metadata` ( `smart-routing`: maršrutēšanas skaidrojums, izmaksu aploksne, politikas spriedums) netiek saglabāts uzdevumā: `tasks/get` atgriež artefaktus, un tikai bloķējošā atbilde vai straume nes šos metadatus.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Atbilde:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+To sauc par `SendMessage`, tas pats pieprasījums atbild `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Pēc tam A2A 1.0 klients izpilda uzdevumu ar `GetTask` un aptur to ar `CancelTask`.
+
+Uzdevuma ilgums ir 5 minūtes: uzdevums, kas joprojām darbojas, kad beidzas tā TTL termiņš, ir atzīmēts ar `failed`. `smart-routing` prasme ierobežo arī tās augšupējo zvanu, pēc noklusējuma 30 s; iestatiet `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` ilgākiem pieprasījumiem.
+
+### `message/stream` — SSE Straumēšana
+
+Tas pats, kas `message/send`, bet atgriež servera nosūtītos notikumus reāllaika straumēšanai.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -123,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Uzdevuma statusa vaicājums
+### `tasks/get` — Vaicājuma uzdevuma statuss
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -132,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Uzdevuma atcelšana
+A2A 1.0 nosaukums ir `GetTask`, un uzdevums ir `params.id`. Tā rezultāts ir pats uzdevums bez `task` iesaiņojuma: stāvoklis ir `status.state` (`"TASK_STATE_COMPLETED"`), pabeigta uzdevuma teksts ir `artifacts` un `status.message`, un neveiksmīgs uzdevums saka, kāpēc `status.message`.
+
+### `tasks/cancel` — Atceliet uzdevumu
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -140,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 nosaukums ir `CancelTask`. Tas atgriež uzdevumu tā, kā to dara `GetTask`, ar stāvokli `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -156,7 +194,7 @@ OmniRoute atklāj 6 A2A prasmes, kas pievienotas `src/lib/a2a/taskExecution.ts::
 | Pārskats par veselību           | `health-report`      | Agregāti ķēdes pārtraucējs, dzesēšana, bloķēšanas stāvoklis katram pakalpojumu sniedzējam                                                                               | veselība, izturība                  | "Rādīt visu pakalpojumu sniedzēju veselības stāvokli" |
 | Saraksta iespējas               | `list-capabilities`  | Atgriež pilnu 45 ierakstu aģentu prasmju katalogu (23 API + 21 CLI + 1 konfigurācija) kā cenu samazināšanas tabulu ar neapstrādātu SKILL.md URLs konteksta ievadīšanai. | katalogs, atklājums, prasmes        | "Uzskaitiet visas OmniRoute iespējas"                 |
 
-> Aģenta kartei jābūt saskaņotai ar tiešo 590 pakalpojumu sniedzēju katalogu; nodrošinātāju skaits un free/no-auth metadati tiek iegūti no izpildlaika reģistra.
+> Aģenta kartei jābūt saskaņotai ar tiešsaistes 590 pakalpojumu sniedzēju katalogu; nodrošinātāju skaits un free/no-auth metadati tiek iegūti no izpildlaika reģistra.
 
 ### `list-capabilities` Skill Detail
 

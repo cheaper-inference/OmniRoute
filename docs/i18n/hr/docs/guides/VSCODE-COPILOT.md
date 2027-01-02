@@ -4,7 +4,7 @@
 
 ---
 
-**OmniCopilot** dodaje vaše modele i kombinacije OmniRoute chata izvornom biraču modela Copilot chata. Koristite postojeće tijekove rada za chat i agente urednika, s pozivanjem alata i vizijom ako to podržava odabrani model.
+**OmniCopilot** dodaje vaše modele i kombinacije OmniRoute chata izvornom alatu za odabir modela Copilot chata. Upotrijebite uređivačke postojeće tijekove rada za chat i agente, s pozivanjem alata i vizijom ako to podržava odabrani model.
 
 |                             |                                                                                                                                          |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,7 +12,7 @@
 | **Instaliraj (otvori VSX)** | [Otvoreni VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — zahtijeva kompatibilnog pružatelja jezičnog modela i chat APIs |
 | **Izvor / problemi**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                       |
 | **Zahtijeva**               | VS kod 1.104 + (1.122 + za korištenje bez GitHub prijave ili Copilot plana)                                                              |
-| **Trenutno izdanje**        | OmniCopilot v1.5.5 na obje trgovine (objavljeno 13.12.2026.)                                                                             |
+| **Trenutno izdanje**        | OmniCopilot v1.5.6 na obje trgovine (objavljeno 29.12.2026.)                                                                             |
 
 Spremi snimku na** 2026-12-02 (13:25 UTC)** , trenutno izdanje:** 54.469 instaliranja na Marketplaceu** i** 23,856 Otvorena VSX preuzimanja** . Ovo su različite metrike trgovine, a ne kombinirani broj korisnika. Izvori: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) i [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,9 +24,9 @@ Otvorena dostupnost VSX sama po sebi ne uspostavlja kompatibilnost sa svakim ure
 
 ## Postavljanje
 
-1. **Pokrenite OmniRoute** — `npm install -g omniroute && omniroute` (kontrolna ploča na `http://localhost:20128`).
+1. **Pokrenite OmniRoute** : instalirajte ga sa `npm install -g --ignore-scripts --include=optional omniroute`, zatim pokrenite `omniroute` (nadzorna ploča na `http://localhost:20128`).
 2. **Instalirajte proširenje** — potražite "OmniRoute" u prikazu proširenja.
-3. **Poveži se** — zadržite zadani `http://localhost:20128` ili postavite svoj poslužitelj URL i API ključ kroz**OmniRoute: Upravljanje vezom** .
+3. **Poveži se** — zadržite zadani `http://localhost:20128` ili postavite URL i API ključ vašeg poslužitelja**OmniRoute: Upravljanje vezom** .
 4. **Odaberite model** — Copilot Chat → odabir modela →** Upravljanje modelima…** →**OmniRoute** , zatim označite što želite.
 
 Za postavke veze otvorite**OmniRoute ikonu na traci aktivnosti** (ili pokrenite `OmniRoute: Manage Connection`) i postavite:
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Kako ste instalirali       | Možete li omogućiti ugradnju?                                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Iz izvora                  | Postavite varijablu na naredbu za izgradnju, kao gore                                                                                              |
-| `npm install -g omniroute` | Objavljeni paket umjesto toga isporučuje unaprijed izgrađeni paket — build iz izvora                                                               |
-| Docker slika               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — unaprijed izgrađena slika na Docker Hubu nije omogućena za ugradnju |
+| Kako ste instalirali     | Možete li omogućiti ugradnju?                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Iz izvora                | Postavite varijablu na naredbu za izgradnju, kao gore                                                                                              |
+| npm globalna instalacija | Objavljeni paket umjesto toga isporučuje unaprijed izgrađeni paket — build iz izvora                                                               |
+| Docker slika             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — unaprijed izgrađena slika na Docker Hubu nije omogućena za ugradnju |
 
 Bez međugradnje omogućene za ugradnju, stranica se odbija uokviriti, ekstenzija to otkriva iz zaglavlja odgovora i vraća se na vanjski preglednik — ništa se ne prekida, i to kaže jednom. Pogledajte [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) i izdajte [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

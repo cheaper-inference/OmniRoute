@@ -166,7 +166,7 @@ Sigar farko shine haɗe-haɗen `git diff` (`engines/rtk/renderers/gitDiff.ts`, `
 
 - Yana aiki akan fitowar asali, kafin kowane tacewa, raguwa ko yankewa. Takaitaccen bayanin da aka karɓa yana tafiya kai tsaye zuwa lissafin token da riƙe da ɗanyen fitarwa.
 - Tsarin ya fito ne daga umarnin harsashi mai alaƙa (`git diff` / `git show`) lokacin da akwai ɗaya, in ba haka ba daga sa hannun saɓani akan layin farko. Kayan aikin da ba na harsashi ba, mataimakan rubutu da tubalan lamba ba a taɓa yin nasara a nan ba, tare da banɗaɗa ɗaya: kayan aikin `Grep` na asali (duba "Matches Matches" a ƙasa), zaɓi da sunan kayan aiki; a cikin Jikin Amsa kawai `local_shell_call_output` mai cancanta ne. Anthropic `tool_result` tubalan da aka yiwa alama `is_error: true` ko ɗauke da `cache_control` ana mayar dasu ba a taɓa su ba, kamar da.
-- An dawo da bambance-bambancen da ba za a iya taƙaita shi cikin aminci ba** ba canzawa** : hade (haɗe) bambance-bambance, alamomin rikici, sassan binary (`Binary files … differ`, `GIT binary patch`), hunks waɗanda ƙididdigan layin da aka bayyana ba su dace ba, fitowar kalma-bambanci (`--word-diff`, `--color-words`, ko hunk ba tare da wani layin da aka canza ba), sassan sassa ko rubutun da ke biyo baya. Hakanan yana aiki lokacin da taƙaitaccen bayani ya wuce `maxLinesPerResult` / `maxCharsPerResult` (bayan ƙarfin girman `effectiveMaxLines`, wanda ba zai taɓa ƙasa da layi ɗaya ba, don haka `maxLinesPerResult` na `0` kasafin kuɗi ne mai layi ɗaya a nan daidai kamar yadda yake akan hanyar gado) ko kuma ba ƙarami ba a cikin alamu.
+- An dawo da bambance-bambancen da ba za a iya taƙaita shi cikin aminci ba** ba canzawa** : hade (haɗe) bambance-bambance, alamomin rikici, sassan binary (`Binary files … differ`, `GIT binary patch`), hunks waɗanda ƙididdigan layin da aka bayyana ba su dace ba, fitowar kalma-bambanci (`--word-diff`, `--color-words`, ko hunk ba tare da wani layin da aka canza ba), sassan sassa ko rubutun da ke biyo baya. Hakanan ya shafi lokacin da taƙaitaccen bayani ya wuce `maxLinesPerResult` / `maxCharsPerResult` (bayan ƙarfin girman `effectiveMaxLines`, wanda ba zai taɓa ƙasa da layi ɗaya ba, don haka `maxLinesPerResult` na `0` kasafin kuɗi ne mai layi ɗaya a nan; a kan hanyar gado yana yanke duk wani fitarwa fiye da layi ɗaya amma yana riƙe da cikakken kai da wutsiya) ko ba karami ba a cikin alamu.
 - Silin nazari: shigarwa sama da 512 KiB, 8,192 layi ko 16 KiB (UTF-8 bytes) akan layi ɗaya ya tsallake parser kuma yana amfani da gadon RTK; an rubuta tsarin `rtk:structural:over-budget` don haka za a iya auna abin da ya faru.
 - Wani aiki ko tacewa ta duniya wanda yayi daidai da umarni, duk wani tacewa da aka kunna a sarari, ko kuma an kashe tacewar da ta dace a bayyane yana kiyaye hanyar gado. Jerin izinin `rtkConfig.renderers` ya dace da tsarin sunan (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, sunan mai gudu don fitarwar gwaji, da tsarin jeri a ƙasa).
 
@@ -441,6 +441,8 @@ preserveHead: config.intensity === "aggressive" ? 16 : 24,
 
 Dukansu** kai** kuma** wutsiya** na kowane sashe ana kiyaye su; Ana sauke abun ciki na tsakiya lokacin da tsintsiya ya shiga. Layukan tsanani da layukan da suka dace da `preserve.*Patterns` na tace ana ajiye su a waje da waɗancan ɓangarorin, kuma ana ƙirga alamar `[rtk:truncated N lines]` bayan wucewar char, don haka lambar da ke cikin rubutun koyaushe tana daidai da abin da ya ɓace.
 
+Lokacin da `maxLinesPerResult` ya kasance `1` ko sama da haka kuma ma'auni na kasafin kuɗi ya yi ƙanƙanta don cikakken kai da wutsiya, murfin ƙarshe yana raguwa duka biyu daidai gwargwado har sai sun dace, an haɗa layin alamar. Layukan tsanani har yanzu suna kan saman, don haka fitarwa tare da da yawa daga cikinsu na iya zama tsayi fiye da kasafin kuɗi. Wannan mataki na layin yana barin layin farko da na karshe, don haka mafi karancin sakamakonsa shi ne layi uku; iyakar halin har yanzu na iya yanke kara. `0` yana kiyaye cikakken kai da wutsiya, kuma `headLines` / `tailLines` na tacewa ba ya raguwa.
+
 ### Abin Da Ya Tsaya vs. Abin Yanke
 
 | Abun ciki                                | kadan      | misali     | m          |
@@ -458,7 +460,7 @@ Dukansu** kai** kuma** wutsiya** na kowane sashe ana kiyaye su; Ana sauke abun c
 - **Layukan sakamako sun tsira.** Layin halin fita (`exit code 0` / `exit code 1`), alamar matsayi babba kamar rubutun da aka buga akan cak ɗin wucewa, da bututun nasa alamar `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` daga `dropPatterns`, kullum ana kiyaye shi ta `includePatterns`, kuma ba ta taɓa rugujewa (`severityVocabulary.ts:isOutcomeLine`, wanda ake kira daga `lineFilter.ts`). Layukan gwaji na Verbose (layin kowane gwajin da ya ƙare a `ok`, ko layin `PASS` mai suna fayil ɗin gwaji) har yanzu ana iya saukewa: wannan shine abin da jest/cargo ya haɗa da jerin sunayen.
 - **Tace tana iya share layi kawai lokacin da aka tabbatar da umarninsa.** Zaɓin tacewa shima yana komawa zuwa `match.patterns` ɗin tace, kuma ɗayan abun ciki ya bugu shine amincewa `0.25`. Matakan share layin (`includePatterns` / `dropPatterns` / `collapsePatterns`) don haka yana buƙatar amintaccen mai ganowa `>= 0.5` ko tsarin `commands` na tace wanda ya dace da umarnin da aka gano (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). A kan mafi raunin shaida tace har yanzu tana ba da gudummawar tsarin preserve/priority sa, ba zai iya share komai ba.
 - **Sakamakon fayiloli da yawa an goge kowane fayil.** Sakamakon kayan aiki wanda ke haɗa fayiloli da yawa (`--- path ---`, `=== path ===`, `<file path=...>`) an raba shi zuwa sassa kuma kowannensu yana riƙe da kansa tare da yanki na abubuwan da ke cikinsa, kowanne yana da adadin juzu'insa (`smartTruncate.ts:splitFileSegments`). Kasa da masu kai biyu suna nufin babu tsaga, don haka karatun fayil guda ɗaya ba a sake fasalinsa ba.
-- **Ba a rufe karatun da ba harsashi ba akan bugun gano abun ciki guda ɗaya.** Don kayan aikin salon `read`/`glob`/`grep` rarrabuwa yana buƙatar tsarin abun ciki masu daidaitawa guda biyu kafin babban madaidaicin line/char ya shafa (`index.ts:isDocumentLikeRead`).
+- **Ba a rufe karatun da ba harsashi ba akan bugun gano abun ciki guda ɗaya.** Don kayan aikin salon `read`/`glob`/`grep` rarrabuwa yana buƙatar tsarin abun ciki masu daidaitawa guda biyu kafin babban kwafin line/char ya shafa (`index.ts:isDocumentLikeRead`).
 
 ### Zabar Ƙarfin Da Ya dace
 
@@ -503,7 +505,7 @@ Dukansu** kai** kuma** wutsiya** na kowane sashe ana kiyaye su; Ana sauke abun c
 
 **Ta hanyar shirye-shirye** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) `CompressionEngine` ne kuma bashi da hanyar `updateConfig`. Sabunta saitin injin ta wurin mataimakin rajista maimakon:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) `CompressionEngine` ne kuma bashi da hanyar `updateConfig`. Sabunta saitin injin ta hanyar mataimakin rajista maimakon:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";

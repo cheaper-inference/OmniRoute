@@ -19,7 +19,7 @@ Perbandingan fitur obyektif vs router AI sumber terbuka yang populer.
 | **Tier 1/2/3 fallback (berlangganan → murah → gratis)** |                    ✅ + UI                    |        panduan        |        n/a         |  panduan   |
 | **Kompresi token**                                      | Tumpukan 12 mesin (RTK + Caveman + LLMLingua) |       tidak ada       |     tidak ada      | tidak ada  |
 | **Generasi multimodal (speech/music/video)**            |                      ✅                       |          ❌           |      melewati      |     ❌     |
-| **Server MCP bawaan**                                   |            ✅ 110 alat, 33 cakupan            |          ❌           |         ❌         |     ❌     |
+| **Server MCP bawaan**                                   |          ✅ dengan cakupan per kunci          |          ❌           |         ❌         |     ❌     |
 | **protokol A2A**                                        |               keterampilan ✅ 6               |          ❌           |         ❌         |     ❌     |
 | **Memori ( vektor FTS5 + )**                            |                      ✅                       |          ❌           |         ❌         |     ❌     |
 | **Pagar pembatas (PII, injeksi, penglihatan)**          |                      ✅                       |       sebagian        |         ❌         | ✅ dibayar |

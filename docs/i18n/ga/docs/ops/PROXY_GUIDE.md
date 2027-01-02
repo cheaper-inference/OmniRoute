@@ -12,17 +12,17 @@ Cuimsíonn OmniRoute córas bainistíochta seachfhreastalaí lánfheidhmeach a l
 
 ## Clár na nÁbhar
 
-- [Cén Fáth Seachfhreastalaithe a Úsáid?](#why-use-proxies)
-- [Forbhreathnú ar an Ailtireacht](#architecture-overview)
-- [Córas Seachfhreastalaí 4 Leibhéal](#4-level-proxy-system)
-- [Clárlann Seachfhreastalaithe (CRUD)](#proxy-registry-crud)
+- [Cén Fáth a Úsáid Proxies?](#why-use-proxies)
+- [Ailtireacht Forbhreathnú](#architecture-overview)
+- [Córas Seachfhreastalaí 4-Leibhéil](#4-level-proxy-system)
+- [Clárlann Seachfhreastalaí (CRUD)](#proxy-registry-crud)
 - [Margadh Saor in Aisce 1proxy](#1proxy-free-proxy-marketplace)
-- [Rothlú Seachfhreastalaithe](#proxy-rotation)
-- [Frithbhraiteacht & Ceilt](#anti-detection--stealth)
-- [Móid Seachfhreastalaí Réamhtheachtaigh](#upstream-proxy-modes)
-- [Comhéadan an Deais](#dashboard-ui)
+- [Rothlú Seachfhreastalaí](#rotation-strategies)
+- [Frith-bhrath & Stealth](#anti-detection--stealth)
+- [Modhanna Seachfhreastalaí In aghaidh srutha](#upstream-proxy-modes)
+- [Deais UI](#dashboard-ui)
 - [Tagairt API](#api-reference)
-- [Athróga Timpeallachta](#environment-variables)
+- [Athróga Comhshaoil](#environment-variables)
 - [Fabhtcheartú](#troubleshooting)
 
 ---

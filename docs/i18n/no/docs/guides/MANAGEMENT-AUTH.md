@@ -26,32 +26,34 @@ Relatert: [Fjernmodus](./REMOTE-MODE.md) (hvordan `oma_live_…` preges for en f
 
 ## Omfangsmatriser
 
-API-nøkkeladministrasjons-scopes og access-token-scopes er forskjellige vokabularer.
-MCP-verktøy-scopes er et tredje vokabular, sjekket med `scopeMatches` i stedet for
-noen av funksjonene i tabellene nedenfor. Side om side:
-[Tre scope-navneområder](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API-nøkkeladministrasjonsomfang og tilgangstokenomfang er forskjellige vokabularer. MCP-verktøyomfang er et tredje vokabular, sjekket med `scopeMatches` i stedet for noen av funksjonene i tabellene nedenfor. Side-ved-side: [Tre omfangsnavneområder](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Access Token-scopes (`oma_live_…`)
+### Access Token-omfang (`oma_live_…`)
 
-| Scope   | Typiske operasjoner                                                  |
-| ------- | -------------------------------------------------------------------- |
-| `read`  | Liste-/status-GET-forespørsler som tokenet har tillatelse til å se   |
-| `write` | Mutasjoner (opprett/oppdater/slett) under admin                      |
-| `admin` | Full fjern-CLI / tilkoblingstoken (passord-bootstrap standarder her) |
+| Omfang  | Typiske operasjoner                                             |
+| ------- | --------------------------------------------------------------- |
+| `read`  | List/status GETs som tokenet får se                             |
+| `write` | Mutasjoner (create/update/delete) under admin                   |
+| `admin` | Full ekstern CLI / koble token (passord bootstrap standard her) |
 
-Et token med `read` kan ikke kalle en `write`-rute. Kjøretidsmeldingsformat:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Et token med `read` kan ikke kalle en `write` rute. Kjøretidsmeldingsform: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API-nøkkeladministrasjons-scopes
+Disse endringene trenger `admin` (`src/server/authz/accessScopes.ts` har hele listen):
 
-| Scope    | Betydning                                                                   |
-| -------- | --------------------------------------------------------------------------- |
-| (ingen)  | Kun inferens. Administrasjonsruter returnerer 403.                          |
-| `manage` | Administrasjons-API (samme port som `requireManagementAuth` API-nøkkelgren) |
-| `admin`  | Tilfredsstiller også `hasManageScope` (behandles som administrasjonsdyktig) |
+- leverandørtilkoblinger (`/api/providers`) og tilpassede leverandørnoder (`/api/provider-nodes`);
+- API-nøkler (`/api/keys`);
+- CLI konfigurasjon skrevet på serververten (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` og `backups`);
+- en ny adresse for en proxy eller en loggeksportdestinasjon som beholder den lagrede legitimasjonen. Med `write` sender du legitimasjonen på nytt i samme forespørsel. Et relé beholder alltid sin token, så en ny adresse for den trenger `admin`.
 
-Aktiver `manage` på nøkkelen i API Keys / API Manager UI. Ikke gjenbruk en
-chat-klientnøkkel for automatisering med mindre du bevisst har gitt den scopet.
+### API-nøkkeladministrasjonsomfang
+
+| Omfang   | Betydning                                                              |
+| -------- | ---------------------------------------------------------------------- |
+| (ingen)  | Kun slutning. Forvaltningsruter går tilbake 403.                       |
+| `manage` | Management API (samme port som `requireManagementAuth` API-nøkkelgren) |
+| `admin`  | Tilfredsstiller også `hasManageScope` (behandlet som ledelsesdyktig)   |
+
+Aktiver `manage` på nøkkelen i API Keys / API Manager UI. Ikke gjenbruk en chat-klientnøkkel for automatisering med mindre du bevisst har gitt dette omfanget.
 
 ---
 
@@ -127,20 +129,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Gjeldende kjøretidsfeil (ikke vis hemmeligheter)
+## Gjeldende kjøretidsfeil (ikke ekko hemmeligheter)
 
-| Situasjon                                           | Typisk status | Melding (renset)                                                             |
-| :-------------------------------------------------- | :------------ | :--------------------------------------------------------------------------- |
-| Ingen legitimasjon                                  | 401           | `Autentisering påkrevd`                                                      |
-| Ugyldig/utløpt `oma_live_…`                         | 401           | `Ugyldig eller utløpt tilgangstoken`                                         |
-| Gyldig API-nøkkel uten `manage`/`admin`             | 403           | `API-nøkkelen mangler 'manage'-omfang. Aktiver den i API-nøkkel-dashbordet.` |
-| Ugyldig vanlig API-nøkkel på en administrasjonsrute | 403           | `Ugyldig administrasjonstoken`                                               |
-| Tilgangstoken-omfang for lavt                       | 403           | `Tilgangstoken-omfang '<have>' er utilstrekkelig; '<need>' påkrevd.`         |
+| Situasjon                                           | Typisk status | Melding (sanert)                                                     |
+| --------------------------------------------------- | ------------- | -------------------------------------------------------------------- |
+| Ingen legitimasjon                                  | 401           | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`                        | 401           | `Invalid or expired access token`                                    |
+| Gyldig API nøkkel uten `manage`/`admin`             | 403           | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Ugyldig vanlig API-nøkkel på en administrasjonsrute | 403           | `Invalid management token`                                           |
+| Tilgangstoken-omfanget er for lavt                  | 403           | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-"Ugyldig administrasjonstoken" betyr at bæreren **ikke** ble akseptert som en
-administrasjonslegitimasjon. Det forteller deg **ikke** hvilken familie du skal
-prege. Bruk tabellen ovenfor: inferensnøkler trenger `manage`-omfang; fjern-CLI
-trenger `oma_live_…`; dashbordet bruker sesjonskapselen.
+"Ugyldig ledelsestoken" betyr at bæreren var** ikke** akseptert som lederbevis. Det gjør det** ikke** fortelle deg hvilken familie du skal prege. Bruk tabellen ovenfor: inferensnøkler trenger `manage` scope; ekstern CLI trenger `oma_live_…`; dashbordet bruker øktinformasjonskapselen.
 
 ---
 

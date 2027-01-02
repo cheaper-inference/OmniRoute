@@ -405,24 +405,26 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## เซิร์ฟเวอร์ MCP
+## เซิร์ฟเวอร์MCP
 
-`open-sse/mcp-server/` ใช้งานเซิร์ฟเวอร์ **Model Context Protocol**:
+`open-sse/mcp-server/` ใช้งาน** โปรโตคอลบริบทแบบจำลอง** เซิร์ฟเวอร์:
 
-- **110 เครื่องมือ** (การจัดการผู้ให้บริการ, คอมโบ, หน่วยความจำ, แคช, การบีบอัด, พร็อกซี, ทักษะ, เกมมิฟิเคชัน, ปลั๊กอิน, Notion, Obsidian, คลังข้อมูลภายในเครื่อง)
-- **3 ทรานสปอร์ต**: stdio, SSE, Streamable HTTP
-- **33 ขอบเขตสิทธิ์** สำหรับการให้สิทธิ์แบบละเอียด
+- **เครื่องมือ** (การจัดการผู้ให้บริการ, คอมโบ, หน่วยความจำ, แคช, การบีบอัด, พร็อกซี, ทักษะ, การเล่นเกม, ปลั๊กอิน, Notion, Obsidian, คลังข้อมูลในเครื่อง)
+- **3 การขนส่ง** : stdio, SSE, HTTP แบบสตรีมได้
+- **ขอบเขต** สำหรับการอนุญาตแบบละเอียด
+
+[MCP-SERVER.md](MCP-SERVER.md) มีจำนวนเครื่องมือปัจจุบัน
 
 ### การลงทะเบียนเครื่องมือ
 
-เครื่องมือจะถูกลงทะเบียนเป็นไฟล์แยกใน `open-sse/mcp-server/tools/` โดยแต่ละไฟล์จะส่งออกชื่อ สคีมา ตัวจัดการ และขอบเขตสิทธิ์:
+เครื่องมือได้รับการลงทะเบียนเป็นไฟล์สแตนด์อโลนใน `open-sse/mcp-server/tools/` โดยแต่ละไฟล์จะส่งออกชื่อ สคีมา ตัวจัดการ และขอบเขต:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "รับสแนปช็อตสถานะความพร้อมของระบบ",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### ทรานสปอร์ต
+### การขนส่ง
 
 ```ts
-// stdio (การใช้งานผ่าน CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (การสตรีมผ่าน HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP สมัยใหม่)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### การให้สิทธิ์
+### การอนุญาต
 
-การเรียกใช้เครื่องมือทุกครั้งจะผ่านการตรวจสอบขอบเขตสิทธิ์ (`open-sse/mcp-server/auth/`):
+การเรียกใช้เครื่องมือทุกครั้งจะต้องผ่านการตรวจสอบขอบเขต (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("ขอบเขตสิทธิ์ไม่เพียงพอ");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -488,13 +490,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/` เก็บเลเยอร์การกำหนดค่าไว้:
 
-| ไฟล์                           | วัตถุประสงค์                                  |
-| ----------------------------- | ------------------------------------------ |
-| `providerRegistry.ts`         | รีจิสทรีโมเดลการแชทในแค็ตตาล็อกผู้ให้บริการ 590 ราย |
-| `providerModels.ts`           | นามแฝงโมเดล การแมปรูปแบบ                    |
-| `constants.ts`                | การหมดเวลา ขีดจำกัด รหัสสถานะ                 |
-| `defaultThinkingSignature.ts` | ลายเซ็นการคิด Claude เริ่มต้น                   |
-| `modelStrip.ts` (ในบริการ)     | การลอกฟิลด์ต่อผู้ให้บริการ                        |
+| ไฟล์                           | วัตถุประสงค์                                     |
+| ----------------------------- | --------------------------------------------- |
+| `providerRegistry.ts`         | รีจิสทรีโมเดลการแชทในแค็ตตาล็อกของผู้ให้บริการ 590 ราย |
+| `providerModels.ts`           | นามแฝงโมเดล การแมปรูปแบบ                       |
+| `constants.ts`                | การหมดเวลา ขีดจำกัด รหัสสถานะ                    |
+| `defaultThinkingSignature.ts` | ลายเซ็นการคิด Claude เริ่มต้น                      |
+| `modelStrip.ts` (ในบริการ)     | การลอกฟิลด์ต่อผู้ให้บริการ                           |
 
 ### สคีมารีจิสทรีของผู้ให้บริการ
 

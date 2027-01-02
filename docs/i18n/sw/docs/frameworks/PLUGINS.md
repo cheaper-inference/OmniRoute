@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` na `--api-key` ni chaguzi za `omniroute`. Usizitangaze tena kwa amri yako: zisome kutoka `cmd.optsWithGlobals()`, kama hapo juu.
+
 ## API ya muktadha wa programu-jalizi
 
 Kipengee cha `ctx` kinachopitishwa kwa `register(program, ctx)`:

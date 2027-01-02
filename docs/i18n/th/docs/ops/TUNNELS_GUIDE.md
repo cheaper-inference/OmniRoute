@@ -16,11 +16,11 @@ OmniRoute สามารถเปิดเผยเซิร์ฟเวอร�
 
 ## ภาพรวมแบ็กเอนด์
 
-| แบ็กเอนด์                   | ความคงอยู่                                      | ค่าใช้จ่าย                  | การตั้งค่า                                               |
-| --------------------------- | ----------------------------------------------- | --------------------------- | -------------------------------------------------------- |
-| **Cloudflare Quick Tunnel** | ชั่วคราว (URL เปลี่ยนทุกครั้งที่เริ่มใหม่)      | ฟรี                         | ไม่ต้องตั้งค่า — ติดตั้ง `cloudflared` โดยอัตโนมัติ      |
-| **ngrok**                   | คงที่เมื่อกำหนดแผนแบบชำระเงินหรือโดเมนแบบตายตัว | ระดับฟรี + ชำระเงิน         | ต้องมีบัญชี ngrok + authtoken                            |
-| **Tailscale Funnel**        | คงที่ต่อโหนดภายใน tailnet ของคุณ                | ฟรีสำหรับการใช้งานส่วนบุคคล | ต้องติดตั้งและเข้าสู่ระบบ Tailscale + ตั้งค่า Funnel ACL |
+| แบ็กเอนด์                     | ความคงอยู่                                 | ค่าใช้จ่าย                | การตั้งค่า                                        |
+| --------------------------- | ---------------------------------------- | ---------------------- | ---------------------------------------------- |
+| **Cloudflare Quick Tunnel** | ชั่วคราว (URL เปลี่ยนทุกครั้งที่เริ่มใหม่)           | ฟรี                     | ไม่ต้องตั้งค่า — ติดตั้ง `cloudflared` โดยอัตโนมัติ       |
+| **ngrok**                   | คงที่เมื่อกำหนดแผนแบบชำระเงินหรือโดเมนแบบตายตัว | ระดับฟรี + ชำระเงิน       | ต้องมีบัญชี ngrok + authtoken                      |
+| **Tailscale Funnel**        | คงที่ต่อโหนดภายใน tailnet ของคุณ             | ฟรีสำหรับการใช้งานส่วนบุคคล | ต้องติดตั้งและเข้าสู่ระบบ Tailscale + ตั้งค่า Funnel ACL |
 
 การนำไปใช้งานอยู่ใน `src/lib/cloudflaredTunnel.ts`,
 `src/lib/ngrokTunnel.ts` และ `src/lib/tailscaleTunnel.ts` ทั้งสามรายการส่งคืน
@@ -115,12 +115,12 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ### ตัวแปรสภาพแวดล้อมที่เลือกใช้ได้
 
-| ตัวแปร                                               | วัตถุประสงค์                                                                                                                                                            |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARED_BIN`                                    | แทนที่พาธของไบนารี หากตั้งค่าไว้และใช้งานได้ OmniRoute จะใช้ไบนารีดังกล่าวแทนการดาวน์โหลด                                                                               |
-| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | โปรโตคอลการรับส่งข้อมูล (ค่าเริ่มต้นคือ `http2`; รองรับ `quic` และ `auto` ด้วย)                                                                                         |
+| ตัวแปร                                                | วัตถุประสงค์                                                                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARED_BIN`                                    | แทนที่พาธของไบนารี หากตั้งค่าไว้และใช้งานได้ OmniRoute จะใช้ไบนารีดังกล่าวแทนการดาวน์โหลด                                                                         |
+| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | โปรโตคอลการรับส่งข้อมูล (ค่าเริ่มต้นคือ `http2`; รองรับ `quic` และ `auto` ด้วย)                                                                                |
 | `CLOUDFLARED_CONFIG`                                 | พาธไปยัง `config.yml` ของ cloudflared ที่จัดการภายในเครื่อง เมื่อตั้งค่าแล้ว OmniRoute จะเรียกใช้ทันเนลแบบ **มีชื่อ/ถาวร** (`tunnel --config <path> run`) แทนทันเนลด่วน |
-| `CLOUDFLARED_HOSTNAME`                               | แทนที่ชื่อโฮสต์สาธารณะที่รายงานโดยทันเนลแบบมีชื่อ (เช่น `ai.example.com`) หากไม่ได้ตั้งค่า ระบบจะอ่านจากชื่อโฮสต์ `ingress` รายการแรกในไฟล์กำหนดค่า                     |
+| `CLOUDFLARED_HOSTNAME`                               | แทนที่ชื่อโฮสต์สาธารณะที่รายงานโดยทันเนลแบบมีชื่อ (เช่น `ai.example.com`) หากไม่ได้ตั้งค่า ระบบจะอ่านจากชื่อโฮสต์ `ingress` รายการแรกในไฟล์กำหนดค่า                        |
 
 ## 2. ngrok
 
@@ -167,45 +167,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` ควบคุม CLI `tailscale` ของระบบเพื่อเปิดเผย
-พอร์ต API ภายในเครื่องผ่าน **Funnel** (ช่องทางออกสู่อินเทอร์เน็ตสาธารณะของ Tailscale สำหรับ serve)
-โดยรองรับวงจรการทำงานทั้งหมด ได้แก่ การติดตั้ง การเข้าสู่ระบบ การเริ่มต้นดีมอน การเปิดใช้งาน และการปิดใช้งาน
+`src/lib/tailscaleTunnel.ts` จัดระบบระบบ `tailscale` CLI เพื่อแสดงพอร์ต API ในเครื่องผ่านทาง** ช่องทาง** (ทางออกอินเทอร์เน็ตสาธารณะของ Tailscale เพื่อให้บริการ) รองรับวงจรการใช้งานเต็มรูปแบบ: ติดตั้ง, เข้าสู่ระบบ, เริ่มต้น daemon, เปิดใช้งาน, ปิดการใช้งาน
 
-การนำไปใช้จะเรียกใช้ `tailscale funnel --bg <port>` (โหมดเบื้องหลัง) โดย
-URL สาธารณะจะมีรูปแบบ `https://<machine>.<tailnet>.ts.net/`
+การใช้งานจะเรียกใช้ `tailscale funnel --bg <port>` (โหมดพื้นหลัง) สาธารณะ URL มีรูปร่าง `https://<machine>.<tailnet>.ts.net/`
 
 ### ข้อกำหนดเบื้องต้น
 
-1. ติดตั้ง Tailscale (หรือให้ OmniRoute ติดตั้งให้ — ดู endpoint `install` ด้านล่าง)
-2. ลงชื่อเข้าใช้ (`tailscale login` หรือผ่าน endpoint `login` ของ OmniRoute)
-3. เปิดใช้งาน Funnel สำหรับ tailnet ของคุณในคอนโซลผู้ดูแลระบบ Tailscale:
-   <https://login.tailscale.com/admin/settings/features>
+1. ติดตั้ง Tailscale (หรือให้ OmniRoute ทำ — ดูจุดสิ้นสุด `install` ด้านล่าง)
+2. ลงชื่อเข้าใช้ (`tailscale login` หรือผ่านจุดสิ้นสุด `login` ของ OmniRoute)
+3. เปิดใช้งาน Funnel สำหรับ tailnet ของคุณในคอนโซลผู้ดูแลระบบ Tailscale :
+   <https://login.tailscale.com/admin/settings/features>.
 
-บน Linux และ macOS ดีมอน (`tailscaled`) ต้องใช้ `sudo` เพื่อควบคุม
-endpoint แบบ POST รองรับฟิลด์ `sudoPassword` ที่ไม่บังคับ ซึ่งจะถูกส่งต่อไปยัง
-แคชรหัสผ่าน MITM ของ OmniRoute (`getCachedPassword` / `setCachedPassword`) ตลอด
-ระยะเวลาของการเรียกใช้งาน ส่วน Windows จะใช้บริการที่ติดตั้งตามค่าเริ่มต้นที่
-`C:\Program Files\Tailscale\tailscale.exe`
+บน Linux และ macOS daemon (`tailscaled`) ต้องใช้ `sudo` เพื่อควบคุม จุดสิ้นสุด POST ยอมรับฟิลด์ตัวเลือก `sudoPassword` ซึ่งส่งต่อไปยังแคชรหัสผ่าน MITM ของ OmniRoute(`getCachedPassword` / `setCachedPassword`) ตลอดระยะเวลาการโทร Windows ใช้การติดตั้งบริการเริ่มต้นที่ `C:\Program Files\Tailscale\tailscale.exe`
 
-### endpoint REST
+### สิ่งที่เปิดใช้งานและหยุดการเปลี่ยนแปลง
 
-Tailscale มีส่วนติดต่อที่ครอบคลุมกว่าแบ็กเอนด์อื่น เนื่องจากการติดตั้ง
-การเข้าสู่ระบบ ดีมอน และทันเนลเป็นองค์ประกอบที่แยกจากกัน
+OmniRoute จัดการหนึ่งรายการใน Tailscale: `/` บนพอร์ต 443 โดยชี้ไปที่พอร์ต API ของตัวเอง
 
-| Endpoint                              | เมธอด  | วัตถุประสงค์                                                                         |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `/api/tunnels/tailscale`              | `GET`  | สถานะทันเนลแบบรวม (`phase`, `tunnelUrl`, `apiUrl` ฯลฯ)                               |
-| `/api/tunnels/tailscale/check`        | `GET`  | ตรวจสอบระดับล่าง: ติดตั้งแล้วหรือยัง? เข้าสู่ระบบแล้วหรือยัง? ดีมอนทำงานอยู่หรือไม่? |
-| `/api/tunnels/tailscale/install`      | `POST` | ติดตั้ง Tailscale (เหตุการณ์ความคืบหน้าที่สตรีมผ่าน SSE) — Linux/macOS               |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | เริ่มต้น `tailscaled` บน Linux/macOS                                                 |
-| `/api/tunnels/tailscale/login`        | `POST` | เริ่มขั้นตอนการเข้าสู่ระบบ โดยส่งคืน `authUrl` เพื่อเปิดในเบราว์เซอร์                |
-| `/api/tunnels/tailscale/enable`       | `POST` | เริ่ม Funnel สำหรับพอร์ต API                                                         |
-| `/api/tunnels/tailscale/disable`      | `POST` | หยุด Funnel                                                                          |
+**เปิดใช้งาน** จะเปิดรายการนั้น เมื่อพอร์ต 443 ถูกใช้อยู่แล้วโดยรายการ Tailscale อื่น หรือเมื่อรายการปัจจุบันไม่สามารถอ่านได้ มันจะตอบ `409` พร้อมเหตุผลและไม่เปลี่ยนแปลงอะไรเลย
 
-endpoint ทั้งหมดของ Tailscale ต้องใช้การยืนยันตัวตนสำหรับการจัดการ (ดู `routeUtils.ts ::
-requireTailscaleAuth`)
+**หยุด** ปิดรายการนั้น จากนั้นอ่านรายการอีกครั้งเพื่อยืนยัน หากไม่สามารถยืนยันได้ ระบบจะตอบกลับ `500` อุโมงค์จะยังคงทำเครื่องหมายว่าเปิดใช้งานอยู่ และคุณสามารถตรวจสอบสถานะได้ด้วย `tailscale funnel status` คำตอบมีอีกสองช่อง:
 
-ตัวอย่างการเปิดใช้งาน:
+| สนาม     | ค่า               | ความหมาย                                                      |
+| -------- | ---------------- | ------------------------------------------------------------- |
+| `funnel` | `closed`         | ช่องทางถูกปิด                                                    |
+| `funnel` | `closed_port`    | Funnel ปิดอยู่ และขณะนี้ Funnel ปิดอยู่สำหรับพอร์ต 443 ทั้งหมด            |
+| `funnel` | `open_elsewhere` | รายการของ OmniRoute ถูกปิด แต่อีกรายการหนึ่งยังคงเปิดพอร์ต 443 ไว้      |
+| `daemon` | `stopped`        | OmniRoute ได้เริ่มต้นแล้ว `tailscaled` และสิ้นสุดลง                   |
+| `daemon` | `not_ours`       | OmniRoute ไม่ได้เริ่ม `tailscaled` ดังนั้นมันจึงทำงานต่อไป              |
+| `daemon` | `needs_password` | OmniRoute เริ่มต้น `tailscaled` แต่ต้องการ `sudoPassword` เพื่อหยุดมัน |
+| `daemon` | `unverified`     | ไม่แน่ใจว่า OmniRoute เริ่มต้น `tailscaled` หรือสิ้นสุดแล้ว              |
+| `daemon` | `kept_in_use`    | OmniRoute เริ่มต้น `tailscaled` แต่มีอย่างอื่นให้บริการผ่านมัน            |
+
+บน Windows Tailscale เป็นบริการของทั้งเครื่องและ OmniRoute ไม่เคยหยุดมัน
+
+### จุดสิ้นสุด REST
+
+Tailscale มีพื้นผิวที่สมบูรณ์กว่าแบ็กเอนด์อื่นๆ เนื่องจากการติดตั้ง การเข้าสู่ระบบ daemon และ tunnel เป็นข้อกังวลที่แยกจากกัน
+
+| จุดสิ้นสุด                                | วิธี     | วัตถุประสงค์                                                   |
+| ------------------------------------- | ------ | ----------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | สถานะอุโมงค์รวม (`phase`, `tunnelUrl`, `apiUrl` ฯลฯ )         |
+| `/api/tunnels/tailscale/check`        | `GET`  | การตรวจสอบระดับล่าง: ติดตั้งแล้ว? เข้าสู่ระบบ? ปีศาจทำงานเหรอ?        |
+| `/api/tunnels/tailscale/install`      | `POST` | ติดตั้ง Tailscale (เหตุการณ์ความคืบหน้าที่สตรีมด้วย SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | เริ่ม `tailscaled` บน Linux/macOS                             |
+| `/api/tunnels/tailscale/login`        | `POST` | เริ่มต้นขั้นตอนการเข้าสู่ระบบ ส่งคืน `authUrl` เพื่อเปิดในเบราว์เซอร์      |
+| `/api/tunnels/tailscale/enable`       | `POST` | เริ่มต้นช่องทางสำหรับพอร์ต API                                    |
+| `/api/tunnels/tailscale/disable`      | `POST` | หยุดช่องทาง                                                   |
+
+จุดสิ้นสุด Tailscale ทั้งหมดต้องมีการตรวจสอบสิทธิ์การจัดการ (ดู `routeUtils.ts :: requireTailscaleAuth`)
+
+ตัวอย่างเปิดใช้งาน:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -214,30 +226,29 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-หากยังไม่ได้เปิดใช้งาน Funnel ในคอนโซลผู้ดูแลระบบ การตอบกลับจะมี
-`funnelNotEnabled: true` พร้อมกับ `enableUrl` สำหรับเปิดในเบราว์เซอร์
+หากไม่ได้เปิดใช้งาน Funnel ในคอนโซลผู้ดูแลระบบ การตอบสนองจะรวม `funnelNotEnabled: true` บวก `enableUrl` เพื่อเปิดในเบราว์เซอร์
 
-### ตัวแปร env ที่ไม่บังคับ
+### ตัวเลือก env vars
 
-| ตัวแปร          | วัตถุประสงค์                |
+| ตัวแปร           | วัตถุประสงค์                   |
 | --------------- | --------------------------- |
-| `TAILSCALE_BIN` | แทนที่พาธไบนารี `tailscale` |
+| `TAILSCALE_BIN` | แทนที่เส้นทางไบนารี `tailscale` |
 
 ## สรุปจุดสิ้นสุด
 
-| จุดสิ้นสุด                            | วิธี   | ร่างกาย                             | การรับรองความถูกต้อง |
-| ------------------------------------- | ------ | ----------------------------------- | -------------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | การจัดการ            |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | การจัดการ            |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | การจัดการ            |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | การจัดการ            |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | การจัดการ            |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | การจัดการ            |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | การจัดการ            |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | การจัดการ            |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | การจัดการ            |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | การจัดการ            |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | การจัดการ            |
+| จุดสิ้นสุด                                | วิธี     | ร่างกาย                              | การรับรองความถูกต้อง |
+| ------------------------------------- | ------ | ----------------------------------- | ----------------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | การจัดการ          |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | การจัดการ          |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | การจัดการ          |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | การจัดการ          |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | การจัดการ          |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | การจัดการ          |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | การจัดการ          |
 
 ไม่มีจุดสิ้นสุด `/api/settings/tunnels` ส่วนกลาง — แต่ละแบ็กเอนด์มีความเป็นอิสระ
 
@@ -294,6 +305,10 @@ OmniRoute พยายามติดตั้งอัตโนมัติใ�
 ### "tailscale: ไม่ได้เปิดใช้งานช่องทาง"
 
 เมื่อการตอบสนองการเปิดใช้งานรวม `funnelNotEnabled: true` Funnel จะถูกปิดใช้งานสำหรับ tailnet ของคุณ เปิด `enableUrl` ที่ส่งคืน (หรือหน้าคุณลักษณะคอนโซลผู้ดูแลระบบ) และสลับช่องทาง
+
+### "พอร์ต 443 ถูกใช้แล้วโดยรายการ Tailscale อื่น"
+
+เรียกใช้ `tailscale serve status` เพื่อดูว่าสิ่งใดใช้พอร์ต 443 ย้ายรายการนั้นไปยังพอร์ตอื่นหรือปิด จากนั้นเปิดใช้งาน Funnel อีกครั้ง
 
 ### การเปลี่ยนแปลงของอุโมงค์ URL ทำลาย OAuth
 

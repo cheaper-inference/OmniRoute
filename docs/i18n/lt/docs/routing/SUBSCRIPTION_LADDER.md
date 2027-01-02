@@ -117,14 +117,11 @@ nepasiekiami, mokama pakopa įtraukiama į eilę, tačiau niekada neribojama. Nu
 o ne aktyvia išlaidų riba. Pakopų eiliškumas, kvota pagrįstas išnaudojimas ir pakartotinis įtraukimas
 po atkūrimo veikia ir be jo.
 
-## Kompozicija
+## Sudėtis
 
-`subscription` ir `thrifty` yra `AutoTier` reikšmės, todėl jas galima derinti su kiekviena kategorija:
-`auto/coding:thrifty`, `auto/reasoning:subscription` ir t. t. Abu paprastieji identifikatoriai
-(`auto/subscription`, `auto/thrifty`) skelbiami `/v1/models` ir valdymo skydelyje.
+`subscription` ir `thrifty` yra `AutoTier` reikšmės, todėl jos sudaromos su kiekviena kategorija ir kiekviena [modelių šeima](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` ir pan. Du plokštieji ID (`auto/subscription`, `auto/thrifty`) reklamuojami `/v1/models` ir prietaisų skydelyje.
 
-Nė vienas identifikatorius nepriklauso mokamai pakopai, todėl `isPaidTierAutoId()` abiem atvejais grąžina
-`false`, o `auto/subscription` išlieka pritaikius `hidePaidModels`.
+Nė vienas id nėra mokamo lygio, todėl `isPaidTierAutoId()` grąžina `false` abiem, o `auto/subscription` išlieka `hidePaidModels`.
 
 ## Kur yra kodas
 

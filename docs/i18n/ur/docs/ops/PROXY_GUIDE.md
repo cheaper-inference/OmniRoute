@@ -10,20 +10,20 @@ OmniRoute میں مکمل خصوصیات کا حامل پراکسی مینجمن
 
 ---
 
-## فہرستِ مضامین
+## مندرجات کا جدول
 
-- [پراکسیز کیوں استعمال کریں؟](#why-use-proxies)
-- [آرکیٹیکچر کا جائزہ](#architecture-overview)
-- [4 سطحی پراکسی سسٹم](#4-level-proxy-system)
+- [پراکسی کیوں استعمال کریں؟](#why-use-proxies)
+- [فن تعمیر کا جائزہ](#architecture-overview)
+- [4 لیول پراکسی سسٹم](#4-level-proxy-system)
 - [پراکسی رجسٹری (CRUD)](#proxy-registry-crud)
-- [1proxy مفت مارکیٹ پلیس](#1proxy-free-proxy-marketplace)
-- [پراکسی روٹیشن](#proxy-rotation)
-- [اینٹی ڈیٹیکشن اور خفیہ کاری](#anti-detection--stealth)
-- [Upstream پراکسی موڈز](#upstream-proxy-modes)
+- [1 پراکسی فری مارکیٹ پلیس](#1proxy-free-proxy-marketplace)
+- [پراکسی گردش](#rotation-strategies)
+- [اینٹی ڈیٹیکشن اور اسٹیلتھ](#anti-detection--stealth)
+- [اپ اسٹریم پراکسی موڈز](#upstream-proxy-modes)
 - [ڈیش بورڈ UI](#dashboard-ui)
 - [API حوالہ](#api-reference)
 - [ماحولیاتی متغیرات](#environment-variables)
-- [مسائل کا حل](#troubleshooting)
+- [خرابی کا سراغ لگانا](#troubleshooting)
 
 ---
 
@@ -484,7 +484,7 @@ curl -X PUT "http://localhost:20128/api/upstream-proxy/openai" \
 | `POST`   | `/api/v1/management/proxies`                      | پراکسی بنائیں                |
 | `PATCH`  | `/api/v1/management/proxies`                      | پراکسی اپ ڈیٹ کریں           |
 | `DELETE` | `/api/v1/management/proxies?id=uuid`              | پراکسی حذف کریں              |
-| `DELETE` | `/api/v1/management/proxies?id=uuid&force=1`      | جبراً حذف کریں               |
+| `DELETE` | `/api/v1/management/proxies?id=uuid&force=1`      | جبراً حذف کریں                |
 | `POST`   | `/api/v1/management/proxies/bulk-assign`          | بڑی تعداد میں تفویض کریں     |
 | `GET`    | `/api/v1/management/proxies/assignments`          | تفویضات کی فہرست دیکھیں      |
 | `GET`    | `/api/v1/management/proxies/health`               | پراکسی کی صحت کے اعدادوشمار  |
@@ -744,11 +744,11 @@ ORDER BY latency_ms DESC;
 
 ### دستیاب حکمتِ عملیاں
 
-| حکمتِ عملی         | کب استعمال کریں                        | سمجھوتا                                                                                |
+| حکمتِ عملی          | کب استعمال کریں                        | سمجھوتا                                                                                |
 | ------------------ | -------------------------------------- | -------------------------------------------------------------------------------------- |
 | `quality` (ڈیفالٹ) | مختلف معیار کی پراکسیز کے ساتھ پروڈکشن | زیادہ ریٹنگ والی پراکسیز کو ترجیح دیتی ہے؛ کم ریٹنگ والی پراکسیز کو مواقع نہیں مل سکتے |
 | `random`           | لوڈ کی تقسیم، رازداری                  | یکساں تقسیم؛ معیار کے سگنلز کو نظر انداز کرتی ہے                                       |
-| `sequential`       | ڈی بگنگ، قابلِ تکرار ٹیسٹنگ            | پراکسیز کو ترتیب وار استعمال کرتی ہے؛ سمجھنا آسان ہے                                   |
+| `sequential`       | ڈی بگنگ، قابلِ تکرار ٹیسٹنگ             | پراکسیز کو ترتیب وار استعمال کرتی ہے؛ سمجھنا آسان ہے                                   |
 
 ### فیصلہ جاتی درخت
 

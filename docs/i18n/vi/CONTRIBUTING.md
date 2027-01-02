@@ -166,7 +166,7 @@ Phạm vi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Ghi chú bảo hiểm:
 
 Trước khi mở PR, hãy sử dụng [Con đường vàng đóng góp](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) để chạy vòng lặp tập trung cho những gì bạn đã thay đổi. Bộ đơn vị đầy đủ (được phân chia trong CI, xem [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, tầng phủ sóng và bánh cóc (xem "Ghi chú bảo hiểm" ở trên) và bản dựng sản xuất là trách nhiệm của CI— chạy chúng cục bộ sẽ không thêm tín hiệu nào khi kiểm tra PR sẽ chưa cung cấp cho bạn và trên các máy nhỏ hơn, nó có thể bão hòa máy chủ (#8084):
 
-- Chạy các tệp kiểm tra bao gồm thay đổi của bạn: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Chạy các tệp kiểm tra bao gồm thay đổi của bạn: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Chạy `npm run lint`
 - Bao gồm hoặc cập nhật các thử nghiệm tự động trong cùng một PR bất cứ khi nào mã sản xuất thay đổi
 - Trong các tệp `node:test`, đặt mọi `await` cấp cao nhất (chẳng hạn như `await import(...)`) trước `test()` / `describe()` đầu tiên: dưới `--test-force-exit`, các bài kiểm tra được đăng ký sau nó có thể không bao giờ chạy âm thầm (#18045; được thực thi bởi `npm run check:test-tla-order`)
@@ -236,9 +236,9 @@ Tình trạng kiểm tra hiện tại:** 122 tập tin kiểm tra đơn vị** b
 - Nhà cung cấp dịch giả và chuyển đổi định dạng
 - Giới hạn tốc độ, ngắt mạch và khả năng phục hồi
 - Bộ nhớ đệm ngữ nghĩa, tính tạm thời, theo dõi tiến trình
-- Lược đồ và hoạt động cơ sở dữ liệu (21 mô-đun DB )
+- Hoạt động và lược đồ cơ sở dữ liệu
 - luồng OAuth và xác thực
-- Xác thực điểm cuối API (Zod v4)
+- xác thực điểm cuối API (Zod v4)
 - công cụ máy chủ MCP và thực thi phạm vi
 - Hệ thống trí nhớ và kỹ năng
 
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -403,7 +403,7 @@ Viết các kiểm thử đơn vị trong `tests/unit/`, tối thiểu bao gồm
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Mở PR và thêm `Closes #<issue>` vào mô tả của nó.

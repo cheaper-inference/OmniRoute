@@ -297,8 +297,10 @@ När verkställigheten startar kräver livekataloguppdateringar, kampanjer, erbj
 ### Auktorisera och verifiera
 
 1. Välja** Lås upp med GitHub** på radar- eller Free Tiers-instrumentpanelen när upplåsningskortet visas. Kör `omniroute radar star` i en terminal.
-2. Ange den visade koden vid [github.com/login/device](https://github.com/login/device) och auktorisera enheten. GitHub -enhetsflödet begär inga OAuth omfång.
+2. Ange den visade koden vid [github.com/login/device](https://github.com/login/device) och auktorisera enheten. GitHub-enhetsflödet begär inga OAuth omfång.
 3. OmniRoute skickar token till radarflödesservern. Radar kontrollerar din stjärna och returnerar ett signerat pass. Instrumentpanelen försöker synkronisera igen när kontrollen lyckas och synkronisering är aktiverad. Om Radar inte kan hitta stjärnan, stjärnmarkera förvaret och välj** Kontrollera igen** eller använd `--recheck` för att återanvända den lagrade token.
+
+När den sista `GET /health` rapporterade `mode` som `off` behövs ingen stjärna. `omniroute radar star` och `--recheck` säger det och avslutar med kod 0, utan en GitHub inloggning eller en begäran till Radar.
 
 OmniRoute anropar `POST https://github.com/login/device/code` för att begära koden och `POST https://github.com/login/oauth/access_token` för att fråga efter token. Radar hanterar repository-star-kontrollen på sin feedserver. Under synkronisering försöker OmniRoute förnya ett pass nära utgången eller efter att flödet rapporterar att det har löpt ut.
 
@@ -329,6 +331,8 @@ Dessa rutter kräver autentisering och en aktiverad `RADAR_ENABLED` flagga.
 | `POST`   | `/api/radar/star/poll`    | Fråga efter auktorisering och verifiera stjärnan.       |
 | `POST`   | `/api/radar/star/recheck` | Verifiera stjärnan med den sparade token.               |
 | `DELETE` | `/api/radar/star`         | Rensa den sparade auktoriseringen.                      |
+
+`start` och `recheck` svarar `409` med koden `star_not_required` när den senast rapporterade `mode` är `off`.
 
 ---
 

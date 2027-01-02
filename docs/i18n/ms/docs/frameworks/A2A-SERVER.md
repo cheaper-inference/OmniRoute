@@ -45,7 +45,7 @@ A2A dikawal oleh togol **Titik Akhir → A2A** dan dinyahdayakan secara lalai. A
 
 ## Kaedah JSON-RPC 2.0
 
-### `message/send` — Pelaksanaan Segerak
+### `message/send` — Perlaksanaan Segerak
 
 Menghantar mesej kepada kemahiran dan menunggu respons lengkap.
 
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Untuk `smart-routing`, `metadata.combo` ialah penggantian eksplisit bagi
-`metadata.model` untuk permintaan get laluan; ia dihantar sebagai `model` sebenar,
-bukan sebagai medan JSON `x-combo` yang diabaikan. Kunci API biasa get laluan dan
-pemberian kuasa bagi setiap sasaran masih terpakai. Kombo yang tidak sah atau kosong akan ditolak.
+Untuk `smart-routing`, `metadata.combo` ialah penggantian eksplisit `metadata.model` untuk permintaan get laluan; ia dihantar sebagai `model` sebenar, bukan sebagai medan `x-combo` JSON yang diabaikan. Keizinan kunci API biasa dan setiap sasaran get laluan masih terpakai. Kombo yang tidak sah atau kosong ditolak.
 
-Hasilnya mendedahkan `requested_combo` (niat pemanggil), `dispatched_model`
-(permintaan get laluan sebenar), `response_model` (respons get laluan) dan
-`confirmed_combo`. Medan terakhir ialah `null` melainkan get laluan mengenal pasti
-kombo secara eksplisit. Log keputusan A2A mengaitkan pelaksanaan hanya kepada
-kombo yang disahkan, sambil mengekalkan permintaan yang belum disahkan sebagai `requestedCombo`.
+Hasilnya mendedahkan `requested_combo` (niat pemanggil), `dispatched_model` (permintaan gerbang sebenar), `response_model` (tindak balas gerbang) dan `confirmed_combo`. Medan terakhir ialah `null` melainkan get laluan secara jelas mengenal pasti kombo. log keputusan A2A mengatributkan pelaksanaan hanya kepada kombo yang disahkan, mengekalkan permintaan yang tidak disahkan sebagai `requestedCombo`.
 
-**Respons:**
+**jawapan:**
 
 ```json
 {
@@ -101,9 +94,43 @@ kombo yang disahkan, sambil mengekalkan permintaan yang belum disahkan sebagai `
 }
 ```
 
-### `message/stream` — Penstriman SSE
+#### Mod tidak menyekat — `configuration.returnImmediately`
 
-Sama seperti `message/send` tetapi mengembalikan Peristiwa Dihantar Pelayan untuk penstriman masa nyata.
+`message/send` menunggu kemahiran secara lalai. Dengan `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; nama proto `return_immediately` juga diterima), balasan datang semula sebaik sahaja tugasan dibuat, sementara kemahiran terus berjalan. Ikuti tugasan dengan `tasks/get` sehingga keadaannya ialah `completed` (artifak sedang dalam tugasan), `failed` (kemahiran yang gagal meninggalkan satu artifak `error` membawa mesej; tugas yang melebihi tempoh TTL mempunyai tatasusunan `artifacts` kosong dan entri `events` terakhirnya membawa mesej, `Task expired` atau `TTL expired`) atau `cancelled`. Hasil kemahiran `metadata` (untuk `smart-routing`: penjelasan penghalaan, sampul kos, keputusan dasar) tidak disimpan pada tugas: `tasks/get` mengembalikan artifak dan hanya balasan menyekat atau aliran yang membawa metadata tersebut.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**jawapan:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Dipanggil sebagai `SendMessage`, permintaan yang sama menjawab `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Pelanggan A2A 1.0 kemudian mengikuti tugas dengan `GetTask` dan menghentikannya dengan `CancelTask`.
+
+Satu tugasan bertahan 5 minit: satu tugasan masih berjalan apabila TTL tamat tempoh ditandakan `failed`. Kemahiran `smart-routing` juga mengehadkan panggilan huluannya, 30 s secara lalai; tetapkan `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` untuk permintaan yang lebih lama.
+
+### `message/stream` — SSE Penstriman
+
+Sama seperti `message/send` tetapi mengembalikan Acara Dihantar Pelayan untuk penstriman masa nyata.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Peristiwa SSE:**
+**Acara SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Tanya Status Tugas
+### `tasks/get` — Status Tugasan Pertanyaan
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Nama A2A 1.0 ialah `GetTask`, dengan tugasan dalam `params.id`. Hasilnya ialah tugas itu sendiri, tanpa pembungkus `task` : keadaan berada dalam `status.state` (`"TASK_STATE_COMPLETED"`), teks tugasan yang telah selesai adalah dalam `artifacts` dan dalam `status.message`, dan tugasan yang gagal menyatakan mengapa dalam `status.message`.
 
 ### `tasks/cancel` — Batalkan Tugas
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Nama A2A 1.0 ialah `CancelTask`. Ia mengembalikan tugas seperti yang dilakukan oleh `GetTask`, dengan keadaan `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute mendedahkan 6 kemahiran A2A berwayar dalam `src/lib/a2a/taskExecution.
 | Laporan Kesihatan    | `health-report`      | Agregat pemutus litar, cooldown, keadaan kunci keluar bagi setiap pembekal                                                                                                   | kesihatan, daya tahan        | "Tunjukkan status kesihatan semua pembekal" |
 | Senaraikan Keupayaan | `list-capabilities`  | Mengembalikan katalog Kemahiran Ejen 45 penyertaan penuh (23 API + 21 CLI + 1 konfigurasi) sebagai jadual penurunan harga dengan SKILL.md URLs mentah untuk suntikan konteks | katalog, penemuan, kemahiran | "Senaraikan semua keupayaan OmniRoute "     |
 
-> Kad Ejen hendaklah sentiasa sejajar dengan katalog pembekal 590 secara langsung; kiraan pembekal dan metadata free/no-auth diperoleh daripada pendaftaran masa jalan.
+> Kad Ejen hendaklah sentiasa sejajar dengan katalog 590 pembekal langsung; kiraan pembekal dan metadata free/no-auth diperoleh daripada pendaftaran masa jalan.
 
 ### `list-capabilities` Butiran Kemahiran
 

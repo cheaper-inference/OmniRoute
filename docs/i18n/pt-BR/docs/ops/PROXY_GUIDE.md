@@ -17,7 +17,7 @@ O OmniRoute inclui um sistema completo de gerenciamento de proxies que permite r
 - [Sistema proxy de 4 níveis](#4-level-proxy-system)
 - [Registro de proxy (CRUD)](#proxy-registry-crud)
 - [1proxy Mercado Gratuito](#1proxy-free-proxy-marketplace)
-- [Rotação de proxy](#proxy-rotation)
+- [Rotação de proxy](#rotation-strategies)
 - [Antidetecção e furtividade](#anti-detection--stealth)
 - [Modos de proxy upstream](#upstream-proxy-modes)
 - [Painel UI](#dashboard-ui)

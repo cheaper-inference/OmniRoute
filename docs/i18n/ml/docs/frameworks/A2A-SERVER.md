@@ -45,9 +45,9 @@ JSON-RPC കോളുകൾ JSON-RPC പിശക് കോഡ് `-32000` സ�
 
 ## JSON-RPC 2.0 രീതികൾ
 
-### `message/send` — സമകാലിക നിർവഹണം
+### `message/send` — സിൻക്രണസ് എക്സിക്യൂഷൻ
 
-ഒരു സ്കില്ലിലേക്ക് സന്ദേശം അയച്ച് പൂർണ്ണമായ പ്രതികരണത്തിനായി കാത്തിരിക്കുന്നു.
+ഒരു നൈപുണ്യത്തിലേക്ക് ഒരു സന്ദേശം അയയ്ക്കുകയും പൂർണ്ണമായ പ്രതികരണത്തിനായി കാത്തിരിക്കുകയും ചെയ്യുന്നു.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,9 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing`-ന്, ഗേറ്റ്വേ അഭ്യർത്ഥനയ്ക്കായി `metadata.combo`, `metadata.model`-നെ വ്യക്തമായി മറികടക്കുന്നു; അവഗണിക്കപ്പെടുന്ന ഒരു `x-combo` JSON ഫീൽഡായല്ല, യഥാർഥ `model` ആയാണ് അത് അയയ്ക്കപ്പെടുന്നത്. ഗേറ്റ്വേയുടെ സാധാരണ API കീയും ഓരോ ലക്ഷ്യത്തിനുമുള്ള അംഗീകാരവും തുടർന്നും ബാധകമാണ്. അസാധുവായതോ ശൂന്യമായതോ ആയ കോംബോ നിരസിക്കപ്പെടും.
+`smart-routing` യ്ക്ക്, `metadata.combo` എന്നത് ഗേറ്റ്വേ അഭ്യർത്ഥനയ്ക്കുള്ള `metadata.model` യുടെ വ്യക്തമായ അസാധുവാക്കലാണ്; ഇത് യഥാർത്ഥ `model` ആയി അയയ്ക്കുന്നു, അവഗണിക്കപ്പെട്ട `x-combo` JSON ഫീൽഡ് ആയിട്ടല്ല. ഗേറ്റ്വേയുടെ സാധാരണ API-കീയും ഓരോ ടാർഗെറ്റ് അംഗീകാരവും ഇപ്പോഴും ബാധകമാണ്. അസാധുവായ അല്ലെങ്കിൽ ശൂന്യമായ കോമ്പോ നിരസിച്ചു.
 
-ഫലം `requested_combo` (കോളറുടെ ഉദ്ദേശ്യം), `dispatched_model` (യഥാർഥ ഗേറ്റ്വേ അഭ്യർത്ഥന), `response_model` (ഗേറ്റ്വേ പ്രതികരണം), `confirmed_combo` എന്നിവ വെളിപ്പെടുത്തുന്നു. ഗേറ്റ്വേ ഒരു കോംബോയെ വ്യക്തമായി തിരിച്ചറിയാത്തപക്ഷം അവസാനത്തെ ഫീൽഡ് `null` ആയിരിക്കും. സ്ഥിരീകരിക്കാത്ത ഒരു അഭ്യർത്ഥനയെ `requestedCombo` ആയി നിലനിർത്തിക്കൊണ്ട്, A2A തീരുമാന ലോഗുകൾ നിർവഹണം സ്ഥിരീകരിച്ച ഒരു കോംബോയ്ക്ക് മാത്രമാണ് ആട്രിബ്യൂട്ട് ചെയ്യുന്നത്.
+ഫലം `requested_combo` (കോളർ ഉദ്ദേശം), `dispatched_model` (യഥാർത്ഥ ഗേറ്റ്വേ അഭ്യർത്ഥന), `response_model` (ഗേറ്റ്വേ പ്രതികരണം), `confirmed_combo` എന്നിവ വെളിപ്പെടുത്തുന്നു. ഗേറ്റ്വേ ഒരു കോമ്പോയെ വ്യക്തമായി തിരിച്ചറിയുന്നില്ലെങ്കിൽ അവസാന ഫീൽഡ് `null` ആണ്. സ്ഥിരീകരിക്കാത്ത ഒരു അഭ്യർത്ഥന `requestedCombo` ആയി നിലനിർത്തിക്കൊണ്ട് A2A തീരുമാന ലോഗുകൾ ഒരു സ്ഥിരീകരിച്ച കോംബോയ്ക്ക് മാത്രമേ എക്സിക്യൂഷൻ ആട്രിബ്യൂട്ട് ചെയ്യുന്നു.
 
 **പ്രതികരണം:**
 
@@ -94,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — SSE സ്ട്രീമിങ്
+#### നോൺ-ബ്ലോക്കിംഗ് മോഡ് — `configuration.returnImmediately`
 
-`message/send` പോലെത്തന്നെയാണെങ്കിലും, തത്സമയ സ്ട്രീമിങ്ങിനായി Server-Sent Events തിരികെ നൽകുന്നു.
+`message/send` സ്ഥിരസ്ഥിതിയായി കഴിവിനായി കാത്തിരിക്കുന്നു. `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; പ്രോട്ടോ നാമം `return_immediately` ഉം അംഗീകരിക്കുന്നു) ഉപയോഗിച്ച്, ടാസ്ക് സൃഷ്ടിച്ചയുടൻ മറുപടി തിരികെ വരുന്നു, അതേസമയം വൈദഗ്ദ്ധ്യം പ്രവർത്തിക്കുന്നു. ടാസ്ക്കിൻ്റെ അവസ്ഥ `completed` (പുരാവസ്തുക്കൾ ടാസ്ക്കിലാണ്), `failed` `events` ഒരു `error` ആർട്ടിഫാക്റ്റിൽ TTL ഒരു വൈദഗ്ദ്ധ്യം സന്ദേശം `artifacts` `TTL expired` `tasks/get` `Task expired` പിന്തുടരുക `cancelled` നൈപുണ്യത്തിൻ്റെ ഫലം `metadata` ( `smart-routing` ന്: റൂട്ടിംഗ് വിശദീകരണം, ചെലവ് എൻവലപ്പ്, നയ വിധി) ടാസ്ക്കിൽ സംഭരിച്ചിട്ടില്ല: `tasks/get` ആർട്ടിഫാക്റ്റുകൾ തിരികെ നൽകുന്നു, തടയുന്ന മറുപടിയോ സ്ട്രീമോ മാത്രമേ ആ മെറ്റാഡാറ്റ വഹിക്കുന്നുള്ളൂ.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**പ്രതികരണം:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage` എന്ന് വിളിക്കപ്പെടുന്നു, അതേ അഭ്യർത്ഥന `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` എന്ന് ഉത്തരം നൽകുന്നു. ഒരു A2A 1.0 ക്ലയൻ്റ് `GetTask` ഉപയോഗിച്ച് ടാസ്ക് പിന്തുടരുകയും `CancelTask` ഉപയോഗിച്ച് അത് നിർത്തുകയും ചെയ്യുന്നു.
+
+ഒരു ടാസ്ക് 5 മിനിറ്റ് ദൈർഘ്യമുള്ളതാണ്: ഒരെണ്ണം അതിൻ്റെ TTL കാലഹരണപ്പെടുമ്പോഴും പ്രവർത്തിക്കുന്നത് `failed` എന്ന് അടയാളപ്പെടുത്തിയിരിക്കുന്നു. `smart-routing` വൈദഗ്ദ്ധ്യം അതിൻ്റെ അപ്സ്ട്രീം കോളിനെ 30 സെ ഡിഫോൾട്ടായി ബന്ധിപ്പിക്കുന്നു; ദൈർഘ്യമേറിയ അഭ്യർത്ഥനകൾക്കായി `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` സജ്ജമാക്കുക.
+
+### `message/stream` — SSE സ്ട്രീമിംഗ്
+
+`message/send` പോലെ തന്നെ എന്നാൽ തത്സമയ സ്ട്രീമിംഗിനായി സെർവർ അയച്ച ഇവൻ്റുകൾ നൽകുന്നു.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -113,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE ഇവന്റുകൾ:**
+**SSE ഇവൻ്റുകൾ:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -123,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — ടാസ്കിന്റെ നില അന്വേഷിക്കുക
+### `tasks/get` — ക്വറി ടാസ്ക് നില
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -131,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 ൻ്റെ പേര് `GetTask` ആണ്, ടാസ്ക് `params.id` ൽ ഉണ്ട്. അതിൻ്റെ ഫലം ഒരു `task` റാപ്പർ ഇല്ലാതെ ടാസ്ക് തന്നെയാണ്: സംസ്ഥാനം `status.state` (`"TASK_STATE_COMPLETED"`), പൂർത്തിയാക്കിയ ടാസ്ക്കിൻ്റെ വാചകം `artifacts` ലും `status.message` ലും ആണ്, പരാജയപ്പെട്ട ഒരു ടാസ്ക് എന്തുകൊണ്ട് `status.message` യിൽ പറയുന്നു.
 
 ### `tasks/cancel` — ഒരു ടാസ്ക് റദ്ദാക്കുക
 
@@ -140,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 ൻ്റെ പേര് `CancelTask` ആണ്. ഇത് സംസ്ഥാന `"TASK_STATE_CANCELED"` ഉപയോഗിച്ച് `GetTask` ചെയ്യുന്ന രീതിയിൽ ചുമതല നൽകുന്നു.
 
 ---
 

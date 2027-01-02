@@ -32,13 +32,12 @@ Monitoring     ← REORGANIZOVANO (Grupa B, plan 16)
 
 Prefiks putanje: `/dashboard/costs/`
 
-| Stavka        | URL                                  | Opis                                                            |
-| ------------- | ------------------------------------ | --------------------------------------------------------------- |
-| Pregled       | `/dashboard/costs`                   | Kontrolna tabla agregiranih troškova (premješteno iz Analitike) |
-| Pricing       | `/dashboard/costs/pricing`           | Tabela cijena po modelu                                         |
-| Budžet        | `/dashboard/costs/budget`            | Budžetski pragovi + upozorenja                                  |
-| Quota Sharing | `/dashboard/costs/quota-share`       | Quota Share objedinjuje korištenje +                            |
-| Plan Config   | `/dashboard/costs/quota-share/plans` | Plan po provajderu nadjačava                                    |
+| Stavka        | URL                            | Opis                                                            |
+| ------------- | ------------------------------ | --------------------------------------------------------------- |
+| Pregled       | `/dashboard/costs`             | Kontrolna tabla agregiranih troškova (premješteno iz Analitike) |
+| Pricing       | `/dashboard/costs/pricing`     | Tabela cijena po modelu                                         |
+| Budžet        | `/dashboard/costs/budget`      | Budžetski pragovi + upozorenja                                  |
+| Quota Sharing | `/dashboard/costs/quota-share` | Pulovi za dijeljenje kvota, ograničenja plana i korištenje      |
 
 **Obrazloženje** : Cijene, budžet i podjela kvota su ranije bili pod `Monitoring > Costs Parameters`. Njihovo premještanje u namjenski odjeljak najvišeg nivoa čini ih vidljivim bez navigacije kroz alate za promatranje.
 

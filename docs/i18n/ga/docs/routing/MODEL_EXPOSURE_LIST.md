@@ -64,7 +64,7 @@ Cosúil leis na liostaí eile ar an leathanach seo ní athraíonn sé ach fógra
 
 ## Soláthraí in ainmneacha samhlacha (`catalogProviderInName`)
 
-Boole rogha an diúltaithe, `false` de réir réamhshocraithe, do chliaint nach dtaispeánann ach `name` samhail agus nach féidir leo a rá cén soláthróir a théann sraith as a chéile (#20369, #4516). Nuair atá sé `true`, críochnaíonn `name` gach soláthraí sa liosta poiblí le ` · <Provider>`, mar shampla `Claude Haiku 5.5 · OpenRouter`. Ní mór an bhratach `MODEL_CATALOG_INCLUDE_NAMES` a chumasú don lipéad seo, agus is é sin a réamhshocrú. Nuair a bhíonn an bhratach sin díchumasaithe, baineann an liostú `name` de gach ró, mar sin ní bhíonn an iarmhír le feiceáil fiú nuair atá `catalogProviderInName` fíor.
+Boole rogha an diúltaithe, `false` de réir réamhshocraithe, do chliaint nach dtaispeánann ach `name` samhail agus nach féidir leo a rá cén soláthróir a théann sraith as a chéile (#20369, #4516). Nuair a bhíonn sé `true`, críochnaíonn `name` gach soláthraí sa liosta poiblí le spás ina dhiaidh sin `· <Provider>`, mar shampla `Claude Haiku 5.5 · OpenRouter`. Ní mór an bhratach `MODEL_CATALOG_INCLUDE_NAMES` a chumasú don lipéad seo, agus is é sin a réamhshocrú. Nuair a bhíonn an bhratach sin díchumasaithe, baineann an liostú `name` de gach ró, mar sin ní bhíonn an iarmhír le feiceáil fiú nuair atá `catalogProviderInName` fíor.
 
 Scoránaigh isteach é** Socruithe → Routing → Models API liostú** , nó le `PATCH /api/settings {"catalogProviderInName": true}`.
 

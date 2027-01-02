@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ਫਾਈਲ        | ਮਕਸਦ                                                          |
 | ----------- | ------------------------------------------------------------- |
 | `AGENTS.md` | ਹਰੇਕ AI ਸਹਾਇਕ ਲਈ ਸੱਚਾਈ ਦਾ ਇੱਕ ਸਰੋਤ: ਸੰਮੇਲਨ, ਗੁਣਵੱਤਾ ਦੇ ਦਰਵਾਜ਼ੇ, ਸਖ਼ਤ ਨਿਯਮ |
-| `CLAUDE.md` | ਕਲਾਉਡ ਕੋਡ-ਵਿਸ਼ੇਸ਼ ਡੈਲਟਾ; `AGENTS.md` ਆਯਾਤ ਕਰਦਾ ਹੈ                   |
+| `CLAUDE.md` | Claude Code- ਖਾਸ ਡੈਲਟਾ; `AGENTS.md` ਆਯਾਤ ਕਰਦਾ ਹੈ                |
 | `GEMINI.md` | ਜੈਮਿਨੀ-ਵਿਸ਼ੇਸ਼ ਡੈਲਟਾ; `AGENTS.md` ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ                  |
 
 ਨੇਸਟਡ ਗਾਈਡ ਉਹਨਾਂ ਦੁਆਰਾ ਵਰਣਨ ਕੀਤੇ ਗਏ ਕੋਡ ਦੇ ਅੱਗੇ ਵੀ ਮੌਜੂਦ ਹਨ: `open-sse/services/AGENTS.md` ਅਤੇ `src/lib/db/AGENTS.md`।
@@ -109,15 +109,15 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### ਲਿੰਟ ਅਤੇ ਫਾਰਮੈਟਿੰਗ
 
-| ਫਾਈਲ                                      | ਮਕਸਦ                                                                                    |
-| ----------------------------------------- | --------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | ਮੁੱਖ ESLint ਫਲੈਟ ਸੰਰਚਨਾ (`npm run lint`, `config/quality/eslint-suppressions.json` ਨਾਲ )    |
-| `eslint.complexity-ratchets.config.mjs`   | ਇੱਕ ESLint ਪਾਸ ਵਿੱਚ ਜਟਿਲਤਾ ਅਤੇ ਬੋਧਾਤਮਕ-ਗੁੰਝਲਤਾ ਰੈਚੇਟ ਦੁਆਰਾ ਵਰਤੀ ਗਈ ਸਟੈਂਡਅਲੋਨ ਸੰਰਚਨਾ                  |
-| `eslint.complexity.config.mjs`            | ਸਿਰਫ਼ ਕੋਰ `complexity` + `max-lines-per-function` ਨਾਲ ਸਟੈਂਡਅਲੋਨ ਕੌਂਫਿਗ (ਟੈਸਟਾਂ ਦੁਆਰਾ ਵਰਤੀ ਜਾਂਦੀ ਹੈ) |
-| `prettier.config.mjs` / `.prettierignore` | Prettier ਨਿਯਮ ਅਤੇ ਬੇਦਖਲੀ                                                                  |
-| `.editorconfig`                           | ਐਡੀਟਰ ਡਿਫੌਲਟ (2-ਸਪੇਸ ਇੰਡੈਂਟੇਸ਼ਨ)                                                               |
-| `.markdownlint.json`                      | ਸਲਾਹਕਾਰੀ ਮਾਰਕਡਾਊਨ ਲਿੰਟ (`npm run lint:md`)                                               |
-| `.vale.ini`                               | ਸਲਾਹਕਾਰੀ ਗੱਦ ਲਿੰਟ (`npm run lint:prose`), `.vale/` ਵਿੱਚ ਸ਼ਬਦਾਵਲੀ                            |
+| ਫਾਈਲ                                      | ਮਕਸਦ                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `eslint.config.mjs`                       | ਮੁੱਖ ESLint ਫਲੈਟ ਸੰਰਚਨਾ (`npm run lint`, `config/quality/eslint-suppressions.json` ਨਾਲ )             |
+| `eslint.complexity-ratchets.config.mjs`   | ਇੱਕ ESLint ਪਾਸ ਵਿੱਚ ਗੁੰਝਲਦਾਰਤਾ ਅਤੇ ਬੋਧਾਤਮਕ-ਜਟਿਲਤਾ ਰੈਚੇਟ ਦੁਆਰਾ ਵਰਤੀ ਗਈ ਸਟੈਂਡਅਲੋਨ ਸੰਰਚਨਾ                        |
+| `eslint.complexity.config.mjs`            | ਸਿਰਫ਼ ਕੋਰ `complexity` + `max-lines-per-function` ਨਾਲ ਸਟੈਂਡਅਲੋਨ ਕੌਂਫਿਗ (ਟੈਸਟਾਂ ਦੁਆਰਾ ਵਰਤੀ ਜਾਂਦੀ ਹੈ)          |
+| `prettier.config.mjs` / `.prettierignore` | Prettier ਨਿਯਮ ਅਤੇ ਬੇਦਖਲੀ                                                                           |
+| `.editorconfig`                           | ਐਡੀਟਰ ਡਿਫੌਲਟ (2-ਸਪੇਸ ਇੰਡੈਂਟੇਸ਼ਨ)                                                                        |
+| `.markdownlint.json`                      | ਐਡਵਾਈਜ਼ਰੀ ਮਾਰਕਡਾਊਨ ਲਿੰਟ (`npm run lint:md`), ਫਾਈਲਾਂ ਇਸ ਨੂੰ `.markdownlint-cli2.jsonc` ਵਿੱਚ ਛੱਡ ਦਿੰਦੀਆਂ ਹਨ |
+| `.vale.ini`                               | ਸਲਾਹਕਾਰੀ ਗੱਦ ਲਿੰਟ (`npm run lint:prose`), `.vale/` ਵਿੱਚ ਸ਼ਬਦਾਵਲੀ                                     |
 
 ### ਟੈਸਟ, ਮੁਲਾਂਕਣ ਅਤੇ ਕਵਰੇਜ
 
@@ -557,11 +557,12 @@ scripts/
 
 ## `deploy/` — ਕੁਬਰਨੇਟਸ
 
-| ਮਾਰਗ                                               | ਮਕਸਦ                                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | ਹੈਲਮ ਚਾਰਟ (`Chart.yaml`, `values.yaml`, ਤੈਨਾਤੀ ਲਈ ਟੈਂਪਲੇਟਸ, ਸੇਵਾ, ਪ੍ਰਵੇਸ਼, PVC, ਗੁਪਤ, ਸੰਰਚਨਾ ਮੈਪ) |
-| `deploy/kubernetes/base/`                          | ਕਸਟਮਾਈਜ਼ ਬੇਸ (ਨੇਮਸਪੇਸ, ਡਿਪਲਾਇਮੈਂਟ, ਸਰਵਿਸ, PVC, configmap, `secret.example.yaml`)            |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ਕਲੱਸਟਰ-ਵਿਸ਼ੇਸ਼ ਓਵਰਲੇ (ਪ੍ਰਵੇਸ਼, ਸਟੋਰੇਜ਼ ਕਲਾਸ, ਸਰੋਤ, ਪੜਤਾਲ)                                         |
+| ਮਾਰਗ                                               | ਮਕਸਦ                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | ਹੈਲਮ ਚਾਰਟ (`Chart.yaml`, `values.yaml`, ਤੈਨਾਤੀ ਲਈ ਟੈਂਪਲੇਟਸ, ਸੇਵਾ, ਪ੍ਰਵੇਸ਼, PVC, ਗੁਪਤ, ਸੰਰਚਨਾ ਮੈਪ)    |
+| `deploy/kubernetes/base/`                          | ਕਸਟਮਾਈਜ਼ ਅਧਾਰ (ਨੇਮਸਪੇਸ, ਤੈਨਾਤੀ, ਸੇਵਾ, PVC, configmap, ਨੈੱਟਵਰਕ ਨੀਤੀ, `secret.example.yaml`)      |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ਕਲੱਸਟਰ-ਵਿਸ਼ੇਸ਼ ਓਵਰਲੇ (ਸਟੋਰੇਜ ਕਲਾਸ, ਸਰੋਤ, ਪੜਤਾਲ)                                                  |
+| `deploy/kubernetes/components/`                    | ingress-nginx ਜਾਂ Traefik ਲਈ Ingress ਦੀ ਚੋਣ ਕਰੋ, ਹਰ ਇੱਕ ਨੂੰ ਇਸਦੇ NetworkPolicy ਅਨੁਮਤੀ ਨਿਯਮ ਦੇ ਨਾਲ |
 
 ਦੇਖੋ [KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

@@ -38,7 +38,16 @@ npm run test:e2e           # opcjonalne, ale zalecane
 
 **Jednorazowa konfiguracja (właściciel):** npmjs.com → pakiet `omniroute` → Ustawienia → _Zaufany wydawca_ → GitHub: właściciel `diegosouzapw`, repo `OmniRoute`, przepływ pracy `npm-publish.yml` (środowisko: brak). Dopóki to nie nastąpi, automatyczny krok kończy się niepowodzeniem w przypadku `ENEEDAUTH`: ponowne wysłanie za pomocą `publish_mode=staged` (poniżej) lub `direct`.
 
-Wyślij `npm-publish.yml` na kandydującego refa za pomocą `dry_run=true`, aby sprawdzić poprawność jego archiwum tar i zainstalować matrix bez publikowania. Podsumowanie przebiegu rejestruje SHA-256.
+**Wymagane przed każdym tagiem:** wyślij `npm-publish.yml` za pomocą `dry_run=true` przy ostatnim zatwierdzeniu. Buduje, pakuje, ładuje i instaluje archiwum tar w taki sam sposób, w jaki robi to publikowanie, bez publikowania; podsumowanie przebiegu rejestruje SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Zielony** oznacza, że `publish` i każda część `validate-npm-install` zakończyła się sukcesem, a zadania publikowania zostały pominięte.
+- **Czerwony** oznacza brak znacznika: napraw gałąź zwalniającą i przećwicz nową głowę.
+- Wykonaj próbę ponownie, gdy dostarczony plik ulegnie zmianie od czasu próby lub jeśli ma więcej niż 24 godziny: `npm install` rozwiązuje zakresy zależności w dniu uruchomienia.
+- Znacznik przechodzi do zatwierdzenia `main`. Uruchom `git fetch origin main`. Jeśli `git diff --name-only <rehearsed commit> origin/main` wyświetla plik, który jest dostarczany, przećwicz także `main` (`--ref main`).
 
 ### Publikacja etapowa (na życzenie — `publish_mode=staged`)
 
@@ -57,7 +66,7 @@ Przepływ pracy npm-publish nie publikuje już bezpośrednio: uruchamia spakowan
 
 **Podręcznik z uszkodzonymi artefaktami (bez zmian):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` jako odruch domyślny (minuty, odwracalne); `npm unpublish` tylko w oknie 72h/no-dependents i nigdy jako pierwszy ruch. Docker: nigdy nie przepisuj znacznika wersji. Wycofanie zmian — powoduje przekierowanie `latest` do ostatniego dobrego skrótu.
 
-**Docker Hub `latest` (wymagane przy każdej stabilnej publikacji SemVer ):** przepływ pracy `docker-publish` musi zostać oznaczony** Zarówno** `X.Y.Z` i, gdy `should-promote-latest.sh` się zgadza, jest to najwyższa stabilna SemVer, `:latest` z** to samo podsumowanie** . Po zadaniu: Hub `latest` Digest jest równy nowemu podsumowaniu SemVer i przeniesieniu `last_updated`. Nie zostawiaj `:latest` w starszej kompilacji, podczas gdy informacje o wydaniu mówią o poprawkach, które istnieją tylko w git. Tworzenie przewodników Szybki start za pomocą `:latest`; GitOps powinien nadal przypinać `X.Y.Z`. Zobacz [kanały wydania Docker](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
+**Docker Hub `latest` (wymagane przy każdej stabilnej publikacji SemVer ):** przepływ pracy `docker-publish` musi zostać oznaczony** Zarówno** `X.Y.Z` i, gdy `should-promote-latest.sh` się zgadza, jest to najwyższa stabilna SemVer, `:latest` z** to samo podsumowanie** . Po zadaniu: Hub `latest` Digest jest równy nowemu podsumowaniu SemVer i przeniesieniu `last_updated`. Nie zostawiaj `:latest` w starszej kompilacji, podczas gdy informacje o wydaniu mówią o poprawkach, które istnieją tylko w git. Tworzenie przewodników Szybki Start użyj `:latest`; GitOps powinien nadal przypinać `X.Y.Z`. Zobacz [kanały wydania Docker](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
 
 **Repozytorium organizacji Docker Hub (`cheaperinference/omniroute`):** Docker Hub nie może przenosić repozytorium pomiędzy przestrzeniami nazw, więc `diegosouzapw/omniroute` przechowuje swoją historię ściągania i każde wydanie, a zadanie `mirror-org-dockerhub` `docker-publish` kopiuje każdą wydaną wersję (i `:latest` gdy jest promowana) z `ghcr.io/cheaper-inference/omniroute` do repozytorium organizacji. Potrzebuje sekretów `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zadanie pozostaje zielone z ostrzeżeniem „Docker Hub org Mirror pominięto”, a inne rejestry są publikowane normalnie. Aby później opublikować tam wydaną wersję, uruchom** Akcje → Odbicie lustrzane obrazu Docker do przepływu pracy Docker Hub org → Uruchom** z `version=X.Y.Z` (i `promote_latest` dla najwyższej stabilnej wersji): kopiuje istniejące obrazy, bez przebudowy. Przegląd centrum Docker tego repozytorium jest ustawiany ręcznie: API, który go edytuje, odrzuca tokeny dostępu organizacji. Wklej zawartość `deploy/dockerhub/README.md`, tego samego pliku, który przepływ pracy publikowania wysyła do `diegosouzapw/omniroute`.
 
@@ -67,7 +76,7 @@ Ten sam przepływ pracy kopiuje również każdą wersję do starszego pakietu G
 
 `docker-publish` pomija wypychanie do gałęzi wydania, gdy przestaje ona być gałęzią domyślną. Przed oznaczeniem uruchom ręcznie** obraz kandydata Docker** z `ref` ustawionym na gałąź zamrożonego wydania lub pełnym zatwierdzeniem SHA. Przepływ pracy tworzy obraz, testuje login i hasła oraz domyślnie przechowuje obraz jako artefakt uruchamiany przez 3 dni bez jego publikowania.
 
-### DigitalOcean Obraz rynku
+### Obraz DigitalOcean Marketplace
 
 Gdy przepływ pracy dotrze do gałęzi domyślnej, [przepływ pracy obrazu DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) może zakończyć się sukcesem** Opublikuj w Docker Hub** uruchom, aby uzyskać stabilny tag. Zmienna repozytorium `DO_MARKETPLACE_AUTO` domyślnie wysyła ręcznie tylko wtedy, gdy jest nieustawiona lub `off`. Użyj `build` do wykonania migawki i testu dymu HTTPS lub `submit`, aby wysłać również testowaną migawkę do przeglądu. Automatyczne uruchamianie pomija wersje z istniejącą migawką.
 
@@ -107,7 +116,7 @@ E2E, bez żadnej etykiety.
 
 ### Wersja i dziennik zmian
 
-- [ ] Uruchom `/version-bump-cc <patch|minor|major>` (umiejętność kodowania Claude )
+- [ ] Uruchom `/version-bump-cc <patch|minor|major>` (umiejętność Claude Code )
   - Uderza `package.json`, `electron/package.json`
   - Regeneruje `CHANGELOG.md` z zatwierdzeń git od ostatniego tagu
   - Aktualizuje odznaki README.md
@@ -121,7 +130,7 @@ E2E, bez żadnej etykiety.
 - [ ] `npm run lint` — 0 błędów (ostrzeżenia już istnieją)
 - [ ] `npm run typecheck:core` — czyste
 - [ ] `npm run typecheck:noimplicit:core` — czysty (ścisły)
-- [ ] `npm run check:cycles:ratchet` — w zamarzniętym suficie `metrics.cycles` (gołe `check:cycles` wychodzi 1 w dowolnym cyklu, #15281)
+- [ ] `npm run check:cycles:ratchet` — w zamrożonym suficie `metrics.cycles` (gołe `check:cycles` wychodzi 1 w dowolnym cyklu, #15281)
 - [ ] `npm run check:any-budget:t11` — w ramach budżetu
 - [ ] `npm run check:route-validation:t06` — czyste
 - [ ] `npm run check:node-runtime` — obsługiwany poziom środowiska wykonawczego met (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` w `src/shared/utils/nodeRuntimeSupport.ts`; wyrównane z `package.json` `engines`)
@@ -162,7 +171,7 @@ Najważniejsze zmiany: dodaj stopkę `BREAKING CHANGE:` lub `!` po zakresie (np.
 ### Dokumentacja
 
 - [ ] `npm run check:docs-sync` przechodzi (automatycznie uruchamiane przed zatwierdzeniem)
-- [ ] `npm run check:docs-all` przechodzi. Jego doradcze `check:deprecated-versions` oznacza wersje wyraźnie przypisane do OmniRoute (3.6.x i wcześniejsze) i ignoruje daty.
+- [ ] `npm run check:docs-all` przechodzi. Jego doradczy `check:deprecated-versions` oznacza wersje wyraźnie przypisane do OmniRoute (3.6.x i starsze) i ignoruje daty.
 - [ ] `npm run check:env-doc-sync` wychodzi 0 — kod ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env kontrakt jest nienaruszony
 - [ ] `npm run check:doc-links` wychodzi 0 — brak zepsutych wewnętrznych odniesień do przecen po restrukturyzacji
 - [ ] `docs/architecture/ARCHITECTURE.md` sprawdzone pod kątem storage/runtime drift
@@ -241,21 +250,40 @@ Wykonaj NOT uruchom `npm run build` a następnie oddzielny `npm run build:cli`, 
 - [ ] `npm run build:release` się powiedzie i `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` lub inne lokalne pozostałości
 - [ ] `dist/server.js` istnieje po kompilacji
-- [ ] Opcjonalne lokalne dymienie środowiska wykonawczego: `npm run dev:candidate -- validate` po tym, `npm run dev:candidate -- build` uruchamia spakowane archiwum tar na izolowanym `DATA_DIR` i sprawdza `/api/health` + `/v1/models` (zobacz [Złotą ścieżkę wkładu](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Opcjonalne lokalne dymienie środowiska uruchomieniowego: `npm run dev:candidate -- validate` po tym, `npm run dev:candidate -- build` uruchamia spakowane archiwum tar na izolowanym `DATA_DIR` i sprawdza `/api/health` + `/v1/models` (patrz [Wkład Złota Ścieżka](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+
+<a id="tagging--release"></a>
 
 ### Tagowanie i zwalnianie
 
-- [ ] Uruchom `/generate-release-cc` (umiejętność kodowania Claude ):
+- [ ] Przed połączeniem wydania PR: każda noga** Walidacja instalacji Docker** udało się na głowie. Zamknięcie PR anuluje przebiegi, które nadal znajdują się w kolejce lub są w toku
+- [ ] Przed tagiem: próba `npm-publish.yml` (`dry_run=true`) jest zielona dla zatwierdzenia tagu ( [szczegóły](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] W wydaniu PR zadania `Lint`, `Build` i `Unit Tests` zakończyły się jako `success`. `Gate / CI` również przechodzi, gdy zostały pominięte
+- [ ] Po połączeniu uruchom `git fetch origin main` i porównaj pliki: `git diff --name-only <release PR head> origin/main`. Brak danych wyjściowych oznacza, że `main` ma te same pliki co PR. Przed tagiem poczekaj na uruchomienie każdego zadania `main`, ponieważ niektóre działają tylko tam, jak na przykład `Ecosystem E2E` i `Electron Package Smoke`. Wyjątkami są `Unit Tests`, które zostało już przekazane PR, oraz zadania, które ich potrzebują: `Coverage`, `SonarQube`, `Gate / CI` i `CI Dashboard`. Przeczytaj je po zakończeniu biegu. Czerwone zadanie zatrzymuje znacznik, dopóki ktoś go nie przeczyta. Każde wyjście oznacza oczekiwanie na cały przebieg. Tak czy inaczej, próba npm i powyższe instalacje Docker pozostają wymagane
+- [ ] Uruchom `/generate-release-cc` (umiejętność Claude Code ):
   - Tworzy tag `vX.Y.Z`
   - Popycha znacznik i gałąź
   - Otwiera wydanie GitHub z treścią dziennika zmian
   - Dołącza instalatory Electron (jeśli są wbudowane)
+
+Statystyki wydań pochodzą z `CHANGELOG.md` tagu, więc sprawdź ich sumę przed tagowaniem. Organ powołany przed ostatnim uzgodnieniem może mieć inne założenia. Renderuj oba pliki razem** po tagowaniu** i zatrzymaj, jeśli renderowanie nie powiedzie się. Pełna księga może przekroczyć limit treści GitHub wynoszący 125 000 znaków, dlatego trafia do załącznika, a treść zachowuje wyselekcjonowaną wersję roboczą z otagowanymi statystykami.
+
 - [ ] Lub ręcznie:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Trzecim argumentem jest wyselekcjonowana wersja robocza Markdown: notatki o aktualizacjach, najważniejsze informacje i napisy końcowe. Bez tego treść posiada jedynie otagowane statystyki i wskaźnik do załącznika.
+
+Użyj nowego katalogu wyjściowego. Wersja robocza musi zawierać jedną sekcję `Release by the numbers` z obydwoma wierszami autorów. Jeśli występuje sąsiadująca z nią etykieta `Entries by type`, po niej musi następować tabela. Moduł renderujący zastępuje wygenerowane tabele wersją ze znacznikami i zachowuje otaczające je podświetlenia; nigdy nie czyta dziennika zmian drzewa roboczego ani nie oblicza ponownie sumy autorów. Sprawdź wyrenderowaną treść i zasób przed opublikowaniem lub aktualizacją wydania GitHub. Nie publikuj wcześniejszej wersji roboczej.
 
 ### Wdrożyć
 
@@ -275,7 +303,8 @@ Wdróż umiejętności, używając lekkiego przepływu rsync — no `npm pack`, 
 
 ### Po wydaniu
 
-- [ ] Uruchom `/capture-release-evidences-cc` (umiejętność kodowania Claude )
+- [ ] Przed otwarciem PR, które przenosi `main` z powrotem do gałęzi następnego wydania, uruchom regułę katalogu, z którą będzie musiał się zmierzyć PR. Uruchom go na własnej gałęzi PR(w gałęzi release wypisuje `SKIP`), z `BASE_SHA` ustawionym na końcu gałęzi release: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, a następnie ponownie z `--catalog=cli`. Otwórz PR gotowy do recenzji, a nie jako wersja robocza
+- [ ] Uruchom `/capture-release-evidences-cc` (umiejętność Claude Code )
   - Przechwytuje WebP screenshots/recordings nowych funkcji
   - Załączany do informacji o wersji/poście na blogu
 - [ ] Zaktualizuj dyskusje GitHub / Discord z ogłoszeniem o wydaniu
@@ -335,34 +364,25 @@ Przed wydaniem dowolnej wersji zawierającej zmiany w usługach wbudowanych spra
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` zwraca `403 LOCAL_ONLY`
 - [ ] Odpowiedzi z błędami z `/api/services/*` nie zawierają `err.stack` ani bezwzględnych ścieżek plików
 
-## Kontrole dla v3.8.0+
+## Sprawdzanie + w wersji 3.8.0
 
-Przed wydaniem dowolnej wersji v3.8.x sprawdź także następujące elementy:
+Przed wysyłką jakiejkolwiek wersji v3.8.x sprawdź następujące dodatkowe elementy:
 
-- [ ] `omniroute --tray` uruchamia się w systemie macOS (systray2 zainstalowano w `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` uruchamia się w systemie Linux (wymaga DISPLAY; czytelny błąd, jeśli nie ustawiono)
-- [ ] `omniroute --tray` uruchamia się w systemie Windows (PowerShell NotifyIcon, bez dodatkowych plików binarnych)
-- [ ] `omniroute config tray enable` tworzy wpis autostartu; wyłączenie go usuwa
-- [ ] `npm install -g omniroute@<this-version>` wykonuje skrypt poinstalacyjny bez błędu krytycznego
-- [ ] Ścieżka aktualizacji zachowuje zależności opcjonalne: `omniroute update --apply` oraz automatyczny aktualizator
-      uruchamiają `npm install -g … --include=optional`, dzięki czemu `optionalDependencies` (better-sqlite3,
-      keytar, tls-client oraz stos SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) pozostają dostępne po aktualizacji. Poziom SLM ultra z `modelPath` wymaga również modelu
-      tinybert, pobieranego automatycznie do `${DATA_DIR}/models/llmlingua` przy pierwszym użyciu. Następnie skrypt poinstalacyjny
-      (`scripts/build/colocateOptionals.mjs`) umieszcza domknięcie opcjonalnych zależności SLM w
-      `dist/node_modules`, dzięki czemu proces roboczy rozpoznaje JEDNĄ instancję `@huggingface/transformers` ^4.2.0
-      — autonomiczny pakiet śledzenia obejmuje tylko transformers, a nie opcjonalne zależności importowane dynamicznie,
-      więc bez tego proces roboczy załadowałby llmlingua-2 z transformers z katalogu głównego,
-      a poziom SLM po cichu przeszedłby w tryb awaryjny.
-- [ ] `omniroute status` działa bez `.env` (ścieżka tokenu CLI, tylko interfejs loopback)
+- [ ] `omniroute --tray` uruchamia się na macOS (systray2 zainstalowany w `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` uruchamia się na Linux (wymaga DISPLAY; wdzięczny błąd, jeśli nie jest ustawiony)
+- [ ] buty `omniroute --tray` na Windows (PowerShell NotifyIcon, bez dodatkowych plików binarnych)
+- [ ] `omniroute config tray enable` tworzy wpis autostartu; wyłączenie powoduje jego usunięcie
+- [ ] `npm install -g omniroute@<this-version>` działa po instalacji bez fatalnego wyjścia
+- [ ] Ścieżka aktualizacji zachowuje opcjonalne deps: `omniroute update --apply` i automatyczny aktualizator uruchamia `npm install -g … --include=optional` więc `optionalDependencies` (better-sqlite3, keytar i stos llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) przetrwają aktualizację. Poziom ultra `modelPath` SLM wymaga również modelu tinybert, automatycznie pobieranego do `${DATA_DIR}/models/llmlingua` przy pierwszym użyciu. Postinstall (`scripts/build/colocateOptionals.mjs`) następnie umieszcza opcjonalne zamknięcie SLM w `dist/node_modules`, więc pracownik rozwiązuje instancję SINGLE `@huggingface/transformers` ^4.3.2 — samodzielne śledzenie pakietuje tylko transformatory, a nie dynamicznie importowane opcje, więc bez tego pracownik ładowałby llmlingua-2 przeciwko transformatorom root, a warstwa SLM po cichu przestałaby się otwierać.
+- [ ] `omniroute status` działa bez `.env` (ścieżka tokena CLI, tylko pętla zwrotna)
 - [ ] `curl http://localhost:20128/api/shutdown` zwraca 401 (trasa zawsze chroniona)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` zwraca 401 (zabezpieczenie loopback)
-- [ ] Środowisko uruchomieniowe SQLite przy pierwszym uruchomieniu jest rozpoznawane jako `bundled` (dołączony plik binarny jest prawidłowy dla danej platformy)
-- [ ] Środowisko uruchomieniowe SQLite przełącza się na `runtime`, gdy `node_modules/better-sqlite3` zostanie usunięty
-- [ ] Inteligentny filtr MCP kompresuje rzeczywiste dane wyjściowe `playwright-mcp browser_snapshot` (redukcja o ≥50%)
-- [ ] Wszystkie 10 plików `skills/omniroute*/SKILL.md` jest publicznie dostępnych za pośrednictwem surowego adresu URL GitHub
-- [ ] Kreator wdrożenia przy pierwszej konfiguracji wyświetla krok prezentacji poziomów „Jak to działa”
-- [ ] Widżet pokrycia poziomów na głównym panelu wyświetla liczbę skonfigurowanych i aktywnych elementów
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` zwraca 401 (ochrona pętli zwrotnej)
+- [ ] Środowisko wykonawcze SQLite przy pierwszym uruchomieniu zamienia się w `bundled` (w pakiecie plik binarny ważny dla platformy)
+- [ ] Po usunięciu `node_modules/better-sqlite3` środowisko wykonawcze SQLite wraca do `runtime`
+- [ ] Inteligentny filtr MCP kompresuje rzeczywiste wyjście `playwright-mcp browser_snapshot` (redukcja ≥ 50%)
+- [ ] Wszystkie 10 plików `skills/omniroute*/SKILL.md` można pobrać publicznie poprzez surowy GitHub URL
+- [ ] Kreator wprowadzenia pokazuje etap przewodnika po poziomie „Jak to działa” po nowej konfiguracji
+- [ ] Widget zasięgu poziomu panelu głównego pokazuje liczbę configured/active
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Uruchomienie wykonuje `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, pakuje archiwum tar, uruchamia `npm run check:pack-boot` (fałszywe sekrety, katalog danych efemerycznych), przepakowuje i kończy się niepowodzeniem, chyba że podsumowanie jest identyczne, następnie rejestruje `artifact-identity.json` (head SHA, baza SHA, hash pliku blokady, platforma, arch, węzeł ABI, pakieter, polityka kompilacji — `scripts/release/artifact-identity.mjs`) i potwierdza archiwum w osobnym zadaniu. Promowanie podglądu oznacza instalację tego archiwum tar: nigdy nie kompiluj ze źródła.
+Uruchomienie wykonuje `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, pakuje archiwum tar, uruchamia `npm run check:pack-boot` (fałszywe sekrety, katalog danych efemerycznych), przepakowuje i kończy się niepowodzeniem, chyba że skrót jest identyczny, następnie rejestruje `artifact-identity.json` (head SHA, base SHA, hash pliku blokady, platforma, arch, węzeł ABI, pakieter, zasady kompilacji — `scripts/release/artifact-identity.mjs`) i potwierdza plik tar w formacie osobna praca. Promowanie podglądu oznacza instalację tego archiwum tar: nigdy nie kompiluj ze źródła.
 
 ### Cięcie (3.9.0, po GO)
 

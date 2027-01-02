@@ -4,19 +4,17 @@
 
 ---
 
-Execute a CLI `omniroute` no seu laptop enquanto o próprio OmniRoute é executado em outro lugar
-(uma VPS, um servidor doméstico, outra máquina na sua Tailnet). Você faz login uma vez com
-`omniroute connect` e, a partir daí, **todos** os comandos da CLI são direcionados para esse servidor
-remoto — mesmos comandos, mesma saída, apenas executados no servidor remoto.
+Execute o `omniroute` CLI em seu laptop enquanto o próprio OmniRoute é executado em outro lugar (um VPS, um servidor doméstico, outra máquina em sua Tailnet). Você efetua login uma vez com `omniroute connect` e, a partir de então, os comandos CLI direcionam os mesmos comandos — do servidor remoto, a mesma saída, apenas executados no controle remoto. Alguns só podem agir na máquina em que são executados: consulte [Comandos que ficam na sua máquina](#commands-that-stay-on-your-machine).
 
-Não há uma segunda ferramenta para instalar: o modo remoto usa a CLI `omniroute` normal
-com **tokens de acesso** com escopo.
+Não há uma segunda ferramenta para instalar: o modo remoto é o `omniroute` CLI plus com escopo regular** fichas de acesso** .
 
 ```bash
-npm install -g omniroute                 # a CLI normal
-omniroute connect 192.168.0.15           # faz login (senha → token com escopo)
-omniroute models list                    # ← agora lista os modelos do servidor REMOTO
-omniroute configure codex                # ← grava um perfil local do Codex usando o catálogo remoto
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -80,21 +78,44 @@ O CLI o valida via `GET /api/cli/whoami` e o salva como contexto ativo.
 
 ## Escopos
 
-Três níveis hierárquicos (`admin ⊃ write ⊃ read`):
+Três níveis, hierárquicos (`admin ⊃ write ⊃ read`):
 
-| Escopo  | O que pode fazer                                                                             |
-| ------- | -------------------------------------------------------------------------------------------- |
-| `read`  | listar/inspecionar — `models list`, `providers status`, `logs`, `usage`, `cost`              |
-| `write` | leitura **+** configurar/aplicar — `setup-codex`, `keys add`, `config set`, combos           |
-| `admin` | gravação **+** gerenciar — CRUD de `tokens`, adicionar provedores, serviços, política, oauth |
+| Escopo  | Pode fazer                                                                               |
+| ------- | ---------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                |
+| `write` | ler**+** configure/apply — `setup-codex`, `config set`, combos                           |
+| `admin` | escrever**+** gerenciar — `tokens` CRUD, adicionar provedores, serviços, política, oauth |
 
-O servidor infere o escopo exigido por cada rota com base no método HTTP
-(`GET`→leitura, mutações→gravação), além de uma lista de permissões administrativas para áreas sensíveis
-(mutações em `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Um token com escopo insuficiente recebe `403` com uma mensagem clara.
+O servidor infere o escopo que cada rota requer do método HTTP (`GET` → read, mutações → write) além de uma lista de permissões de administrador para superfícies sensíveis (`/api/cli/tokens`, `/api/providers` e `/api/provider-nodes` mutações, `/api/oauth`, `/api/services`,…). Consulte [Autenticação de gerenciamento](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Um token com escopo insuficiente recebe `403` com uma mensagem clara.
 
-> Rotas que iniciam processos (`/api/services/*`, `/api/mcp/*`, …) permanecem
-> **restritas ao loopback** — um token remoto nunca pode acessá-las, independentemente do escopo.
+> Rotas que geram processos (`/api/services/*`, `/api/mcp/*`,…) permanecem** somente loopback** — um token remoto nunca pode alcançá-los, independentemente do escopo.
+
+---
+
+## Comandos que ficam na sua máquina
+
+Esses comandos funcionam no banco de dados, nos arquivos ou nos processos da máquina em que são executados:
+
+| Comando                                                                                                                                                            | Para o servidor remoto, use                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` alcança um nó compatível) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                               |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                  |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                 |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                      |
+| `status`                                                                                                                                                           | `health`                                                         |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | o mesmo comando, naquela máquina                                 |
+
+Quando você nomeia um servidor remoto com `--context` ou `--base-url`, eles param, não alteram nada e imprimem o comando a ser usado. Quando vem apenas do contexto ativo ou do ambiente, `keys add`, `keys list`, `keys remove` e `providers rotate` param também; os outros agem na sua máquina e dizem isso.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` e os comandos `combo` acessam o banco de dados da sua máquina somente quando o destino é o próprio servidor da sua máquina e esse servidor está desligado. Os três comandos `keys` também fazem isso quando o servidor não possui a rota necessária. O próprio servidor da sua máquina significa um endereço de loopback em `PORT` (padrão `20128`), `DASHBOARD_PORT` ou `API_PORT`. Qualquer outra porta de loopback pode ser um túnel para um servidor remoto, portanto conta como um. Um túnel em uma das portas da sua máquina não pode ser diferenciado: feche-o antes de executar estes comandos.
+
+Se você alterar `PORT` depois de salvar um contexto, o contexto `default` manterá a porta antiga e também contará como um servidor remoto. Salve um contexto com a nova porta e mude para ela:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -219,7 +240,7 @@ Dois encaminhamentos são necessários, e o encaminhamento de apenas um ainda fa
 
 Troque `1455` por `56121`/`56122` ao conectar xAI ou Grok CLI e `20128` pela porta real do painel. Mantenha o túnel aberto até que a conexão apareça como ativa.
 
-> **Sem acesso SSH ?** Codex e Grok CLI também aceitam um token colado — o** Colar chave API** /** Importar auth.json** guia na caixa de diálogo de conexão. Esse caminho não tem retorno de chamada de loopback, portanto funciona em qualquer origem. Codex também aceita um token de acesso simples ou um blob de sessão `~/.codex/auth.json`. Um token de acesso pessoal Codex opaco (`at-...`) vai para o** Token de acesso** guia. A conta é verificada antes de o token ser salvo. O token tem vida útil finita e deve ser rotacionado, mesmo quando o emissor não oferece vencimento. A exclusão da conexão local não revoga o token upstream. Revogá-lo em https://chatgpt.com/admin/access-tokens. Isso é compatibilidade com uma credencial oficial para uma implantação privada confiável, não um endosso. A página dedicada do token de acesso descreve atualmente os espaços de trabalho Business e Enterprise; os documentos genéricos de autenticação Codex ainda descrevem o Enterprise.
+> **Sem acesso SSH ?** Codex e Grok CLI também aceitam um token colado — o** Colar chave API** /** Importar auth.json** guia na caixa de diálogo de conexão. Esse caminho não tem retorno de chamada de loopback, portanto funciona em qualquer origem. Codex também aceita um token de acesso simples ou um blob de sessão `~/.codex/auth.json`. Um token de acesso pessoal Codex opaco (`at-...`) vai para o** Token de acesso** guia. A conta é verificada antes de o token ser salvo. O token tem vida útil finita e deve ser rotacionado, mesmo quando o emissor não oferece vencimento. A exclusão da conexão local não revoga o token upstream. Revogue-o em <https://chatgpt.com/admin/access-tokens>. Isto é compatibilidade com uma credencial oficial para uma implantação privada confiável, não um endosso. A página dedicada do token de acesso descreve atualmente os espaços de trabalho Business e Enterprise; os documentos genéricos de autenticação Codex ainda descrevem o Enterprise.
 
 ---
 
@@ -239,147 +260,143 @@ Um token nunca pode ser criado com mais privilégios do que os de quem o criou. 
 
 ---
 
-## Configurando uma CLI de programação a partir do catálogo remoto
+## Configurando uma codificação CLI do catálogo remoto
 
-`omniroute configure` lê o catálogo de modelos ao vivo do **servidor ativo** e grava uma configuração na **sua** máquina.
+`omniroute configure` lê o** servidor ativo** catálogo de modelos ao vivo e grava uma configuração em** seu** máquina.
 
 ```bash
 omniroute configure codex
-#   Provedores: glm, kmc, ollamacloud, opencode-go, …
-#   Provedor: glm
-#   ID do modelo: glm/glm-5.2
-#   ✔ Gravado ~/.codex/glm52.config.toml
-#   Uso:  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# não interativo
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# manter um modelo usado com frequência no topo do seletor interativo
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-O seletor guarda apenas IDs de modelos (nunca URLs ou credenciais) no arquivo local `model-preferences.json`, separados por contexto e destino da CLI. Os favoritos aparecem antes das seleções recentes; use `--unfavorite` para remover um modelo selecionado dessa lista de contexto/destino.
+O seletor mantém apenas o modelo IDs (nunca URLs ou credenciais) no arquivo `model-preferences.json` local, com escopo definido por contexto e destino CLI. Os favoritos são mostrados antes das seleções recentes; use `--unfavorite` para remover um modelo selecionado dessa lista context/target.
 
-O perfil gravado referencia a chave de inferência pela variável de ambiente (`OMNIROUTE_API_KEY`); o segredo nunca é gravado em disco. Para a configuração base única do Codex (o bloco `[model_providers.omniroute]`), veja [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+O perfil escrito faz referência à chave de inferência por env var (`OMNIROUTE_API_KEY`) — o segredo nunca é gravado no disco. Para a configuração Codex base única (o bloco `[model_providers.omniroute]` ), consulte [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Iniciar uma CLI contra o remoto (sem gravar configuração)
+### Lançando um CLI no controle remoto (nenhuma configuração escrita)
 
-`omniroute run <target>` também respeita o contexto ativo: a URL base remota e a credencial do contexto são injetadas apenas no processo iniciado.
+`omniroute run <target>` também respeita o contexto ativo: a base remota URL e a credencial de contexto são injetadas apenas no processo gerado.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → remoto
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Prévia exata do que seria iniciado (apenas NOMES das variáveis de ambiente, nunca valores):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Alvos: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(fonte única: `bin/cli/cli-manifest.mjs`). Qwen e Gemini rodam com um diretório home temporário isolado, removido ao sair, de modo que o lançamento nunca toca nem vaza para a sua configuração pessoal de ferramentas.
+Alvos: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (fonte única: `bin/cli/cli-manifest.mjs`). Qwen e Gemini são executados com uma casa isolada temporária que é removida na saída, para que a inicialização nunca toque em — ou vaze para — a configuração de sua ferramenta pessoal.
 
 ### Comandos de configuração por CLI
 
-Cada CLI suportada tem um comando de configuração compatível com o remoto (todos respeitam o contexto ativo, ou `--remote <url> --api-key <key>`):
+Cada CLI compatível possui um comando de configuração com reconhecimento remoto (todos respeitam o contexto ativo ou `--remote <url> --api-key <key>`). Uma ferramenta precisa de uma chave API, porque um token de acesso não é para modelos. Os comandos que salvam uma chave nas configurações da ferramenta levam o primeiro que existe: `--api-key`, a chave API salva no contexto, `OMNIROUTE_API_KEY`.
 
-| CLI         | Comando                    | O que grava                                                                                                                                                                                     |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | perfis `~/.codex/<name>.config.toml` (por modelo)                                                                                                                                               |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (por modelo)                                                                                                                                          |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: o provedor `omniroute` compatível com openai com todos os modelos do catálogo (execute `opencode -m omniroute/<model>`)                                     |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (modo CLI) + exibe as configurações da extensão do VS Code para colar (compatível com OpenAI, Base URL **sem** `/v1`)                                |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + configurações do VS Code `kilocode.*`: compatível com OpenAI, Base URL **com** `/v1`                                                                    |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`): `provider: openai`, `apiBase` **com** `/v1`, chave via `${{ secrets.OMNIROUTE_API_KEY }}`                                             |
-| Cursor      | `omniroute setup-cursor`   | exibe os passos no aplicativo (Configurações → Modelos → Override OpenAI Base URL **com** `/v1` + chave + modelo). A configuração do Cursor é um SQLite opaco: apenas o painel de chat          |
-| Roo Code    | `omniroute setup-roo`      | grava um JSON de importação do Roo (`~/.omniroute/roo-settings.json`), define `roo-cline.autoImportSettingsPath` e exibe os passos da interface (compatível com OpenAI, Base URL **com** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: provedor `openai-compat`, `base_url` **com** `/v1`, chave via `$OMNIROUTE_API_KEY`                                                                                |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **com** `/v1`, chave lida pelo Zed de `$OMNIROUTE_API_KEY` (nunca gravada)                              |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **sem** `/v1` + `GOOSE_MODEL`) + receita de ambiente                                                                     |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **sem** `/v1` + `model: openai/<id>`) + receita de ambiente (`aider --message --yes`)                                                                    |
-| Qwen Code   | `omniroute setup-qwen`     | entrada `modelProviders.openai` V4 em `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` em `~/.qwen/.env`                                                                                           |
+| CLI             | Comando                    | O que escreve                                                                                                                                                                                |
+| --------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex           | `omniroute setup-codex`    | Perfis `~/.codex/<name>.config.toml` (por modelo)                                                                                                                                            |
+| Claude Code     | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (por modelo)                                                                                                                                       |
+| OpenCode        | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — o provedor compatível com `omniroute` openai com todos os modelos de catálogo (execute `opencode -m omniroute/<model>`)                                 |
+| Cline           | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (modo CLI ) + imprime as configurações de extensão do código VS para colar (compatível com OpenAI, Base URL** sem** `/v1`)                        |
+| Código do quilo | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Código `kilocode.*` configurações — Compatível com OpenAI, Base URL** com** `/v1`                                                                 |
+| Continuar       | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** com** `/v1`, chave via `${{ secrets.OMNIROUTE_API_KEY }}`                                         |
+| Cursor          | `omniroute setup-cursor`   | imprime as etapas do aplicativo (Configurações → Modelos → Substituir OpenAI Base URL** com** modelo `/v1` + chave + ). A configuração Cursor é opaca apenas no painel de bate-papo SQLite — |
+| Código Roo      | `omniroute setup-roo`      | escreve um Roo import JSON (`~/.omniroute/roo-settings.json`) + define `roo-cline.autoImportSettingsPath` + imprime etapas UI (compatível com OpenAI, Base URL** com** `/v1`)                |
+| Crush           | `omniroute setup-crush`    | `~/.config/crush/crush.json` — provedor `openai-compat`, `base_url`** com** `/v1`, chave via `$OMNIROUTE_API_KEY`                                                                            |
+| Zed             | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** com** `/v1`, chave lida por Zed de `$OMNIROUTE_API_KEY` (nunca escrita)                           |
+| Ganso           | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** sem** `/v1` + `GOOSE_MODEL`) receita + env                                                                          |
+| Ajudante        | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** sem** `/v1` + `model: openai/<id>`) receita + env (`aider --message --yes`)                                                                         |
+| Código Qwen     | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 entrada `modelProviders.openai` + `OMNIROUTE_API_KEY` em `~/.qwen/.env`                                                                                           |
 
 ```bash
-# OpenCode (provedor compatível com openai, todos os modelos do catálogo, VPS remota)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # mantém apenas os modelos correspondentes
-opencode -m omniroute/glm/glm-5.2 "..."          # exporte antes OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> O OpenCode também tem uma integração por **plugin** mais completa: `omniroute setup opencode`
-> (agora compatível com o remoto via `--remote`) instala `@omniroute/opencode-plugin`.
-> `setup-opencode` é a alternativa leve compatível com openai. A chave de API é referenciada
-> por `{env:OMNIROUTE_API_KEY}` e nunca é gravada em disco.
+> OpenCode também tem um estilo mais rico** plug-in** integração: `omniroute setup opencode` (agora com reconhecimento remoto via `--remote`) instala `@omniroute/opencode-plugin`. `setup-opencode` é a alternativa leve compatível com openai. A chave API é referenciada via `{env:OMNIROUTE_API_KEY}` — nunca gravada no disco.
 >
-> No OpenCode v2, use `@omniroute/opencode-plugin-v2`: mesmo catálogo, porém com um contrato
-> de carregamento diferente. Ele lê a chave do próprio armazenamento de credenciais do OpenCode
-> quando a integração está conectada, então um gateway remoto não precisa de nenhuma chave no
-> `opencode.json`.
+> No OpenCode v2, use `@omniroute/opencode-plugin-v2` : mesmo catálogo, contrato de carregador diferente. Ele lê a chave do próprio armazenamento de credenciais do OpenCode quando a integração está conectada, portanto, um gateway remoto não precisa de nenhuma chave no `opencode.json`.
 
 ---
 
 ## Gerenciando contextos (alternar entre servidores)
 
-Um **contexto** é um servidor salvo (baseUrl + credencial + escopo). `omniroute connect`
-cria um e o torna ativo; a partir daí, todo comando o direciona. Gerencie e
-alterne entre eles com `omniroute contexts`:
+UM** contexto** é um servidor salvo (escopo + baseUrl +. `omniroute connect` cria um e o torna ativo; a partir de então os comandos direcionam-no. Gerencie e alterne entre eles com `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # todos os contextos; o ativo é marcado ●
-omniroute contexts current         # o servidor ativo, status de autenticação, escopo
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | Nome    | URL Base                  | Autenticação | Escopo | Descrição
-● | vps     | http://100.67.86.91:20128 | token        | admin  | OmniRoute Remoto (…)
-  | default | http://localhost:20128    | ✗            |        |
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
+  | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Alternar servidores** — todo comando subsequente segue o contexto ativo:
+**Trocar servidores** Os comandos — seguem o contexto ativo, exceto [aqueles que ficam na sua máquina](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → todos os comandos agora atingem o VPS remoto
-omniroute tokens list              #   (executa contra o VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → de volta ao localhost
-omniroute tokens list              #   (executa contra o servidor local)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Adicionar um contexto manualmente** (em vez de `connect`), inspecionar ou renomear:
+**Escolha o servidor de um comando** sem mudar. `--context` nomeia um servidor salvo, `--base-url` aceita qualquer endereço e `--api-key` é a chave para enviar. Eles funcionam antes e depois do comando:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- A ordem é: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, o contexto ativo. `launch`, `launch-codex`, `fcc-claude` e os comandos `setup-*` não leem `OMNIROUTE_BASE_URL`. Em um comando que também possui `--port`, `--base-url` e `--context` vencem.
+- A credencial de um contexto vai apenas para o servidor desse contexto.
+- Um valor vazio e um contexto que não é salvo são erros e nenhuma solicitação é enviada.
+- Um comando que envia uma alteração para outro servidor, ou pede para você confirmar uma, primeiro imprime o endereço em stderr: `Server: https://staging.example.com:20128`. `--quiet` esconde isso.
+- Alguns comandos usam um desses nomes para outra coisa. Depois de `nodes add`, `--base-url` é o endereço do nó; depois de `cost`, `--api-key` mostra apenas a chave com esse nome ou id. Antes do comando, ambos ainda escolhem o servidor e a chave.
+
+**Adicione um contexto manualmente** (em vez de `connect`), inspecione ou renomeie:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # detalhes completos para um contexto
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Remover um contexto** — solicita confirmação; passe `--yes` para ignorá-la
-(necessário para scripts / shells não interativos, que de outra forma recusam com segurança):
+**Remover um contexto** — solicita confirmação; passe `--yes` para ignorá-lo (obrigatório para scripts/shells não interativos, que de outra forma seriam recusados com segurança):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> O `default` (localhost) não pode ser removido. A remoção do contexto ativo retorna ao `default`. Dica: remover um contexto apenas descarta a credencial salva **localmente** — revogue o token no servidor com `omniroute tokens revoke <id>` para realmente encerrar o acesso.
+> `default` (localhost) não pode ser removido. A remoção do contexto ativo volta para `default`. Dica: remover um contexto apenas elimina o** local** a credencial salva — revoga o token no servidor com `omniroute tokens revoke <id>` para realmente eliminar o acesso.
 
-**Exportar / importar** contextos (por exemplo, para movê-los entre máquinas). As exportações omitem
-credenciais por padrão, incluindo credenciais armazenadas pelo fallback de arquivo. Use
-`--include-secrets` explicitamente quando um backup portátil contendo credenciais for necessário:
+**Exportar/importar** contextos (por exemplo, para movê-los entre máquinas). As exportações omitem credenciais por padrão, incluindo credenciais armazenadas pelo arquivo substituto. Use `--include-secrets` explicitamente quando um backup portátil com credenciais for necessário:
 
 ```bash
-omniroute contexts export --out contexts.json     # redigido; destino padrão: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # sobrescrever; --merge para manter os existentes
-omniroute contexts migrate --yes                  # mover tokens de texto simples legados para o keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` resolve referências do keychain antes de exportar e falha se qualquer
-credencial referenciada não puder ser lida. `--no-secrets` sempre tem precedência.
-Os arquivos de exportação são gravados atomicamente com o modo `0600`. Trate uma exportação explícita
-contendo segredos como material secreto. Em sistemas headless sem um keychain do sistema operacional
-utilizável, a CLI retorna para `config.json` com o modo `0600` e imprime um
-aviso único; uma exportação padrão permanece redigida neste modo.
+`--include-secrets` resolve referências de chaves antes de exportar e falha se alguma credencial referenciada não puder ser lida. `--no-secrets` sempre tem precedência. Os arquivos de exportação são gravados atomicamente com o modo `0600`. Trate uma exportação explícita com segredo como material secreto. Em sistemas headless sem um chaveiro OS utilizável, o CLI volta para `config.json` com o modo `0600` e imprime um aviso único; uma exportação padrão permanece editada neste modo.
 
 ---
 

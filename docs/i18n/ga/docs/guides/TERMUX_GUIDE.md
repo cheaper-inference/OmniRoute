@@ -35,6 +35,8 @@ npm install -g omniroute
 omniroute
 ```
 
+Fágann an t-ordú seo amach an bhratach `--ignore-scripts` a úsáideann na treoraithe eile. Níl aon chomhad réamhthógtha ag roinnt pacáistí le haghaidh Android, agus cuireann a gcuid scripteanna suiteála ceann eile ar bun. Titeann `@swc/core`, mar shampla, ar ais go dtí a thógáil WebAssembly.
+
 ## Rith
 
 Tosaigh OmniRoute i mód freastalaí gan chomhéadan grafach:

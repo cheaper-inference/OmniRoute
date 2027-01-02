@@ -4,45 +4,26 @@
 
 ---
 
-> **Dashboard:** **Chaos Mode** (sidofältet) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (dashboard-session) · `POST /api/skills/collect/chaos` (API-nyckel)  
-> **Källa:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Instrumentpanel:**** Kaosläge** (sidofält) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (dashboard session) · `POST /api/skills/collect/chaos` (API key)** Källa:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode skickar **en uppgift till flera leverantörer samtidigt** — varje deltagande leverantör
-bidrar med en modellinstans, och du får alla svar sida vid sida (eller länkade i en kedja). Det är en
-körningsyta för flera modeller, inte en routningsstrategi: din normala trafik till `/v1/chat/completions`
-påverkas aldrig av den.
+Chaos Mode skickar** en uppgift till flera leverantörer samtidigt** — varje deltagande leverantör bidrar med en modellinstans, och du får alla svar sida vid sida (eller kedjade). Det är en exekveringsyta med flera modeller, inte en routingstrategi: din normala `/v1/chat/completions` trafik påverkas aldrig av den.
 
-**Förtydligande — tre olika saker levereras med ”chaos” i namnet:**
+**Disambiguation — tre olika saker skickas med "kaos" i namnet:**
 
-| Sak                | Vad det är                                                                                                                                                             | Var det dokumenteras                         |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**     | Dashboard-sidan + API:et som beskrivs här: distribuera en uppgift till många leverantörer (parallellt eller gemensamt).                                                | Den här guiden                               |
-| `auto/chaos`       | Auto-Combo-modell-id: parallell distribution, en modell per leverantör, ett uppströmsanrop vardera. Inte felinjektion ([detaljer](#autochaos-parallell-distribution)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Chaos combo-konfig | En beständig combo med `config.chaos.enabled` distribuerar på samma sätt (endast via API); `judgeModel` väljer bara slutsvaret, utan något syntesanrop.                | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Sak                | Vad det är                                                                                                                                                   | Där dokumenterad                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| **Kaosläge**       | Instrumentpanelsidan + API som beskrivs här: fan ut en uppgift till många leverantörer (parallell eller samverkande).                                        | Denna guide                                  |
+| `auto/chaos`       | Auto-Combo modell-id: parallell fläkt, en modell per leverantör, ett uppströmssamtal vardera. Ej felinsprutning ( [detaljer](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Chaos combo config | En ihållande kombination med `config.chaos.enabled` fläktar ut på samma sätt (endast API); `judgeModel` väljer bara det slutliga svaret, inget syntesanrop.  | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: parallell distribution
+## `auto/chaos`: parallell fläkt-out
 
-`auto/chaos` är **inte** en inställning för felinjektion eller resiliensprovning. När
-`model: "auto/chaos"` begärs på `/v1/chat/completions`:
+`auto/chaos` är** inte** en vred för felinsprutning eller spänsttestning. Begär `model: "auto/chaos"` på `/v1/chat/completions`:
 
-1. Skapas en panel med **en modell per leverantör**: den första kandidaten från varje
-   ansluten leverantör, i kandidatpoolens ordning, upp till 5 medlemmar
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, begränsat till högst 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Viktpaketet `chaos-mode`
-   anger endast varje medlems `weight`; distributionen läser det inte.
-2. Samma begäran skickas till varje panelmedlem **parallellt**, så en begäran
-   kostar ett uppströmsanrop per panelmedlem
-   (`open-sse/services/autoCombo/chaosEngine.ts`, skickat från
-   `open-sse/services/combo.ts`).
-3. En statusrad strömmas för varje panelmedlem när den anländer: som standard en SSE-kommentar
-   (`: chaos <index> ok|fail <model>`), samt en `omni-chaos-part`-händelse
-   (`model`, `index`, `ok`, `error`) när begäran anger
-   `stream_options.include_chaos_parts: true`. Dessa innehåller ingen svarstext.
-4. **Ett** panelsvar skickas som den slutliga OpenAI-formaterade delen: den första
-   panelmedlemmens (`auto/chaos` anger den som `judgeModel`) när den lyckas, annars
-   den senast lyckade medlemmens. De andra panelsvaren returneras inte, så du
-   betalar för N anrop och får ett slutförande.
+1. Bygger en panel av** en modell per leverantör** : den första kandidaten för varje ansluten leverantör, i kandidatpoolordning, upp till 5 medlemmar (`OMNIROUTE_CHAOS_MAX_PANEL`, begränsat till 10) (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` viktpaketet ställer bara in varje medlems `weight`; fan-out läser det inte.
+2. Skickar samma förfrågan till alla panelmedlemmar** parallellt** , så en begäran kostar ett uppströmssamtal per panelmedlem (`open-sse/services/autoCombo/chaosEngine.ts`, skickad från `open-sse/services/combo.ts`).
+3. Streamar en statusrad per panelmedlem när den landar: en SSE-kommentar (`: chaos <index> ok|fail <model>`) som standard, plus en `omni-chaos-part`-händelse (`model`, `index`, `ok`, `error`) när begäran ställer in `stream_options.include_chaos_parts: true`. Dessa har ingen svarstext.
+4. Skickar** en** panelsvar som den sista delen av OpenAI-stil: den första panelmedlemmens (`auto/chaos` sätter den som `judgeModel`) när den lyckas, annars den sista framgångsrika medlemmens. De andra panelsvaren returneras inte, så du betalar för N samtal och får ett svar.
 
 ## Inställning
 

@@ -55,7 +55,7 @@ Web 検索、Web スクレイピング、プロバイダーの並列比較を統
 - →フェッチ→レンダリング`ScrapeResult.tsx`を送信します。
 - `ScrapeResult`マークダウン プレビューをレンダリングします+ raw を切り替えます。
 - キャップ: if レスポンスボディ>** 256 KB** 、 UI `(truncated, view raw)`を表示し、Monaco モーダル (D21) で raw を開きます。
-- メタデータ パネル: プロバイダー (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)、レイテンシ、コスト、応答サイズ、リンク数。
+- メタデータ パネル: プロバイダー ( `open-sse/config/webFetchProviders.ts`の`WEB_FETCH_PROVIDERS`の 1 つ)、レイテンシー、コスト、応答サイズ、リンク数。
 - `useScrapeFetch.ts`フックを使用します。
 
 ### 「比較」タブ
@@ -100,17 +100,46 @@ Web 検索、Web スクレイピング、プロバイダーの並列比較を統
 
 ## プロバイダーカタログ
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev の検索とスクレイピング
+
+`contextdev-search`を選択して参照を検索し、 [Context.dev](https://docs.context.dev/keyless)を通じて公開ページを読み取ります。どちらのルートも Context.dev を直接呼び出します。これらは明示的に選択された場合にのみ実行され、 AI/ML API Toolbox 接続は使用されません。パブリック クエリとURLsのみを使用してください。アップストリームは、検索用語とフィルター、またはページURLとレンダリング オプションを受け取ります。
+
+OmniRouteローカルで実行している状態で、これらのリクエストを試してください。ゲートウェイで認証が必要な場合は、通常のクライアント認証ヘッダーを両方のコマンドに追加します。
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+最初の応答では、 `results`の下にソースがリストされます。それらの 1 つを読み取るには、2 番目の例のURLをその`url`に置き換え、 `content`と`metadata`を調べます。
+
+| 手術                                                                 | Context.dev キーがない場合                                  | Context.dev キーを使用する場合          |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| [検索](https://docs.context.dev/api-reference/web-scraping/search)   | レート制限のある Web 検索、最大 10 件の結果                 | ウェブまたはニュース、最大 100 件の結果 |
+| [こする](https://docs.context.dev/api-reference/web-scraping/scrape) | マークダウン、 HTMLまたはHTMLからローカルに抽出されたリンク | スクリーンショットとセレクターの待機も  |
+
+キーを使用するには、以下に Context.dev 接続を追加します。**検索プロバイダー**`/dashboard/providers`で。[キーを取得し](https://www.context.dev/dashboard/api-keys)てゲートウェイに保管します。検証では 1 つの結果の検索が実行されます。キー付きリクエストは、検証を含めてクレジットを消費する可能性があります。キー検索の場合、ゲートウェイは Context.dev がレポートするクレジットを、他のプランの推定値である 1,000 あたり 2 ドルの従量課金制価格で記録します。ページの読み取りは価格なしで記録されます。
+
+キーがない場合、検索とページ読み取りは、サービスを試すことを目的とした 1 日あたり 1 つの割り当てを共有します。それがなくなると、 OmniRouteキーレス要求にHTTP 429 で応答し、00:00 UTCまで Context.dev を再度呼び出しません。キーを含むリクエストは保留されません。
+
+検索では、エイリアス`contextdev`も受け入れます。最大 500 文字のクエリ、 `language`、 `time_range`、および`filters.include_domains`または`filters.exclude_domains`を使用します。 News は、含まれる最大 3 つのドメイン ( `country`または`language`のうち 1 つだけを受け入れ、組み合わせに対してHTTP 400 を返します。除外されたホストをローカルでフィルタリングします。数値オフセットはサポートされていません。ページ全体を読み取るには、深さ 0 のフェッチ ルートを使用します。テキストの上限は 100,000 文字、アップストリーム応答の上限は 4 MiBです。 `links`形式は、重複排除されたURLs `links`に返します。スクリーンショットは`screenshot_url`内のデータURLです。
+
+**Context.dev のないバージョンにロールバックする前に**、保存された検索を確認し、 `contextdev-search`またはその`contextdev`エイリアスを使用するコンボを取得します。古いバージョンでは、そのターゲットをサイレントにスキップし、コンボ内の別のプロバイダーにリクエストを送信できます。互換性のあるターゲットが残っていない場合、リクエストはHTTP 400 で失敗する可能性があります。ダウングレードする前に、影響を受ける発信者を承認されたプロバイダーとのコンボに切り替えるか、一時停止してください。ロールバック後、トラフィックを再開する前に、機密性のないクエリまたはパブリックURLを使用して各コンボをテストし、どのプロバイダーがそれを処理したかを確認します。変更されていない Context.dev ターゲットが再びアクティブになる可能性があるため、アップグレード時に保存されたコンボを再確認してください。
 
 ### DeepSeek検索とフェッチ
 
 の**DeepSeek検索**カードは以下に属します**検索プロバイダー**`/dashboard/providers`にあり、検索機能とフェッチ機能の両方を備えています。 DeepSeekチャット モデルとは独立して、スタンドアロンのDeepSeekツールAPIs使用します。 DeepSeek APIキーを`deepseek-search`に追加するか、ルートの検索とフェッチでアクティブな`deepseek`チャット接続を再利用させます。 API キーの接続制限は、そのフォールバックにも引き続き適用されます。
 
-`POST /v1/search` 、リクエストで名前が付けられた場合にのみDeepSeek Search を使用します。 `provider`を使用しないリクエストは、 DeepSeek接続がアクティブな場合でも、他の検索プロバイダーの中から選択し続けます。
+`POST /v1/search`、リクエストで名前が付けられた場合にのみDeepSeek Search を使用します。 `provider`を使用しないリクエストは、 DeepSeek接続がアクティブな場合でも、他の検索プロバイダーの中から選択し続けます。
 
-`provider: "deepseek-search"` `POST /v1/search`または`POST /v1/web/fetch`とともに使用します (既存のMCP Web ツールからも利用可能)。検索はさらに、リクエスト エイリアス`deepseek`を受け入れます。検索では、Web 結果、1 ～ 50 の結果、およびフィルターを含む 1 ～ 128 の Unicode 文字のクエリがサポートされます。 `domain_filter`、 `language`、およびday/week/month/year `time_range`クエリ演算子にマップされます。既存のクエリ演算子は保持されます。 `provider_options` 、 `need_content`、 `ori_question`、および IP ベースの`localization`をサポートします。 `content_options.full_page` `need_content`も有効にします。
+`provider: "deepseek-search"` `POST /v1/search`または`POST /v1/web/fetch`とともに使用します (既存のMCP Web ツールからも利用可能)。検索はさらに、リクエスト エイリアス`deepseek`を受け入れます。検索では、Web 結果、1 ～ 50 の結果、およびフィルターを含む 1 ～ 128 の Unicode 文字のクエリがサポートされます。 `domain_filter`、 `language`、およびday/week/month/year `time_range`クエリ演算子にマップされます。既存のクエリ演算子は保持されます。 `provider_options`、 `need_content`、 `ori_question`、および IP ベースの`localization`をサポートします。 `content_options.full_page` `need_content`も有効にします。
 
-国、ページネーション オフセット、時間範囲、および`content_options.max_characters` 、黙って無視されるのではなく拒否されます。 Fetch は、認証情報が埋め込まれていないHTTP(S) URLsを受け入れ、Markdown のみを返し、返されるコンテンツの上限を 100,000 文字に制限し、クロールの深さやセレクターの待機をサポートしません。 APIキーを保護するために、両方のアップストリーム エンドポイントが固定され、リダイレクトが無効になっています。
+国、ページネーション オフセット、時間範囲、および`content_options.max_characters`、黙って無視されるのではなく拒否されます。 Fetch は、認証情報が埋め込まれていないHTTP(S) URLsを受け入れ、Markdown のみを返し、返されるコンテンツの上限を 100,000 文字に制限し、クロールの深さやセレクターの待機をサポートしません。 APIキーを保護するために、両方のアップストリーム エンドポイントが固定され、リダイレクトが無効になっています。
 
 成功した空でないアップストリーム リクエストごとにコストがかかります**$0.00075** 、結果の数とは無関係です。空の検索結果と失敗のコストはゼロです。キャッシュされた検索応答は、別のアップストリーム呼び出しを行いません。これはスタンドアロンのAPI価格です。 DeepSeekのサーバー側ツールを介してモデルが実行される検索は、リクエストごとに請求されません (モデル トークンのみが請求されます)。[公式の検索とフェッチ ガイド](https://api-docs.deepseek.com/guides/search/)を参照してください。
 
@@ -118,7 +147,7 @@ Web 検索、Web スクレイピング、プロバイダーの並列比較を統
 
 `ProviderCatalog.tsx` `GET /api/search/providers`からの完全なプロバイダー リストを公開します (フェッチ プロバイダーを含めるために F4 で拡張されます)。
 
-| `kind` | `"search"` (24 プロバイダー) または`"fetch"` (firecrawl、jina-reader、tavily-search、tinyfish、nimble-search、anysearch-search、Parallel-search、keenable-search) |
+| `kind` | `"search"` ( `open-sse/config/searchRegistry.ts`の`SEARCH_PROVIDERS` ) または`"fetch"` ( `open-sse/config/webFetchProviders.ts`の`WEB_FETCH_PROVIDERS` ) |
 
 ステータスは**リクエスト時に導出される**資格情報が存在するかどうか、およびすべてのキーが現在クールダウン中かどうかを確認します。
 
@@ -142,7 +171,7 @@ APIキープレースホルダーは常に `$OMNIROUTE_API_KEY` です（D11、P
 
 `src/app/api/search/providers/route.ts`次のように拡張されました。
 
-- すべてのフェッチ プロバイダー (`firecrawl`、 `jina-reader`、 `tavily-search`、 `tinyfish`、 `nimble-search`、 `anysearch-search`、 `parallel-search`、 `keenable-search`) を配列に含めます。
+- すべてのフェッチ プロバイダー ( `open-sse/config/webFetchProviders.ts`内の`WEB_FETCH_PROVIDERS` ) を配列に含めます。
 - すべての項目に`kind: "search" | "fetch"`追加します。
 - ライブ認証情報の状態から派生した`status: "configured" | "missing" | "rate_limited"`追加します。
 - —の既存フィールド (`id`、 `name`など) の下位互換性を変更せずに維持します。

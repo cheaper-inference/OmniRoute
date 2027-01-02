@@ -35,7 +35,7 @@ Les deux profils présentés ici sont des **options de mise à l’échelle pour
 
 | Service  | Image                   | Ports       | Remarques                                               |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indice HNSW ; volume persistant `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | indice HNSW ; volume persistant `omniroute-qdrant-data` |
 
 **Activation :** retournez `qdrantEnabled = true` dans les paramètres UI** ou** définir l'environnement `QDRANT_HOST=qdrant`. Voir [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) pour les règles de priorité (tableau des paramètres → env var → default).
 

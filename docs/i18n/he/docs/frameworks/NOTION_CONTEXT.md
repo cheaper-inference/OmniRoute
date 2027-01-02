@@ -32,49 +32,40 @@ OmniRoute יכול להתחבר לסביבת עבודה של **Notion** בתור
 
 ## הגדרה
 
-אין **משתנה סביבה** עבור האסימון של Notion — הוא נשמר בטבלת SQLite בשם
-`key_value` (מרחב השמות `notion`, המפתח `integration_token`) באמצעות
-`src/lib/db/notion.ts`. הגדירו אותו בכרטיסייה **מקורות הקשר** בלוח הבקרה של נקודת
-הקצה (`NotionSourceCard`, הכרטיס האח ל־`ObsidianSourceCard`), או באמצעות REST API
-של ההגדרות.
+יֵשׁ** ללא משתנה סביבה** עבור אסימון — Notion הוא מאוחסן בטבלת SQLite `key_value` (מרחב שם `notion`, מפתח `integration_token`) באמצעות `src/lib/db/notion.ts`. הגדר אותו מה-** מקורות הקשר** לשונית של לוח המחוונים של נקודת הקצה (אחיו של `ObsidianSourceCard` `NotionSourceCard`), או דרך ההגדרות REST API.
 
 > [!NOTE]
-> האסימון הוא **אסימון אינטגרציה פנימית של Notion**. צרו אינטגרציה בכתובת
-> <https://www.notion.com/my-integrations>, ולאחר מכן שתפו עם האינטגרציה את
-> הדפים/מסדי הנתונים שאליהם תרצו לאפשר ל־OmniRoute לגשת (מודל ההרשאות של Notion
-> מבוסס על שיתוף, ולא על הרשאות כלל־סביבת־עבודה).
+> האסימון הוא א** אסימון אינטגרציה פנימי Notion** . צור אינטגרציה ב- <https://www.notion.com/my-integrations>, ולאחר מכן שתף את ה- pages/databases שאליו אתה רוצה ש- OmniRoute ייגש עם השילוב הזה (מודל ההרשאות של Notion מבוסס על שיתוף, לא לכל מרחב העבודה).
 
-### הגדרה באמצעות REST
+### הגדר דרך REST
 
 ```bash
-# שמירת אסימון האינטגרציה ואימותו (POST מאמת באמצעות ביצוע חיפוש בדיקה)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# בדיקת מצב החיבור
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# ניתוק (מנקה את האסימון השמור)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-כל שלוש המתודות דורשות אימות בלוח הבקרה (`isAuthenticated`). בבקשת `POST`,
-‏OmniRoute שומר את האסימון ומריץ מיד חיפוש בדיקה שמחזיר תוצאה אחת; אם Notion
-מחזיר אובייקט שגיאה, האסימון נמחק והקריאה נכשלת עם `400`.
+כל שלוש השיטות דורשות אימות של לוח המחוונים (`isAuthenticated`). ב- `POST`, OmniRoute מפעיל תחילה חיפוש בדיקה של תוצאה אחת עם האסימון החדש. אם Notion מסרבת, או שלא ניתן להשיג אותה, השיחה נכשלת עם `400` והאסימון שכבר נשמר נשאר במקומו. אז אסימון חוקי מחליף את השמור; אם לא ניתן לאחסן אותו, השיחה נכשלת עם `500`.
 
 ## MCP tools (6)
 
 מוגדר ב- `open-sse/mcp-server/tools/notionTools.ts`. האסימון נפתר בזמן השיחה באמצעות `getNotionToken()`; אם אף אחד לא מוגדר הכלי זורק `"Notion integration token not configured. Set it in Settings > Context Sources."`
 
-| כְּלִי                       | תְחוּם         | תֵאוּר                                                                       |
-| ---------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| כְּלִי                          | תְחוּם           | תֵאוּר                                                                      |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------- |
 | `notion_search`              | `read:notion`  | חיפוש דפים ומסדי נתונים לפי שאילתת טקסט (מחזיר כותרות, IDs, URLs). מְעוּמָד. |
-| `notion_get_page`            | `read:notion`  | קבל תוכן ומטא נתונים של דף לפי ID שלו.                                       |
+| `notion_get_page`            | `read:notion`  | קבל תוכן ומטא נתונים של דף לפי ID שלו.                                    |
 | `notion_list_block_children` | `read:notion`  | רשום את כל ילדי החסימה של בלוק או עמוד (עץ הבלוק). מְעוּמָד.                 |
 | `notion_query_database`      | `read:notion`  | שאל מסד נתונים עם `filter` + `sorts` (פורמט Notion API אופציונלי). מְעוּמָד. |
-| `notion_get_database`        | `read:notion`  | קבל את schema/metadata של מסד נתונים על ידי ID.                              |
-| `notion_append_blocks`       | `write:notion` | הוסף ילדי בלוק לבלוק או דף קיים (מקסימום 100 בלוקים לכל בקשה).               |
+| `notion_get_database`        | `read:notion`  | קבל את schema/metadata של מסד נתונים על ידי ID.                           |
+| `notion_append_blocks`       | `write:notion` | הוסף ילדי בלוק לבלוק או דף קיים (מקסימום 100 בלוקים לכל בקשה).            |
 
 ### קלט פרמטרים
 

@@ -47,7 +47,7 @@ A2A được kiểm soát bằng nút chuyển đổi **Endpoints → A2A** và 
 
 ### `message/send` — Thực thi đồng bộ
 
-Gửi một thông điệp đến một kỹ năng và chờ phản hồi hoàn chỉnh.
+Gửi tin nhắn đến một kỹ năng và chờ phản hồi đầy đủ.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Đối với `smart-routing`, `metadata.combo` là giá trị ghi đè rõ ràng lên
-`metadata.model` cho yêu cầu đến gateway; nó được gửi dưới dạng `model` thực tế,
-không phải dưới dạng trường JSON `x-combo` bị bỏ qua. Cơ chế ủy quyền thông thường
-của gateway theo khóa API và từng đích vẫn được áp dụng. Combo không hợp lệ hoặc trống sẽ bị từ chối.
+Đối với `smart-routing`, `metadata.combo` là ghi đè rõ ràng của `metadata.model` cho yêu cầu cổng; nó được gửi dưới dạng `model` thực, không phải dưới dạng trường `x-combo` JSON bị bỏ qua. Ủy quyền theo mục tiêu và khóa API thông thường của cổng vẫn được áp dụng. Một kết hợp không hợp lệ hoặc trống sẽ bị từ chối.
 
-Kết quả cung cấp `requested_combo` (ý định của bên gọi), `dispatched_model`
-(yêu cầu thực tế đến gateway), `response_model` (phản hồi từ gateway) và
-`confirmed_combo`. Trường cuối cùng là `null` trừ khi gateway xác định rõ
-một combo. Nhật ký quyết định A2A chỉ quy kết việc thực thi cho một
-combo đã được xác nhận, đồng thời lưu giữ yêu cầu chưa được xác nhận dưới dạng `requestedCombo`.
+Kết quả cho thấy `requested_combo` (ý định của người gọi), `dispatched_model` (yêu cầu cổng thực tế), `response_model` (phản hồi của cổng) và `confirmed_combo`. Trường cuối cùng là `null` trừ khi cổng xác định rõ ràng một tổ hợp. quyết định A2A chỉ ghi lại việc thực thi thuộc tính cho một kết hợp đã được xác nhận, giữ lại yêu cầu chưa được xác nhận dưới dạng `requestedCombo`.
 
-**Phản hồi:**
+**Phản ứng:**
 
 ```json
 {
@@ -101,9 +94,43 @@ combo đã được xác nhận, đồng thời lưu giữ yêu cầu chưa đư
 }
 ```
 
-### `message/stream` — Truyền phát SSE
+#### Chế độ không chặn — `configuration.returnImmediately`
 
-Giống như `message/send` nhưng trả về Server-Sent Events để truyền phát theo thời gian thực.
+`message/send` chờ kỹ năng theo mặc định. Với `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; tên nguyên mẫu `return_immediately` cũng được chấp nhận), phản hồi sẽ quay lại ngay khi tác vụ được tạo trong khi kỹ năng vẫn tiếp tục chạy. Thực hiện theo nhiệm vụ với `tasks/get` cho đến khi trạng thái của nó là `completed` (các tạo phẩm đang thực hiện nhiệm vụ), `failed` (một kỹ năng thất bại để lại một tạo tác `error` mang thông điệp; một nhiệm vụ tồn tại lâu hơn TTL của nó có một mảng `artifacts` trống và mục nhập `events` cuối cùng của nó mang thông báo, `Task expired` hoặc `TTL expired`) hoặc `cancelled`. Kết quả `metadata` của kỹ năng (đối với `smart-routing`: giải thích định tuyến, đường bao chi phí, phán quyết chính sách) không được lưu trữ trong tác vụ: `tasks/get` trả về các tạo phẩm và chỉ có câu trả lời chặn hoặc luồng mang siêu dữ liệu đó.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Phản ứng:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Được gọi là `SendMessage`, yêu cầu tương tự sẽ trả lời `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Sau đó, một máy khách A2A 1.0 sẽ thực hiện nhiệm vụ bằng `GetTask` và dừng nó bằng `CancelTask`.
+
+Một tác vụ tồn tại trong 5 phút: một tác vụ vẫn chạy khi TTL của nó hết hạn được đánh dấu `failed`. Kỹ năng `smart-routing` cũng giới hạn cuộc gọi ngược dòng của nó, theo mặc định là 30 giây; đặt `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` cho các yêu cầu dài hơn.
+
+### `message/stream` — SSE Truyền phát
+
+Tương tự như `message/send` nhưng trả về Sự kiện do máy chủ gửi để phát trực tuyến theo thời gian thực.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Sự kiện SSE:**
+**sự kiện SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Truy vấn trạng thái tác vụ
+### `tasks/get` — Trạng thái nhiệm vụ truy vấn
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Tên A2A 1.0 là `GetTask`, với nhiệm vụ trong `params.id`. Kết quả của nó là chính nhiệm vụ, không có trình bao bọc `task` : trạng thái ở `status.state` (`"TASK_STATE_COMPLETED"`), văn bản của một nhiệm vụ đã hoàn thành nằm ở `artifacts` và `status.message` và một nhiệm vụ thất bại cho biết lý do tại sao ở `status.message`.
 
 ### `tasks/cancel` — Hủy tác vụ
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Tên A2A 1.0 là `CancelTask`. Nó trả về tác vụ theo cách `GetTask` thực hiện, với trạng thái `"TASK_STATE_CANCELED"`.
 
 ---
 

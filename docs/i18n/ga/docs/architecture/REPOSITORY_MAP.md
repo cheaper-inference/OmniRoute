@@ -75,7 +75,7 @@ Gach comhad rianaithe ag an bhfréamh stór (`git ls-files | grep -v /`), grúp�
 | Comhad      | Cuspóir                                                                                    |
 | ----------- | ------------------------------------------------------------------------------------------ |
 | `AGENTS.md` | Foinse amháin fírinne do gach cúntóir AI : coinbhinsiúin, geataí cáilíochta, Rialacha Crua |
-| `CLAUDE.md` | Claude Code-deiltí ar leith; allmhairí `AGENTS.md`                                         |
+| `CLAUDE.md` | Claude Code– deltas ar leith; allmhairí `AGENTS.md`                                        |
 | `GEMINI.md` | deltas a bhaineann go sonrach le Cúpla; pointí ar ais go dtí `AGENTS.md`                   |
 
 Tá treoracha neadaithe ann freisin in aice leis an gcód a ndéanann siad cur síos air: `open-sse/services/AGENTS.md` agus `src/lib/db/AGENTS.md`.
@@ -88,7 +88,7 @@ Tá treoracha neadaithe ann freisin in aice leis an gcód a ndéanann siad cur s
 | `package-lock.json`        | Crann spleáchais faoi ghlas                                                            |
 | `pnpm-workspace.yaml`      | liosta spás oibre pnpm (`packages/*`, `open-sse`) agus liosta ceadaithe tógála dúchais |
 | `.npmrc` / `.npmignore`    | npm eisiaimh a chumrú agus a fhoilsiú                                                  |
-| `.node-version` / `.nvmrc` | Pionnaí leagan nód do bhainisteoirí leagan                                             |
+| `.node-version` / `.nvmrc` | Pionnaí leagan nód le haghaidh bainisteoirí leagan                                     |
 | `flake.nix` / `flake.lock` | Nix dev bhlaosc agus a glas                                                            |
 | `Makefile`                 | aicearraí `make` a tharmligean chuig na scripteanna npm                                |
 
@@ -116,7 +116,7 @@ Tá treoracha neadaithe ann freisin in aice leis an gcód a ndéanann siad cur s
 | `eslint.complexity.config.mjs`            | Cumraíocht neamhspleách gan ach croí `complexity` + `max-lines-per-function` (úsáidte ag tástálacha) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier rialacha agus eisiaimh                                                                      |
 | `.editorconfig`                           | Réamhshocrú an eagarthóra (eangadh 2 spás)                                                           |
-| `.markdownlint.json`                      | lint marcála síos comhairleach (`npm run lint:md`)                                                   |
+| `.markdownlint.json`                      | Comhaid marcála síos comhairleach (`npm run lint:md`), a scipeann sé in `.markdownlint-cli2.jsonc`   |
 | `.vale.ini`                               | Prós comhairleach lint (`npm run lint:prose`), foclóir i `.vale/`                                    |
 
 ### Tástálacha, meastóireacht agus clúdach
@@ -560,8 +560,9 @@ Maitrís iomlán: `CONTRIBUTING.md` → "Tástálacha Rith" agus [COVERAGE_PLAN.
 | Conair                                             | Cuspóir                                                                                                   |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Cairt Helm (`Chart.yaml`, `values.yaml`, teimpléid le húsáid, seirbhís, dul isteach, PVC, rún, configmap) |
-| `deploy/kubernetes/base/`                          | Bunús Kustomize (ainmspás, imscaradh, seirbhís, PVC, configmap, `secret.example.yaml`)                    |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Forleagan a bhaineann go sonrach le braisle (dul isteach, aicme stórála, acmhainní, tóireadóirí)          |
+| `deploy/kubernetes/base/`                          | Bunús Kustomize (ainmspás, imscaradh, seirbhís, PVC, configmap, polasaí líonra, `secret.example.yaml`)    |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Forleagan a bhaineann go sonrach le braisle (rang stórála, acmhainní, tóireadóirí)                        |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress le haghaidh ingress-nginx nó Traefik, gach ceann lena riail cheadaithe NetworkPolicy       |
 
 Féach [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

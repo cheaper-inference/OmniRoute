@@ -15,6 +15,7 @@
 - [Konteyner sertleştirme](#container-hardening)
 - [OmniRoute Docker çalıştığında ana bilgisayar CLI araçlarını yapılandırma](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sepeti](#redis-sidecar)
+- [Qdrant Sepeti](#qdrant-sidecar)
 - [Üretim Oluşturma](#production-compose)
 - [Docker Dosyası Aşamaları](#dockerfile-stages)
 - [Kritik Ortam Değişkenleri](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Mevcut `/app/data` montajı yazılabilir durumda kalır. Başka yollara yazması gerekebileceğinden, bu geçersiz kılmayı üretimde kullanmadan önce iş yükünüzü test edin.
 
-## OmniRoute Docker'da çalışırken ana makine CLI araçlarını yapılandırma
+## OmniRoute Docker çalıştığında ana bilgisayar CLI araçlarını yapılandırma
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` ve kontrol panelindeki
-**Yapılandırmayı kaydet** düğmesi, `~/.codex/*.config.toml` gibi dosyalara yazar. Bu yollar
-yalnızca CLI'ın gerçekten çalıştığı makinede anlamlıdır. Bunları container'ın içinde
-çalıştırırsanız dosya container'ın kendi ana dizinine (`/home/node` —
-imaj `USER node` ile çalışır) yazılır; ana makinedeki hiçbir CLI bu dosyayı okumaz ve
-container yeniden oluşturulduğu anda dosya silinir.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` ve kontrol panelinin** Yapılandırmayı kaydet** düğmenin tümü `~/.codex/*.config.toml` gibi dosyalar yazar. Bu yollar yalnızca CLI gerçekte çalıştığı makinede bir anlam ifade eder. Bunları konteynerin içinde çalıştırın ve yazma, konteynerin kendi evine (`/home/node` — görüntü `USER node` çalıştırır) yerleşir, burada hiçbir ana bilgisayar CLI onu okuyamaz ve konteyner yeniden yaratıldığı anda atılır.
 
-OmniRoute bunu algılar ve kullanamayacağınız bir başarı bildirmek yerine
-talimatlarla birlikte yazma işlemini reddeder: CLI `2` koduyla sonlanır ve API,
-`containerEphemeralTarget: true` ile `422` yanıtı verir.
+OmniRoute bunu algılar ve kullanamayacağınız bir başarıyı bildirmek yerine talimatlarla yazmayı reddeder: CLI `2` çıkar ve API, `containerEphemeralTarget: true` `422` yanıt verir.
 
-### Önerilen: CLI'ı ana makinede, OmniRoute'u Docker'da çalıştırın
+### Önerilen: ana bilgisayarda CLI çalıştırın, Docker OmniRoute çalıştırın
 
-Container API'ı sunar; CLI ise ana makinenizdeki araçları yapılandırır.
+Konteyner API hizmet eder; CLI ana makine araçlarınızı yapılandırır.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # CLI'ı container'a yönlendirin
-omniroute setup-codex                      # ana makinenizdeki gerçek ~/.codex dizinine yazar
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Codex, Claude Code, Cursor veya benzeri araçlar dizüstü bilgisayarınızda
-çalışıyorsa doğru tercih budur — olağan kurulum da budur.
+Normal kurulum olan — dizüstü bilgisayarınızda Codex, Claude Code, Cursor veya benzeri çalıştırıldığında bu doğru seçimdir.
 
-### Alternatif: ana makine yapılandırma dizinlerini bind mount ile bağlayın (`host` profili)
+### Alternatif: ana bilgisayar yapılandırma dizinlerini bağlayın (`host` profili)
 
-Container'ın doğrudan ana makine yapılandırmanıza yazmasını istiyorsanız
-dizinleri bağlayın ve `CLI_CONFIG_HOME` değişkenini bağlama köküne yönlendirin. `host` profili
-bunu zaten yapar:
+Konteynerin kendisinin ana bilgisayar yapılandırmanızı yazmasını istiyorsanız, dizinleri buraya bağlayın ve `CLI_CONFIG_HOME` montaj köküne yönlendirin. `host` profili zaten bunu yapıyor:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Yolun güvenilir olmasını sağlayan şey bind mount'tur: OmniRoute,
-`/proc/self/mountinfo` dosyasını okur ve bağlı yollara (ayrıca alt öğeleri
-bağlama noktası olan dizinlere; yukarıdaki `/host-home` yapısı tam olarak böyledir)
-yazılmasına izin verirken bağlı olmayan yolları reddetmeye devam eder.
+Bağlama bağlaması, yolu güvenilir kılan şeydir: OmniRoute `/proc/self/mountinfo` okur ve bağlı yollara (ve çocukları bağlı olan dizinlere, ki bu tam olarak yukarıdaki `/host-home` şeklidir) yazmaya izin verirken, bağlanmamış olanları reddeder.
 
-### Son çare: container'ın kendi CLI'larını yapılandırın (ölçülü kullanın)
+### Kaçış kapısı: konteynerin kendi CLIs yapılandırın (idareli kullanın)
 
-CLI'lar gerçekten container'ın içinde bulunuyorsa (`cli` profili), yazma işlemi
-bilinçli olarak yapılır. Herhangi bir `setup-*` komutuna `--allow-container-write`
-iletin veya sunucu için `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ayarını yapın.
-Yazma işlemi, container'dan sonra kalıcı olmayacağına ilişkin bir uyarıyla gerçekleştirilir.
+CLIs gerçekten kabın ( `cli` profili) içinde yaşadığında, yazma kasıtlıdır. `--allow-container-write` herhangi bir `setup-*` komutuna iletin veya sunucu için `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ayarlayın. Yazma, konteynerden sağ çıkamayacağına dair bir uyarıyla devam eder.
 
-> **Güvenlik uyarısı — `cli` profili + `docker.sock` bağlaması.**
-> `cli` profili, container içindeki otomatik güncelleyicinin ana makine daemon'ı
-> üzerinden stack'i yeniden oluşturabilmesi için `/var/run/docker.sock` yolunu bind mount
-> ile bağlar (`src/lib/system/autoUpdate.ts` bu socket'i yoklar ve mevcut olmadığında
-> Docker yolunu atlar). Bu socket **ana makine root yetkileri açısından bir güven
-> sınırıdır**: ona erişebilen herhangi bir şey, ana makinenin Docker daemon'ını root
-> olarak yönetir — ana makinedeki herhangi bir container'ı oluşturabilir, inceleyebilir,
-> durdurabilir ve kaldırabilir. Bunun sonuçları şunlardır:
+> **Güvenlik uyarısı — `cli` profili + `docker.sock` montajı.** `cli` profili `/var/run/docker.sock` bağlar, böylece kap içi otomatik güncelleyici ana bilgisayar arka plan programından yığını yeniden oluşturabilir (`src/lib/system/autoUpdate.ts` bu soketi araştırır ve olmadığında Docker yolunu atlar). Bu soket** ana bilgisayar-kök güven sınırı** : ona ulaşabilen her şey, ana bilgisayar Docker arka plan programını kök — olarak çalıştırır; ana bilgisayardaki herhangi bir kapsayıcıyı oluşturabilir, inceleyebilir, durdurabilir ve kaldırabilir. Çıkarımlar:
 >
-> 1. **`cli` profilinin portunu hiçbir zaman ağa açmayın.** Portu
->    `127.0.0.1` üzerinde yayımlayın (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — LAN üzerinden erişilebilen bir `cli` profili, kontrol paneli düzeyindeki herhangi
->    bir RCE'nin ana makinenin tamamen ele geçirilmesine dönüşmesine yol açar.
-> 2. **`cli` profiline başka ana makine dizinlerini bağlamayın.**
->    Docker socket'iyle birlikte eklenen herhangi bir bağlama, container'a dosya
->    sisteminiz ve ana makine yapılandırmanız üzerinde tam okuma/yazma erişimi verir.
->    Bir aracın projeyi görmesi gerekiyorsa onu CLI binary'siyle yerel olarak çalıştırın
->    — projeyi `cli` container'ına bağlamayın.
+> 1. **`cli` profilinin bağlantı noktasını asla ağa maruz bırakmayın.** Bunu `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — yayınlayın LAN üzerinden erişilebilen bir `cli` profili, kontrol paneli düzeyindeki herhangi bir RCE tam ana bilgisayar güvenliğinden ödün vermeye dönüştürür. 2.** `cli` profiline fazladan ana bilgisayar dizinini bağlamayın.** Docker soketi artı herhangi bir başka montaj, kapsayıcının dosya sisteminize ve ana bilgisayar yapılandırmanıza tam read/write sağlar. Bir projeyi görmek için bir araca ihtiyacınız varsa, CLI ikili dosyasıyla yerel olarak çalıştırın — onu `cli` kapsayıcısına takmayın.
 >
-> Container içi otomatik güncellemeye ihtiyacınız yoksa `cli` profilini kapalı bırakın
-> (`COMPOSE_PROFILES=core,redis` veya daha kısa bir değer). Diğer profiller
-> Docker socket'ini bağlamaz.
+> Kapsayıcı içi otomatik güncellemeye ihtiyacınız yoksa `cli` profilini kapalı bırakın (`COMPOSE_PROFILES=core,redis` veya daha kısa). Diğer profiller Docker soketini monte etmez.
 >
-> MITM ile ilgili tehdit modeli için `docs/security/MITM-TPROXY-DECRYPT.md` dosyasına
-> (git'tedir; `/docs` içine derlenmez), `codex`/`claude-code`/`droid`/`openclaw`
-> binary'lerinin kaynak zinciri içinse `docs/security/SUPPLY_CHAIN.md` dosyasına bakın.
+> MITM etrafındaki ilgili tehdit modeli için `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` olarak derlenmemiş) ve `codex`/`claude-code`/`droid`/`openclaw` ikili kaynak zinciri için `docs/security/SUPPLY_CHAIN.md` bakın.
 
 ## Redis Sidecar
 
@@ -229,6 +195,49 @@ OmniRoute, dağıtık hız sınırlayıcıyı ve paylaşılan önbelleği destek
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sepeti
+
+`memory` profili, Qdrant isteğe bağlı bir vektör deposu olarak çalıştırır. Ne zaman kullanılacağını öğrenmek için [Bellek sistemi konusuna](../frameworks/MEMORY.md) bakın.
+
+Yeni bir kurulumun ekstra bir adıma ihtiyacı yoktur: `docker compose --profile memory up -d` boş bir birim oluşturur.
+
+### Mevcut bir Qdrant birimini yükseltme
+
+Qdrant tek bir düğümde küçük sürümlerin atlanmasını desteklemez: her başlangıç, depolamayı önceki küçükten geçirir. Geçerli görüntünün daha eski bir birimde başlatılması, başlangıçta `Failed to read segment state` ile durdurulabilir. Yeni oluşturma dosyasını başlatmadan önce `omniroute-qdrant-data` birimini her küçük öğenin en son yamasına doğru yönlendirin.
+
+1. Sepeti durdurun ve birimin bir kopyasını geçerli dizine kaydedin:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Her sürümü sırayla bir kez başlatın. Döngü, başlamayan veya hazır olmayan ilk sürümde durur:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Sepeti tekrar başlatın: `docker compose --profile memory up -d`.
+
+Biriminizin halihazırda çalıştığı sürümleri atlayın. OmniRoute v3.8.55 ve daha önce gönderilen Qdrant v1.12.4 ve v3.8.56, v1.17.1 ile birlikte gönderildi; döngü v1.17.1'de başlar çünkü v1.12.4 tarafından yazılan depolamayı açar.
+
+Bir adım başarısız olursa `qdrant-upgrade` kapsayıcısını çıkarın ve tekrar denemeden önce `qdrant-storage.tgz` birime geri yükleyin. Bu arada OmniRoute çalışmaya devam ediyor: Qdrant ulaşılamadığında geri alma işlemi yerel depoya düşüyor.
+
 ## Üretim Oluşturma
 
 Dev ile birlikte çalışan yalıtılmış bir üretim anlık görüntüsü için `docker-compose.prod.yml` kullanın.
@@ -239,7 +248,7 @@ Dev ile birlikte çalışan yalıtılmış bir üretim anlık görüntüsü içi
 | Varsayılan kontrol paneli bağlantı noktası | `PROD_DASHBOARD_PORT=20130` (dahili `${DASHBOARD_PORT:-20128}` ile eşlendi)          |
 | Varsayılan API bağlantı noktası            | `PROD_API_PORT=20131`                                                                |
 | Resim                                      | `omniroute:prod` ( `runner-cli` hedefinden oluşturulmuştur)                          |
-| Redis konteyneri                           | `omniroute-redis-prod` (`redis:8.8.5`, ayrılmış `redis-prod-data` birimi)            |
+| Redis konteyneri                           | `omniroute-redis-prod` (`redis:8.8.6`, ayrılmış `redis-prod-data` birimi)            |
 | Veri hacmi                                 | `omniroute-prod-data` (adlandırıldı, yeniden oluşturmalarda kalıcı oldu)             |
 | Durum kontrolleri                          | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` Redis sağlığına bağlı olduğu |
 
@@ -260,7 +269,7 @@ docker compose -f docker-compose.prod.yml down
 
 ## Docker Dosyası Aşamaları
 
-Depo, çok aşamalı bir Dockerfile (`Dockerfile`) gönderir. Dört aşama ortaya çıkıyor; kullanım durumunuz için doğru `target` seçin.
+Depo çok aşamalı bir Dockerfile (`Dockerfile`) gönderir. Dört aşama ortaya çıkıyor; kullanım durumunuz için doğru `target` seçin.
 
 | Sahne         | Temel resim           | Amaç                                                                                                                                                                                                                                                                                       |
 | ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -277,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Sertleştirilmiş (DHI) çeşidi
+
+`Dockerfile.hardened` yalnızca proxy dağıtımlarına yönelik isteğe bağlı bir görüntüdür. OmniRoute uygulamasını bir `runner-base` görüntüsünden özet sabitlenmiş Docker Sertleştirilmiş Görüntüler (DHI) Düğümü çalışma zamanına kopyalar ve UID/GID `1000:1000` olarak çalışır. Varyantın henüz yayınlanmış bir etiketi yok. `dhi.io` oturum açtıktan sonra yerel olarak oluşturun.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Çalışma zamanı kabuk, npm, libsecret veya paket sağlayıcı CLIs olmadan gönderilir. Bu CLIs başlatan, yerleşik hizmetleri npm aracılığıyla yükleyen, libsecret aracılığıyla Linux anahtar zincirini okuyan veya `sh` aracılığıyla komutları çalıştıran özellikler mevcut değildir. Görüntüyü güncellemek için ana bilgisayardan yeniden oluşturun ve yeniden konuşlandırın. Kontrol paneli onu yerinde güncelleyemez. Görüntü `check-permissions.sh` atlar, dolayısıyla yazılamaz bir veri birimi hakkında uyarıda bulunmaz veya çalışma zamanı temel yolu değişikliklerini uygulamaz.
+
 ### Derleme zamanı kaynakları
 
 Üç yapı argümanı, `builder` aşamasının maliyetini kontrol eder. Bunlar yalnızca yapım aşamasındadır — `OMNIROUTE_MEMORY_MB` (aşağıda) ayrı bir çalışma zamanı düğmesidir.
@@ -287,7 +309,7 @@ docker build --target runner-web  -t omniroute:web  .
 | `OMNIROUTE_BUILD_MEMORY_MB` | `6144`     | Oluşturulan `next build` için V8 yığın tavanı (`--max-old-space-size`).                                 |
 | `OMNIROUTE_BUILD_WORKERS`   | `2`        | `CIRCLE_NODE_TOTAL` besler; Daha sonra sayfa verilerinin toplanması için `workers = N - 1` türetir.     |
 
-`OMNIROUTE_BUILD_WORKERS` büyük bir inşaatçıya karşı yükselen ve kısıtlı bir yapı öldüğünde şüphelenilen kişidir** sonrasında** `✓ Compiled successfully`. Her sayfa veri çalışanı ve üst `next build` kendisi de kendi sürecidir; canlı bir VPS çoğaltımı ( #7518 sorunu), `NODE_OPTIONS` yığın bayrağından bağımsız olarak her işlemin RSS zirvesini ~ 4,5 GB ölçtü (Turbopack V8 yığınının dışındaki native/Rust belleğinde derlenir). `2` varsayılan değeri (→ 1 çalışan, toplam 2 işlem), yayınlama hattının kullandığı 16 GB / 4 vCPU GitHub tarafından barındırılan çalıştırıcılara göre boyutlandırılmıştır. `8` (→ 7 işçi) koşucunun belleği tükendi ve buildkit `ResourceExhausted: ... cannot allocate memory` adımında başarısız oldu; `3` (→ 2 işçi), süreç başına RSS çıkarım yapmak yerine doğrudan ölçüldüğünde hala uymuyordu. `tests/unit/docker-build-memory-budget.test.ts` ölçülen rakama göre aritmetik yapar ve düğmelerden herhangi biri koşucuyu aşarsa başarısız olur.
+`OMNIROUTE_BUILD_WORKERS` büyük bir inşaatçıya karşı yükselen ve kısıtlı bir yapı öldüğünde şüphelenilen kişidir** sonrasında** `✓ Compiled successfully`. Her sayfa veri çalışanı ve üst `next build` kendisi de kendi sürecidir; canlı bir VPS çoğaltımı ( #7518 sorunu), `NODE_OPTIONS` yığın bayrağından bağımsız olarak her işlemin zirve RSS ~ 4,5 GB ölçtü (Turbopack V8 yığınının dışındaki native/Rust belleğinde derlenir). `2` varsayılan değeri (→ 1 çalışan, toplam 2 işlem), yayınlama hattının kullandığı 16 GB / 4 vCPU GitHub tarafından barındırılan çalıştırıcılara göre boyutlandırılmıştır. `8` (→ 7 işçi) koşucunun belleği tükendi ve buildkit `ResourceExhausted: ... cannot allocate memory` adımında başarısız oldu; `3` (→ 2 işçi), süreç başına RSS çıkarım yapmak yerine doğrudan ölçüldüğünde hala uymuyordu. `tests/unit/docker-build-memory-budget.test.ts` ölçülen rakama göre aritmetik yapar ve düğmelerden herhangi biri koşucuyu aşarsa başarısız olur.
 
 Turbopack yaşayan yerel Rust belleğinde derlenir** dıştan** V8 yığını olduğundan `OMNIROUTE_BUILD_MEMORY_MB` onu bağlamaz. Bellek tavanına sahip bir ana bilgisayarda yapı daha sonra OOM katili tarafından hiçbir hata metni olmadan SIGKILLed dönüştürülür — basitçe orta `Creating an optimized production build` durdurur, bu da yetersiz bellek yerine bir askıda kalma gibi görünür. `Dockerfile` varsayılan olarak webpack (`OMNIROUTE_USE_TURBOPACK=0`) olmasının nedeni budur, `npm run dev` / `npm run build` farklı olarak, burada Turbopack varsayılan koddur: derleme bağımsız değişkenleri olmayan çıplak bir `docker build .` (Demiryolu ve diğer tek tıklamalı ana bilgisayarların çalıştırdığı), bellek sınırı olan bir oluşturucuda sessizce ölmemelidir. Yayınlanan görüntüler zaten `docker-publish.yml` açıkça `OMNIROUTE_USE_TURBOPACK=0` geçiyor. Bol miktarda RAM içeren bir oluşturucuda, daha hızlı bir yapı için Turbopack tercih edin:
 
@@ -333,7 +355,7 @@ Boyut** yığının üstündeki cgroup `--memory`** — yerel arabellekleri, SQL
 | İki eşzamanlı uzun `/v1/responses`      | `10240`–`12288`              | ≥12–16 GiB                    | ~ 12 GiB yığınında ölçülen V8 iptali                                                                 |
 | Üç + eşzamanlı uzun bağlam              | tek bir süreçte yapmayın     | serileştirme / daha fazla RAM | Varsayılan ağır sıklet kabulü uçuş sırasında 1'dir; RAM olmadan yükseltmek, kürtajı yeniden başlatır |
 
-Çıplak metaldeki `omniroute serve` `OMNIROUTE_MEMORY_MB` şu durumdayken RAM %35'ini (sabitlenmiş `[512, 4096]`) ~ kalibre eder** ayarsız** . Docker her zaman `1024` ayarlar, böylece kalibrasyon hiçbir zaman resmi görüntüde çalışmaz.
+Çıplak metaldeki `omniroute serve` `OMNIROUTE_MEMORY_MB` şu durumdayken RAM %35'ini (sabitlenmiş `[512, 4096]`) ~ kalibre eder** ayarlanmamış** . Docker her zaman `1024` ayarlar, böylece kalibrasyon hiçbir zaman resmi görüntüde çalışmaz.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -621,11 +643,11 @@ Servis, başarısız bir çalıştırmanın döngüye girmemesi için çekme iş
 
 Stok Docker / Kubernetes OmniRoute :** bir Düğüm süreci + bir SQLite yazıcı** . Yüksek kullanılabilirlik** desteklenmiyor** bu topoloji üzerinde.
 
-| Kısıtlama                                           | Sonuçlar                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tek yazar                                           | Yapmak** Olumsuz** aynı SQLite dosyasında birden fazla kopya çalıştırın. Bu DB bozar.                                                                                                                                                                                                            |
-| Yeniden oluştur / yeniden başlat / HEALTHCHECK kill | **Tam kesinti** uçuş içi SSE, kontrol paneli oturumları ve bellek içi durum. Bağlı her istemci düşer. Boş uç nokta penceresi sırasında yeni istekler ters proxy alır**`502 Bad Gateway: Unknown error`** OmniRoute değil JSON — istemcileri bunu bir sağlayıcı hatasından (#11015) ayırt edemez. |
-| `/healthz` ile aynı olay döngüsü                    | Meşgul bir katalog veya sıkıştırma işareti, araştırmaları geciktirebilir; kısa bir zaman aşımı ardından yeniden başlatır** sadece** kopya.                                                                                                                                                       |
+| Kısıtlama                        | Sonuçlar                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tek kopya                        | Yapmak** Olumsuz** Replikaları tek bir SQLite dosyasına yönlendirerek stok dağıtımlarını ölçeklendirin. SQLite yazma işlemlerini serileştirir, ancak OmniRoute yerel işlem sınırları ve önbellekleri koordine edilmez ve bir veritabanının geri yüklenmesi, başka bir işlemin eski dosyaya yazmasına neden olabilir. NFS veya CIFS gibi ağ birimlerinde dosya yine de bozuk olabilir. |
+| Yeniden oluştur / yeniden başlat | **Tam kesinti** uçuş içi SSE, kontrol paneli oturumları ve bellek içi durum. Bağlı her istemci düşer. Boş uç nokta penceresi sırasında yeni istekler ters proxy alır**`502 Bad Gateway: Unknown error`** OmniRoute değil JSON — istemcileri bunu bir sağlayıcı hatasından (#11015) ayırt edemez.                                                                                      |
+| `/healthz` ile aynı olay döngüsü | Meşgul bir katalog veya sıkıştırma işareti, araştırmaları geciktirebilir. Kubernetes'te kısa bir canlılık zaman aşımı kubelet'in yeniden başlatılmasına neden olabilir.** sadece** kopya.                                                                                                                                                                                             |
 
 **Prob matrisi** (Ayrıca bkz. [Kubernetes araştırma önerileri](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -635,7 +657,7 @@ Stok Docker / Kubernetes OmniRoute :** bir Düğüm süreci + bir SQLite yazıc�
 | Hazırlık         | HTTP `GET /healthz`                                         | Olay döngüsü meşgulünü ölü olarak değerlendiren sıkı zaman aşımları |
 | Derin / insanlar | `/api/monitoring/health`                                    | Otomatik kubelet canlılığı                                          |
 
-**Yükseltmeler:** Her oturumun düşmesini bekliyoruz. Mümkünse müşterileri boşaltın; varsayılan SQLite sürekli güncelleme yoktur. `restart: unless-stopped` artı Docker `HEALTHCHECK` oluşturmak, konteyner Sağlıksız — aynı patlama yarıçapına sahip olduğunda tek işlemin yerini alacaktır.
+**Yükseltmeler:** Her oturumun düşmesini bekliyoruz. Mümkünse müşterileri boşaltın; varsayılan SQLite sürekli güncelleme yoktur. Docker yeniden başlatma ilkeleri, çıkan bir kapsayıcıyı yeniden başlatır. `HEALTHCHECK` raporlama `unhealthy` çalışan bir kapsayıcıyı tek başına yeniden başlatmaz.
 
 Hazır bildirimler ve `deploy/kubernetes/` ve `deploy/helm/omniroute/` — canlı bir Helm grafiği [için Kubernetes dağıtım kılavuzuna](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) bakın.
 

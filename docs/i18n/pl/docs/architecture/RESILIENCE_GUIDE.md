@@ -10,6 +10,8 @@ OmniRoute ma trzy różne, ale powiązane mechanizmy odporności. Każde z nich 
 
 > źródło: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Pierwszeństwo środowiska i pulpitu nawigacyjnego dla przełączników odporności.** Przełączniki odporności opt-in wysyłane ze środowiska — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — dostarczają tylko _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Wartość logiczna pozostała w `resilienceSettings` (Dashboard →** Ustawienia → Odporność** / `PATCH /api/resilience`, przechowywany w `key_value`) wygrywa z wartością env: normalizacja (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) utrzymuje przechowywaną wartość logiczną, gdy taka istnieje. Ustawienie takiego env var na `true` we wdrożeniu, w którym pulpit nawigacyjny został już zapisany, `false` dlatego nic nie zmienia — przełącz przełącznik** Ustawienia → Odporność** (lub wyczyść zapisane pole).
 
 ## 1. Wyłącznik automatyczny dostawcy
@@ -84,7 +86,7 @@ Poniżej progu znajduje się dostawca** nie** rozważane chłodzenie; sukces czy
 
 - podstawa OAuth : 5s
 - Baza kluczy API: 3s
-- Klucz API 429: preferuje tekst resetowania `Retry-After`/reset headers/parseable
+- Klucz API 429: preferuje tekst resetowania `Retry-After` /reset headers/parseable
 - Wycofanie: `baseCooldownMs * 2 ** failureIndex`
 
 **Opóźnienie ponownej próby dla każdego dostawcy.** Na stronie szczegółów dostawcy znajduje się plik** Opóźnienie ponownej próby** wybierz (Auto, 15 s do 1 godz.). Oszczędza `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, do `PATCH /api/resilience`). Gdy błąd ograniczenia szybkości nie zawiera wskazówki dotyczącej ponownej próby w górę, ta wartość zastępuje skalowane wycofywanie dla dostawcy i resetuje `backoffLevel` do 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Pierwszeństwo błędu o ograniczonej szybkości, najpierw najwyższe: wskazówka dotycząca ponownej próby w górę strumienia, następnie `providerSpecificData.rotationOverrides.rateLimitResetSeconds` dla każdego połączenia, następnie opóźnienie ponownej próby dla każdego dostawcy, następnie env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, a następnie skalowane wycofywanie. Auto usuwa pole. Wpływa tylko na przyczynę ograniczenia szybkości, nigdy na stany końcowe.
@@ -105,7 +107,7 @@ Poniżej progu znajduje się dostawca** nie** rozważane chłodzenie; sukces czy
 
 **Sygnał opóźnienia zgody na wybór konta `p2c`.** Każda wysłana próba rejestruje czas do pierwszego bajtu i wynik na połączenie (i na model połączenia + ) w przewijanym oknie w pamięci: ostatnie 20 próbek w ciągu 15 minut (`open-sse/services/connectionLatencyTracker.ts`, zapisane z `safeLogEvents()` w `src/sse/handlers/chatHelpers.ts`). Kiedy `resilienceSettings.p2cLatency.weight` jest powyżej `0` (zakres 0-20, domyślnie `0` = wyłączone), `compareP2CConnections()` w `src/sse/services/auth.ts` dodaje punkty `weight` każdemu kandydatowi z pary. Połowa tego wynika z opóźnienia jako stosunku do szybszego kandydata (dwa razy wolniejsza jest pełna połowa), a połowa z kroczącego współczynnika błędów. Termin ten ma zastosowanie tylko wtedy, gdy obaj kandydaci mają co najmniej 3 próbki, więc nowe konta nie są karane, a jego pułap pozostaje poniżej kar za zablokowanie i wyczerpanie kwoty. Zasada ta oznacza, że powolne konto wygrywa remisy z kontem, które nigdy nie zostało wypróbowane, więc konto niewypróbowane nigdy nie otrzyma pierwszych próbek. `p2cLatency.oneSidedFloorMs` (zakres 0-600000, domyślnie `0` = wyłączone) wybiera porównanie jednostronne: gdy tylko jeden kandydat ma 3 próbki, pobiera karę za opóźnienie, jeśli jego średnie TTFB znajduje się nad podłogą, mierzone w stosunku do podłogi (dwa razy podłoga zajmuje pełną połowę) plus połowa współczynnika błędów. Nieprzetestowany kandydat nigdy nie jest karany. Nie dodaje żadnego własnego obwodu: uszkodzone konta są nadal obsługiwane przez warstwy odnowienia, blokady i wyłącznika. Ustaw go za pomocą `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` lub `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }`, aby dodać jednostronną podłogę.
 
-**Ramy rozumowania wznawiają budżet związany z przeciągnięciem treści.** Model rozumowania może myśleć przez kilka minut przed pierwszym widocznym znacznikiem: Claude przesyła strumieniowo ramki `thinking_delta`, których tekst myślący może być pusty, a API Odpowiedzi przesyła strumieniowo jeden element rozumowania po drugim. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) rozpoznaje te ramki i watchdog ponownie uruchamia swój budżet na każdej z nich, zamiast anulować turę. Nadal nie są to dane wyjściowe modelu, więc tura kończąca się jedynie rozumowaniem jest nadal zgłaszana jako pusta, a tura, która zatrzymuje rozumowanie i wysyła tylko uderzenia serca, nadal uruchamia watchdog.
+**Ramy rozumowania wznawiają budżet związany z przeciągnięciem treści.** Model rozumujący może myśleć przez kilka minut przed pierwszym widocznym znacznikiem: Claude przesyła strumieniowo ramki `thinking_delta`, których tekst myślący może być pusty, a Responses API przesyła strumieniowo jeden element rozumowania po drugim. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) rozpoznaje te ramki i watchdog ponownie uruchamia swój budżet na każdej z nich, zamiast anulować turę. Nadal nie są to dane wyjściowe modelu, więc tura kończąca się jedynie rozumowaniem jest nadal zgłaszana jako pusta, a tura, która zatrzymuje rozumowanie i wysyła tylko uderzenia serca, nadal uruchamia watchdog.
 
 Binarne ramki `reasoningContentEvent` Kiro z niepustą sygnaturą zachowują tę aktywność rozumowania poprzez executor jako pustą deltę `reasoning_content`. Podpis nie jest przekazywany. Metadane, niekompletne ramki i puste podpisy nie powodują ponownego uruchomienia budżetu treści; niezależny limit czasu aktywnego strumienia i anulowanie klienta nadal obowiązują (`open-sse/executors/kiro/reasoning.ts`).
 
@@ -131,7 +133,7 @@ Stany terminali (`banned`, `expired`, `credits_exhausted`, `deactivated`) nadal 
 
 ### Claude OAuth ściana użytkowania: resetowanie limitu sesji + linii o niższym priorytecie
 
-**Zakres:** jedno połączenie w ramach subskrypcji Claude (OAuth). Obie funkcje są** wyrazić zgodę na każde połączenie** (Edytuj sekcję połączenia → Claude → `lowPriorityMode` / `autoLimitReset` w `providerSpecificData`, oba domyślnie wyłączone) i lustrzane odbicie poleceń `/low-priority` i `/limit-reset` kodu Claude (umowa przewodowa przechwycona z kodu Claude 2.1.263).
+**Zakres:** jedno połączenie w ramach subskrypcji Claude (OAuth). Obie funkcje są** wyrazić zgodę na każde połączenie** (Edytuj sekcję połączenia → Claude → `lowPriorityMode` `autoLimitReset` w `providerSpecificData`, oba domyślnie wyłączone) i lustrzane odbicie poleceń Claude Code i `/low-priority` `/limit-reset` (kontrakt przekazu przechwycony z Claude Code 2.1.263).
 
 **Realizacja:**
 
@@ -200,20 +202,20 @@ Strażnicy regresji: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banke
 
 **Zakres:** jedna sesja klienta (nagłówek `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) przypięta do jednego połączenia, dla** każdy** dostawca.
 
-**Zamiar:** utrzymuj agenta wieloobrotowego (kod Claude, pomocnik, agenci niestandardowi) na tym samym koncie w przypadku różnych żądań, redukując utratę kontekstu między kontami i powtarzające się błędy 429 zimnego startu u dostawców ze stanem sesji dla każdego konta.
+**Zamiar:** utrzymuj agenta wieloobrotowego (Claude Code, pomocnik, agenci niestandardowi) na tym samym koncie w przypadku różnych żądań, redukując utratę kontekstu między kontami i powtarzające się błędy 429 zimnego startu u dostawców ze stanem sesji dla każdego konta.
 
 **Realizacja:**
 
 - rozdzielczość TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Nowe piny: `fill-first`, `priority` i `cost-optimized` przypinają nową sesję do pierwszego kwalifikującego się konta w kolejności priorytetów (pomijając konta z limitem współbieżności), więc niższe priorytety pozostają tylko w trybie przełączania awaryjnego. Inne strategie dotyczące kont przypinają je do ostatnio używanego konta (`startsNewSessionsOnLru()`).
+- Nowe piny: `fill-first`, `priority` i `cost-optimized` przypinają nową sesję do pierwszego kwalifikującego się konta w kolejności priorytetów (pomijając konta z limitem współbieżności), więc niższe priorytety pozostają tylko w trybie przełączania awaryjnego. `expiry-first` za pomocą `expiryFirstOrder: "deadline"` przypina go do konta, którego limit zostanie zresetowany jako pierwszy. Pozostałe strategie kont i `expiry-first` w domyślnej kolejności `rate` przypinają je do ostatnio używanego konta (`startsNewSessionsOnLru()`).
 - Ekstrakcja nagłówka (ogólna, dowolny dostawca): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Utrwalony stół z pinami: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Ustawienie: `sessionAffinityTtlMs` (globalne TTL w ms, `0` wyłączone) — `src/lib/db/settings.ts`. Zmieniono nazwę z `codexSessionAffinityTtlMs` dostępnego tylko w Kodeksie przez migrację `124_generic_session_affinity_ttl.sql`, która przenosi wszelkie wcześniej skonfigurowane Codex TTL jako nowe domyślne.
 
 Przed #7274 `resolveSessionAffinityTtlMs()` na stałe przełączyło się na `0` dla każdego dostawcy z wyjątkiem `codex`, więc ustawienie TTL (i nagłówki sesji) nie miało żadnego wpływu nigdzie indziej, mimo że mechanizm przypinania i wyodrębnianie nagłówków były już niezależne od dostawcy. Poprawka usunęła ten wcześniejszy powrót; TTL ma teraz jednolite zastosowanie do każdego dostawcy po ustawieniu globalnym powyżej `0`.
 
-Trzy nagłówki powinowactwa sesji nigdy nie są przesyłane dalej. Wykonawcy — budują od zera własne nagłówki nadrzędne, zamiast przekazywać przez nie nagłówki klientów, więc pozostaje to jedynie wewnętrznym identyfikatorem korelacji.
+Trzy nagłówki powinowactwa sesji nigdy nie są przekazywane dalej. Wykonawcy — budują od zera własne nagłówki nadrzędne, zamiast przekazywać przez nie nagłówki klientów, więc pozostaje to jedynie wewnętrznym identyfikatorem korelacji.
 
 ### Przełączanie awaryjne po unieważnieniu poświadczeń (`revokedCredentialFailover`)
 
@@ -233,7 +235,7 @@ Strażnik regresji: `tests/unit/revoked-credential-failover.test.ts`.
 
 **Zamiar:** zapewniają trwałą, wyłączną własność połączenia klientom, którzy potrzebują twardego ogrodzenia routingu między żądaniami. Różni się to od powinowactwa sesji, które jest preferencją miękkiej ciągłości: dzierżawa na wyłączność utrzymuje stan cyklu życia w SQLite, wymusza globalną unikalność aktywnego właściciela i aktywnego połączenia oraz odrzuca nieaktualne generowanie przed wysłaniem dostawcy.
 
-Ta funkcja polega na wyrażeniu zgody na klucz API. Klucz zarządzany musi mieć zakres `lease:exclusive` i jawną, niepustą listę `allowedConnections`. Każdy klient HTTP może korzystać z punktu końcowego cyklu życia; nie jest wymagana nazwa klienta, klient użytkownika, dostawca, metoda OAuth ani model. Dzierżawa obejmuje połączenie, a nie model, więc zmiana modelu zachowuje ważność, podczas gdy połączenie pozostaje zwykle kwalifikowalne. Normalne reguły dotyczące modelu, przydziału, stanu zdrowia, czasu odnowienia i listy dozwolonych pozostają miarodajne i mogą spowodować przeniesienie tej samej generacji do innego kwalifikującego się bezpłatnego połączenia.
+Ta funkcja polega na wyrażeniu zgody na klucz API. Klucz zarządzany musi mieć zakres `lease:exclusive` i jawną, niepustą listę `allowedConnections`. Każdy klient HTTP może korzystać z punktu końcowego cyklu życia; nie jest wymagana nazwa klienta, klient użytkownika, dostawca, metoda OAuth ani model. Dzierżawa jest właścicielem połączenia, a nie modelu, zatem zmiana modelu zachowuje ważność, podczas gdy połączenie pozostaje zwykle kwalifikowalne. Normalne reguły dotyczące modelu, przydziału, stanu zdrowia, czasu odnowienia i listy dozwolonych pozostają miarodajne i mogą spowodować przeniesienie tej samej generacji do innego kwalifikującego się bezpłatnego połączenia.
 
 Cykl życia to `POST /api/v1/session-leases` z działaniami JSON `acquire`, `renew` i `release`. Zarządzane żądania wnioskowania przedstawiają nieprzezroczystą wartość `X-OmniRoute-Lease-Owner` i dokładną `X-OmniRoute-Lease-Generation`. Właściciel używa `vlo_` po którym następują 43 znaki base64url; przechowywany jest tylko skrót SHA-256. Każde końcowe zabezpieczenie wysyłki wiąże również uwierzytelniony klucz API ID i aktywne połączenie ID. Nagłówki kontroli dzierżawy są usuwane z dzienników, zachowywanych migawek żądań i nagłówków nadrzędnego modułu wykonującego.
 
@@ -342,6 +344,8 @@ Konta subskrypcyjne (GLM, MiniMax itp.) często akceptują tylko ~ 1–3 jednocz
 
 Każde połączenie dostawcy może zadeklarować pułap `max_concurrent` (`provider_connections.max_concurrent`, ustawiony w połączeniu modal / API / DB). Pozostaw puste bez ograniczeń. Jest to pojedyncze pokrętło sterujące warstwą serializacji poniżej. — ustawia ją na rzeczywistą współbieżność konta (np. GLM ~ 1, MiniMax ~ 2).
 
+W kombinacji z uporządkowaną strategią cel, którego wszystkie połączenia są wyczerpane, zostaje pominięty, podczas gdy inny cel może obsłużyć żądanie. Gdy w kroku nie ma połączenia, strategia konta dostawcy wybiera spośród połączeń, które nadal mają miejsce. Kiedy nikt nie może tego zrobić lub gdy kombinacja ma jeden cel, krok, który nie nazywa żadnego połączenia, czeka na miejsce. Krok, który nadaje nazwę swojemu połączeniu lub strategia rozszerza się na jeden cel na połączenie, nie czeka, chyba że jego dostawca ma własną kolejkę kont: gdy w ten sposób pomija się każdy krok, odpowiedzią jest `429 concurrency_limited`. Gdy `queueDepth` jest powyżej `0` w kombinacji, oba rodzaje kroków czekają aż do `queueTimeoutMs` na miejsce, zanim kombinacja przejdzie dalej.
+
 ### Limity współbieżności na model (`modelConcurrency`)
 
 Połączenie może dodatkowo zadeklarować dokładne pułapy współbieżności dla każdego modelu w swojej mapie `rateLimitOverrides` :
@@ -368,17 +372,38 @@ glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Dzienny limit żądań na połączenie (`rpd`)
+
+`rateLimitOverrides.rpd` ogranicza liczbę żądań czatu wysyłanych dziennie przez połączenie. Ustaw go w trybie połączenia (** Limit szybkości zastępuje → RPD** ) lub poprzez API; `0` lub puste pole oznacza brak limitu:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Nastawić:** `rolling` (domyślnie) liczy ostatnie 24 godziny; `fixed` rozpoczyna nowy dzień o `rpdResetTime` (UTC, domyślnie `00:00`).
+- **Okno:** `rpdWindowHours` (1–24, domyślnie 24) skraca okres objęty limitem. Rolling liczy tyle godzin wstecz. Naprawiono zliczanie okien o tej długości od `rpdResetTime` i rozpoczynanie tam każdego dnia: `5` od `00:00` resetuje się o 05, 10, 15, 20 i 00.
+- **Co się liczy:** w tym każda próba czatu przekazana dostawcy, nieudane i testy modelu panelu kontrolnego. Żądanie odrzucone przez kolejkę lokalną przywraca jej miejsce.
+- **Na czapce:** połączenie otrzymuje `rate_limited_until` = jego następny reset, a żądanie trafia do innego konta lub celu combo. Gdy nic nie zostanie, klient otrzymuje błąd ograniczenia szybkości. Jest to lokalna odmowa: brak awarii wyłącznika, brak blokady modelu.
+- **Zmiana czapki** znosi pauzę, którą napisał stary i zatrzymuje liczenie. Dłuższy czas odnowienia ustawiony przez dostawcę nigdy nie jest skracany ani znoszony.
+- **Uruchom ponownie:** liczniki są przechowywane w `key_value` (przestrzeń nazw `rpdCounters`), zapisywane w ciągu 15 sekund i po wyłączeniu.
+
 ### Serializacja żądania udziału przydziału
 
 Gdy wysyłka przydziału jest skierowana do połączenia, które deklaruje dodatnią `max_concurrent`, jednoczesne żądania do tego** konto** są serializowane przez semafor połączenia (klucz `qsconn:<connectionId>`): nadmiar żądań** czekać w kolejce** zamiast zalewać konto. To jest** otwieranie awaryjne** — nasycona kolejka lub przekroczenie limitu czasu przebiega bez szczeliny, zamiast odrzucać możliwe do wysłania żądanie. Włącz** Ustawienia → Odporność → Współbieżność udziału przydziału na połączenie** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, domyślnie włączone). Bez czapki `max_concurrent` zachowanie pozostaje niezmienione.
 
-> Brama routingowa z udziałem przydziału (`selectQuotaShareTarget`, DRR + P2C) sama jest otwarta w przypadku awarii i tylko _depriorytetyzuje_ połączenie at-cap — z pulą pojedynczych połączeń, której nie można ograniczyć na stałe, więc ten semafor jest tym, co faktycznie zawiera powódź.
+> Bramka routingu z udziałem przydziału (`selectQuotaShareTarget`, DRR + P2C) sama jest otwarta w przypadku awarii i tylko _depriorytetyzuje_ połączenie at-cap — z pulą pojedynczych połączeń, której nie można ograniczyć na stałe, więc ten semafor jest tym, co faktycznie zawiera powódź.
 
 ### Ponowna próba kombinacji uwzględniająca czas odnowienia
 
-Dla każdej strategii combo (jeśli jest włączona), żądanie, które skrystalizowałoby 429 dla przejściowego czasu odnowienia SHORT, czeka i ponownie wysyła zamiast zwracać 429 — Dotyczy to okien TPM/RPM klasy Gemini (~ 60s retry-after) w kombinacjach wielu modeli, np. oba cele kombinacji 2-modelowej osiągają limit szybkości dla każdego modelu. Ograniczone przez `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) w** Ustawienia → Odporność** . Nigdy nie czeka na powody `quota_exhausted` (zablokowane do północy) lub auth/not-found. Po ustawieniu `comboTimeoutMs` oczekiwanie, które nie może zakończyć się przed upływem tego terminu, nie rozpoczyna się (#18998): kombinacja odpowiada natychmiast swoją odpowiedzią terminala zamiast `COMBO_TIMEOUT` 504.
+Dla każdej strategii kombinacji z wyjątkiem działania okrężnego, fuzji i potoku (jeśli jest włączone), żądanie, które skrystalizowałoby 429 dla przejściowego czasu odnowienia SHORT, czeka i ponownie wysyła zamiast zwracać 429 — Dotyczy to okien TPM/RPM klasy Gemini (ponowna próba ~ 60) w kombinacjach wielu modeli, np. oba cele kombinacji 2-modelowej osiągają limit szybkości dla każdego modelu. Ograniczone przez `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) w** Ustawienia → Odporność** ; `COMBO_COOLDOWN_WAIT_*` env vars ustawia wartości domyślne do momentu zapisania tam wartości. Nigdy nie czeka na powody `quota_exhausted` (zablokowane do północy) lub auth/not-found. Po ustawieniu `comboTimeoutMs` oczekiwanie, które nie może zakończyć się przed upływem tego terminu, nie rozpoczyna się (#18998): kombinacja odpowiada natychmiast swoją odpowiedzią terminala zamiast `COMBO_TIMEOUT` 504.
 
-Kombinacja może zrezygnować z `config.comboCooldownWaitEnabled: false`. Tylko dosłowne `false` wyłącza te współdzielone oczekiwania combo (czas odnowienia po wysłaniu i oczekiwanie circuit-open/model-lock przed wysyłką) oraz ich wydłużenie limitu czasu oczekiwania i minimalnego budżetu. Brak lub `true` zachowuje politykę globalną; `true` nie może włączyć globalnie wyłączonego oczekiwania. Wyraźny `targetTimeoutMs` nadal wygrywa. Ta rezygnacja nie zmienia oddzielnego oczekiwania przed wysyłką, zgodnego z natywnym Kodeksem.
+Cel, którego blokada się skończyła, podczas gdy wolniejszy cel wciąż odmawiał, jest już wolny, więc kombinacja rozpoczyna dodatkową rundę od razu, zamiast czekać na wolniejszy cel. Dodatkowa runda nie liczy się do `maxAttempts`, ale jej wywołania liczą się do `maxGlobalAttempts`. Jeśli się nie powiedzie, następne oczekiwanie dotyczy celów, które były nadal zablokowane w chwili rozpoczęcia, i to oczekiwanie się liczy. Nie ma dodatkowej rundy, gdy nie jest dozwolone oczekiwanie lub gdy `comboTimeoutMs` pozostawia mniej czasu niż trwała ostatnia runda.
+
+Metoda okrężna nadal korzysta z oczekiwania na zwrot w natywnym Kodeksie przypiętym do jednego połączenia.
+
+Kombinacja może zrezygnować z `config.comboCooldownWaitEnabled: false`. Tylko dosłowne `false` wyłącza te współdzielone oczekiwania combo (czas odnowienia po wysłaniu i oczekiwanie circuit-open/model-lock przed wysyłką) oraz ich wydłużenie limitu czasu oczekiwania i minimalnego budżetu. Brak lub `true` zachowuje politykę globalną; `true` nie może włączyć globalnie wyłączonego oczekiwania. Wyraźny `targetTimeoutMs` nadal wygrywa. Ta rezygnacja nie zmienia oddzielnego czasu oczekiwania przed wysyłką, zgodnego z natywnym Kodeksem.
 
 Ta sama bramka obejmuje przypadek przed wysyłką (#16319): kiedy każdy cel kombinacji jest pomijany przed podjęciem jakiejkolwiek próby, ponieważ jego model znajduje się w krótkiej, przejściowej blokadzie, ścieżka zerowej próby czeka na blokadę pod tymi samymi sufitami i ponownie wysyła, zamiast odpowiadać na bez podpowiedzi `503 ALL_TARGETS_SKIPPED`. Gdy nie jest dozwolone oczekiwanie (wyczerpany limit, próba lub budżet albo funkcja wyłączona), odpowiedź terminala jest aktualizowana do `429 rate_limit_error` przenoszącego `retry_after` / `reset_at` od najwcześniejszego wygaśnięcia blokady przejściowej; Blokady kwot, uwierzytelnień i nieznalezionych utrzymują kod 503 bez podpowiedzi.
 
@@ -524,7 +549,7 @@ Dostawcy `EGRESS_BUCKETED_LOCK_PROVIDERS` (rodzina opencode) są traktowani jako
 
 - **22 strategie routingu** (priorytet, ważony, działanie okrężne, przekaźnik kontekstowy, pierwsze wypełnienie, p2c, losowy, najrzadziej używany, zoptymalizowany pod względem kosztów, uwzględniający resetowanie, okno resetowania, pierwszy wygaśnięcie, zapas, ważony przydziałami, ściśle losowy, auto, lkgp, zoptymalizowany kontekstowo, zoptymalizowany pod kątem pamięci podręcznej, fusion, potok, jev) — patrz [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
 - **Routing uwzględniający resetowanie** (v3.8.0) — nadaje priorytet połączeniom według czasu resetowania przydziału.
-- **Degradacja trybu tła** Odpowiedzi — API `background: true` zdegradowane do synchronizacji z ostrzeżeniem.
+- **Degradacja trybu tła** — żądanie Responses API, które przechodzi przez ukończenie czatu, traci `background: true` i kończy się synchronicznie, z ostrzeżeniem w dzienniku. Dostawcy korzystający bezpośrednio Responses API jeszcze go nie obsługują: zobacz [Rozwiązywanie problemów](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Dynamiczne wykrywanie ograniczeń narzędzia** — wycofuje dostawców, gdy osiągnięto limity liczby narzędzi.
 - **Awaryjny powrót** — kontrolowana przez `OMNIROUTE_EMERGENCY_FALLBACK`; operatorzy mogą go zastąpić na stronie Flagi funkcji bez ponownego uruchamiania. Cele kombinowane i sondy automatyczne (test konta w panelu kontrolnym, test kombinowany na żywo, oceny) nigdy tego nie uwzględniają, więc test zgłasza własny błąd testowanego konta.
 

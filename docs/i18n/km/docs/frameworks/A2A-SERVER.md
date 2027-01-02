@@ -43,11 +43,11 @@ A2A ត្រូវបានគ្រប់គ្រងដោយប៊ូតុ�
 
 ---
 
-## វិធីសាស្ត្រ JSON-RPC 2.0
+## វិធីសាស្រ្ត JSON-RPC 2.0
 
-### `message/send` — ការប្រតិបត្តិបែបសមកាលកម្ម
+### `message/send` — ការប្រតិបត្តិសមកាលកម្ម
 
-ផ្ញើសារទៅជំនាញមួយ ហើយរង់ចាំការឆ្លើយតបពេញលេញ។
+ផ្ញើសារទៅកាន់ជំនាញ ហើយរង់ចាំការឆ្លើយតបពេញលេញ។
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,9 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-សម្រាប់ `smart-routing` នោះ `metadata.combo` គឺជាការកំណត់ជាន់លើ `metadata.model` ដោយច្បាស់លាស់សម្រាប់សំណើទៅកាន់ gateway។ វាត្រូវបានផ្ញើជា `model` ពិតប្រាកដ មិនមែនជាវាល JSON `x-combo` ដែលត្រូវបានមិនអើពើនោះទេ។ ការផ្ទៀងផ្ទាត់ API key ធម្មតារបស់ gateway និងការផ្តល់សិទ្ធិតាមគោលដៅនីមួយៗនៅតែត្រូវបានអនុវត្ត។ combo ដែលមិនត្រឹមត្រូវ ឬទទេ នឹងត្រូវបានបដិសេធ។
+សម្រាប់ `smart-routing`, `metadata.combo` គឺជាការបដិសេធយ៉ាងច្បាស់នៃ `metadata.model` សម្រាប់សំណើច្រកផ្លូវ។ វាត្រូវបានផ្ញើជា `model` ពិតប្រាកដ មិនមែនជាវាល `x-combo` JSON ដែលមិនអើពើទេ។ គន្លឹះ API ធម្មតារបស់ច្រកផ្លូវ និងការអនុញ្ញាតក្នុងមួយគោលដៅនៅតែអនុវត្ត។ បន្សំមិនត្រឹមត្រូវ ឬទទេត្រូវបានបដិសេធ។
 
-លទ្ធផលបង្ហាញ `requested_combo` (បំណងរបស់អ្នកហៅ), `dispatched_model` (សំណើជាក់ស្តែងទៅកាន់ gateway), `response_model` (ការឆ្លើយតបរបស់ gateway) និង `confirmed_combo`។ វាលចុងក្រោយនឹងមានតម្លៃ `null` លុះត្រាតែ gateway កំណត់អត្តសញ្ញាណ combo មួយយ៉ាងច្បាស់លាស់។ កំណត់ហេតុនៃការសម្រេចចិត្ត A2A កំណត់ការប្រតិបត្តិទៅឱ្យតែ combo ដែលបានបញ្ជាក់ប៉ុណ្ណោះ ដោយរក្សាទុកសំណើដែលមិនបានបញ្ជាក់ជា `requestedCombo`។
+លទ្ធផលបង្ហាញ `requested_combo` (ចេតនាអ្នកហៅចូល) `dispatched_model` (សំណើច្រកផ្លូវពិតប្រាកដ) `response_model` (ការឆ្លើយតបច្រកផ្លូវ) និង `confirmed_combo`។ វាលចុងក្រោយគឺ `null` លុះត្រាតែច្រកផ្លូវកំណត់អត្តសញ្ញាណបន្សំជាក់លាក់មួយ។ ការសម្រេចចិត្ត A2A កត់ត្រាការប្រតិបត្តិគុណលក្ខណៈចំពោះបន្សំដែលបានបញ្ជាក់ដោយរក្សាសំណើដែលមិនបានបញ្ជាក់ជា `requestedCombo`។
 
 **ការឆ្លើយតប៖**
 
@@ -94,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — ការផ្សាយបន្តផ្ទាល់តាម SSE
+#### របៀបមិនទប់ស្កាត់ — `configuration.returnImmediately`
 
-ដូចគ្នានឹង `message/send` ដែរ ប៉ុន្តែវាត្រឡប់ព្រឹត្តិការណ៍ដែលផ្ញើពីម៉ាស៊ីនមេ សម្រាប់ការផ្សាយបន្តផ្ទាល់តាមពេលវេលាជាក់ស្តែង។
+`message/send` រង់ចាំជំនាញតាមលំនាំដើម។ ជាមួយ `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; ឈ្មោះ proto `return_immediately` ក៏ត្រូវបានទទួលយកផងដែរ ) ការឆ្លើយតបនឹងត្រលប់មកវិញភ្លាមៗនៅពេលដែលកិច្ចការត្រូវបានបង្កើត ខណៈពេលដែលជំនាញនៅតែបន្តដំណើរការ។ អនុវត្តតាមភារកិច្ចជាមួយ `tasks/get` រហូតដល់ស្ថានភាពរបស់វា `completed` (វត្ថុបុរាណស្ថិតនៅលើកិច្ចការ) `failed` (ជំនាញដែលបរាជ័យទុកវត្ថុបុរាណ `error` មួយដែលផ្ទុកសារ កិច្ចការដែលលើសពី TTL របស់វាមានអារេ `artifacts` ទទេ ហើយធាតុ `events` ចុងក្រោយរបស់វាផ្ទុកសារ `Task expired` ឬ `TTL expired`) ឬ `cancelled`។ លទ្ធផលរបស់ជំនាញ `metadata` (សម្រាប់ `smart-routing`: ការពន្យល់អំពីផ្លូវ ស្រោមសំបុត្រតម្លៃ សាលក្រមគោលនយោបាយ) មិនត្រូវបានរក្សាទុកនៅលើកិច្ចការនោះទេ៖ `tasks/get` ត្រឡប់វត្ថុបុរាណ ហើយមានតែការឆ្លើយតបដែលរារាំង ឬស្ទ្រីមផ្ទុកទិន្នន័យមេតានោះ។
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**ការឆ្លើយតប៖**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+ហៅថា `SendMessage` សំណើដូចគ្នាឆ្លើយ `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`។ ម៉ាស៊ីនភ្ញៀវ A2A 1.0 បន្ទាប់មកធ្វើតាមភារកិច្ចជាមួយ `GetTask` ហើយបញ្ឈប់វាដោយ `CancelTask`។
+
+កិច្ចការមួយមានរយៈពេល 5 នាទី៖ មួយនៅតែដំណើរការនៅពេលដែល TTL របស់វាផុតកំណត់ត្រូវបានសម្គាល់ `failed`។ ជំនាញ `smart-routing` ក៏កំណត់ការហៅឡើងលើរបស់វាផងដែរ 30 s តាមលំនាំដើម។ កំណត់ `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` សម្រាប់សំណើយូរជាងនេះ។
+
+### `message/stream` — SSE ស្ទ្រីម
+
+ដូចគ្នានឹង `message/send` ប៉ុន្តែត្រឡប់ព្រឹត្តិការណ៍ Server-Sent សម្រាប់ការផ្សាយតាមពេលវេលាជាក់ស្តែង។
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -113,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**ព្រឹត្តិការណ៍ SSE៖**
+**ព្រឹត្តិការណ៍SSE ៖**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -123,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — សាកសួរស្ថានភាពកិច្ចការ
+### `tasks/get` — ស្ថានភាពកិច្ចការសំណួរ
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -132,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — បោះបង់កិច្ចការ
+ឈ្មោះ A2A 1.0 គឺ `GetTask` ដែលមានភារកិច្ចនៅក្នុង `params.id`។ លទ្ធផលរបស់វាគឺភារកិច្ចដោយខ្លួនវាផ្ទាល់ ដោយគ្មានរុំ `task` ៖ ស្ថានភាពគឺនៅក្នុង `status.state` (`"TASK_STATE_COMPLETED"`) អត្ថបទនៃកិច្ចការដែលបានបញ្ចប់គឺនៅក្នុង `artifacts` និងនៅក្នុង `status.message` ហើយកិច្ចការដែលបរាជ័យនិយាយថាហេតុអ្វីបានជានៅក្នុង `status.message`។
+
+### `tasks/cancel` — បោះបង់កិច្ចការមួយ។
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -140,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+ឈ្មោះ A2A 1.0 គឺ `CancelTask`។ វាត្រឡប់កិច្ចការដូចដែល `GetTask` ធ្វើ ជាមួយនឹងស្ថានភាព `"TASK_STATE_CANCELED"`។
 
 ---
 
@@ -156,7 +194,7 @@ OmniRoute លាតត្រដាងជំនាញ A2A ចំនួន 6 ដ�
 | របាយការណ៍សុខភាព      | `health-report`      | សរុបការបំបែកសៀគ្វី ការចុះត្រជាក់ ស្ថានភាពចាក់សោរក្នុងមួយអ្នកផ្តល់សេវា                                                                 | សុខភាព ភាពធន់          | "បង្ហាញស្ថានភាពសុខភាពរបស់អ្នកផ្តល់សេវាទាំងអស់" |
 | បញ្ជីសមត្ថភាព         | `list-capabilities`  | ត្រឡប់កាតាឡុកជំនាញភ្នាក់ងារ 45 ធាតុពេញលេញ (23 API + 21 CLI + 1 config) ជាតារាង markdown ជាមួយ SKILL.md URLs ឆៅសម្រាប់ការបញ្ចូលបរិបទ | កាតាឡុក ការរកឃើញ ជំនាញ | "រាយបញ្ជីសមត្ថភាព OmniRoute ទាំងអស់"       |
 
-> កាតភ្នាក់ងារគួរតែត្រូវបានរក្សាទុកឱ្យស្របជាមួយនឹងកាតាឡុកអ្នកផ្តល់សេវា 590 ផ្ទាល់។ ចំនួនអ្នកផ្តល់សេវា និងទិន្នន័យមេតា free/no-auth ត្រូវបានប្រភពចេញពីបញ្ជីឈ្មោះពេលដំណើរការ។
+> កាតភ្នាក់ងារគួរតែត្រូវបានរក្សាទុកឱ្យស្របតាមកាតាឡុកអ្នកផ្តល់សេវា 590 ផ្ទាល់។ ចំនួនអ្នកផ្តល់សេវា និងទិន្នន័យមេតា free/no-auth ត្រូវបានប្រភពចេញពីបញ្ជីឈ្មោះពេលដំណើរការ។
 
 ### `list-capabilities` លម្អិតជំនាញ
 

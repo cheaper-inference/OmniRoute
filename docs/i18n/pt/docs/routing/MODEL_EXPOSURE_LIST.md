@@ -64,8 +64,8 @@ Tal como as outras listas nesta página, apenas altera o anúncio: todo o ID ocu
 
 ## Fornecedor em nomes de modelos (`catalogProviderInName`)
 
-Um booleano opcional, `false` por defeito, para clientes que apenas mostram o `name` de um modelo e, portanto, não conseguem dizer para que fornecedor uma linha é encaminhada (#20369, #4516). Quando é `true`, `name` de cada linha do fornecedor na listagem pública termina com ` · <Provider>`, por exemplo `Claude Haiku 5.5 · OpenRouter`. Este rótulo necessita que o sinalizador `MODEL_CATALOG_INCLUDE_NAMES` esteja ativado, que é o padrão. Quando este sinalizador está desativado, a listagem remove `name` de todas as linhas, pelo que o sufixo não aparece mesmo quando `catalogProviderInName` é verdadeiro.
+Um booleano opcional, `false` por defeito, para clientes que apenas mostram o `name` de um modelo e, portanto, não conseguem dizer para que fornecedor uma linha é encaminhada (#20369, #4516). Quando é `true`, `name` de cada linha do fornecedor na listagem pública termina com um espaço seguido de `· <Provider>`, por exemplo `Claude Haiku 5.5 · OpenRouter`. Este rótulo necessita que o sinalizador `MODEL_CATALOG_INCLUDE_NAMES` esteja ativado, que é o padrão. Quando este sinalizador está desativado, a listagem remove `name` de todas as linhas, pelo que o sufixo não aparece mesmo quando `catalogProviderInName` é verdadeiro.
 
-Ative** Configurações Encaminhamento → Modelos → listagem API** , ou com `PATCH /api/settings {"catalogProviderInName": true}`.
+Ative-o** Configurações Encaminhamento → Modelos → listagem API** , ou com `PATCH /api/settings {"catalogProviderInName": true}`.
 
 A configuração altera os nomes de visualização, preservando o modelo IDs, os filtros de encaminhamento e de catálogo. Pode ser activado independentemente de `leanCatalog`.

@@ -10,17 +10,16 @@ OmniRoute husafirisha familia ya amri za `setup-*` ambazo husanidi CLI ya usimba
 
 Katalogi na amri za otomatiki hufunika seti tofauti za zana:
 
-| Uso                            | Hesabu           | Nini maana yake                                                                                                                                   |
-| ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Katalogi ya zana               | 39               | Zana na mawakala wa usimbaji kumbukumbu, ikijumuisha miunganisho ya mwongozo na IDE                                                               |
-| `omniroute setup-omp`          | Oh My Pi (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, ufunguo kupitia env-var NAME) + hiari `modelRoles` kuunganisha katika `~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | Zote mbili |
-| `omniroute run <target>`       | 8                | Zindua adapta ambazo hutoa mwisho wa lengo, vitambulisho na modeli                                                                                |
-| `omniroute configure <target>` | 12               | Mapishi ya usanidi shirikishi yanayoungwa mkono na amri za `setup-*`                                                                              |
-| amri `setup-*`                 | 16               | Amri za usanidi zilizosajiliwa, pamoja na usanidi wa kihariri guided/manual                                                                       |
+| Uso                            | Hesabu | Nini maana yake                                                                     |
+| ------------------------------ | ------ | ----------------------------------------------------------------------------------- |
+| Katalogi ya zana               | 39     | Zana na mawakala wa usimbaji kumbukumbu, ikijumuisha miunganisho ya mwongozo na IDE |
+| `omniroute run <target>`       | 8      | Zindua adapta ambazo hutoa mwisho wa lengwa, vitambulisho na modeli                 |
+| `omniroute configure <target>` | 12     | Mapishi ya usanidi ingiliani yanayoungwa mkono na amri za `setup-*`                 |
+| amri `setup-*`                 | 16     | Amri za usanidi zilizosajiliwa, pamoja na usanidi wa kihariri guided/manual         |
 
 Hesabu huakisi faili ya [maelezo ya zana](../../config/cli-tools-manifest.json) na [sajili ya amri](../../bin/cli/commands/registry.mjs) mnamo 2026-11-17. Ingizo la katalogi haimaanishi adapta ya uzinduzi. Tazama [katalogi ya zana CLI](../reference/CLI-TOOLS.md) kwa hesabu kamili.
 
-Pia kuna kizindua generic — `omniroute run <target>` — ambacho hutoa `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` au `omp` na env ya kulia hudungwa, bila kuandika usanidi wowote. Malengo na lakabu zao hutoka katika dhihirisho la kisheria `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`), na `omniroute completion` inatoa maneno yanayolengwa yale yale yanayotokana na dhihirisho. `omniroute launch <tool>` huanzisha zana inayotumika ya kusimba yenye tokeni ya kipindi cha kila uzinduzi na orodha ya muundo iliyoundwa kutoka kwa watoa huduma uliowaunganisha, na huwasha kiotomatiki lango la karibu wakati hakuna linaloendeshwa (tazama [LAUNCH.md](./LAUNCH.md) ). Vizindua vya urithi kwa kila chombo — `omniroute launch` bila jina la zana ( Msimbo wa Claude ) na `omniroute launch-codex` (Codex) — vinaendelea kupatikana.
+Pia kuna kizindua generic — `omniroute run <target>` — ambacho hutoa `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` au `omp` na env ya kulia hudungwa, bila kuandika usanidi wowote. Malengo na lakabu zao hutoka katika dhihirisho la kisheria `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`), na `omniroute completion` inatoa maneno yanayolengwa yale yale yanayotokana na dhihirisho. `omniroute launch <tool>` huanzisha zana inayotumika ya kusimba yenye tokeni ya kipindi cha kila uzinduzi na orodha ya muundo iliyoundwa kutoka kwa watoa huduma uliowaunganisha, na huwasha kiotomatiki lango la karibu wakati hakuna linaloendeshwa (tazama [LAUNCH.md](./LAUNCH.md) ). Vizindua vilivyopitwa na wakati kwa kila chombo — `omniroute launch` bila jina la zana (Claude Code) na `omniroute launch-codex` (Codex) — vinaendelea kupatikana.
 
 Uingizaji wa watoa huduma unapatikana kutoka kwa muktadha sawa local/remote. Amri za API-kwanza hapa chini huweka uthibitishaji wa usimamizi tofauti na vitambulisho vya mtoa huduma na kamwe usichapishe kitambulisho katika matokeo yaliyopangwa:
 
@@ -38,7 +37,7 @@ Wateuzi wa watoa huduma wanakataa viambishi awali ID, majina au majina ya watoa 
 
 Kwa usanidi wa mara moja, ulioandikwa kwa mkono wa miunganisho miwili tajiri zaidi, angalia upigaji mbizi wa kila chombo:
 
-- [usanidi wa msimbo wa Claude](./CLAUDE-CODE-CONFIGURATION.md)
+- [usanidi Claude Code](./CLAUDE-CODE-CONFIGURATION.md)
 - [usanidi Codex CLI](./CODEX-CLI-CONFIGURATION.md)
 - [Hali ya Mbali](./REMOTE-MODE.md) — endesha OmniRoute ya mbali (VPS / Tailnet) kutoka kwa kompyuta yako ndogo
 - [VS Kanuni Copilot Ongea](./VSCODE-COPILOT.md) — kiendelezi OmniCopilot ; inaweza pia kukuendeshea amri hizi `setup-*` kutoka ndani ya kihariri
@@ -52,14 +51,14 @@ Kila amri inaheshimu** muktadha amilifu** (weka na `omniroute connect`, angalia 
 | Amri                       | Zana                                        | Kinachoandika                                                                                                                                                                                                    | Bendera muhimu                                                                                                                             | Ndani dhidi ya kijijini |
 | -------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
 | `omniroute setup-codex`    | OpenAI Codex CLI                            | `~/.codex/<name>.config.toml` — wasifu mmoja kwa muundo wa maandishi unaolingana (`codex --profile <name>`)                                                                                                      | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | Zote mbili              |
-| `omniroute setup-claude`   | nambari Claude                              | `~/.claude/profiles/<name>/settings.json` — wasifu mmoja kwa kila modeli inayolingana (`CLAUDE_CONFIG_DIR`)                                                                                                      | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Zote mbili              |
+| `omniroute setup-claude`   | Claude Code                                 | `~/.claude/profiles/<name>/settings.json` — wasifu mmoja kwa kila modeli inayolingana (`CLAUDE_CONFIG_DIR`)                                                                                                      | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Zote mbili              |
 | `omniroute setup-opencode` | OpenCode (inayoendana na openai)            | mtoaji wa `~/.config/opencode/opencode.json` — `omniroute` na kila modeli ya katalogi (`opencode -m omniroute/<model>`)                                                                                          | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | Zote mbili              |
 | `omniroute setup-cline`    | Cline                                       | `~/.cline/data/{globalState,secrets}.json` ( modi ya CLI ) + inachapisha mipangilio ya kiendelezi ya Msimbo wa VS                                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | Zote mbili              |
 | `omniroute setup-kilo`     | Msimbo wa Kilo                              | `~/.local/share/kilo/auth.json` (CLI) + inaunganisha `kilocode.*` kuwa VS Code `settings.json` ikiwa ipo                                                                                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | Zote mbili              |
 | `omniroute setup-continue` | Endelea / `cn` CLI                          | `~/.continue/config.yaml` — `provider: openai` mifano, ufunguo kupitia `${{ secrets.OMNIROUTE_API_KEY }}`                                                                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Zote mbili              |
 | `omniroute setup-cursor`   | Cursor                                      | Hakuna — kinachochapisha hatua za ndani ya programu ( usanidi wa Cursor haueleweki SQLite)                                                                                                                       | `--remote` `--api-key` `--only` `--port`                                                                                                   | Zote mbili              |
 | `omniroute setup-roo`      | Msimbo wa Roo                               | `~/.omniroute/roo-settings.json` (kuagiza hati) + huweka `roo-cline.autoImportSettingsPath` ikiwa VS Code `settings.json` ipo                                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | Zote mbili              |
-| `omniroute setup-crush`    | Ponda                                       | mtoaji wa `~/.config/crush/crush.json` — `openai-compat`, ufunguo kupitia `$OMNIROUTE_API_KEY`                                                                                                                   | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Zote mbili              |
+| `omniroute setup-crush`    | Crush                                       | mtoaji wa `~/.config/crush/crush.json` — `openai-compat`, ufunguo kupitia `$OMNIROUTE_API_KEY`                                                                                                                   | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Zote mbili              |
 | `omniroute setup-zed`      | Zed                                         | mtoaji wa `~/.config/zed/settings.json` — `openai_compatible.omniroute` (≤ 25 miundo yenye uwezo wa zana), ufunguo kupitia `$OMNIROUTE_API_KEY`                                                                  | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Zote mbili              |
 | `omniroute setup-goose`    | Goose                                       | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + anachapisha mapishi ya env                                                                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Zote mbili              |
 | `omniroute setup-aider`    | Msaidizi                                    | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + huchapisha kichocheo cha env                                                                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Zote mbili              |
@@ -67,8 +66,9 @@ Kila amri inaheshimu** muktadha amilifu** (weka na `omniroute connect`, angalia 
 | `omniroute setup-gemini`   | Gemini CLI (asili Gemini API)               | `~/.gemini/settings.json` — uteuzi wa mwandishi na mfano; `~/.gemini/.env` — ufunguo, mzizi wa seva na mazingira ya Gemini                                                                                       | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Zote mbili              |
 | `omniroute setup-5dive`    | 5 dive (meli ya wakala)                     | Hakuna kitu chini ya `$HOME` — kinachoandika kupiga mbizi 5** wasifu wa mwandishi** (`/var/lib/5dive/auth-profiles/<name>/`) kupitia `5dive agent auth set`; mizizi pekee, inaendeshwa kwa seva pangishi ya meli | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Zote mbili              |
 | `omniroute setup-whycodes` | WhyCodes                                    | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); njia ni `$WHYCODES_HOME/config.toml` au `~/.whycodes/config.toml`                                                                          | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Zote mbili              |
+| `omniroute setup-omp`      | Oh My Pi (`omp`)                            | `~/.omp/agent/models.yml` (`providers.omniroute`, ufunguo kupitia env-var NAME) + hiari `modelRoles` kuunganisha katika `~/.omp/agent/config.yml`                                                                | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | Zote mbili              |
 | `omniroute run <target>`   | Uzinduzi wa wakati wa utekelezaji (kawaida) | Hakuna — iliyozaa `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` yenye env na args sahihi; Qwen na Gemini hutumia nyumba iliyotengwa kwa muda                                            | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Zote mbili              |
-| `omniroute launch`         | nambari Claude                              | Hakuna — inayozaa `claude` na `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` hudungwa                                                                                                                               | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Zote mbili              |
+| `omniroute launch`         | Claude Code                                 | Hakuna — inayozaa `claude` na `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` hudungwa                                                                                                                               | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Zote mbili              |
 | `omniroute launch <tool>`  | Chombo chochote kinachoweza kuzinduliwa     | Hakuna chochote katika usanidi wako mwenyewe: usanidi wa kila uzinduzi katika hali ya joto ya kibinafsi, tokeni ya kikao                                                                                         | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | Zote mbili              |
 | `omniroute launch-codex`   | OpenAI Codex CLI                            | Hakuna — inayozaa `codex` na mtoaji wa `omniroute` hudungwa kupitia bendera za `-c`                                                                                                                              | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | Zote mbili              |
 
@@ -95,7 +95,7 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` kwa sasa inawakilisha mapishi yaliyojaribiwa ya `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes`, na `omp`. IDE-pekee, MITM, na maingizo ya orodha ya mwongozo pekee yanasalia kuwa wazi mtiririko wa `setup-*`/manual na hayawasilishwi kama malengo yanayoweza kuzinduliwa.
+`configure` kwa sasa inawakilisha mapishi yaliyojaribiwa ya `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes`, na `omp`. IDE-pekee, MITM, na maingizo ya orodha ya mwongozo pekee yanasalia kuwa mtiririko wa `setup-*` /manual na hayajawasilishwa kama malengo yanayoweza kuzinduliwa.
 
 > `setup-opencode` ndio** lightweight openai-sambamba** ushirikiano OpenCode. Pia kuna muunganisho tajiri wa programu-jalizi — `omniroute setup opencode` — ambao husakinisha `@omniroute/opencode-plugin`. Ni amri tofauti; jedwali hapo juu hati `setup-opencode`.
 >
@@ -112,7 +112,7 @@ OpenCode 2.x (imeangaliwa mnamo 2.4.5) inasoma kizuizi cha hiari `compatibility`
 | `reasoningField: "reasoning_content"` | Miundo ya kufikiri inayohitaji mawazo yao kurejeshwa, kama vile DeepSeek, Kimi | OpenCode hutuma uwanja wa hoja kwenye kila ujumbe wa awali wa msaidizi. Hii pia huwasha `requireReasoning`, ambayo OpenCode tayari inawasha kwa vitambulisho vya mfano DeepSeek. OmniRoute huweka `reasoning_content` kwenye zamu za mapema za simu kwa watoa huduma wanaohitaji.                                                                                                        |
 | `supportsPromptCacheKey: true`        | Wanamitindo ambao mkondo wa juu unakubali `prompt_cache_key`                   | OpenCode kisha hutuma `prompt_cache_key` thabiti . OmniRoute huweka ufunguo ambao mteja alituma badala ya kutengeneza yake mwenyewe, huitumia kama ufunguo wa ushirika wakati mseto unaagiza shabaha za vibao vya akiba, na kukiweka katika mwili wa umbizo la OpenAI. Inaangusha ufunguo wa NVIDIA NIM. Iache ikiwa haijawekwa mkondo wa juu unapokataa sehemu za mwili zisizojulikana. |
 
-`cacheFormat` haina athari kwa mifano ya Claude inayohudumiwa na OmniRoute katika hali chaguo-msingi. OmniRoute inaweka viambajengo vyake vya kache kwenye maombi ya Claude na kuangusha alama za `cache_control` ambazo OpenCode inaongeza, kwa sababu huweka alama za mteja kwa Msimbo wa Claude pekee (na kwa vialamisho dhahiri kwenye shabaha DigitalOcean ). Mpangilio wa `Always Preserve Client Cache` hubadilisha hiyo kwa watoa huduma wanaokubali alama za umbizo la OpenAI.
+`cacheFormat` haina athari kwa mifano ya Claude inayohudumiwa na OmniRoute katika hali chaguo-msingi. OmniRoute huweka viambajengo vyake vya kache kwenye maombi ya Claude na kudondosha alama za `cache_control` ambazo OpenCode inaongeza, kwa sababu kwenye shabaha za umbizo la Claude huweka alama za mteja kwa Claude Code pekee (na kwa vialamisho dhahiri kwenye shabaha DigitalOcean ). Malengo ambayo yanakubali alama za umbizo la OpenAI, kama vile miundo ya Bedrock na OpenRouter `anthropic/*`, huweka alama za kila mteja.
 
 ```json
 {
@@ -138,6 +138,16 @@ OpenCode 2.x (imeangaliwa mnamo 2.4.5) inasoma kizuizi cha hiari `compatibility`
 ```
 
 Tumia vitambulisho vya mfano kutoka `/v1/models`. Chagua moja iliyo na `opencode -m omniroute-compat/<model id>`. Tazama [Akiba ya Cheza Rudia ya Kutoa Sababu](../routing/REASONING_REPLAY.md) kwa jinsi OmniRoute inarejesha hoja ambazo mteja huacha.
+
+---
+
+## OpenCode 2.x: mifano ya Gemini na mtoaji wa `google`
+
+OmniRoute hutumikia Gemini kuzalisha API chini ya `/v1beta/models/<model>:generateContent` na `:streamGenerateContent`. Haina njia `/v1beta/interactions` : ombi huko hujibu `404` na nambari `unknown_route`.
+
+Katika OpenCode 2.x, mtoa huduma `google` anaweza kutumia mojawapo ya hizi APIs mbili. OpenCode huchagua moja kutoka kwa orodha yake ya mfano, na `baseURL` ambayo umeweka haibadilishi chaguo hilo. Kwa muundo ambao katalogi inaweka alama kwa Maingiliano API, mtoaji `google` aliye na `settings.baseURL` iliyowekwa OmniRoute huita njia inayokosekana na kushindwa na `404`.
+
+Ili kutumia mfano huo, usiweke `baseURL` ya mtoaji wa `google`. Ongeza mtoaji anayeoana na OpenAI badala yake, katika umbo sawa na `omniroute-compat` katika sehemu iliyo hapo juu: kifurushi `@opencode/ai/providers/openai-compatible` na `baseURL` `http://localhost:20128/v1`. Tumia kitambulisho cha mfano kutoka `/v1/models` na uchague na `opencode -m omniroute-compat/<model id>`. `omniroute setup-opencode` tayari inaandika mtoaji anayeendana na OpenAI, kwa hivyo haina shida hii.
 
 ---
 
@@ -196,32 +206,32 @@ omniroute run claude -- --print-system-prompt "review this diff"
 
 ## Matumizi ya mbali
 
-Elekeza amri yoyote ya usanidi kwenye OmniRoute ya mbali kwa kutumia `--remote` + `--api-key`. Katalogi hupakuliwa kutoka kwenye seva ya mbali; usanidi huandikwa kwenye mashine yako ya ndani.
+Elekeza amri yoyote ya usanidi kwenye OmniRoute ya mbali na `--remote` + `--api-key`. Katalogi inachukuliwa kutoka kwa mbali; usanidi umeandikwa kwenye mashine yako ya karibu.
 
 ```bash
-# OpenCode dhidi ya VPS ya mbali, hifadhi modeli za glm/kimi pekee
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+# OpenCode against a remote VPS, keep only glm/kimi models
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
-opencode -m omniroute/glm/glm-5.2 "..."   # hamisha OMNIROUTE_API_KEY kwanza
+opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
-# Wasifu wa Codex kutoka kwenye katalogi ya mbali
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Codex profiles from a remote catalog
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# Zindua CLI moja kwa moja dhidi ya seva ya mbali
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Launch a CLI straight against the remote
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
-Badala ya kupitisha `--remote`/`--api-key` kila mara, ingia mara moja na uruhusu **muktadha amilifu** uzitoe kiotomatiki:
+Badala ya kupita `--remote`/`--api-key` kila wakati, ingia mara moja na uiruhusu** muktadha amilifu** wape kiotomatiki:
 
 ```bash
-omniroute connect 192.168.0.15        # huunda tokeni yenye wigo, huhifadhi muktadha
-omniroute setup-codex                 # ← sasa hutumia katalogi ya mbali
-omniroute setup-opencode              # ← vivyo hivyo
-omniroute launch                      # ← Claude Code dhidi ya seva ya mbali
+omniroute connect 192.168.0.15        # mints a scoped token, stores the context
+omniroute setup-codex                 # ← now uses the remote catalog
+omniroute setup-opencode              # ← same
+omniroute launch                      # ← Claude Code against the remote
 ```
 
-Tazama [Hali ya Mbali](./REMOTE-MODE.md) kwa maelezo kuhusu miktadha, mawanda na usimamizi wa tokeni.
+Angalia [Hali ya Mbali](./REMOTE-MODE.md) kwa miktadha, upeo na udhibiti wa tokeni.
 
 ---
 
@@ -370,14 +380,14 @@ OpenCode hukata `/` inayofuata kutoka URL msingi na kuambatanisha `/messages`. I
 Unaposasisha na `omniroute update` (baada ya kudhibitisha, au na `--apply`), OmniRoute inaendesha usakinishaji na `--include=optional` iliyooka ndani:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 Hii ni** sivyo** bendera unayopitisha hadi `omniroute update` — inatumika kila wakati na kiboreshaji. Inahakikisha `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, safu ya LLMLingua SLM ) kunusurika kusasisha hata ikiwa usanidi wako wa npm una seti `omit=optional`, ambayo ingeacha kimya kimya kiendesha SQLite asilia na ufungaji wa ufunguo wa OS. Ili kuhakiki amri halisi bila kutumia:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 Alama zingine za `omniroute update` (zilizothibitishwa katika chanzo): `--check` (toka 1 ikiwa imepitwa na wakati), `--apply` (sakinisha bila kuombwa), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (tazama hapa chini).
@@ -386,7 +396,7 @@ Alama zingine za `omniroute update` (zilizothibitishwa katika chanzo): `--check`
 
 `omniroute update --rollback-on-failure` (imezimwa kwa chaguo-msingi) husakinisha toleo jipya kabisa na, ikiwa haliwezi kuthibitishwa kuwa lenye afya, hurejesha toleo la awali na data yake. Kitufe cha kusasisha dashibodi hufanya vivyo hivyo wakati bendera ya kipengele `MANAGED_UPDATE_ROLLBACK_ENABLED` imewashwa (ona [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Chaguo au bendera ikiwa imezimwa, `omniroute update` na dashibodi hufanya kazi kama hapo awali.
 
-**Inatumika:** usakinishaji wa npm wa kimataifa Linux, unaoendesha kama huduma inayodhibitiwa na CLI (`omniroute serve --daemon`, faili ya pid chini ya `DATA_DIR/server/`).** Haitumiki** (sasisho huhifadhi mtiririko wa leo, na ujumbe unaosema kwa nini): Docker, Electron, Windows, husakinishwa kutoka kwa chanzo, msimamizi wa mbele (`omniroute serve` bila `--daemon`), na huduma zinazoendeshwa na systemd au pm2. Mpangishi anayetumika hukataliwa kabla ya kitu chochote kubadilika wakati sasisho lingine linalodhibitiwa linaendeshwa au wakati diski haiwezi kushikilia muhtasari.
+**Inatumika:** a global npm install kwenye Linux, inayoendesha kama huduma inayosimamiwa na CLI (`omniroute serve --daemon`, faili ya pid chini ya `DATA_DIR/server/`).** Haitumiki** (sasisho huhifadhi mtiririko wa leo, na ujumbe unaosema kwa nini): Docker, Electron, Windows, husakinishwa kutoka kwa chanzo, msimamizi wa mbele (`omniroute serve` bila `--daemon`), na huduma zinazoendeshwa na systemd au pm2. Mpangishi anayetumika hukataliwa kabla ya kitu chochote kubadilika wakati sasisho lingine linalodhibitiwa linaendeshwa au wakati diski haiwezi kushikilia muhtasari.
 
 Inafanya nini, kwa utaratibu:
 
@@ -397,7 +407,7 @@ Inafanya nini, kwa utaratibu:
 5. Utayari unamaanisha mchakato ambao sio moja wapo uliosimamishwa, toleo linalolengwa kwenye diski, na `/api/health/ping` kujibu 200 (huangalia SQLite). 200 ya mchakato wa zamani hauhesabiwi.
 6. Hilo likishindikana, husimamisha mgombeaji, kusogeza data ya mgombea na mti ulioshindwa wa kifurushi kando (`candidate-data/` na `<package>.failed-<id>`; huhifadhiwa kwa utambuzi, haujafutwa kamwe), hurejesha picha ndogo mara moja, huanza toleo la awali na kuthibitisha kuwa tayari kwa njia ile ile.
 
-Matokeo yake ni moja ya `updated`, `rolled-back` (toka 1, toleo la awali linaendelea tena), `manual-recovery` (toka 1) au `unsupported`. Baada ya `manual-recovery` snapshot imehifadhiwa na amri inachapisha hatua; kwa kifupi: run `omniroute stop`, sogeza yaliyomo `DATA_DIR` kando (usiifute), nakili `DATA_DIR/managed-update/<operation id>/data-snapshot/` nyuma, sakinisha tena toleo la awali ikiwa inahitajika (`npm install -g omniroute@<previous>`), kisha `omniroute serve --daemon`. Nakala ya kifurushi kilichotangulia iko karibu na muhtasari wa data (`previous-package/`). Juu ya mafanikio na kwenye urejesho safi nakala za snapshot huondolewa; faili ya serikali, kumbukumbu na mabaki ya kushindwa yaliyowekwa hukaa.
+Matokeo yake ni moja ya `updated`, `rolled-back` (toka 1, toleo la awali linaendelea tena), `manual-recovery` (toka 1) au `unsupported`. Baada ya `manual-recovery` snapshot imehifadhiwa na amri inachapisha hatua; kwa kifupi: run `omniroute stop`, sogeza yaliyomo `DATA_DIR` kando (usiifute), nakili `DATA_DIR/managed-update/<operation id>/data-snapshot/` nyuma, sakinisha tena toleo la awali ikiwa inahitajika (`npm install -g omniroute@<previous>`), kisha `omniroute serve --daemon`. Nakala ya kifurushi kilichotangulia iko karibu na muhtasari wa data (`previous-package/`). Juu ya mafanikio na kwenye urejeshaji safi nakala za snapshot huondolewa; faili ya serikali, kumbukumbu na mabaki ya kushindwa yaliyowekwa hukaa.
 
 Vikwazo vya kujua kuhusu: huduma iko chini wakati kifurushi kinabadilishwa, na mgombea hujibu trafiki halisi wakati wa dirisha la utayari wake. Kipindi cha dashibodi kinaona upungufu mfupi; ukurasa huweka awamu ya mwisho inayojulikana na husoma matokeo ya mwisho kwa id (`GET /api/system/version?operationId=<id>`, management auth) mara seva inaporudi.
 

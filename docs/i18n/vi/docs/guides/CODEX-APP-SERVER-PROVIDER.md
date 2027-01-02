@@ -60,11 +60,27 @@ Mở** Giới hạn sử dụng của nhà cung cấp →** để xem cửa sổ
 
 Theo mặc định, việc đặt lại đã được xác nhận không xóa thời gian hồi chiêu hạn ngạch cục bộ của OmniRoute cho kết nối: thời gian hồi chiêu sẽ kết thúc. Bật cờ tính năng `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` để xóa nó và khóa mô hình họ hạn ngạch Codex của kết nối, ngay sau khi đọc mới từ cùng một trình nền và tài khoản báo cáo rằng việc sử dụng thông thường được phép trở lại.
 
+### Các lệnh được chạy bởi chính Codex
+
+Theo mặc định, Codex không chạy các lệnh trên máy chủ ứng dụng-máy chủ: OmniRoute khởi động mọi luồng mà không có môi trường thực thi, vì vậy Codex không thể chạy các lệnh riêng, chỉnh sửa tệp hoặc mở hình ảnh ở đó. Các công cụ của khách hàng của bạn hoạt động như bình thường. Điều này cần Codex CLI 0.125.0 hoặc mới hơn trên máy chủ ứng dụng. Một CLI cũ hơn bỏ qua cài đặt và giữ sẵn các công cụ của riêng nó. Cài đặt này không kiểm soát các máy chủ MCP mà bạn thêm vào `config.toml` của chính máy chủ ứng dụng.
+
+Để cho phép Codex chạy các lệnh ở đó, hãy đặt `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` hoặc `codexAppServerAllowCommands: "true"` trong `providerSpecificData` của kết nối. Sau đó, mọi khách hàng có thể sử dụng nhà cung cấp này đều có thể chạy các lệnh, vì vậy hãy chạy máy chủ ứng dụng với tư cách là người dùng chỉ có thể đọc những gì các lệnh đó cần.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (hoặc `codexAppServerSandbox`) đặt giới hạn cho các lệnh đó. Nó không bật hoặc tắt chúng:
+
+| Giá trị                        | Lệnh có thể làm gì                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `read-only`                    | Đọc mọi tệp mà người dùng máy chủ ứng dụng có thể đọc. Không viết gì cả.                            |
+| `workspace-write` _(mặc định)_ | Tương tự đọc và ghi vào thư mục làm việc (`OMNIROUTE_CODEX_APPSERVER_CWD`) và các thư mục tạm thời. |
+| `danger-full-access`           | Không có hộp cát.                                                                                   |
+
+Các chủ đề chỉ là phù du: Codex không lưu chúng vào đĩa của máy chủ ứng dụng nên `codex resume` không tìm thấy chúng. Các chủ đề được lưu bởi phiên bản OmniRoute trước đó vẫn còn trên đĩa đó.
+
 ### Chế độ liên tục
 
 Gửi `persistent_mode: true` (hoặc `reasoning.effort: "persistent"`) đến `POST /v1/responses` để cho phép một lượt chạy trong tối đa 24 giờ. Máy chủ ứng dụng phải chạy Codex CLI 0.178.0 trở lên, đăng nhập và liệt kê `persistent` trong số các nỗ lực được hỗ trợ của mô hình. Nếu không, yêu cầu không thành công với mã lỗi `persistent_*` trước khi lượt bắt đầu.
 
-Đối với yêu cầu không phát trực tuyến, hãy thêm `background: true` để lấy lại id phản hồi trong khi lượt tiếp tục chạy. Sử dụng id đó để đọc trạng thái, hủy rẽ hoặc điều khiển nó. Xem [Phản hồi cơ bản và liên tục](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Gửi yêu cầu với `stream: true`. Yêu cầu không phát trực tuyến với `background: true` không thành công với 502 trong khi lượt tiếp tục chạy và lượt đang chạy không thể được đọc, hủy hoặc điều khiển bởi id. Xem [Phản hồi cơ bản và liên tục](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Các kịch bản triển khai
 

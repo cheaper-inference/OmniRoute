@@ -10,20 +10,20 @@ OmniRoute nwere usoro njikwa proxy zuru oke nke na-enye gị ohere izipu okporo�
 
 ---
 
-## Ndepụta Isiokwu
+## Tebulu ọdịnaya
 
-- [Gịnị Mere E Ji Eji Proxy?](#why-use-proxies)
-- [Nchịkọta Nhazi Usoro](#architecture-overview)
-- [Usoro Proxy Nwere Ọkwa 4](#4-level-proxy-system)
-- [Ndebanye Proxy (CRUD)](#proxy-registry-crud)
-- [Ebe Ahịa Proxy Efughị Ego nke 1proxy](#1proxy-free-proxy-marketplace)
-- [Ntughari Proxy](#proxy-rotation)
-- [Mgbochi Nchọpụta na Izo Ezo](#anti-detection--stealth)
-- [Ụdị Proxy Dị N'elu](#upstream-proxy-modes)
-- [Ọdịdị Dashboard](#dashboard-ui)
-- [Ntụaka API](#api-reference)
-- [Prom Environment](#environment-variables)
-- [Nchọpụta na Ndozi Nsogbu](#troubleshooting)
+- [Gịnị kpatara eji proxies?](#why-use-proxies)
+- [Nchịkọta ihe owuwu ihe owuwu](#architecture-overview)
+- [Sistemụ Proxy Ọkwa 4](#4-level-proxy-system)
+- [Ndebanye aha proxy (CRUD)](#proxy-registry-crud)
+- [1proxy Free Market](#1proxy-free-proxy-marketplace)
+- [Ntụgharị proxy](#rotation-strategies)
+- [Mgbochi nchọpụta & Stealth](#anti-detection--stealth)
+- [Ụdị proxy dị elu](#upstream-proxy-modes)
+- [Dashboard UI](#dashboard-ui)
+- [API](#api-reference)
+- [Mgbanwe gburugburu](#environment-variables)
+- [Nchọpụta nsogbu](#troubleshooting)
 
 ---
 

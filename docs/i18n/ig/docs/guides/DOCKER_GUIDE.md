@@ -15,6 +15,7 @@
 - [Akpa ike siri ike](#container-hardening)
 - [Na-ahazi ngwa CLI onye ọbịa mgbe OmniRoute na-agba na Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Mepụta dee](#production-compose)
 - [Usoro Dockerfile](#dockerfile-stages)
 - [Mgbanwe gburugburu ebe obibi dị egwu](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Ugwu `/app/data` dị adị na-anọ na-ederede. Nwalee ibu ọrụ gị tupu i jiri nfefe a na mmepụta, ebe ọ nwere ike ịdị mkpa ka edegara ya ụzọ ndị ọzọ.
 
-## Ịhazigharị ngwa CLI nke kọmputa nnabata mgbe OmniRoute na-arụ ọrụ n'ime Docker
+## Na-ahazi ngwa CLI onye ọbịa mgbe OmniRoute na-agba na Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` na bọtịnụ
-**Chekwaa nhazi** dị na dashboard na-ede faịlụ dịka `~/.codex/*.config.toml`. Ụzọ ndị ahụ
-nwere naanị ihe ha pụtara n'igwe ebe CLI ahụ na-arụ ọrụ n'ezie. Ọ bụrụ na ị mee ha
-n'ime container, ihe a na-ede ga-abanye na home nke container ahụ (`/home/node` —
-image ahụ na-arụ ọrụ dịka `USER node`), ebe CLI ọ bụla dị na kọmputa nnabata na-agaghị
-agụ ya ma a ga-ehichapụkwa ya ozugbo e megharịrị container ahụ.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` na dashboard** Chekwa nhazi** bọtịnụ dee faịlụ niile dị ka `~/.codex/*.config.toml`. Ụzọ ndị ahụ pụtara naanị ihe dị na igwe ebe CLI na-agba ọsọ n'ezie. Gbaa ha n'ime akpa ahụ ma dee ala n'ime ụlọ nke akpa ahụ (`/home/node` — oyiyi ahụ na-agba `USER node`), ebe ọ dịghị onye ọbịa CLI ga-agụ ya na ebe a na-atụfu ya ozugbo a na-emegharị akpa ahụ.
 
-OmniRoute na-achọpụta nke a ma jụ ide ihe ahụ, na-enye ntuziaka kama
-ịkọ na ọ gara nke ọma mgbe ị na-enweghị ike iji ya: CLI na-eji `2` kwụsị, API na-azakwa `422`
-ya na `containerEphemeralTarget: true`.
+OmniRoute na-achọpụta nke a wee jụ iji ntuziaka dee kama ịkọ ihe ịga nke ọma ị nweghị ike iji: CLI na-apụ `2`, API na-aza `422` na `containerEphemeralTarget: true`.
 
-### Nke akwadoro: mee ka CLI rụọ ọrụ na kọmputa nnabata, ebe OmniRoute na-arụ ọrụ n'ime Docker
+### Akwadoro: mee CLI na onye ọbịa, OmniRoute na Docker
 
-Container ahụ na-enye API; CLI na-ahazi ngwa ndị dị na kọmputa nnabata gị.
+Ngwongwo na-eje ozi API; CLI na-ahazi ngwaọrụ ndị ọbịa gị.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # mee ka CLI rụtụ aka na container ahụ
-omniroute setup-codex                      # na-ede ezigbo ~/.codex na kọmputa nnabata gị
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Nke a bụ nhọrọ ziri ezi mgbe Codex, Claude Code, Cursor ma ọ bụ ngwa yiri ha na-arụ ọrụ na
-laptop gị — nke bụ nhazi a na-ahụkarị.
+Nke a bụ nhọrọ ziri ezi mgbe Codex, Claude Code, Cursor ma ọ bụ ihe yiri ya na-agba ọsọ na laptọọpụ gị — nke bụ nhazi mbụ.
 
-### Nhọrọ ọzọ: jiri bind-mount tinye ebe ndekọ nhazi nke kọmputa nnabata (profaịlụ `host`)
+### Nhọrọ: bind-mount the host config dirs (profaịlụ `host` )
 
-Ọ bụrụ na ịchọrọ ka container ahụ n'onwe ya dee nhazi kọmputa nnabata gị, tinye
-ebe ndekọ ndị ahụ site na mount ma mee ka `CLI_CONFIG_HOME` rụtụ aka na mgbọrọgwụ mount ahụ. Profaịlụ `host`
-emelarị nke a:
+Ọ bụrụ na ịchọrọ ka akpa ahụ n'onwe ya dee nhazi nhazi gị, gbanye akwụkwọ ndekọ aha ma tụọ `CLI_CONFIG_HOME` na mgbọrọgwụ ugwu. Profaịlụ `host` emelarị nke a:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Bind mount bụ ihe na-eme ka ụzọ ahụ bụrụ nke a pụrụ ịtụkwasị obi: OmniRoute na-agụ
-`/proc/self/mountinfo` ma kwe ka e dee ihe n'ụzọ ndị e tinyere site na mount (nakwa n'ebe ndekọ
-nke ụmụ ya bụ mount, nke bụ kpọmkwem ụdị `/host-home` dị n'elu), ma
-ka na-ajụ ndị a na-etinyeghị site na mount.
+Ugwu a na-ekekọta bụ ihe na-eme ka ụzọ ahụ bụrụ ntụkwasị obi: OmniRoute na-agụ `/proc/self/mountinfo` ma na-enye ohere ka ọ dee akwụkwọ n'okporo ụzọ ndị a na-agbanye (na akwụkwọ ndekọ aha nke ụmụ ha na-ebuli, nke bụ kpọmkwem ụdị `/host-home` n'elu) ka ọ ka na-ajụ ndị a na-ebulighị elu.
 
-### Ụzọ mgbapụ: hazie CLI nke container ahụ n'onwe ya (jiri ya naanị mgbe ọ dị mkpa)
+### Ọpụpụ mgbapụ: hazie CLIs nke akpa ahụ (jiri obere obere)
 
-Mgbe CLI ndị ahụ nọ n'ezie n'ime container (profaịlụ `cli`), ide ihe ahụ
-bụ nke e bu n'obi mee. Nyefee `--allow-container-write` na iwu `setup-*` ọ bụla, ma ọ bụ tọọ
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` maka sava ahụ. Ide ihe ahụ ga-aga n'ihu
-ya na ịdọ aka ná ntị na ọ gaghị adịgide mgbe container ahụ kwụsịrị ịdị.
+Mgbe CLIs na-ebi n'ezie n'ime akpa (profaịlụ `cli` ), ihe edere bụ ụma. Nyefee `--allow-container-write` na iwu `setup-*` ọ bụla, ma ọ bụ tọọ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` maka sava ahụ. Ihe odide ahụ na-aga n'ihu na ịdọ aka ná ntị na ọ gaghị adị ndụ na akpa ahụ.
 
-> **Ịdọ aka ná ntị gbasara nchekwa — profaịlụ `cli` + mount nke `docker.sock`.**
-> Profaịlụ `cli` na-eji bind-mount tinye `/var/run/docker.sock` ka ngwa
-> mmelite akpaaka dị n'ime container nwee ike imegharị stack ahụ site na daemon nke kọmputa nnabata
-> (`src/lib/system/autoUpdate.ts` na-enyocha ma socket ahụ ọ dị ma hapụ ụzọ
-> Docker mgbe ọ na-adịghị). Socket ahụ bụ **oke ntụkwasị obi nke root kọmputa
-> nnabata**: ihe ọ bụla nwere ike iru ya na-achịkwa daemon Docker nke kọmputa nnabata dịka
-> root — ọ nwere ike ịmepụta, nyochaa, kwụsị ma wepụ container ọ bụla na kọmputa nnabata.
-> Ihe nke a pụtara:
+> **Ịdọ aka ná ntị nche — `cli` profaịlụ + `docker.sock` ugwu.** Profaịlụ `cli` na-ekekọta `/var/run/docker.sock` ka onye na-emelite akpaaka n'ime akpa nwere ike megharịa nchịkọta ahụ site na daemon onye ọbịa (`src/lib/system/autoUpdate.ts` probes maka oghere ahụ wee na-amafe ụzọ Docker mgbe ọ na-anọghị). Socket ahụ bụ** ókè-ala-nkpọrọgwu ntụkwasị obi** : ihe ọ bụla nwere ike iru ya na-eme ka onye ọbịa Docker daemon dị ka mgbọrọgwụ — nwere ike ịmepụta, nyochaa, kwụsị ma wepụ ihe ọ bụla akpa na onye ọbịa. Mmetụta:
 >
-> 1. **Ekpughela ọdụ ụgbọ mmiri profaịlụ `cli` na netwọkụ ma ọlị.** Bipụta
->    ya na `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — profaịlụ `cli` nke LAN nwere ike iru na-eme ka RCE ọ bụla n'ogo dashboard
->    bụrụ nbibi zuru oke nke kọmputa nnabata.
-> 2. **Ejila bind tinye ebe ndekọ kọmputa nnabata ndị ọzọ n'ime profaịlụ `cli`.**
->    Socket Docker tinyere mount ọ bụla ọzọ na-enye container ikike zuru oke
->    ịgụ/dee na filesystem na nhazi kọmputa nnabata gị. Ọ bụrụ na ịchọrọ ka otu ngwa
->    hụ otu project, jiri binary CLI mee ya na kọmputa gị — etinyela ya site na mount
->    n'ime container `cli`.
+> 1. **Ewepụkwala ọdụ ụgbọ mmiri profaịlụ `cli` na netwọk.** Bipụta ya na `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — profaịlụ `cli` LAN-erute na-atụgharị RCE ọkwa dashboard ọ bụla ka ọ bụrụ nkwekọrịta nnabata zuru oke. 2.** Ejikọtala akwụkwọ ndekọ aha nnabata ọ bụla na profaịlụ `cli`.** Oghere Docker na ugwu ọ bụla ọzọ na-enye akpa ahụ zuru read/write na sistemụ faịlụ gị yana nhazi nhazi gị. Ọ bụrụ na ịchọrọ ngwa iji hụ ọrụ, jiri CLI binary — mee ya na mpaghara, etinyela ya n'ime akpa `cli`.
 >
-> Ọ bụrụ na ịchọghị mmelite akpaaka n'ime container, agbanyela profaịlụ `cli`
-> (`COMPOSE_PROFILES=core,redis` ma ọ bụ nke dị mkpụmkpụ). Profaịlụ ndị ọzọ anaghị
-> etinye socket Docker site na mount.
+> Ọ bụrụ na ịchọghị imelite akpaaka n'ime akpa, hapụ profaịlụ `cli` gbanyụọ (`COMPOSE_PROFILES=core,redis` ma ọ bụ mkpụmkpụ). Profaịlụ ndị ọzọ anaghị ebugo oghere Docker.
 >
-> Hụ `docs/security/MITM-TPROXY-DECRYPT.md` (git; a naghị akpụnye ya n'ime `/docs`) maka ụdị iyi egwu metụtara
-> MITM, nakwa `docs/security/SUPPLY_CHAIN.md` maka usoro mmalite binary
-> `codex`/`claude-code`/`droid`/`openclaw`.
+> Hụ `docs/security/MITM-TPROXY-DECRYPT.md` (git; anaghị achịkọta ya n'ime `/docs`) maka ụdị iyi egwu yiri ya gburugburu MITM, yana `docs/security/SUPPLY_CHAIN.md` maka ọnụọgụ ọnụọgụ abụọ `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Redis Sidecar
 
@@ -229,6 +195,49 @@ A naghị atụ aro **ịkwụsị Redis** (ihe mgbochi ọnụego ga-adalata ga
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profaịlụ `memory` na-agba Qdrant dị ka ụlọ ahịa vector nhọrọ. Hụ [sistemu ebe nchekwa](../frameworks/MEMORY.md) maka mgbe ị ga-eji ya.
+
+Nwụnye ọhụrụ achọghị mgbakwunye ọzọ: `docker compose --profile memory up -d` na-emepụta olu efu.
+
+### Na-akwalite olu Qdrant dị adị
+
+Qdrant anaghị akwado ịwụpụ obere ụdị n'otu ọnụ: mmalite ọ bụla na-akwaga ebe nchekwa site na nwata gara aga. Ịmalite onyonyo dị ugbu a na olu ochie nwere ike ịkwụsị na mmalite na `Failed to read segment state`. Kwụpụ olu `omniroute-qdrant-data` site na patch kacha ọhụrụ nke nwatakịrị ọ bụla tupu ịmalite faịlụ mezie ọhụrụ.
+
+1. Kwụsị ụgbọ ala dị n'akụkụ ma chekwaa nnomi nke olu na ndekọ aha ugbu a:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Malite ụdị ọ bụla otu ugboro, n'usoro. Loop na-akwụsị na ụdị nke mbụ na-amaliteghị ma ọ bụ na-adịghị adị njikere:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Malite sidecar ọzọ: `docker compose --profile memory up -d`.
+
+Mafee nsụgharị ndị olu gị agbagorolarị. OmniRoute v3.8.55 na mbu ebupu Qdrant v1.12.4, na v3.8.56 bugoro v1.17.1; loop na-amalite na v1.17.1 n'ihi na ọ na-emepe nchekwa nke v1.12.4 dere.
+
+Ọ bụrụ na nzọụkwụ daa, wepụ akpa `qdrant-upgrade` wee weghachi `qdrant-storage.tgz` n'ime olu tupu ị nwaa ọzọ. OmniRoute na-aga n'ihu na-arụ ọrụ ka ọ dị ugbu a: iweghachite na-adaghachi na ụlọ ahịa mpaghara mgbe Qdrant enweghị ike iru.
+
 ## Mepụta dee
 
 Maka foto mmepụta dịpụrụ adịpụ na-agba n'akụkụ dev, jiri `docker-compose.prod.yml`.
@@ -236,10 +245,10 @@ Maka foto mmepụta dịpụrụ adịpụ na-agba n'akụkụ dev, jiri `docker
 | Nkọwa                    | Uru                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------- |
 | Faịlụ                    | `docker-compose.prod.yml`                                                        |
-| ọdụ ụgbọ mmiri dashboard | `PROD_DASHBOARD_PORT=20130` (mapụtara ya na `${DASHBOARD_PORT:-20128}` ime)      |
+| ọdụ ụgbọ mmiri dashboard | `PROD_DASHBOARD_PORT=20130` (mapụtara ya na `${DASHBOARD_PORT:-20128}` nke ime)  |
 | ọdụ ụgbọ mmiri API       | `PROD_API_PORT=20131`                                                            |
 | Onyonyo                  | `omniroute:prod` (wuru site na `runner-cli` target)                              |
-| Redis akpa               | `omniroute-redis-prod` (`redis:8.8.5`, olu `redis-prod-data` raara onwe ya nye)  |
+| Redis akpa               | `omniroute-redis-prod` (`redis:8.8.6`, olu `redis-prod-data` raara onwe ya nye)  |
 | Olu data                 | `omniroute-prod-data` (aha ya, nọgidere na-ewughachi)                            |
 | Nyocha ahụike            | `node healthcheck.mjs` + `redis-cli ping`, na `depends_on` gated na Redis ahụike |
 
@@ -277,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Ihe siri ike (DHI) iche
+
+`Dockerfile.hardened` bụ onyonyo Nwepu maka ntinye naanị proxy. Ọ na-e copyomi ngwa OmniRoute site na onyonyo `runner-base` ka ọ bụrụ ihe onyonyo Docker Hardened (DHI) etinyere gbarie ma na-agba ọsọ dị ka UID/GID `1000:1000`. Ụdị dị iche iche enwebeghị mkpado ebipụtara. Wulite ya na mpaghara mgbe ịbanye na `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Ụgbọ mmiri na-agba ọsọ na-enweghị shei, npm, libsecret, ma ọ bụ onye na-eweta ngwugwu CLIs. Akụkụ na-ebupụta CLIs ndị ahụ, wụnye ọrụ agbakwunyere site na npm, gụọ igodo Linux site na libsecret, ma ọ bụ iwu iwu site na `sh` adịghị. Megharia ma bugharịa ya site na onye nnabata iji melite onyonyo a. Dashboard enweghị ike imelite ya n'ebe. Ihe onyonyo a na-amafe `check-permissions.sh`, yabụ na ọ naghị adọ aka na ntị gbasara oke data edeghị ede ma ọ bụ tinye mgbanwe n'ụzọ oge ọsọ.
+
 ### Ihe eji eme ihe oge
 
 Atọ wuru args na-achịkwa ihe ọkwa `builder` na-efu. Ha bụ oge-mgbe naanị — `OMNIROUTE_MEMORY_MB` (n'okpuru) bụ ihe dị iche, oge ịgba ọsọ.
@@ -287,7 +309,7 @@ Atọ wuru args na-achịkwa ihe ọkwa `builder` na-efu. Ha bụ oge-mgbe naan�
 | `OMNIROUTE_BUILD_MEMORY_MB` | `6144`  | V8 kpokọtara elu ụlọ (`--max-old-space-size`) maka `next build` a kpara akpa .          |
 | `OMNIROUTE_BUILD_WORKERS`   | `2`     | Nri `CIRCLE_NODE_TOTAL`; Ọzọ na-enweta `workers = N - 1` maka mkpokọta data ibe.        |
 
-`OMNIROUTE_BUILD_WORKERS` bụ onye na-ebuli elu n'elu nnukwu onye na-ewu ụlọ na onye na-enyo enyo mgbe ụlọ nwere mmachi nwụrụ** emechaa** `✓ Compiled successfully`. Onye ọrụ ibe-data ọ bụla bụ usoro nke ya, ya mere nne na nna `next build` n'onwe ya; mmeputakwa VPS dị ndụ (okwu #7518) tụrụ usoro kacha elu RSS na ~ 4.5 GB na-adabereghị na ọkọlọtọ `NODE_OPTIONS` kpokọtara (Turbopack na-achịkọta na ebe nchekwa native/Rust na mpụga obo V8). Akara ndabara nke `2` (onye ọrụ → 1, ngụkọta usoro 2) maka ndị ọgba ọsọ 16 GB / 4 vCPU GitHub kwadoro ndị na-ebipụta pipeline na-eji. Na `8` (ndị ọrụ → 7) onye na-agba ọsọ ahụ agwụla ebe nchekwa na buildkit dara nzọụkwụ na `ResourceExhausted: ... cannot allocate memory`; `3` (ndị ọrụ → 2) adabaghị ozugbo a tụrụ usoro RSS ozugbo kama ịtụnye ya. `tests/unit/docker-build-memory-budget.test.ts` na-eme mgbakọ na mwepụ megide ọnụ ọgụgụ a tụrụ wee daa ma ọ bụrụ na otu isi na-eto onye na-agba ọsọ.
+`OMNIROUTE_BUILD_WORKERS` bụ onye na-ebuli elu n'elu nnukwu onye na-ewu ụlọ na onye na-enyo enyo mgbe ụlọ nwere mmachi nwụrụ** emechaa** `✓ Compiled successfully`. Onye ọrụ ibe-data ọ bụla bụ usoro nke ya, ya mere nne na nna `next build` n'onwe ya; mmeputakwa VPS dị ndụ (okwu #7518) tụrụ usoro kachasị elu RSS na ~ 4.5 GB na-adabereghị na ọkọlọtọ `NODE_OPTIONS` kpokọtara (Turbopack na-achịkọta na ebe nchekwa native/Rust na mpụga obo V8). Akara ndabara nke `2` (onye ọrụ → 1, ngụkọta usoro 2) maka ndị ọgba ọsọ 16 GB / 4 vCPU GitHub kwadoro ndị na-ebipụta pipeline na-eji. Na `8` (ndị ọrụ → 7) onye na-agba ọsọ ahụ agwụla ebe nchekwa na buildkit dara nzọụkwụ na `ResourceExhausted: ... cannot allocate memory`; `3` (ndị ọrụ → 2) adabaghị ozugbo a tụrụ usoro RSS ozugbo kama ịtụnye ya. `tests/unit/docker-build-memory-budget.test.ts` na-eme mgbakọ na mwepụ megide ọnụ ọgụgụ a tụrụ wee daa ma ọ bụrụ na otu isi na-eto onye na-agba ọsọ.
 
 Turbopack na-achịkọta na ebe nchekwa ajari dị ndụ** n'èzí** obo V8, ya mere `OMNIROUTE_BUILD_MEMORY_MB` anaghị agbụ ya. N'elu onye ọbịa nwere uko ụlọ ebe nchekwa ihe a na-ewu SIGKILLed site na onye na-egbu OOM na-enweghị ederede ọ bụla — ọ na-akwụsị n'etiti `Creating an optimized production build`, nke na-agụ dị ka kpọgidere kama ịbụ ihe na-enweghị ncheta. Ọ bụ ya mere `Dockerfile` na-adaba na webpack (`OMNIROUTE_USE_TURBOPACK=0`), n'adịghị ka `npm run dev` / `npm run build`, ebe Turbopack bụ koodu ndabara: `docker build .` na-enweghị ihe ọ bụla na-arụ ọrụ args (ihe okporo ụzọ ụgbọ okporo ígwè na ndị ọzọ otu-pịa ndị ọbịa na-agba ọsọ) agaghị anwụ na nzuzo na onye na-ewu ebe nchekwa. Onyonyo ebipụtara agafeela `OMNIROUTE_USE_TURBOPACK=0` n'ụzọ doro anya na `docker-publish.yml`. N'elu onye na-ewu ụlọ nwere ọtụtụ RAM, banye Turbopack maka wuo ngwa ngwa:
 
@@ -297,7 +319,7 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-agbanyere `webpackBuildWorker`, yabụ `next build` na-agba nne na nna** na** usoro onye ọrụ na onye ọ bụla na-asọpụrụ `OMNIROUTE_BUILD_MEMORY_MB` iche iche. Ha nha n'uko ụlọ n'elu ihe ruru okpukpu abụọ karịa uru ahụ, ọ bụghị otu ugboro.
+agbanyere `webpackBuildWorker`, yabụ `next build` na-agba nne na nna** na** usoro onye ọrụ na onye ọ bụla na-asọpụrụ `OMNIROUTE_BUILD_MEMORY_MB` iche iche. Mee elu ụlọ nke akpa ahụ n'elu ihe ruru okpukpu abụọ karịa uru ahụ, ọ bụghị otu ugboro.
 
 A tụrụ n'elu osisi a (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
@@ -307,9 +329,9 @@ A tụrụ n'elu osisi a (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=614
 | akpa weebụ | 8 GiB          | wu onye ọrụ SIGKILLed             |
 | akpa weebụ | 12 GiB         | gara nke ọma, gbagoro na 11.1 GiB |
 
-### Ndabara oge ojiri agba
+### Ọdịnihu nke oge ojiri gaa
 
-Ndị mbupụ site na `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+Mbupu site na `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
 Omume ebe nchekwa na Docker:
 
@@ -620,11 +642,11 @@ Service ahụ na-ewepụ arịrịọ ahụ tupu ọ dọrọ image ka mmeghar�
 
 Stock Docker / Kubernetes OmniRoute bụ** otu Node usoro + otu SQLite odee** . Nnukwu nnweta bụ** akwadoghị** na topology.
 
-| Mmachi                                     | Ihe si na ya pụta                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Otu onye edemede                           | Mee** ọ bụghị** mee ọtụtụ oyiri megide otu faịlụ SQLite. Nke ahụ na-emebi DB.                                                                                                                                                                                                                          |
-| Megharịa / malitegharịa / HEALTHCHECK igbu | **Ọpụpụ zuru oke** nke SSE ụgbọ elu, nnọkọ dashboard, na steeti ebe nchekwa. Onye ahịa ọ bụla ejikọrọ na-ada. Arịrịọ ọhụrụ n'oge mpio ihe efu na-enweta proxy reverse**`502 Bad Gateway: Unknown error`** , ọ bụghị OmniRoute JSON — ndị ahịa enweghị ike ịmata nke a na ọdịda onye na-eweta (#11015). |
-| Otu ihe omume dị ka `/healthz`             | Katalọgụ na-arụsi ọrụ ike ma ọ bụ akara mkpakọ nwere ike igbu oge nyocha; obere oge wee malitegharịa** naanị** oyiri.                                                                                                                                                                                  |
+| Mmachi                         | Ihe si na ya pụta                                                                                                                                                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Otu oyiri                      | Mee** ọ bụghị** nlebawanye ngwaahịa ngwaahịa site na ịtụ oyiri n'otu faịlụ SQLite. SQLite serializes na-ede, mana usoro OmniRoute- oke mpaghara na cache adịghị ahazi, na iweghachi nchekwa data nwere ike ịhapụ usoro ọzọ na-ede na faịlụ ochie. Na mpịakọta netwọk dị ka NFS ma ọ bụ CIFS, faịlụ a ka nwere ike mebie. |
+| Megharịa / malitegharịa        | **Ọpụpụ zuru oke** nke SSE ụgbọ elu, nnọkọ dashboard, na steeti ebe nchekwa. Onye ahịa ọ bụla ejikọrọ na-ada. Arịrịọ ọhụrụ n'oge mpio ihe efu na-enweta proxy reverse**`502 Bad Gateway: Unknown error`** , ọ bụghị OmniRoute JSON — ndị ahịa enweghị ike ịmata nke a na ọdịda onye na-eweta (#11015).                   |
+| Otu ihe omume dị ka `/healthz` | Katalọgụ nọ n'ọrụ ma ọ bụ akara mkpakọ nwere ike igbu oge nyocha. Na Kubernetes, obere oge ibi ndụ nwere ike ime ka kubelet malitegharịa** naanị** oyiri.                                                                                                                                                                |
 
 **Nyocha matrix** (leekwa [ndụmọdụ Kubernetes nyocha](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Stock Docker / Kubernetes OmniRoute bụ** otu Node usoro + otu SQLite odee** . 
 | Njikere      | HTTP `GET /healthz`                                              | Oge nkwụsịtụ siri ike na-ewere mmemme-loop na-arụ ọrụ ka onye nwụrụ anwụ |
 | Deep / mmadụ | `/api/monitoring/health`                                         | Kubelet ndụ akpaaka                                                      |
 
-**Nkwalite:** na-atụ anya ka nnọkọ ọ bụla daa. Wepu ndị ahịa ma ọ bụrụ na ị nwere ike; enweghị mmelite mkpọgharị na ndabara SQLite. Mepụta `restart: unless-stopped` gbakwunyere Docker `HEALTHCHECK` ga-anọchikwa naanị usoro mgbe akpa ahụ na-adịghị mma — otu mgbawa radius.
+**Nkwalite:** na-atụ anya ka nnọkọ ọ bụla daa. Wepu ndị ahịa ma ọ bụrụ na ị nwere ike; enweghị mmelite mkpọgharị na ndabara SQLite. Docker Malitegharịa ekwentị Malitegharịa ekwentị akpa na-apụ. `HEALTHCHECK` na-akọ `unhealthy` anaghị ebido n'onwe ya akpa na-agba ọsọ.
 
 Ngosipụta emebere emebere yana eserese Helm na-ebi na `deploy/kubernetes/` na `deploy/helm/omniroute/` — hụ [ntuziaka ntinye nke Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

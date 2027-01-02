@@ -4,19 +4,17 @@
 
 ---
 
-Gudanar da `omniroute` CLI a kwamfutar tafi-da-gidanka yayin da OmniRoute kansa yake gudana a wani wuri
-(VPS, sabar gida, wata na'ura a Tailnet ɗinka). Za ka shiga sau ɗaya da
-`omniroute connect`, kuma daga nan gaba **kowane** umarnin CLI zai nufi wannan sabar
-mai nisa — umarni iri ɗaya, fitarwa iri ɗaya, kawai ana aiwatar da su a sabar mai nisa.
+Guda `omniroute` CLI akan kwamfutar tafi-da-gidanka yayin da OmniRoute kanta ke gudana a wani wuri dabam ( VPS, uwar garken gida, wata na'ura akan Tailnet ɗinku). Za ka shiga sau ɗaya tare da `omniroute connect`, kuma daga nan CLI ya ba da umarnin ƙaddamar da uwar garken nesa — umarni iri ɗaya, fitarwa iri ɗaya, kawai an aiwatar da shi a kan nesa. Wasu kaɗan kawai zasu iya yin aiki akan injin ɗin da suke aiki dashi: duba [Umurnin da ke kan injin ku](#commands-that-stay-on-your-machine).
 
-Babu wani kayan aiki na biyu da za a girka: yanayin nesa shi ne `omniroute` CLI na yau da kullum
-tare da **access tokens** masu iyakancewar izini.
+Babu kayan aiki na biyu don shigarwa: yanayin nesa shine `omniroute` CLI na yau da kullun da ƙari** alamar shiga** .
 
 ```bash
-npm install -g omniroute                 # CLI na yau da kullum
-omniroute connect 192.168.0.15           # shiga (kalmar sirri → token mai iyakancewar izini)
-omniroute models list                    # ← yanzu yana jera samfuran SABAR NESA
-omniroute configure codex                # ← yana rubuta bayanan martabar Codex na gida daga kundin sabar nesa
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,48 @@ CLI yana inganta shi ta hanyar `GET /api/cli/whoami` kuma yana adana shi azaman 
 
 ---
 
-## Scopes
+## Iyaka
 
-Matakai uku, masu bin tsari (`admin ⊃ write ⊃ read`):
+Matakai uku, matsayi (`admin ⊃ write ⊃ read`):
 
-| Scope   | Abin da zai iya yi                                                                |
-| ------- | --------------------------------------------------------------------------------- |
-| `read`  | jera/duba — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | read **+** saita/amfani — `setup-codex`, `keys add`, `config set`, combos         |
-| `admin` | write **+** gudanarwa — CRUD na `tokens`, ƙara providers, services, policy, oauth |
+| Iyakar  | Iya yi                                                                             |
+| ------- | ---------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`          |
+| `write` | karanta**+** configure/apply — `setup-codex`, `config set`, combos                 |
+| `admin` | rubuta**+** sarrafa — `tokens` CRUD, ƙara masu samarwa, ayyuka, manufofi, rantsuwa |
 
-Sabar tana tantance scope da kowace hanya ke buƙata daga hanyar HTTP
-(`GET`→read, sauye-sauye→write), tare da jerin izinin admin don wurare masu muhimmanci
-(sauye-sauyen `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token da ba shi da isasshen scope zai sami `403` tare da saƙo bayyananne.
+Sabar tana ba da iyakar iyakar kowace hanya da ake buƙata daga hanyar HTTP ( karanta `GET` →, maye gurbin → rubuta) da jerin izinin gudanarwa don filaye masu mahimmanci (`/api/cli/tokens`, `/api/providers` da `/api/provider-nodes` maye gurbi, `/api/oauth`, `/api/services`, …). Duba [Tabbacin Gudanarwa](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Alamar da ba ta isa ba tana samun `403` tare da bayyanannen saƙo.
 
-> Hanyoyin da ke ƙaddamar da processes (`/api/services/*`, `/api/mcp/*`, …) suna kasancewa
-> **loopback-only** — token na nesa ba zai taɓa iya isa gare su ba, komai scope ɗinsa.
+> Hanyoyin da ke haifar da matakai (`/api/services/*`, `/api/mcp/*`, ...) tsaya** loopback-kawai** — alama mai nisa ba zai taɓa isa gare su ba, komai girmansa.
+
+---
+
+## Umarnin da ke kan injin ku
+
+Waɗannan umarnin suna aiki akan ma'ajin bayanai, fayiloli ko tsarin injin ɗin da suke aiki a kai:
+
+| Umurni                                                                                                                                                             | Don uwar garken nesa, yi amfani                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` ya isa gare shi don kumburi mai jituwa) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                             |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                                |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                               |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                    |
+| `status`                                                                                                                                                           | `health`                                                                       |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | umarni iri ɗaya, akan waccan na'ura                                            |
+
+Lokacin da kuka sanya sunan uwar garken nesa tare da `--context` ko `--base-url`, suna tsayawa, ba su canza kome ba kuma suna buga umarnin don amfani da su maimakon. Lokacin da kawai ya fito daga mahallin aiki ko daga muhalli, `keys add`, `keys list`, `keys remove` da `providers rotate` suna tsayawa kuma; sauran suna aiki akan injin ku kuma suna faɗin haka.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` da `combo` umarni suna juya zuwa rumbun adana bayanan injin ku kawai lokacin da manufa ta kasance uwar garken injin ku kuma uwar garken ta kashe. Umurnin `keys` guda uku kuma suna yin shi lokacin da uwar garken ba ta da hanyar da suke buƙata. Sabar na'urar ku tana nufin adireshin madauki akan `PORT` (tsoho `20128`), `DASHBOARD_PORT` ko `API_PORT`. Duk wani tashar madauki na iya zama rami zuwa uwar garken nesa, don haka yana ƙidaya ɗaya. Ba za a iya raba rami a ɗaya daga cikin tashoshin jiragen ruwa na injin ku ba: rufe shi kafin aiwatar da waɗannan umarni.
+
+Idan kun canza `PORT` bayan adana mahallin, mahallin `default` yana kiyaye tsohuwar tashar jiragen ruwa kuma yana ƙidaya azaman uwar garken nesa shima. Ajiye mahallin tare da sabuwar tashar jiragen ruwa kuma canza zuwa gare ta:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
+
+---
 
 ## Haɗa Antigravity a kan shigarwa ta nesa
 
@@ -217,7 +240,7 @@ Ana buƙatar gaba biyu, kuma turawa ɗaya kawai har yanzu ya gaza:
 
 Musanya `1455` don `56121`/`56122` lokacin haɗa xAI ko Grok CLI, da `20128` don ainihin tashar dashboard ɗin ku. Ci gaba da buɗe rami har sai haɗin ya nuna yana aiki.
 
-> **Babu shiga SSH ?** Codex da Grok CLI suma suna karɓar alamar da aka liƙa — da** Manna maɓallin API** /** Shigo auth.json** tab akan maganganun haɗi. Wannan hanyar ba ta da madaidaicin sake kiran waya, don haka yana aiki daga kowane asali. Har ila yau Codex yana karɓar alamar shiga dandali ko kullin zaman `~/.codex/auth.json`. Alamar samun dama ta sirri `at-...` Codex mara kyau tana shiga cikin** Alamar shiga** tab. Ana duba asusun kafin a adana alamar. Alamar tana da iyakataccen rayuwa kuma yakamata a jujjuya shi, koda lokacin da mai bayarwa yayi ba da karewa. Share haɗin gida baya soke alamar sama. Soke shi a https://chatgpt.com/admin/access-tokens. Wannan yana dacewa da takaddun shaidar hukuma don amintaccen turawa na sirri, ba tallafi ba. Shafin da aka keɓe na alamar samun damar a halin yanzu yana bayyana wuraren aiki na Kasuwanci da Kasuwanci; Tabbatattun takaddun Codex na gabaɗaya har yanzu suna bayyana Kasuwanci.
+> **Babu shiga SSH ?** Codex da Grok CLI suma suna karɓar alamar da aka liƙa — da** Manna maɓallin API** /** Shigo auth.json** tab akan maganganun haɗi. Wannan hanyar ba ta da madaidaicin sake kiran waya, don haka yana aiki daga kowane asali. Har ila yau Codex yana karɓar alamar shiga dandali ko kullin zaman `~/.codex/auth.json`. Alamar samun dama ta sirri `at-...` Codex mara kyau tana shiga cikin** Alamar shiga** tab. Ana duba asusun kafin a adana alamar. Alamar tana da iyakataccen rayuwa kuma yakamata a jujjuya shi, koda lokacin da mai bayarwa yayi ba da karewa. Share haɗin gida baya soke alamar sama. soke shi a <https://chatgpt.com/admin/access-tokens>. Wannan jituwa ce tare da takaddun shaida na hukuma don amintacce jigila na sirri, ba tallafi ba. Shafin da aka keɓe na alamar samun damar a halin yanzu yana bayyana wuraren aiki na Kasuwanci da Kasuwanci; Tabbatattun takaddun Codex na gabaɗaya har yanzu suna bayyana Kasuwanci.
 
 ---
 
@@ -237,32 +260,32 @@ Ba a taɓa iya ƙirƙirar token da ƙarin iko fiye da yadda mahaliccinsa yake da
 
 ---
 
-## Saita CLI na coding daga katalogin nesa
+## Ana saita lambar CLI daga katalogin nesa
 
-`omniroute configure` yana karanta katalogin model na **uwar garken da ke aiki** kai tsaye kuma yana rubuta config a kan injinka **naka**.
+`omniroute configure` karanta** uwar garken aiki** live model catalog kuma yana rubuta saiti akan** ku** inji.
 
 ```bash
 omniroute configure codex
-#   Masu bayarwa: glm, kmc, ollamacloud, opencode-go, …
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
 #   Provider: glm
 #   Model id: glm/glm-5.2
-#   ✔ An rubuta ~/.codex/glm52.config.toml
-#   Yi amfani da shi:  codex --profile glm52
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# ba tare da hulɗa ba
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# ajiye model da ake amfani da shi akai-akai a saman zaɓin hulɗa
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Mai zaɓen yana ajiye model IDs kawai (ba URLs ko takardun shaida ba) a cikin fayil ɗin gida `model-preferences.json`, an raba shi ta mahallin da manufar CLI. Ana nuna waɗanda aka fi so kafin zaɓukan kwanan nan; yi amfani da `--unfavorite` don cire model da aka zaɓa daga jerin mahallin/manufar.
+Mai zaɓe yana adana samfurin IDs kawai (ba zai URLs ko takaddun shaida ba) a cikin fayil ɗin `model-preferences.json` na gida, wanda mahallin da CLI ya keɓanta. Ana nuna abubuwan da aka fi so kafin zaɓen kwanan nan; yi amfani da `--unfavorite` don cire zaɓaɓɓen samfurin daga jerin context/target.
 
-Profile ɗin da aka rubuta yana nuni zuwa maɓallin inference ta env var (`OMNIROUTE_API_KEY`). Ba a taɓa rubuta sirrin a kan disk ba. Don saitin Codex na asali na lokaci ɗaya (toshe `[model_providers.omniroute]`), duba [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Rubutun bayanan da aka rubuta yana nuni da maɓallin invance ta env var (`OMNIROUTE_API_KEY`) — asirin ba a taɓa rubuta shi zuwa faifai ba. Don saitin tushen Codex na lokaci ɗaya (tushewar `[model_providers.omniroute]` ), duba [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Ƙaddamar da CLI a kan nesa (ba tare da rubuta config ba)
+### Ƙaddamar da CLI a kan nesa (ba a rubuta wani tsari ba)
 
-`omniroute run <target>` shi ma yana mutunta mahallin da ke aiki: ana allurar base URL na nesa da takardun shaidar mahallin cikin tsarin da aka ƙaddamar kawai.
+`omniroute run <target>` kuma tana girmama mahallin mai aiki: tushen URL mai nisa da kuma bayanan mahallin ana allura cikin tsarin da aka haɗe kawai.
 
 ```bash
 omniroute connect 192.168.0.15
@@ -270,49 +293,48 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Duba daidai abin da za a ƙaddamar (sunayen env KEY kawai, ba ƙima ba):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Manufofi: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (tushe ɗaya: `bin/cli/cli-manifest.mjs`). Qwen da Gemini suna gudana a cikin gida na wucin gadi keɓe wanda ake cirewa a fita, saboda haka ƙaddamarwa ba ta taɓa taɓa, ko zubewa cikin, saitin kayan aikin ka na sirri ba.
+Manufa: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` ( tushe guda: `bin/cli/cli-manifest.mjs`). Qwen da Gemini suna gudana tare da keɓantaccen gida na wucin gadi wanda aka cire a lokacin fita, don haka ƙaddamarwa baya taɓa — ko ya shiga cikin — ƙayyadaddun kayan aikin ku na sirri.
 
-### Umarnin saiti ga kowane CLI
+### Umarnin saitin Per-CLI
 
-Kowane CLI da ake goyon baya yana da umarnin saiti mai sanin nesa (duk suna mutunta mahallin da ke aiki, ko `--remote <url> --api-key <key>`):
+Kowane CLI mai goyan baya yana da umarnin saitin sane mai nisa (duk suna girmama mahallin aiki, ko `--remote <url> --api-key <key>`). Kayan aiki yana buƙatar maɓallin API, saboda alamar shiga ba ta samfuri ba ce. Umurnin da ke ajiye maɓalli a cikin saitunan kayan aiki suna ɗaukar na farko daga cikin waɗanda suke: `--api-key`, maɓallin API da aka ajiye a cikin mahallin, `OMNIROUTE_API_KEY`.
 
-| CLI         | Umarni                     | Abin da yake rubutawa                                                                                                                                                                             |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | bayanan martaba `~/.codex/<name>.config.toml` (ga kowane model)                                                                                                                                   |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ga kowane model)                                                                                                                                       |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: mai bayarwa `omniroute` mai jituwa da openai tare da kowane model na katalogi (gudanar da `opencode -m omniroute/<model>`)                                    |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (yanayin CLI) + yana buga saitunan kari na VS Code don liƙawa (mai jituwa da OpenAI, Base URL **ba tare da** `/v1` ba)                                 |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + saitunan VS Code `kilocode.*`: mai jituwa da OpenAI, Base URL **tare da** `/v1`                                                                           |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **tare da** `/v1`, maɓalli ta `${{ secrets.OMNIROUTE_API_KEY }}`                                          |
-| Cursor      | `omniroute setup-cursor`   | yana buga matakai a cikin app (Settings → Models → Override OpenAI Base URL **tare da** `/v1` + maɓalli + model). Config ɗin Cursor SQLite ce da ba a iya karantawa ba, don haka chat panel kawai |
-| Roo Code    | `omniroute setup-roo`      | yana rubuta JSON na shigo da Roo (`~/.omniroute/roo-settings.json`) + yana saita `roo-cline.autoImportSettingsPath` + yana buga matakan UI (mai jituwa da OpenAI, Base URL **tare da** `/v1`)     |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: mai bayarwa `openai-compat`, `base_url` **tare da** `/v1`, maɓalli ta `$OMNIROUTE_API_KEY`                                                                          |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **tare da** `/v1`, Zed yana karanta maɓalli daga `$OMNIROUTE_API_KEY` (ba a taɓa rubuta shi ba)           |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ba tare da** `/v1` + `GOOSE_MODEL`) + env recipe                                                                         |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ba tare da** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                        |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` shigarwar V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` a `~/.qwen/.env`                                                                                               |
+| CLI           | Umurni                     | Abin da yake rubutawa                                                                                                                                                                      |
+| ------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex         | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiles (kowane samfurin)                                                                                                                                   |
+| Claude Code   | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ko model)                                                                                                                                       |
+| OpenCode      | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — mai samar da `omniroute` openai mai jituwa tare da kowane samfurin kasida (gudanar `opencode -m omniroute/<model>`)                                   |
+| Cline         | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (yanayin CLI ) + yana buga saitunan tsawo na lambar VS don liƙa (Buɗe AI-mai jituwa, Base URL** ba tare da** `/v1`)                             |
+| Kilo Code     | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` saituna — AI mai jituwa, Tushen URL** tare da** `/v1`                                                                         |
+| Ci gaba       | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** tare da** `/v1`, key ta hanyar `${{ secrets.OMNIROUTE_API_KEY }}`                               |
+| Cursor        | `omniroute setup-cursor`   | yana buga matakan in-app (Saituna → Model → Sauke OpenAI Tushen URL** tare da** `/v1` + key + model). Saitin Cursor ba shi da kyau ba SQLite — panel chat kawai                            |
+| Roo Code      | `omniroute setup-roo`      | ya rubuta Roo shigo da JSON (`~/.omniroute/roo-settings.json`) + saita `roo-cline.autoImportSettingsPath` + buga matakan UI (Buɗe AI mai jituwa, Base URL** tare da** `/v1`)               |
+| Crush         | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` bayarwa, `base_url`** tare da** `/v1`, key via `$OMNIROUTE_API_KEY`                                                                         |
+| Zed           | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** tare da** `/v1`, maɓalli wanda Zed ya karanta daga `$OMNIROUTE_API_KEY` (ba a taɓa rubutawa ba) |
+| Goose         | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** ba tare da** `/v1` + `GOOSE_MODEL`) + env girke-girke                                                             |
+| Mai taimakawa | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** ba tare da** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                 |
+| Qwen Code     | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` shigarwa + `OMNIROUTE_API_KEY` a cikin `~/.qwen/.env`                                                                                   |
 
 ```bash
-# OpenCode (mai bayarwa mai jituwa da openai, dukkan models na katalogi, VPS na nesa)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # ajiye models masu dacewa kawai
-opencode -m omniroute/glm/glm-5.2 "..."          # fitar da OMNIROUTE_API_KEY da farko
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode kuma yana da haɗin **plugin** mai wadata: `omniroute setup opencode` (yanzu yana sane da nesa ta `--remote`) yana shigar da `@omniroute/opencode-plugin`.
-> `setup-opencode` madadin sauƙi ne mai jituwa da openai. Ana nuni zuwa maɓallin API ta `{env:OMNIROUTE_API_KEY}`, ba a taɓa rubuta shi a kan disk ba.
+> OpenCode kuma tana da wadata** plugin** haɗewa: `omniroute setup opencode` (yanzu mai nisa ta hanyar `--remote`) yana shigar da `@omniroute/opencode-plugin`. `setup-opencode` shine madadin openai mai sauƙi mai dacewa. Ana amfani da maɓallin API ta hanyar `{env:OMNIROUTE_API_KEY}` — ba a taɓa rubutawa zuwa faifai ba.
 >
-> A OpenCode v2, yi amfani da `@omniroute/opencode-plugin-v2` maimakon haka: katalogi iri ɗaya, yarjejeniyar loader daban. Yana karanta maɓalli daga ma'ajiyar takardun shaida ta OpenCode da kanta idan an haɗa haɗin, don haka gateway na nesa ba ya buƙatar maɓalli a cikin `opencode.json` kwata-kwata.
+> A kan OpenCode v2, yi amfani da `@omniroute/opencode-plugin-v2` maimakon: katalogi iri ɗaya, kwangilar loda daban-daban. Yana karanta maɓalli daga kantin sayar da takardun shaida na OpenCode lokacin da aka haɗa haɗin kai, don haka ƙofar nesa ba ta buƙatar maɓalli a cikin `opencode.json` kwata-kwata.
 
 ---
 
-## Gudanar da mahallai (canzawa tsakanin sabobin)
+## Gudanar da mahallin (canza tsakanin sabobin)
 
-**Mahalli** sabar ce da aka ajiye (baseUrl + credential + scope). `omniroute connect` yana ƙirƙira ɗaya kuma ya sanya shi aiki; daga nan duk umarni za su yi amfani da shi. Gudanar da su da canzawa tsakanin su tare da `omniroute contexts`:
+A** mahallin** sabar da aka ajiye (baseUrl + credential + scope). `omniroute connect` ya halicci daya kuma ya sanya shi aiki; daga nan sai ya umarce shi ya nufa. Sarrafa kuma canza tsakanin su da `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -325,17 +347,30 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Canza sabobin** — kowane umarni na gaba yana bin mahalli mai aiki:
+**Canja sabobin** Umarnin — suna bin mahallin aiki, sai [waɗanda ke kan injin ku](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**Ƙara mahalli da hannu** (maimakon `connect`), bincika, ko sake suna:
+**Zaɓi uwar garken umarni ɗaya** ba tare da canzawa ba. `--context` suna sunan uwar garken da aka ajiye, `--base-url` yana ɗaukar kowane adireshi, kuma `--api-key` shine maɓalli don aikawa. Suna aiki kafin da bayan umarnin:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Oda shine: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, mahallin aiki. `launch`, `launch-codex`, `fcc-claude` da umarnin `setup-*` basa karanta `OMNIROUTE_BASE_URL`. A cikin umarnin da yake da `--port`, `--base-url` da `--context` sun yi nasara a kansa.
+- Tabbacin mahallin yana tafiya ne kawai zuwa uwar garken wannan mahallin.
+- Ƙimar fanko da mahallin da ba a adana shi kurakurai ne, kuma ba a aika da buƙata ba.
+- Umurnin da ke aika canji zuwa wani uwar garken, ko kuma ya neme ku don tabbatar da ɗaya, ya fara buga adireshin a kan stderr: `Server: https://staging.example.com:20128`. `--quiet` ya boye.
+- Wasu 'yan umarni suna amfani da ɗayan waɗannan sunaye don wani abu dabam. Bayan `nodes add`, `--base-url` shine adireshin kumburi; bayan `cost`, `--api-key` yana nuna kawai maɓalli mai wannan suna ko id. Kafin umarnin, duka biyun suna zaɓar uwar garken da maɓalli.
+
+**Ƙara mahallin da hannu** (maimakon `connect`), dubawa, ko sake suna:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -344,15 +379,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Cire mahalli** — yana neman tabbatarwa; wuce `--yes` don tsallake shi (ana buƙata don rubutun / harsunan da ba na mu'amala ba, waɗanda in ba haka ba za su ƙi lafiya):
+**Cire mahallin** — tsokana don tabbatarwa; wuce `--yes` don tsallake shi (an buƙata don rubutun / bassoshi marasa hulɗa, waɗanda in ba haka ba sun ƙi lafiya):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ba za a iya cire shi ba. Cire mahalli mai aiki yana komawa zuwa `default`. Tukwici: cire mahalli yana kawai cire **takardar shaidar** da aka ajiye a gida — soke alamar a kan sabar tare da `omniroute tokens revoke <id>` don kashe damar shiga gaba ɗaya.
+> `default` (localhost) ba za a iya cirewa ba. Cire mahallin mai aiki yana komawa zuwa `default`. Tukwici: cire mahallin kawai yana sauke** na gida** bayanan shaidar da aka adana — soke alamar akan uwar garken tare da `omniroute tokens revoke <id>` don kashe isa ga zahiri.
 
-**Fitarwa / shigo da mahallai** (misali, don motsa su tsakanin injuna). Fitarwa suna cire takardun shaidar ta tsoho, gami da takardun shaidar da aka adana ta hanyar faɗuwar fayil. Yi amfani da `--include-secrets` a fili lokacin da ake buƙatar madadin mai ɗauke da takardar shaidar mai ɗauka:
+**Fitar da / shigo da** mahallin (misali don matsar da su tsakanin injuna). Fitar da keɓaɓɓu yana cire takaddun shaida ta tsohuwa, gami da takaddun shaida da fayil ɗin ya adana. Yi amfani da `--include-secrets` a sarari lokacin da ake buƙatar ma'auni mai ɗaukar hoto mai ɗaukar hoto:
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -361,7 +396,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` yana warware abubuwan da aka ambata na keychain kafin fitarwa kuma yana kasa idan ba za a iya karanta kowane takardar shaidar da aka ambata ba. `--no-secrets` koyaushe yana da fifiko. Ana rubuta fayilolin fitarwa ta atomatik tare da yanayin `0600`. Bi da fitarwa mai ɗauke da sirri a fili a matsayin abu mai sirri. A kan tsarin da ba shi da kai ba tare da keychain na OS mai amfani ba, CLI yana komawa zuwa `config.json` tare da yanayin `0600` kuma yana buga gargaɗi na lokaci ɗaya; fitarwa ta tsoho tana kasancewa an gyara ta a wannan yanayin.
+`--include-secrets` yana warware nassoshi na keychain kafin fitarwa kuma ya kasa idan ba za a iya karanta duk wani abin da aka ambata ba. `--no-secrets` kullum yana da fifiko. Ana rubuta fayilolin fitarwa ta atomatik tare da yanayin `0600`. Ɗauki fitarwa mai ɗaukar sirri a matsayin abin sirri. A kan tsarin marasa kai ba tare da maɓalli OS mai amfani ba, CLI ya koma `config.json` tare da yanayin `0600` kuma yana buga gargaɗin lokaci ɗaya; ya rage an gyara fitar da tsoho a wannan yanayin.
 
 ---
 

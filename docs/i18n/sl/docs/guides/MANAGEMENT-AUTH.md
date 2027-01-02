@@ -29,34 +29,36 @@ Sorodno: [Oddaljeni način](./REMOTE-MODE.md) (kako se `oma_live_…` ustvari za
 
 ---
 
-## Matrike obsegov
+## Matrike obsega
 
-Upravljavski obsegi ključev API in obsegi žetonov za dostop uporabljajo različno izrazje.
-Obsegi orodij MCP uporabljajo tretje izrazje in se preverjajo s `scopeMatches`, ne pa
-z nobeno od funkcij v spodnjih tabelah. Vzporedni pregled:
-[Trije imenski prostori obsegov](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Obseg upravljanja ključev API in obseg žetona dostopa sta različna besednjaka. Obseg orodja MCP je tretji besednjak, preverjen z `scopeMatches` in ne s katero koli funkcijo v spodnjih tabelah. Vzporedno: [trije imenski prostori obsega](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Obsegi žetonov za dostop (`oma_live_…`)
+### Obseg žetona za dostop (`oma_live_…`)
 
-| Obseg   | Običajna opravila                                                                         |
-| ------- | ----------------------------------------------------------------------------------------- |
-| `read`  | Zahteve GET za sezname/stanje, ki jih žeton sme videti                                    |
-| `write` | Spremembe (ustvarjanje/posodabljanje/brisanje) pod ravnjo skrbnika                        |
-| `admin` | Polni oddaljeni CLI / žeton za povezavo (privzeta nastavitev pri inicializaciji z geslom) |
+| Področje uporabe | Tipične operacije                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `read`           | List/status GETs, ki ga lahko žeton vidi                                            |
+| `write`          | Mutacije (create/update/delete) pod admin                                           |
+| `admin`          | Celoten oddaljeni žeton CLI /povezave (tukaj so privzete zagonske nastavitve gesla) |
 
-Žeton z obsegom `read` ne more klicati poti `write`. Oblika sporočila med izvajanjem:
-`Obseg žetona za dostop '<have>' ni zadosten; zahtevan je '<need>'.`
+Žeton z `read` ne more poklicati poti `write`. Oblika sporočila med izvajanjem: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Upravljavski obsegi ključev API
+Te spremembe potrebujejo `admin` (`src/server/authz/accessScopes.ts` ima celoten seznam):
 
-| Obseg    | Pomen                                                                             |
-| -------- | --------------------------------------------------------------------------------- |
-| (brez)   | Samo sklepanje. Upravljavske poti vrnejo 403.                                     |
-| `manage` | Upravljavski API (enaka kontrola kot veja za ključ API v `requireManagementAuth`) |
-| `admin`  | Izpolnjuje tudi `hasManageScope` (obravnava se kot zmožen upravljanja)            |
+- povezave ponudnikov (`/api/providers`) in vozlišča ponudnikov po meri (`/api/provider-nodes`);
+- ključi API (`/api/keys`);
+- konfiguracija CLI zapisana na gostitelju strežnika (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` in `backups`);
+- nov naslov za proxy ali cilj izvoza dnevnika, ki hrani svojo shranjeno poverilnico. Z `write` znova pošljite poverilnico v isti zahtevi. Rele vedno obdrži svoj žeton, zato zanj potrebuje nov naslov `admin`.
 
-Omogočite `manage` za ključ v uporabniškem vmesniku Ključi API / Upravitelj API-ja. Ključa
-odjemalca za klepet ne uporabljajte znova za avtomatizacijo, razen če ste mu namenoma dodelili ta obseg.
+### Obseg upravljanja ključev API
+
+| Področje uporabe | Pomen                                                                     |
+| ---------------- | ------------------------------------------------------------------------- |
+| (brez)           | Samo sklepanje. Poti upravljanja povratne 403.                            |
+| `manage`         | Upravljanje API (ista vrata kot `requireManagementAuth` API-ključna veja) |
+| `admin`          | Zadovoljuje tudi `hasManageScope` (obravnavan kot zmožen upravljanja)     |
+
+Omogočite `manage` na ključu v API Keys / API Manager UI. Ključa odjemalca klepeta ne uporabljajte znova za avtomatizacijo, razen če ste namerno odobrili ta obseg.
 
 ---
 

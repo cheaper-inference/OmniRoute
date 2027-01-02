@@ -405,17 +405,19 @@ Vanlige oversettelser:
 
 ---
 
-## MCP-server
+## MCP server
 
-`open-sse/mcp-server/` implementerer **Model Context Protocol**-serveren:
+`open-sse/mcp-server/` implementerer** Model Context Protocol** server:
 
-- **110 verktøy** (leverandøradministrasjon, kombinasjoner, minne, hurtigbuffer, komprimering, proxy, ferdigheter, spillifisering, programtillegg, Notion, Obsidian, lokalt korpus)
-- **3 transporter**: stdio, SSE, strømbar HTTP
-- **33 omfang** for finmasket autorisasjon
+- **Verktøy** (leverandøradministrasjon, kombinasjoner, minne, cache, komprimering, proxy, ferdigheter, gamification, plugins, Notion, Obsidian, lokalt korpus)
+- **3 transporter** : stdio, SSE, Streambar HTTP
+- **Omfang** for finmasket autorisasjon
+
+[MCP-SERVER.md](MCP-SERVER.md) har gjeldende verktøytelling.
 
 ### Verktøyregistrering
 
-Verktøy registreres som frittstående filer i `open-sse/mcp-server/tools/`, der hver fil eksporterer et navn, et skjema, en håndterer og et omfang:
+Verktøy er registrert som frittstående filer i `open-sse/mcp-server/tools/`, som hver eksporterer et navn, skjema, behandler og omfang:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -434,13 +436,13 @@ export default {
 ### Transporter
 
 ```ts
-// stdio (CLI-bruk)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-basert strømming)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Strømbar HTTP (moderne MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 

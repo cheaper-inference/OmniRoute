@@ -4,16 +4,16 @@
 
 ---
 
-> **要約**: OmniRoute はプライマリストアとして **WAL ジャーナリングを使用する SQLite** を採用し、機密フィールドの保存時暗号化には **AES-256-GCM** を使用します。このガイドでは、スキーマ、マイグレーション、バックアップ／リカバリ、および運用ランブックについて説明します。
+> **TL;DR** : OmniRouteが使用します**SQLiteとWALジャーナリング**そのプライマリストアとして、**AES-256-GCM**機密フィールドの保存時の暗号化。このガイドでは、スキーマ、移行、 backup/recovery、および運用 Runbook について説明します。
 
-**ソース:**
+**出典:**
 
-- `src/lib/db/core.ts` — シングルトン + SCHEMA_SQL（17 個の基本テーブル）
-- `src/lib/db/migrationRunner.ts` — バージョン管理されたマイグレーション
-- `src/lib/db/migrations/` — バージョン管理された 167 個の SQL ファイル
-- `src/lib/db/encryption.ts` — 暗号化ヘルパー
-- `src/lib/db/backup.ts` — バックアップのエクスポート／インポート
-- `src/lib/db/healthCheck.ts` — ヘルス診断
+- `src/lib/db/core.ts` —シングルトン+ SCHEMA_SQL (ベーステーブル)
+- `src/lib/db/migrationRunner.ts` —バージョン管理された移行
+- `src/lib/db/migrations/` —バージョン管理されたSQLファイル
+- `src/lib/db/encryption.ts` —暗号化ヘルパー
+- `src/lib/db/backup.ts` —バックアップexport/import
+- `src/lib/db/healthCheck.ts` —健康診断
 
 ---
 
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## ドメインモジュールアーキテクチャ
+## ドメインモジュールのアーキテクチャ
 
-OmniRoute のデータベースには、`src/lib/db/` 内に **110 個のトップレベル TypeScript モジュール**があります。各ドメインモジュールは、以下の原則に従います。
+OmniRouteのデータベース コードは、 `src/lib/db/`のトップレベルTypeScriptモジュールに存在します。各ドメイン モジュール:
 
-- 1 つ以上の特定のテーブルを所有する
-- 型付けされた CRUD 関数をエクスポートする
-- 他のモジュールのテーブルには一切アクセスしない
-- DB へのアクセスには `core.ts` の `getDbInstance()` を使用する
+- 1 つ以上の特定のテーブルを所有します
+- 型付きCRUD関数をエクスポートします
+- 他のモジュールのテーブルには決して触れない
+- `core.ts`から`getDbInstance()`を使用してDBにアクセスします
 
-### 110 個のトップレベル DB モジュール
+### トップレベルのDBモジュール
 
-OmniRoute の `src/lib/db/` には、**110 個のトップレベル TypeScript ファイル**があります。以下は主要なモジュールの一部です。完全な一覧については、ディレクトリリストを参照してください。
+以下はコアモジュールのサンプルです。完全なリストについては、 `src/lib/db/`ディレクトリを参照してください。
 
-| モジュール              | テーブル                                                       | 責務                                                                                 |
-| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `providers.ts`          | `provider_connections`                                         | OAuth/API キープロバイダーの登録と認証情報                                           |
-| `models.ts`             | `key_value`（モデルデータ）                                    | モデル定義、機能、料金                                                               |
-| `combos.ts`             | `combos`                                                       | コンボルーティング設定と順序                                                         |
-| `apiKeys.ts`            | `api_keys`                                                     | API キーのライフサイクル、スコープ、クォータ追跡                                     |
-| `settings.ts`           | `key_value`、`api_keys`、`combos`                              | システム設定と共有 KV ストア                                                         |
-| `backup.ts`             | —                                                              | バックアップのエクスポート/インポート操作                                            |
-| `proxies.ts`            | `proxy_registry`、`proxy_assignments`、`provider_connections`  | プロキシ設定とルーティングルール                                                     |
-| `prompts.ts`            | `prompt_templates`                                             | 再利用可能なプロンプトテンプレートとバージョニング                                   |
-| `webhooks.ts`           | `webhooks`                                                     | イベント駆動型の Webhook サブスクリプションとログ                                    |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | リクエスト単位の監査ログ記録（任意、大容量）                                         |
-| `domainState.ts`        | `domain_*`（5 テーブル）                                       | ドメイン予算、サーキットブレーカー、ロックアウト、フォールバックチェーン、コスト履歴 |
-| `registeredKeys.ts`     | `registered_keys`、`account_key_limits`、`provider_key_limits` | MCP/A2A 用に許可リストへ登録された API キー                                          |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | 過去のクォータ使用量                                                                 |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | モデルをデフォルトのコンボへマッピング                                               |
-| `cliToolState.ts`       | `cli_tool_state`                                               | CLI 固有の永続状態                                                                   |
-| `encryption.ts`         | —                                                              | フィールドを暗号化/復号するためのヘルパー                                            |
-| `readCache.ts`          | —                                                              | 読み取り負荷の高い処理向けのインメモリキャッシュ                                     |
-| `secrets.ts`            | `key_value`（暗号化されたエントリ）                            | 暗号化されたシークレットストレージ                                                   |
-| `stateReset.ts`         | —                                                              | テスト用の DB 状態の消去/リセット                                                    |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | エージェントのハンドオフ用セッションコンテキスト                                     |
-| `usage*.ts`             | `usage_history`、`call_logs`、`proxy_logs`                     | 使用量の追跡                                                                         |
-| `compression*.ts`       | `compression_settings`、`compression_combos`                   | 圧縮設定                                                                             |
+| モジュール              | テーブル                                                       | 責任                                                                                     |
+| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/APIキープロバイダーの登録と資格情報                                                |
+| `models.ts`             | `key_value` （モデルデータ）                                   | モデルの定義、機能、価格設定                                                             |
+| `combos.ts`             | `combos`                                                       | コンボルーティング設定と順序付け                                                         |
+| `apiKeys.ts`            | `api_keys`                                                     | APIキーのライフサイクル、スコープ、クォータの追跡                                        |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | システム構成と共有KVストア                                                               |
+| `backup.ts`             | —                                                              | export/import操作のバックアップ                                                          |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | プロキシ構成とルーティング ルール                                                        |
+| `prompts.ts`            | `prompt_templates`                                             | 再利用可能なプロンプト テンプレート、バージョン管理                                      |
+| `webhooks.ts`           | `webhooks`                                                     | イベント駆動型 Webhook サブスクリプションとログ                                          |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | リクエストごとの監査ログ (オプション、大容量)                                            |
+| `domainState.ts`        | `domain_*`                                                     | ドメインの予算、サーキット ブレーカー、ロックアウト、フォールバック チェーン、コスト履歴 |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | MCP/A2Aのホワイトリストに登録されたAPIキー                                               |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | クォータ使用量の履歴                                                                     |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | モデルをコンボのデフォルトにマップする                                                   |
+| `cliToolState.ts`       | `cli_tool_state`                                               | CLI 固有の永続的な状態                                                                   |
+| `encryption.ts`         | —                                                              | encrypting/decryptingフィールドのヘルパー                                                |
+| `readCache.ts`          | —                                                              | 読み取り負荷の高い操作のためのインメモリ キャッシュ                                      |
+| `secrets.ts`            | `key_value` (暗号化されたエントリ)                             | 暗号化された秘密のストレージ                                                             |
+| `stateReset.ts`         | —                                                              | Wipe/reset DBテスト用の状態                                                              |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | エージェントハンドオフのセッションコンテキスト                                           |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | 使用状況の追跡                                                                           |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | 圧縮構成                                                                                 |
 
-### モジュール境界
+### モジュールの境界
 
-中核となるアーキテクチャルールは、**モジュールが互いのテーブルに直接アクセスしないこと**です。別のモジュールのデータを扱う場合は、そのモジュールから関数をインポートします。
+中心となるアーキテクチャ上のルール:**モジュールは相互のテーブルに直接アクセスしません**。別のモジュールのデータを操作するには、そのモジュールから関数をインポートします。
 
 ```ts
-// ❌ 誤り：別のモジュールから直接 SQL を実行
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ 正しい：providers モジュールの関数を使用
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-このルールはコードレビューによって適用されます。静的チェックはありませんが、違反は指摘されます。
+このルールはコード レビュー—によって適用され、静的チェックは行われませんが、違反にはフラグが立てられます。
 
 ---
 
-## 基本スキーマ（17テーブル）
+## 基本スキーマ
 
-`core.ts` は、`SCHEMA_SQL` 内で17個の基本テーブルを定義します。これらはマイグレーション `001_initial_schema.sql` によって作成され、コアスキーマを構成します。
+`core.ts`、 `SCHEMA_SQL`にベース テーブルを定義し、データベースを開いたときに、移行を実行する前にベース テーブルを作成します。したがって、移行`001_initial_schema.sql`はすでに適用されているものとして記録されます。
 
-### コアテーブル（初期マイグレーションで作成）
+### コアテーブル
 
-| テーブル                   | 用途                                   | 主なカラム                                                              |
-| -------------------------- | -------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | プロバイダー認証情報（暗号化済み）     | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | プロバイダーノードのルーティング情報   | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | 汎用KVストア                           | `namespace`, `key`, `value`                                             |
-| `combos`                   | ルーティングコンボの定義               | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | ゲートウェイ用APIキー                  | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | データベースメタデータ                 | `key`, `value`                                                          |
-| `usage_history`            | リクエスト使用量レコード               | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | リクエストペイロードとレスポンス       | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | プロキシリクエストログ                 | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | モデルからプロバイダーへのチェーン     | `model`, `chain`                                                        |
-| `domain_budgets`           | ドメインごとの支出予算                 | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | 予算リセット履歴                       | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | ドメインごとのコスト追跡               | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | ドメインのレート制限状態               | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | ドメインごとのサーキットブレーカー状態 | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | LLMレスポンスキャッシュ                | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | 過去のクォータスナップショット         | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| テーブル                   | 目的                                      | キー列                                                                  |
+| -------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | プロバイダーの認証情報 (暗号化された)     | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | プロバイダーノードのルーティング情報      | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | 総合KVストア                              | `namespace`, `key`, `value`                                             |
+| `combos`                   | ルーティングコンボ定義                    | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | ゲートウェイのAPIキー                     | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | データベースのメタデータ                  | `key`, `value`                                                          |
+| `usage_history`            | 使用記録のリクエスト                      | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | リクエストのペイロードとレスポンス        | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | プロキシリクエストのログ                  | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | モデルからプロバイダーへのチェーン        | `model`, `chain`                                                        |
+| `domain_budgets`           | ドメインごとの支出予算                    | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | 予算リセット履歴                          | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | ドメインごとのコスト追跡                  | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | ドメインのレート制限の状態                | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | ドメインごとのサーキット ブレーカーの状態 | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM応答キャッシュ                         | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | 過去のクォータのスナップショット          | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | APIキーテンプレート                       | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### 追加テーブル（後続のマイグレーションで追加）
+### 追加のテーブル (後の移行によって追加)
 
-後続のマイグレーションでは、以下のようなテーブルが追加されます。
+後続の移行では、次のようなテーブルが追加されます。
 
-- `cli_tool_state`（マイグレーション011）— CLIツールの状態
-- `mcp_*` テーブル — MCPサーバーの監査
-- `a2a_*` テーブル — A2Aタスクの状態
-- `usage_*` テーブル — 使用量の追跡
-- `plugin_*` テーブル — プラグインシステム
-- `skill_executions` — スキル実行履歴
-- `memory_*` テーブル — メモリシステム
-- `compression_*` テーブル — 圧縮システム
-- `webhook_*` テーブル — Webhook配信ログ
-- `acp_*` テーブル — Agent Client Protocol
-- `oneproxy_*` テーブル — 1proxyマーケットプレイス
-- `proxy_assignments` — プロキシスコープのバインディング
-- `detailed_call_artifacts` — 呼び出しログのアーティファクトメタデータ
-- `quota_alert_history` — クォータアラートの監査
-- `command_code_auth_sessions` — Command Code OAuthセッション
+- `cli_tool_state` (移行 011) — CLIツールの状態
+- `mcp_*`テーブル— MCPサーバー監査
+- `a2a_*`テーブル— A2Aタスクの状態
+- `usage_*`テーブル—使用状況の追跡
+- `plugin_*`テーブル—プラグイン システム
+- `skill_executions` —スキル実行履歴
+- `memory_*`テーブル—メモリ システム
+- `compression_*`テーブル—圧縮システム
+- `webhook_*`テーブル— Webhook 配信ログ
+- `acp_*`テーブル—エージェント クライアント プロトコル
+- `oneproxy_*`テーブル— 1proxy マーケットプレイス
+- `proxy_assignments` —プロキシ スコープ バインディング
+- `detailed_call_artifacts` —通話ログ アーティファクト メタデータ
+- `quota_alert_history` —クォータ アラート監査
+- `command_code_auth_sessions` —コマンド コードOAuthセッション
 
-約30以上のテーブルの完全な一覧は、`src/lib/db/migrations/` にあります。
+テーブルの完全なリストは`src/lib/db/migrations/`にあります。
 
 ---
 
@@ -407,65 +408,67 @@ const fresh = await listProviders(); // 低速、DB にアクセス
 
 ---
 
-## バックアップと復旧
+## バックアップとリカバリ
 
 ### 手動バックアップ
 
 ```bash
-# CLI を使用してローカルバックアップを作成する
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# または API 経由
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-バックアップファイルには以下が含まれます。
+バックアップ ファイルには次のものが含まれます。
 
-- すべての DB テーブル (JSON にシリアライズ)
-- 呼び出しログのアーティファクト (base64 エンコード、任意)
-- 設定 + シークレット (暗号化済み)
-- プラグイン設定
+- すべてのDBテーブル ( JSONにシリアル化)
+- 通話ログ アーティファクト (base64-encoded、オプション)
+- 設定+シークレット (暗号化)
+- プラグインの設定
 
-### 復元
+### 復元する
 
 ```bash
-# CLI 経由
+# Via CLI
 omniroute restore pre-migration
 
-# API 経由
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **警告**: 復元すると DB 全体が上書きされます。最初にすべてのクライアントを停止してください。
+> **警告**: 復元すると、 DB全体が上書きされます。リストアまたはSQLiteバックアップ インポートを開始する前に、スタンバイ インスタンスを含む、このデータ ディレクトリを使用するクライアントおよびその他のプロセスを停止します。操作が完了するまで、これらのプロセスは停止したままにしてください。
+
+オンライン リストア (`POST /api/db-backups`) およびSQLiteインポート (`POST /api/db-backups/import`) は、 WAL (先行書き込みログ) モードでネイティブSQLiteデータベースを使用する別の接続を検出すると、 HTTP 409 を返します。これはベストエフォート型のチェックであり、ファイル置換全体にわたる排他ロックではありません。ファイルを開いたものの最初のSQLステートメントを実行していないプロセス、または最終チェック後にファイルを開くプロセスが見逃される可能性があります。非 WAL ファイルまたは`sql.js`ドライバーでは使用できません。復元またはインポートが成功しても、他のプロセスが停止したという証拠にはなりません。
 
 ### 自動バックアップ
 
 ```bash
-# CLI を使用して毎日の自動バックアップを有効化する
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-スケジュールは、30 秒ごと (デフォルト) に実行されるバックグラウンドジョブによってサーバー側で処理され、ローカルサーバー時刻に基づいて cron 式が評価されます。
+このスケジュールは、30 秒ごと (デフォルト) にチェックを入れるバックグラウンド ジョブによってサーバー側で実行され、ローカル サーバー時間に対して cron 式を評価します。
 
-| 変数                                        | デフォルト | 説明                                                                                                                           |
-| ------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`    | ミリ秒単位の実行間隔 (最小 `5000`)。cron に一致する分の範囲内で確実に実行されるようにするには、60 秒未満にする必要があります。 |
+| 変数                                        | デフォルト | 説明                                                                                                             |
+| ------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`    | ミリ秒単位のティック間隔 (min `5000`)。一致する cron 分以内に確実に到達するには、60 秒未満である必要があります。 |
 
-### SQLite ホットバックアップ
+### SQLiteホットバックアップ
 
-稼働中の DB をダウンタイムなしでバックアップするには、以下を実行します。
+ライブDBのダウンタイムなしのバックアップの場合:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-これは SQLite のオンラインバックアップ API を使用するため、OmniRoute の実行中でも安全に実行できます。
+これは、 OmniRoute実行中に安全に実行できるSQLiteのオンライン バックアップAPI —を使用します。
 
 ---
 
@@ -479,13 +482,13 @@ WALはデフォルトで有効になっています。書き込み頻度の高�
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute `journal_size_limit`を設定しません。チェックポイントはWALフレームをメイン ファイルに移動しますが、 WALファイルは割り当てられた最大サイズを維持します。 `OMNIROUTE_WAL_GUARD_MAX_MB`ガードは警告を発し、 `wal_checkpoint(RESTART)`を実行するだけです。ディスクサイズの上限ではありません。
+OmniRoute `journal_size_limit`を設定しません。チェックポイントはWALフレームをメイン ファイルに移動しますが、 WALファイルは割り当てられた最大サイズを維持します。 `OMNIROUTE_WAL_GUARD_MAX_MB`ガードは、警告を発して`wal_checkpoint(RESTART)`実行するだけであり、ヘルスチェック、 `VACUUM`、または読み取りワーカーがファイルを開いている間はスキップされます。ディスクサイズの上限ではありません。
 
 ### インデックス
 
 パフォーマンスの主要なインデックス (移行によって自動作成されます):
 
-- `idx_models_provider` —プロバイダー別のモデル検索
+- `idx_models_provider` —プロバイダーによるモデル検索
 - `idx_combo_targets_combo_id` —コンボ対象拡張
 - `idx_usage_history_api_key_timestamp` —使用状況分析
 - `idx_quota_snapshots_api_key_window` —クォータの追跡
@@ -517,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 毎月、トラフィックの少ない時間帯に実行します。 (WALモードは必要性を軽減しますが、排除するわけではありません。)
 
+サーバーは、[ストレージ] ページのスケジュールまたはそのボタン (`src/lib/db/vacuumScheduler.ts`) から`VACUUM`自体も実行します。完全な`VACUUM`は子プロセスで実行されるため、リクエストと`/healthz`動作し続けますが、 SQLite終了するまで書き込みロックを保持します。**その間書き込みは失敗します**、使用履歴、リクエストログ、設定など。そのため:
+
+- 更新された認証情報、トークン制限の使用量、予算支出、アカウントのクールダウンまたは最後のエラーは、 `VACUUM`終了時に保存されます。それまでは、制限によってその使用量はカウントされず、あるリクエストを拒否したアカウントは次のリクエストで再試行される可能性があります。
+- キーごとのUSD制限は使用履歴を読み取ります。その書き込みは約 30 秒間再試行されてからドロップされるため、長い`VACUUM`からのほとんどの使用量はカウントされません。
+- アカウントまたはAPIキーの最後の使用、セッション アフィニティ ピン、およびセッションで使用されたコンボ モデルは保存されないため、ラウンドロビンで同じアカウントが再度選択される可能性があります。
+- `401`の後、リクエストは次のアカウントを試行する前に`VACUUM`を最大 30 秒待機します。
+- 排他的接続リースを保持するリクエストは、リースを確認できないため失敗します。
+- 一部のプロバイダーは各リフレッシュ トークンを 1 回しか受け入れず、新しいトークンを保存できないため、OAuthリフレッシュは`VACUUM`中に保留されます。その間、アクセス トークンの有効期限が切れたアカウントは、 `VACUUM`が終了するまで使用できません。
+- `VACUUM`は 24 時間後に停止されます。その後、 SQLite部分的な再構築を破棄します。
+- 128 MiB以上のデータベースでは、スケジュールによって完全な`VACUUM`が開始されることはありません。警告をログに記録し、リクエストを保留のままにします。静かなウィンドウでストレージ ページから起動するか、サーバーを停止してオフラインで実行すると、書き込みが失われません。ページでは最初に確認を求められます。
+- すでに`auto_vacuum = INCREMENTAL`であり、他のモードが保存されていないデータベースには、完全な`VACUUM`は必要ありません。スケジュールは、任意のサイズのページの制限されたバッチを再利用します。
+- 別の`auto_vacuum`モードを保存しても、ファイルは再構築されません。変更は記録され、次の完全な`VACUUM`によって適用されます。それまでは、[ストレージ] ページにはファイルがまだ使用しているモードが表示されます。大規模なデータベースをオフラインで変換するには:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- 新しいページ サイズは、 128 MiB未満の保存時にのみ適用されます。
+
+SQLiteの一時コピーとWAL用に、データベース サイズの約 2 倍の空きディスク領域を許可します。
+
 ---
 
-## ヘルスチェック
+## 健康診断
 
-`src/lib/db/healthCheck.ts` は、**DB レベルのヘルス診断**を提供します。
+`src/lib/db/healthCheck.ts`提供する**DBレベルの健全性診断**:
 
-どちらの HTTP メソッドにも認証が必要です（未認証の場合は `401`）。`GET` は診断のみを行い、`POST` は
-`autoRepair` を有効にして同じチェックを実行します。
+どちらの動詞も認証が必要です (それ以外の場合は`401` )。 `GET`診断のみを行います。 `POST`、 `autoRepair`を有効にして同じチェックを実行します。
 
 ```bash
-GET  /api/db/health   # 診断
-POST /api/db/health   # 診断と修復
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-レスポンスは、`runDbHealthCheck()` によって生成される `DbHealthCheckResult` です
-（`src/lib/db/healthCheck.ts`）。
+応答は、 `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`) によって生成された`DbHealthCheckResult`です。
 
 ```json
 {
@@ -541,7 +563,7 @@ POST /api/db/health   # 診断と修復
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "ドメイン予算が、すでに存在しないAPIキーを参照していました。",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -553,41 +575,43 @@ POST /api/db/health   # 診断と修復
 }
 ```
 
-| フィールド        | 意味                                                                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `issues` が空の場合は `true` です。`driver` がこの値に影響することはありません。                                                                                             |
-| `issues[].type`   | `integrity_check_failed`、`broken_reference`、`stale_snapshot`、`invalid_state` のいずれかです。                                                                             |
-| `repairedCount`   | 今回の実行中に修復された行数です。`autoRepair` が false の場合は常に `0` です。                                                                                              |
-| `backupCreated`   | 修復前にバックアップが作成されたかどうかを示します。                                                                                                                         |
-| `checkedAt`       | 実行時と、その実行によって書き込まれた修復メモで共通して使用される ISO タイムスタンプです。                                                                                  |
-| `driver.name`     | チェック対象のデータベースを処理している SQLite ドライバーです。                                                                                                             |
-| `driver.degraded` | 書き込みがデータベースファイルに永続的に保存されない場合は `true` です。該当するのは、`sql.js` WASM フォールバック（ファイル全体の永続化）またはインメモリデータベースです。 |
+| 分野              | 意味                                                                                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `issues`が空の場合は`true`。 `driver`決して影響しません。                                                                                                         |
+| `issues[].type`   | `integrity_check_failed`、 `broken_reference`、 `stale_snapshot`、 `invalid_state`のいずれか。                                                                    |
+| `repairedCount`   | この実行中に行が修復されました。 `autoRepair`が false の場合は、常に`0`。                                                                                         |
+| `backupCreated`   | 修復前にバックアップが取られたかどうか。                                                                                                                          |
+| `checkedAt`       | ISOタイムスタンプは、実行と、実行によって書き込まれる修復メモによって共有されます。                                                                               |
+| `driver.name`     | チェックされたデータベースを提供するSQLiteドライバー。                                                                                                            |
+| `driver.degraded` | `true`書き込みがデータベース ファイル—によって永続的にバックアップされていない場合`sql.js` WASMフォールバック (ファイル全体の永続化) またはメモリ内データベース。 |
 
-同じペイロードが `omniroute_db_health_check` MCP ツールからも返されます。
+同じペイロードが`omniroute_db_health_check` MCPツールによって返されます。
 
-破損を検出するには、`PRAGMA integrity_check` を実行します。
+このチェックは起動時にも実行され、デフォルトでは 6 時間ごとに実行されます。 `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS`間隔を変更します。 `0`定期チェックをオフにします。 128 MiB未満のデータベースでの起動時を除き、子プロセスで実行され、30 分後に停止します。 `sql.js`フォールバックおよびインメモリ データベースには子プロセスがありません。そこではチェックがサーバーをブロックし、時間制限がありません。 `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED`がオンでない限り、最初のリクエストの前に、任意のサイズの`sql.js`データベースがチェックされます。ログには、開始、データベースのサイズ、期間、および見つかった問題が表示されます。チェックまたは`VACUUM`の実行中は、バックアップの復元が拒否されます。
+
+`PRAGMA integrity_check`を実行して破損を検出します。
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# 以下が表示される必要があります: ok
+# Should print: ok
 ```
 
-`ok` 以外が返された場合は、**直ちにデータベースの使用を停止**し、バックアップから復元してください。
+`ok`以外を返した場合、**データベースの使用を直ちに中止してください**そしてバックアップから復元します。
 
 ---
 
-## ディザスタリカバリ
+## 災害復旧
 
-### シナリオ 1: WAL ファイルの消失
+### シナリオ 1: WALファイルが失われた
 
-`-wal` ファイルが見つからないものの、`-shm` ファイルとメイン DB が無傷の場合:
+`-wal`ファイルはありませんが、 `-shm`とメインDBはそのままです。
 
 ```bash
-# 次回起動時に自動的に復旧
+# Recovers automatically on next open
 omniroute
 ```
 
-SQLite が自動復旧できない場合:
+SQLite自動回復できない場合:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,43 +619,55 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### シナリオ 2: メイン DB ファイルの破損
+### シナリオ 2: メインのDBファイルが破損している
 
-バックアップから復元します:
+OmniRoute `storage.sqlite`読み取れない場合、ファイルの名前を`storage.sqlite.probe-failed-<timestamp>`に変更し、データベースを開くのを停止し、エラーでそのファイルに名前を付けます。何も削除されず、代わりに空のデータベースが存在することもありません。
+
+`omniroute backup create`または`omniroute backup auto enable`で作成されたバックアップがある場合は、 OmniRoute停止して復元します。
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` は、稼働中のサーバーから完全な `.tar.gz` アーカイブをダウンロードするだけです
-（`GET /api/db-backups/exportAll`、オペレーター認証情報が必要）。復元処理は行いません。
+それ以外の場合は、サーバーが`db_backups/`に保持する自動コピーの 1 つを使用します。エラーでは、開いていてデータがある最新のものの名前が示されます。 OmniRouteが停止している場合:
+
+```bash
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+データを確認するまで、 `storage.sqlite.probe-failed-*`ファイルを保管しておいてください。代わりに空のデータベースから開始するには、そのファイルを別のフォルダーに移動し、 OmniRoute起動します。
+
+`omniroute sync pull [outPath]`、実行中のサーバー (`GET /api/db-backups/exportAll`、オペレーターの資格情報が必要) から完全な`.tar.gz`アーカイブのみをダウンロードします。何も復元しません。
 
 ### シナリオ 3: 暗号化キーの紛失
 
-キーがなければ**復旧は不可能です**。暗号化されたフィールドは読み取れません。新しい認証情報を使用して、すべてのプロバイダーを手動で再追加してください。
+**回復は不可能**鍵なしで。暗号化されたフィールドは読み取ることができません。新しい資格情報を使用してすべてのプロバイダーを手動で再追加します。
 
-> **対策**: 暗号化キーは必ず別途バックアップしてください。パスワードマネージャーまたは KMS に保管することを推奨します。
+> **緩和**: 暗号化キーは常に個別に、理想的にはパスワード マネージャーまたはKMSにバックアップしてください。
 
-### シナリオ 4: ディスク容量不足
+### シナリオ 4: ディスクがいっぱい
 
-SQLite は `SQLITE_FULL` エラーを返します。ディスク容量を解放してから、次を実行します:
+SQLite `SQLITE_FULL`エラーを返します。ディスク領域を解放してから、次のようにします。
 
 ```bash
-# WAL をチェックポイントして容量を解放
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## 一般的な操作
+## 共通の操作
 
-### テーブルを確認する
+### テーブルを検査する
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### すべてのテーブルの行数を数える
+### すべてのテーブルの行を数える
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -639,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### すべてのデータをリセット（消去）する
+### すべてのデータをリセット (消去)
 
 ```bash
-# 最初に OmniRoute を停止する
+# Stop OmniRoute first
 omniroute stop
 
-# DB ファイルを削除する
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# 再起動する（空の DB が再作成される）
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-**選択的な**リセット（プロバイダーを保持し、使用履歴を消去する）の場合：
+のために**選択的**リセット (プロバイダーを保持し、使用状況を消去):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -660,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### 単一のテーブルをエクスポートする
+### 単一テーブルのエクスポート
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -721,7 +757,7 @@ PRAGMA mmap_size = 0;
 
 ## 関連項目
 
-- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — 使用状況テーブル
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — ヘルスモニタリング
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — リリースフロー
-- ソース: `src/lib/db/`（80 以上のファイル、約 25K LOC）
+- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) —使用法テーブル
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) —ヘルスモニタリング
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) —リリース フロー
+- 出典: `src/lib/db/`

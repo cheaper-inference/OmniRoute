@@ -4,131 +4,132 @@
 
 ---
 
-> Risparmia automaticamente il 15-95% sul contesto idoneo. Per una rapida panoramica, consulta la [sezione sulla compressione del README](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically).
+> Il risparmio dipende dal motore e dai contenuti idonei in ciascuna richiesta. Vedi la [panoramica sulla compressione README](../../README.md#save-1595-tokens--automatically).
+
+<a id="enable-and-verify-compression"></a>
+
+## Abilita e verifica la compressione
+
+1. Aprire** Dashboard → Contesto → Impostazioni** . La compressione è immediata e il motore spegne la nave. Attiva la compressione rapida, quindi seleziona i motori desiderati. Ad esempio, seleziona** Output dello strumento di risposta** for supported tool results on the Responses API, or**RTK** per uscite di comando rumorose.
+2. Controllo** Conduttura efficace** per ciò che utilizzerà una richiesta ordinaria. Per impostazione predefinita, le richieste ordinarie utilizzano il piano sicuro finché l'operatore non lo accetta. Attiva** Consenti la compressione con perdita senza un'intestazione client** quando si desidera che i passaggi con perdita configurati vengano eseguiti senza modificare ogni client. Puoi impostare questo criterio prima di attivare la compressione. Quando sono consentiti passaggi con perdita, Lite può troncare i risultati precedenti dello strumento a 2.000 caratteri per impostazione predefinita. Per disabilitare il troncamento di Lite, apri la pagina Lite e disattiva** Tronca in modo proattivo i risultati lunghi degli strumenti** .
+3. Invia una richiesta con contenuto adatto e controlla** Cruscotto → Analytics → Compressione** . Un breve messaggio o il risultato di uno strumento protetto dal motore potrebbero non salvare nulla anche quando il motore è in funzione.** Conduttura efficace** ti dice quali motori sono selezionati; Analytics ti dice cosa hanno salvato. Per una richiesta HTTP, l'intestazione della risposta `X-OmniRoute-Compression`, quando presente, identifica la modalità e la fonte selezionate.
+
+**Aggiornamento dalla 3.8.56:** Tale versione richiede [l'override del client](#per-request-override) per i passaggi con perdita anche quando gli interruttori sono attivi. Nella 3.8.57 l'attivazione del dashboard è disattivata per impostazione predefinita, quindi le installazioni esistenti con motori di compressione e con perdite già selezionati continuano a utilizzare il piano sicuro per le richieste ordinarie dopo l'aggiornamento finché un operatore non si attiva** Consenti la compressione con perdita senza un'intestazione client** SU. I siti che lasciano la compressione disattivata non vengono interessati.
 
 ## Panoramica
 
-OmniRoute implementa una pipeline modulare di compressione dei prompt che viene eseguita **proattivamente** prima che le richieste raggiungano i provider upstream. Ciò significa che il risparmio di token avviene in modo trasparente, senza richiedere modifiche al flusso di lavoro.
+OmniRoute applica la pipeline di compressione del prompt selezionata** Prima** invio di richieste a monte.
 
 ```
-Richiesta del client
-  → Selettore della strategia di compressione
-    → Override della combinazione? → Usa l'impostazione della combinazione
-    → Soglia di attivazione automatica? → Usa la modalità automatica
-    → Modalità predefinita? → Usa l'impostazione globale
-    → Disattivata? → Salta la compressione
-  → Modalità di compressione selezionata
-    → Disattivata: nessuna compressione
-    → Leggera: pulizia sicura di spazi bianchi/formattazione (~15%)
-    → Standard: rimozione delle parole superflue in stile telegrafico (~30%)
-    → Aggressiva: invecchiamento della cronologia + riepilogo (~50%)
-    → Ultra: sfoltimento euristico + riduzione dei blocchi di codice (~75%)
-    → RTK: filtraggio sensibile ai comandi dell'output del terminale/degli strumenti (intervallo upstream del 60-90%)
-    → Combinata: pipeline multi-engine ordinata, solitamente RTK seguito da Caveman (intervallo idoneo del 78-95%)
-  → Richiesta compressa → Provider
+Client Request
+  → Master switch or API key disables compression? → Skip compression
+  → Select a plan from request, key, route, profile, or default settings
+  → Client opt-in required but missing? → Use the safe plan
+  → Selected Compression Mode
+    → Off: No compression
+    → Lite: Safe whitespace/formatting cleanup (~15%)
+    → Standard: Caveman-speak filler removal (~30%)
+    → Aggressive: History aging + summarization (~50%)
+    → Ultra: Heuristic pruning + code-block thinning (~75%)
+    → RTK: Command-aware terminal/tool-output filtering (60-90% upstream range)
+    → Stacked: Ordered multi-engine pipeline, usually RTK then Caveman (78-95% eligible range)
+  → Compressed Request → Provider
 ```
 
 ---
 
 ## Modalità di compressione
 
-### Disattivata
+### Spento
 
-Nessuna compressione applicata. Tutti i messaggi passano senza modifiche.
+Nessuna compressione applicata. Tutti i messaggi passano invariati.
 
-### Modalità Lite (~15% di risparmio, <1ms di latenza)
+### Modalità Lite (~ del 15%, < di 1 ms)
 
-La modalità più sicura — pulizia della formattazione. Il troncamento dei risultati degli strumenti è con perdita di dati, quindi il percorso predefinito
-(senza `allow-lossy`, `engine:lite` o l'opt-in per una combinazione denominata) esegue Lite con
-`compressToolResults: false`: i risultati degli strumenti precedenti raggiungono il provider senza modifiche.
+Lite esegue la pulizia della formattazione e può troncare i risultati precedenti dello strumento quando `compressToolResults` è abilitato. Il piano sicuro esegue Lite con `compressToolResults: false` e preserva alla lettera l'output unico dello strumento.
 
 | Tecnica                  | Descrizione                                                                                                      |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `collapseWhitespace`     | Unisce le righe vuote consecutive e gli spazi finali                                                             |
-| `dedupSystemPrompt`      | Rimuove i messaggi di sistema duplicati                                                                          |
-| `compressToolResults`    | Tronca i risultati degli strumenti precedenti al limite Lite (con perdita di dati: solo con un opt-in esplicito) |
-| `removeRedundantContent` | Rimuove le istruzioni ripetute                                                                                   |
-| `replaceImageUrls`       | Riduce la lunghezza dei data URI delle immagini codificati in base64                                             |
+| `collapseWhitespace`     | Unisci righe vuote consecutive e spazi finali                                                                    |
+| `dedupSystemPrompt`      | Rimuovi i messaggi di sistema duplicati                                                                          |
+| `compressToolResults`    | Tronca i risultati precedenti dello strumento al limite Lite quando sono consentiti passaggi con perdita di dati |
+| `removeRedundantContent` | Elimina le istruzioni ripetute                                                                                   |
+| `replaceImageUrls`       | Accorciare i dati immagine base64 URIs                                                                           |
 
-**Ideale per:** utilizzo sempre attivo, flussi di lavoro critici per la sicurezza.
+**Ideale per:** Utilizzo sempre attivo, flussi di lavoro critici per la sicurezza.
 
-### Modalità Standard (~30% di risparmio)
+### Modalità standard (~ risparmio del 30%)
 
-Ispirata a [Caveman](https://github.com/JuliusBrussee/caveman) — rimuove parole riempitive e formulazioni prolisse preservando il significato:
+Ispirato da [Caveman](https://github.com/JuliusBrussee/caveman) — rimuove le parole di riempimento e le frasi verbose preservando il significato:
 
-- Rimuove le parole riempitive ("per favore", "penso", "in pratica", "in realtà")
-- Condensa le espressioni prolisse ("al fine di" → "per", "come conseguenza di" → "perché")
-- Elimina le attenuazioni cortesi ("Ti dispiacerebbe...", "Se potessi eventualmente...")
-- Oltre 30 regole regex ottimizzate per i prompt di programmazione
+- Rimuove le parole di riempimento ("per favore", "sostanzialmente", "effettivamente")
+- Condensa frasi verbose ("per" → "a", "come risultato di" → "perché")
+- Strisce inquadrature educate ("Mi chiedevo se potessi...", "Sarebbe possibile...")
+- Mantiene le parole di dubbio ("probabilmente", "lo penso"), perché tagliandole si afferma un'ipotesi come un dato di fatto
+- 30 regole regex + ottimizzate per i prompt di codifica
 
-**Ideale per:** flussi di lavoro quotidiani di programmazione, team attenti ai costi.
+**Ideale per:** Flussi di lavoro di codifica giornalieri, team attenti ai costi.
 
-### Modalità Aggressive (~50% di risparmio)
+### Modalità aggressiva (~ risparmio del 50%)
 
 Gestione intelligente della cronologia per sessioni lunghe:
 
-- **Invecchiamento dei messaggi** — i messaggi più vecchi vengono compressi progressivamente
-- **Compressione dei risultati degli strumenti** — gli output lunghi vengono troncati o omessi (prime/ultime righe,
-  filtraggio per righe corrispondenti, compattazione delle chiavi JSON)
-- **Protezione dell'integrità strutturale** — garantisce la coerenza delle coppie `tool_use` + `tool_result`
-- **Consapevolezza della finestra di contesto** — rispetta i limiti di token per modello
+- **Invecchiamento dei messaggi** — i messaggi più vecchi vengono progressivamente compressi
+- **Compressione dei risultati dello strumento** — output dello strumento lungo troncato o eliso (linee first/last, filtraggio della linea di corrispondenza, compattazione della chiave JSON )
+- **Protezioni di integrità strutturale** — garantisce che le coppie `tool_use` + `tool_result` rimangano coerenti
+- **Consapevolezza della finestra di contesto** — rispetta i limiti dei token per modello
 
-**Ideale per:** sessioni di debug prolungate, codebase di grandi dimensioni.
+**Ideale per:** Sessioni di debug estese, codebase di grandi dimensioni.
 
-### Modalità Ultra (~75% di risparmio)
+### Modalità Ultra (~ del 75%)
 
-Compressione massima per gli scenari in cui i token sono critici:
+Compressione massima per scenari critici per i token:
 
-- **Potatura euristica** — potatura dei token della prosa basata su punteggi
-- **Preservazione della struttura** — i blocchi di codice delimitati, il codice inline, gli URL e gli identificatori vengono
-  contrassegnati e reinseriti verbatim, senza mai essere potati
-- **Livello SLM opzionale** — un piccolo modello locale può perfezionare la potatura quando configurato
-- Indipendente dalla modalità Aggressive: non esegue l'invecchiamento dei messaggi, la compressione dei risultati degli strumenti
-  né il riepilogatore di fallback (solo un errore del livello SLM può instradare un passaggio di fallback attraverso Aggressive)
+- **Potatura euristica** — potatura simbolica della prosa basata sul punteggio
+- **Conservazione della struttura** I blocchi di codice recintati —, il codice in linea, URLs e gli identificatori sono rimossi e ricuciti parola per parola, mai potati
+- **Livello SLM opzionale** — un piccolo modello locale può affinare la prugna quando configurato
+- Indipendente dalla modalità Aggressiva: non esegue l'invecchiamento dei messaggi, la compressione dei risultati dello strumento o il riepilogo di fallback (solo un errore del livello SLM può instradare un passaggio di fallback attraverso aggressivo)
 
-**Ideale per:** quando si raggiungono ripetutamente i limiti di contesto.
+**Ideale per:** Quando raggiungi ripetutamente i limiti del contesto.
 
-### Modalità RTK (intervallo upstream del 60-90%)
+### Modalità RTK (intervallo a monte del 60-90%)
 
-La modalità RTK è ottimizzata per gli output prolissi degli strumenti che compaiono nelle sessioni con agenti di programmazione:
+La modalità RTK è ottimizzata per gli output dettagliati dello strumento che appaiono nelle sessioni dell'agente di codifica:
 
-- Rileva classi di comandi/output come `git status`, `git diff`, `git log`, runner di test,
-  build TypeScript/Vite/Webpack, ESLint/Biome/Prettier, audit/installazioni npm, log Docker, output dell'infrastruttura
-  e output generico della shell
-- Applica pacchetti di filtri JSON da `open-sse/services/compression/engines/rtk/filters/`
-- Importa i filtri dello schema TOML RTK v1 dai file `filters.toml` del progetto o globali, con
-  convalida dei test inline e controllo dell'affidabilità per i file del progetto
-- Include 56 filtri integrati con esempi di verifica inline
-- Rimuove sequenze di controllo ANSI, barre di avanzamento, righe ripetute e rumore non operativo
-- Preserva errori, avvisi, file modificati, riepiloghi e la parte finale degli output lunghi
-- Supporta filtri del progetto soggetti a controllo dell'affidabilità, filtri globali e il recupero opzionale dell'output grezzo redatto
+- Rileva classi command/output come `git status`, `git diff`, `git log`, test runner, TypeScript/Vite/Webpack build, ESLint/Biome/Prettier, npm audit/installs, Docker logs, output infra e output generico della shell
+- Applica i pacchetti di filtri JSON da `open-sse/services/compression/engines/rtk/filters/`
+- Importa i filtri RTK TOML schema v1 dal progetto o da file `filters.toml` globali, con convalida del test in linea e trust-gating per i file di progetto
+- Vengono forniti 56 filtri integrati con campioni di verifica in linea
+- Rimuove sequenze di controllo ANSI, barre di avanzamento, righe ripetute e rumore non utilizzabile
+- Conserva guasti, errori, avvisi, file modificati, riepiloghi e la coda di output lunghi
+- Supporta filtri di progetto con controllo attendibile, filtri globali e ripristino facoltativo di output raw oscurati
 
-**Ideale per:** sessioni con agenti che includono trascrizioni di shell, build, test, git, grep e output di file.
+**Ideale per:** Sessioni dell'agente con trascrizioni di shell, build, test, git, grep e file di output.
 
-### Modalità Stacked (intervallo idoneo del 78-95%)
+### Modalità in pila (intervallo idoneo 78-95%)
 
-La modalità Stacked esegue più motori di compressione in un ordine deterministico. La pipeline predefinita è:
+La modalità in pila esegue più motori in ordine. L'integrato** Risparmio standard** il profilo inizia con `session-dedup → lite`. Uno stack di esempio per l'output di strumenti rumorosi e la prosa dettagliata è:
 
 ```txt
 RTK -> Caveman
 ```
 
-Questo ordine mantiene innanzitutto compatto l'output del terminale/degli strumenti, quindi applica la condensazione semantica di Caveman
-al prompt in linguaggio naturale rimanente. Le pipeline Stacked possono essere configurate globalmente o tramite combinazioni di compressione assegnate alle combinazioni di instradamento.
+Questo ordine mantiene innanzitutto compatto l'output terminal/tool, quindi applica la condensazione semantica di Caveman al rimanente prompt in linguaggio naturale. Le pipeline in pila possono essere configurate globalmente o tramite combo di compressione assegnate alle combo di routing.
 
-**Ideale per:** contesti misti con log estesi degli strumenti e istruzioni umane o riepiloghi dell'assistente.
+**Ideale per:** Contesto misto con registri di strumenti di grandi dimensioni più istruzioni umane o riepiloghi dell'assistente.
 
-## Calcolo dei risparmi upstream
+---
 
-OmniRoute documenta i risparmi ottenuti dalla compressione sulla base di due fonti: i benchmark dei progetti upstream e
-la composizione dei motori di OmniRoute.
+## Matematica del risparmio a monte
 
-| Fonte   | Valore del README upstream utilizzato qui                                                                                                                    |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Caveman | `~75%` di token di output in meno, `65%` di risparmio medio sull'output nei benchmark, intervallo `22-87%` e strumento di compressione dell'input del `~46%` |
-| RTK     | Risparmio del `60-90%` sull'output dei comandi; sessione di esempio da `~118,000 -> ~23,900` token, ovvero `79.7%` risparmiato (`~80%`)                      |
+OmniRoute documenta i risparmi di compressione da due fonti: benchmark del progetto upstream e composizione del motore stesso di OmniRoute.
 
-Per i payload di strumenti/contesto sovrapposti, la combinazione predefinita di OmniRoute applica i motori in sequenza:
+| Fonte       | Numero README a monte utilizzato qui                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cavernicolo | `~75%` meno token di output, risparmio medio di output del benchmark `65%`, intervallo `22-87%` e strumento di compressione di input `~46%` |
+| RTK         | `60-90%` risparmio sull'output dei comandi; token `~118,000 -> ~23,900` della sessione di esempio o `79.7%` salvati (`~80%`)                |
+
+Per i payload tool/context sovrapposti, l'esempio RTK e Caveman impila i motori:
 
 ```txt
 RTK -> Caveman
@@ -142,29 +143,15 @@ average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
 range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
-Il valore `78-95%` si applica quando sia RTK sia Caveman possono ridurre lo stesso payload di input/contesto.
-La modalità di output delle risposte di Caveman è separata: quando è abilitata, utilizza i risparmi sull'output propri di Caveman (`65%`
-in media, `~75%` come valore principale, intervallo `22-87%`). I risparmi totali sui costi dipendono dalla proporzione tra prompt e output.
+Quel numero `78-95%` si applica quando sia RTK che Caveman possono ridurre lo stesso carico utile input/context. La modalità di output della risposta di Caveman è separata: quando abilitata, utilizza i risparmi di output di Caveman (media `65%`, titolo `~75%`, intervallo `22-87%` ). Il risparmio totale sulla fatturazione dipende dal tuo mix prompt/output.
 
-### Cosa significa realmente "idoneo"
+### Cosa significa effettivamente "idoneo".
 
-L'intervallo principale del 15-95% è reale, ma si applica soltanto ai contenuti **ridondanti o prolissi**: righe di errore
-ripetute, un log di compilazione che ripete continuamente lo stesso avviso, un dump sovradimensionato prodotto da `grep` o dalla lettura di un file. **Non**
-significa che ogni richiesta consenta un tale risparmio.
+L'intervallo del titolo del 15-95% è reale, ma si applica solo a** ridondante o prolisso** contenuto — righe di errore ripetute, un registro di compilazione che invia spam con lo stesso avviso, un dump `grep` /file-read sovradimensionato. Lo fa** non** significa che ogni richiesta fa risparmiare così tanto.
 
-Verificato empiricamente (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): un'esecuzione
-`stacked` (RTK + Caveman) su un blocco `tool_result` in formato Anthropic contenente 300 righe di errore
-identiche ha prodotto **un risparmio del 95.93% sui token / del 96.26% sui caratteri**, perfettamente all'interno dell'intervallo
-pubblicizzato. Tuttavia, la stessa pipeline eseguita sull'output normale e non ridondante di uno strumento (un elenco pulito di corrispondenze di `grep`,
-una breve lettura di un file, normale testo conversazionale) produce correttamente **risparmi prossimi allo zero**, perché
-non c'è nulla di ripetitivo da rimuovere e `validateCompression()` (`validation.ts`) impedisce l'invio di una
-riscrittura che eliminerebbe o altererebbe blocchi di codice, URL, intestazioni, versioni o identificatori di costanti TUTTI IN MAIUSCOLO.
+Verificato empiricamente (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): un `stacked` (RTK + Caveman) eseguito contro un blocco `tool_result` di forma antropica contenente 300 righe di errore identiche prodotte** Risparmio di token del 95,93% / risparmio di personaggi del 96,26%.** — esattamente nell'intervallo pubblicizzato. Ma la stessa pipeline eseguita rispetto all'output normale e non ridondante dello strumento (un elenco di corrispondenze `grep` pulito, una breve lettura di file, testo conversazionale ordinario) produce correttamente** risparmio prossimo allo zero** , perché non c'è nulla di ripetitivo da rimuovere e `validateCompression()` (`validation.ts`) si rifiuta di inviare una riscrittura che eliminerebbe o altererebbe blocchi di codice, URLs, intestazioni, versioni o identificatori costanti ALL-CAPS.
 
-Questo è il comportamento sicuro e previsto, non un bug: una sessione di programmazione che si limita principalmente a leggere o cercare con `grep` in file puliti
-registrerà risparmi totali modesti anche con la compressione completamente abilitata, mentre una sessione che incontra un ciclo di errori
-o un linter molto prolisso vedrà l'intero intervallo del 78-95% applicato a quel traffico. Non utilizzare la bassa percentuale
-di risparmio aggregata di una singola sessione come prova del fatto che la compressione sia configurata in modo errato: verifica prima se
-l'output sottostante dello strumento fosse effettivamente ridondante.
+Questo è un comportamento sicuro, previsto, non un bug: una sessione di codifica che per lo più reads/greps file puliti vedrà un modesto risparmio totale anche con la compressione completamente abilitata, mentre una sessione che colpisce un loop non riuscito o un linter loquace vedrà l'intero intervallo del 78-95% su quel traffico. Non utilizzare la bassa percentuale di risparmio aggregato di una singola sessione poiché la compressione delle prove è configurata in modo errato. — controlla prima se l'output dello strumento sottostante era effettivamente ridondante.
 
 ---
 
@@ -184,19 +171,18 @@ Con Stacked:        10K-2.5K token inviati     (intervallo idoneo RTK+Caveman de
 
 ## Configurazione
 
-### Dashboard
+### Pannello di controllo
 
-Vai a `Dashboard → Context & Cache`:
+Aprire** Contesto** nel cruscotto:
 
-- **Caveman** — selezione della modalità, pacchetti linguistici, anteprima e impostazioni predefinite globali
-- **RTK** — anteprima dei filtri dei comandi, impostazioni di sicurezza RTK e catalogo dei filtri
-- **Compression Combos** — pipeline di motori denominate assegnate alle combinazioni di routing
-- **Auto-Trigger Threshold** — attiva automaticamente la compressione quando il numero di token supera la soglia
+- **Cavernicolo** Selezione della modalità —, pacchetti lingua, anteprima e impostazioni predefinite globali
+- **RTK** Anteprima del filtro dei comandi —, impostazioni di sicurezza RTK e catalogo dei filtri
+- **Combo di compressione** — pipeline del motore denominate assegnate alle combinazioni di routing
+- **Impostazioni** interruttore principale —, selezione del motore, attivazione della compressione con perdita e soglia di attivazione automatica
 
 ### Override per combo
 
-In `Dashboard → Context & Cache → Compression Combos`, assegna una combinazione di compressione a una
-combinazione di routing:
+In** Dashboard → Contesto → Combo di compressione** , assegna una combo di compressione a una combo di routing:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -207,69 +193,51 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Questo consente di usare la compressione combinata con i provider gratuiti/per la programmazione, mantenendo
-la modalità lite sugli abbonamenti a pagamento.
+Ciò ti consente di utilizzare la compressione in pila sui fornitori free/coding mantenendo la modalità Lite sugli abbonamenti a pagamento.
 
-Questa assegnazione di "Override per combo" è un controllo diverso dall'override della **modalità di
-compressione della combinazione di routing** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lo schema del campo accetta anche
-`rtk`, `stacked` e `omniglyph`) — tale override non seleziona una pipeline di combinazione di compressione
-denominata; imposta semplicemente il campo `compressionMode` consultato da
-`resolveCompressionPlan`. Può essere impostato sulla scheda della combinazione (`Dashboard → Combos`) oppure, a partire da
-#6760, per ciascuna combinazione di routing nell'elenco "Assign to routing" in
-`Dashboard → Context & Cache → Compression Combos`, proprio accanto alla casella di controllo per l'assegnazione della pipeline
-documentata sopra. Entrambe le superfici persistono tramite lo stesso endpoint
-`PUT /api/combos/{id}`.
+Questa assegnazione "Per-Combo Override" è un controllo diverso da** modalità di compressione combo di routing** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lo schema del campo accetta anche `rtk`, `stacked` e `omniglyph`) — that override non seleziona una pipeline di compressione-combo denominata; imposta semplicemente il campo `compressionMode` consultato da `resolveCompressionPlan`. Può essere impostato sulla scheda combinata (`Dashboard → Combos`) o, a partire da #6760, per combo di routing nell'elenco "Assegna al routing" su `Dashboard → Context & Cache → Compression Combos`, proprio accanto alla casella di controllo di assegnazione della pipeline documentata sopra. Entrambe le superfici persistono attraverso lo stesso punto finale `PUT /api/combos/{id}`.
 
 ### Override per richiesta
 
-Invia l'header di richiesta `x-omniroute-compression` per sovrascrivere il piano di compressione per una singola
-richiesta. Ha la precedenza massima: prevale sull'override della combinazione di routing, sul profilo attivo,
-sull'attivazione automatica e sul valore predefinito del pannello. I valori sconosciuti vengono ignorati (la richiesta non viene mai rifiutata) e
-l'interruttore master globale continua a governare tutto: quando la compressione è disattivata globalmente, l'header non può
-attivarla. Valori:
+Ometti `x-omniroute-compression` per utilizzare il piano configurato, saltando i passaggi con perdita a meno che l'operatore non abbia acconsentito. Invia l'intestazione per sovrascrivere il piano per una richiesta HTTP o sull'handshake WebSocket delle risposte Codex per impostare l'override per ogni turno su quella connessione. Gli interruttori globali e per tasto sono ancora validi; un'intestazione non può riattivare la compressione. Una chiave con un elenco di motori esplicito limita i motori che la richiesta può utilizzare.
 
-| Valore        | Effetto                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Nessuna compressione per questa richiesta.                                                                                |
-| `default`     | Il profilo Default derivato dal pannello (ignora il profilo attivo). I motori con perdita restano disattivati.            |
-| `safe`        | Uguale a omettere l'header.                                                                                               |
-| `allow-lossy` | Mantiene il piano dell'operatore per questa richiesta, inclusi riepiloghi, filtri di rilevanza e riscritture dello stile. |
-| `engine:<id>` | Un singolo motore quando abilitato, ad esempio `engine:rtk`. È l'abilitazione esplicita per richiesta di quel motore.     |
-| `<combo>`     | Una combinazione denominata, identificata prima per nome (senza distinzione tra maiuscole e minuscole), quindi per ID.    |
+| Valore        | Effetto                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Nessuna compressione per questa richiesta.                                                                             |
+| `default`     | Il profilo Default derivato dal pannello (ignora il profilo attivo). I motori con perdite vengono lasciati spenti.     |
+| `safe`        | Utilizza il piano configurato rimuovendo i passaggi con perdita di dati.                                               |
+| `allow-lossy` | Conserva il piano dell'operatore di questa richiesta, inclusi riepiloghi, filtri di pertinenza e riscritture di stile. |
+| `engine:<id>` | Un singolo motore quando abilitato, ad esempio `engine:rtk`. Questa è l'attivazione per richiesta per quel motore.     |
+| `<combo>`     | Una combinazione denominata, abbinata prima al nome (senza distinzione tra maiuscole e minuscole), quindi all'ID.      |
 
-Senza `allow-lossy`, `engine:<id>` o una combinazione denominata, i motori con perdita non vengono applicati. Quando un
-Default con perdita, un'attivazione automatica o un override di routing viene declassato, OmniRoute mantiene i
-passaggi senza perdita riconosciuti dalla pipeline combinata configurata, nell'ordine configurato. Ripiega su
-`session-dedup → lite` solo quando nessun passaggio senza perdita configurato rimane disponibile.
+Ad esempio, `x-omniroute-compression: engine:codex-responses` seleziona abilitato** Output dello strumento di risposta** motore. `x-omniroute-compression: allow-lossy` mantiene il piano configurato. I nomi di modalità bare come `standard` non sono selettori a meno che un profilo di compressione salvato non abbia quel nome. I valori non riconosciuti vengono ignorati, quindi la richiesta segue la policy configurata.
 
-L'anteprima **Effective pipeline** del pannello Settings mostra il piano ordinario persistente. Quando è possibile
-eseguire un'attivazione automatica, la stessa anteprima mostra anche la relativa pipeline effettiva condizionale, così
-il pannello e la risoluzione runtime senza header restano allineati.
+Quando un valore predefinito con perdita, un trigger automatico o un override del routing viene declassato, OmniRoute mantiene in ordine i passaggi senza perdita riconosciuti dalla pipeline in pila configurata. Ritorna a `session-dedup → lite` solo quando non sopravvive alcun passaggio senza perdite configurato.
 
-Il piano applicato viene restituito nell'header di risposta
-`X-OmniRoute-Compression: <mode>; source=<source>`, dove `<source>` è uno tra `request-header`,
-`routing-override`, `active-profile`, `auto-trigger`, `default` o `off`.
+Il pannello Impostazioni** Conduttura efficace** l'anteprima mostra il piano per le richieste ordinarie e, se configurato, un piano separato per le richieste che soddisfano la soglia di attivazione automatica.
+
+Il piano applicato viene ripreso nell'intestazione della risposta `X-OmniRoute-Compression: <mode>; source=<source>`, dove `<source>` è uno tra `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default` o `off`.
 
 ### API
 
 ```bash
-# Ottieni le impostazioni di compressione
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Aggiorna le impostazioni di compressione
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
-# Visualizza in anteprima un payload RTK/stacked specifico
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Elenca i pacchetti di filtri RTK
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Testa direttamente RTK con metadati facoltativi sul comando
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -351,7 +319,7 @@ Il modulo `cachingAware.ts` risolve questo problema** rilevamento del contesto d
 3. **Adattare la strategia** — Downgrade `aggressive`/`ultra` a `standard` per i provider di caching
 4. **Salta il prompt del sistema** — I prompt di sistema vengono solitamente memorizzati nella cache, quindi non comprimerli
 
-Anche l'assistente della strategia restituisce un flag `deterministicOnly`, ma il costruttore del piano consuma solo la strategia — oggi niente a valle legge il flag.
+L'assistente della strategia restituisce anche un flag `deterministicOnly`, ma il costruttore del piano consuma solo la strategia — oggi niente a valle legge il flag.
 
 #### Esempio di codice
 
@@ -378,11 +346,11 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 La compressione in grado di riconoscere la cache è** sempre acceso** — nessuna configurazione necessaria. Si attiva ogni volta che la compressione è attiva e il provider di destinazione supporta la memorizzazione nella cache dei prompt (Anthropic, OpenAI, ecc.); non sono richiesti marcatori `cache_control` espliciti — un provider di memorizzazione nella cache da solo attiva il downgrade e i marcatori da soli non lo fanno mai (il rilevamento dei marcatori alimenta la telemetria della cache, non la decisione sulla strategia).
 
-OpenRouter conta come provider di caching solo per i modelli `anthropic/*` : le richieste di codice Claude mantengono i loro breakpoint `cache_control` (4 al massimo) e la guardia protegge il prefisso, mentre ogni altra famiglia OpenRouter (`openai/`, `google/`, `qwen/`, ...) rimane spoglia e incustodita.
+OpenRouter conta come provider di caching solo per i modelli `anthropic/*` : le richieste mantengono i breakpoint `cache_control` inviati dal client (4 al massimo) e la guardia protegge il prefisso, mentre ogni altra famiglia OpenRouter (`openai/`, `google/`, `qwen/`, ...) rimane spogliata e incustodita.
 
 #### Stabilità del prefisso (punti di interruzione mobili)
 
-Un provider abbina un prefisso memorizzato nella cache in base al contenuto, non in base a dove si trova il punto di interruzione — ma il punto di interruzione decide quale prefisso viene memorizzato nella cache** affatto** . Quando un client sposta il proprio punto di interruzione a ogni turno (il codice Claude contrassegna il penultimo messaggio), una trasformazione che si comporta in modo diverso su un blocco contrassegnato produce un corpo i cui primi messaggi cambiano man mano che il marcatore avanza. Il fornitore quindi corrisponde solo fino all'ultimo punto di interruzione che corrisponde ancora — di solito il sistema richiede — e rifattura tutto dopo di esso.
+Un provider abbina un prefisso memorizzato nella cache in base al contenuto, non in base a dove si trova il punto di interruzione — ma il punto di interruzione decide quale prefisso viene memorizzato nella cache** affatto** . Quando un client sposta il suo punto di interruzione ad ogni turno (Claude Code contrassegna il penultimo messaggio), una trasformazione che si comporta diversamente su un blocco contrassegnato produce un corpo i cui primi messaggi cambiano man mano che il marcatore avanza. Il fornitore quindi corrisponde solo fino all'ultimo punto di interruzione che corrisponde ancora — di solito il sistema richiede — e rifattura tutto dopo.
 
 La compressione quindi deve rimanere a** pura funzione del contenuto** : `cache_control` sono metadati che vengono trasportati intatti, mai un motivo per saltare un blocco. Questa regola vincola i motori per messaggio; `session-dedup` (contenuto già inviato in questa sessione), `read-lifecycle` (solo dopo che un successivo read/write tocca lo stesso percorso) e l'invecchiamento progressivo (distanza di svolta) non sono funzioni del solo messaggio, motivo per cui questi ID sono al di fuori della whitelist dei memo deterministici (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` comprime uno `tool_result` contrassegnato esattamente come uno non contrassegnato per questo motivo (regressione: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) e la zona live (`liveZone.ts`) applica la stessa regola di un livello superiore riutilizzando un prefisso congelato, stabile ai byte e sovrapponendo solo i marcatori della richiesta corrente.
 
@@ -392,7 +360,7 @@ Le conversazioni lunghe accumulano molti turni di messaggi, ma i turni più vecc
 
 - **Ultimi 2 giri (distanza ≤ 2)** : Mantenuto alla lettera
 - **Distanza 3** : Compressione cavernicola (rimozione del riempitivo)
-- **Distanza 4 +** : Riepilogo dei messaggi dell'assistente; messaggi utente ridotti alla prima riga, con un limite di 120 caratteri; altri ruoli intatti. I messaggi di sistema, i messaggi già obsoleti e l'ultimo messaggio utente vengono sempre mantenuti alla lettera, indipendentemente dalla distanza. Nulla viene eliminato completamente e la banda `light` non è raggiungibile con le impostazioni predefinite fornite (`light` equals `verbatim`).
+- **Distanza 4 +** : Riepilogo dei messaggi dell'assistente; messaggi utente ridotti alla prima riga, con un limite di 120 caratteri; altri ruoli intatti. I messaggi di sistema, i messaggi già obsoleti e l'ultimo messaggio dell'utente vengono sempre mantenuti alla lettera, indipendentemente dalla distanza. Nulla viene eliminato completamente e la banda `light` non è raggiungibile con le impostazioni predefinite fornite (`light` equals `verbatim`).
 
 #### Esempio di codice
 
@@ -471,22 +439,22 @@ La modalità di output Caveman sopra è la** percorso legacy a stile singolo** .
 | Copia antislop e filtro umano               | `antislop-copy` | Testo specifico (nessun trattino, CTAs generico, parole d'ordine, chiusure di chatbot, fatti inventati) più regole relative alle persone: contrasto WCAG AA, focus visibile, portata della tastiera, stati empty/loading/error, riflusso mobile.                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | CJK conciso (文言)                          | `terse-cjk`     | risposta `full`/`ultra` in cinese classico (文言); `lite` chiede solo risposte brevi senza parole funzionali, convenevoli o abbellimenti.                                                                                                                                                   | zh (dipendente dalla locale, vedi sotto)      |
 
-Ogni stile fornisce tre livelli di intensità — `lite`, `full`, `ultra` — e ogni livello termina con la clausola dei confini condivisi (`SHARED_BOUNDARIES` in `outputMode.ts`), che mantiene esatti blocchi di codice, percorsi di file, comandi, errori e URLs. I testi di livello `terse-prose` e `terse-cjk` aggiungono identificatori a tale elenco.
+Ogni stile fornisce tre livelli di intensità — `lite`, `full`, `ultra` — e ogni livello termina con la clausola dei confini condivisi (`SHARED_BOUNDARIES` in `outputMode.ts`), che mantiene esatti i blocchi di codice, i percorsi dei file, i comandi, gli errori e URLs. I testi di livello `terse-prose` e `terse-cjk` aggiungono identificatori a tale elenco.
 
-`terse-cjk` è vincolato alle impostazioni locali di `zh` in due posti. La pagina Impostazioni di compressione elenca la sua riga solo quando la lingua UI del dashboard è cinese (`zh-CN` o `zh-TW`) e `applyOutputStyles()` la inserisce solo quando la lingua risolta della richiesta (vedi Selezione della lingua di seguito) è `zh`. Nascondere la riga non cancella una selezione `terse-cjk` salvata: le impostazioni API accettano qualsiasi ID di stile e il salvataggio di altri stili sulla pagina lo mantiene. Al momento della richiesta, il controllo della lingua `applyOutputStyles()` è l'unica porta locale.
+`terse-cjk` è vincolato alle impostazioni locali di `zh` in due punti. La pagina Impostazioni di compressione elenca la sua riga solo quando la lingua UI del dashboard è cinese (`zh-CN` o `zh-TW`) e `applyOutputStyles()` la inserisce solo quando la lingua risolta della richiesta (vedi Selezione della lingua di seguito) è `zh`. Nascondere la riga non cancella una selezione `terse-cjk` salvata: le impostazioni API accettano qualsiasi ID di stile e il salvataggio di altri stili sulla pagina lo mantiene. Al momento della richiesta, il controllo della lingua `applyOutputStyles()` è l'unica porta locale.
 
 #### Come funziona l'iniezione
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) risolve la selezione rispetto al catalogo (gli ID sconosciuti e gli stili non corrispondenti alle impostazioni locali vengono eliminati, non viene mai generato un errore; una selezione che non si risolve in nessuno stile lascia il corpo invariato, saltato come `no_styles`), concatena le istruzioni selezionate nell'ordine del catalogo, aggiunge la clausola dei limiti** una volta** (più la clausola di sicurezza, `SAFETY_BOUNDARIES` o la sua traduzione, quando è selezionato `less-code` o `ponytail` ) e avvia il blocco con un singolo indicatore di idempotenza (`[OmniRoute Output Styles]`), quindi riapplicare è una no-op. Quando la lingua risolta (vedere Selezione della lingua di seguito) ha una traduzione, viene inserita l'istruzione localizzata al posto dell'inglese.
 
-Il controllo di idempotenza viene eseguito prima del bypass del contenuto. Se il marcatore `[OmniRoute Output Styles]` appare già nel campo `system` di livello superiore, in un messaggio di sistema con contenuto di tipo stringa o nel campo Risposte `instructions` per il formato di richiesta corrispondente, il corpo viene lasciato invariato come `already_applied`. IL** Bypass automatico della chiarezza** toggle (`cavemanOutputMode.autoClarity`, attivo per impostazione predefinita) controlla il testo dell'utente umano per parole chiave di sicurezza, azione irreversibile, chiarimento o sensibili all'ordine. Salta le risposte dell'assistente, l'output dello strumento e i segmenti `<system-reminder>` sfruttati all'interno del testo dell'utente. Il testo del promemoria originale raggiunge ancora il modello. Per impostazione predefinita, ad ogni turno decide l'ultimo testo umano. Con `cavemanOutputMode.cacheStableDecision` attivo (disattivato per impostazione predefinita; impostalo tramite `PUT /api/settings/compression`), una richiesta la cui destinazione supporta la memorizzazione nella cache dei prompt o che trasporta un indicatore di cache consente al primo prompt umano di impostare la scelta per la conversazione. I messaggi di testo successivi mantengono lo stesso prefisso di sistema e i limiti di sicurezza esistenti dello stile. La disattivazione della chiarezza automatica salta il controllo delle parole chiave. Le richieste che trasportano supporti saltano ancora l'iniezione di stile per preservare la messa a terra multimodale.
+Il controllo di idempotenza viene eseguito prima del bypass del contenuto. Se il marcatore `[OmniRoute Output Styles]` appare già nel campo `system` di livello superiore, in un messaggio di sistema con contenuto di tipo stringa o nel campo Risposte `instructions` per il formato di richiesta corrispondente, il corpo viene lasciato invariato come `already_applied`. IL** Bypass automatico della chiarezza** toggle (`cavemanOutputMode.autoClarity`, attivo per impostazione predefinita) controlla il testo dell'utente umano per parole chiave di sicurezza, azione irreversibile, chiarimento o sensibili all'ordine. Salta le risposte dell'assistente, l'output dello strumento e i segmenti `<system-reminder>` sfruttati all'interno del testo dell'utente. Il testo del promemoria originale raggiunge ancora il modello. Per impostazione predefinita, ad ogni turno decide l'ultimo testo umano. Con `cavemanOutputMode.cacheStableDecision` attivo (disattivato per impostazione predefinita; impostalo tramite `PUT /api/settings/compression`), una richiesta la cui destinazione supporta la memorizzazione nella cache dei prompt o che trasporta un indicatore di cache consente al primo prompt umano di impostare la scelta per la conversazione. I successivi messaggi di testo mantengono lo stesso prefisso di sistema e i limiti di sicurezza esistenti dello stile. La disattivazione della chiarezza automatica salta il controllo delle parole chiave. Le richieste che trasportano supporti saltano ancora l'iniezione di stile per preservare la messa a terra multimodale.
 
 Quando la tangenziale consente il passaggio dei messaggi, `placeSystemInstruction()` utilizza la prima posizione corrispondente:
 
 1. Un messaggio di sistema iniziale con contenuto di stringa: il blocco viene aggiunto dopo il testo.
 2. Il campo `system` di livello superiore: il blocco viene aggiunto dopo il testo di una stringa o aggiunto come nuovo blocco di testo a un array di blocchi di contenuto.
 3. Il primo messaggio di sistema successivo con contenuto di tipo stringa: il blocco viene aggiunto dopo il testo.
-4. Una richiesta di messaggi Claude memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: il nuovo campo `system` di livello superiore mantiene il blocco nel prefisso.
+4. Una richiesta Claude Messages memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: il nuovo campo `system` di primo livello mantiene il blocco nel prefisso.
 5. Una richiesta di completamento chat memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: un messaggio di sistema iniziale mantiene il blocco nella stessa posizione.
 6. Altrimenti aggiungi un messaggio di sistema finale. La traduzione Claude lo gestisce in base alla politica di svolta del sistema del percorso.
 
@@ -515,11 +483,11 @@ La matrice del linguaggio di stile × è fissata da `tests/unit/compression/outp
 
 `compressToolResult()` in `open-sse/services/compression/toolResultCompressor.ts` comprime il testo dei risultati dello strumento con** 5 strategie** . Li prova in questo ordine e la prima strategia abilitata il cui controllo corrisponde al contenuto decide il risultato:
 
-1. **`fileContent`** : contenuto di 3 o più righe in cui almeno una riga, ignorando il rientro iniziale, inizia con `import `, `export `, `function `, `class `, `const `, `let `, `var ` o `return ` (la parola chiave più uno spazio), o con `if`, `for` o `while` seguita da `(` o ` (`, mantiene le prime 20 e le ultime 5 righe, con il centro eliso contrassegnato.
+1. **`fileContent`** : contenuto di 3 o più righe in cui almeno una riga, ignorando il rientro iniziale, inizia con `import`, `export`, `function`, `class`, `const`, `let`, `var` o `return` (la parola chiave più uno spazio), oppure con `if`, `for` o `while` seguita da `(` o uno spazio seguito da `(`, mantiene le prime 20 e le ultime 5 righe, con la parte centrale elisa segnato.
 2. **`grepSearch`** : il contenuto con almeno una riga nella forma `<path>:<digits>:`, dove il testo prima dei primi due punti non ha spazi bianchi, mantiene solo quelle righe, al massimo 30, seguite dal conteggio di eventuali ulteriori corrispondenze e dall'elenco dei file corrispondenti; ogni altra riga viene eliminata. Una di queste righe è sufficiente per attivare la strategia, quindi conta anche una riga di registro che inizia con un timestamp come `12:30:45`.
 3. **`shellOutput`** : l'output che contiene una sequenza ANSI CSI (`ESC[` quindi cifre o punto e virgola quindi una lettera, come nei codici colore) o uno `$` seguito da spazi bianchi in qualsiasi punto del testo perde quelle sequenze (altri escape, come `ESC[?25l` o una sequenza di titoli di finestra OSC, vengono mantenuti) e mantiene le sue ultime 50 righe, con le righe ripetute consecutive compresse. Poiché questo controllo viene eseguito prima `json` e `errorMessage`, JSON o l'output di errore che contiene tale `$` non li raggiunge mai mentre `shellOutput` è attivo.
 4. **`json`** : un payload JSON di oltre 2.000 caratteri che inizia con `{` o `[` (dopo spazi bianchi opzionali) e viene analizzato: un array di più di 7 elementi mantiene i suoi primi 5 e gli ultimi 2 elementi e il relativo conteggio totale, e un oggetto mantiene le sue prime 20 chiavi, con ogni oggetto nidificato o valore di array sostituito da un segnaposto `{…N keys}` (per un array, N è la sua lunghezza) e un indicatore `_remaining_<N>_keys` che conta le chiavi rilasciate oltre le prime 20. I valori scalari vengono copiati interi, quindi un oggetto di 20 chiavi o meno senza valori annidati viene solo rientrato — uno minimizzato ottiene caratteri e rimane invariato.
-5. **`errorMessage`** : output che contiene, ovunque e in qualsiasi lettera, `error:`, `error ` (la parola seguita da uno spazio, come in `no error found`), `[error]`, `exception:`, `exception `, `[exception]` o `traceback` mantiene la sua prima riga, le successive 10 righe e le ultime 3, con un indicatore `… [N frames elided] …` al posto delle righe tra di loro. Il contrassegno appare solo quando più di 13 righe seguono la prima riga, quindi l'output di errore di 14 righe o meno non viene accorciato (a 12 o 13 righe le ultime 3 righe ripetute sono già mantenute).
+5. **`errorMessage`** : output che contiene, ovunque e in qualsiasi lettera, `error:`, `error` (la parola seguita da uno spazio, come in `no error found`), `[error]`, `exception:`, `exception` seguita da uno spazio, `[exception]` o `traceback` mantiene la sua prima riga, le successive 10 righe e le ultime 3, con un indicatore `… [N frames elided] …` al posto delle righe tra di loro. Il contrassegno appare solo quando più di 13 righe seguono la prima riga, quindi l'output di errore di 14 righe o meno non viene accorciato (a 12 o 13 righe le ultime 3 righe ripetute sono già mantenute).
 
 Dopo che una strategia corrisponde, anche se non salva nulla, le strategie successive non vengono provate. Quando la strategia di corrispondenza non salva token stimati (lunghezza ÷ 4, arrotondata per eccesso) — ad esempio un file simile a un codice di 25 righe o meno, o un array JSON di oltre 2.000 caratteri con 7 elementi o meno — il motore aggressivo mantiene il risultato originale dello strumento: entrambi i chiamanti (`compressAggressive()` e `compressAnthropicToolResultBlock()`) mantengono l'originale quando `saved` è 0 o inferiore, mentre `compressToolResult()` stesso restituisce comunque l'output di quella strategia. Il passaggio del risultato dello strumento non è l'ultima parola: il riepilogo di fallback del motore può comunque abbreviare un messaggio `tool` o `function` più lungo di 8.192 caratteri (`maxTokensPerMessage`, 2.048, volte 4).
 

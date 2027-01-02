@@ -4,255 +4,251 @@
 
 ---
 
-Poskytovatelia webových súborov cookie umožňujú službe OmniRoute používať službu AI prostredníctvom vašej existujúcej relácie prehliadača namiesto kľúča API. Sú užitoční, keď už máte prístup k službe prostredníctvom jej webovej lokality a chcete, aby služba OmniRoute používala rovnakú overenú reláciu.
+Poskytovatelia webových súborov cookie umožňujú OmniRoute používať službu AI prostredníctvom vašej existujúcej relácie prehliadača namiesto kľúča API. Sú užitočné, keď už máte prístup k službe prostredníctvom jej webovej stránky a chcete, aby OmniRoute používal rovnakú overenú reláciu.
 
-Na rozdiel od poskytovateľov používajúcich kľúče API sa poskytovatelia webových súborov cookie overujú pomocou prihlasovacích údajov, ktoré váš prehliadač odosiela webovej lokalite.
+Na rozdiel od poskytovateľov kľúčov API sa poskytovatelia webových súborov cookie overujú pomocou poverení, ktoré váš prehliadač odošle webovej lokalite.
 
 ---
 
-# Skôr než začnete
+## Skôr než začnete
 
-> **Dôležité:** Prihlasovacie údaje vždy kopírujte zo **živej sieťovej požiadavky**, **nie** z úložiska súborov cookie vo vašom prehliadači.
+> **Dôležité:** Vždy skopírujte poverenia z a** žiadosť o živú sieť** ,** nie** z úložiska súborov cookie vášho prehliadača.
 
-Mnohé problémy s overením spôsobuje kopírovanie súborov cookie z nesprávneho miesta.
+Mnoho problémov s autentifikáciou je spôsobených kopírovaním súborov cookie z nesprávneho miesta.
 
-## Nekopírujte z úložiska súborov cookie
+### Skopírujte NOT z úložiska súborov cookie
 
-Väčšina prehliadačov sprístupňuje uložené súbory cookie prostredníctvom:
+Väčšina prehliadačov odhaľuje uložené súbory cookie prostredníctvom:
 
 ```
-Nástroje pre vývojárov
-→ Aplikácia (alebo Úložisko)
-→ Súbory cookie
+DevTools
+→ Application (or Storage)
+→ Cookies
 ```
 
 Hoci tieto súbory cookie vyzerajú správne, môžu byť:
 
-- zastarané
+- zatuchnutý
 - neúplné
-- bez súborov cookie, ktoré sa odosielajú iba pri overených požiadavkách
+- chýbajúce súbory cookie sa odosielajú iba na overené žiadosti
 
-Použitie týchto hodnôt môže spôsobiť zlyhanie overenia, aj keď sa zdajú byť platné.
+Použitie týchto hodnôt môže spôsobiť zlyhanie autentifikácie, aj keď sa zdajú byť platné.
 
-## Kopírujte zo živej požiadavky
+### Skopírovať zo živej požiadavky
 
-Namiesto toho použite súbory cookie z úspešnej požiadavky:
+Namiesto toho použite súbory cookie z úspešnej žiadosti:
 
 ```
-Nástroje pre vývojárov
-→ Sieť
-→ Obnovte stránku
-→ Otvorte požiadavku chatu alebo konverzácie
-→ Hlavičky požiadavky
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-Hlavička požiadavky `Cookie` obsahuje presné overovacie údaje, ktoré váš prehliadač úspešne použil.
+Hlavička požiadavky `Cookie` obsahuje presné overovacie informácie, ktoré váš prehliadač úspešne použil.
 
-Pre väčšinu poskytovateľov webových súborov cookie je to hodnota, ktorú treba vložiť do služby OmniRoute.
+Pre väčšinu poskytovateľov webových súborov cookie je to hodnota, ktorá by sa mala vložiť do OmniRoute.
 
 ---
 
-# Všeobecné nastavenie
+## Všeobecné nastavenie
 
-Postup nastavenia je rovnaký pre väčšinu poskytovateľov webových súborov cookie.
+Proces nastavenia je rovnaký pre väčšinu poskytovateľov webových súborov cookie.
 
-1. Prihláste sa na webovú lokalitu poskytovateľa.
-2. Otvorte nástroje pre vývojárov vo svojom prehliadači.
-3. Otvorte kartu **Sieť**.
+1. Prihláste sa na webovú stránku poskytovateľa.
+2. Otvorte v prehliadači Vývojárske nástroje.
+3. Otvorte** sieť** tab.
 4. Obnovte stránku.
-5. Otvorte overenú požiadavku chatu alebo konverzácie.
-6. Skopírujte požadované overovacie údaje.
+5. Otvorte overenú žiadosť o rozhovor alebo konverzáciu.
+6. Skopírujte požadované overovacie poverenia.
 7. Otvorte OmniRoute.
-8. Prejdite na **Poskytovatelia → Pridať poskytovateľa**.
+8. Prejsť na** Poskytovatelia → Pridať poskytovateľa** .
 9. Vyberte svojho poskytovateľa webových súborov cookie.
-10. Vložte prihlasovacie údaje.
-11. Kliknite na **Otestovať pripojenie**.
+10. Prilepte poverenia.
+11. Kliknite** Test pripojenia** .
 12. Uložte poskytovateľa.
 
-Presné požadované prihlasovacie údaje závisia od poskytovateľa.
+Presné požadované poverenia závisia od poskytovateľa.
 
 ---
 
-# Formáty prihlasovacích údajov poskytovateľov
+## Formáty poverení poskytovateľa
 
-Rôzne webové lokality ukladajú overovacie údaje rôznymi spôsobmi. Niektoré vyžadujú iba súbory cookie, zatiaľ čo iné môžu vyžadovať ďalšie hlavičky alebo tokeny.
+Rôzne webové stránky ukladajú overenie odlišne. Niektoré vyžadujú iba súbory cookie, zatiaľ čo iné môžu vyžadovať ďalšie hlavičky alebo tokeny.
 
-| Poskytovateľ                    | Formát prihlasovacích údajov     | Príručka poskytovateľa           |
-| ------------------------------- | -------------------------------- | -------------------------------- |
-| Claude Web                      | Úplná hlavička požiadavky Cookie | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Úplná hlavička Cookie            | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(overiť)_                       |                                  |
-| Copilot Web                     | _(overiť)_                       | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath    | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(overiť)_                       |                                  |
-| ...                             | ...                              | ...                              |
+| Poskytovateľ                    | Formát poverení                        | Sprievodca poskytovateľom        |
+| ------------------------------- | -------------------------------------- | -------------------------------- |
+| Claude Web                      | Úplná hlavička žiadosti o súbor cookie | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Úplná hlavička súboru cookie           | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(overiť)_                             |                                  |
+| Copilot Web                     | _(overiť)_                             | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath          | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(overiť)_                             |                                  |
+| ...                             | ...                                    | ...                              |
 
-> Aktualizujte túto tabuľku pri pridávaní nových poskytovateľov webových súborov cookie alebo pri zmene požiadaviek na overenie existujúcich poskytovateľov.
+> Aktualizujte túto tabuľku, keď sa pridajú noví poskytovatelia webových súborov cookie alebo existujúci poskytovatelia zmenia svoje požiadavky na overenie.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) je bezplatná spotrebiteľská chatovacia platforma, ktorá nevyžaduje registráciu — relácia sa vytvorí anonymne pri prvej návšteve a zachováva sa prostredníctvom troch súborov cookie: `uid`, `si_usr_id` a `si_ses_id`. OmniRoute sprostredkúva rovnaký koncový bod `/api/dispatch` prostredníctvom jediného identifikátora modelu (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) je bezplatná spotrebiteľská chatová platforma bez nutnosti registrácie — relácia je vytvorená anonymne pri prvej návšteve a pretrváva prostredníctvom troch súborov cookie: `uid`, `si_usr_id` a `si_ses_id`. OmniRoute zastupuje rovnaký koncový bod `/api/dispatch` prostredníctvom jediného ID modelu (`notrack-c`, alias `ntw`).
 
-### Postup pripojenia
+#### Kroky na pripojenie
 
-1. Otvorte [notrack.ai](https://notrack.ai) v prehliadači a nechajte nastaviť súbor cookie anonymnej relácie.
-2. Otvorte **Vývojárske nástroje → Sieť**, obnovte stránku a kliknite na ľubovoľnú požiadavku `/api`.
-3. V časti **Hlavičky požiadavky** skopírujte celú hodnotu hlavičky `Cookie`.
-4. V OmniRoute prejdite na **Poskytovatelia → Pridať poskytovateľa → NoTrack Web (bezplatný)**.
-5. Vložte reťazec súborov cookie do poľa `apiKey` a kliknite na **Uložiť**.
+1. Otvorte [notrack.ai](https://notrack.ai) vo svojom prehliadači a nechajte nastaviť súbor cookie anonymnej relácie.
+2. OTVORENÉ**DevTools →** , obnovte stránku a kliknite na ľubovoľnú požiadavku `/api`.
+3. In** Hlavičky žiadostí** skopírujte celú hodnotu hlavičky `Cookie`.
+4. V OmniRoute prejdite na** Poskytovatelia → Pridať poskytovateľa → NoTrack Web (zadarmo)** .
+5. Vložte reťazec cookie do poľa `apiKey` a** Uložiť** .
 
-OmniRoute z vloženého reťazca extrahuje `uid`, `si_usr_id` a `si_ses_id` a znova vytvorí čistú hlavičku `Cookie`, ktorá obsahuje iba tieto dvojice — a tiež `nt_session` (token `ntk_…` nastavený pre prihlásené účty), ak je prítomný. Ak niektorá z týchto troch hodnôt chýba, nespracovaný vložený reťazec sa odošle bezo zmeny, aby mohli operátori experimentovať s alternatívnymi formátmi.
+OmniRoute extrahuje `uid`, `si_usr_id` a `si_ses_id` z prilepeného reťazca a znovu vytvorí čistú hlavičku `Cookie` iba s tými pármi — plus `nt_session` (token `ntk_…` nastavený pre prihlásené účty), ak sú prítomné. Ak niektorý z troch chýba, prilepený reťazec sa prepošle ďalej nezmenený. Kontrola pripojenia potom varuje, ktoré chýbajú, a tak isto aj chyba, keď NoTrack odmietne požiadavku. Text so žiadnym zo štyroch súborov cookie sa neodošle.
 
-### Identifikátory modelov
+#### ID modelov
 
-| Identifikátor modelu | Zobrazovaný názov | Poznámky                                                          |
-| -------------------- | ----------------- | ----------------------------------------------------------------- |
-| `notrack-c`          | NoTrack C         | Predvolený — nadradený model odosielania `C`.                     |
-| `C`                  | NoTrack C         | Alias pre `notrack-c` (nespracovaný kód nadradeného odosielania). |
-| `notrack`            | NoTrack C         | Alias pre `notrack-c`.                                            |
-| `ntw`                | NoTrack C         | Krátky alias pre `notrack-c`.                                     |
+| ID modelu   | Zobrazovaný názov | Poznámky                                                      |
+| ----------- | ----------------- | ------------------------------------------------------------- |
+| `notrack-c` | NoTrack C         | Predvolený — model odoslania smerom hore `C`.                 |
+| `C`         | NoTrack C         | Alias pre `notrack-c` (nespracovaný upstream odosielací kód). |
+| `notrack`   | NoTrack C         | Alias pre `notrack-c`.                                        |
+| `ntw`       | NoTrack C         | Krátky alias pre `notrack-c`.                                 |
 
-Všetky štyri identifikátory modelov sa mapujú na rovnaký nadradený model odosielania (`C`).
+Všetky štyri identifikátory modelov sa mapujú na rovnaký model odoslania smerom hore (`C`).
 
-### Možnosti požiadavky
+#### Možnosti žiadosti
 
-Vykonávací modul akceptuje v tele požiadavky tieto voliteľné polia:
+Vykonávateľ akceptuje tieto voliteľné polia v tele žiadosti:
 
-| Pole tela             | Predvolená hodnota | Účel                                                                                      |
-| --------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`            | Režim odosielania (ľubovoľný reťazec; nadradená služba akceptuje `usual`, …)              |
-| `notrack_max_turns`   | `6`                | Počet interných kôl, ktoré môže nadradená služba vykonať pred odpoveďou.                  |
-| `notrack_chat_id`     | `null`             | Pokračovanie v existujúcom nadradenom chate (pre nový chat vynechajte).                   |
-| `notrack_attachments` | `[]`               | Pole deskriptorov nadradených príloh odovzdané bez zmien.                                 |
-| `notrack_regenerate`  | `false`            | Nastavením na `true` požiadate o opätovné vygenerovanie odpovede pre predchádzajúce kolo. |
+| Pole tela             | Predvolené | Účel                                                                           |
+| --------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `notrack_mode`        | `usual`    | Režim odoslania (reťazec vo voľnom formáte; upstream akceptuje `usual`, ...)   |
+| `notrack_max_turns`   | `6`        | Počet vnútorných otáčok, ktoré môže upstream vykonať, kým odpovie.             |
+| `notrack_chat_id`     | `null`     | Obnovte existujúci upstream čet (vynechajte pre nový čet).                     |
+| `notrack_attachments` | `[]`       | Priechodné pole upstream deskriptorov príloh.                                  |
+| `notrack_regenerate`  | `false`    | Nastavte `true`, aby si vyžiadala vygenerovanú odpoveď za predchádzajúce kolo. |
 
-### Funkcie
+#### Schopnosti
 
-- **Streamované aj nestreamované** dokončovanie chatu.
-- **Volanie nástrojov** — v požiadavke nastavte `tools: [...]`; vykonávací modul ich serializuje do zmluvného formátu obálky volania nástrojov a odpovede modelu spätne spracuje do OpenAI `tool_calls`.
-- **`response_format`** — podporované sú `json_object` a `json_schema`. Vykonávací modul extrahuje z odpovede modelu prvý objekt JSON a pred vrátením ho skonvertuje na reťazec.
-- **Indikácia uvažovania** — vykonávací modul odošle prírastok `reasoning`, keď nadradená služba odošle udalosť `thinking`.
+- **Streamovanie a nestreamovanie** dokončenia četu.
+- **Volanie nástroja** — nastaviť `tools: [...]` na žiadosť; exekútor ich serializuje do zmluvy obálky volania nástroja a analyzuje odpovede modelu späť do OpenAI `tool_calls`.
+- **`response_format`** — `json_object` a `json_schema` sú podporované. Exekútor extrahuje prvý objekt JSON z odpovede modelu a pred návratom ho rozdelí.
+- **Zdôvodňujúci náznak** — exekútor vyšle `reasoning` delta, keď upstream odošle udalosť `thinking`.
 
-### Obmedzenia
+#### Obmedzenia
 
-- Nadradená služba uplatňuje kvóty anonymného používania — po ich prekročení vykonávací modul vráti chybu 429 so zrozumiteľnou správou.
-- Všetky identifikátory modelov odkazujú na rovnaký nadradený model odosielania; prepínanie medzi jednotlivými modelmi nie je možné.
-- Vykonávací modul nevolá nadradený koncový bod `/api/chats`, takže história chatu ani relácie sa nespravujú automaticky. Na pokračovanie v existujúcom nadradenom chate použite `notrack_chat_id`.
+- Upstream presadzuje anonymné kvóty používania — keď je vypnutý, exekútor zobrazí 429 s priateľskou správou.
+- Všetky ID modelov sa priraďujú k rovnakému modelu odoslania smerom hore; neexistuje žiadny prepínač podľa modelu.
+- Vykonávateľ nevolá koncový bod `/api/chats` upstreamu, takže história/relácie chatu nie sú spravované automaticky. Použite `notrack_chat_id` na obnovenie existujúceho upstream četu.
 
 ---
 
-# Čo poskytovatelia využívajúci webové súbory cookie dokážu a nedokážu
+## Čo môžu a nemôžu robiť poskytovatelia webových súborov cookie
 
-Poskytovatelia využívajúci webové súbory cookie opakovane používajú chatovacie rozhranie webovej lokality. **Neposkytujú** rovnaké funkcie ako oficiálne API.
+Poskytovatelia webových súborov cookie opätovne používajú chatovacie rozhranie webovej stránky. Robia** nie** poskytujú rovnaké možnosti ako oficiálny APIs.
 
-## Podporované
+### Podporované
 
-- Overenie pomocou existujúcej relácie prehliadača
+- Overte sa pomocou existujúcej relácie prehliadača
 - Prístup k modelom dostupným prostredníctvom vášho účtu
-- Streamovanie odpovedí chatu
-- Nevyžaduje sa kľúč API
+- Streamujte odpovede na čet
+- Nevyžaduje sa žiadny kľúč API
 
-## Nepodporované
+### Nie je podporované
 
-- Volanie funkcií
-- Volanie nástrojov
-- Automatické upravovanie súborov
-- Agentné pracovné postupy IDE
-- Funkcie dostupné iba cez API
+- Volanie funkcie
+- Volanie nástroja
+- Automatická úprava súborov
+- Pracovné postupy agentov IDE
+- Funkcie iba API
 
-Toto je očakávané správanie a **nie je** to chyba.
+Toto je očakávané správanie a je** nie** chyba.
 
-Ak potrebujete spúšťanie nástrojov, automatické upravovanie súborov alebo iné agentné pracovné postupy, namiesto poskytovateľa Web Cookie použite **poskytovateľa s kľúčom API**.
-
----
-
-# Upozornenie týkajúce sa overenia
-
-Úspešné **Test Connection** alebo overenie súborov cookie iba potvrdzuje, že zadané prihlasovacie údaje zrejme majú očakávaný formát.
-
-Kým nebude vyriešený problém #7857, úspešné overenie **nezaručuje**, že sa poskytovateľ úspešne autentifikuje.
-
-Ak autentifikácia naďalej zlyháva, overte, či ste prihlasovacie údaje skopírovali zo živej sieťovej požiadavky, a nie z úložiska súborov cookie prehliadača.
+Ak potrebujete spustenie nástroja, automatickú úpravu súborov alebo iné pracovné postupy agenta, použite** Poskytovateľ kľúča API** namiesto poskytovateľa webových súborov cookie.
 
 ---
 
-# Riešenie problémov
+## Upozornenie na overenie
 
-## Autentifikácia zlyháva
+Úspešný** Test pripojenia** alebo overenie súborov cookie iba overí, či sa dodané poverenia zdajú byť v očakávanom formáte.
 
-Overte, či boli prihlasovacie údaje skopírované z:
+Kým sa nevyrieši problém #7857, úspešné overenie** nezaručuje** že sa poskytovateľ úspešne overí.
+
+Ak overenie stále zlyhá, overte, či ste skopírovali poverenia zo živej sieťovej požiadavky, a nie z úložiska súborov cookie prehliadača.
+
+---
+
+## Riešenie problémov
+
+### Autentifikácia zlyhá
+
+Overte, či boli poverenia skopírované z:
 
 ```
-Sieť
-→ Hlavičky požiadavky
-→ Súbor cookie
+Network
+→ Request Headers
+→ Cookie
 ```
 
-a **nie** z:
+a** nie** od:
 
 ```
-Aplikácia
-→ Súbory cookie
+Application
+→ Cookies
 ```
 
 ---
 
-## Súbor cookie funguje v prehliadači, ale nie v OmniRoute
+### Súbor cookie funguje v prehliadači, ale nie v OmniRoute
 
-Niektorí poskytovatelia používajú súbory cookie, ktoré sa odosielajú iba počas autentifikovaných požiadaviek.
+Niektorí poskytovatelia zahŕňajú súbory cookie, ktoré sa odosielajú iba počas overených žiadostí.
 
-Po úspešnom otvorení konverzácie znova skopírujte prihlasovacie údaje z novej sieťovej požiadavky.
-
----
-
-## Platnosť relácie uplynula
-
-Poskytovatelia Web Cookie používajú vašu existujúcu reláciu prehliadača.
-
-Ak platnosť relácie prehliadača uplynie alebo sa odhlásite, musíte skopírovať novú sadu prihlasovacích údajov. Informácie o automatizácii obnovovania súborov cookie pre podporovaných webových poskytovateľov nájdete v sprievodnom nástroji [Rozšírenie na synchronizáciu relácie prehliadača](../guides/SESSION-SYNC-EXTENSION.md).
+Po úspešnom otvorení konverzácie znova skopírujte poverenia z novej sieťovej požiadavky.
 
 ---
 
-## Test pripojenia je úspešný, ale požiadavky zlyhávajú
+### Platnosť relácie vypršala
 
-Kým nebude vyriešený problém #7857, úspešné overenie nezaručuje, že autentifikačná požiadavka bude úspešná.
+Poskytovatelia webových súborov cookie používajú vašu existujúcu reláciu prehliadača.
 
-Pred ďalším riešením problémov znova skopírujte prihlasovacie údaje z novej autentifikovanej požiadavky.
+Ak vyprší platnosť relácie prehliadača alebo sa odhlásite, musíte skopírovať novú sadu poverení. Ak chcete automatizovať obnovenie súborov cookie pre podporovaných poskytovateľov webu, pozrite si sprievodný nástroj [rozšírenia synchronizácie relácie prehliadača](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web zlyháva s hlásením "Unsupported ChatGPT integrity dependency"
+### Testovacie pripojenie prebehlo úspešne, ale požiadavky zlyhali
+
+Kým sa problém #7857 nevyrieši, odovzdanie overenia nezaručuje, že žiadosť o overenie bude úspešná.
+
+Pred ďalším riešením problémov si znova skopírujte svoje poverenia z novej overenej žiadosti.
+
+---
+
+### ChatGPT Web zlyhá s „nepodporovanou závislosťou integrity ChatGPT “
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Prihlasovací údaj je v poriadku — táto chyba pochádza z mosta, nie z relácie. chatgpt.com prideľuje identifikátory
-modulov pri každom nasadení a most predtým používal napevno nastavený identifikátor pomocného modulu Sentinel, ktorý vytvára, takže
-nové zostavenie chatgpt.com, ktoré pomocný modul premenovalo, prerušilo každú interakciu, hoci súbor cookie zostal platný. Opätovná autorizácia
-pripojenia to nedokáže opraviť.
+Poverenie je v poriadku — že chyba pochádza z mosta, nie z relácie. chatgpt.com priraďuje svoje ID modulov pre každé nasadenie a most, ktorý používa na pripnutie ID pomocníka Sentinel, ktorý vytvára inštanciu, takže prebudovanie chatgpt.com, ktoré premenovalo pomocníka, prerušilo každé kolo, kým súbor cookie zostal platný. Opätovná autorizácia pripojenia to nemôže vyriešiť.
 
-Zostavenia, ktoré modul vyhľadávajú prostredníctvom vlastného behového prostredia stránky, nepoužívajú napevno nastavený identifikátor a tento problém sa ich netýka. Ak sa zobrazí táto
-chyba, aktualizujte OmniRoute a znova spustite kontrolu pripojenia.
+Zostavy, ktoré riešia modul prostredníctvom vlastného runtime pin no id stránky a nezasiahnu toto. Ak sa zobrazí chyba, inovujte OmniRoute a znova spustite kontrolu pripojenia.
 
 ---
 
-# Príklad poskytovateľa
+## Príklad poskytovateľa
 
-Kompletný postup pre konkrétneho poskytovateľa nájdete tu:
+Úplný návod pre konkrétneho poskytovateľa nájdete na:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Sprievodca Claude Web demonštruje celý proces nastavenia poskytovateľa Web Cookie a slúži ako referenčná implementácia.
+Sprievodca Claude Web demonštruje úplný proces nastavenia poskytovateľa webových súborov cookie a slúži ako referenčná implementácia.
 
 ---
 
-# Osvedčené postupy
+## osvedčené postupy
 
-- Kopírujte prihlasovacie údaje z novej autentifikovanej požiadavky.
-- Nepoužívajte opakovane staré súbory cookie.
-- Počas používania poskytovateľov Web Cookie udržiavajte reláciu prehliadača aktívnu.
-- So skopírovanými súbormi cookie zaobchádzajte ako s citlivými prihlasovacími údajmi.
-- Keď potrebujete volanie funkcií alebo agentné pracovné postupy, použite poskytovateľov s kľúčom API.
+- Skopírujte poverenia z novej overenej žiadosti.
+- Vyhnite sa opätovnému používaniu starých cookies.
+- Počas používania poskytovateľov webových súborov cookie udržujte reláciu prehliadača aktívnu.
+- Skopírované súbory cookie zaobchádzajte ako s citlivými povereniami.
+- Použite poskytovateľov kľúčov API, keď potrebujete pracovné postupy volania funkcií alebo agentov.

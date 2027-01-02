@@ -10,18 +10,18 @@ OmniRoute vključuje celovit sistem za upravljanje posredniških strežnikov, ki
 
 ---
 
-## Kazalo vsebine
+## Kazalo
 
-- [Zakaj uporabljati posredniške strežnike?](#why-use-proxies)
+- [Zakaj uporabljati posrednike?](#why-use-proxies)
 - [Pregled arhitekture](#architecture-overview)
-- [4-stopenjski sistem posredniških strežnikov](#4-level-proxy-system)
-- [Register posredniških strežnikov (CRUD)](#proxy-registry-crud)
-- [Brezplačna tržnica 1proxy](#1proxy-free-proxy-marketplace)
-- [Rotacija posredniških strežnikov](#proxy-rotation)
-- [Zaščita pred zaznavanjem in prikritost](#anti-detection--stealth)
-- [Načini posredniškega strežnika za povezave navzgor](#upstream-proxy-modes)
-- [Uporabniški vmesnik nadzorne plošče](#dashboard-ui)
-- [Referenca API-ja](#api-reference)
+- [4-nivojski proxy sistem](#4-level-proxy-system)
+- [Register posrednikov (CRUD)](#proxy-registry-crud)
+- [1proxy Free Marketplace](#1proxy-free-proxy-marketplace)
+- [Proxy rotacija](#rotation-strategies)
+- [Preprečevanje odkrivanja in prikrivanje](#anti-detection--stealth)
+- [Upstream proxy načini](#upstream-proxy-modes)
+- [Nadzorna plošča UI](#dashboard-ui)
+- [Referenca API](#api-reference)
 - [Spremenljivke okolja](#environment-variables)
 - [Odpravljanje težav](#troubleshooting)
 

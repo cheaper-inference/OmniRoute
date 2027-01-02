@@ -123,12 +123,9 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 
 ## 構成
 
-`subscription` と `thrifty` は `AutoTier` 値であるため、すべてのカテゴリと組み合わせられます。
-たとえば、`auto/coding:thrifty`、`auto/reasoning:subscription` などです。2 つのフラット ID
-（`auto/subscription`、`auto/thrifty`）は、`/v1/models` とダッシュボードに表示されます。
+`subscription`と`thrifty` `AutoTier`値であるため、すべてのカテゴリおよびすべての[モデル ファミリ](./AUTO-COMBO.md#model-families-and-tiers)( `auto/coding:thrifty`、 `auto/reasoning:subscription`、 `auto/gpt-sol:subscription`など) で構成されます。 2 つのフラット ID (`auto/subscription`、 `auto/thrifty`) は、 `/v1/models`とダッシュボードでアドバタイズされます。
 
-どちらの ID も有料ティアではないため、`isPaidTierAutoId()` は両方に対して `false` を返し、
-`auto/subscription` は `hidePaidModels` による非表示の対象になりません。
+どちらの ID も有料層ではないため、 `isPaidTierAutoId()`両方に対して`false`返し、 `auto/subscription` `hidePaidModels`を存続させます。
 
 ## コードの所在
 

@@ -8,77 +8,76 @@
 
 ## कार्यकारी सारांश
 
-OmniRoute Next.js मा निर्मित स्थानीय AI राउटिङ गेटवे र ड्यासबोर्ड हो।
-यसले एउटा OpenAI-compatible endpoint (`/v1/*`) प्रदान गर्छ र अनुवाद, fallback, token refresh, तथा usage tracking सहित विभिन्न upstream providers बीच ट्राफिक रुट गर्छ।
+OmniRoute एक स्थानीय AI रूटिङ गेटवे र Next.js मा निर्मित ड्यासबोर्ड हो। यसले एकल ओपनएआई-कम्प्याटिबल एन्डपोइन्ट (`/v1/*`) प्रदान गर्दछ र अनुवाद, फलब्याक, टोकन रिफ्रेस, र प्रयोग ट्र्याकिङको साथ धेरै अपस्ट्रीम प्रदायकहरूमा ट्राफिकलाई मार्ग गर्दछ।
 
-मुख्य क्षमताहरू:
+मूल क्षमताहरू:
 
-- CLI/tools का लागि OpenAI-compatible API surface (590 providers, 159 executor modules)
-- Provider formats बीच request/response translation
-- Model combo fallback (बहु-model sequence)
-- Structured combo steps (`provider + model + connection`) तथा `compositeTiers` अनुसार runtime ordering
-- Account-level fallback (प्रति provider बहु-account)
-- मुख्य chat path मा quota preflight तथा quota-aware P2C account selection
-- OAuth + API-key provider connection management (27 OAuth provider modules)
-- `/v1/embeddings` मार्फत embedding generation (18 providers)
-- `/v1/images/generations` मार्फत image generation (10+ providers, 20+ models)
-- `/v1/audio/transcriptions` मार्फत audio transcription (18 providers)
-- `/v1/audio/speech` मार्फत text-to-speech (24 built-in providers)
-- `/v1/videos/generations` मार्फत video generation (ComfyUI + SD WebUI)
-- `/v1/music/generations` मार्फत music generation (ComfyUI)
-- `/v1/search` मार्फत web search (20 providers)
-- `/v1/moderations` मार्फत moderations
-- `/v1/rerank` मार्फत reranking
-- Reasoning models का लागि think tag parsing (`<think>...</think>`)
-- Strict OpenAI SDK compatibility का लागि response sanitization
-- Cross-provider compatibility का लागि role normalization (developer→system, system→user)
-- Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings, pricing का लागि local persistence (231 DB modules)
-- Usage/cost tracking तथा request logging
-- Multi-device/state sync का लागि वैकल्पिक cloud sync
-- API access control का लागि IP allowlist/blocklist
-- Thinking budget management (passthrough/auto/custom/adaptive)
-- Global system prompt injection
-- Session tracking तथा fingerprinting
-- Provider-specific profiles सहित per-account enhanced rate limiting
-- Provider resilience का लागि circuit breaker pattern
-- Mutex locking सहित anti-thundering herd protection
-- Signature-based request deduplication cache
-- Domain layer: cost rules, fallback policy, lockout policy
-- Context Relay: account rotation continuity का लागि session handoff summaries
-- Domain state persistence (fallbacks, budgets, lockouts, circuit breakers का लागि SQLite write-through cache)
-- Centralized request evaluation का लागि policy engine (lockout → budget → fallback)
-- p50/p95/p99 latency aggregation सहित request telemetry
-- `combo_execution_key` / `combo_step_id` मार्फत combo target telemetry तथा historical combo target health
-- End-to-end tracing का लागि correlation ID (X-Request-Id)
-- प्रति API key opt-out सहित compliance audit logging
-- LLM quality assurance का लागि eval framework
-- Real-time provider circuit breaker status सहित health dashboard
-- 3 transports (stdio/SSE/Streamable HTTP) सहित MCP Server (110 tools)
-- Skills तथा task lifecycle सहित A2A Server (JSON-RPC 2.0 + SSE)
-- Memory system (extraction, injection, retrieval, summarization)
-- Skills system (registry, executor, sandbox, built-in skills)
-- Certificate management तथा DNS handling सहित MITM proxy
-- Prompt injection guard middleware
-- Caveman, RTK, stacked pipelines, compression combos, language packs, तथा analytics सहित prompt compression pipeline
-- ACP (Agent Communication Protocol) registry
-- Modular OAuth providers (`src/lib/oauth/providers/` अन्तर्गत 22 individual modules)
-- Uninstall/full-uninstall scripts
-- OAuth environment repair action
-- OpenAI-compatible WS clients (`/v1/ws`) का लागि WebSocket bridge
-- Sync token management (issue/revoke, ETag-versioned config bundle download)
-- First-class provider preset का रूपमा GLM Thinking (`glmt`)
-- Hybrid token counting (estimation fallback सहित provider-side `/messages/count_tokens`)
-- Model alias auto-seeding (startup मा 30+ cross-proxy dialect normalizations)
-- SSRF guard, private URL blocking, तथा configurable retry सहित safe outbound fetch
-- Configurable `requestRetry` तथा `maxRetryIntervalSec` सहित cooldown-aware chat retries
-- Startup मा Zod सहित runtime environment validation
-- Pagination, provider CRUD events, तथा SSRF-blocked validation logging सहित compliance audit v2
+- CLI/tools को लागि OpenAI- संगत API सतह (590 प्रदायक, 159 कार्यकारी मोड्युलहरू)
+- प्रदायक ढाँचाहरूमाRequest/response अनुवाद
+- मोडेल कम्बो फलब्याक (बहु मोडेल अनुक्रम)
+- `compositeTiers` द्वारा रनटाइम अर्डरको साथ संरचित कम्बो चरणहरू (`provider + model + connection`)
+- खाता-स्तर फलब्याक (प्रति प्रदायक बहु-खाता)
+- मुख्य च्याट मार्गमा कोटा प्रीफ्लाइट र कोटा-सचेत P2C खाता चयन
+- OAuth + API-कुञ्जी प्रदायक जडान व्यवस्थापन (27 OAuth प्रदायक मोड्युलहरू)
+- `/v1/embeddings` मार्फत एम्बेडिङ जेनेरेशन (१८ प्रदायकहरू)
+- `/v1/images/generations` मार्फत छवि उत्पादन (10 + प्रदायकहरू, 20 + मोडेलहरू)
+- `/v1/audio/transcriptions` मार्फत अडियो ट्रान्सक्रिप्शन (१८ प्रदायकहरू)
+- `/v1/audio/speech` मार्फत टेक्स्ट-टू-स्पीच (24 बिल्ट-इन प्रदायकहरू)
+- `/v1/videos/generations` मार्फत भिडियो उत्पादन (ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI) मार्फत संगीत पुस्ता
+- `/v1/search` मार्फत वेब खोज (20 प्रदायकहरू)
+- `/v1/moderations` मार्फत मध्यस्थता
+- `/v1/rerank` मार्फत पुन: श्रेणीकरण
+- तर्क मोडेलहरूको लागि ट्याग पार्सिङ (`<think>...</think>`) सोच्नुहोस्
+- कडा OpenAI SDK अनुकूलताको लागि प्रतिक्रिया सेनिटाइजेशन
+- क्रस-प्रदायक अनुकूलताको लागि भूमिका सामान्यीकरण (विकासकर्ता→ प्रणाली, प्रणाली→ प्रयोगकर्ता)
+- संरचित आउटपुट रूपान्तरण (json_schema → Gemini responseSchema)
+- प्रदायकहरू, कुञ्जीहरू, उपनामहरू, कम्बोहरू, सेटिङहरू, मूल्य निर्धारण (231 DB मोड्युलहरू) को लागि स्थानीय दृढता
+- Usage/cost ट्र्याकिङ र अनुरोध लगिङ
+- multi-device/state सिंकको लागि वैकल्पिक क्लाउड सिंक
+- API पहुँच नियन्त्रणको लागिIP allowlist/blocklist
+- सोच बजेट व्यवस्थापन (passthrough/auto/custom/adaptive)
+- ग्लोबल सिस्टम प्रम्प्ट इंजेक्शन
+- सत्र ट्र्याकिङ र फिंगरप्रिन्टिङ
+- प्रति-खाता विस्तारित दर प्रदायक-विशेष प्रोफाइलहरूको साथ सीमित
+- प्रदायक लचिलोपनको लागि सर्किट ब्रेकर ढाँचा
+- म्युटेक्स लकको साथ एन्टी-थन्डरिङ झुण्ड संरक्षण
+- हस्ताक्षर-आधारित अनुरोध डुप्लिकेशन क्यास
+- डोमेन तह: लागत नियम, फलब्याक नीति, तालाबन्दी नीति
+- सन्दर्भ रिले: खाता रोटेशन निरन्तरताको लागि सत्र ह्यान्डअफ सारांश
+- डोमेन राज्य दृढता (फलब्याकहरू, बजेटहरू, लकआउटहरू, सर्किट ब्रेकरहरूको लागिSQLite राइट-थ्रु क्यास)
+- केन्द्रीकृत अनुरोध मूल्याङ्कनको लागि नीति इन्जिन (लकआउट → बजेट → फलब्याक)
+- p50/p95/p99 विलम्बता एकत्रीकरणको साथ टेलिमेट्री अनुरोध गर्नुहोस्
+- कम्बो लक्ष्य टेलिमेट्री र ऐतिहासिक कम्बो लक्ष्य स्वास्थ्य `combo_execution_key` / `combo_step_id` मार्फत
+- अन्त-देखि-अन्त ट्रेसिङको लागि सहसंबंध ID (X-Request-Id)
+- अप्ट-आउट प्रति API कुञ्जीको साथ अनुपालन लेखापरीक्षण लगिङ
+- LLM गुणस्तर आश्वासनको लागि Eval फ्रेमवर्क
+- वास्तविक समय प्रदायक सर्किट ब्रेकर स्थिति संग स्वास्थ्य ड्यासबोर्ड
+- 3 यातायात (stdio/SSE/Streamable HTTP) संग MCP सर्भर
+- A2A सर्भर (JSON-RPC 2.0 + SSE) कौशल र कार्य जीवनचक्रको साथ
+- मेमोरी प्रणाली (निकासी, इंजेक्शन, पुन: प्राप्ति, सारांश)
+- कौशल प्रणाली (रजिस्ट्री, कार्यकारी, स्यान्डबक्स, निर्मित कौशल)
+- प्रमाणपत्र व्यवस्थापन र DNS ह्यान्डलिंगको साथ MITM प्रोक्सी
+- प्रम्प्ट इन्जेक्शन गार्ड मिडलवेयर
+- Caveman, RTK, स्ट्याक्ड पाइपलाइनहरू, कम्प्रेसन कम्बोहरू, भाषा प्याकहरू, र एनालिटिक्सको साथ प्रम्प्ट कम्प्रेसन पाइपलाइन
+- ACP (एजेन्ट कम्युनिकेसन प्रोटोकल) रजिस्ट्री
+- मोड्युलर OAuth प्रदायकहरू ( `src/lib/oauth/providers/` अन्तर्गत 22 व्यक्तिगत मोड्युलहरू)
+- Uninstall/full-uninstall लिपिहरू
+- OAuth वातावरण मर्मत कार्य
+- ओपनएआई-कम्प्याटिबल WS ग्राहकहरूको लागिWebSocket ब्रिज (`/v1/ws`)
+- सिंक टोकन व्यवस्थापन (issue/revoke, ETag-संस्करण कन्फिग बन्डल डाउनलोड)
+- GLM सोच (`glmt`) प्रथम श्रेणी प्रदायक प्रिसेट
+- हाइब्रिड टोकन गणना (प्रदायक-साइड `/messages/count_tokens` अनुमान फलब्याक संग)
+- मोडेल उपनाम स्वत: सीडिङ (स्टार्टअपमा 30 + क्रस-प्रोक्सी बोली सामान्यीकरण)
+- SSRF गार्ड, निजी URL अवरुद्ध, र कन्फिगर योग्य पुन: प्रयासको साथ सुरक्षित आउटबाउन्ड फेच
+- कूलडाउन-सचेत च्याट कन्फिगर योग्य `requestRetry` र `maxRetryIntervalSec` सँग पुन: प्रयासहरू
+- स्टार्टअपमा Zod सँग रनटाइम वातावरण प्रमाणीकरण
+- पृष्ठांकन, प्रदायक CRUD घटनाहरू, र SSRF-ब्लक गरिएको प्रमाणीकरण लगिङको साथ अनुपालन अडिट v2
 
-प्राथमिक runtime model:
+प्राथमिक रनटाइम मोडेल:
 
-- `src/app/api/*` अन्तर्गतका Next.js app routes ले dashboard APIs तथा compatibility APIs दुवै कार्यान्वयन गर्छन्
-- `src/sse/*` + `open-sse/*` मा रहेको shared SSE/routing core ले provider execution, translation, streaming, fallback, तथा usage सम्हाल्छ
+- `src/app/api/*` अन्तर्गत Next.js एप मार्गहरूले ड्यासबोर्ड APIs र अनुकूलता APIs दुवै लागू गर्दछ
+- `src/sse/*` + `open-sse/*` मा साझा गरिएको SSE/routing कोरले प्रदायक कार्यान्वयन, अनुवाद, स्ट्रिमिङ, फलब्याक, र प्रयोग ह्यान्डल गर्छ
 
 ## सन्दर्भ आरेखहरू
 
@@ -112,52 +111,46 @@ v3.8.0 प्लेटफर्मका प्रमाणिक, संस्�
 - स्थानीय प्रक्रियाभन्दा बाहिरको प्रदायक SLA/कन्ट्रोल प्लेन
 - बाह्य CLI बाइनरीहरू स्वयं (Claude CLI, Codex CLI, आदि)
 
-## ड्यासबोर्ड सतह (हालको)
+## ड्यासबोर्ड सतह (वर्तमान)
 
-`src/app/(dashboard)/dashboard/` अन्तर्गतका मुख्य पृष्ठहरू:
+`src/app/(dashboard)/dashboard/` अन्तर्गत मुख्य पृष्ठहरू:
 
-- `/dashboard` — द्रुत सुरुवात + प्रदायकको अवलोकन
-- `/dashboard/endpoint` — एन्डपोइन्ट प्रोक्सी + MCP + A2A + API एन्डपोइन्ट ट्याबहरू
+- `/dashboard` — द्रुत सुरु + प्रदायक सिंहावलोकन
+- `/dashboard/endpoint` — अन्त्यबिन्दु प्रोक्सी + MCP + A2A + API ट्याबहरू
 - `/dashboard/providers` — प्रदायक जडानहरू र प्रमाणहरू
-- `/dashboard/combos` — कम्बो रणनीतिहरू, टेम्प्लेटहरू, चरणमा आधारित बिल्डर, मोडेल राउटिङ नियमहरू, म्यानुअल रूपमा सुरक्षित गरिएको क्रम
-- `/dashboard/auto-combo` — Auto Combo Engine: स्कोरिङ भारहरू, मोड प्याकहरू, भर्चुअल फ्याक्ट्री प्रिसेटहरू, टेलिमेट्री
+- `/dashboard/combos` — कम्बो रणनीतिहरू, टेम्प्लेटहरू, चरण-आधारित निर्माणकर्ता, मोडेल राउटिंग नियमहरू, म्यानुअल निरन्तर आदेश
+- `/dashboard/auto-combo` — अटो कम्बो इन्जिन: स्कोरिङ वजन, मोड प्याक, भर्चुअल कारखाना प्रिसेट, टेलिमेट्री
 - `/dashboard/costs` — लागत एकत्रीकरण र मूल्य निर्धारण दृश्यता
-- `/dashboard/analytics` — प्रयोग विश्लेषण, मूल्याङ्कनहरू, कम्बो लक्ष्यको स्वास्थ्य
-- `/dashboard/limits` — कोटा/दर नियन्त्रणहरू
-- `/dashboard/cli-tools` — CLI अनबोर्डिङ, रनटाइम पहिचान, कन्फिगरेसन निर्माण
-- `/dashboard/agents` — पत्ता लगाइएका ACP एजेन्टहरू + अनुकूलन एजेन्ट दर्ता
-- `/dashboard/cloud-agents` — क्लाउडमा होस्ट गरिएका एजेन्ट कार्यहरू (Codex Cloud, Devin, Jules) र कार्य जीवनचक्र
-- `/dashboard/skills` — A2A सीप रजिस्ट्री, स्यान्डबक्स कार्यान्वयन, अन्तर्निर्मित सीप क्याटलग
-- `/dashboard/memory` — स्थायी संवादात्मक मेमोरीको निरीक्षण र पुनःप्राप्ति
-- `/dashboard/webhooks` — आउटबाउन्ड वेबहुक सदस्यताहरू, गोप्य कुञ्जी रोटेसन, पुनःप्रयास तथ्याङ्क
-- `/dashboard/batch` — ब्याच कार्य पेस गर्ने र प्रगति
-- `/dashboard/cache` — रिड-थ्रु र रिजनिङ क्यास तथ्याङ्क, निष्कासन नियन्त्रणहरू
-- `/dashboard/playground` — कन्फिगर गरिएको कुनै पनि कम्बो/मोडेलसँगको अन्तरक्रियात्मक च्याट प्लेग्राउन्ड
-- `/dashboard/changelog` — एपभित्रको चेन्जलग दर्शक (`CHANGELOG.md` रेन्डर गर्छ)
-- `/dashboard/system` — रनटाइम निदान, संस्करण जानकारी, वातावरण प्रमाणीकरण सतह
-- `/dashboard/onboarding` — नयाँ स्थापनाहरूका लागि पहिलो-पटक सेटअप विजार्ड
-- `/dashboard/media` — छवि/भिडियो/सङ्गीत प्लेग्राउन्ड
+- `/dashboard/analytics` — उपयोग विश्लेषण, मूल्याङ्कन, कम्बो लक्ष्य स्वास्थ्य
+- `/dashboard/limits` — quota/rate नियन्त्रणहरू
+- `/dashboard/cli-tools` — CLI अनबोर्डिङ, रनटाइम पत्ता लगाउने, कन्फिगरेसन जेनरेशन
+- `/dashboard/agents` — पत्ता लाग्यो ACP एजेन्टहरू + कस्टम एजेन्ट दर्ता
+- `/dashboard/cloud-agents` — क्लाउड-होस्टेड एजेन्ट कार्यहरू (Codex क्लाउड, Devin, Jules) र कार्य जीवनचक्र
+- `/dashboard/skills` — A2A कौशल रजिस्ट्री, स्यान्डबक्स कार्यान्वयन, निर्मित कौशल सूची
+- `/dashboard/memory` — लगातार संवादात्मक मेमोरी निरीक्षण र पुन: प्राप्ति
+- `/dashboard/webhooks` — आउटबाउन्ड वेबहुक सदस्यताहरू, गोप्य परिक्रमा, तथ्याङ्क पुन: प्रयास गर्नुहोस्
+- `/dashboard/batch` — ब्याच काम सबमिशन र प्रगति
+- `/dashboard/cache` — रिड-थ्रु र तर्क क्यास तथ्याङ्क, निष्कासन नियन्त्रणहरू
+- कुनै पनि कन्फिगर गरिएको combo/model विरुद्ध `/dashboard/playground` — अन्तरक्रियात्मक च्याट खेल मैदान
+- `/dashboard/changelog` — इन-एप चेन्जलग दर्शक ( `CHANGELOG.md` रेन्डर गर्दछ)
+- `/dashboard/runtime` — लाइभ सर्किट ब्रेकरहरू, कूलडाउनहरू, मोडेल लकआउटहरू, सत्रहरू र कोटा अलर्टहरू
+- आउटबाउन्ड प्रदायक जडानहरूको लागि`/dashboard/system/proxy` — अपस्ट्रीम प्रोक्सी सेटिङहरू
+- नयाँ स्थापनाहरूको लागि`/dashboard/onboarding` — पहिलो-रन सेटअप विजार्ड
+- `/dashboard/media-providers` — प्रदायकहरू मिडिया प्रकार द्वारा समूहबद्ध, जस्तै छवि, भिडियो, संगीत र भाषण
 - `/dashboard/search-tools` — खोज प्रदायक परीक्षण र इतिहास
-- `/dashboard/health` — अपटाइम, सर्किट ब्रेकरहरू, दर सीमाहरू, कोटा-निगरानी गरिएका सत्रहरू
-- `/dashboard/logs` — अनुरोध/प्रोक्सी/अडिट/कन्सोल लगहरू
-- `/dashboard/settings` — प्रणाली सेटिङ ट्याबहरू (सामान्य, राउटिङ, कम्बो पूर्वनिर्धारितहरू आदि)
-- `/dashboard/context/caveman` — Caveman कम्प्रेसन नियमहरू, भाषा प्याकहरू, पूर्वावलोकन र आउटपुट मोड
-- `/dashboard/context/rtk` — RTK कमाण्ड-आउटपुट फिल्टरहरू, पूर्वावलोकन र रनटाइम सुरक्षा सेटिङहरू
-- `/dashboard/context/combos` — राउटिङ कम्बोहरूमा तोकिएका नामयुक्त कम्प्रेसन पाइपलाइनहरू
+- `/dashboard/health` — अपटाइम, सर्किट ब्रेकर, दर सीमा, कोटा-निगरानी सत्रहरू
+- `/dashboard/logs` — request/proxy/audit/console लगहरू
+- `/dashboard/settings` — प्रणाली सेटिङ ट्याबहरू (सामान्य, रूटिङ, कम्बो पूर्वनिर्धारित, आदि)
+- `/dashboard/context/caveman` — Caveman कम्प्रेसन नियम, भाषा प्याक, पूर्वावलोकन, र आउटपुट मोड
+- `/dashboard/context/rtk` — RTK कमाण्ड-आउटपुट फिल्टरहरू, पूर्वावलोकन, र रनटाइम सुरक्षा सेटिङहरू
+- `/dashboard/context/combos` — नामको कम्प्रेसन पाइपलाइनहरू राउटिंग कम्बोहरूमा तोकिएको छ
 - `/dashboard/translator` — अनुवादक निरीक्षण र अनुरोध ढाँचा रूपान्तरण पूर्वावलोकन
-- `/dashboard/audit` — पृष्ठाङ्कन र संरचित मेटाडेटासहितको अनुपालन अडिट लग ब्राउजर
-- `/dashboard/usage` — `usage_history` सँग सम्बद्ध प्रति-अनुरोध प्रयोग ब्राउजर
-- `/dashboard/compression` — कम्प्रेसन विश्लेषण, तथ्याङ्क र पाइपलाइन तोकाइ
+- पृष्ठांकन र संरचित मेटाडेटाको साथ `/dashboard/audit` — अनुपालन अडिट लग ब्राउजर
+- `/dashboard/usage` — प्रति-अनुरोध प्रयोग ब्राउजर `usage_history` मा बाँधिएको छ
+- `/dashboard/compression` — कम्प्रेसन एनालिटिक्स, तथ्याङ्क, र पाइपलाइन असाइनमेन्ट
 - `/dashboard/api-manager` — API कुञ्जी जीवनचक्र र मोडेल अनुमतिहरू
 
-UI तह: प्रत्येक पृष्ठ एउटै शेलभित्र रेन्डर हुन्छ — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (किटका
-`SidebarProvider`/`SidebarInset`, OmniRoute का `Sidebar.tsx` र `Header.tsx`)। पृष्ठहरूले आफ्ना
-निर्माण खण्डहरू `@/shared/components` (`packages/ui-kit` मा भेन्डर गरिएको Keak CI UI Kit माथिका
-एडाप्टरहरू) वा किटका कम्पोनेन्ट उपपथहरू (`@omniroute/ui-kit/table`, `…/page-header`) बाट, र
-आइकनहरू `<Icon>` (`ICON_MAP` → Lucide) मार्फत आयात गर्छन्। थिम (पूर्वनिर्धारित रूपमा `system`,
-लाइट/डार्क) र टोकनहरू `src/app/globals.css` को ब्रिजमार्फत किटबाट आउँछन्। विवरण:
-`docs/architecture/DESIGN_SYSTEM.md`।
+UI तह: प्रत्येक पृष्ठ एक शेल भित्र रेन्डर हुन्छ — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (किटको `SidebarProvider`/`SidebarInset`, OmniRoute को `Sidebar.tsx` र `Header.tsx`)। पृष्ठहरूले तिनीहरूको निर्माण ब्लकहरू `@/shared/components` ( `packages/ui-kit` मा विक्रेता Keak CI UI किटमा एडेप्टरहरू) वा किट कम्पोनेन्ट सबपाथहरू (`@omniroute/ui-kit/table`, `…/page-header`), र `<Icon>` (`ICON_MAP` → Lucide) मार्फत आईकनहरू आयात गर्छन्। विषयवस्तु ( पूर्वनिर्धारित रूपमा`system`, light/dark) र टोकनहरू `src/app/globals.css` मा ब्रिज मार्फत किटबाट आउँछन्। विवरणहरू: `docs/architecture/DESIGN_SYSTEM.md`।
 
 ## उच्च-स्तरीय प्रणाली सन्दर्भ
 
@@ -406,7 +399,7 @@ OmniRoute ले स्थानीय रूपमा चलिरहेका 
 
 लाइभ च्याट पथले `src/shared/utils/apiKeyPolicy.ts` बाट `enforceApiKeyPolicy()` कल गर्दछ; समाधान गरिएको मोडेल र कम्बो सदस्यहरूको प्राधिकरण `src/sse/handlers/chat/resolvedModelPolicy.ts` मा लागू गरिएको छ। `src/app/api/v1/chat/completions/route.ts` मा स्व-होस्ट गरिएको प्रविष्टिले प्रेषण अघि API-कुञ्जी नीति लागू गर्दछ। कम्बो रिजोल्युसन `open-sse/services/combo.ts` मार्फत चल्छ।
 
-`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` र `src/lib/container.ts` परीक्षण गरिएको अनुबंध रहन्छ, त्यो अनुरोध मार्गको तार होइन। कन्टेनरले नीति इन्जिन दर्ता गर्दछ, तर निरीक्षण गरिएको उत्पादन अनुरोध मार्गले यसलाई समाधान गर्दैन। ती सम्झौताहरू एक्लै परिवर्तन गर्नाले लाइभ च्याट नीति वा कम्बो रूटिङ परिवर्तन हुँदैन; तिनीहरूलाई जडान वा हटाउन एक अलग डिजाइन निर्णय आवश्यक छ।
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` र `src/lib/container.ts` परीक्षण गरिएको अनुबंध रहन्छ, त्यो अनुरोध मार्गको तार होइन। कन्टेनरले नीति इन्जिन दर्ता गर्दछ, तर निरीक्षण गरिएको उत्पादन अनुरोध मार्गले यसलाई समाधान गर्दैन। ती अनुबंधहरू एक्लै परिवर्तन गर्नाले लाइभ च्याट नीति वा कम्बो रूटिङ परिवर्तन गर्दैन; तिनीहरूलाई जडान वा हटाउन एक अलग डिजाइन निर्णय आवश्यक छ।
 
 - आरक्षित नीति इन्जिन: `src/domain/policyEngine.ts` — लकआउट → बजेट → फलब्याक मूल्याङ्कन
 - लागत नियम: `src/domain/costRules.ts`
@@ -443,6 +436,8 @@ OmniRoute ले स्थानीय रूपमा चलिरहेका 
 
 पत्ता लगाइएको कार्यप्रवाह चरण (योजना, कार्यान्वयन, समीक्षा) र पृष्ठभूमि-कार्य सम्बद्धताको आधारमा प्रत्यक्ष ट्राफिकमा कम्बो चयन माथि तहमा राखिएको परिमित-राज्य-मेसिन संचालित राउटर।
 
+जब टास्क-अवेयर राउटरले [अस्वीकार](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) गरिने `auto` मार्ग छान्छ, अनुरोधले उसले मागेको मोडेल राख्छ (`src/sse/handlers/chat/taskAwareRoute.ts`)।
+
 - कार्यप्रवाह FSM: `open-sse/services/workflowFSM.ts`
 - टास्क-अवेयर राउटर: `open-sse/services/taskAwareRouter.ts`
 - पृष्ठभूमि कार्य डिटेक्टर: `open-sse/services/backgroundTaskDetector.ts`
@@ -457,9 +452,9 @@ FSM ट्रान्जिसनले अटो कम्बोको स्�
 - Antigravity 429 इन्जिन: `open-sse/services/antigravity429Engine.ts` (पहिचान घुमाउँछ, स्क्रब प्रतिक्रिया हेडरहरू, `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts` मार्फत credits/version ट्र्याकिङ ड्राइभ गर्दछ)
 - Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (सबै होस्टहरूमा अपस्ट्रीम 429s को प्रति-अनुरोध बजेट, `ANTIGRAVITY_MAX_429_ATTEMPTS`; अस्वीकार गरिएको शरीरको समान पुन: पठाउने स्थानीय रूपमा जवाफ दिइन्छ; `src/sse/handlers/chat.ts` कूलडाउन-सचेत पुन: प्रयास मार्फत यस्तो अनुरोध पुन: सुरु गर्दैन)
 - ModelScope कोटा नीति: `open-sse/services/modelscopePolicy.ts`
-- Claude कोड CCH (कम्प्याटिबिलिटी च्यानल ह्यान्डशेक): `open-sse/services/claudeCodeCCH.ts`, प्लस `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
-- Claude कोड फिंगरप्रिन्ट आकार: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude कोड अस्पष्टता: `open-sse/services/claudeCodeObfuscation.ts`
+- Claude Code CCH (कम्प्याटिबिलिटी च्यानल ह्यान्डशेक): `open-sse/services/claudeCodeCCH.ts`, प्लस `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Code फिंगरप्रिन्ट आकार: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Code obfuscation: `open-sse/services/claudeCodeObfuscation.ts`
 
 पूर्ण स्टेल्थ प्लेबुक र परिचालन मार्गदर्शनको लागि, `docs/security/STEALTH_GUIDE.md` (git; `/docs` मा कम्पाइल गरिएको छैन) हेर्नुहोस्।
 

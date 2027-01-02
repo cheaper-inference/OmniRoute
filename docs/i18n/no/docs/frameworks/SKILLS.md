@@ -275,25 +275,27 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for transportoppsett og omfangstildelinger.
 
 ---
 
-## Legge til en egendefinert (ikke-innebygd) ferdighet
+## Legge til en tilpasset (ikke-innebygd) ferdighet
 
-1. Registrer håndtereren ved prosessoppstart:
+1. Registrer behandleren ved oppstart av prosessen:
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
-2. Sett inn ferdigheten via `POST /api/skills/install` (`handlerCode`-feltet må samsvare med navnet på den registrerte håndtereren).
-3. Sett `mode` til `on` eller `auto` via `PUT /api/skills/[id]`.
+
+2. Sett inn ferdigheten via `POST /api/skills/install` ( `handlerCode` feltet må samsvare med det registrerte behandlernavnet).
+3. Veksle `mode` til `on` eller `auto` via `PUT /api/skills/[id]`.
 
 ---
 
 ## Driftstips
 
-- **Hovedbryter:** `settings.skillsEnabled = false` blokkerer all kjøring og returnerer HTTP `503` på `/api/skills/executions`. Registeret fortsetter å lastes inn.
-- **Lås utgående trafikk:** la `SKILLS_SANDBOX_NETWORK_ENABLED` være usatt (standard) for fullstendig isolert sandkassekjøring. `networkEnabled: true` per kall krever fortsatt hovedporten.
-- **Tillat bestemte images:** angi `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` for å utvide tillatelseslisten.
-- **Revider kjøringer:** `/dashboard/skills/executions` og `omniroute_skills_executions` spør begge mot `skill_executions`. Vellykkede kjøringer inkluderer `durationMs`; feil inkluderer `errorMessage`.
-- **Cache-invalidering:** kall `skillRegistry.invalidateCache()` etter manuelle databaseendringer; ellers må du vente i 60 s.
-- **Anonymt arbeidsområde:** når `apiKeyId` er tom, hashes alle kall til det samme `"anonymous"`-arbeidsområdet — kode som tar hensyn til deling, bør alltid sende en reell nøkkel.
+- **Hovedbryter:** `settings.skillsEnabled = false` blokkerer all kjøring og returnerer HTTP `503` på `/api/skills/executions`. Registeret fortsetter å laste.
+- **Lås utgang:** behold `SKILLS_SANDBOX_NETWORK_ENABLED` deaktivert (standard) for full luftgapet sandkasse. Per-anrop `networkEnabled: true` krever fortsatt hovedporten.
+- **Tillat spesifikke bilder:** sett `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` for å utvide tillatelseslisten.
+- **Revisjonsutførelser:** Utførelser-fanen til `/dashboard/omni-skills` og `omniroute_skills_executions` MCP verktøyet spør begge `skill_executions`. Vellykkede kjøringer inkluderer `durationMs`; feil inkluderer `errorMessage`.
+- **Ugyldig buffer:** kall `skillRegistry.invalidateCache()` etter manuelle DB-redigeringer; ellers vent 60 s.
+- **Anonym arbeidsplass:** når `apiKeyId` er tom, skal alle anrop hash til det samme `"anonymous"` arbeidsområdet — share-aware kode alltid sende en ekte nøkkel.
 
 ---
 

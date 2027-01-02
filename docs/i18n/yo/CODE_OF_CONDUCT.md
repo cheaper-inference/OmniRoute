@@ -65,7 +65,7 @@ aṣojú tí a yàn ní ìṣẹ̀lẹ̀ orí ayélujára tàbí níbi tí kì �
 
 Awọn apẹẹrẹ ti ilokulo, ikọlu, tabi bibẹẹkọ ihuwasi itẹwẹgba le jẹ ijabọ si awọn oludari agbegbe ti o ni iduro fun imuse nipa ṣiṣi imọran aabo ikọkọ ni
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-tabi nipa fifi imeeli ranṣẹ si olutọju ni diegosouza.pw@outlook.com. Fun awọn iṣẹlẹ ti o ni aabo, wo [`SECURITY.md`](SECURITY.md). Gbogbo awọn ẹdun ọkan yoo ṣe atunyẹwo ati ṣewadii ni kiakia ati deede.
+tabi nipa fifi imeeli ranṣẹ si olutọju ni <diegosouza.pw@outlook.com>. Fun awọn iṣẹlẹ ti o ni aabo, wo [`SECURITY.md`](SECURITY.md). Gbogbo awọn ẹdun ọkan yoo ṣe atunyẹwo ati ṣewadii ni kiakia ati deede.
 
 Gbogbo awọn oludari agbegbe jẹ ọranyan lati bọwọ fun asiri ati aabo ti onirohin iṣẹlẹ eyikeyi.
 
@@ -115,17 +115,15 @@ tàbí ìkọlù tàbí ìfojú-kéré ẹgbẹ́ àwọn ènìyàn.
 **Àbájáde**: Ìfòfindè títí láéláé kúrò nínú ìbáṣepọ̀ ní gbangba irú
 èyíkéyìí láàárín àwùjọ.
 
-## Ìtọ́kasí
+## Ifarahan
 
-A ṣe àtúnṣe Ìlànà Ìwà yìí láti inú [Contributor Covenant][homepage],
-version 2.1, tí ó wà ní
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Koodu Iwa Iwa yii jẹ deede lati [Contributor Covenant][homepage], ẹya 2.1, ti o wa ni
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-[Àwọn Ìtọ́nisọ́nà Ipa Lórí Àwùjọ](https://github.com/mozilla/diversity) gba ìmísí láti ọ̀dọ̀ àtẹ̀gùn ìmúlò
-ìlànà ìwà Mozilla.
+Awọn Itọsọna Ipa Awujọ jẹ atilẹyin nipasẹ [koodu imuṣeduro iwa ti Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[oju-iwe akọkọ]: https://www.contributor-covenant.org
 
-Fún ìdáhùn sí àwọn ìbéèrè tí a sábà máa ń béèrè nípa ìlànà ìwà yìí, wo FAQ ní
-https://www.contributor-covenant.org/faq. Àwọn ìtumọ̀ wà ní
-https://www.contributor-covenant.org/translations.
+Fun awọn idahun si awọn ibeere ti o wọpọ nipa koodu iwa yii, wo FAQ ni
+<https://www.contributor-covenant.org/faq>. Awọn itumọ wa ni
+<https://www.contributor-covenant.org/translations>.

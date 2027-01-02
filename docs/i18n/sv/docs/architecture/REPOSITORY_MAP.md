@@ -65,7 +65,7 @@ Alla spårade filer i arkivets rot (`git ls-files | grep -v /`), grupperade efte
 | `ROADMAP.md`             | Offentlig färdplan                                                           |
 | `LICENSE`                | MIT licens                                                                   |
 | `THIRD_PARTY_NOTICES.md` | Meddelanden för paketerad tredjepartskod (till exempel wreq-js-bindningarna) |
-| `CONTRIBUTING.md`        | Bidragsguide: inställning, konventionella commits, testmatris, PR -flöde     |
+| `CONTRIBUTING.md`        | Bidragsguide: inställning, konventionella commits, testmatris, PR-flöde      |
 | `SECURITY.md`            | Sårbarhetsrapporteringspolicy                                                |
 | `CODE_OF_CONDUCT.md`     | Förväntningar på samhällets beteende                                         |
 | `llm.txt`                | Oformaterad projektsammanfattning för LLM sökrobotar och assistenter         |
@@ -90,7 +90,7 @@ Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGEN
 | `.npmrc` / `.npmignore`    | npm config och publicera undantag                                                 |
 | `.node-version` / `.nvmrc` | Nodversionsstift för versionshanterare                                            |
 | `flake.nix` / `flake.lock` | Nix dev-skal och dess lås                                                         |
-| `Makefile`                 | `make` -genvägar som delegerar till npm-skripten                                  |
+| `Makefile`                 | `make`-genvägar som delegerar till npm-skripten                                   |
 
 ### TypeScript, Next.js och docs build
 
@@ -116,7 +116,7 @@ Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGEN
 | `eslint.complexity.config.mjs`            | Fristående konfiguration med bara kärnan `complexity` + `max-lines-per-function` (används av tester)         |
 | `prettier.config.mjs` / `.prettierignore` | Prettier regler och undantag                                                                                 |
 | `.editorconfig`                           | Redaktörens standardinställningar (indrag med två mellanslag)                                                |
-| `.markdownlint.json`                      | Rådgivande markdown lint (`npm run lint:md`)                                                                 |
+| `.markdownlint.json`                      | Rådgivande markdown lint (`npm run lint:md`), filer som den hoppar över i `.markdownlint-cli2.jsonc`         |
 | `.vale.ini`                               | Rådgivande prosa lint (`npm run lint:prose`), ordförråd i `.vale/`                                           |
 
 ### Tester, utvärdering och bevakning
@@ -126,7 +126,7 @@ Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGEN
 | `vitest.config.ts`            | jsdom Vitest suite: `npm run test:vitest:ui` (instrumentpanel `.tsx`, krokar, memory/skills tester) |
 | `vitest.mcp.config.ts`        | Node Vitest suite: `npm run test:vitest` (MCP server, autoCombo, combo, API `.spec.ts`)             |
 | `vitest.quarantine.config.ts` | Kör filerna i karantän som anges i `config/quality/vitest-exclusions.json`                          |
-| `vitest.e2e-live.config.ts`   | Live-server Vitest -sviter (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`)    |
+| `vitest.e2e-live.config.ts`   | Live-server Vitest-sviter (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`)     |
 | `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                       |
 | `stryker.conf.mjs`            | Stryker mutationstestning (`npm run test:mutation`; beräknar `tap.testFiles` från `mutate`)         |
 | `stryker.disablebail.mjs`     | Stryker-variant utan borgen, för test-redundansmätning                                              |
@@ -153,14 +153,14 @@ Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGEN
 | `.gitleaks.toml`                             | gitleaks hemliga genomsökningsregler och godkännandelistor               |
 | `.trivyignore`                               | Accepterade riskundertryckningar för behållarbildsskanningen             |
 | `.zizmor.yml`                                | zizmor GitHub Actions security-audit config                              |
-| `socket.yml`                                 | Socket.dev app config (sökväg ignoreras; inte en CI -grind)              |
+| `socket.yml`                                 | Socket.dev app config (sökväg ignoreras; inte en CI-grind)               |
 | `sonar-project.properties`                   | SonarQube/SonarCloud projektets konfiguration                            |
 | `knip.json`                                  | Knip oanvänd files/exports/deps config (feeds `npm run check:dead-code`) |
 | `.size-limit.json`                           | Budgetar i paketstorlek                                                  |
 | `.mergify.yml`                               | Slå samman sammanslagningskökonfiguration                                |
 | `.coderabbit.yaml`                           | CodeRabbit granska konfig                                                |
 | `.cbmignore`                                 | Ignorera listan för kodindexet codebase-memory-mcp                       |
-| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorera regler, LF -radslut för skript, kanoniska författaridentiteter  |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorera regler, LF-radslut för skript, kanoniska författaridentiteter   |
 
 ### Miljömallar, tillstånd och flöden
 
@@ -220,20 +220,20 @@ src/
 | `app/(dashboard)/dashboard/`                                        | En mapp per instrumentpanelsektion (leverantörer, kombinationer, loggar, användning, kostnader, cache, komprimering, minne, lekplats, sökverktyg, inställningar, verktyg, …)                           |
 | `app/(dashboard)/home/`                                             | Hemskärmen och dess widgets                                                                                                                                                                            |
 | `app/docs/`                                                         | Dokumentvisaren som återger Fumadocs-sektionerna listade i `source.config.ts`                                                                                                                          |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rotlayout, rotpost (omdirigeringar), PWA -manifest, global CSS                                                                                                                                         |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rotlayout, rotpost (omdirigeringar), PWA-manifest, global CSS                                                                                                                                          |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Felgränser och fallbacks                                                                                                                                                                               |
 
 API rutter följer `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) och [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
 Radarskärmarna är synliga som standard. Flödessynkronisering startar efter medgivande från skärmen Radar eller Free Tiers. Se [Radaraktivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/` — -serverbibliotek
+### `src/lib/` —-serverbibliotek
 
 Ungefär 90 undermappar plus cirka 90 toppnivåmoduler. Huvudgrupper:
 
 | Område                        | Mappar/filer                                                                                                        | Djupt dyk                                                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Databas                       | `db/` — -domänmoduler, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| Databas                       | `db/` —-domänmoduler, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                               | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Användning, kvot och utgifter | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Leverantörer och modeller     | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
 | OAuth och referenser          | `oauth/` (leverantörer/, tjänster/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`               | `resolvePublicCred()` (operatörsdokument, visas inte offentligt)                                                                               |
@@ -265,10 +265,10 @@ Moduler på toppnivå värda att veta:
 | Väg                   | Ändamål                                                                                                                      |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                 |
-| `db/migrations/`      | Numrerade, idempotenta `.sql` -migreringar (291 filer i skrivande stund; `check-migration-numbering.mjs` guards numrering)   |
+| `db/migrations/`      | Numrerade, idempotenta `.sql`-migreringar (291 filer i skrivande stund; `check-migration-numbering.mjs` guards numrering)    |
 | `db/migrationRunner/` | Migrationslöpare                                                                                                             |
 | `db/adapters/`        | SQLite drivrutinsadaptrar (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                  |
-| `db/repositories/`    | SQLite -förvarsimplementeringar (kombinationer, förinställningar för lekplats, routingkonfiguration)                         |
+| `db/repositories/`    | SQLite-förvarsimplementeringar (kombinationer, förinställningar för lekplats, routingkonfiguration)                          |
 | `db/<domain>.ts`      | Cirka 231 domänmoduler (leverantörer, kombinationer, apiKeys, inställningar, användning, …) — importerar alltid dessa direkt |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
@@ -284,9 +284,9 @@ Moduler på toppnivå värda att veta:
 | `server/ws/`                                                   | Live instrumentpanel WebSocket server                                                                                                                 |
 | `shared/components/`                                           | Instrumentpanelskomponenter och adaptrar över `packages/ui-kit` — se [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                             |
 | `shared/constants/`                                            | Leverantörskatalog (`providers.ts`), routingstrategier, CLI verktyg, ikonkarta, uppströms header denylist, …                                          |
-| `shared/validation/`                                           | Zod -scheman och valideringshjälpmedel                                                                                                                |
+| `shared/validation/`                                           | Zod-scheman och valideringshjälpmedel                                                                                                                 |
 | `shared/utils/`                                                | Strömbrytare, API-nyckelauth, hämtningstidsgränser, funktionsflaggor, ...                                                                             |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Mellanvara för chattbehörighet, nätverkshjälpare, klienttjänster, React -krokar                                                                       |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Mellanvara för chattbehörighet, nätverkshjälpare, klienttjänster, React-krokar                                                                        |
 
 ---
 
@@ -560,8 +560,9 @@ Fullständig matris: `CONTRIBUTING.md` → "Running Tests" och [COVERAGE_PLAN.md
 | Väg                                                | Ändamål                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Styrdiagram (`Chart.yaml`, `values.yaml`, mallar för distribution, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Anpassa bas (namnområde, distribution, tjänst, PVC, configmap, `secret.example.yaml`)                        |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klusterspecifika överlagringar (ingång, lagringsklass, resurser, sonder)                                     |
+| `deploy/kubernetes/base/`                          | Anpassa bas (namnområde, distribution, tjänst, PVC, configmap, nätverkspolicy, `secret.example.yaml`)        |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klusterspecifika överlagringar (lagringsklass, resurser, sonder)                                             |
+| `deploy/kubernetes/components/`                    | Välj Ingress för ingress-nginx eller Traefik, var och en med sin NetworkPolicy allow-regel                   |
 
 Se [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

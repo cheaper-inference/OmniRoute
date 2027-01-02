@@ -30,13 +30,12 @@ Monitorización  ← REORGANIZADO (Grupo B, plan 16)
 
 Prefijo de ruta: `/dashboard/costs/`
 
-| Artículo               | URL                                  | Descripción                                     |
-| ---------------------- | ------------------------------------ | ----------------------------------------------- |
-| Descripción general    | `/dashboard/costs`                   | Panel de costos agregados (movido de Analytics) |
-| Precios                | `/dashboard/costs/pricing`           | Tabla de precios por modelo                     |
-| Presupuesto            | `/dashboard/costs/budget`            | Umbrales de presupuesto alertas +               |
-| Compartir cuotas       | `/dashboard/costs/quota-share`       | Uso + de grupos de cuota compartida             |
-| Configuración del plan | `/dashboard/costs/quota-share/plans` | Anulaciones de planes por proveedor             |
+| Artículo            | URL                            | Descripción                                          |
+| ------------------- | ------------------------------ | ---------------------------------------------------- |
+| Descripción general | `/dashboard/costs`             | Panel de costos agregados (movido de Analytics)      |
+| Precios             | `/dashboard/costs/pricing`     | Tabla de precios por modelo                          |
+| Presupuesto         | `/dashboard/costs/budget`      | Umbrales de presupuesto alertas +                    |
+| Compartir cuotas    | `/dashboard/costs/quota-share` | Grupos de cuotas compartidas, límites del plan y uso |
 
 **Razón fundamental** : Los precios, el presupuesto y el reparto de cuotas estaban anteriormente bajo `Monitoring > Costs Parameters`. Moverlos a una sección dedicada de nivel superior los hace visibles sin tener que navegar a través de herramientas de observabilidad.
 

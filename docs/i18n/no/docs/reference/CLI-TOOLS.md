@@ -8,7 +8,7 @@ OmniRoute integreres med tre kategorier av CLI verktøy fordelt på tre dedikert
 
 | Side            | Rute                    | Konsept                                                                   | Telle         |
 | --------------- | ----------------------- | ------------------------------------------------------------------------- | ------------- |
-| **CLI -kodene** | `/dashboard/cli-code`   | Kodeverktøy du peker på OmniRoute (klient → CLI → OmniRoute → leverandør) | 26            |
+| **CLI-kodene**  | `/dashboard/cli-code`   | Kodeverktøy du peker på OmniRoute (klient → CLI → OmniRoute → leverandør) | 25            |
 | **CLI agenter** | `/dashboard/cli-agents` | Autonome agenter du peker på OmniRoute (samme flyt, bredere omfang)       | 11            |
 | **ACP agenter** | `/dashboard/acp-agents` | CLIs som OmniRoute gyter som backend via stdio/ACP (omvendt flyt)         | se registeret |
 
@@ -105,42 +105,45 @@ ett grensesnitt uten de andre, gjør at testpakken feiler i stedet for at avvike
 
 ---
 
-## 1. CLI Codes katalog (28 verktøy)
+## 1. CLI Codes katalog (30 verktøy)
 
 Alle verktøy som vises i `/dashboard/cli-code`. De med `baseUrlSupport: none` er kablet gjennom MITM eller en manuell guide i stedet for en tilpasset base URL:
 
-| id              | navn                    | selger                  | baseUrlSupport | configType    | acpSpawnable |
-| --------------- | ----------------------- | ----------------------- | -------------- | ------------- | ------------ |
-| claude          | Claude kode             | Anthropic               | full           | env           | ekte         |
-| kodeks          | OpenAI Codex CLI        | OpenAI                  | full           | skikk         | ekte         |
-| zcode           | ZCode (GLM kodingsplan) | Z.ai                    | ingen          | skikk         | falsk        |
-| kline           | Cline                   | OSS (eks-Claude Dev)    | full           | skikk         | ekte         |
-| kilo            | Kilo kode               | Kilo-Org                | full           | skikk         | falsk        |
-| roo             | Roo kode                | Roo (OSS)               | full           | guide         | falsk        |
-| fortsette       | Fortsette               | continue.dev            | full           | guide         | falsk        |
-| hjelpemann      | Aider                   | OSS (P. Gauthier)       | full           | guide         | ekte         |
-| smi             | ForgeCode               | Antinomy HQ             | full           | skikk         | ekte         |
-| jcode           | jcode                   | 1jehuang (OSS)          | full           | skikk         | falsk        |
-| deepseek-tui    | DeepSeek TUI            | Hunter Bown (OSS)       | full           | skikk         | falsk        |
-| kodehval        | CodeWhale               | Hmbown (OSS)            | full           | skikk         | falsk        |
-| åpen kode       | OpenCode                | Anomali (tidligere SST) | full           | guide         | ekte         |
-| droid           | Fabrikk Droid           | Fabrikk AI              | delvis         | guide         | falsk        |
-| copilot         | GitHub Copilot CLI      | GitHub/MS               | full           | skikk         | falsk        |
-| markør-cli      | Cursor CLI              | Anysfære                | delvis         | guide         | ekte         |
-| smelte          | Smelt                   | leonardcser (OSS)       | full           | skikk         | falsk        |
-| pi              | Pi (pi-kodingsagent)    | M. Zechner (OSS)        | full           | skikk         | falsk        |
-| grok-bygge      | Grok Bygg               | xAI                     | full           | skikk         | falsk        |
-| knuse           | Knus                    | OSS (sjarm)             | full           | skikk         | falsk        |
-| qwen            | Qwen kode               | Alibaba                 | full           | guide         | ekte         |
-| åpen claude     | OpenClaude              | Gitlawb (OSS)           | full           | guide         | falsk        |
-| zed             | Zed                     | Zed Industries          | full           | guide         | falsk        |
-| markøren        | Cursor                  | Anysfære                | ingen          | guide         | falsk        |
-| antigravitasjon | Antigravity             | Google                  | ingen          | mitm          | falsk        |
-| hermes          | Hermes                  | Nous Research           | ingen          | guide         | falsk        |
-| kiro            | Kiro AI                 | Amazon                  | ingen          | mitm          | falsk        |
-| skikk           | Tilpasset CLI           | —                       | full           | spesialbygger | falsk        |
+| id               | navn                    | selger                  | baseUrlSupport | configType    | acpSpawnable |
+| ---------------- | ----------------------- | ----------------------- | -------------- | ------------- | ------------ |
+| claude           | Claude Code             | Anthropic               | full           | env           | ekte         |
+| kodeks           | OpenAI Codex CLI        | OpenAI                  | full           | skikk         | ekte         |
+| zcode            | ZCode (GLM kodingsplan) | Z.ai                    | ingen          | skikk         | falsk        |
+| kline            | Cline                   | OSS (eks-Claude Dev)    | full           | skikk         | ekte         |
+| kilo             | Kilo kode               | Kilo-Org                | full           | skikk         | falsk        |
+| roo              | Roo kode                | Roo (OSS)               | full           | guide         | falsk        |
+| fortsette        | Fortsette               | continue.dev            | full           | guide         | falsk        |
+| hjelpemann       | Aider                   | OSS (P. Gauthier)       | full           | guide         | ekte         |
+| smi              | ForgeCode               | Antinomy HQ             | full           | skikk         | ekte         |
+| jcode            | jcode                   | 1jehuang (OSS)          | full           | skikk         | falsk        |
+| deepseek-tui     | DeepSeek TUI            | Hunter Bown (OSS)       | full           | skikk         | falsk        |
+| kodehval         | CodeWhale               | Hmbown (OSS)            | full           | skikk         | falsk        |
+| åpen kode        | OpenCode                | Anomali (tidligere SST) | full           | guide         | ekte         |
+| droid            | Factory Droid           | Fabrikk AI              | delvis         | guide         | falsk        |
+| copilot          | GitHub Copilot CLI      | GitHub/MS               | full           | skikk         | falsk        |
+| markør-cli       | Cursor CLI              | Anysfære                | delvis         | guide         | ekte         |
+| smelte           | Smelt                   | leonardcser (OSS)       | full           | skikk         | falsk        |
+| pi               | Pi (pi-kodingsagent)    | M. Zechner (OSS)        | full           | skikk         | falsk        |
+| grok-bygge       | Grok Bygg               | xAI                     | full           | skikk         | falsk        |
+| knuse            | Crush                   | OSS (sjarm)             | full           | skikk         | falsk        |
+| qwen             | Qwen kode               | Alibaba                 | full           | guide         | ekte         |
+| åpen claude      | OpenClaude              | Gitlawb (OSS)           | full           | guide         | falsk        |
+| atomkode         | AtomCode                | AtomGit (OSS)           | full           | guide         | falsk        |
+| mistral-stemning | Mistral Vibe CLI        | Mistral AI              | full           | skikk         | ekte         |
+| zed              | Zed                     | Zed Industries          | full           | guide         | falsk        |
+| markøren         | Cursor                  | Anysfære                | ingen          | guide         | falsk        |
+| antigravitasjon  | Antigravity             | Google                  | ingen          | mitm          | falsk        |
+| hermes           | Hermes                  | Nous Research           | ingen          | guide         | falsk        |
+| kiro             | Kiro AI                 | Amazon                  | ingen          | mitm          | falsk        |
+| skikk            | Tilpasset CLI           | —                       | full           | spesialbygger | falsk        |
 
 Verktøy med `baseUrlSupport: "partial"` viser et merke "⚠ Base URL parcial" i dashbordkortet.
+
 ---
 
 ## 2. CLI agentkatalog (11 verktøy)
@@ -684,10 +687,10 @@ omniroute setup --add-provider \
 
 Gjenkjente miljøvariabler for ikke-interaktivt oppsett:
 
-| Var                 | Hensikt                                                                  |
-| ------------------- | ------------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | Leverandør av API nøkkel (bundet til `--api-key` via Commander `.env()`) |
-| `DATA_DIR`          | Overstyr OmniRoute -datakatalogen                                        |
+| Var                 | Hensikt                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Leverandør API nøkkel (bundet til `--api-key` via Commander `.env()`) |
+| `DATA_DIR`          | Overstyr OmniRoute-datakatalogen                                      |
 
 Alle andre ikke-interaktive innganger sendes som flagg, ikke miljøvariabler: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (se `omniroute setup` alternativene ovenfor).
 
@@ -724,11 +727,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` er API-first og fungerer derfor mot den aktive lokale eller eksterne konteksten. Legitimasjonsinndata bør bruke `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterer kun redigert presence/shape. `providers available` leser OmniRoute -katalogen; `providers list/test/test-all/validate` beholder sin lokale SQLite adferd og krever ikke at serveren kjører.
+`providers add/import/auth/edit/remove` er API-first og fungerer derfor mot den aktive lokale eller eksterne konteksten. Legitimasjonsinndata bør bruke `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterer kun redigert presence/shape. `providers available` leser OmniRoute-katalogen; `providers list/test/test-all/validate` leser denne maskinens database og krever ikke at serveren kjører. For en ekstern server, se [Kommandoer som blir værende på maskinen din](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 For en tilpasset OpenAI-kompatibel eller Antropisk-kompatibel node, legg ved legitimasjon til noden ID returnert av `omniroute nodes add`, ved å bruke `omniroute keys add "$NODE_ID" --stdin`. Dette krever en kjørende server og administrasjonsautentisering for den aktive konteksten. CLI bruker `POST /api/providers`, som validerer noden og kopierer endepunktinnstillingene til tilkoblingen. En manglende node, autorisasjonsfeil eller utilgjengelig server returnerer en feil uten å opprette en lokal reservelegitimasjon.
 
-`nodes add --base-url` setter nodeendepunktet; den er forskjellig fra serveradressen i `OMNIROUTE_BASE_URL`. For OpenAPI filer, bruk `omniroute openapi dump --format json --out ./openapi.json`; den globale `--output` velger CLI -visningsformatering, ikke et målfilnavn.
+`nodes add --base-url` setter nodeendepunktet; den er forskjellig fra serveradressen i `OMNIROUTE_BASE_URL`. For OpenAPI filer, bruk `omniroute openapi dump --format json --out ./openapi.json`; den globale `--output` velger CLI-visningsformatering, ikke et målfilnavn.
 
 ### Gjenoppretting og tilbakestilling
 
@@ -738,7 +741,7 @@ omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted c
 omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Eksport av legitimasjon (⚠ -håndtak med forsiktighet)
+### Eksport av legitimasjon (⚠-håndtak med forsiktighet)
 
 ```bash
 omniroute auth export                                 # Show warning + confirmation gate — no DB access
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` er** kun lokalt** (direkte SQLite -lesing, ingen HTTP -rute) og med vilje prints/writes** klartekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` verdier — som er funksjonen, ikke en feil. Ingenting leses fra databasen, og ingenting er dekryptert, uten `--force`. Et stderr advarselsbanner skrives alltid ut før det sendes ut ren tekst. Krever at `STORAGE_ENCRYPTION_KEY` stilles inn. Et felt som ikke klarer å dekryptere (foreldet nøkkel, korrupt chiffertekst) rapporteres som `<field>DecryptFailed: true` i stedet for å avbryte hele eksporten eller lekke den underliggende feilen.
+`auth export` er** kun lokalt** (direkte SQLite-lesing, ingen HTTP-rute) og med vilje prints/writes** klartekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` verdier — som er funksjonen, ikke en feil. Ingenting leses fra databasen, og ingenting er dekryptert, uten `--force`. Et stderr advarselsbanner skrives alltid ut før det sendes ut ren tekst. Krever at `STORAGE_ENCRYPTION_KEY` stilles inn. Et felt som ikke klarer å dekryptere (foreldet nøkkel, korrupt chiffertekst) rapporteres som `<field>DecryptFailed: true` i stedet for å avbryte hele eksporten eller lekke den underliggende feilen.
 
 ### Andre underkommandoer
 
@@ -788,17 +791,17 @@ omniroute update                       # Check for updates
 omniroute completion                   # Generate shell completion
 ```
 
-### Vanlige flagg
+### Felles flagg
 
-| Flagg               | Beskrivelse                                          |
-| ------------------- | ---------------------------------------------------- |
-| `--no-open`         | Ikke åpne nettleseren automatisk ved start           |
-| `--port <n>`        | Overstyr API porten (standard 20128)                 |
-| `--mcp`             | Kjør som MCP server over stdio (for IDEs)            |
-| `--non-interactive` | CI modus (ingen spørsmål; leser fra env/flags)       |
-| `--json`            | Maskinlesbar JSON -utgang (lege, leverandører, etc.) |
-| `--help`, `-h`      | Vis kommandospesifikk hjelp                          |
-| `--version`, `-v`   | Skriv ut den installerte versjonen                   |
+| Flagg               | Beskrivelse                                         |
+| ------------------- | --------------------------------------------------- |
+| `--no-open`         | Ikke åpne nettleseren automatisk ved start          |
+| `--port <n>`        | Overstyr API porten (standard 20128)                |
+| `--mcp`             | Kjør som MCP server over stdio (for IDEs)           |
+| `--non-interactive` | CI modus (ingen spørsmål; leser fra env/flags)      |
+| `--json`            | Maskinlesbar JSON-utgang (lege, leverandører, etc.) |
+| `--help`, `-h`      | Vis kommandospesifikk hjelp                         |
+| `--version`, `-v`   | Skriv ut den installerte versjonen                  |
 
 ---
 

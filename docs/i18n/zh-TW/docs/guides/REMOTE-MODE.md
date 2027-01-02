@@ -4,19 +4,17 @@
 
 ---
 
-在您的筆記型電腦上執行 `omniroute` CLI，而 OmniRoute 本身則執行於其他位置
-（VPS、家用伺服器，或 Tailnet 上的另一台機器）。您只需透過
-`omniroute connect` 登入一次，之後的**每一個** CLI 命令都會以該遠端
-伺服器為目標——命令相同、輸出相同，只是在遠端執行。
+在您的筆記型電腦上執行`omniroute` CLI而OmniRoute本身在其他地方運作（ VPS、家庭伺服器、Tailnet 上的另一台機器）。您使用`omniroute connect`登入一次，從那時起， CLI命令將目標指向遠端伺服器—相同的命令，相同的輸出，只是針對遠端執行。少數只能在它們運行的機器上運行：請參閱[保留在您機器上的命令](#commands-that-stay-on-your-machine)。
 
-無須安裝第二套工具：遠端模式就是一般的 `omniroute` CLI
-搭配限定範圍的**存取權杖**。
+無需安裝第二個工具：遠端模式是常規`omniroute` CLI加上範圍**訪問令牌**。
 
 ```bash
-npm install -g omniroute                 # 一般的 CLI
-omniroute connect 192.168.0.15           # 登入（密碼 → 限定範圍的權杖）
-omniroute models list                    # ← 現在會列出遠端伺服器的模型
-omniroute configure codex                # ← 根據遠端目錄寫入本機 Codex 設定檔
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ CLI透過`GET /api/cli/whoami`驗證它並將其儲存為活動上下文。
 
 ---
 
-## 權限範圍
+## 範圍
 
-共有三個階層式等級（`admin ⊃ write ⊃ read`）：
+三個級別，分層（`admin ⊃ write ⊃ read`）：
 
-| 權限範圍 | 可執行的操作                                                               |
-| -------- | -------------------------------------------------------------------------- |
-| `read`   | 列出／檢視——`models list`、`providers status`、`logs`、`usage`、`cost`     |
-| `write`  | read **加上**設定／套用——`setup-codex`、`keys add`、`config set`、組合功能 |
-| `admin`  | write **加上**管理——`tokens` CRUD、新增提供者、服務、原則、oauth           |
+| 範圍    | 可以做                                                                    |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | 讀**+** configure/apply — `setup-codex`, `config set`, 組合               |
+| `admin` | 寫**+**管理— `tokens` CRUD，新增提供者、服務、策略、oauth                 |
 
-伺服器會根據 HTTP 方法推斷每個路由所需的權限範圍
-（`GET`→read、變更操作→write），並針對敏感介面套用 admin 允許清單
-（`/api/cli/tokens`、`/api/providers` 變更操作、`/api/oauth`、`/api/services`、……）。
-權限範圍不足的權杖會收到 `403`，並附上清楚的訊息。
+伺服器從HTTP方法（`GET` →讀取、突變→寫入）以及敏感表面的管理允許列表（`/api/cli/tokens`、 `/api/providers`和`/api/provider-nodes`突變、 `/api/oauth`、 `/api/services`等）推斷每個路由所需的範圍。請參閱[管理身份驗證](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_)。範圍不足的令牌會獲得帶有明確訊息的`403`。
 
-> 會啟動程序的路由（`/api/services/*`、`/api/mcp/*`、……）仍然
-> **僅限迴環位址**——無論權限範圍為何，遠端權杖都永遠無法存取這些路由。
+> 產生進程的路由（`/api/services/*`， `/api/mcp/*`，...）保留**僅環回**—遠端令牌永遠無法到達它們，無論範圍如何。
+
+---
+
+## 保留在您機器上的命令
+
+這些命令適用於資料庫、檔案或它們運行的機器的進程：
+
+| 命令                                                                                                                                                               | 對於遠端伺服器，請使用                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` （`keys add`確實達到了相容節點） |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                          |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                             |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`            |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                 |
+| `status`                                                                                                                                                           | `health`                                                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | 同一台機器上的相同命令                                      |
+
+當您使用`--context`或`--base-url`命名遠端伺服器時，它們會停止，不進行任何更改並列印要使用的命令。當它只來自活動情境或環境時， `keys add`、 `keys list`、 `keys remove`和`providers rotate`也會停止；其他人在你的機器上行動並這麼說。
+
+只有當目標是您電腦自己的伺服器且該伺服器關閉時`keys add`、 `keys list`、 `keys remove`、 `providers rotate`和`combo`命令才會轉向您電腦的資料庫。當該伺服器沒有所需的路由時，這三個`keys`命令也會執行此操作。您機器自己的伺服器意味著`PORT` （預設`20128`）、 `DASHBOARD_PORT`或`API_PORT`上的環回位址。任何其他環回連接埠都可能是通往遠端伺服器的隧道，因此它算是一個。您電腦自己的連接埠之一上的隧道無法區分：在執行這些命令之前將其關閉。
+
+如果您在儲存上下文後變更`PORT`，則`default`上下文將保留舊連接埠並也算作遠端伺服器。使用新連接埠儲存上下文並切換到它：
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -203,7 +224,7 @@ Codex、 xAI (`xai-oauth`) 和Grok CLI (`grok-cli`) 註冊 a**固定的**環回`
 
 儀表板在開啟彈出視窗之前偵測到這一點，並顯示隧道命令，而不是讓登入靜默失敗（#8046）。
 
-### 修復—轉發**兩個都**港口
+### 修復—轉發**兩個都**連接埠
 
 ```bash
 # On the machine running the BROWSER:
@@ -216,9 +237,9 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 - **`20128`** （儀表板連接埠）使原點成為 true-localhost，這使得OmniRoute始終啟動PKCE回呼伺服器— a LAN原點永遠不會到達該分支。
 - **`1455`** （提供者的固定回調連接埠）是瀏覽器被傳送回的位置；它必須透過隧道到達伺服器的環回。
 
-連接xAI或Grok CLI時，將`1455`替換為`56121`/`56122` ，並將`20128`為實際的儀表板連接埠。保持隧道打開，直到連線顯示為活動狀態。
+連接xAI或Grok CLI時，將`1455`替換為`56121`/`56122`，並將`20128`為實際的儀表板連接埠。保持隧道打開，直到連線顯示為活動狀態。
 
-> **沒有SSH存取權限？** Codex和Grok CLI也接受貼上的令牌—**貼上API鑰**/**導入auth.json**連線對話方塊上的選項卡。該路徑沒有環回回調，因此它可以從任何來源工作。 Codex另外接受裸訪問令牌或`~/.codex/auth.json`會話 blob。不透明的Codex個人存取權令牌 (`at-...`) 進入**訪問令牌**選項卡。在儲存令牌之前會檢查帳戶。令牌的生命週期是有限的，即使發行者沒有提供過期時間，也應該輪換。刪除本機連線不會撤銷上游令牌。在https://chatgpt.com/admin/access-tokens.上撤銷它 這是與可信任私有部署的官方憑證的兼容性，而不是背書。專用存取權杖頁面目前描述了業務和企業工作區；通用Codex身份驗證文件仍然描述 Enterprise。
+> **沒有SSH存取權限？** Codex和Grok CLI也接受貼上的令牌—**貼上API鑰**/**導入auth.json**連線對話方塊上的選項卡。該路徑沒有環回回調，因此它可以從任何來源工作。 Codex另外接受裸訪問令牌或`~/.codex/auth.json`會話 blob。不透明的Codex個人存取權令牌 (`at-...`) 進入**訪問令牌**選項卡。在儲存令牌之前會檢查帳戶。令牌的生命週期是有限的，即使發行者沒有提供過期時間，也應該輪換。刪除本機連線不會撤銷上游令牌。在<https://chatgpt.com/admin/access-tokens>撤銷它。這是與可信賴私有部署的官方憑證的兼容性，而不是認可。專用存取權杖頁面目前描述了業務和企業工作區；通用Codex身份驗證文件仍然描述 Enterprise。
 
 ---
 
@@ -238,82 +259,81 @@ omniroute tokens scopes               # 說明三種範圍
 
 ---
 
-## 從遠端目錄設定程式設計用 CLI
+## 從遠端目錄配置編碼CLI
 
-`omniroute configure` 會讀取**目前啟用中伺服器**的即時模型目錄，並在**你的**機器上寫入設定。
+`omniroute configure`讀到**活動伺服器的**即時模型目錄並在其上寫入配置**你的**機器。
 
 ```bash
 omniroute configure codex
-#   提供者：glm, kmc, ollamacloud, opencode-go, …
-#   提供者：glm
-#   模型 ID：glm/glm-5.2
-#   ✔ 已寫入 ~/.codex/glm52.config.toml
-#   使用方式：  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# 非互動式
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# 讓常用模型保持在互動式選擇器的最上方
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-選擇器只會在本機的 `model-preferences.json` 檔案中保存模型 ID（從不保存 URL 或憑證），並依情境與 CLI 目標分別保存。收藏的模型會排在最近選取的模型之前；使用 `--unfavorite` 可將所選模型從該情境/目標的清單中移除。
+選擇器僅在本機`model-preferences.json`檔案中保留模型IDs （從不URLs或憑證），其範圍由上下文和CLI目標決定。收藏夾顯示在最近選擇之前；使用`--unfavorite`從該context/target清單中刪除選定的模型。
 
-寫入的設定檔會透過環境變數（`OMNIROUTE_API_KEY`）參照推論金鑰，金鑰本身從不寫入磁碟。關於一次性的基礎 Codex 設定（`[model_providers.omniroute]` 區塊），請參閱 [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)。
+寫入的設定檔透過 env var (`OMNIROUTE_API_KEY`) —引用推理金鑰，秘密永遠不會寫入磁碟。對於一次性基本Codex設定（ `[model_providers.omniroute]`塊），請參閱[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)。
 
-### 從遠端啟動 CLI（不寫入設定）
+### 針對遠端啟動CLI （未寫入配置）
 
-`omniroute run <target>` 同樣會遵循目前的啟用情境：遠端基礎 URL 與情境憑證只會注入到衍生的行程中。
+`omniroute run <target>`也支援活動上下文：遠端基礎URL和上下文憑證僅注入到產生的進程中。
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → 遠端
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# 預覽將要衍生的確切內容（僅顯示環境變數名稱，從不顯示值）：
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-目標：`claude`、`codex`、`aider`、`goose`、`opencode`、`qwen`、`gemini`（唯一來源：`bin/cli/cli-manifest.mjs`）。Qwen 與 Gemini 會在暫時的隔離主目錄中執行，該目錄會在結束時移除，因此啟動動作絕不會觸及或洩漏到你個人的工具設定中。
+目標： `claude`、 `codex`、 `aider`、 `goose`、 `opencode`、 `qwen`、 `gemini` （單一來源： `bin/cli/cli-manifest.mjs`）。 Qwen和Gemini使用臨時隔離的 home 運行，該 home 會在退出時刪除，因此啟動永遠不會觸及—或洩漏到—您的個人工具配置中。
 
-### 各 CLI 的設定指令
+### 每個 CLI 設定指令
 
-每個受支援的 CLI 都有一個支援遠端的設定指令（均遵循目前的啟用情境，或使用 `--remote <url> --api-key <key>`）：
+每個受支援的CLI都有一個遠端感知設定指令（全部遵循活動上下文或`--remote <url> --api-key <key>`）。工具需要API金鑰，因為存取權杖不適用於模型。在工具設定中保存密鑰的命令採用現有的第一個命令： `--api-key`，保存在上下文中API密鑰`OMNIROUTE_API_KEY`。
 
-| CLI         | 指令                       | 寫入內容                                                                                                                                                   |
-| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` 設定檔（每個模型一個）                                                                                                       |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json`（每個模型一個）                                                                                                  |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`：包含目錄中所有模型的 `omniroute` openai 相容提供者（執行 `opencode -m omniroute/<model>`）                             |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json`（CLI 模式），並列印需要貼到 VS Code 擴充功能設定中的內容（OpenAI 相容，Base URL **不含** `/v1`）                |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json`（CLI）以及 VS Code 的 `kilocode.*` 設定：OpenAI 相容，Base URL **含** `/v1`                                                |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml`（VS Code/JetBrains 以及 `cn` CLI）：`provider: openai`，`apiBase` **含** `/v1`，金鑰透過 `${{ secrets.OMNIROUTE_API_KEY }}` 參照 |
-| Cursor      | `omniroute setup-cursor`   | 列印應用程式內的步驟（Settings → Models → Override OpenAI Base URL **含** `/v1` + 金鑰 + 模型）。Cursor 的設定是不透明的 SQLite，僅適用於聊天面板          |
-| Roo Code    | `omniroute setup-roo`      | 寫入 Roo 匯入 JSON（`~/.omniroute/roo-settings.json`），設定 `roo-cline.autoImportSettingsPath`，並列印介面步驟（OpenAI 相容，Base URL **含** `/v1`）      |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`：`openai-compat` 提供者，`base_url` **含** `/v1`，金鑰透過 `$OMNIROUTE_API_KEY` 參照                                          |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`：`language_models.openai_compatible.omniroute`，`api_url` **含** `/v1`，金鑰由 Zed 從 `$OMNIROUTE_API_KEY` 讀取（從不寫入）  |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml`（`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **不含** `/v1` + `GOOSE_MODEL`）+ 環境變數設定方案                                  |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml`（`openai-api-base` **不含** `/v1` + `model: openai/<id>`）+ 環境變數設定方案（`aider --message --yes`）                                |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` 項目，以及 `~/.qwen/.env` 中的 `OMNIROUTE_API_KEY`                                                      |
+| CLI         | 命令                       | 它寫了什麼                                                                                                                                            |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml`設定檔（每個型號）                                                                                                       |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` （每個型號）                                                                                                |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` —與每個目錄模型相容的`omniroute` openai 提供者（運行`opencode -m omniroute/<model>`）                              |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` （CLI模式） +列印VS代碼擴充設定以貼上（OpenAI相容，Base URL**沒有**`/v1`                                   |
+| 基洛程式碼  | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS程式碼`kilocode.*`設定— OpenAI 相容，基本URL**和**`/v1`                                                     |
+| 繼續        | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`**和**`/v1`, 透過`${{ secrets.OMNIROUTE_API_KEY }}`密鑰       |
+| Cursor      | `omniroute setup-cursor`   | 列印應用程式內步驟（設定→模型→覆蓋OpenAI基礎URL**和**`/v1` +密鑰+模型）。 Cursor配置僅是不透明的SQLite —聊天面板                                      |
+| 袋鼠程式碼  | `omniroute setup-roo`      | 寫入 Roo import JSON (`~/.omniroute/roo-settings.json`) +設定`roo-cline.autoImportSettingsPath` +列印UI步驟（OpenAI 相容，Base URL**和**`/v1`         |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat`提供者、 `base_url`**和**`/v1`, 透過`$OMNIROUTE_API_KEY`金鑰                                            |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`**和**`/v1`， Zed從`$OMNIROUTE_API_KEY`讀取的金鑰（從未寫入） |
+| 鵝          | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`**沒有**`/v1` + `GOOSE_MODEL`) + env 配方                                       |
+| 艾德爾      | `omniroute setup-aider`    | `~/.aider.conf.yml` （`openai-api-base`**沒有**`/v1` + `model: openai/<id>`) + env 配方 (`aider --message --yes`)                                     |
+| Qwen代碼    | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai`入口+ `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                         |
 
 ```bash
-# OpenCode（openai 相容提供者，包含所有目錄模型，遠端 VPS）
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # 只保留符合的模型
-opencode -m omniroute/glm/glm-5.2 "..."          # 請先匯出 OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode 還有功能更豐富的**外掛程式**整合：`omniroute setup opencode`（現已透過 `--remote` 支援遠端）會安裝 `@omniroute/opencode-plugin`。
-> `setup-opencode` 是輕量級的 openai 相容替代方案。API 金鑰透過 `{env:OMNIROUTE_API_KEY}` 參照，從不寫入磁碟。
+> OpenCode還有更豐富的**外掛**整合： `omniroute setup opencode` （現在透過`--remote`進行遠端感知）安裝`@omniroute/opencode-plugin`。 `setup-opencode`是相容 openai 的輕量級替代方案。 API金鑰透過`{env:OMNIROUTE_API_KEY}`引用， —從未寫入磁碟。
 >
-> 在 OpenCode v2 上，請改用 `@omniroute/opencode-plugin-v2`：目錄相同，但載入器契約不同。當整合已連線時，它會從 OpenCode 自身的憑證儲存區讀取金鑰，因此遠端閘道根本不需要在 `opencode.json` 中放入金鑰。
+> 在OpenCode v2 上，改用`@omniroute/opencode-plugin-v2` ：相同的目錄，不同的載入器合約。當整合連接時，它會從OpenCode自己的憑證儲存中讀取金鑰，因此遠端網關根本不需要`opencode.json`中的金鑰。
 
 ---
 
 ## 管理上下文（在伺服器之間切換）
 
-**上下文**是已儲存的伺服器（baseUrl + 憑證 + 範圍）。`omniroute connect` 會建立一個並使其啟用；從那時起，每個命令都將針對它。使用 `omniroute contexts` 來管理和切換它們：
+一個**情境**是已儲存的伺服器（baseUrl +憑證+範圍）。 `omniroute connect`建立一個並使其處於活動狀態；從那時起，命令就以它為目標。使用`omniroute contexts`管理它們並在它們之間切換：
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -326,17 +346,30 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**切換伺服器** — 每個後續命令都將遵循作用中的上下文：
+**切換伺服器**—指令遵循活動上下文，[但保留在您電腦上的指令](#commands-that-stay-on-your-machine)除外：
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**手動新增上下文**（而不是 `connect`）、檢查或重新命名：
+**選擇一個命令的伺服器**無需切換。 `--context`命名已儲存的伺服器， `--base-url`取任何位址， `--api-key`是傳送的金鑰。它們在命令之前和之後工作：
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- 順序是： `--base-url`、 `--context`、 `OMNIROUTE_BASE_URL`、 `OMNIROUTE_CONTEXT`，活動上下文。 `launch`、 `launch-codex`、 `fcc-claude`和`setup-*`指令不讀取`OMNIROUTE_BASE_URL`。在還有`--port`、 `--base-url`和`--context`的命令中，它勝出。
+- 上下文的憑證僅傳送到該上下文的伺服器。
+- 空值和未儲存的上下文都是錯誤，並且不會發送請求。
+- 將變更傳送到另一台伺服器或要求您確認的命令首先會列印 stderr: `Server: https://staging.example.com:20128`上的位址。 `--quiet`隱藏它。
+- 一些命令將這些名稱之一用於其他用途。 `nodes add`之後的`--base-url`是節點的位址；在`cost`之後， `--api-key`僅顯示具有該名稱或 id 的金鑰。在命令之前，雙方仍然選擇伺服器和金鑰。
+
+**手動新增上下文**（而非`connect`）、檢查或重新命名：
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -345,15 +378,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**移除上下文** — 會提示確認；傳遞 `--yes` 以跳過（腳本/非互動式 shell 所需，否則會安全地拒絕）：
+**刪除上下文**—提示確認；傳遞`--yes`來跳過它（腳本/非互動式 shell 需要，否則會安全拒絕）：
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) 無法移除。移除作用中的上下文會回退到 `default`。提示：移除上下文只會刪除**本機**儲存的憑證 — 使用 `omniroute tokens revoke <id>` 在伺服器上撤銷令牌以實際終止存取。
+> `default` (localhost) 無法刪除。刪除活動上下文回退到`default`。提示：刪除上下文只會刪除**當地的**儲存的憑證—使用`omniroute tokens revoke <id>`撤銷伺服器上的令牌以實際終止存取。
 
-**匯出/匯入上下文**（例如，在機器之間移動它們）。匯出預設會省略憑證，包括透過檔案備用儲存的憑證。當需要可攜帶憑證的備份時，請明確使用 `--include-secrets`：
+**出口/進口**上下文（例如在機器之間移動它們）。預設情況下，匯出會忽略憑證，包括檔案後備儲存的憑證。當需要便攜式憑證備份時明確使用`--include-secrets` ：
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -362,7 +395,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` 在匯出前解析金鑰鏈參考，如果任何參考的憑證無法讀取，則會失敗。`--no-secrets` 始終優先。匯出檔案以 `0600` 模式原子寫入。將明確包含秘密的匯出視為秘密資料。在沒有可用作業系統金鑰鏈的無頭系統上，CLI 會回退到 `config.json` 並以 `0600` 模式儲存，並列印一次性警告；在此模式下，預設匯出仍會被編輯。
+`--include-secrets`在匯出之前解析鑰匙串引用，如果無法讀取任何引用的憑證，則會失敗。 `--no-secrets`始終優先。匯出檔案以`0600`模式原子寫入。將明確包含秘密的匯出視為秘密資料。在沒有可用OS鑰匙圈的無頭系統上， CLI會回退到`0600`模式的`config.json`並列印一次性警告；在此模式下，預設匯出仍保持編輯狀態。
 
 ---
 

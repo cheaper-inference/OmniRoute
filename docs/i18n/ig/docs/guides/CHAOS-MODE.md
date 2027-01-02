@@ -4,45 +4,26 @@
 
 ---
 
-> **Dashboard:** **Chaos Mode** (ogwe akụkụ) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (nnọkọ dashboard) · `POST /api/skills/collect/chaos` (igodo API)  
-> **Ebe mmalite:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Dashboard:**** Ọnọdụ ọgba aghara** (sidebar) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (nnọkọ dashboard) · `POST /api/skills/collect/chaos` ( igodo API )** Isi mmalite:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode na-eziga **otu ọrụ nye ọtụtụ ndị na-enye ọrụ n'otu oge** — onye na-enye ọrụ ọ bụla sonyere
-na-eweta otu instance nke model, ị ga-enwetakwa azịza niile n'akụkụ ibe ha (ma ọ bụ jikọta ha n'usoro). Ọ bụ
-ebe a na-eme ihe site n'ọtụtụ model, ọ bụghị atụmatụ routing: ọ naghị emetụta traffic `/v1/chat/completions`
-gị nke nkịtị ma ọlị.
+Ụdị ọgba aghara na-eziga** otu ọrụ nye ọtụtụ ndị na-eweta otu oge** — onye ọ bụla na-eweta ọrụ na-enye otu ihe atụ, ma ị na-enweta azịza niile n'akụkụ (ma ọ bụ agbụ). Ọ bụ elu ogbugbu ọtụtụ ụdị, ọ bụghị atụmatụ ịkwọgharị: ọ dịghị emetụta okporo ụzọ `/v1/chat/completions` gị nkịtị.
 
-**Nkọwapụta ọdịiche — e nwere ihe atọ dị iche iche e wepụtara nwere "chaos" n'aha ha:**
+**Desambiguation — ihe atọ dị iche iche nwere "ọgbaghara" n'aha:**
 
-| Ihe               | Ihe ọ bụ                                                                                                                                                                         | Ebe e dere nkọwa ya                          |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**    | Ibe dashboard + API akọwara ebe a: gbasaa otu ọrụ gaa ọtụtụ ndị na-enye ọrụ (n'otu oge ma ọ bụ site na mmekorita).                                                               | Ntuziaka a                                   |
-| `auto/chaos`      | Id model Auto-Combo: mgbasa n'otu oge, otu model maka onye na-enye ọrụ ọ bụla, otu oku upstream maka nke ọ bụla. Ọ bụghị fault injection ([nkọwa](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Nhazi chaos combo | Combo echekwara nke nwere `config.chaos.enabled` na-agbasa n'otu ụzọ ahụ (naanị site na API); `judgeModel` na-ahọrọ naanị azịza ikpeazụ, enweghị oku synthesis.                  | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Ihe                   | Kedu ihe ọ bụ                                                                                                                                                             | Ebe edere ya                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Ọnọdụ ọgba aghara** | Ibe dashboard + API kọwara ebe a: na-akwado otu ọrụ nye ọtụtụ ndị na-enye ọrụ (ntụgharị ma ọ bụ imekọ ihe ọnụ).                                                           | Ntuziaka a                                   |
+| `auto/chaos`          | Id ụdị combo akpaaka: fan-out yiri, otu ihe nlereanya maka onye na-eweta ya, otu oku dị elu nke ọ bụla. Ọ bụghị mmejọ injection ( [nkọwa](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Chaos combo nhazi     | Ngwakọta na-adịgide adịgide yana ndị na-akwado `config.chaos.enabled` pụta otu ụzọ ahụ (API-naanị); `judgeModel` na-ahọrọ azịza ikpeazụ, enweghị oku njikọ.               | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: mgbasa n'otu oge
+## `auto/chaos`: yiri fan-out
 
-`auto/chaos` **abụghị** njikwa maka fault-injection ma ọ bụ nnwale resilience. Mgbe a rịọrọ
-`model: "auto/chaos"` na `/v1/chat/completions`:
+`auto/chaos` bu** ọ bụghị** mkpịsị ugodi mmejọ ma ọ bụ mkpịsị nyocha-nlekwa anya. Na-arịọ `model: "auto/chaos"` na `/v1/chat/completions`:
 
-1. Ọ na-ewulite panel nke nwere **otu model maka onye na-enye ọrụ ọ bụla**: candidate mbụ nke
-   onye na-enye ọrụ ọ bụla ejikọrọ, dịka usoro candidate-pool si dị, ruo ndị otu 5
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, nke oke ya bụ 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Ngwugwu weight `chaos-mode`
-   na-edobe naanị `weight` nke onye otu ọ bụla; mgbasa ahụ anaghị agụ ya.
-2. Ọ na-eziga otu request ahụ nye onye otu panel ọ bụla **n'otu oge**, ya mere otu request
-   na-efu otu oku upstream maka onye otu panel ọ bụla
-   (`open-sse/services/autoCombo/chaosEngine.ts`, nke
-   `open-sse/services/combo.ts` na-ezipụ).
-3. Ọ na-stream otu ahịrị status maka onye otu panel ọ bụla ozugbo ọ bịarutere: comment SSE
-   (`: chaos <index> ok|fail <model>`) na ndabara, tinyere event `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`) mgbe request ahụ debere
-   `stream_options.include_chaos_parts: true`. Ihe ndị a anaghị ebu ederede azịza.
-4. Ọ na-eziga **otu** azịza panel dịka chunk ikpeazụ n'ụdị OpenAI: nke onye otu panel
-   mbụ (`auto/chaos` na-edobe ya dịka `judgeModel`) mgbe ọ gara nke ọma, ma ọ bụghị ya,
-   nke onye otu ikpeazụ gara nke ọma. A naghị eweghachi azịza ndị ọzọ nke panel ahụ, ya mere
-   ị na-akwụ ụgwọ maka oku N ma nata otu completion.
+1. Na-ewu panel nke** otu ihe nlereanya kwa onye na-eweta ya** : onye ndoro-ndoro nke mbụ nke onye ọ bụla na-enye njikọ, na nhazi-ọdọ mmiri, ruo ndị òtù 5 (`OMNIROUTE_CHAOS_MAX_PANEL`, capped na 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Mkpọ arọ `chaos-mode` na-edobere `weight` onye ọ bụla; onye fan-out anaghị agụ ya.
+2. Na-ezigara ndị otu panel ọ bụla otu arịrịọ ahụ** n'otu n'otu** , yabụ otu arịrịọ na-efu otu oku na-aga elu maka onye otu panel (`open-sse/services/autoCombo/chaosEngine.ts`, ezitere na `open-sse/services/combo.ts`).
+3. Na-ebunye otu ahịrị ọkwa nke onye otu panel ka ọ na-agbada: nkọwa SSE (`: chaos <index> ok|fail <model>`) na ndabara, gbakwunyere mmemme `omni-chaos-part` (`model`, `index`, `ok`, `error`) mgbe arịrịọ ahụ setịpụrụ `stream_options.include_chaos_parts: true`. Ndị a enweghị ederede azịza.
+4. Na-eziga** otu** azịza panel dị ka nke ikpeazụ OpenAI-style chunk: onye otu panel nke mbụ (`auto/chaos` setịpụrụ ya dị ka `judgeModel`) mgbe ọ ga-aga nke ọma, ma ọ bụghị nke ikpeazụ onye otu na-aga nke ọma. Azịza panel nke ọzọ adịghị alaghachite, yabụ ị kwụọ ụgwọ maka oku N wee nweta otu mmecha.
 
 ## Melite
 

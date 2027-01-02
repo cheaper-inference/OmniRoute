@@ -55,7 +55,7 @@ Nová karta na extrahovanie obsahu z URL cez `POST /v1/web/fetch` (vytvorená v 
 - Odoslať → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` vykreslí náhľad markdown prepínač + raw.
 - Cap: ak telo odpovede >** 256 KB** , UI zobrazuje `(truncated, view raw)` a otvára sa v režime Monaco (D21).
-- Panel metadát: poskytovateľ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latencia, cena, veľkosť odpovede, počet odkazov.
+- Panel metadát: poskytovateľ (jeden zo `WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`), latencia, cena, veľkosť odozvy, počet odkazov.
 - Používa háčik `useScrapeFetch.ts`.
 
 ### Porovnať Tab
@@ -100,7 +100,36 @@ Spustí rovnakú query/URL naprieč až** 4 poskytovatelia paralelne** (D22):
 
 ## Katalóg poskytovateľa
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Vyhľadávanie a zoškrabovanie
+
+Zvoľte `contextdev-search` ak chcete nájsť referencie a prečítať si verejnú stránku cez [Context.dev](https://docs.context.dev/keyless). Obe cesty volajú priamo Context.dev. Spúšťajú sa iba pri explicitnom výbere a nepoužívajú pripojenie AI/ML API Toolbox. Používajte iba verejné dopyty a URLs. Upstream prijíma hľadané výrazy a filtre alebo možnosti URL stránky a vykresľovania.
+
+Keď je OmniRoute spustený lokálne, vyskúšajte tieto požiadavky. Ak vaša brána vyžaduje autentifikáciu, pridajte jej obvyklú hlavičku autorizácie klienta do oboch príkazov.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Prvá odpoveď uvádza zdroje pod `results`. Ak chcete prečítať jeden z nich, nahraďte URL v druhom príklade jeho `url` a skontrolujte `content` a `metadata`.
+
+| Prevádzka                                                             | Bez kľúča Context.dev                                   | S kľúčom Context.dev                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------- |
+| [Hľadať](https://docs.context.dev/api-reference/web-scraping/search)  | Obmedzené vyhľadávanie na webe, až 10 výsledkov         | Web alebo správy, až 100 výsledkov       |
+| [Škrabať](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML alebo odkazy extrahované lokálne zo HTML | Tiež snímky obrazovky a čakanie na výber |
+
+Ak chcete použiť kľúč, pridajte pripojenie Context.dev pod** Poskytovatelia vyhľadávania** v `/dashboard/providers`. [Získajte kľúč](https://www.context.dev/dashboard/api-keys) a nechajte ho na bráne. Overenie spustí vyhľadávanie s jedným výsledkom. Kľúčové požiadavky môžu spotrebovať kredity vrátane overenia. Pri kľúčovom vyhľadávaní brána zaznamenáva kredity, ktoré Context.dev uvádza, za priebežnú cenu 2 doláre za 1 000, čo je odhad pre iné plány. Čítania stránok sa zaznamenávajú bez ceny.
+
+Bez kľúča zdieľajú vyhľadávania a čítania stránok jednu dennú kvótu určenú na vyskúšanie služby. Keď sa minie, OmniRoute odpovedá na bezkľúčové požiadavky pomocou HTTP 429 a znovu zavolá Context.dev až o 00:00 UTC. Žiadosti s kľúčom sa nezadržiavajú.
+
+Vyhľadávanie tiež akceptuje alias `contextdev`. Použite dopyty do 500 znakov, `language`, `time_range` a `filters.include_domains` alebo `filters.exclude_domains`. Správy prijímajú iba jednu z až 3 zahrnutých domén, `country` alebo `language`, a odpovedajú HTTP 400 na kombináciu. Lokálne filtruje vylúčených hostiteľov. Číselné posuny nie sú podporované. Ak chcete prečítať celú stránku, použite trasu načítania s hĺbkou 0. Text sa obmedzuje na 100 000 znakov a odozvy smerom hore na 4 MiB. Formát `links` vráti deduplikované URLs v `links`. Snímka obrazovky je údaj URL v `screenshot_url`.
+
+**Pred návratom k verzii bez Context.dev** , skontrolujte uložené vyhľadávanie a načítajte kombá, ktoré používajú `contextdev-search` alebo jeho alias `contextdev`. Staršia verzia môže v tichosti preskočiť tento cieľ a odoslať požiadavku inému poskytovateľovi v kombinácii. Ak nezostane žiadny kompatibilný cieľ, žiadosť môže zlyhať so HTTP 400. Pred prechodom na nižšiu verziu prepnite dotknutých volajúcich na kombináciu so schválenými poskytovateľmi alebo ich pozastavte. Po návrate otestujte každú kombináciu pomocou necitlivého dopytu alebo verejného URL a pred obnovením prevádzky overte, ktorý poskytovateľ to spracoval. Pri inovácii znova skontrolujte uložené kombá, pretože nezmenený cieľ Context.dev sa môže znova aktivovať.
 
 ### DeepSeek Vyhľadávanie a načítanie
 
@@ -112,13 +141,13 @@ Použite `provider: "deepseek-search"` so `POST /v1/search` alebo `POST /v1/web/
 
 Krajina, posun stránkovania, hodinové rozsahy a `content_options.max_characters` sú skôr odmietnuté, než v tichosti ignorované. Fetch akceptuje HTTP(S) URLs bez vložených poverení, vráti iba Markdown, obmedzí vrátený obsah na 100 000 znakov a nepodporuje hĺbku prehľadávania ani čakanie na selektory. Oba upstream koncové body sú pevné a presmerovania sú zakázané, aby sa chránil kľúč API.
 
-Každá úspešná neprázdna požiadavka upstream stojí** 0,00075 USD** nezávisle od počtu výsledkov. Prázdne výsledky vyhľadávania a zlyhania stoja nulu; odpovede na vyhľadávanie uložené vo vyrovnávacej pamäti nevykonajú ďalšie volanie proti prúdu. Toto je samostatné oceňovanie API : vyhľadávania, ktoré model spúšťa prostredníctvom nástrojov na strane servera DeepSeek, sa neúčtujú za žiadosť (platí len tokeny modelu). Pozrite si [oficiálneho sprievodcu Search & Fetch](https://api-docs.deepseek.com/guides/search/).
+Každá úspešná neprázdna upstream žiadosť stojí** 0,00075 USD** nezávisle od počtu výsledkov. Prázdne výsledky vyhľadávania a zlyhania stoja nulu; odpovede na vyhľadávanie uložené vo vyrovnávacej pamäti nevykonajú ďalšie volanie proti prúdu. Toto je samostatné oceňovanie API : vyhľadávania, ktoré model spúšťa prostredníctvom nástrojov na strane servera DeepSeek, sa neúčtujú za žiadosť (platí len tokeny modelu). Pozrite si [oficiálneho sprievodcu Search & Fetch](https://api-docs.deepseek.com/guides/search/).
 
 ### Katalógová odpoveď
 
 `ProviderCatalog.tsx` odhaľuje úplný zoznam poskytovateľov zo `GET /api/search/providers` (rozšírený v F4 tak, aby zahŕňal poskytovateľov načítania):
 
-| `kind` | `"search"` (24 poskytovateľov) alebo `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, agilné-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` v `open-sse/config/searchRegistry.ts`) alebo `"fetch"` (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) |
 
 Stav je** odvodené v čase vyžiadania** skontrolovaním, či existujú poverenia a či sú všetky kľúče momentálne v režime cooldown.
 
@@ -142,7 +171,7 @@ Pre túto funkciu bola potrebná iba jedna zmena backendu:
 
 `src/app/api/search/providers/route.ts` bola rozšírená na:
 
-- Do poľa zahrňte všetkých poskytovateľov načítania (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Zahrňte každého poskytovateľa načítania (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) do poľa.
 - Pridajte `kind: "search" | "fetch"` ku každej položke.
 - Pridajte `status: "configured" | "missing" | "rate_limited"` odvodené od aktuálneho stavu poverení.
 - Zachovať spätnú kompatibilitu — existujúcich polí (`id`, `name` atď.) bez zmeny.

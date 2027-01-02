@@ -177,17 +177,21 @@ Persistiu em `<DATA_DIR>/server.env`. `DATA_DIR` resolve para:
 
 ## Pesquisa de arquivo de ambiente
 
-Antes de gerar o servidor, o processo principal (`getPreferredEnvFilePath()` em `electron/main.js`) escolhe** um** Arquivo `.env` : o primeiro deles que existe.
+Antes de gerar o servidor, o processo principal (`readEnvFile()` em `electron/lib/envFileRules.js`) escolhe** um** Arquivo `.env` : o primeiro deles que existe.
 
 1. `$DATA_DIR/.env`, quando `DATA_DIR` está definido no ambiente com o qual o aplicativo foi iniciado.
 2. `<resolved DATA_DIR>/.env`, usando os mesmos padrões acima: `%APPDATA%\omniroute\.env` em Windows, `$XDG_CONFIG_HOME/omniroute/.env` ou `~/.omniroute/.env` em Linux e macOS.
-3. `.env` no diretório de trabalho do processo.
+3. `.env` no diretório de trabalho do processo, a pasta a partir da qual o aplicativo foi aberto.
 
-O processo principal lê apenas esse arquivo; os candidatos posteriores não são mesclados. O ambiente do servidor é então construído com esta precedência (a mais alta primeiro):
+Os dois primeiros podem definir todas as variáveis. O terceiro segue a mesma regra da linha de comando: pode definir apenas `REQUIRE_API_KEY` (para ligá-lo), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` e `FORCE_COLOR`. Quando possui outras linhas, uma mensagem as nomeia e mostra o arquivo para o qual movê-las. No modo headless os nomes vão apenas para o log. Se uma das linhas for `DATA_DIR`, escreva o caminho completo dessa pasta no novo arquivo.
+
+O processo principal lê apenas o arquivo escolhido; os candidatos posteriores não são mesclados. O ambiente do servidor é então construído com esta precedência (a mais alta primeiro):
 
 1. O ambiente do processo Electron (variáveis herdadas de tudo o que iniciou o aplicativo).
 2. O arquivo `.env` selecionado.
 3. `<DATA_DIR>/server.env` (os segredos do bootstrap acima).
+
+Um valor vazio nunca substitui um de nível inferior, portanto `JWT_SECRET=` em uma cópia de `.env.example` deixa o segredo salvo em uso.
 
 O ambiente do processo é capturado quando o aplicativo é iniciado, portanto, uma variável de ambiente do sistema ou do usuário definida enquanto o aplicativo está em execução (inclusive enquanto ele permanece na bandeja após a janela ser fechada) não chega ao servidor até que o aplicativo seja totalmente encerrado e reiniciado. Para botões de tempo de execução como `CONTEXT_LENGTH_<PROVIDER>` (consulte [Variáveis de ambiente: comprimento de contexto por provedor](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), prefira o arquivo `.env` e saia completamente (bandeja,** Desistir** ) e relançar.
 
@@ -197,6 +201,15 @@ O ambiente do processo é capturado quando o aplicativo é iniciado, portanto, u
 - macOS: `titleBarStyle: "hiddenInset"`, semáforo em `{ x: 16, y: 16 }`.
 - Windows/Linux: barra de título nativa.
 - O botão Fechar minimiza para a bandeja; o menu da bandeja tem** Abrir OmniRoute** ,** Abra o painel** (navegador externo),** Porta do servidor** submenu,** Verifique se há atualizações** ,** Desistir** .
+
+### Correndo sem janela
+
+Inicie o aplicativo com `--headless` para executar seu servidor sem janela e sem ícone na bandeja. Não abre um navegador para você: abra o painel em `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` também desliga o painel (consulte [Modo sem cabeça](./HEADLESS.md) ).
+
+- **Escreva exatamente `true`.** O servidor e o CLI também aceitam `1`, `yes` e `on`. No aplicativo, esses valores abrem a janela em `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Defina-o no ambiente a partir do qual o aplicativo é iniciado.** Um arquivo `.env` chega ao servidor, mas não à janela, então o mesmo erro aparece, mesmo com `true`.
+- **Para verificar se está funcionando,** abra `http://127.0.0.1:20128/api/monitoring/health`. Iniciar o aplicativo novamente não mostra nada.
+- **Para parar com isso,** use o terminal que iniciou o aplicativo. Sem bandeja não há** Desistir** menu, e o aplicativo imprime `Press Ctrl+C to terminate the process.` lá quando seu servidor estiver pronto.
 
 ## Política de segurança de conteúdo
 

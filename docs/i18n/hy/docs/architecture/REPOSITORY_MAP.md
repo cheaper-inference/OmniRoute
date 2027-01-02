@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | Ֆայլ        | Նպատակը                                                                                                  |
 | ----------- | -------------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Ճշմարտության մեկ աղբյուր AI յուրաքանչյուր օգնականի համար՝ կոնվենցիաներ, որակյալ դարպասներ, կոշտ կանոններ |
-| `CLAUDE.md` | Claude Code-ի հատուկ դելտաներ; ներմուծում է `AGENTS.md`                                                  |
+| `CLAUDE.md` | Claude Code- հատուկ դելտաներ; ներմուծում է `AGENTS.md`                                                   |
 | `GEMINI.md` | Երկվորյակներին հատուկ դելտաներ; ցույց է տալիս դեպի `AGENTS.md`                                           |
 
 Ներդրված ուղեցույցներ կան նաև իրենց նկարագրած կոդի կողքին՝ `open-sse/services/AGENTS.md` և `src/lib/db/AGENTS.md`:
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | Անկախ կոնֆիգուրացիա միայն հիմնական `complexity` + `max-lines-per-function` ով (օգտագործվում է թեստերի միջոցով) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier կանոններն ու բացառումները                                                                             |
 | `.editorconfig`                           | Խմբագրի լռելյայն (2 բացատ նահանջ)                                                                              |
-| `.markdownlint.json`                      | Խորհրդատվական նշագրման լինտ (`npm run lint:md`)                                                                |
+| `.markdownlint.json`                      | Խորհրդատվական նշագրման lint (`npm run lint:md`), այն բաց է թողնում `.markdownlint-cli2.jsonc` ում              |
 | `.vale.ini`                               | Խորհրդատվական արձակ lint (`npm run lint:prose`), բառապաշար `.vale/`                                            |
 
 ### Թեստեր, գնահատում և ծածկույթ
@@ -124,11 +124,11 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | Ֆայլ                          | Նպատակը                                                                                               |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `vitest.config.ts`            | jsdom Vitest փաթեթ՝ `npm run test:vitest:ui` (վահանակ `.tsx`, կեռիկներ, memory/skills թեստեր)         |
-| `vitest.mcp.config.ts`        | Հանգույց Vitest հավաքակազմ. `npm run test:vitest` (MCP սերվեր, autoCombo, համակցված, API `.spec.ts`)  |
+| `vitest.mcp.config.ts`        | Հանգույց Vitest փաթեթ՝ `npm run test:vitest` (MCP սերվեր, autoCombo, համակցված, API `.spec.ts`)       |
 | `vitest.quarantine.config.ts` | Գործարկում է `config/quality/vitest-exclusions.json` ում թվարկված կարանտինային ֆայլերը                |
 | `vitest.e2e-live.config.ts`   | Կենդանի սերվերի Vitest փաթեթներ (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
 | `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                         |
-| `stryker.conf.mjs`            | Stryker մուտացիայի թեստավորում (`npm run test:mutation`; `tap.testFiles` հաշվարկը `mutate` ից)        |
+| `stryker.conf.mjs`            | Stryker մուտացիայի փորձարկում (`npm run test:mutation`, `tap.testFiles` ի հաշվարկը `mutate` ից)       |
 | `stryker.disablebail.mjs`     | Stryker տարբերակ առանց գրավի, թեստային ավելորդության չափման համար                                     |
 | `promptfooconfig.yaml`        | promptfoo LLM-security suite                                                                          |
 | `codecov.yml`                 | Codecov patch-ծածկման կարգավորումներ                                                                  |
@@ -225,7 +225,7 @@ src/
 
 API երթուղիները հետևում են `Route → CORS → Zod validation → optional auth → policy → handler`; տես [ARCHITECTURE.md](ARCHITECTURE.md) և [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
-Ռադարի էկրանները տեսանելի են լռելյայն: Հոսքի համաժամացումը սկսվում է Ռադարի կամ Ազատ մակարդակների էկրանից համաձայնությունից հետո: Տես [Ռադարի ակտիվացում](../frameworks/RADAR.md#flag-radar_enabled-default-off) :
+Ռադարի էկրանները տեսանելի են լռելյայն: Հոսքի համաժամացումը սկսվում է Radar-ի կամ Free Tiers էկրանի համաձայնությունից հետո: Տես [Ռադարի ակտիվացում](../frameworks/RADAR.md#flag-radar_enabled-default-off) :
 
 ### `src/lib/` — սերվերի գրադարաններ
 
@@ -240,7 +240,7 @@ API երթուղիները հետևում են `Route → CORS → Zod validatio
 | Անվտանգություն և կառավարում      | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Գործակալի առանձնահատկությունները | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Փլագիններ և ծառայություններ      | `plugins/`, `services/` (ներկառուցված ծառայության տեղադրողներ և վերահսկիչ)                                          | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
-| Երթուղիավորում և ճկունություն    | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Ուղղորդում և ճկունություն        | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
 | Վստահված անձինք և ցանցային կապը  | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, թունելային մոդուլներ                           | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Աշխատանքներ և ժամանակացույց      | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Դիտորդականություն և արտահանում   | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
@@ -262,14 +262,14 @@ API երթուղիները հետևում են `Route → CORS → Zod validatio
 
 ### `src/lib/db/` — տվյալների բազա
 
-| Ճանապարհ              | Նպատակը                                                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                            |
-| `db/migrations/`      | Համարակալված, անզոր `.sql` միգրացիաներ (գրելու պահին 291 ֆայլ, `check-migration-numbering.mjs` պահակների համարակալում)                  |
-| `db/migrationRunner/` | Միգրացիոն վազորդ                                                                                                                        |
-| `db/adapters/`        | SQLite վարորդի ադապտերներ (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                             |
-| `db/repositories/`    | SQLite պահեստի ներդրում (կոմբոներ, խաղահրապարակի նախադրյալներ, երթուղիների կազմաձևում)                                                  |
-| `db/<domain>.ts`      | Մոտ 231 տիրույթի մոդուլներ (մատակարարներ, կոմբինացիաներ, apiKeys, կարգավորումներ, օգտագործում,…) — միշտ դրանք ուղղակիորեն ներմուծում են |
+| Ճանապարհ              | Նպատակը                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                             |
+| `db/migrations/`      | Համարակալված, անզոր `.sql` միգրացիաներ (գրելու պահին 291 ֆայլ, `check-migration-numbering.mjs` պահակների համարակալում)                   |
+| `db/migrationRunner/` | Միգրացիոն վազորդ                                                                                                                         |
+| `db/adapters/`        | SQLite վարորդի ադապտերներ (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                              |
+| `db/repositories/`    | SQLite պահեստի ներդրում (կոմբոներ, խաղահրապարակի նախադրյալներ, երթուղիների կազմաձևում)                                                   |
+| `db/<domain>.ts`      | Մոտ 231 տիրույթի մոդուլներ (մատակարարներ, կոմբինացիաներ, apiKeys, կարգավորումներ, օգտագործում, …) — միշտ դրանք ուղղակիորեն ներմուծում են |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -285,7 +285,7 @@ API երթուղիները հետևում են `Route → CORS → Zod validatio
 | `shared/components/`                                           | Վահանակի բաղադրիչները և ադապտերները `packages/ui-kit` — ի վրա տես [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                         |
 | `shared/constants/`                                            | Մատակարարների կատալոգ (`providers.ts`), երթուղային ռազմավարություններ, CLI գործիքներ, պատկերակների քարտեզ, վերնագրի վերնագրի հերքման ցուցակ,…                  |
 | `shared/validation/`                                           | Zod սխեմաներ և վավերացման օգնականներ                                                                                                                           |
-| `shared/utils/`                                                | Անջատիչ, API ստեղնի վավերացում, առբերման ժամանակի ընդհատումներ, առանձնահատկությունների դրոշներ,…                                                               |
+| `shared/utils/`                                                | Անջատիչ, API ստեղնի վավերացում, բեռնման ժամանակի ընդհատումներ, առանձնահատկությունների դրոշներ,…                                                                |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Զրույցի ընդունման միջին ծրագիր, ցանցային օգնականներ, հաճախորդների ծառայություններ, React կեռիկներ                                                              |
 
 ---
@@ -557,11 +557,12 @@ PR `CHANGELOG.md` խմբագրելու փոխարեն ավելացնում է մ
 
 ## `deploy/` — Kubernetes
 
-| Ճանապարհ                                           | Նպատակը                                                                                                               |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Սաղավարտի աղյուսակ (`Chart.yaml`, `values.yaml`, տեղակայման ձևանմուշներ, սպասարկում, մուտք, PVC, գաղտնիք, կազմաձևում) |
-| `deploy/kubernetes/base/`                          | Կարգավորեք բազան (անունների տարածություն, տեղակայում, ծառայություն, PVC, կազմաձևում, `secret.example.yaml`)           |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Կլաստերի հատուկ ծածկույթներ (մուտք, պահեստավորման դաս, ռեսուրսներ, զոնդեր)                                            |
+| Ճանապարհ                                           | Նպատակը                                                                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Սաղավարտի աղյուսակ (`Chart.yaml`, `values.yaml`, տեղակայման ձևանմուշներ, սպասարկում, մուտք, PVC, գաղտնիք, կազմաձևում)                  |
+| `deploy/kubernetes/base/`                          | Կարգավորեք բազան (անունների տարածություն, տեղակայում, ծառայություն, PVC, կազմաձևում, ցանցային քաղաքականություն, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Կլաստերի հատուկ ծածկույթներ (պահեստավորման դաս, ռեսուրսներ, զոնդեր)                                                                    |
+| `deploy/kubernetes/components/`                    | Ընտրեք Ingress-ը ingress-nginx-ի կամ Traefik-ի համար, յուրաքանչյուրն իր NetworkPolicy թույլտվության կանոնով                            |
 
 Տես [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

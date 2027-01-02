@@ -26,45 +26,30 @@
 
 ## §1 — MITM রুট-CA ইনস্টল (`77484.js`)
 
-**সোর্স ফাইলগুলো**:
+**উৎস ফাইল** :
 
-- `src/mitm/cert/install.ts` — পাবলিক `installCert()` / `uninstallCert()`,
-  প্ল্যাটফর্মভিত্তিক `installCertWindows/Mac/Linux`।
-- `src/mitm/systemCommands.ts` — ইনস্টল পাথগুলোতে ব্যবহৃত শেয়ার্ড `execFile` /
-  `spawn` / PowerShell হেল্পার।
+- `src/mitm/cert/install.ts` — পাবলিক `installCert()` / `uninstallCert()`, প্রতি-প্ল্যাটফর্ম `installCertWindows/Mac/Linux`।
+- `src/mitm/systemCommands.ts` — শেয়ার্ড `execFile` / `spawn` / PowerShell সাহায্যকারী ইনস্টল পাথ দ্বারা ব্যবহৃত।
 
-**ট্রিগার**: ব্যবহারকারী স্থানীয় ড্যাশবোর্ডের
-`/dashboard/cli-tools/mitm`-এ "Enable MITM proxy"-তে ক্লিক করেন। রুটটি কেবল
-লুপব্যাকের জন্য — `CLAUDE.md`-এর কঠোর নিয়ম #17 এবং
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()` দেখুন। কোনো টানেলের মাধ্যমে
-প্রকাশিত ফাঁস হওয়া JWT এই কোড পাথটি **ট্রিগার করতে পারে না**।
+**ট্রিগার** : ব্যবহারকারী স্থানীয় ড্যাশবোর্ডে, `/dashboard/tools/agent-bridge` এ বা `/dashboard/cli-code/antigravity` এর Antigravity কার্ডে MITM সার্ভার শুরু করে বা ক্লিক করে** ট্রাস্ট সার্টিফিকেট** প্রথম পৃষ্ঠায় রুটগুলি স্থানীয়-শুধুমাত্র — দেখুন কঠিন নিয়ম #17 `CLAUDE.md` এবং `src/server/authz/routeGuard.ts::isLocalOnlyPath()` এ। একটি ফাঁস হওয়া JWT একটি টানেলের মাধ্যমে উন্মুক্ত** পারে না** এই কোড পাথ ট্রিগার.
 
-**সম্পাদিত বিশেষাধিকারপ্রাপ্ত অপারেশনগুলো (প্ল্যাটফর্মভেদে)**:
+**বিশেষ সুবিধাপ্রাপ্ত অপারেশন সম্পাদিত (প্ল্যাটফর্ম প্রতি)** :
 
-| OS                     | কমান্ড(গুলো)                                                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC-এর মাধ্যমে `certutil -addstore Root <cert>`                                                                   |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>`-এর মাধ্যমে প্রতি-প্রোফাইল NSS DB আপডেট                                                |
+| OS                     | আদেশ(গুলি)                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Windows                | `certutil -addstore Root <cert>` মাধ্যমে UAC                                                                        |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                      |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (ডেবিয়ান) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | প্রতি-প্রোফাইল NSS DB আপডেট `certutil -d sql:<profile>` এর মাধ্যমে                                                    |
 
-এগুলো `mitmproxy`, Charles Proxy, Fiddler এবং Caddy-তে ব্যবহৃত একই কমান্ড।
-OmniRoute-এ এগুলোর উপস্থিতি `docs/security/STEALTH_GUIDE.md`-এ নথিভুক্ত আছে।
+এগুলি `mitmproxy`, চার্লস প্রক্সি, ফিডলার এবং ক্যাডি দ্বারা ব্যবহৃত একই কমান্ড৷ তারা যে OmniRoute তে বিদ্যমান তা `docs/security/STEALTH_GUIDE.md` এ নথিভুক্ত করা হয়েছে।
 
-**v3.8.6 প্রশমন**:
+**v3.8.6 প্রশমন** :
 
-- `runElevatedPowerShell()` এখন আর `-EncodedCommand <base64utf16le>` ব্যবহার
-  করে না। উন্নীত বিশেষাধিকারসহ চালানোর পেলোডটি প্রতিটি কলের জন্য একটি অস্থায়ী
-  `.ps1` ফাইলে (মোড 0o600, একটি ব্যক্তিগত `mkdtempSync` ডিরেক্টরির ভেতরে)
-  লেখা হয় এবং `-File`-এর মাধ্যমে সেটি উল্লেখ করা হয়। `finally`-তে ফাইলটি
-  আনলিঙ্ক করা হয়। এটি Socket.dev-এর AI ক্লাসিফায়ার দ্বারা চিহ্নিত প্রচলিত
-  base64-elevation-via-PowerShell ফিঙ্গারপ্রিন্টটি সরিয়ে দেয়।
-- `installCertWindows`-এ একটি ইনলাইন `SECURITY-AUDITOR-NOTE:` ব্লক রয়েছে,
-  যা এখানে নির্দেশ করে।
+- `runElevatedPowerShell()` আর `-EncodedCommand <base64utf16le>` ব্যবহার করে না। এলিভেটেড পেলোড একটি প্রতি-কল temp `.ps1` ফাইলে লেখা হয় (মোড 0o600, একটি ব্যক্তিগত `mkdtempSync` ডিরেক্টরির ভিতরে) এবং `-File` এর মাধ্যমে উল্লেখ করা হয়। ফাইলটি `finally` এ লিঙ্কমুক্ত করা হয়েছে। এটি Socket.dev-এর AI ক্লাসিফায়ার দ্বারা পতাকাঙ্কিত পাঠ্যপুস্তক base64-elevation-via-PowerShell ফিঙ্গারপ্রিন্ট সরিয়ে দেয়।
+- `installCertWindows` এখানে একটি ইনলাইন `SECURITY-AUDITOR-NOTE:` ব্লক নির্দেশ করে।
 
-**কেন আমরা এটি রাখছি**: MITM প্রক্সি একটি নথিভুক্ত ফিচার, যা
-`docs/security/STEALTH_GUIDE.md` এবং `docs/frameworks/MITM-PROXY.md`-এ ব্যবহৃত
-হয়েছে। এটি সরিয়ে দিলে agent-bridge ফিচার সেটটি ভেঙে যাবে।
+**কেন আমরা এটা রাখা** : MITM প্রক্সি হল একটি নথিভুক্ত বৈশিষ্ট্য যা `docs/security/STEALTH_GUIDE.md` এবং `docs/frameworks/AGENTBRIDGE.md` দ্বারা ব্যবহৃত হয়। এটি অপসারণ এজেন্ট-ব্রিজ বৈশিষ্ট্য সেট ভাঙ্গা হবে.
 
 ---
 
@@ -210,7 +195,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 webpack-এর `NormalModuleReplacementPlugin` চারটি মডিউলকে স্টাবের সঙ্গে অ্যালিয়াস করে:
 
-| মডিউল                                       | স্টাব                                            |
+| মডিউল                                       | স্টাব                                             |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

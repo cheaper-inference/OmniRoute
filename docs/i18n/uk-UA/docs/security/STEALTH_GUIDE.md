@@ -241,51 +241,51 @@ interface CliFingerprint {
 
 ---
 
-## MITM-проксі (Antigravity, Linux/macOS/Windows)
+## Проксі MITM (Antigravity, Linux/macOS/Windows)
 
-Для CLI, виконувані файли яких неможливо перенаправити через `OPENAI_BASE_URL`, OmniRoute запускає локальний проксі із завершенням TLS. Кінцеві точки розташовані в `src/app/api/cli-tools/antigravity-mitm/`.
+Для CLIs, чиї двійкові файли не можна переспрямувати через `OPENAI_BASE_URL`, OmniRoute запускає локальний проксі-сервер, що завершується TLS. Кінцеві точки знаходяться під `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Метод  | Кінцева точка                           | Призначення                                         |
+| метод  | Кінцева точка                           | призначення                                         |
 | ------ | --------------------------------------- | --------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Стан — запущено, pid, dnsConfigured, certExists     |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Запустити MITM (потрібні `apiKey` + `sudoPassword`) |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Статус — працює, pid, dnsConfigured, certExists     |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Запустіть MITM (потрібно `apiKey` + `sudoPassword`) |
 | DELETE | `/api/cli-tools/antigravity-mitm`       | Зупинити MITM                                       |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Перелічити псевдоніми моделей                       |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Зберегти псевдоніми моделей для інструмента         |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Список псевдонімів моделей                          |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Збережіть псевдоніми моделі для інструмента         |
 
-Цільовий перехоплюваний хост: **`daily-cloudcode-pa.googleapis.com`** (висхідний сервер Antigravity).
+Цільовий перехоплений хост:**`daily-cloudcode-pa.googleapis.com`** (Antigravity вище за течією).
 
-### Послідовність запуску (`src/mitm/manager.ts::startMitm`)
+### Початкова послідовність (`src/mitm/manager.ts::startMitm`)
 
-1. Згенерувати самопідписаний сертифікат через `selfsigned` (RSA-2048, SHA-256, 1 рік) — `cert/generate.ts`
-2. Установити сертифікат у системне сховище довіри — `cert/install.ts`
-3. Додати запис hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Запустити `src/mitm/server.cjs` із `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (типово `443`)
-5. Зберегти PID у `<DATA_DIR>/mitm/.mitm.pid`
+1. Створити самопідписаний сертифікат через `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Встановіть сертифікат до сховища довіри системи — `cert/install.ts`
+3. Додайте запис хостів `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Створення `src/mitm/server.cjs` за допомогою `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (завжди `443`)
+5. Збереження PID в `<DATA_DIR>/mitm/.mitm.pid`
 
-### Динамічне виявлення сховища довіри Linux — `cert/install.ts`
+### Linux динамічне виявлення довіреного сховища — `cert/install.ts`
 
-`getLinuxCertConfig()` проходить список пріоритетів і вибирає перший наявний каталог:
+`getLinuxCertConfig()` переглядає список пріоритетів і вибирає перший існуючий каталог:
 
-| Сімейство дистрибутивів  | Каталог                                     | Команда оновлення        |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| Сімейство дистрибутивів   | Довідник                                    | Команда оновлення        |
+| ------------------------- | ------------------------------------------- | ------------------------ |
+| Debian / Ubuntu           | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Арка / CachyOS / Манджаро | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                  | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Ім’я файлу сертифіката: `omniroute-mitm.crt`. Зіставлення відбитка виконується через `getCertFingerprint()` (SHA-1 від DER).
+Ім'я файлу сертифіката: `omniroute-mitm.crt`. Збіг відбитків пальців через `getCertFingerprint()` (SHA-1 з DER).
 
-Крім того, `updateNssDatabases()` установлює сертифікат у користувацькі бази даних NSS, коли доступна команда `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, усі профілі Firefox (включно зі snap), під псевдонімом **`OmniRoute MITM Root CA`**.
+Крім того, `updateNssDatabases()` встановлюється в NSS DBs для кожного користувача, коли `certutil` доступний: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, усі профілі Firefox (включаючи snap), під псевдонімом**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell із підвищеними привілеями → `certutil -addstore Root`
+- **Windows:** підвищений PowerShell → `certutil -addstore Root`
 
-### Автентифікація
+### Авт
 
-Усі кінцеві точки MITM вимагають автентифікації керування (`requireCliToolsAuth`). Пароль sudo кешується в області видимості модуля (ніколи не в `globalThis`) і очищається під час виклику `stopMitm()`.
+Усі кінцеві точки MITM вимагають автентифікації керування (`requireCliToolsAuth`). Пароль sudo зберігається в області видимості модуля (ніколи не `globalThis`) і видаляється в `stopMitm()`.
 
 ---
 

@@ -30,13 +30,12 @@ Monitorização  ← REORGANIZADO (Grupo B, plano 16)
 
 Prefixo do percurso: `/dashboard/costs/`
 
-| Artigo                | URL                                  | Descrição                                        |
-| --------------------- | ------------------------------------ | ------------------------------------------------ |
-| Visão geral           | `/dashboard/costs`                   | Painel de custos agregados (movido do Analytics) |
-| Preços                | `/dashboard/costs/pricing`           | Tabela de preços por modelo                      |
-| Orçamento             | `/dashboard/costs/budget`            | Alertas + de limites orçamentais                 |
-| Partilha de cota      | `/dashboard/costs/quota-share`       | Quota Share pools uso +                          |
-| Configuração do plano | `/dashboard/costs/quota-share/plans` | Substituições de planos por prestador            |
+| Artigo           | URL                            | Descrição                                                  |
+| ---------------- | ------------------------------ | ---------------------------------------------------------- |
+| Visão geral      | `/dashboard/costs`             | Painel de custos agregados (movido do Analytics)           |
+| Preços           | `/dashboard/costs/pricing`     | Tabela de preços por modelo                                |
+| Orçamento        | `/dashboard/costs/budget`      | Alertas + de limites orçamentais                           |
+| Partilha de cota | `/dashboard/costs/quota-share` | Pools de quotas partilhadas, limites do plano e utilização |
 
 **Justificativa** : O preço, o orçamento e a divisão de quotas estavam anteriormente sob `Monitoring > Costs Parameters`. Movê-los para uma secção dedicada de nível superior torna-os detetáveis sem navegar pelas ferramentas de observabilidade.
 

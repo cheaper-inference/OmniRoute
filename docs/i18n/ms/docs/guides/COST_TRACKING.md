@@ -43,19 +43,20 @@ Oleh sebab angka tersebut ialah anggaran:
 Kos datang daripada jadual harga yang digabungkan dalam [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts), dalam susunan keutamaan ini (** tertinggi dahulu** ):
 
 1. **Pengguna menimpa** harga — ditetapkan dalam papan pemuka atau melalui `PATCH /api/pricing` (ruang nama `pricing` ).
-2. **penyegerakan models.dev** harga — diambil daripada `https://models.dev/api.json` (ruang nama `models_dev_pricing` ).
-3. **penyegerakan LiteLLM** harga — diambil daripada `model_prices_and_context_window.json` awam LiteLLM(ruang nama `pricing_synced` ).
-4. **Lalai berkod keras** kadar — dihantar dalam [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+2. **Katalog pembekal** — harga yang diterbitkan oleh pembekal untuk modelnya sendiri dalam `/v1/models`, disimpan dengan senarai model apabila ia diimport atau disegerakkan. Hanya untuk pembekal yang entri pendaftarannya menetapkan `catalogPricing`, kerana katalog tidak bersetuju dengan unit. Hari ini iaitu FreeTheAi. Apabila akaun melihat harga yang berbeza untuk model, kadar tertinggi bagi setiap jenis digunakan.
+3. **penyegerakan models.dev** harga — diambil daripada `https://models.dev/api.json` (ruang nama `models_dev_pricing` ).
+4. **penyegerakan LiteLLM** harga — diambil daripada `model_prices_and_context_window.json` awam LiteLLM(ruang nama `pricing_synced` ).
+5. **Lalai berkod keras** kadar — dihantar dalam [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-Untuk provider/model yang sama , nilai daripada lapisan keutamaan yang lebih tinggi menimpa medan padanan dalam lapisan bawah; medan yang tidak hadir dari lapisan atas masih boleh datang dari lapisan bawah. Perintah itu tetap walaupun kedua-dua kerja penyegerakan bebas dijalankan pada masa yang sama. `GET /api/pricing?includeSources=1` mengembalikan `pricing` dan `sourceMap`, yang label setiap modelnya (`user`, `modelsDev`, `litellm`, `default`) mengenal pasti lapisan keutamaan tertinggi yang mengandungi model tersebut.
+Untuk provider/model yang sama , nilai daripada lapisan keutamaan yang lebih tinggi menimpa medan padanan dalam lapisan bawah; medan yang tidak hadir dari lapisan atas masih boleh datang dari lapisan bawah. Pesanan itu tetap walaupun kedua-dua kerja penyegerakan bebas dijalankan pada masa yang sama. `GET /api/pricing?includeSources=1` mengembalikan `pricing` dan `sourceMap`, yang label setiap modelnya (`user`, `catalog`, `modelsDev`, `litellm`, `default`) mengenal pasti lapisan keutamaan tertinggi yang mengandungi model tersebut.
 
 **penyegerakan LiteLLM** adalah ikut serta, dilumpuhkan secara lalai. Pembolehubah persekitarannya (lihat [`.env.example`](../../.env.example) ) ialah:
 
-| Env var                 | Lalai     | Tujuan                                                                                       |
-| ----------------------- | --------- | -------------------------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Dayakan penyegerakan harga LiteLLM latar belakang.                                           |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Selang penyegerakan dalam beberapa saat (setiap hari).                                       |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Pemilihan sumber untuk penyegerakan ini sahaja; buat masa ini hanya `litellm` yang disokong. |
+| Env var                 | Lalai     | Tujuan                                                                              |
+| ----------------------- | --------- | ----------------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Dayakan penyegerakan harga LiteLLM latar belakang.                                  |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Selang penyegerakan dalam beberapa saat (setiap hari).                              |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Pemilihan sumber untuk penyegerakan ini sahaja; `litellm` dan `freetheai` disokong. |
 
 **penyegerakan models.dev** adalah berasingan daripada penyegerakan LiteLLM dan juga dilumpuhkan secara lalai. Dayakannya dalam Tetapan (models.dev sync) atau gunakan pembolehubah ini:
 
@@ -107,7 +108,7 @@ Ini adalah perakaunan hadapan sahaja. Panggilan OCR/embedding lama yang tidak pe
 ### Ucapan dan imej
 
 - Percubaan `/v1/audio/transcriptions`, `/v1/audio/speech` dan penjanaan imej yang berjaya berkongsi perakaunan berangka. Panggilan terus dan kombo membawa kekunci API pemanggil dan sambungan yang dipilih; pembalut kombo tidak pernah menambah debit kedua.
-- USD yang dilaporkan pembekal memenangi anggaran katalog, termasuk caj sifar yang jelas. OpenRouterJSON `usage.cost` dinormalkan kepada `cost_usd`. Jika tidak, token yang diukur menggunakan harga token, saat transkripsi menggunakan harga sesaat, input pertuturan menggunakan kiraan aksara Unicode dan imej harga rata menggunakan nombor yang sebenarnya dikembalikan, bukan `n` yang diminta.
+- USD yang dilaporkan pembekal memenangi anggaran katalog, termasuk caj sifar yang jelas. OpenRouter JSON `usage.cost` dinormalkan kepada `cost_usd`. Jika tidak, token yang diukur menggunakan harga token, saat transkripsi menggunakan harga sesaat, input pertuturan menggunakan kiraan aksara Unicode dan imej harga rata menggunakan nombor yang sebenarnya dikembalikan, bukan `n` yang diminta.
 - Binari OpenRouter TTS tidak mempunyai badan penggunaan JSON. Selepas audio selesai atau pemanggil membatalkan, OmniRoute menanyakan ID penjanaannya pada** sama** asal OpenRouter dikonfigurasikan. Permintaan EU tidak pernah kembali kepada asal global. Ini ialah carian terhad, baca sahaja; sintesis tidak dicuba semula untuk perakaunan. Rekod pengebilan boleh muncul selepas audio selesai: carian semula dijalankan di latar belakang sehingga kira-kira 52 saat, termasuk tarikh akhir rangkaian.
 - Semasa carian itu, respons audio mempunyai `X-OmniRoute-Cost-Status: pending` dan tiada pengepala kos respons. Caj terakhirnya muncul dalam sejarah penggunaan, analitik dan lejar utama selepas penyelarasan. Jika metadata tidak tersedia, petikan tarif yang dikonfigurasikan digunakan; jika tidak kos tetap tidak diketahui.
 - Saat, aksara dan kiraan imej mempunyai medan unit pengebilan yang berasingan, tidak pernah mengira token palsu. Perakaunan hanya mengekalkan penggunaan berangka, bukan teks pertuturan, transkrip atau bait imej. Pengecualian imej tidak berharga sedia ada tidak berubah: tarif imej yang benar-benar hilang tidak baru mengunci kunci terhad dan respons mengetepikan pengepala kos dan bukannya mengisytiharkan panggilan percuma. Kegagalan kedai harga masih mengekalkan bukti penggunaan untuk penguatkuasaan yang gagal ditutup.
@@ -118,43 +119,29 @@ Tiada caj speech/image sejarah dicipta atau diisi semula. Bil pembekal kekal seb
 
 ## Papan pemuka: halaman Kos
 
-Halaman **Kos** terletak di `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Paparan utamanya ialah tab **Gambaran Keseluruhan Kos**
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-yang memuatkan segala-galanya daripada `GET /api/usage/analytics`.
+The** Kos** halaman tinggal di `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Pandangan utamanya ialah** Gambaran Keseluruhan Kos** tab (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), yang memuatkan semuanya daripada `GET /api/usage/analytics`.
 
-Perkara yang dipaparkan:
+Apa yang ditunjukkan:
 
-- **Jubin perbelanjaan** — anggaran perbelanjaan untuk _Hari ini (1h)_, _7h_, _30h_, dan
-  tetingkap yang dipilih. Pemilih julat: `7d`, `30d`, `90d`, `all`.
-- **Metrik utama** — permintaan dalam tetingkap, penyedia aktif, model aktif, purata
-  kos bagi setiap permintaan.
-- **Penjelajah Kos** — jadual yang boleh diisih/ditapis dan dikumpulkan mengikut **penyedia**, **model**,
-  **kunci API**, **akaun**, atau **peringkat perkhidmatan**, dengan kos, permintaan, token, purata
-  kos/permintaan, dan % bahagian daripada jumlah.
-- **Penggunaan token** — jumlah / token input / token output dan nisbah input:output.
-- **Kecekapan penghalaan** — bilangan sandaran, kadar sandaran, dan liputan model yang diminta.
-- **Ramalan bulanan** — mengunjurkan perbelanjaan akhir bulan berdasarkan purata harian terkini.
-- **Perbandingan tempoh** — % perubahan antara separuh pertama dengan separuh kedua tetingkap.
-- **Carta** — trend kos harian, bahagian penyedia (pai), penyedia teratas, model teratas, kos
-  mengikut kunci API, kos mengikut akaun, corak penggunaan mingguan, dan peta haba aktiviti.
-- **Eksport** — muat turun tetingkap semasa sebagai **CSV** atau **JSON** (butang akan muncul
-  apabila terdapat data kos bukan sifar).
+- **Habiskan jubin** — anggaran perbelanjaan untuk _Hari ini (1h)_, _7h_, _30h_ dan tetingkap yang dipilih. Pemilih julat: `7d`, `30d`, `90d`, `all`.
+- **Metrik tajuk** permintaan — dalam tetingkap, pembekal aktif, model aktif, purata kos setiap permintaan.
+- **Penjelajah Kos** — jadual sortable/filterable dikumpulkan mengikut** pembekal** ,** model** ,** kunci API** ,** akaun** , atau** peringkat perkhidmatan** , dengan kos, permintaan, token, purata cost/request dan bahagian-daripada-jumlah %.
+- **Penggunaan token** — jumlah / input / output token dan nisbah input:output.
+- **Kecekapan penghalaan** kiraan sandaran —, kadar sandaran dan liputan model yang diminta.
+- **Ramalan bulanan** — perbelanjaan bulan ini setakat ini, ditambah dengan purata harian baru-baru ini untuk setiap hari yang tinggal dalam bulan tersebut.
+- **Perbandingan tempoh** — % berubah antara separuh pertama dan kedua tetingkap.
+- **Carta** arah aliran kos harian —, bahagian penyedia (pai), penyedia teratas, model teratas, kos mengikut kunci API, kos mengikut akaun, corak penggunaan mingguan dan peta haba aktiviti.
+- **Eksport** — muat turun tetingkap semasa sebagai**CSV** atau**JSON** (butang muncul apabila terdapat data kos bukan sifar).
 
-Apabila tiada trafik berharga, baris dipaparkan dengan label "Legasi / Percuma" dan bukannya `$0`,
-yang mencerminkan model penjejak penjimatan.
+Apabila tiada trafik berharga, baris dipaparkan sebagai label "Legasi / Percuma" dan bukannya `$0`, mencerminkan model penjejak penjimatan.
 
-### Subhalaman Kos yang berkaitan
+### Sub-halaman Kos Berkaitan
 
-Bahagian Kos juga menempatkan (semuanya di bawah `/dashboard/costs/`):
+Kawasan Kos juga menjadi tuan rumah (semua di bawah `/dashboard/costs/`):
 
-- **Penetapan Harga** (`/dashboard/costs/pricing`) — lihat dan ubah ganti harga bagi setiap model (memaparkan
-  tab Penetapan Harga yang dikongsi).
-- **Belanjawan** (`/dashboard/costs/budget`) — tetapkan had perbelanjaan bagi setiap skop (memaparkan tab
-  Belanjawan yang dikongsi).
-- **Perkongsian Kuota** (`/dashboard/costs/quota-share`) — kumpulan kuota dikongsi dan paparan kadar
-  penggunaan.
+- **penentuan harga** (`/dashboard/costs/pricing`) — melihat dan mengatasi harga setiap model (menjadikan tab Harga dikongsi).
+- **Bajet** (`/dashboard/costs/budget`) — menetapkan had perbelanjaan setiap skop (menjadikan tab Belanjawan dikongsi).
+- **Kongsi Kuota** (`/dashboard/costs/quota-share`) kolam kuota kongsi — dan pemandangan kadar pembakaran.
 
 ---
 
@@ -164,14 +151,16 @@ Semua ini memerlukan pengesahan pengurusan (loopback/JWT, melalui `requireManage
 
 ### Analisis penggunaan & kos
 
-| Kaedah | Titik akhir              | Tujuan                                                                                                                                                              |
-| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/usage/analytics`   | Analitis cost/usage penuh: ringkasan, aliran harian, oleh provider/model/API key/account/tier. Pertanyaan: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`  | `/api/usage/utilization` | Penggunaan kuota setiap pembekal dari semasa ke semasa. Pertanyaan: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                    |
-| `GET`  | `/api/usage/history`     | Baris sejarah penggunaan mentah.                                                                                                                                    |
-| `GET`  | `/api/usage/call-logs`   | Log panggilan setiap permintaan (model, token, kos, kependaman, status).                                                                                            |
-| `GET`  | `/api/usage/quota`       | Status kuota pembekal.                                                                                                                                              |
-| `GET`  | `/api/usage/proxy-logs`  | Log permintaan proksi.                                                                                                                                              |
+| Kaedah | Titik akhir              | Tujuan                                                                                                                                                                             |
+| ------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/usage/analytics`   | Analitis cost/usage penuh: ringkasan, aliran harian, oleh provider/model/API key/account/tier. Pertanyaan: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`  | `/api/usage/utilization` | Penggunaan kuota setiap pembekal dari semasa ke semasa. Pertanyaan: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                   |
+| `GET`  | `/api/usage/history`     | Baris sejarah penggunaan mentah.                                                                                                                                                   |
+| `GET`  | `/api/usage/call-logs`   | Log panggilan setiap permintaan (model, token, kos, kependaman, status).                                                                                                           |
+| `GET`  | `/api/usage/quota`       | Status kuota pembekal.                                                                                                                                                             |
+| `GET`  | `/api/usage/proxy-logs`  | Log permintaan proksi.                                                                                                                                                             |
+
+`billingType` ialah `all` (lalai), `api` atau `subscription`, dan halaman Analitis mempunyai pilihan yang sama. `subscription` meliputi pelan kadar rata, sesi web, log masuk OAuth dan ClinePass. `api` meliputi segala-galanya, termasuk Cline dan Kod Kilo, yang membelanjakan kredit prabayar walaupun selepas anda log masuk. Hari yang diarkibkan tidak mengekalkan sambungan, jadi ia diklasifikasikan oleh pembekal sahaja: trafik daripada kunci API pada Codex dikira sebagai `api` sehingga harinya diarkibkan dan sebagai `subscription` selepas itu.
 
 ### Belanjawan
 
@@ -181,13 +170,13 @@ Semua ini memerlukan pengesahan pengurusan (loopback/JWT, melalui `requireManage
 | `POST` | `/api/usage/budget`      | Tetapkan daily/weekly/monthly USD had ambang amaran + untuk kunci API.                             |
 | `GET`  | `/api/usage/budget/bulk` | Ringkasan belanjawan pukal merentas kunci API.                                                     |
 
-> Bajet API adalah berskop setiap** kunci API** (`apiKeyId`). Had yang dikembalikan oleh `GET /api/usage/budget` termasuk `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, `warningThreshold`, dan jumlah berjalan (`totalCostToday`, `totalCostMonth`, …).
+> Bajet API adalah berskop setiap** kunci API** (`apiKeyId`). Had yang dikembalikan oleh `GET /api/usage/budget` termasuk `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, `warningThreshold` dan jumlah larian (`totalCostToday`, `totalCostMonth`, …).
 
-### penetapan harga
+### penentuan harga
 
 | Kaedah   | Titik akhir             | Tujuan                                                                                                                                              |
 | -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | Harga empat lapisan digabungkan (pengguna, models.dev, LiteLLM, lalai). `?includeSources=1` mengembalikan `pricing` + `sourceMap`.                  |
+| `GET`    | `/api/pricing`          | Harga lima lapisan digabungkan (pengguna, katalog pembekal, models.dev, LiteLLM, lalai). `?includeSources=1` mengembalikan `pricing` + `sourceMap`. |
 | `PATCH`  | `/api/pricing`          | Gantikan harga untuk `{ provider: { model: { input, output, cached, … } } }`.                                                                       |
 | `DELETE` | `/api/pricing`          | Alih keluar penggantian harga pengguna (skop pilihan oleh `?provider=&model=`); kadar disegerakkan atau lalai terbina dalam kekal sebagai sandaran. |
 | `GET`    | `/api/pricing/defaults` | Tunjukkan kadar sandaran per-1M lalai.                                                                                                              |
@@ -198,50 +187,54 @@ Semua ini memerlukan pengesahan pengurusan (loopback/JWT, melalui `requireManage
 
 ### Titik akhir lain yang berkaitan dengan kos
 
-| Kaedah | Titik akhir                   | Tujuan                                                                  |
-| ------ | ----------------------------- | ----------------------------------------------------------------------- |
-| `GET`  | `/api/free-tier/summary`      | Jumlah token model percuma, digunakan-bulan ini dan baki elaun percuma. |
-| `GET`  | `/api/quota/pools/[id]/usage` | Penggunaan untuk kumpulan kuota dikongsi.                               |
+| Kaedah | Titik akhir                   | Tujuan                                                                 |
+| ------ | ----------------------------- | ---------------------------------------------------------------------- |
+| `GET`  | `/api/free-tier/summary`      | Jumlah token model percuma, terpakai-bulan ini dan baki elaun percuma. |
+| `GET`  | `/api/quota/pools/[id]/usage` | Penggunaan untuk kumpulan kuota dikongsi.                              |
 
 ---
 
 ## CLI
 
-OmniRouteCLI mendedahkan kos, penggunaan dan arahan harga (didaftarkan dalam [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
+OmniRoute CLI mendedahkan kos, penggunaan dan arahan harga (berdaftar dalam [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Laporan kos diagregatkan daripada `/api/usage/analytics`.
+Laporan kos yang diagregatkan daripada `/api/usage/analytics`.
 
 ```bash
 omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` dan `--until` mengambil tarikh atau cap waktu UTC seperti `2026-06-13T12:00:00Z`. Tarikh sahaja dalam `--until` termasuk sepanjang hari itu, dalam UTC: `--until 2026-06-13` berjalan hingga akhir 13 Jun. Parameter `endDate` bagi `/api/usage/analytics` dan `/api/usage/requests-by-provider-date` berfungsi dengan cara yang sama.
+
 Lajur: kumpulan, permintaan, token in/out, kos (USD), dan % daripada jumlah. Jumlah baris besar dicetak pada penghujung (ditindas dengan `--quiet` atau `--output json`).
+
+`--group-by combo` membaca log panggilan, jadi ia hanya meliputi permintaan yang melalui kombo dan masih berada di dalam pengekalan log panggilan.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
-Jalankan `omniroute usage agy` pada mesin tempat anda log masuk ke Antigravity CLI. Ia memajukan [laporan kuota asli](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) daripada `agy usage`. Kedua-dua `--json` dan `--output json` mengembalikan respons JSON asli. Laporan itu dimiliki oleh akaun yang dilog masuk ke CLI tempatan itu. Untuk baki kredit yang dibeli, buka [panel `/credits`](https://antigravity.google/docs/cli/commands/credits/) asli . Penggunaan kredit adalah ikut serta. Dayakan [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) dalam tetapan Antigravity CLI untuk akaun peribadi yang layak untuk membelanjakan kredit selepas kuota rancangan anda kehabisan.
+Jalankan `omniroute usage agy` pada mesin tempat anda log masuk ke Antigravity CLI. Ia memajukan [laporan kuota asli](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) daripada `agy usage`. Kedua-dua `--json` dan `--output json` mengembalikan respons JSON asli. Laporan itu adalah milik akaun yang dilog masuk ke CLI tempatan itu. Untuk baki kredit yang dibeli, buka [panel `/credits`](https://antigravity.google/docs/cli/commands/credits/) asli . Penggunaan kredit adalah ikut serta. Dayakan [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) dalam tetapan Antigravity CLI untuk akaun peribadi yang layak untuk membelanjakan kredit selepas kuota rancangan anda kehabisan.
 
 ### `omniroute pricing`
 
@@ -251,9 +244,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` memadankan `--provider` mengikut id atau alias dan `--model` mengikut sebahagian daripada id model. `pricing diff` hanya mencetak harga yang anda ubah, bersebelahan dengan harga huluan.
+>
 > `pricing defaults show` baca `GET /api/pricing/defaults`. Sebaliknya, untuk mengedit harga model individu, gunakan** penentuan harga** halaman papan pemuka atau `PATCH /api/pricing`.
 
 ---
@@ -272,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Untuk mengetahui kedudukannya dalam konteks papan pemuka yang lebih luas, lihat [Panduan Pengguna](./USER_GUIDE.md) dan
 [Galeri Ciri](./FEATURES.md).
+
+## Inferens lebih murah baki PAYG
+
+Had Pembekal boleh menunjukkan amaun USD akaun Inferens Lebih Murah yang tersedia dan ditempah.
+
+1. Buka [Kunci API Inferens Lebih Murah](https://api.cheaperinference.com/dashboard/keys) dan edit kunci sedia ada yang digunakan oleh OmniRoute.
+2. Dayakan** Baca data akaun** (`account:read`) dan simpan. Simpan** Jalankan inferens** didayakan jika kunci ini turut melayani permintaan model.
+3. Dalam OmniRoute, buka** Kuota Pembekal → Had Pembekal** dan menyegarkan** Inferens yang lebih murah** . Jika pembekal mengeluarkan nilai kunci gantian, kemas kini sambungan pembekal yang disimpan sebelum memuat semula.
+
+Kad menggunakan `available_usd` yang boleh dibelanjakan untuk** Tersedia** dan menunjukkan sebarang penahanan dalam penerbangan di bawah** Terpelihara** .

@@ -13,97 +13,66 @@ ja mukautettujen agenttien rekisteröintiin. Nämä ovat vain paikalliseen käyt
 julkinen API prosessien käynnistämiseen tai kehotteiden lähettämiseen. Sisäinen
 `AcpManager` ei muutu automaattisesti HTTP-palveluntarjoajan varajärjestelmäksi.
 
-## Rekisteröidyt sopimukset
+## Rekisteröityjä sopimuksia
 
-`config/cli-tools-manifest.json` on sisäänrakennettujen käynnistysbinäärien,
-argumenttien ja taustajärjestelmätilojen ensisijainen tietolähde. Rekisteri johtaa määritelmänsä
-tästä manifestista. Tunnistuksen tulokset tallennetaan välimuistiin 60 sekunniksi.
+`config/cli-tools-manifest.json` on sisäänrakennettujen käynnistysbinäärien, argumenttien ja taustatilojen totuuden lähde. Rekisteri saa määritelmänsä tästä luettelosta. Tunnistus tallennetaan välimuistiin 60 sekunnin ajan.
 
-- `acp`: Gemini-sopimus käynnistää komennon `gemini --experimental-acp` ja viestii
-  rivinvaihdoilla erotetulla ACP JSON-RPC:llä virallisen TypeScript SDK:n kautta.
-- `stdio-adapter`: muut rekisteröidyt sopimukset säilyttävät vanhan sovittimen, joka käyttää rivinvaihdolla päätettyä syötettä
-  ja stdout-tulostetta. Kahden sekunnin tulosteen joutoaika päättää vastauksen.
-  Tämä sovitin **ei** vahvista kyseisten CLI-työkalujen natiivia ACP-tukea.
+- `acp`: Gemini-sopimus käynnistää `gemini --acp`. Erillinen Antigravity CLI-merkintä (`agy`) tutkii `agy --version` ja käynnistää `agy acp`. Molemmat käyttävät rivinvaihdolla eroteltua ACP JSON-RPC:tä virallisen TypeScript SDK kautta.
+- `stdio-adapter`: muut rekisteröidyt sopimukset säilyttävät vanhan rivinvaihtosyötteen, stdout-lähtösovittimen. Kahden sekunnin tyhjäkäyntijakso lopettaa sen vasteen. Tämä adapteri tekee** ei** varmentaa alkuperäisen ACP-tuen näille CLIs ille.
 
-Gemini dokumentoi käynnistyslipun [CLI-viitteessään](https://geminicli.com/docs/cli/cli-reference/).
-Asiakas käyttää [virallista ACP SDK:ta](https://github.com/agentclientprotocol/typescript-sdk)
-alustukseen, istunnon luomiseen, kehotepyyntöihin, ilmoituksiin ja peruutuksiin.
+Katso [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) ja [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) n virallinen julkaisudokumentaatio. Asiakas käyttää [virallista ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) ää alustukseen, istunnon luomiseen, kehotteisiin, ilmoituksiin ja peruutukseen.
 
-Mukautettujen agenttien määritelmät säilyvät järjestelmänvalvojan hallitsemina käynnistyssopimuksina.
-Binäärin ja argumenttien rekisteröinti antaa kyseiselle prosessille palvelinkäyttäjän paikalliset
-suoritusoikeudet; rekisteröinti ei ole hiekkalaatikko. Versiotarkistukset hyväksyvät
-vain rekisteröidyn suoritettavan tiedoston ja tunnistetun versiovivun.
+Mukautetun agentin määritykset pysyvät järjestelmänvalvojan ohjaamina käynnistyssopimuksina. Binaarin ja argumenttien rekisteröinti myönnetään, jotka käsittelevät palvelimen käyttäjän paikalliset suoritusoikeudet; rekisteröinti ei ole hiekkalaatikko. Versiotunnistukset hyväksyvät vain rekisteröidyn suoritettavan tiedoston ja tunnistetun versiolipun.
 
-## Sisäinen käynnistys-API
+## Sisäinen laukaisu API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Välitä vain tälle agentille tarkoituksellisesti määritetyt palveluntarjoajan muuttujat.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Selitä tämä projekti", 120_000);
-  // Käsittele vastaus kutsuvassa sovelluksessa.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` selvittää suoritettavan tiedoston ja argumentit
-rekisteröidystä määritelmästä. Ainoat kutsujan asetukset ovat `cwd` ja `env`; vanha
-`spawn(agentId, binary, args, env)`-allekirjoitus ja suoritettavan tiedoston ohitukset
-hylätään. Tämä hallinta ei tue HTTP-käynnistyssopimuksia.
+`spawn(agentId, options)` ratkaisee suoritettavan tiedoston ja argumentit rekisteröidystä määritelmästä ja hyväksyy käynnistysvaihtoehdoiksi `cwd` ja `env`. Luotettu sovelluskoodi voi välittää erillisen kolmannen argumentin `httpMcpServers` kanssa ja työkalupäivityksen takaisinkutsun natiiviistunnossa. Oletusavustus on tyhjä. Agentin on mainostettava HTTP MCP-tukea ennen kuin se saa palvelimen kuvauksia `session/new` ssä. Ylläpitäjä kaappaa apurahan käynnistyksen yhteydessä ja käyttää samoja arvoja istunnon luomiseen. Antigravity:n julkaisussa käytetään `--process-per-session` tä tällaiseen apurahaan.
 
-Lapsiprosessi perii samat käyttöjärjestelmään, päätteeseen, maa-asetuksiin ja varmenteisiin liittyvät
-sallittujen kohteiden luettelot kuin CLI-käynnistimet. Palvelimen tai palveluntarjoajan salaisuuksia ei kopioida
-emoprosessin ympäristöstä. Valitun CLI-työkalun tarvitsemat tunnistetiedot on välitettävä
-eksplisiittisesti tai annettava kyseisen CLI-työkalun oman paikallisen todennuksen kautta. Lapsiprosessilla
-on edelleen paikallisen käyttäjän tiedostojärjestelmäoikeudet, ja se voi lukea omat asetuksensa.
+Lapsi perii saman käyttöjärjestelmän, päätteen, kieli- ja varmenteiden sallittujen luettelon kuin CLI käynnistimet. Server/provider salaisuuksia ei kopioida pääympäristöstä. Valitun CLI n tarvitsemat tunnistetiedot on välitettävä eksplisiittisesti tai toimitettava kyseisen CLI:n oman paikallisen todennuksen kautta. Lapsella on edelleen paikallisen käyttäjän tiedostojärjestelmän käyttöoikeudet ja hän voi lukea omia asetuksiaan.
 
-## Natiivi elinkaari ja rajoitukset
+## Alkuperäinen elinkaari ja rajat
 
-1. Käynnistä rekisteröity binääri, alusta ACP ja luo istunto, jonka juurena on
-   valittu työhakemisto. Alustuksen aikaraja on kymmenen sekuntia.
-2. Lähetä kehote ja kerää teksti-ilmoitukset vain kyseistä istuntoa varten.
-   Valmistumisen määrittää kehotteen RPC-vastaus, ei stdout-tulosteen hiljainen jakso.
-3. Käytä yhtä kehotteen määräaikaa, joka sisältää mahdollisen keskeneräisen alustuksen; oletusarvo
-   on 120 sekuntia. Samanaikaiset kehotteet samassa prosessissa hylätään.
-4. Natiivin aikakatkaisun yhteydessä yritä komentoa `session/cancel` ja lopeta prosessi.
-   Rajattu 100 ms:n aikaväli mahdollistaa ilmoituksen lähettämisen loppuun ennen lopettamista.
-5. Sulje siirtotila ja poista istunto, kun alustus epäonnistuu,
-   yhteys sulkeutuu, prosessi päättyy tai kutsuja lopettaa sen.
+1. Luo rekisteröity binaari, alusta ACP ja luo istunto, joka on juurtunut valittuun työhakemistoon. Alustus on kymmenen sekunnin raja.
+2. Lähetä kehote ja kerää teksti-ilmoituksia vain kyseiseltä istunnosta. `sendPromptResult` palauttaa siepatun tekstin ja syyn, joka on raportoitu alkuperäisessä kehotteessa RPC-vastauksessa. `sendPrompt` palauttaa tekstin kummallekin taustaohjelmalle.
+3. Käytä yhtä nopeaa määräaikaa, mukaan lukien kaikki keskeneräiset alustukset; oletus on 120 sekuntia. Samanaikaiset kehotteet samassa prosessissa hylätään.
+4. Aloita alkuperäisen aikakatkaisun jälkeen `session/cancel` ja lopeta prosessi. Rajoitettu 100 ms:n ikkuna antaa ilmoituksen tyhjentyä ennen lopettamista.
+5. Sulje kuljetustila ja poista istunto, kun alustus epäonnistuu, yhteys sulkeutuu, prosessi poistuu tai soittaja tappaa sen.
 
-Työkalujen käyttöoikeuspyynnöt evätään. Tiedostojärjestelmän tai päätteen asiakasominaisuuksia
-ei mainosteta. Nämä rajoitukset eivät eristä lapsibinääriä hiekkalaatikkoon
-eivätkä korvaa CLI-työkalun omia valtuutusasetuksia.
+Työkalujen lupapyynnöt evätään. Tiedostojärjestelmän tai pääteasiakkaan ominaisuuksia ei mainosteta. Nämä rajoitukset eivät hiekkalaatikkoa itse lapsibinaaria tai korvaa CLI omia valtuutusasetuksia.
 
-Sekä natiivi teksti että vanhat stdout/stderr-tulosteet säilyttävät enintään 1 MiB merkkejä
-siten, että uusin tuloste säilytetään ja mukaan lisätään katkaisuilmoitus. Yksittäisen natiivin siirtokehyksen
-koko on rajattu 2 MiB:uun tavuja ennen SDK:n jäsennystä. Puskurit nollataan jokaiselle kehotteelle.
+Sekä natiiviteksti että vanha stdout/stderr säilyttävät enintään 1 MiB merkkiä ja säilyttävät uusimman tulosteen katkaisuilmoituksen kanssa. Yksittäinen natiivi lankakehys on rajoitettu 2 MiB :iin tavua ennen SDK jäsennystä. Puskurit nollataan kehotteen mukaan.
 
-`kill(sessionId)` lähettää SIGTERM-signaalin ja viiden sekunnin kuluttua SIGKILL-signaalin, jos prosessi
-ei ole päättynyt. Vanhojen sovittimien kehotteiden aikakatkaisut vapauttavat kuuntelijat ja ajastimet mutta jättävät
-istunnon käytettäväksi toista kehotetta varten; kutsujat vastaavat edelleen
-`kill()`- tai `killAll()`-kutsusta käytön päätyttyä.
+`kill(sessionId)` lähettää SIGTERM, sitten SIGKILL viiden sekunnin kuluttua, jos prosessi ei ole poistunut. Vanhat kehotteiden aikakatkaisut vapauttavat kuuntelijat ja ajastimet, mutta jättävät istunnon käytettäväksi toista kehotetta varten. soittajat ovat edelleen vastuussa `kill()` tai `killAll()`, kun se on valmis.
 
-## Tapahtumat ja tarkastelu
+## Tapahtumat ja katsastus
 
-Hallinta lähettää tapahtumat `stdout`, `stderr` ja `exit`, joista jokainen sisältää kentän `sessionId`.
-`sessionError` ilmoittaa puhdistetun siirtovirheen. Yhteensopivuustapahtuma `error`
-lähetetään vain, kun sillä on tilaaja, joten puuttuva binääri ei voi
-aiheuttaa käsittelemätöntä EventEmitter-virhettä.
+Manager lähettää `stdout`, `stderr` ja `exit`, joista jokaisessa on `sessionId`. `sessionError` raportoi desinfioidusta kuljetusvirheestä. Yhteensopivuus `error`-tapahtuma lähetetään vain, kun sillä on tilaaja, joten puuttuva binaari ei voi aiheuttaa käsittelemätöntä EventEmitter virhettä.
 
-- `getSession(sessionId)` palauttaa hallitun istunnon tai arvon `undefined`.
-- `getActiveSessions()` jättää pysäytetyt tai pysäytettävät istunnot pois.
-- `sendInput(sessionId, input)` on käytettävissä vain aktiiviselle vanhalle sovittimelle;
-  natiivi ACP hylkää raakasyötteen suojatakseen JSON-RPC-tietovirtaansa.
-- `killAll()` lopettaa kaikki kyseisen instanssin hallitsemat istunnot.
+Valinnainen työkalupäivityksen takaisinsoitto tarkkailee `tool_call` ja `tool_call_update`-ilmoituksia aloittavan istunnon nykyisestä vuorosta. Jokainen päivitys sisältää työkalukutsun ID ja voi sisältää tulos- tai virhetietoja. Työntekijä suorittaa työkalukutsun ja saa sen tuloksen suoraan. Käsittele kaikkia havaittuja hyötykuormia epäluotettavina tietoina.
+
+- `getSession(sessionId)` palauttaa hallitun istunnon tai `undefined`.
+- `getActiveSessions()` ei sisällä pysäytettyjä tai pysäytettyjä istuntoja.
+- `sendInput(sessionId, input)` on saatavana vain elävälle vanhalle sovittimelle; natiivi ACP hylkää raakasyötteen suojellakseen JSON-RPC-virtaansa.
+- `killAll()` lopettaa jokaisen kyseisen ilmentymän hallitseman istunnon.
 
 ## Validoinnin rajat
 

@@ -45,9 +45,9 @@ tuairiscíonn `GET /api/a2a/status` `status: "disabled"` agus `online: false`; t
 
 ## Modhanna JSON-RPC 2.0
 
-### `message/send` — Forghníomhú Sioncronach
+### `message/send` — Forghníomhú Sioncrónach
 
-Seolann sé teachtaireacht chuig scil agus fanann sé leis an bhfreagra iomlán.
+Seoltar teachtaireacht chuig scil agus fanann sé leis an bhfreagra iomlán.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-I gcás `smart-routing`, is sárú sainráite ar
-`metadata.model` é `metadata.combo` don iarratas geata; seoltar é mar an fíor-`model`,
-seachas mar réimse JSON `x-combo` a ndéantar neamhaird de. Tá gnáthúdarú na heochrach API agus
-an t-údarú de réir sprice ag an ngeata fós i bhfeidhm. Diúltaítear teaglaim neamhbhailí nó folamh.
+I gcás `smart-routing`, is sárú sainráite é `metadata.combo` ar `metadata.model` don iarratas geata; seoltar é mar an `model` fíor , ní mar réimse `x-combo` JSON neamhaird. Tá feidhm fós ag gnáthúdarú API-eochair agus in aghaidh na sprice an gheata. Diúltaítear teaglama neamhbhailí nó folamh.
 
-Nochtann an toradh `requested_combo` (rún an ghlaoiteora), `dispatched_model`
-(an t-iarratas geata iarbhír), `response_model` (freagra an gheata) agus
-`confirmed_combo`. Is é `null` an réimse deireanach mura sainaithníonn an geata
-teaglaim go sainráite. Ní chuireann logaí cinnteoireachta A2A an forghníomhú i leith
-teaglaim ach amháin má tá sí deimhnithe, agus coinnítear iarratas neamhdheimhnithe mar `requestedCombo`.
+Nochtann an toradh `requested_combo` (intinn an ghlaoiteora), `dispatched_model` (an t-iarratas geata iarbhír), `response_model` (freagra geata) agus `confirmed_combo`. Is é `null` an réimse deiridh mura n-aithníonn an geata teaglama go sainráite. Logálann cinneadh A2A forghníomhú tréith do teaglama deimhnithe amháin, ag coinneáil iarratas neamhdheimhnithe mar `requestedCombo`.
 
 **Freagra:**
 
@@ -101,9 +94,43 @@ teaglaim ach amháin má tá sí deimhnithe, agus coinnítear iarratas neamhdhei
 }
 ```
 
-### `message/stream` — Sruthú SSE
+#### Modh neamh-blocála — `configuration.returnImmediately`
 
-Mar an gcéanna le `message/send`, ach seoltar Imeachtaí arna Seoladh ag an bhFreastalaí ar ais le haghaidh sruthú fíor-ama.
+fanann `message/send` leis an scil de réir réamhshocraithe. Le `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; glactar leis an ainm proto `return_immediately` freisin), tagann an freagra ar ais chomh luath agus a chruthaítear an tasc, fad is a leanann an scil ar aghaidh. Lean an tasc le `tasks/get` go dtí go bhfuil a staid `completed` (tá na déantáin ar an tasc), `failed` (scil a mhainníonn a fhágann déantúsán `error` amháin ag iompar na teachtaireachta; tá sraith `artifacts` folamh ag tasc a sháraíonn a TTL agus tá an teachtaireacht, `Task expired` nó `TTL expired`) nó `cancelled` ag a iontráil dheireanach `events`. Ní stóráiltear toradh na scile `metadata` (do `smart-routing`: míniú ródaithe, clúdach costais, fíorasc beartais) ar an tasc: cuireann `tasks/get` na déantáin ar ais, agus is é an freagra blocála amháin nó an sruth a iompraíonn na meiteashonraí sin.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Freagra:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Ar a dtugtar `SendMessage`, freagraíonn an t-iarratas céanna `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Ansin leanann cliant A2A 1.0 an tasc le `GetTask` agus stopann sé le `CancelTask`.
+
+Maireann tasc 5 nóiméad: tá ceann fós ar siúl nuair a théann a TTL in éag marcáilte `failed`. Cuireann an scil `smart-routing` teorainn lena ghlao in aghaidh an tsrutha, 30 s de réir réamhshocraithe; socraigh `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` le haghaidh iarratais níos faide.
+
+### `message/stream` — SSE Sruthú
+
+Mar an gcéanna le `message/send` ach cuireann sé Imeachtaí Seolta Freastalaí ar ais le haghaidh sruthú fíor-ama.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Imeachtaí SSE:**
+**Imeachtaí SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Fiosraigh Stádas Taisc
+### `tasks/get` — Stádas Tasc Iarratas
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Is é an t-ainm A2A 1.0 `GetTask`, agus an tasc i `params.id`. Is é an toradh atá air ná an tasc féin, gan fillteán `task` : tá an stát i `status.state` (`"TASK_STATE_COMPLETED"`), tá téacs an taisc chríochnaithe i `artifacts` agus i `status.message`, agus deir tasc teipthe cén fáth i `status.message`.
 
 ### `tasks/cancel` — Cealaigh Tasc
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Is é an t-ainm A2A 1.0 `CancelTask`. Filleann sé an tasc mar a dhéanann `GetTask`, leis an stát `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ nochtar OmniRoute 6 scil A2A sreangaithe i `src/lib/a2a/taskExecution.ts::A2A_SK
 | Tuarascáil Sláinte     | `health-report`      | Comhiomláin scoradáin chiorcaid, fuarú, staid frithdhúnadh in aghaidh an tsoláthraí                                                                                            | sláinte, athléimneacht           | "Taispeáin stádas sláinte gach soláthraí"   |
 | Cumais Liosta          | `list-capabilities`  | Seoltar ar ais an chatalóg iomlán 45-iontráil Scileanna Gníomhaire (23 API + 21 CLI + 1 config) mar tábla marcála síos le amh SKILL.md URLs le haghaidh instealladh comhthéacs | catalóg, fionnachtain, scileanna | "Liostaigh gach acmhainn OmniRoute "        |
 
-> Ba cheart an Cárta Gníomhaire a choinneáil ar chomhréim leis an gcatalóg bheo 590 soláthraí; Faightear comhaireamh soláthraithe agus meiteashonraí free/no-auth ón gclár ama rite.
+> Ba cheart an Cárta Gníomhaire a choinneáil ar chomhréim leis an gcatalóg bheo 590-soláthraí; Faightear comhaireamh soláthraithe agus meiteashonraí free/no-auth ón gclár ama rite.
 
 ### `list-capabilities` Scil Sonraigh
 

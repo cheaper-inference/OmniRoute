@@ -4,13 +4,15 @@
 
 ---
 
-> **Յուրաքանչյուր պրոքսիի համար ելքային տրաֆիկը ամրագրեք մեկ IP ընտանիքի՝ `auto`, `ipv4` կամ `ipv6`, որպեսզի միայն IPv6 ելքը երբեք աննկատ չվերադառնա IPv4-ի։**
+> **Ամրացրեք ելքային երթևեկությունը մեկ IP ընտանիքի — `auto`, `ipv4` կամ `ipv6` — մեկ վստահված անձի համար, այնպես որ IPv6-only ելքը երբեք լուռ արտահոսում է դեպի IPv4:**
 
-> **Ճշմարտության աղբյուր՝** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute-ը թույլ է տալիս յուրաքանչյուր պրոքսիի համար սահմանել **հասցեների ընտանիքի ելքային տրաֆիկի հրահանգ**։ Լռելյայն օպերացիոն համակարգն ընտրում է IPv4 կամ IPv6 (երկակի ստեկ, «Happy Eyeballs»)։ Երբ հրահանգը սահմանում եք որպես `ipv4` կամ `ipv6`, OmniRoute-ը տվյալ պրոքսիով անցնող յուրաքանչյուր կապ ամրագրում է ընտրված ընտանիքին և այլ ընտանիքին վերադառնալու փոխարեն **փակվում է սխալի դեպքում**։
+> **Ճշմարտության աղբյուր.** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Այս էջը նկարագրում է, թե ինչ է այդ հրահանգը, ինչու է այն գոյություն ունենում, որտեղ կարող եք կարգավորել այն և ինչպես է կատարման միջավայրն այն լուծարկում։
+OmniRoute թույլ է տալիս յուրաքանչյուր վստահված անձի կրել an** հասցե-ընտանիք ելքի հրահանգ** . Լռելյայնորեն OS ն ընտրում է IPv4 կամ IPv6 (երկակի կույտ, «Happy Eyeballs»): Երբ հրահանգը սահմանում եք `ipv4` կամ `ipv6`, OmniRoute ամրացնում է յուրաքանչյուր կապ այդ պրոքսիի միջոցով ընտրված ընտանիքին և** չի փակվում** այլ ընտանիք վերադառնալու փոխարեն:
+
+Այս էջը փաստում է, թե ինչ է հրահանգը, ինչու է այն գոյություն ունի, որտեղ եք այն կարգավորում և ինչպես է գործարկման ժամանակը լուծում այն:
 
 ---
 

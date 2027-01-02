@@ -4,45 +4,26 @@
 
 ---
 
-> **Dashboard:** **Chaos Mode** (sidebar) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (session ng dashboard) · `POST /api/skills/collect/chaos` (API key)  
-> **Source:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Dashboard:**** Chaos Mode** (sidebar) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (dashboard session) · `POST /api/skills/collect/chaos` (API key)** Pinagmulan:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Nagpapadala ang Chaos Mode ng **isang gawain sa ilang provider nang sabay-sabay** — nag-aambag ang bawat kalahok na provider
-ng isang instance ng modelo, at makukuha mo ang lahat ng sagot nang magkakatabi (o magkakasunod na nakakadena). Isa itong
-surface para sa pagpapatakbo ng maraming modelo, hindi isang diskarte sa pagruruta: hindi nito kailanman naaapektuhan ang iyong karaniwang trapiko sa
-`/v1/chat/completions`.
+Nagpapadala ang Chaos Mode** isang gawain sa ilang provider nang sabay-sabay** — bawat kalahok na provider ay nag-aambag ng isang halimbawa ng modelo, at makukuha mo ang lahat ng sagot nang magkatabi (o nakakadena). Isa itong multi-model execution surface, hindi isang diskarte sa pagruruta: ang iyong normal na trapiko `/v1/chat/completions` ay hindi kailanman apektado nito.
 
-**Paglilinaw — tatlong magkakaibang bagay ang inilalabas na may "chaos" sa pangalan:**
+**Disambiguation — tatlong magkakaibang bagay na may "kaguluhan" sa pangalan:**
 
-| Bagay              | Ano ito                                                                                                                                                                                  | Saan nakadokumento                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**     | Ang pahina ng dashboard + API na inilalarawan dito: ipamahagi ang isang gawain sa maraming provider (parallel o collaborative).                                                          | Ang gabay na ito                             |
-| `auto/chaos`       | Model id ng Auto-Combo: parallel na pamamahagi, isang modelo bawat provider, tig-isang upstream call. Hindi fault injection ([mga detalye](#autochaos-parallel-fan-out)).                | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Chaos combo config | Isang naka-persist na combo na may `config.chaos.enabled` na namamahagi sa parehong paraan (API-only); pinipili lamang ng `judgeModel` ang panghuling sagot, nang walang synthesis call. | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Bagay              | Ano ito                                                                                                                                                                      | Kung saan dokumentado                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Chaos Mode**     | Ang pahina ng dashboard + API ay inilarawan dito: i-fan ang isang gawain sa maraming provider (parallel o collaborative).                                                    | Ang gabay na ito                             |
+| `auto/chaos`       | Auto-Combo model id: parallel fan-out, isang modelo bawat provider, isang upstream na tawag bawat isa. Hindi fault injection ( [mga detalye](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Chaos combo config | Isang tuluy-tuloy na combo na may mga `config.chaos.enabled` fans sa parehong paraan (API-only); Pinipili lang `judgeModel` ang huling sagot, walang synthesis call.         | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: parallel na pamamahagi
+## `auto/chaos`: parallel fan-out
 
-Ang `auto/chaos` ay **hindi** isang kontrol para sa fault injection o pagsusuri ng resilience. Kapag humiling ng
-`model: "auto/chaos"` sa `/v1/chat/completions`:
+`auto/chaos` ay** hindi** isang fault-injection o resilience-testing knob. Humihiling ng `model: "auto/chaos"` sa `/v1/chat/completions`:
 
-1. Bumubuo ito ng panel na may **isang modelo bawat provider**: ang unang kandidato ng bawat
-   nakakonektang provider, ayon sa pagkakasunod-sunod sa candidate pool, hanggang 5 miyembro
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, limitado sa 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Itinatakda lamang ng `chaos-mode` weight
-   pack ang `weight` ng bawat miyembro; hindi ito binabasa ng pamamahagi.
-2. Ipinapadala nito ang parehong request sa bawat miyembro ng panel **nang sabay-sabay**, kaya ang isang request
-   ay nagkakahalaga ng isang upstream call bawat miyembro ng panel
-   (`open-sse/services/autoCombo/chaosEngine.ts`, ipinapadala mula sa
-   `open-sse/services/combo.ts`).
-3. Nag-i-stream ito ng isang status line bawat miyembro ng panel habang dumarating ang resulta: isang SSE comment
-   (`: chaos <index> ok|fail <model>`) bilang default, kasama ang isang `omni-chaos-part`
-   event (`model`, `index`, `ok`, `error`) kapag itinakda ng request ang
-   `stream_options.include_chaos_parts: true`. Walang nilalamang teksto ng sagot ang mga ito.
-4. Nagpapadala ito ng **isang** sagot mula sa panel bilang panghuling chunk na OpenAI-style: ang sagot ng unang miyembro ng panel
-   (itinatalaga ito ng `auto/chaos` bilang `judgeModel`) kapag matagumpay ito, o kung hindi,
-   ang sagot ng huling matagumpay na miyembro. Hindi ibinabalik ang iba pang sagot ng panel, kaya
-   nagbabayad ka para sa N call ngunit isang completion lamang ang natatanggap mo.
+1. Bumubuo ng panel ng** isang modelo bawat provider** : ang unang kandidato ng bawat konektadong provider, sa candidate-pool order, hanggang 5 miyembro (`OMNIROUTE_CHAOS_MAX_PANEL`, nilimitahan sa 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Ang `chaos-mode` weight pack ay nagtatakda lamang ng `weight` ng bawat miyembro ; hindi ito binabasa ng fan-out.
+2. Nagpapadala ng parehong kahilingan sa bawat miyembro ng panel** sa parallel** , kaya ang isang kahilingan ay nagkakahalaga ng isang upstream na tawag sa bawat miyembro ng panel (`open-sse/services/autoCombo/chaosEngine.ts`, ipinadala mula sa `open-sse/services/combo.ts`).
+3. Nag-i-stream ng isang linya ng status bawat miyembro ng panel kapag dumarating ito: isang SSE komento (`: chaos <index> ok|fail <model>`) bilang default, kasama ang isang `omni-chaos-part` na kaganapan (`model`, `index`, `ok`, `error`) kapag ang kahilingan ay nagtakda ng `stream_options.include_chaos_parts: true`. Walang sagot na text ang mga ito.
+4. Nagpapadala** isa** sagot ng panel bilang panghuling bahagi ng OpenAI-style: ang unang miyembro ng panel ( itinakda ito ng `auto/chaos` bilang `judgeModel`) kapag nagtagumpay ito, kung hindi, sa huling matagumpay na miyembro. Ang iba pang mga sagot sa panel ay hindi ibinalik, kaya magbabayad ka para sa N mga tawag at makatanggap ng isang pagkumpleto.
 
 ## Setup
 
@@ -89,7 +70,7 @@ Cookie-authenticated (ang session ng pamamahala — tingnan ang [MANAGEMENT-AUTH
 
 ### `POST /api/skills/collect/chaos` — API key
 
-Bearer-token na variant para sa mga external na tumatawag. Dapat dalhin ng susi ang** Pahintulot sa Chaos Mode** (`chaosModeEnabled`), na** naka-off bilang default** — paganahin ito sa bawat key in** Dashboard → API Manager → edit key → mga pahintulot → Chaos Mode** . Parehong katawan tulad ng nasa itaas.
+Bearer-token na variant para sa mga external na tumatawag. Dapat dalhin ng susi ang** Pahintulot sa Chaos Mode** (`chaosModeEnabled`), na** naka-off bilang default** — paganahin ito sa bawat key in** Dashboard → API Manager → edit key → pahintulot → Chaos Mode** . Parehong katawan tulad ng nasa itaas.
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/collect/chaos \

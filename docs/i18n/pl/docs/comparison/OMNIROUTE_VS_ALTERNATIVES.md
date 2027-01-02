@@ -19,7 +19,7 @@ Obiektywne porównanie funkcji z popularnymi routerami AI typu open source.
 | **Poziom rezerwowy 1/2/3 (subskrypcja → tania → za darmo)**  |                   ✅ + UI                    |       podręcznik       |         n/a         |     podręcznik      |
 | **Kompresja tokena**                                         | Stos 12 silników (RTK + Caveman + LLMLingua) |          nic           |         nic         |         nic         |
 | **Generacja multimodalna (speech/music/video)**              |                      ✅                      |           ❌           |      przejście      |         ❌          |
-| **Wbudowany serwer MCP**                                     |          ✅ 110 narzędzi, 33 lunety          |           ❌           |         ❌          |         ❌          |
+| **Wbudowany serwer MCP**                                     |  ✅ z zakresami dla poszczególnych klawiszy  |           ❌           |         ❌          |         ❌          |
 | **protokół A2A**                                             |              ✅ 6 umiejętności               |           ❌           |         ❌          |         ❌          |
 | **Pamięć (wektor FTS5 + )**                                  |                      ✅                      |           ❌           |         ❌          |         ❌          |
 | **Poręcze (PII, wtrysk, wizja)**                             |                      ✅                      |       częściowy        |         ❌          |    ✅ zapłacono     |

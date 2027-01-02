@@ -42,7 +42,7 @@ Bu Davranış Kuralları tüm topluluk alanlarında geçerlidir ve ayrıca bir b
 
 Taciz edici, taciz edici veya başka bir şekilde kabul edilemez davranış örnekleri, şu adreste özel bir güvenlik danışmanlığı açarak yaptırımdan sorumlu topluluk liderlerine bildirilebilir:
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-veya bakımcıya diegosouza.pw@outlook.com adresinden e-posta göndererek. Güvenlik açısından hassas olaylar için bkz [`SECURITY.md`](SECURITY.md). Tüm şikayetler derhal ve adil bir şekilde incelenecek ve soruşturulacaktır.
+veya bakımcıya <diegosouza.pw@outlook.com> adresinden e-posta göndererek. Güvenlik açısından hassas olaylar için bkz [`SECURITY.md`](SECURITY.md). Tüm şikayetler derhal ve adil bir şekilde incelenecek ve soruşturulacaktır.
 
 Tüm topluluk liderleri, herhangi bir olayı bildiren kişinin mahremiyetine ve güvenliğine saygı göstermekle yükümlüdür.
 
@@ -74,13 +74,15 @@ Topluluk liderleri, bu Davranış Kurallarını ihlal ettiğini düşündükleri
 
 **Sonuç**: Topluluk içindeki her türlü kamusal etkileşimden kalıcı olarak men edilme.
 
-## Kaynak ve Atıf
+## İlişkilendirme
 
-Bu Davranış Kuralları, [Contributor Covenant][homepage] sürüm 2.1'den uyarlanmıştır; orijinaline şu adresten ulaşılabilir:
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Bu Davranış Kuralları, şu adreste bulunan [Contributor Covenant][homepage] 2.1 versiyonundan uyarlanmıştır:
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Topluluk Etki Yönergeleri, [Mozilla'nın davranış kuralları yaptırım merdiveninden](https://github.com/mozilla/diversity) esinlenmiştir.
+Topluluk Etki Yönergeleri, [Mozilla'nın davranış kuralları uygulama merdiveninden](https://github.com/mozilla/diversity) ilham almıştır.
 
-[homepage]: https://www.contributor-covenant.org
+[anasayfa]: https://www.contributor-covenant.org
 
-Bu davranış kuralları hakkında sık sorulan soruların yanıtları için https://www.contributor-covenant.org/faq adresindeki SSS bölümüne bakın. Çeviriler https://www.contributor-covenant.org/translations adresinde mevcuttur.
+Bu davranış kurallarıyla ilgili sık sorulan soruların yanıtları için şu adresteki FAQ bakın:
+<https://www.contributor-covenant.org/faq>. Çeviriler şu adreste mevcuttur:
+<https://www.contributor-covenant.org/translations>.

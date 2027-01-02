@@ -10,73 +10,59 @@ OmniRoute salvestab haldustoimingud, autentimissündmused, pakkuja mandaadi elut
 
 Rakendus töötab `src/lib/compliance/index.ts` (T-43 — "Vastavuse juhtelemendid") ja `src/lib/compliance/providerAudit.ts`. Audit kirjutab mitte kunagi: iga rikke korral neelatakse kõne vaikselt alla, nii et auditi logimine ei saa peamist päringuvoogu katkestada.
 
-## Mida logitakse
+## Mis logitakse
 
-### Administratiivse auditi sündmused (`audit_log`)
+### Haldusauditi sündmused (`audit_log`)
 
-Iga `logAuditEvent({ action, actor, target, details, ... })` väljakutse loob
-ühe rea. Tegevuste stringid järgivad mustrit `domain.verb` (või
-`domain.verb.outcome`). Koodipuust kinnitatud tegevusetüübid on järgmised:
+Iga kõne `logAuditEvent({ action, actor, target, details, ... })` annab ühe rea. Toimingustringid järgivad `domain.verb` (või `domain.verb.outcome`) mustrit. Kinnitatud puusiseste toimingute tüübid on järgmised:
 
-| Tegevus                              | Allikas                                  |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Tegevus                              | Allikas                                                             |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Iga kirje sisaldab välju `action`, `actor` (vaikimisi `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` ja `timestamp`. Tundlikud võtmed (`apiKey`, `accessToken`,
-`refreshToken`, `password`, kõik võtmed, mis vastavad mustrile
-`*token`/`*secret`/`*apikey` jne) asendatakse enne rea kirjutamist rekursiivselt
-väärtusega `"[redacted]"`.
+Iga kirje hõivab `action`, `actor` (vaikimisi `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ja `timestamp`. Tundlikud võtmed (`apiKey`, `accessToken`, `refreshToken`, `password`, kõik, mis sobib `*token`/`*secret`/`*apikey` jne) redigeeritakse enne rea kirjutamist rekursiivselt `"[redacted]"`.
 
-`api_key.auth.touch` read registreerivad edukate API-võtme metaandmete ja
-avastamispäringute (GET/HEAD) lugemised, mis ei jõua päringulogisse: millist
-võtit kasutati, millal ja milline oli normaliseeritud tee. Kirjed koondatakse
-ning nende arv on piiratud 1 000 reaga. `noLog`-iga võtmed ja keskkonnavõti
-jäetakse vahele. Kutsuja IP-aadress ja kasutajaagent lisatakse ainult siis, kui
-funktsioonilipp `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` on sisse lülitatud
-(vaikimisi välja lülitatud).
+`api_key.auth.touch` read salvestavad edukad API-võtme metaandmed ja avastuslugemised (GET/HEAD), mis ei jõua kunagi päringulogi: milline võti, millal ja normaliseeritud tee, liidetakse ja piiratakse 1000 reaga. Klahvid `noLog` ja keskkonnaklahviga jäetakse vahele. Helistaja IP-aadress ja kasutajaagent lisatakse ainult siis, kui funktsiooni `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` lipp on sees (vaikimisi välja lülitatud).
 
-### MCP-tööriistade väljakutsed (`mcp_tool_audit`)
+### MCP tööriistakutsed (`mcp_tool_audit`)
 
-Iga MCP-tööriista väljakutse kirjutab rea `open-sse/mcp-server/audit.ts` kaudu.
-Skeem (failist `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Iga MCP tööriista kutsumine kirjutab rea läbi `open-sse/mcp-server/audit.ts`. Skeem (alates `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Veerg            | Märkused                            |
-| ---------------- | ----------------------------------- |
-| `id`             | automaatselt kasvav                 |
-| `tool_name`      | MCP-tööriista identifikaator        |
-| `input_hash`     | sisendi sha256 (sisu ei salvestata) |
-| `output_summary` | lühike, kärbitud kokkuvõte          |
-| `duration_ms`    | kulunud aeg                         |
-| `api_key_id`     | kutsuja (võib olla tühi)            |
-| `success`        | `1` / `0`                           |
-| `error_code`     | terminalne veakood tõrke korral     |
-| `created_at`     | ISO-ajamärgend                      |
+| Veerg            | Märkmed                                              |
+| ---------------- | ---------------------------------------------------- |
+| `id`             | automaatne juurdekasv                                |
+| `tool_name`      | MCP tööriista identifikaator                         |
+| `input_hash`     | sisendi sha256 (kasulikku koormust pole salvestatud) |
+| `output_summary` | lühike, kärbitud kokkuvõte                           |
+| `duration_ms`    | seina aeg                                            |
+| `api_key_id`     | helistaja (nullable)                                 |
+| `success`        | `1` / `0`                                            |
+| `error_code`     | terminali veakood rikke korral                       |
+| `created_at`     | ISO ajatempel                                        |
 
-### Päringu- ja kasutuslogid
+### Taotluste/kasutuslogid
 
-Need on operatiivse telemeetria logid (mitte rangelt administratiivne audit),
-kuid kasutavad sama säilituskonveierit:
+Need on operatiivne telemeetria (mitte rangelt administraatori audit), kuid jagavad sama säilituskonveieri:
 
-- `usage_history` — päringupõhine kasutuse koond
-- `call_logs` — täielik päringupõhine logi (reapiirangu alusel, vt allpool)
-- `proxy_logs` — puhverserveri liikluse logi (reapiirangu alusel)
-- `request_detail_logs` — päringute päranddetailne logi (olemasolu korral kärbitakse seda endiselt)
+- `usage_history` — päringupõhise kasutuse koondülevaade
+- `call_logs` — täielik päringu logi (vastavalt reapiirile, vt allpool)
+- `proxy_logs` — puhverserveri liikluslogi (vastavalt reapiirile)
+- `request_detail_logs` — pärand üksikasjalik taotluste logi (kui see on endiselt kärbitud)
 
 ## Salvestusskeem
 
@@ -104,14 +90,16 @@ käsuga `ALTER TABLE`.
 
 ## Säilitamine ja puhastamine
 
-Austatakse kahte eraldi säilitusakent:
+Logi säilitamise ja reapiirangute keskkonnajuhtelemendid on järgmised:
 
-| Env var                     | Vaikimisi | Kehtib                                                            |
-| --------------------------- | --------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`       | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`       | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | Reakork `call_logs` jaoks                                         |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | Reakork `proxy_logs` jaoks                                        |
+| Env var                     | Vaikimisi | Kehtib                                           |
+| --------------------------- | --------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`       | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`       | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | Reakork `call_logs` jaoks                        |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | Reakork `proxy_logs` jaoks                       |
+
+Käivitamine ja ajastatud kasutusajaloo puhastamine kasutavad `retention.usageHistory`, mida vajadusel laiendatakse, et katta aktiivse kasutuspiirangu aknad. Kui käivituspääs ei suuda seda poliitikat lugeda, jätab see kasutusajaloo kustutamise vahele.
 
 `cleanupExpiredLogs()` jookseb kinnipidamispassi. See on ajastatud pärast serveri käivitamist `src/instrumentation-node.ts` ilma ootamata, nii et käivitamine ei oota, kuni suur aegunud `usage_history` mahajäämus kogutakse kokku ja kustutatakse. Pääs jookseb taustal üks UTC päev avalduse kohta ja annab tulemusi päevade vahel (iga päeva kokkuvõte ja kustutamine käitatakse ikka SQLite sünkroonselt) ja ajastatud säilitamispääs seriaaliseerub kattumise asemel selle taga. Iga käitamine logib `compliance.cleanup` auditisündmuse tabelite kustutamiste arvuga ja kasutusajaloo pass logib iga kustutatud päeva kohta ühe edenemisrea. Puhverserveri logi kärpimine on pikkade kirjutuslukkude vältimiseks komplekteeritud (`BATCH_SIZE = 5000`). Aegunud `call_logs` ridu ja `call_logs` piiri kohal olevaid ridu kustutatakse korraga 500 kaupa. Pääs läheb sündmusetsüklile pärast igat sellist partiid, nii et taotlused esitatakse vahepeal.
 
@@ -149,28 +137,24 @@ See päis teeb seda** mitte** keelake mälu ekstraheerimine või semantiline vah
 
 ## REST API
 
-| Lõpp-punkt                  | Meetod | Kirjeldus                                                 | Autentimine |
-| --------------------------- | ------ | --------------------------------------------------------- | ----------- |
-| `/api/compliance/audit-log` | `GET`  | Filtritega lehekülgjaotusega administraatori auditikirjed | management  |
-| `/api/mcp/audit`            | `GET`  | Lehekülgjaotusega MCP tööriista auditikirjed              | (open-sse)  |
-| `/api/mcp/audit/stats`      | `GET`  | Koondatud MCP auditistatistika                            | (open-sse)  |
+| Lõpp-punkt                  | meetod | Kirjeldus                                                | Aut          |
+| --------------------------- | ------ | -------------------------------------------------------- | ------------ |
+| `/api/compliance/audit-log` | `GET`  | Leheküljega administraatori auditikirjed koos filtritega | juhtimine    |
+| `/api/mcp/audit`            | `GET`  | Leheküljega MCP tööriista auditikirjed                   | (avatud-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | MCP auditi koondstatistika                               | (avatud-sse) |
 
-Praegu CSV-eksportimise lõpp-punkti ei pakuta — eksportige andmed töölaualt või tehke päring
-otse SQLite'i andmebaasi.
+Tänapäeval CSV ekspordi lõpp-punkti ei saadeta. — eksport armatuurlaualt või otse SQLite andmebaasi päring.
 
-### Päringud lõpp-punktile `/api/compliance/audit-log`
+### `/api/compliance/audit-log` päring
 
-Toetatud päringuparameetrid (kõik on valikulised; kõik tekstifiltrid kasutavad
-vastendamist `LIKE %value%`):
+Toetatud päringuparameetrid (kõik valikulised, kõik kasutavad tekstifiltrite jaoks `LIKE %value%` vastet):
 
-- `action`, `actor`, `target`, `resourceType` (või `resource_type`),
-  `status`, `requestId` (või `request_id`)
-- `from` / `since`, `to` / `until` — ISO ajatemplid
-- `limit` (vaikimisi `50`, min `1`, max `500`)
+- `action`, `actor`, `target`, `resourceType` (või `resource_type`), `status`, `requestId` (või `request_id`)
+- `from` / `since`, `to` / `until` — ISO ajatemplid või ainult kuupäev (`YYYY-MM-DD`). Ainuüksi kuupäev algab keskööl UTC `from` / `since` ja hõlmab kogu päeva UTC, `to` / `until`
+- `limit` (vaikeväärtus `50`, min `1`, max `500`)
 - `offset` (vaikimisi `0`, max `10_000`)
 
-Vastus on JSON-massiiv. Lehekülgjaotuse metaandmed tagastatakse päistes:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Vastuseks on JSON massiiv. Lehekülje metaandmed tagastatakse päistes: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

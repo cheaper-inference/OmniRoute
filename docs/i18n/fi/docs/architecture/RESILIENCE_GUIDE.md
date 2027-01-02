@@ -10,6 +10,8 @@ OmniRoute on kolme erillistä, mutta toisiinsa liittyvää joustavuusmekanismia.
 
 > Lähde: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashboard ensisijaisuus joustavuuden vaihtajille.** Opt-in resilience vaihtaa ympäristöstä — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — toimittaa vain _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Boolean säilyi `resilienceSettings` (Dashboard →** Asetukset → Resilience** / `PATCH /api/resilience`, tallennettu `key_value`) voittaa env-arvon: normalisointi (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) säilyttää tallennetun loogisen arvon aina, kun sellainen on olemassa. Tällaisen env var:n asettaminen `true` :ksi käyttöönotossa, jossa kojelautaan on jo tallennettu `false` ei siksi muutu mitään. — käännä kytkin sisään** Asetukset → Resilience** (tai tyhjennä tallennettu kenttä) sen sijaan.
 
 ## 1. Palveluntarjoajan katkaisija
@@ -84,7 +86,7 @@ Palveluntarjoaja on kynnyksen alapuolella** ei** harkittu jäähdytys; menestys 
 
 - OAuth pohja: 5s
 - API-avainpohja: 3s
-- API-avain 429: suosii ylävirran `Retry-After`/reset headers/parseable nollaustekstiä
+- API-avain 429: suosii ylävirran `Retry-After` /reset headers/parseable nollaustekstiä
 - Takaisinkytkentä: `baseCooldownMs * 2 ** failureIndex`
 
 **Palveluntarjoajakohtainen uudelleenyritysten viive.** Palveluntarjoajan tietosivulla on a** Yritä uudelleen viive** valitse (Auto, 15s - 1h). Se säästää `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, `PATCH /api/resilience` kautta). Kun nopeusrajoitusvirhe ei sisällä ylävirran uudelleenyritysvihjettä, tämä arvo korvaa palveluntarjoajan skaalatun peruutuksen ja palauttaa `backoffLevel` arvoon 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Nopeusrajoitetun virheen ensisijaisuus, korkein ensin: ylävirran uudelleenyritysvihje, sitten yhteyskohtainen `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, sitten palveluntarjoajakohtainen uudelleenyrityksen viive, sitten env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` ja sitten skaalattu peruutus. Auto poistaa kentän. Se vaikuttaa vain nopeusrajan syytä, ei koskaan päätetiloihin.
@@ -93,31 +95,31 @@ Palveluntarjoaja on kynnyksen alapuolella** ei** harkittu jäähdytys; menestys 
 
 - Vain asetuksen tallentamisen jälkeen luodut odotukset on rajoitettu; jo tallennetut cooldownit vanhenevat alkuperäisenä aikana.
 - Kattosarjassa `Retry-After` luetaan tarkasti: positiivisia kokonaisia sekunteja tai tuleva HTTP päivämäärä. `60junk`, `-1`, `0`, `1.5` ja vanhentuneet päivämäärät hylätään, ja kelvollinen `X-RateLimit-Reset` on tällöin edelleen voimassa sen alkuperäisen keston kanssa (sitä ei koskaan rajoiteta).
-- Eksplisiittiset säännön jäähdyttelyt, päivittäiset (TPD), viikoittaiset ja istuntokiintiöpolut, body/`RetryInfo` -vinkit ja synteettinen yhdyskäytävän versio pitävät omat määräaikansa.
+- Eksplisiittiset säännön jäähdyttelyt, päivittäiset (TPD), viikoittaiset ja istuntokiintiöpolut, body/`RetryInfo`-vinkit ja synteettinen yhdyskäytävän versio pitävät omat määräaikansa.
 - Tämä asetus ei rajoita asiakkaille takaisin lähetettyä `Retry-After`, arvolla tai ilman, suoratoisto- ja ei-suoratoistovirheissä: se pysyy sellaisena kuin se lähetettiin ylävirtaan, vain `CLIENT_RETRY_AFTER_MAX_SECONDS` n alainen.
 - Palveluntarjoaja, jolla ei ole arvoa, säilyttää edellisen käyttäytymisen täsmälleen. Ominaisuuslippua ei ole.
 
 **Ukkosvartija:** estää samanaikaisia vikoja jäähdyttämästä liikaa tai lisäämästä `backoffLevel` kaksinkertaisesti.
 
-**Samanaikaisuusrajan 429:t eivät nouse perääntymistikkailla.** `429` jonka runko ilmoittaa samanaikaisuusrajan ("liian monta samanaikaista pyyntöä", "samanaikaisuusraja", "rinnakkaispyyntöraja", GLM `并发数过高`), tarkoittaa, että tili on kunnossa, mutta varattu. `checkFallbackError()` palauttaa syyn `concurrency_limited`: siirry seuraavaan yhteyteen nyt, jäähdytä tämä kiinteää `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) tai ylävirran uudelleenyritysvinkkiä varten, pidä `backoffLevel` ennallaan ja aseta `skipProviderBreaker`. Eksplisiittinen kiintiön runko voittaa silti, joten myös kiintiömallia vastaava runko pysyy kiintiöpäätöksenä. Tunnistus: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; Tuomio: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (katkaisijan `FailureKind`) on muuttumaton ja lukee edelleen `rate_limit` näille kappaleille.
+**Samanaikaisuusrajan 429:t eivät nouse perääntymistikkailla.** `429` jonka runko ilmoittaa samanaikaisuusrajan ("liian monta samanaikaista pyyntöä", "samanaikaisuusraja", "rinnakkaispyyntöraja", GLM `并发数过高`), tarkoittaa, että tili on kunnossa, mutta varattu. `checkFallbackError()` palauttaa syyn `concurrency_limited`: siirry seuraavaan yhteyteen nyt, jäähdytä tämä kiinteää `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) tai ylävirran uudelleenyritysvinkkiä varten, pidä `backoffLevel` ennallaan ja aseta `skipProviderBreaker`. Eksplisiittinen kiintiön runko voittaa silti, joten myös kiintiömallia vastaava runko pysyy kiintiöpäätöksenä. Tunnistus: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; tuomio: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (katkaisijan `FailureKind`) on muuttumaton ja lukee edelleen `rate_limit` näille kappaleille.
 
 **Stream-sisältökojut eivät viilennä tiliä.** Kun sisältöpysähdysvahti (`open-sse/utils/streamHandler.ts`) luopuu streamista, joka ei lähettänyt mallitulostetta ajoissa, `markAccountUnavailable()` tallentaa yhteyden virheen, mutta ei aseta jäähdytystä: jumi kuuluu tähän pyyntöön, useimmiten pitkä päättelykierros ilman lähtöä. Operaattorit voivat valita takaisin `resilienceSettings.streamStallCooldown.enabled` llä (oletus `false`).
 
-**Opt-in latenssisignaali `p2c` -tilin valinnassa.** Jokainen lähetetty yritys tallentaa aikansa ensimmäiseen tavuun ja tuloksensa yhteyskohtaisesti (ja yhteyskohtaisen + -mallin mukaan) muistissa olevaan rullaavaan ikkunaan: viimeiset 20 näytettä 15 minuutin sisällä (`open-sse/services/connectionLatencyTracker.ts`, tallennettu `safeLogEvents()` :stä `src/sse/handlers/chatHelpers.ts`:ssä). Kun `resilienceSettings.p2cLatency.weight` on arvon `0` yläpuolella (alue 0-20, oletusarvo `0` = pois päältä), `compareP2CConnections()` in `src/sse/services/auth.ts` laskee yhteen `weight` pisteitä jokaiseen parin ehdokkaaseen. Puolet siitä tulee latenssista suhteessa nopeampaan ehdokkaaseen (kaksi kertaa hitaampi vie koko puolet) ja puolet liukuvasta virhesuhteesta. Termi pätee vain, kun molemmilla ehdokkailla on vähintään 3 näytettä, joten uusia tilejä ei rangaista ja sen yläraja jää alle kiintiösuljettujen ja kiintiöiden loppuun kuluneiden sakkojen. Tämä sääntö tarkoittaa, että hidas tili voittaa tasapelit tiliä vastaan, jota ei ole koskaan kokeiltu, joten kokeilematon ei koskaan saa ensimmäisiä näytteitään. `p2cLatency.oneSidedFloorMs` (alue 0-600000, oletusarvo `0` = pois) valitsee yksipuolisen vertailun: kun vain yhdellä ehdokkaista on 3 näytettä, se ottaa latenssisakon, jos sen keskimääräinen TTFB on lattiaa vasten mitattuna (kaksi kertaa kerros vie koko puolet), plus sen virheprosentin puolikas. Kokematonta ehdokasta ei koskaan rangaista. Se ei lisää omaa piiriään: epäonnistuneet tilit käsitellään edelleen jäähdytys-, lukitus- ja katkaisijakerroksilla. Aseta se näppäimellä `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` tai `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` lisätäksesi yksipuolisen lattian.
+**Opt-in latenssisignaali `p2c`-tilin valinnassa.** Jokainen lähetetty yritys tallentaa aikansa ensimmäiseen tavuun ja tuloksensa yhteyskohtaisesti (ja yhteyskohtaisen +-mallin mukaan) muistissa olevaan rullaavaan ikkunaan: viimeiset 20 näytettä 15 minuutin sisällä (`open-sse/services/connectionLatencyTracker.ts`, tallennettu `safeLogEvents()` :stä `src/sse/handlers/chatHelpers.ts`:ssä). Kun `resilienceSettings.p2cLatency.weight` on arvon `0` yläpuolella (alue 0-20, oletusarvo `0` = pois päältä), `compareP2CConnections()` in `src/sse/services/auth.ts` laskee yhteen `weight` pisteitä jokaiseen parin ehdokkaaseen. Puolet siitä tulee latenssista suhteessa nopeampaan ehdokkaaseen (kaksi kertaa hitaampi vie koko puolet) ja puolet liukuvasta virhesuhteesta. Termi pätee vain, kun molemmilla ehdokkailla on vähintään 3 näytettä, joten uusia tilejä ei rangaista ja sen yläraja jää alle kiintiösuljettujen ja kiintiöiden loppuun kuluneiden sakkojen. Tämä sääntö tarkoittaa, että hidas tili voittaa tasapelit tiliä vastaan, jota ei ole koskaan kokeiltu, joten kokeilematon ei koskaan saa ensimmäisiä näytteitään. `p2cLatency.oneSidedFloorMs` (alue 0-600000, oletusarvo `0` = pois) valitsee yksipuolisen vertailun: kun vain yhdellä ehdokkaista on 3 näytettä, se ottaa latenssisakon, jos sen keskimääräinen TTFB on lattiaa vasten mitattuna (kaksi kertaa kerros vie koko puolet), plus sen virheprosentin puolikas. Kokematonta ehdokasta ei koskaan rangaista. Se ei lisää omaa piiriään: epäonnistuneet tilit käsitellään edelleen jäähdytys-, lukitus- ja katkaisijakerroksilla. Aseta se näppäimellä `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` tai `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` lisätäksesi yksipuolisen lattian.
 
-**Reasoning frames restart the content-stall budget.** A reasoning model can think for minutes before its first visible token: Claude streams `thinking_delta` frames whose thinking text may be empty, and the Responses API streams one reasoning item after another. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) recognises these frames, and the watchdog restarts its budget on each one instead of cancelling the turn. Ne eivät edelleenkään ole mallitulosteita, joten käännös, joka päättyy vain päättelyyn, raportoidaan silti tyhjäksi ja käännös, joka lopettaa päättelyn ja lähettää vain sydämenlyöntejä, laukaisee silti vahtikoiran.
+**Päättelykehykset käynnistävät sisällön pysäytysbudjetin uudelleen.** Päättelymalli voi ajatella minuutteja ennen ensimmäistä näkyvää merkkiään: Claude suoratoistaa `thinking_delta`-kehyksiä, joiden ajatteluteksti voi olla tyhjä, ja Responses API suoratoistaa päättelykohteen toisensa jälkeen. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) tunnistaa nämä kehykset, ja vahtikoira käynnistää budjetin uudelleen jokaisessa käännöksen peruuttamisen sijaan. Ne eivät edelleenkään ole mallitulosteita, joten käännös, joka päättyy vain päättelyyn, raportoidaan silti tyhjäksi ja käännös, joka lopettaa päättelyn ja lähettää vain sydämenlyöntejä, laukaisee silti vahtikoiran.
 
-Kiro's binary `reasoningContentEvent` frames with a non-empty signature preserve this reasoning activity through the executor as an empty `reasoning_content` delta. Allekirjoitusta ei lähetetä eteenpäin. Metadata, incomplete frames and empty signatures do not restart the content budget; the independent active-stream timeout and client cancellation still apply (`open-sse/executors/kiro/reasoning.ts`).
+Kiro:n binaariset `reasoningContentEvent` kehykset, joissa on ei-tyhjä allekirjoitus, säilyttävät tämän päättelytoiminnon suorittajan kautta tyhjänä `reasoning_content` deltana. Allekirjoitusta ei lähetetä eteenpäin. Metatiedot, epätäydelliset kehykset ja tyhjät allekirjoitukset eivät käynnistä sisältöbudjettia uudelleen. riippumaton aktiivisen virran aikakatkaisu ja asiakkaan peruutus ovat edelleen voimassa (`open-sse/executors/kiro/reasoning.ts`).
 
 **Päätetilat (NOT jäähdytys):**
 
-- `banned` — set by banned-keyword / account-ban detection (see [BAN_DETECTION](../security/BAN_DETECTION.md)). Upstream per-request refusals (`request_rejected`, e.g. Anthropic OAuth 403 "Request not allowed") never set it: they are counted per connection and model and take that model out of rotation with a growing cooldown capped at `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), or cool the connection when no model is known — `open-sse/services/requestRejectedStreak.ts`
-- `expired` (siirtymät terminaaliin rajattujen uudelleenyritysten jälkeen — `EXPIRED_RETRY_MAX = 3` eksponentiaalisella perääntymisellä — jotta ohimenevät OAuth -virheet voivat korjata itsensä ennen kuin tili poistetaan pysyvästi)
+- `banned` — asetettu kielletyn avainsanan / tilikiellon tunnistuksen avulla (katso [BAN_DETECTION](../security/BAN_DETECTION.md) ). Ylävirran pyyntökohtaiset kieltäytymiset (`request_rejected`, esim. Anthropic OAuth 403 "Pyyntö ei sallittu") eivät koskaan aseta sitä: ne lasketaan kytkentä- ja mallikohtaisesti ja ne otetaan pois kierrosta kasvavan jäähtymisrajan ollessa `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h) tai jäähdytetään yhteys, kun mallia ei tunneta. — `open-sse/services/requestRejectedStreak.ts`
+- `expired` (siirtymät terminaaliin rajattujen uudelleenyritysten jälkeen — `EXPIRED_RETRY_MAX = 3` eksponentiaalisella perääntymisellä — jotta ohimenevät OAuth-virheet voivat korjata itsensä ennen kuin tili poistetaan pysyvästi)
 - `credits_exhausted`
 
-Nämä säilyvät, kunnes tunnistetiedot muuttuvat tai operaattori nollaa ne. Älä kirjoita päätetilojen päälle ohimenevällä jäähdytystilalla.
+Nämä säilyvät, kunnes tunnistetiedot muuttuvat tai operaattori nollaa ne. Älä kirjoita päätetiloja ohimenevällä jäähdytystilalla.
 
-**Laiska toipuminen:** when `rateLimitedUntil` is past, connection becomes eligible again. On successful use, `clearAccountError()` clears all error fields.
+**Laiska palautuminen:** kun `rateLimitedUntil` on ohi, yhteys tulee jälleen kelvolliseksi. Onnistuneen käytön yhteydessä `clearAccountError()` tyhjentää kaikki virhekentät.
 
 ### Kytkentäkohtainen jäähdytyksen opt-out (`disableCooling`, #2997)
 
@@ -129,37 +131,37 @@ Nämä säilyvät, kunnes tunnistetiedot muuttuvat tai operaattori nollaa ne. Ä
 
 Päätetilat (`banned`, `expired`, `credits_exhausted`, `deactivated`) poistavat edelleen yhteyden, ja niin tekee myös Claude "lisäkäytön esto" (`lastErrorSource: "extra_usage"`), joka on operaattorin käytäntö eikä jäähdytys. Palveluntarjoajan laajuisiin mekanismeihin (palveluntarjoajan katkaisija, palveluntarjoajan jäähtymisikkuna) ei ole vaikutusta.
 
-### Claude OAuth käyttöseinä: alemman prioriteetin kaista + -istuntorajoituksen nollaus
+### Claude OAuth käyttöseinä: alemman prioriteetin kaista +-istuntorajoituksen nollaus
 
-**Laajuus:** yksi Claude -liittymä (OAuth) Molemmat ominaisuudet ovat** opt-in yhteyskohtaisesti** (Muokkaa yhteyden → Claude -osiota → `lowPriorityMode` / `autoLimitReset` in `providerSpecificData`, molemmat oletusarvoisesti pois päältä) ja peilaa Claude -koodin `/low-priority` ja `/limit-reset` -komennot (johtosopimus kaapattu Claude -koodista 2.1.263).
+**Laajuus:** yksi Claude-liittymä (OAuth) Molemmat ominaisuudet ovat** opt-in yhteyskohtaisesti** (Muokkaa yhteyden → Claude osaa → `lowPriorityMode` / `autoLimitReset` kentässä `providerSpecificData`, molemmat oletusarvoisesti pois päältä) ja peilaa Claude Code:n `/low-priority` ja `/limit-reset`-komennot (johtosopimus kaapattu Claude Code 2.1.263:sta).
 
 **Toteutus:**
 
-- Tilakoneen + -vasteluokitus: `open-sse/services/claudeLowPriority.ts`
-- Nollaa status/claim -asiakas: `open-sse/services/claudeLimitReset.ts`
+- Tilakoneen +-vasteluokitus: `open-sse/services/claudeLowPriority.ts`
+- Nollaa status/claim-asiakas: `open-sse/services/claudeLimitReset.ts`
 - Suoritinkoukku (otsikon lisäys + saman tilin uudelleenyritys): `open-sse/executors/base.ts::execute()`
 - Opt-in pysyvyys: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**Laukaista:** the 5-hour usage wall — a `429` whose headers carry `anthropic-ratelimit-unified-status: rejected` and, when the account is eligible, `anthropic-ratelimit-unified-slow-offer: treatment`. Mitään ei lähetetä ennen ensimmäistä seinää 429; a burst 429 without unified headers goes through the normal cooldown path.
+**Laukaista:** 5 tunnin käyttöseinä — a `429`, jonka otsikoissa on `anthropic-ratelimit-unified-status: rejected` ja, kun tili on kelvollinen, `anthropic-ratelimit-unified-slow-offer: treatment`. Mitään ei lähetetä ennen ensimmäistä seinää 429; purske 429 ilman yhtenäisiä otsikoita kulkee normaalin jäähtymispolun läpi.
 
 **Alemman prioriteetin kaista** (`lowPriorityMode`):
 
-- On the wall 429 the executor accepts the offer and immediately retries the** sama** account with `anthropic-usage-limit: slow`; the lane stays active until the announced `anthropic-ratelimit-unified-reset` (+ 60s grace) and every request in that window carries the header. The intercepted 429 never reaches `handleChatCore`, so the connection is** ei** laittaa jäähdytykseen eikä sitä käännetä pois.
+- Seinällä 429 toimeenpanija hyväksyy tarjouksen ja yrittää välittömästi uudelleen** sama** tili `anthropic-usage-limit: slow`; kaista pysyy aktiivisena ilmoitettuun `anthropic-ratelimit-unified-reset` (+ 60s grace) asti ja jokainen pyyntö tuossa ikkunassa sisältää otsikon. Siepattu 429 ei koskaan saavuta `handleChatCore`, joten yhteys on** ei** laittaa jäähdytykseen eikä sitä käännetä pois.
 - `anthropic-ratelimit-unified-slow-status` myöhemmissä vastauksissa: `active` / `not_needed` pidä kaista; `slot_busy` (429) tai `529` odota palvelimen `anthropic-ratelimit-unified-slow-retry-after` (oletus 20 s, clamp 5–600 s, ± 30 % jitter) ja yritä uudelleen, rajoittaa `anthropic-ratelimit-unified-slow-max-wait` (oletus 20 min, puristus 1 min - 6 h) — sen jälkeen, että kaista päättyy ja jäähtyä 10 minuuttia. Odotusta rajoittaa lisäksi se, mikä on jäljellä pyynnön omasta ylävirran aloitusaikakatkaisusta (`resolveFetchStartTimeout`, oletuksena 10 min) miinus 5 s marginaali: ilman tätä rajaa 20 minuutin oletusarvoinen enimmäisodotus kestäisi pyynnön ja nukkuminen keskeytettäisiin odottamisen puolivälissä, jolloin näkyviin tulee `TimeoutError` `max_wait` viileän loppumisen sijaan +.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5 tunnin ikkunan kaatuminen tai `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (joka päättyy `extra_usage` ksi missä tahansa tilassa, koska maksettu ylitys kattaa nyt seinän) lopettaa kaistan; the response then flows to the normal cooldown path. `budget_exhausted` is remembered until the announced budget reset (≤ 8 days).
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5 tunnin ikkunan kaatuminen tai `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (joka päättyy `extra_usage` ksi missä tahansa tilassa, koska maksettu ylitys kattaa nyt seinän) lopettaa kaistan; sitten vaste virtaa normaalille jäähtymispolulle. `budget_exhausted` muistetaan ilmoitettuun budjetin nollaukseen saakka (≤ 8 päivää).
 - Seinätarkistus suoritetaan toteuttajan omien 400 ohjaaman sisäisen yrityksen uudelleenyritysten jälkeen (kontekstin muokkaus, thinking/effort kiinnikkeet, param automaattinen oppiminen), joten seinä 429, joka tulee pintaan vain yhdellä näistä uudelleenyrityksistä, siepataan edelleen sen sijaan, että se saavuttaisi jäähtymispolun.
-- State is in-memory per connection (a restart costs one extra wall 429 to re-accept).
+- Tila on muistissa per yhteys (uudelleenkäynnistys maksaa yhden ylimääräisen seinän 429 uudelleen hyväksymisestä).
 
 **Istuntorajoituksen nollaus** (`autoLimitReset`, yritetty ennen kaistaa, kun molemmat ovat päällä):
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` estää; when `arm: "reset"` and `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` with `{ "program": "juniper_tide" }` (organization UUID from `providerSpecificData.organizationUUID`, bootstrap fallback).
-- `result: reset|not_limited` → the request is retried at full speed (no slow header). `already_used` / `not_offered` memoise `next_available_at` (oletusarvo yksi viikko); mikä tahansa vika peruuntuu 15 minuutin kuluttua. The reset is once a week and still counts toward the weekly limit.
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` estää; kun `arm: "reset"` ja `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` `{ "program": "juniper_tide" }` kanssa (organisaatio UUID alkaen `providerSpecificData.organizationUUID`, bootstrap-varaus).
+- `result: reset|not_limited` → pyyntöä yritetään uudelleen täydellä nopeudella (ei hidasta otsikkoa). `already_used` / `not_offered` memoise `next_available_at` (oletusarvo yksi viikko); mikä tahansa vika peruuntuu 15 minuutin kuluttua. Nollaus tapahtuu kerran viikossa ja se laskee silti viikoittaiseen rajaan.
 
 Regressiovartijat: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
 
 ### Käytä automaattisesti talletettuja nollauksia
 
-**Laajuus:** Codex ja Claude -liittymäliitännät (OAuth).** Osallistu** : `bankedResetAutoApply` asetus on pois päältä ja oletusarvoisesti `dry-run` -tilassa (Asetukset → AI → Käytä pankkikohtaisia nollauksia automaattisesti).
+**Laajuus:** Codex ja Claude-liittymäliitännät (OAuth).** Osallistu** : `bankedResetAutoApply` asetus on pois päältä ja oletusarvoisesti `dry-run`-tilassa (Asetukset → AI → Käytä pankkikohtaisia nollauksia automaattisesti).
 
 **Tarkoitus:** kuluttavat pankin palautuksia itsekseen, kun tili osuu käyttöseinään, sen sijaan, että odottaisi operaattorin painavan "Lunasta" Palveluntarjoajan rajoitukset -sivulla.
 
@@ -173,7 +175,7 @@ Regressiovartijat: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/cl
 
 - Puhdas päätös (yksi sääntö asetettu molemmille poluille): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
 - Taustatyö: `src/lib/services/bankedResetAutoApply.ts` (alkoi `src/instrumentation-node.ts` ssä)
-- Claude -pyyntöpolkuportti: `src/lib/usage/claudeSessionResetPolicy.ts`, rekisteröity `setClaudeLimitResetPolicy()` kautta `open-sse/services/claudeLimitReset.ts` ssä
+- Claude-pyyntöpolkuportti: `src/lib/usage/claudeSessionResetPolicy.ts`, rekisteröity `setClaudeLimitResetPolicy()` kautta `open-sse/services/claudeLimitReset.ts` ssä
 - Historia, lippikset ja webhook: `src/lib/usage/bankedResetAudit.ts`
 - Historia API: `GET /api/settings/banked-reset-auto/history?limit=50` (hallinnon todennus)
 
@@ -185,28 +187,28 @@ Regressiovartijat: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/cl
 4. Liipaisu: aidattu `session` tai `weekly` ikkuna (lue `getQuotaWindowStatus().reachedThreshold` stä, ei `isAccountQuotaExhausted()`, joka raportoi vain tilin jokaisella kulutetulla ikkunalla) tai `expiringCreditHours` (24):n sisällä umpeutuva luotto tilillä, joka on käyttänyt vähintään `expiringCreditMinUsedPercent` :a (50).
 5. Luonnollinen nollaussuoja: ohita, kun aidattu 5 tunnin ikkuna nollautuu `sessionResetGuardMinutes` :n (90) sisällä tai aidattu viikoittainen ikkuna `weeklyResetGuardHours` sisällä (12).
 6. Viikoittainen kerros: ohita 5 tunnin nollaus, kun viikoittainen jäljellä oleva aika on alle `weeklyFloorPercent` (10).
-7. `last-resort` -tila: ohita, kun saman palveluntarjoajan toisella soveltamisalaan kuuluvalla tilillä on vähintään `poolHeadroomPercent` (10) jäljellä molemmissa ikkunoissa. Vanhenevan luotto-laukaisimet ohittavat tämän.
+7. `last-resort`-tila: ohita, kun saman palveluntarjoajan toisella soveltamisalaan kuuluvalla tilillä on vähintään `poolHeadroomPercent` (10) jäljellä molemmissa ikkunoissa. Vanhenevan luotto-laukaisimet ohittavat tämän.
 8. `dry-run` tallentaa rivin eikä lunasta mitään; `last-resort` ja `eager` lunastaa.
 
 Puuttuvat kiintiötiedot eivät koskaan avaa lunastusta: tuntematon palautusaika tai viikoittainen käyttö ohittaa.
 
-**Claude -istunnon nollaus:** Kun ominaisuus on pois päältä tai `claudeSessionReset` pois päältä, tilikohtainen `autoLimitReset` -kytkin päättää täsmälleen kuten ennen. Kun molemmat ovat käytössä, ominaisuus korvaa tilikohtaiset valinnat: soveltamisalaan kuuluva tili voi vaatia vain, kun käytäntö sallii sen, ja `dry-run` -tilassa vaatimuksia ei tehdä.
+**Claude-istunnon nollaus:** Kun ominaisuus on pois päältä tai `claudeSessionReset` pois päältä, tilikohtainen `autoLimitReset`-kytkin päättää täsmälleen kuten ennen. Kun molemmat ovat käytössä, ominaisuus korvaa tilikohtaiset valinnat: soveltamisalaan kuuluva tili voi vaatia vain, kun käytäntö sallii sen, ja `dry-run`-tilassa vaatimuksia ei tehdä.
 
 **Turvallisuus:** työ lunastaa enintään yhden pisteen per rasti, tekee päätöksen ennen krediittien listaamista (ohitettua tiliä ei koskaan listata), käyttää idempotenssiavaimia `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` ja peruuttaa tilin 1 tunnin ajan epäonnistuneen listauksen tai lunastuksen jälkeen. Jokainen lunastus, epäonnistuminen ja kuivakäyntipäätös kirjoitetaan `audit_log` (`action: "bankedReset.redeem"`, ei tokeneita tai luottotunnuksia); caps lasketaan noilta riveiltä, joten ne selviävät uudelleenkäynnistyksistä. Onnistuneet lunastukset käynnistävät myös `provider.reset_redeemed` webhookin.
 
 Regressiovartijat: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
 
-### Istunnon affiniteetti (#7274)
+### Istuntosuhde (#7274)
 
 **Laajuus:** yksi asiakasistunto (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` otsikko), joka on kiinnitetty yhteen yhteyteen,** mikä tahansa** tarjoaja.
 
-**Tarkoitus:** Pidä usean kierroksen agentti (Claude koodi, avustaja, mukautetut agentit) samalla tilillä kaikissa pyynnöissä, mikä vähentää tilien välistä kontekstin menetystä ja toistuvia kylmäkäynnistystoimia palveluntarjoajille, joilla on tilikohtainen istuntotila.
+**Tarkoitus:** pitää monen kierroksen agentti (Claude Code, aider, mukautetut agentit) samalla tilillä pyyntöjen välillä, mikä vähentää tilien välistä kontekstin menetystä ja toistuvia kylmäkäynnistystoimia palveluntarjoajille, joilla on tilikohtainen istuntotila.
 
 **Toteutus:**
 
 - TTL resoluutio: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Uudet nastat: `fill-first`, `priority` ja `cost-optimized` kiinnittävät uuden istunnon ensimmäiseen kelvolliseen tiliin tärkeysjärjestyksessä (tilien ohittaminen samanaikaisuusrajan kohdalla), joten alemmat prioriteetit pysyvät vain vikasietotilassa. Muut tilistrategiat kiinnittävät sen vähiten käytettyyn tiliin (`startsNewSessionsOnLru()`).
+- Uudet nastat: `fill-first`, `priority` ja `cost-optimized` kiinnittävät uuden istunnon ensimmäiseen kelvolliseen tiliin tärkeysjärjestyksessä (tilien ohittaminen samanaikaisuusrajan kohdalla), joten alemmat prioriteetit pysyvät vain vikasietotilassa. `expiry-first` ja `expiryFirstOrder: "deadline"` kiinnittää sen tiliin, jonka kiintiö nollautuu ensin. Muut tilistrategiat ja `expiry-first` oletusjärjestyksessä `rate` kiinnittävät sen vähiten käytettyyn tiliin (`startsNewSessionsOnLru()`).
 - Otsikon poiminta (yleinen, mikä tahansa toimittaja): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Pysyvä neulapöytä: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Asetus: `sessionAffinityTtlMs` (globaali TTL ms, `0` ei käytössä) — `src/lib/db/settings.ts`. Nimetty uudelleen Codex-vain `codexSessionAffinityTtlMs` stä migraatiolla `124_generic_session_affinity_ttl.sql`, joka siirtää minkä tahansa aiemmin määritetyn Codex TTL uutena oletuksena.
@@ -219,7 +221,7 @@ Kolmea istuntoaffiniteettiotsikkoa ei koskaan välitetä eteenpäin. — suoritu
 
 **Laajuus:** yksi asiakaspyyntö (jokainen yhdistelmäpyynnön kohde jakaa sen). Opt-in; poissa tai `any-account` säilyttää oletusvirheensiirron.
 
-**Tarkoitus:** kun tili vastaa peruutusluokalla 401 (`token_invalidated`, `token_revoked`, hylätty virkistystunnus, deaktivoitu tili), oletusreititin toistaa pyynnön uudelleen seuraavalla tilillä. Jos OAuth istuin jakaa yhden ylävirran työtilan (esimerkiksi useita ChatGPT Business/Team -paikkoja), se toistaa keskustelun, joka alkoi peruutetulla istuimella saman työtilan sisarusistuimella. Operaattorit, jotka mieluummin nousivat esiin 401:n, voivat rajoittaa tai poistaa käytöstä vikasiirtymän.
+**Tarkoitus:** kun tili vastaa peruutusluokalla 401 (`token_invalidated`, `token_revoked`, hylätty virkistystunnus, deaktivoitu tili), oletusreititin toistaa pyynnön uudelleen seuraavalla tilillä. Jos OAuth istuin jakaa yhden ylävirran työtilan (esimerkiksi useita ChatGPT Business/Team-paikkoja), se toistaa keskustelun, joka alkoi peruutetulla istuimella saman työtilan sisarusistuimella. Operaattorit, jotka mieluummin nousivat esiin 401:n, voivat rajoittaa tai poistaa käytöstä vikasiirtymän.
 
 - Asetus: `revokedCredentialFailover: { mode, providers }` — `mode` on `any-account` (oletus), `other-workspace` (ohita tilit, joilla on sama `providerSpecificData.workspaceId`, arvo Codex lähettää muodossa `chatgpt-account-id`) tai `none` (ei muuta palveluntarjoajan tiliä, asiakas saa 401:n). `providers` ohittaa `mode` tarjoajan id:n mukaan. Kaavio: `src/shared/validation/settingsSchemas.ts`; resoluutio: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
 - Täytäntöönpano: `src/sse/handlers/chat/revokedCredentialFailover.ts` (luokitin ja pyyntöön perustuva suoja), kytketty `handleSingleModelChat` `src/sse/handlers/chat.ts`:ssä. Yhdistelmäkohteeseen, jonka vartija estää, vastataan paikallisesti `revoked_credential_failover_blocked`, pyyntöaluekoodilla, joten tiliä, jolle se ei koskaan valinnut, ei jäähdytä.
@@ -233,15 +235,15 @@ Regressiovartija: `tests/unit/revoked-credential-failover.test.ts`.
 
 **Tarkoitus:** tarjoavat kestävän yksinomaisen yhteyden omistusoikeuden asiakkaille, jotka tarvitsevat kovan reititysaidan yli pyyntöjen. Tämä eroaa istunnon affiniteettista, joka on pehmeä jatkuvuusasetus: yksinoikeusvuokrasopimus säilyttää elinkaaren tilan SQLite:ssa, pakottaa maailmanlaajuisen aktiivisen omistajan ja aktiivisen yhteyden ainutlaatuisuuden ja hylkää vanhentuneen sukupolven ennen palveluntarjoajan lähettämistä.
 
-Ominaisuus on valittavissa API -näppäimellä. Hallitulla avaimella on oltava `lease:exclusive` -alue ja selkeä, ei-tyhjä `allowedConnections` luettelo. Mikä tahansa HTTP asiakas voi käyttää elinkaaren päätepistettä; asiakkaan nimeä, käyttäjäagenttia, toimittajaa, OAuth -menetelmää tai mallia ei vaadita. Vuokrasopimus omistaa yhteyden, ei mallia, joten mallin muutos säilyttää sitovuuden, kun yhteys on normaalisti kelvollinen. Normaalimalli-, kiintiö-, terveys-, viilennys- ja sallittujen luettelosäännöt pysyvät pätevinä ja voivat siirtää saman sukupolven toiseen ilmaiseen kelvolliseen yhteyteen.
+Ominaisuus on valittavissa API-näppäimellä. Hallitulla avaimella on oltava `lease:exclusive`-alue ja selkeä ei-tyhjä `allowedConnections` luettelo. Mikä tahansa HTTP asiakas voi käyttää elinkaaren päätepistettä; asiakkaan nimeä, käyttäjäagenttia, toimittajaa, OAuth-menetelmää tai mallia ei vaadita. Vuokrasopimus omistaa yhteyden, ei mallia, joten mallin muutos säilyttää sitovuuden, kun yhteys on tavallisesti kelvollinen. Normaalimalli-, kiintiö-, terveys-, viilennys- ja sallittujen luettelosäännöt pysyvät pätevinä ja voivat siirtää saman sukupolven toiseen ilmaiseen kelvolliseen yhteyteen.
 
-Elinkaari on `POST /api/v1/session-leases` JSON -toiminnot `acquire`, `renew` ja `release`. Hallitut päättelypyynnöt esittävät läpinäkymättömän `X-OmniRoute-Lease-Owner` arvon ja tarkan `X-OmniRoute-Lease-Generation`. Omistaja käyttää `vlo_`, jota seuraa 43 base64url-merkkiä; vain sen SHA-256 hash on tallennettu. Jokainen lopullinen lähetysaita sitoo myös autentikoidun API -avaimen ID ja aktiivisen yhteyden ID. Vuokraushallinnan otsikot poistetaan lokeista, säilytetyistä pyyntöjen tilannekuvista ja ylävirran suorittajan otsikoista.
+Elinkaari on `POST /api/v1/session-leases` JSON-toiminnot `acquire`, `renew` ja `release`. Hallitut päättelypyynnöt esittävät läpinäkymättömän `X-OmniRoute-Lease-Owner` arvon ja tarkan `X-OmniRoute-Lease-Generation`. Omistaja käyttää `vlo_`, jota seuraa 43 base64url-merkkiä; vain sen SHA-256 hash on tallennettu. Jokainen lopullinen lähetysaita sitoo myös autentikoidun API-avaimen ID ja aktiivisen yhteyden ID. Vuokraushallintaotsikot poistetaan lokeista, säilytetyistä pyyntöjen tilannekuvista ja ylävirran suorittajan otsikoista.
 
 Jos tavallisella reitityksellä on kelvollisia hallittuja ehdokkaita, mutta jokainen vapaa ehdokas on ulkomaisen aktiivisen vuokrasopimuksen varassa, OmniRoute palauttaa HTTP `429`, lease-capacity-ei-available -koodin, odotuskapasiteetin tilan ja rajoitetun `Retry-After`, joka on johdettu aikaisimmasta asiaankuuluvasta vanhenemisesta. Tavallinen tyhjä kelpoisuus ei ole vuokrakiista ja säilyttää olemassa olevan reititysvirhesemantiikan.
 
 Asiaan liittyvät mekanismit pysyvät erillisinä:
 
-- OAuth -istunnon käyttöaste on prosessi-paikallinen pehmeä jakelu OAuth -tileille.
+- OAuth-istunnon käyttöaste on prosessi-paikallinen pehmeä jakelu OAuth-tileille.
 - Tilin semaforit myöntävät pyyntöjen samanaikaisuusluvat ja päättyvät, kun pyyntö on valmis.
 - Eksklusiiviset hallitut istuntojen vuokrasopimukset ovat kestävää elinkaaren ajan omistusta sukupolven aidalla.
 
@@ -378,7 +380,9 @@ Tilaustilit (GLM, MiniMax jne.) hyväksyvät usein vain ~ 1–3 samanaikaista py
 
 ### Yhteyskohtainen samanaikaisuuden yläraja (`max_concurrent`)
 
-Jokainen palveluntarjoajayhteys voi ilmoittaa `max_concurrent` -katon (`provider_connections.max_concurrent`, asetettu yhteyden modaalissa / API / DB). Jätä se tyhjäksi ilman rajoituksia. Tämä on yksi nuppi, joka ohjaa sarjoituskerrosta — alapuolella ja asettaa sen tilin todelliseen samanaikaisuuteen (esim. GLM ~ 1, MiniMax ~ 2).
+Jokainen palveluntarjoajayhteys voi ilmoittaa `max_concurrent`-katon (`provider_connections.max_concurrent`, asetettu yhteyden modaalissa / API / DB). Jätä se tyhjäksi ilman rajoituksia. Tämä on yksi nuppi, joka ohjaa sarjoituskerrosta — alapuolella ja asettaa sen tilin todelliseen samanaikaisuuteen (esim. GLM ~ 1, MiniMax ~ 2).
+
+Järjestetyllä strategialla varustetussa yhdistelmässä kohde, jonka yhteydet ovat täydessä rajassa, ohitetaan, kun taas toinen kohde voi palvella pyyntöä. Kun vaiheessa ei nimetä yhteyttä, palveluntarjoajan tilistrategia valitsee yhteyksistä, joissa on vielä paikka. Kun kukaan ei voi tai kun yhdistelmällä on yksi kohde, vaihe, joka ei nimeä yhteyttä, odottaa paikkaa. Vaihe, joka nimeää yhteyden tai että strategia laajenee yhteen kohteeseen yhteyttä kohti, ei odota, ellei sen tarjoajalla ole omaa tilijonoa: kun jokainen vaihe ohitetaan tällä tavalla, vastaus on `429 concurrency_limited`. Kun `queueDepth` on `0` yläpuolella yhdistelmässä, molemmat askellajit odottavat `queueTimeoutMs` hen asti, ennen kuin yhdistelmä siirtyy eteenpäin.
 
 ### Mallikohtaiset samanaikaisuuden ylärajat (`modelConcurrency`)
 
@@ -393,11 +397,11 @@ Yhteys voi lisäksi ilmoittaa tarkat mallikohtaiset samanaikaisuuskatot `rateLim
 }
 ```
 
-Aseta se yhteysmodaaliin (** Hintaraja ohittaa → -mallikohtaiset samanaikaisuuskatot** , yksi `model=cap` riviä kohden) tai `PATCH /api/providers/[id]` kautta samalla JSON muodolla. Keskeiset semantiikka:
+Aseta se yhteysmodaaliin (** Hintaraja ohittaa →-mallikohtaiset samanaikaisuuskatot** , yksi `model=cap` riviä kohden) tai `PATCH /api/providers/[id]` kautta samalla JSON muodolla. Keskeiset semantiikka:
 
 - **Yhteydenlaajuinen vs mallikohtainen:** `maxConcurrent` pysyy jaetun yhteyden laajuisena kattona. Kun molemmat ovat voimassa, molemmat portit hankitaan atomisesti samassa komposiittiportissa (`global → provider → account → model`); tehokas käyttäytyminen on tiukempi sovellettava raja.
 - **Tarkka malli-avain vastaavuus:** avain on mallimerkkijono, joka välitetään toteuttajalle reititysresoluution — jälkeen, yleensä paljas ylävirran mallitunnus (`glm-5`), ei asiakaspuolen `provider/model` alias (`zai/glm-5` ei vastaa `glm-5`). Arvot ovat positiivisten kokonaislukujen samanaikaisten pyyntöjen enimmäismääriä.
-- **Paikallinen jonotus, ei löytöä:** ylimääräiset pyynnöt jonottavat paikallisesti olemassa olevan queue/timeout semantiikan kanssa (kirjoitettu `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` -pääsyvirheet). OmniRoute ei löydä tai päättele ylävirran käytäntöä — se valvoo operaattorin määrittämiä tarkat enimmäismäärät. Kyllästynyt malliportti ei koskaan poista palveluntarjoajaa käytöstä eikä luo pysyvää mallin lukitusta; ylävirran 429/cooldown/fallback käyttäytyminen on edelleen virheen esto.
+- **Paikallinen jonotus, ei löytöä:** ylimääräiset pyynnöt jonottavat paikallisesti olemassa olevan queue/timeout semantiikan kanssa (kirjoitettu `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL`-pääsyvirheet). OmniRoute ei löydä tai päättele ylävirran käytäntöä — se valvoo operaattorin määrittämiä tarkat enimmäismäärät. Kyllästynyt malliportti ei koskaan poista palveluntarjoajaa käytöstä eikä luo pysyvää mallin lukitusta; ylävirran 429/cooldown/fallback käyttäytyminen on edelleen virheen esto.
 - **Yhteyskohtainen, prosessikohtainen laajuus:** caps ovat tietokantayhteyskohtaisia ja säilytetään muistissa, joten kaksi samaa ylävirran API avainta uudelleen käyttävää yhteyttä eivät koordinoi toisiaan.
 - **Määrittämätön tarkoittaa muuttumatonta:** kartan jättäminen pois (tai kojelautakentän tyhjäksi jättäminen) ei lisää malliporttia. Esimerkki kokoonpanosta ilman yleispalvelun tarjoajan rajoitusta:
 
@@ -405,6 +409,23 @@ Aseta se yhteysmodaaliin (** Hintaraja ohittaa → -mallikohtaiset samanaikaisuu
 glm-5=1
 glm-4.7=3
 ```
+
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Yhteyskohtainen päivittäinen pyyntöraja (`rpd`)
+
+`rateLimitOverrides.rpd` rajoittaa, kuinka monta chat-pyyntöä yhteys lähettää päivässä. Aseta se yhteysmodaaliin (** Nopeusraja ohittaa → RPD** ) tai API kautta; `0` tai tyhjä kenttä tarkoittaa, ettei korkkia ole:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Nollaa:** `rolling` (oletus) laskee viimeiset 24 tuntia; `fixed` aloittaa uuden päivän kohdasta `rpdResetTime` (UTC, oletus `00:00`).
+- **Ikkuna:** `rpdWindowHours` (1–24, oletusarvo 24) lyhentää korkin peittämää ajanjaksoa. Rolling laskee monta tuntia taaksepäin. Fixed laskee tämän pituiset ikkunat `rpdResetTime` stä ja alkaa sieltä joka päivä: `5` from `00:00` nollautuu kello 05, 10, 15, 20 ja 00 h.
+- **Mikä laskee:** kaikki palveluntarjoajalle annetut chat-yritykset, epäonnistuneet ja kojelautamallitestit mukaan lukien. Pyyntö, jonka paikallinen jono hylkää, palauttaa paikkansa.
+- **Korkin kohdalla:** yhteys saa `rate_limited_until` = seuraavan nollauksen ja pyyntö siirtyy toiselle tilille tai yhdistelmäkohteeseen. Kun niitä ei ole jäljellä, asiakas saa nopeusrajoitusvirheen. Se on paikallinen kieltäytyminen: ei katkaisijavikaa, ei mallin lukitusta.
+- **Korkin vaihto** poistaa vanhan kirjoittaman tauon ja pitää laskennan. Palveluntarjoajan asettamaa pidempää viilennystä ei koskaan lyhennetä tai nosteta.
+- **Käynnistä uudelleen:** laskut säilytetään `key_value` ssa (nimiavaruus `rpdCounters`), kirjoitetaan 15 sekunnin sisällä ja sammutettaessa.
 
 ### Kiintiönjakopyynnön sarjoittaminen
 
@@ -414,7 +435,11 @@ Kun kiintiöosuuslähetys kohdistuu yhteyteen, joka ilmoittaa positiivisen `max_
 
 ### Yhdistelmäjäähdytystietoinen uudelleenyritys
 
-Jokaisen yhdistelmästrategian kohdalla (kun käytössä) pyyntö, joka kiteyttää 429:n SHORT ohimenevään jäähtymiseen, odottaa sen ja lähettää uudelleen sen sijaan, että se palauttaisi 429 — Tämä kattaa Gemini-luokan TPM/RPM ikkunat (~ 60s uudelleenyritysten jälkeen) usean mallin yhdistelmässä, esim. molemmissa rajoissa model-model-mallit. `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) rajoittama** Asetukset → Resilience** . Se ei koskaan odota `quota_exhausted` (lukittu keskiyöhön asti) tai auth/not-found syistä. Kun `comboTimeoutMs` on asetettu, odotus, joka ei voi päättyä ennen tätä määräaikaa, ei ala (#18998): yhdistelmä vastaa heti päätevastauksellaan `COMBO_TIMEOUT` 504:n sijaan.
+Jokaisessa yhdistelmästrategiassa paitsi round-robinissa, fuusiossa ja liukuhihnassa (kun käytössä) pyyntö, joka kiteyttää 429:n SHORT ohimenevään jäähdytykseen, odottaa sen ja lähettää sen uudelleen sen sijaan, että se palauttaisi 429 — n, tämä kattaa Gemini-luokan TPM/RPM ikkunat (~ 60s:n uudelleenyritysten yhdistelmät, esim. usean mallin yhdistelmät, esim. 2 mallien jälkeen) yhdistelmä saavuttaa mallikohtaisen hintarajan. `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) rajoittama** Asetukset → Resilience** ; `COMBO_COOLDOWN_WAIT_*` env vars asettaa oletusasetukset, kunnes arvo tallennetaan sinne. Se ei koskaan odota `quota_exhausted` (lukittu keskiyöhön asti) tai auth/not-found syistä. Kun `comboTimeoutMs` on asetettu, odotus, joka ei voi päättyä ennen tätä määräaikaa, ei ala (#18998): yhdistelmä vastaa heti päätevastauksellaan `COMBO_TIMEOUT` 504:n sijaan.
+
+Kohde, jonka lukko loppui hitaamman kohteen vielä kieltäytyessä, on jo vapaa, joten yhdistelmä aloittaa ylimääräisen kierroksen kerralla sen sijaan, että odottaisi hitaampaa. Lisäkierrosta ei lasketa `maxAttempts`, mutta sen kutsut lasketaan `maxGlobalAttempts`. Jos se epäonnistuu, seuraava odotus koskee kohteita, jotka olivat vielä lukittuina sen alkaessa, ja tämä odotus lasketaan. Ei ole ylimääräistä kierrosta, kun odotus ei ole sallittua tai kun `comboTimeoutMs` jättää vähemmän aikaa kuin viime kierros kesti.
+
+Round-robin käyttää edelleen tätä natiivi-Codex-käännön odottamista, joka on kiinnitetty yhteen yhteyteen.
 
 Yhdistelmä voi kieltäytyä käytöstä `config.comboCooldownWaitEnabled: false` kanssa. Vain kirjaimellinen `false` poistaa käytöstä nämä jaetut yhdistelmä-odotukset (lähetyksen jälkeiset jäähdytys- ja lähetystä edeltävät circuit-open/model-lock odotukset) ja niiden odotusbudjetin aikakatkaisukerroslaajennus. Puuttuva tai `true` säilyttää globaalin käytännön; `true` ei voi ottaa käyttöön maailmanlaajuisesti käytöstä poistettua odotusta. Selkeä `targetTimeoutMs` voittaa silti. Tämä kieltäytyminen ei muuta erillistä alkuperäisen Codexin kääntönasta ennen lähettämistä.
 
@@ -813,9 +838,9 @@ Muutoksia tiedostoihin `chatCore.ts`, `classifyError` tai combo ei tarvita.
 
 - **22 reititysstrategiaa** (priority, painotettu, round-robin, kontekstivälitys, täytä ensin, p2c, satunnainen, vähiten käytetty, kustannusoptimoitu, reset-tietoinen, reset-window, expiry-first, headroom, kiintiöpainotettu, tiukka satunnainen, automaattinen, lkgp, kontekstioptimoitu, välimuisti optimoitu, fuusio) —, [AUTO-COMBO.md](../routing/AUTO-COMBO.md) )
 - **Reset-tietoinen reititys** (v3.8.0) — priorisoi yhteydet kiintiön nollausajan mukaan.
-- **Taustatilan heikkeneminen** — Responses API `background: true` on degradoitu synkronoitumaan varoituksen kanssa.
-- **Dynaaminen työkalurajan tunnistus** — luopuu palveluntarjoajista, kun työkalujen määrärajat osuvat.
-- **Hätävaraus** — ohjaa `OMNIROUTE_EMERGENCY_FALLBACK`; operaattorit voivat ohittaa sen Ominaisuusliput -sivulta ilman uudelleenkäynnistystä. Yhdistelmäkohteet ja automaattiset anturit (hallintapaneelin tilin testi, yhdistelmä live-testi, arvioinnit) eivät koskaan ota sitä vastaan, joten testi raportoi testatun tilin oman virheen.
+- **Taustatilan heikkeneminen** — Responses API -pyyntö, joka kulkee Chat Completions -toiminnon kautta, menettää `background: true` ja päättyy synkronisesti lokissa olevalla varoituksella. Palveluntarjoajat, jotka käyttävät Responses API suoraan, eivät vielä tue sitä: katso [Vianmääritys](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
+- **Dynaaminen työkalurajan tunnistus** — luopuu palveluntarjoajista, kun työkalujen määrärajat täyttyvät.
+- **Hätävaraus** — ohjaa `OMNIROUTE_EMERGENCY_FALLBACK`; operaattorit voivat ohittaa sen Ominaisuusliput -sivulta ilman uudelleenkäynnistystä. Yhdistelmäkohteet ja automaattiset anturit (hallintapaneelitilin testi, yhdistelmä live-testi, arvioinnit) eivät koskaan ota sitä vastaan, joten testi raportoi testatun tilin oman virheen.
 
 ---
 

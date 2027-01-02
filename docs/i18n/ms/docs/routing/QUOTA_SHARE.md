@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` ialah ISO 8601 segera dalam UTC. Penolakan itu kemudiannya membawa `Retry-After`: seluruh saat sehingga saat itu, ditambah satu. Pelanggan yang menunggu selama itu mencuba semula paling lama satu saat selepas seketika. Apabila segera tidak diketahui, penolakan tidak membawa sama ada ayat mahupun tajuk. Penolakan had mutlak tidak membawa kedua-duanya. Kod awam kekal `quota_share_blocked`.
 
-Penolakan perkongsian tidak menyentuh sambungan yang dikongsi. Ia tidak menetapkan tempoh bertenang, tiada kunci model dan tiada kegagalan pemutus pembekal, dan kunci kolam yang lain terus disampaikan. Apabila setiap sasaran kombo menolak kunci untuk bahagiannya, kombo menjawab 429 tanpa menunggu. Jawapannya membawa petunjuk sebagai `Retry-After`. Laluan embeddings menamatkan penolakannya dengan ayat yang sama dan tidak menghantar `Retry-After`.
+Penolakan perkongsian tidak menyentuh sambungan yang dikongsi. Ia tidak menetapkan tempoh bertenang, tiada kunci model dan tiada kegagalan pemutus pembekal, dan kunci kolam yang lain terus disampaikan. Apabila setiap sasaran kombo menolak kunci untuk bahagiannya, kombo menjawab 429 tanpa menunggu. Jawapannya membawa petunjuk sebagai `Retry-After`. Penolakan tidak dikira dalam `maxGlobalAttempts` apabila tiada pembekal dipanggil sebelum itu. Kombo kemudian melangkau sasaran lain yang disematkan pada sambungan yang sama untuk seluruh permintaan, dengan dua pengecualian: penutup model menolak satu model sahaja dan sasaran dengan `fallbackOnlyOnQuotaExhaustion` masih diminta, kerana keengganannya sendiri boleh menghentikan kombo. Laluan embeddings menamatkan penolakannya dengan ayat yang sama dan tidak menghantar `Retry-After`.
 
 ### cangkuk POST (rekod penggunaan)
 
@@ -437,17 +437,16 @@ Penalti dikenakan selepas semua faktor pemarkahan lain. Ia mengurangkan kebarang
 
 Komponen (semua dalam `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponen               | Tujuan                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Kad pengenalan yang menerangkan perkongsian kuota kepada pengguna baharu         |
-| `CreatePoolModal`      | Buat kumpulan kuota baharu (sambungan + nama + peruntukan awal)                  |
-| `PoolCard`             | Ringkasan setiap kumpulan: nama, sambungan, kiraan peruntukan                    |
-| `DimensionBar`         | Bar tindanan setiap dimensi: penggunaan global + bahagian setiap kunci           |
-| `AllocationTable`      | Meja dengan dimakan, bahagian saksama, deficit/surplus, bendera pinjaman         |
-| `BurnRateChart`        | carta garis kadar pembakaran EMA (carta semula malas melalui `dynamic()`)        |
-| `EditAllocationsModal` | Edit pemberat peruntukan, had dan dasar untuk kumpulan                           |
-| `BorrowModeField`      | Pemilih mod pinjam (`saturation` atau `consent`) dalam wizard                    |
-| `LendingBadge`         | Lencana baca sahaja pada kunci yang meminjamkan, dalam kumpulan `consent` sahaja |
+| Komponen           | Tujuan                                                                           |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Kad pengenalan yang menerangkan perkongsian kuota kepada pengguna baharu         |
+| `PoolWizard`       | Buat atau edit kumpulan: akaun, had pelan, kunci dan peruntukan                  |
+| `PoolCard`         | Ringkasan setiap kumpulan: nama, sambungan, kiraan peruntukan                    |
+| `DimensionBar`     | Bar tindanan setiap dimensi: penggunaan global + bahagian setiap kunci           |
+| `AllocationTable`  | Meja dengan dimakan, bahagian saksama, deficit/surplus, bendera pinjaman         |
+| `BurnRateChart`    | carta garis kadar pembakaran EMA (carta semula malas melalui `dynamic()`)        |
+| `BorrowModeField`  | Pemilih mod pinjam (`saturation` atau `consent`) dalam wizard                    |
+| `LendingBadge`     | Lencana baca sahaja pada kunci yang meminjamkan, dalam kumpulan `consent` sahaja |
 
 Lencana pinjaman menunjukkan peratusan dan, apabila ditetapkan, tarikh akhir dalam UTC dengan zon dinamakan. Ia menilai tarikh akhir pada masa syot kilat penggunaan. Tarikh akhir tamat tempoh atau tidak boleh dibaca ditunjukkan sebagai `lending expired`.
 
@@ -459,11 +458,11 @@ Cangkuk halaman:
 
 Langkah kunci wizard kolam mempunyai kotak `Show usage by member to key holders`. Ia menetapkan pilihan `memberBreakdown` kolam (lihat [Penggunaan ahli](#member-usage) ). Di bawahnya, wizard memberi amaran bahawa seseorang yang mengetahui satu kekunci yang digunakan boleh memadankan bar dengan kekunci itu. Dengan kotak ditandakan, ia berkata demikian apabila langkah menyenaraikan kurang daripada tiga atau lebih daripada 20 kekunci, kerana bar kemudian kekal tersembunyi. Ia mengira kunci dalam langkah dan tidak dapat memberitahu yang mana antara mereka boleh membuat permintaan.
 
-### `/dashboard/costs/quota-share/plans` — Konfigurasi pelan pembekal
+### Konfigurasi pelan pembekal
 
-- `ProviderPlanConfigClient.tsx`: lungsur turun untuk memilih pembekal, melihat pelan yang diselesaikan (auto daripada katalog atau ganti manual) dan mengedit dimensi.
+- Langkah kedua wizard kolam mengedit dimensi pelan sambungan pertama kolam.
 - Perubahan tulis kepada `PUT /api/quota/plans/[connectionId]`.
-- Pemadaman kembali kepada katalog atau pelan kosong.
+- `DELETE` pada laluan yang sama kembali kepada katalog atau kepada pelan kosong.
 
 ---
 
@@ -736,32 +735,23 @@ tetapan DB (`quotaStore.*`) mengatasi env vars.
 
 ---
 
-## Penyelesaian Masalah
+## Menyelesaikan masalah
 
-### Redis dikonfigurasi tetapi tidak bersambung
+### Redis dikonfigurasikan tetapi tidak menyambung
 
-Pastikan `ioredis` dipasang (`npm ls ioredis`) dan `QUOTA_STORE_REDIS_URL`
-boleh dicapai. Jika sambungan gagal, kilang akan kembali menggunakan SQLite (direkodkan pada
-`warn`).
+Semak bahawa `ioredis` dipasang (`npm ls ioredis`) dan `QUOTA_STORE_REDIS_URL` boleh dicapai. Apabila sambungan gagal, kilang jatuh kembali ke SQLite (log di `warn`).
 
-### `peek` mengembalikan data lapuk / gagal-terbuka
+### `peek` kembali basi / gagal-terbuka
 
-Jika `peek` menghasilkan ralat, `enforceQuotaShare` menganggap hasil tersebut sebagai "benarkan" (gagal-terbuka).
-Semak log `pino` untuk entri `quota:enforce` dan `quota:factory` bagi mengenal pasti
-punca utama.
+Jika `peek` membaling, `enforceQuotaShare` menganggap hasilnya sebagai "benarkan" (fail-open). Semak log `pino` untuk entri `quota:enforce` dan `quota:factory` untuk mengenal pasti punca.
 
-### Hanyutan pembilang penggunaan
+### Hanyutan kaunter penggunaan
 
-Jika penggunaan sebenar penyedia berbeza daripada pembilang, keadaan ini dijangka — tetingkap
-gelongsor 2 bakul mempunyai ralat ~1% pada sempadan tetingkap, dan `consume`
-dijalankan tanpa menunggu hasil selepas respons. Isyarat ketepuan (`saturationSignals.ts`)
-membaca penggunaan sebenar penyedia dengan TTL 30 saat dan melaraskan `globalUsedPercent`
-dengan sewajarnya.
+Jika penggunaan pembekal sebenar berbeza daripada kaunter, dijangkakan — tetingkap gelongsor 2 baldi mempunyai ralat ~ 1% pada sempadan tetingkap dan `consume` ialah kebakaran-dan-lupakan selepas tindak balas. Isyarat tepu (`saturationSignals.ts`) membaca penggunaan pembekal sebenar dengan TTL 30s dan melaraskan `globalUsedPercent` dengan sewajarnya.
 
-### Kumpulan menunjukkan "tiada data" untuk kadar penggunaan
+### Pool menunjukkan "tiada data" untuk kadar terbakar
 
-`computeBurnRate` memerlukan sekurang-kurangnya 2 sampel sejarah. Kumpulan baharu tanpa
-panggilan `consume` terdahulu akan menunjukkan `tokensPerSecond: 0` dan `timeToExhaustionMs: null`.
+Kadar lecuran ialah penggunaan token bagi tetingkap gelongsor dibahagikan dengan panjang tetingkap itu (`computeBurnRateFromWindow` dalam `src/lib/quota/burnRate.ts`). Ia memerlukan dimensi `tokens` dalam pelan dan panggilan `consume` dalam tetingkap terakhir. Sehingga kolam telah digunakan untuk satu tetingkap penuh, kadarnya lebih rendah daripada yang sebenar.
 
 ---
 

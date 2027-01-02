@@ -225,23 +225,19 @@ na nakakabit sa `createSSEStream` (`open-sse/utils/stream.ts`):
 Ang TTFT/ITL/interrupted ay dumadaloy sa `RoutingEvent` (`ttftMs`, `itlMs`) at
 ine-export bilang mga GenAI/OmniRoute span attribute ng OTel sink.
 
-## 4. OpenTelemetry / GenAI observability
+## 4. OpenTelemetry / GenAI pagmamasid
 
 Mga file: `open-sse/services/routing/otel.ts`
 
-- OTLP/HTTP JSON exporter na walang dependency (gumagamit ng global na `fetch`, walang
-  `@opentelemetry/*` SDK).
-- Sinusunod ng mga span ang mga GenAI semantic convention (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) kasama ang mga OmniRoute routing
-  attribute (resulta, status, ttft, mga retry, fallback).
-- Ang `record()` ay naglalagay lamang sa pila sa loob ng bounded buffer (O(1)); isang background timer
-  ang asynchronous na nagfa-flush sa pamamagitan ng `POST {endpoint}/v1/traces`. Kapag overloaded,
-  inaalis ang mga pinakalumang event (`dropped` counter) — hindi kailanman naglalagay ng backpressure sa data
-  plane.
-- **Naka-disable maliban kung naka-configure.** Dapat nakatakda ang `OMNIROUTE_OTEL_ENDPOINT` (o
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); kung hindi, hindi irerehistro ang sink at walang
-  OTel code na tatakbo.
+- OTLP/HTTP JSON exporter na walang dependency (gumagamit ng global `fetch`, walang `@opentelemetry/*` SDK).
+- Ang mga span ay sumusunod GenAI semantic convention (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) at OmniRoute routing attributes (outcome, status, ttft, rettry, fallback).
+- `gen_ai.usage.cache_read.input_tokens` at `gen_ai.usage.cache_creation.input_tokens` ay bahagi ng `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` ay bahagi ng `gen_ai.usage.output_tokens`. Ang isang span ay mayroon lamang sa kanila kapag iniulat sila ng provider.
+- `gen_ai.request.model` ay ang pangalan ng modelo na ipinadala ng kliyente, halimbawa isang pangalan ng combo. `gen_ai.response.model` ang modelo na tinawag ni OmniRoute. `omniroute.combo.name` ay ang combo na nagruta sa kahilingan. Ang mga pangalang ito ay pareho sa call-log OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Ang isang kahilingan na may wastong W3C `traceparent` na header ay sumasali sa trace ng tumatawag: ginagamit ng span ang trace id na iyon at ang span ng tumatawag bilang magulang nito. Nagsisimula ng bagong bakas ang ibang mga kahilingan.
+- Tinutukoy `omniroute.attempt_id` ang isang pagtatangka. `omniroute.correlation_id` ay ang halaga `X-Correlation-Id` na natanggap ng kliyente at na iniimbak ng `call_logs.correlation_id`. Lahat ng fallback na pagtatangka ng isang kahilingan ay nagbabahagi nito.
+- `record()` enqueues lamang sa isang bounded buffer (O(1)); ang isang background timer ay nag-flush sa pamamagitan ng `POST {endpoint}/v1/traces` nang asynchronous. Sa sobrang karga, ang mga pinakalumang kaganapan ay ibinabagsak (`dropped` counter) — hindi kailanman i-backpress ang data plane.
+- `omniroute.client` ay ang client tool, halimbawa `claude-code`, `codex` o `opencode`. Para sa isang kahilingan mula sa isang `omniroute launch` session, ito ang inilunsad na tool, anuman ang sinasabi ng `User-Agent` header. Para sa iba pang mga kahilingan, ang value ay nagmumula sa header na iyon, sa lowercase na: `claude-code` kung ang header ay nagsisimula sa `claude-cli/` o naglalaman ng `claude-code` kahit saan (din sa isang komento), `codex` o `opencode` kung ang header ay nagsisimula sa pangalang iyon, kung hindi man ay ang unang pangalan ng produkto, hindi hihigit sa 40 character. Ang halaga ay isang label para sa pagpapangkat, hindi patunay ng kliyente. Tanging ang halagang ito ang na-export, hindi ang buong header.
+- **Hindi pinagana maliban kung na-configure.** `OMNIROUTE_OTEL_ENDPOINT` (o `OTEL_EXPORTER_OTLP_ENDPOINT`) ay dapat itakda; kung hindi, ang lababo ay hindi nakarehistro at zero OTel code ay tumatakbo.
 
 ## 5. Kakayahang maipaliwanag
 

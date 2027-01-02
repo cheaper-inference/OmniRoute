@@ -10,20 +10,20 @@ OmniRoute ní ètò ìṣàkóso proxy tó péye, èyí tó ń jẹ́ kí o dar�
 
 ---
 
-## Àkójọ Àwọn Àkóónú
+## Atọka akoonu
 
-- [Kí Nìdí Tí A Fi Lo Àwọn Proxy?](#why-use-proxies)
-- [Àkópọ̀ Ìṣètò Ẹ̀rọ](#architecture-overview)
-- [Ètò Proxy Ìpele Mẹ́rin](#4-level-proxy-system)
-- [Ìforúkọsílẹ̀ Proxy (CRUD)](#proxy-registry-crud)
-- [Ọjà Ọ̀fẹ́ 1proxy](#1proxy-free-proxy-marketplace)
-- [Yíyí Proxy Padà](#proxy-rotation)
-- [Ìdènà Ìṣàwárí & Ìfipamọ́](#anti-detection--stealth)
-- [Àwọn Ìpo Proxy Òkè](#upstream-proxy-modes)
-- [UI Pátákó Ìdarí](#dashboard-ui)
-- [Ìtọ́kasí API](#api-reference)
-- [Àwọn Àyípadà Àyíká](#environment-variables)
-- [Yíyanjú Ìṣòro](#troubleshooting)
+- [Kilode ti Lo Awọn Aṣoju?](#why-use-proxies)
+- [Architecture Akopọ](#architecture-overview)
+- [4-Ipele Aṣoju System](#4-level-proxy-system)
+- [Iforukọsilẹ aṣoju (CRUD)](#proxy-registry-crud)
+- [1aṣoju Ọfẹ Ọjà](#1proxy-free-proxy-marketplace)
+- [Yiyi Aṣoju](#rotation-strategies)
+- [Anti-Detection & Lilọ ni ifura](#anti-detection--stealth)
+- [Awọn ọna Aṣoju ti oke](#upstream-proxy-modes)
+- [Dasibodu UI](#dashboard-ui)
+- [API Reference](#api-reference)
+- [Awọn iyipada Ayika](#environment-variables)
+- [Laasigbotitusita](#troubleshooting)
 
 ---
 

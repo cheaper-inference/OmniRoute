@@ -8,13 +8,14 @@
 
 ## Obsah
 
-- [Způsoby instalace](#install-methods)
-- [Konfigurace nástrojů CLI](#cli-tool-configuration)
-- [Nastavení protokolů (MCP + A2A)](#protocol-setup-mcp--a2a)
-- [Konfigurace časových limitů](#timeout-configuration)
-- [Režim oddělených portů](#split-port-mode)
+- [Metody instalace](#install-methods)
+- [Konfigurace nástroje CLI](#cli-tool-configuration)
+- [Nastavení protokolu (MCP + A2A)](#protocol-setup-mcp--a2a)
+- [Konfigurace časového limitu](#timeout-configuration)
+- [Režim Split-Port](#split-port-mode)
 - [Void Linux (xbps-src)](#void-linux-xbps-src-template)
-- [Odinstalace](#uninstalling)
+- [Aktualizace](#updating)
+- [Odinstalování](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### npm (doporučeno)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Dashboard se otevře v `http://localhost:20128` a API base URL je `http://localhost:20128/v1`.
+Dashboard se otevře v `http://localhost:20128` a základ API URL je `http://localhost:20128/v1`.
 
-> **Uživatelé npm:** Pokud npm varuje, že instalační skripty byly zablokovány (např. `omniroute`, `better-sqlite3`), přečtěte si [téma Odstraňování problémů — npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **Uživatelé npm:** Příkaz záměrně přeskočí instalační skripty balíčku. Balíčky již obsahují předem sestavené nativní soubory. Jak je zkontrolovat, viz [npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -59,6 +60,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 ```
 
 > **Windows poznámka:** Ve výchozím nastavení používá OmniRoute `%APPDATA%\omniroute`, když není přítomen starší adresář `%USERPROFILE%\.omniroute`. Nastavte `DATA_DIR` pro výběr jiného umístění datového adresáře.
+
+<!-- -->
 
 > **Poznámka:** `npm install` automaticky generuje `.env` ze `.env.example` při prvním spuštění. Následné instalace nepřepíší existující `.env`, takže přizpůsobení jsou zachována. Chcete-li znovu nasadit, před opětovným spuštěním smažte `.env`.
 
@@ -90,7 +93,7 @@ omniroute setup --non-interactive
 omniroute providers test-batch
 ```
 
-V kombinaci s env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET` atd.) vám to umožní vytvořit instanci OmniRoute plně skriptovatelnou.
+V kombinaci s proměnnými env (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET` atd.) vám to umožní vytvořit instanci OmniRoute plně skriptovatelnou.
 
 ### Možnosti CLI
 
@@ -140,46 +143,48 @@ omniroute providers validate
 
 ---
 
-## Konfigurace nástrojů CLI
+## Konfigurace nástroje CLI
 
 ### 1) Připojte poskytovatele a vytvořte klíč API
 
-1. Otevřete Dashboard → `Providers` a připojte alespoň jednoho poskytovatele (pomocí OAuth nebo klíče API).
+1. Otevřete Dashboard → `Providers` a připojte alespoň jednoho poskytovatele (klíč OAuth nebo API ).
 2. Otevřete Dashboard → `Endpoints` a vytvořte klíč API.
 3. (Volitelné) Otevřete Dashboard → `Combos` a nastavte svůj záložní řetězec.
 
-### 2) Nasměrujte svůj programovací nástroj
+### 2) Nasměrujte svůj kódovací nástroj
 
 ```txt
-Základní URL: http://localhost:20128/v1
-Klíč API:     [zkopírujte ze stránky Endpoint]
-Model:        if/qwen3.8-max-preview (nebo libovolný prefix poskytovatel/model)
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Pokud váš editor nedokáže odeslat `Authorization: Bearer ...`, použijte místo toho tokenizovanou kompatibilní základní adresu:
+Pokud váš editor nemůže odeslat `Authorization: Bearer ...`, použijte místo toho tokenizovanou základnu kompatibility:
 
 ```txt
-Základní URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL modelů: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL chatu: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL značek Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Funguje s Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode a sadami SDK kompatibilními s OpenAI.
+Protokol požadavků a historie použití ukládají tyto cesty s `[redacted]` místo klíče. Reverzní proxy nebo přístupový protokol před OmniRoute stále vidí úplné URL, takže upřednostňujte záhlaví `Authorization` kdykoli je může editor odeslat.
+
+Funguje s Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode a SDKs kompatibilní s OpenAI.
 
 #### Automatická konfigurace pomocí `setup-*`
 
-Místo ručního vkládání základní adresy URL a klíče nechte OmniRoute zapsat vlastní konfiguraci každého nástroje z aktuálního katalogu modelů. Pro každý nástroj slouží jeden příkaz:
+Místo ručního vkládání základního URL a klíče nechte OmniRoute napsat vlastní konfiguraci každého nástroje z katalogu živých modelů. Jeden příkaz na nástroj:
 
 ```bash
-omniroute setup-codex        # profily ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (kompatibilní s OpenAI)
-omniroute setup-cline        # nastavení CLI Cline a rozšíření VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # vypíše postup v aplikaci Cursor
-omniroute setup-roo          # import do Roo Code a ukazatel autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Každý z nich podporuje `--remote <url> --api-key <key>` pro konfiguraci místního nástroje vůči **vzdálenému** OmniRoute a také `--dry-run` pro náhled. Chcete-li spustit CLI se správně vloženými proměnnými prostředí, aniž by se zapsala jakákoli konfigurace, použijte obecný spouštěč `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); původní spouštěče pro jednotlivé nástroje `omniroute launch` (Claude Code) a `omniroute launch-codex` (Codex) zůstávají k dispozici.
+Každý přijímá `--remote <url> --api-key <key>` pro konfiguraci místního nástroje proti a** vzdálený** OmniRoute plus `--dry-run` pro náhled. Chcete-li spustit CLI s vloženým správným env a bez napsané konfigurace, použijte obecný spouštěč `omniroute run <target>` (claude, codex, aider, husa, opencode, qwen, gemini); starší spouštěče jednotlivých nástrojů `omniroute launch` (Claude Code) a `omniroute launch-codex` (Codex) zůstávají k dispozici.
 
-Úplnou tabulku (co jednotlivé příkazy zapisují, všechny příznaky, místní oproti vzdálenému režimu a konvence `/v1` pro základní URL) najdete v části **[Integrace CLI](./CLI-INTEGRATIONS.md)**.
+Úplnou tabulku (co zapisuje každý příkaz, každý příznak, místní vs. vzdálený, konvence base-URL `/v1` ), viz** [Integrace CLI](./CLI-INTEGRATIONS.md)** .
 
-Podrobnou konfiguraci jednotlivých nástrojů (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot a další) najdete ve vyhrazené **[příručce nástrojů CLI](../reference/CLI-TOOLS.md)**.
+Podrobnou konfiguraci pro jednotlivé nástroje (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot a další) najdete ve vyhrazeném** [CLI Průvodce nástroji](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### Konfigurace klienta MCP
 
-**Claude kód:**
+**Claude Code:**
 
-Claude Kód se připojuje přes HTTP, které `omniroute --mcp` (stdio) nespustí. Transport HTTP je standardně vypnutý: nejprve jej povolte na běžícím serveru. Když je povoleno přihlášení k řídicímu panelu, požadavek bez pověření získá `401`, takže předejte klíč API, který obsahuje `mcp:connect` (nebo `manage`); klíč bez `manage`/`admin` také potřebuje rozsah každého nástroje (viz [rozsahy nástrojů MCP Server → MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code se připojí přes HTTP, které `omniroute --mcp` (stdio) nespustí. Transport HTTP je standardně vypnutý: nejprve jej povolte na běžícím serveru. Když je povoleno přihlášení k řídicímu panelu, požadavek bez pověření získá `401`, takže předejte klíč API, který obsahuje `mcp:connect` (nebo `manage`); klíč bez `manage`/`admin` také potřebuje rozsah každého nástroje (viz [rozsahy nástrojů MCP Server → MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -254,7 +259,7 @@ Nebo, když je `mcpTransport` `streamable-http` (nastavte jej na `/dashboard/mcp
 
 Klíč se pohybuje jako `Authorization: Bearer <api-key>` (viz [MCP Server → Vzdálený přístup](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) pro vzdálené hostitele; vzdálený klíč potřebuje `mcp:connect` plus jeho rozsahy read/write ).
 
-**Kompletní dokumentace MCP :** [MCP Server nástroje README](../../open-sse/mcp-server/README.md) — 110, konfigurace IDE, klienti Python/TS/Go. Reference operátora pro nástroje komprese CCR/dedup (značky, předpoklady, rozsahy jednotlivých nástrojů, stránkování vyhledávání, diagnostika): [Compression Engines → Předpoklady / příručka operátora](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Kompletní dokumentace MCP :** [MCP Server nástroje README](../../open-sse/mcp-server/README.md) —, konfigurace IDE, klienti Python/TS/Go. Reference operátora pro nástroje komprese CCR/dedup (značky, předpoklady, rozsahy jednotlivých nástrojů, stránkování vyhledávání, diagnostika): [Compression Engines → Předpoklady / příručka operátora](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### A2A Setup (Protokol Agent-to-Agent)
 
@@ -276,46 +281,61 @@ curl -X POST http://localhost:20128/a2a \
 
 ---
 
-## Konfigurace časových limitů
+## Konfigurace časového limitu
 
 ### Základní časové limity
 
 Pro většinu nasazení potřebujete pouze tyto dvě proměnné:
 
-| Proměnná                 | Výchozí hodnota              | Účel                                                                                                                                                                  |
-| ------------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                     | Společná výchozí hodnota pro časový limit zahájení odpovědi upstreamu, skryté časové limity Undici, požadavky na otisk TLS a časové limity požadavků/proxy API bridge |
-| `STREAM_IDLE_TIMEOUT_MS` | přebírá `REQUEST_TIMEOUT_MS` | Maximální prodleva mezi streamovanými bloky, po jejímž překročení OmniRoute přeruší stream SSE                                                                        |
+| Variabilní               | Výchozí                    | Účel                                                                                                                                                              |
+| ------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                   | Sdílená základní linie pro časový limit spuštění odezvy upstream, skryté časové limity Undici, požadavky otisků prstů TLS a časové limity request/proxy mostu API |
+| `STREAM_IDLE_TIMEOUT_MS` | zdědí `REQUEST_TIMEOUT_MS` | Maximální mezera mezi streamovanými bloky, než OmniRoute přeruší stream SSE                                                                                       |
 
-Zpětná kompatibilita je zachována: stávající proměnné `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` a další proměnné časových limitů pro jednotlivé vrstvy nadále fungují a přepisují společnou výchozí hodnotu.
+Zpětná kompatibilita je zachována: stávající `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` a další proměnná časového limitu pro jednotlivé vrstvy stále fungují a přepisují sdílený směrný plán.
 
 ### Poznámky specifické pro poskytovatele
 
-Pro upstreamy kompatibilní s Claude Code (`anthropic-compatible-cc-*`) odvozuje OmniRoute odchozí hlavičku `X-Stainless-Timeout` z výsledného časového limitu načítání, aby časové limity čtení na straně poskytovatele zůstaly sladěné s konfigurací vašeho prostředí.
+Pro upstreamy kompatibilní se Claude Code(`anthropic-compatible-cc-*`) odvozuje OmniRoute odchozí záhlaví `X-Stainless-Timeout` z vyřešeného časového limitu načítání, takže časové limity čtení na straně poskytovatele zůstávají v souladu s vaší konfigurací env.
 
-U reverzních proxy třetích stran kompatibilních s Claude Code ponechává OmniRoute výchozí sadu `anthropic-beta` konzervativní, a pokud je `Client Cache Control` ponecháno na hodnotě `Auto`, předává pouze značky `cache_control` poskytnuté klientem. Přepínač „Enable redact-thinking beta“ pro jednotlivá připojení povolte pouze tehdy, když upstream výslovně vyžaduje streamy Claude s redigovaným uvažováním.
+U reverzních proxy Claude Code kompatibilních s třetí stranou OmniRoute zachovává výchozí nastavení `anthropic-beta` konzervativní, a když je `Client Cache Control` ponecháno na `Auto`, předává pouze klientem poskytnuté značky `cache_control`. Povolte přepínač „Povolit beta verzi redact-thinking“ pro jednotlivá připojení pouze v případě, že upstream konkrétně vyžaduje redigované proudy myšlení Claude.
 
-### Pokročilá nastavení časových limitů
+### Pokročilé přepisy časového limitu
 
-| Proměnná                                 | Výchozí hodnota                            | Účel                                                                             |
-| ---------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | přebírá `REQUEST_TIMEOUT_MS`               | Časový limit zahájení odpovědi upstreamu, používaný do přijetí hlaviček odpovědi |
-| `FETCH_HEADERS_TIMEOUT_MS`               | přebírá `FETCH_TIMEOUT_MS`                 | Časový limit Undici pro přijetí hlaviček odpovědi upstreamu                      |
-| `FETCH_BODY_TIMEOUT_MS`                  | přebírá `FETCH_TIMEOUT_MS`                 | Časový limit Undici mezi bloky těla odpovědi upstreamu (`0` jej deaktivuje)      |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Časový limit Undici pro navázání připojení TCP                                   |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Časový limit Undici pro nečinný socket keep-alive                                |
-| `TLS_CLIENT_TIMEOUT_MS`                  | přebírá `FETCH_TIMEOUT_MS`                 | Časový limit pro požadavky na otisk TLS prováděné prostřednictvím `wreq-js`      |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | přebírá `REQUEST_TIMEOUT_MS` nebo `600000` | Časový limit pro předávání proxy `/v1` z portu API na port řídicího panelu       |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Časový limit příchozího požadavku na serveru API bridge                          |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Časový limit příchozích hlaviček na serveru API bridge                           |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Časový limit keep-alive na serveru API bridge                                    |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Časový limit nečinnosti socketu na serveru API bridge (`0` jej deaktivuje)       |
+| Variabilní                               | Výchozí                                    | Účel                                                                                   |
+| ---------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | zdědí `REQUEST_TIMEOUT_MS`                 | Časový limit spuštění odezvy proti proudu se používá, dokud nedorazí hlavičky odpovědi |
+| `FETCH_HEADERS_TIMEOUT_MS`               | zdědí `FETCH_TIMEOUT_MS`                   | Undici časový limit pro příjem hlaviček odezvy proti proudu                            |
+| `FETCH_BODY_TIMEOUT_MS`                  | zdědí `FETCH_TIMEOUT_MS`                   | Undici časový limit mezi upstream body těla (`0` to zakáže)                            |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici TCP vypršel časový limit připojení                                              |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Vypršel časový limit nečinného soketu Undici                                           |
+| `TLS_CLIENT_TIMEOUT_MS`                  | zdědí `FETCH_TIMEOUT_MS`                   | Časový limit pro požadavky otisků prstů TLS provedené prostřednictvím `wreq-js`        |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | zdědí `REQUEST_TIMEOUT_MS` nebo `600000`   | Časový limit pro předávání `/v1` proxy z portu API do portu řídicího panelu            |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Časový limit příchozího požadavku na serveru mostu API                                 |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Časový limit příchozí hlavičky na serveru mostu API                                    |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Udržovací časový limit na serveru mostu API                                            |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Časový limit nečinnosti soketu na serveru mostu API (`0` jej zakáže)                   |
 
-> **Poznámka:** U streamovaných požadavků pokrývá `FETCH_TIMEOUT_MS` pouze navázání připojení / čekání na první odpověď upstreamu. Jakmile je stream aktivní, OmniRoute jej přeruší pouze při skutečném výpadku (`STREAM_IDLE_TIMEOUT_MS`) nebo nečinnosti těla podle Undici (`FETCH_BODY_TIMEOUT_MS`).
+> **Poznámka:** U požadavků na streamování `FETCH_TIMEOUT_MS` pokrývá pouze nastavení připojení / čekání na první odezvu proti proudu. Jakmile je stream aktivní, OmniRoute se přeruší pouze při skutečném zastavení (`STREAM_IDLE_TIMEOUT_MS`) nebo nečinnosti těla Undici (`FETCH_BODY_TIMEOUT_MS`).
 
-### Kompatibilita s reverzními proxy
+### Reverzní kompatibilita proxy
 
-Pokud provozujete OmniRoute za Nginx, Caddy, Cloudflare nebo jinou reverzní proxy, ujistěte se, že časové limity proxy jsou také delší než časové limity streamu/načítání OmniRoute.
+Pokud spouštíte OmniRoute za Nginx, Caddy, Cloudflare nebo jiným reverzním proxy, ujistěte se, že časové limity proxy jsou také vyšší než vaše časové limity OmniRoute stream/fetch.
+
+Proxy také přeruší připojení, které zůstává příliš dlouho tiché. Jak dlouho odpověď mlčí, závisí na jejím druhu:
+
+- A** proud** nemlčí. OmniRoute odešle srdeční tep každých 15 s (`SSE_HEARTBEAT_INTERVAL_MS`, `0` jej vypne). Je to Anthropic `ping`, OpenAI chunk bez volby (prázdný chunk na Gemini trase) nebo událost Responses `response.in_progress`. U ostatních formátů streamu je prezenční signál řádek komentáře `:` a je odeslán pouze tehdy, když `OMNIROUTE_SSE_COMMENTS=on`.
+- A** non-streaming** odpověď mlčí, dokud není připravena. OmniRoute za tu dobu nic nepošle, pokud nenastavíte `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Platí pro `/v1/messages`, `/v1/responses` a `/v1/chat/completions`.
+
+Tyto signály se nepřidávají, když postranní vozík Bifrost nebo poskytovatel nastavený na `OMNIROUTE_SELF_HOSTED_PROVIDERS` odpoví `/v1/chat/completions` nebo když Bifrost streamuje `/v1/messages`. Tam nastavte limit proxy nad nejdelší ticho upstreamu.
+
+| Omezit                                    | Co to řeže                                           | co dělat                                                                                                                                                                                                                                      |
+| ----------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (výchozí 60 s) | Spojení bez bajtu ze OmniRoute po tak dlouhou dobu   | Streamy zůstávají otevřené kvůli tlukotu srdce. U odpovědí bez streamování jej nastavte nad svou nejpomalejší odpověď nebo nastavte `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. [Průvodce VM](../ops/VM_DEPLOYMENT_GUIDE.md) používá `600s`.          |
+| Cloudflare (chyba 524)                    | Připojení bez bajtu od OmniRoute po dobu 125 sekund  | Nastavit `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. Po této době OmniRoute odešle `200` jako první. Pozdní chyba pak dorazí jako tělo chyby JSON pod tímto `200`. Pouze zóny Enterprise mohou zvýšit limit až na 6 000 sekund.                 |
+| `requestTimeout` hlavního serveru         | Požadavek, který klient nedokončil odeslání po 300 s | Nic. Je to výchozí uzel a OmniRoute jej nenastavuje na hlavním serveru. Neodřízne požadavek, který je kompletní a čeká na pomalou odpověď. V režimu rozděleného portu port API používá `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (tabulka výše). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` je ve výchozím nastavení vypnuto. Celý text viz [ENVIRONMENT.md](../reference/ENVIRONMENT.md).
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Aktualizace
+
+Tyto kroky aktualizují globální npm install (`npm install -g omniroute`). Příkaz `omniroute update` spustí `npm install -g`.
+
+1. **Zálohujte svá data.** Aktualizace vytvoří pouze kopii souborů programu CLI. Nekopíruje vaši databázi.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Zkontrolujte novou verzi.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Když jste aktuální, výstupní kód je `0`. Je to `1`, když existuje novější verze nebo když nejnovější verzi nelze přečíst.
+
+3. **Použít aktualizaci.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` nepožaduje potvrzení. Místo toho přidejte `--dry-run`, abyste viděli instalační příkaz bez jeho spuštění. Chcete-li aktualizovat ručně, spusťte stejný příkaz, který spouští aktualizátor:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Restartujte server.** Běžící server uchovává starou verzi, dokud se nerestartuje.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Pokud jste spustili server s `--port`, zadejte stejné `--port` zde. Pokud systemd nebo pm2 spouští server, restartujte jej tímto nástrojem.
+
+Chcete-li získat automatické obnovení, přidejte do samotné aktualizace příznak: `omniroute update --apply --rollback-on-failure`. Pokud se nová verze nespustí, aktualizátor vrátí předchozí verzi a její data zpět. Příznak neopraví aktualizaci, která bez něj již selhala. Funguje pro globální npm install na Linux se službou démona. Viz [Obnova po neúspěšné aktualizaci](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+Chcete-li obnovit zálohu dat, nejprve zastavte server. `omniroute restore` odmítne spustit, když je server v provozu.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

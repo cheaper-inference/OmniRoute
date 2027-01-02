@@ -18,20 +18,20 @@ Tällä sivulla dokumentoidaan alla kuvatut kaksi staattisen määrityksen tapaa
 
 ---
 
-## Polku 1 — CLI-generaattori (ei `npm install` -asennusta)
+## Polku 1 — CLI-generaattori (ei npm install)
 
-Suositeltu loppukäyttäjille. Sisältyy OmniRouteen. Kirjoittaa `opencode.json`-tiedoston paikalleen.
+Suositellaan loppukäyttäjille. Toimitetaan OmniRoute. Kirjoittaa `opencode.json` paikalleen.
 
 ```bash
-# OmniRouten asentamisen jälkeen (npm i -g omniroute tai paikallinen klooni)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-CLI kutsuu taustalla funktiota `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), joten olemassa oleva `opencode.json` säilyttää muut palveluntarjoajansa ja kommenttinsa. OmniRoute-merkintä lisätään tai korvataan atomisesti.
+Kulissien takana CLI kutsuu `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), joten olemassa oleva `opencode.json` säilyttää muut tarjoajansa ja kommenttinsa. OmniRoute-merkintä on added/replaced atomisesti.
 
-Tuloksena syntyvä tiedosto (oletusmalliluettelo):
+Tulostiedosto (oletusmalliluettelo):
 
 ```jsonc
 {

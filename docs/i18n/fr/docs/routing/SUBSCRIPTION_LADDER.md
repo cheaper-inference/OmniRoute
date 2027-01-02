@@ -121,12 +121,9 @@ fonctionnent tous sans lui.
 
 ## Composition
 
-`subscription` et `thrifty` sont des valeurs `AutoTier`, elles se combinent donc avec chaque catégorie :
-`auto/coding:thrifty`, `auto/reasoning:subscription`, etc. Les deux identifiants simples
-(`auto/subscription`, `auto/thrifty`) sont publiés dans `/v1/models` et le tableau de bord.
+`subscription` et `thrifty` sont des valeurs `AutoTier`, elles composent donc avec chaque catégorie et chaque [famille de modèles](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, etc. Les deux identifiants plats (`auto/subscription`, `auto/thrifty`) sont annoncés dans `/v1/models` et dans le tableau de bord.
 
-Aucun de ces identifiants n’appartient au niveau payant, donc `isPaidTierAutoId()` renvoie `false` pour les deux et
-`auto/subscription` n’est pas masqué par `hidePaidModels`.
+Aucun des deux identifiants n'est payant, donc `isPaidTierAutoId()` renvoie `false` pour les deux et `auto/subscription` survit `hidePaidModels`.
 
 ## Emplacement du code
 

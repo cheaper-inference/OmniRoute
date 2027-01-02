@@ -55,7 +55,7 @@ Novo separador para extração de conteúdo de um URL via `POST /v1/web/fetch` (
 - Enviar → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderiza visualização de marcação + alternância bruta.
 - Limite: se o corpo da resposta >** 256 KB** , UI mostra `(truncated, view raw)` e abre raw num modal Monaco (D21).
-- Painel de metadados: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latência, custo, tamanho da resposta, contagem de ligações.
+- Painel de metadados: fornecedor (um de `WEB_FETCH_PROVIDERS` em `open-sse/config/webFetchProviders.ts`), latência, custo, tamanho da resposta, contagem de ligações.
 - Usa gancho `useScrapeFetch.ts`.
 
 ### Guia Comparar
@@ -100,7 +100,36 @@ Executa o mesmo query/URL até** 4 fornecedores em paralelo** (D22):
 
 ## Catálogo de Fornecedores
 
-<a id="deepseek-search-and-fetch"></a>
+### Pesquisa e raspagem Context.dev
+
+Escolha `contextdev-search` para encontrar referências e ler uma página pública através de [Context.dev](https://docs.context.dev/keyless). Ambas as rotas chamam diretamente o Context.dev. São executados apenas quando selecionados explicitamente e não utilizam a ligação AI/ML API Toolbox. Utilize apenas consultas públicas e URLs. O upstream recebe os termos e filtros de pesquisa ou o URL da página e as opções de renderização.
+
+Com OmniRoute a correr localmente, experimente estas solicitações. Se o seu gateway exigir autenticação, adicione o cabeçalho normal de autorização do cliente a ambos os comandos.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+A primeira resposta lista as fontes em `results`. Para ler um deles, substitua o URL do segundo exemplo pelo seu `url` e inspecione `content` e `metadata`.
+
+| Operação                                                               | Sem uma chave Context.dev                            | Com uma chave Context.dev                    |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- |
+| [Pesquisa](https://docs.context.dev/api-reference/web-scraping/search) | Pesquisa na Web com taxa limitada, até 10 resultados | Web ou notícias, até 100 resultados          |
+| [Raspar](https://docs.context.dev/api-reference/web-scraping/scrape)   | Markdown, HTML ou links extraídos localmente do HTML | Também capturas de ecrã e esperas do seletor |
+
+Para utilizar uma chave, adicione uma ligação Context.dev em** Fornecedores de pesquisa** em `/dashboard/providers`. [Pegue numa chave](https://www.context.dev/dashboard/api-keys) e mantenha-a no gateway. A validação executa uma pesquisa de um resultado. Os pedidos codificados podem consumir créditos, incluindo validação. Para uma pesquisa codificada, o gateway regista os créditos que o Context.dev reporta ao preço pré-pago de 2 dólares por 1.000, uma estimativa para outros planos. As leituras de páginas são registadas sem preço.
+
+Sem chave, as pesquisas e leituras de páginas partilham uma quota diária, destinada à experimentação do serviço. Quando acaba, OmniRoute responde a pedidos sem chave com HTTP 429 e não volta a chamar o Context.dev até às 00:00 UTC. Os pedidos com chave não são retidos.
+
+A pesquisa também aceita o alias `contextdev`. Utilize consultas até 500 caracteres, `language`, `time_range` e `filters.include_domains` ou `filters.exclude_domains`. O News aceita apenas um dos três domínios incluídos, `country` ou `language`, e responde HTTP 400 a uma combinação. Filtra os hosts excluídos localmente. Os deslocamentos numéricos não são suportados. Para ler uma página inteira, utilize a rota de pesquisa com profundidade 0. Limita o texto a 100 000 caracteres e as respostas a montante a 4 MiB. O formato `links` retorna URLs desduplicado em `links`. Uma captura de ecrã é um dado URL em `screenshot_url`.
+
+**Antes de reverter para uma versão sem Context.dev** , reveja os combos de pesquisa e pesquisa guardados que utilizam `contextdev-search` ou o seu alias `contextdev`. Uma versão mais antiga pode ignorar silenciosamente este alvo e enviar o pedido para outro fornecedor no combo. Se não permanecer nenhum destino compatível, o pedido poderá falhar com HTTP 400. Antes de fazer o downgrade, altere os chamadores afetados para uma combinação com fornecedores aprovados ou pause-os. Após a reversão, teste cada combinação com uma consulta não confidencial ou URL público e verifique qual o fornecedor que a tratou antes de retomar o tráfego. Verifique novamente os combos guardados na atualização porque um destino Context.dev inalterado pode voltar a ficar ativo.
 
 ### Pesquisa e pesquisa DeepSeek
 
@@ -118,7 +147,7 @@ Cada pedido upstream não vazio bem-sucedido custa** US$ 0,00075** , independent
 
 `ProviderCatalog.tsx` expõe a lista completa de fornecedores do `GET /api/search/providers` (alargada em F4 para incluir fornecedores de pesquisa):
 
-| `kind` | `"search"` (24 fornecedores) ou `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralela-search, afiado-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` em `open-sse/config/searchRegistry.ts`) ou `"fetch"` (`WEB_FETCH_PROVIDERS` em `open-sse/config/webFetchProviders.ts`) |
 
 O Estado é** derivado no momento do pedido** verificando se existem credenciais e se todas as chaves estão atualmente em espera.
 
@@ -142,7 +171,7 @@ Apenas foi necessária uma alteração de back-end para esta funcionalidade:
 
 `src/app/api/search/providers/route.ts` foi alargado para:
 
-- Inclua todos os fornecedores de pesquisa (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) na matriz.
+- Inclua todos os fornecedores de pesquisa (`WEB_FETCH_PROVIDERS` em `open-sse/config/webFetchProviders.ts`) na matriz.
 - Adicione `kind: "search" | "fetch"` a cada item.
 - Adicione `status: "configured" | "missing" | "rate_limited"` derivado do estado da credencial ativa.
 - Mantenha inalterada a compatibilidade com versões anteriores dos campos — existentes (`id`, `name`, etc.).

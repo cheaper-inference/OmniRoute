@@ -115,6 +115,6 @@ volte a importar quando o chat devolver erros de autenticação.
 
 ## Relacionado
 
-- Orientações sobre o Zed no Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referência externa do início de sessão do Cursor no OpenCodex:
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- orientação Zed Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Referência de login OpenCodex Cursor (externo):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

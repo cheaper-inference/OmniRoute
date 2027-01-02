@@ -19,11 +19,11 @@ Comparáid oibiachtúil gné vs ródairí foinse oscailte AI coitianta.
 | **Tier 1/2/3 fallback (síntiús → cheap → saor in aisce)**   |                   ✅ + UI                    |      lámhleabhar       |        n/a        | lámhleabhar |
 | **Comhbhrú comhartha**                                      | Stack 12-inneall (RTK + Caveman + LLMLingua) |       aon cheann       |    aon cheann     | aon cheann  |
 | **Giniúint ilmhódach (speech/music/video)**                 |                      ✅                      |           ❌           |    pasbhealach    |     ❌      |
-| **Freastalaí MCP ionsuite**                                 |           ✅ 110 uirlisí, 33 scóip           |           ❌           |        ❌         |     ❌      |
+| **Freastalaí MCP ionsuite**                                 |      ✅ le scóip in aghaidh an eochair       |           ❌           |        ❌         |     ❌      |
 | **prótacal A2A**                                            |                ✅ 6 scileanna                |           ❌           |        ❌         |     ❌      |
 | **Cuimhne (veicteora FTS5 + )**                             |                      ✅                      |           ❌           |        ❌         |     ❌      |
 | **Ráillí cosanta (PII, instealladh, fís)**                  |                      ✅                      |       páirteach        |        ❌         |  ✅ íoctha  |
-| **Comhtháthú gníomhairí scamall**                           |         Codex, Cursor, Devin, Jules          |           ❌           |        ❌         |     ❌      |
+| **Comhtháthú gníomhaire scamall**                           |         Codex, Cursor, Devin, Jules          |           ❌           |        ❌         |     ❌      |
 | **Scoradán ciorcaid in aghaidh an tsoláthraí**              |       ✅ 3-stáit, a ghnóthú leisciúil        |        bunúsach        |        ❌         |     ✅      |
 | **stealth méarloirg TLS (JA3/JA4)**                         |                  ✅ wreq-js                  |           ❌           |        ❌         |     ❌      |
 | **Creat eval**                                              |                 ✅ ionsuite                  |           ❌           |        ❌         |  ⚠ íoctha   |

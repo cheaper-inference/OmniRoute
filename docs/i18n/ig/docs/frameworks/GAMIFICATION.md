@@ -793,21 +793,20 @@ Ndị admin nwere ike ịjụ ndekọ nyocha zuru ezu site na
 
 ---
 
-## Ngwaọrụ MCP (8)
+## Ngwa MCP (8)
 
-Edebanyere ha na `open-sse/mcp-server/` n'akụkụ ngwaọrụ ndị dịbu. A kpachibidoro ha n'okpuru
-ikike `gamification`.
+Debanyere aha na [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Ndebanye aha na-ekwupụta `read:gamification` maka ngwa ọgụgụ yana `write:gamification` maka mbufe na ịkpọ okike. A `?` na-aka akara ntinye nke enwere ike ịhapụ.
 
-| Ngwaọrụ                    | Nkọwa                                               | Atụmatụ Ntinye               |           |
-| -------------------------- | --------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Nweta tebụl ndị ndu maka oke/oge                    | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Nweta ọkwa onye kpọrọ ya na ndị gbara ya gburugburu | `{ scope }`                  |
-| `gamification_profile`     | Nweta nchịkọta XP, ọkwa, aha, na usoro ụbọchị       | `{}`                         |
-| `gamification_badges`      | Depụta baajị ndị enwetara ma ọ bụ nkọwa niile       | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Zigara onye ọrụ ọzọ token                           | `{ to, amount }`             |
-| `gamification_invite`      | Mepụta ma ọ bụ depụta koodu ịkpọ òkù                | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Depụta ma ọ bụ jikọọ sava obodo                     | `{ action, token? }`         |
-| `gamification_anomalies`   | Lelee akụkọ ihe ndị na-adịghị ahụkebe (ikike admin) | `{ limit?, since? }`         |
+| Ngwá ọrụ                   | Nkọwa                                                    | Ntinye atụmatụ                                                                                                         |
+| -------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Nweta ọkwa ọkwa ndu maka oke                             | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; ndabara `global`), `limit?` (nọmba, 1–100; ndabara 50) |
+| `gamification_rank`        | Nweta ọkwa API n'ogo bọọdụ ndu                           | `apiKeyId` (eriri), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; ndabara `global`)                  |
+| `gamification_profile`     | Nweta XP, ọkwa, aha, streak na baajị maka igodo API      | `apiKeyId` (eriri)                                                                                                     |
+| `gamification_badges`      | Depụta nkọwa baajị ma ọ bụ baajị enwetara maka igodo API | `apiKeyId?` (eriri), `category?` (eriri)                                                                               |
+| `gamification_transfer`    | Nyefee token n'etiti igodo API                           | `fromApiKeyId` (eriri), `toApiKeyId` (eriri), `amount` (ezigbo nọmba), `reason?` (eriri)                               |
+| `gamification_invite`      | Mepụta akara ịkpọ òkù maka njikọ nkesa                   | `apiKeyId` (eriri), `serverUrl?` (eriri), `maxUses?` (ọnụọgụ dị mma; ndabara 1)                                        |
+| `gamification_servers`     | Depụta sava obodo ejikọrọ                                | `{}`                                                                                                                   |
+| `gamification_anomalies`   | Nweta mmemme XP na-enweghị atụ (naanị onye nchịkwa)      | `{}`                                                                                                                   |
 
 ---
 

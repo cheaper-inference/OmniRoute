@@ -47,8 +47,8 @@ Kommandoene nedenfor er minimum fokuserte kontroller, ikke tillatelse til å hop
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -61,32 +61,32 @@ Test også alle berørte forespørselsfamilier: chat, svar, bilder, innebygging,
 
 - Offentlige strategiverdier og UI metadata i `src/shared/constants/routingStrategies.ts`.
 - Forsendelse og bestilling under `open-sse/services/combo.ts` og `open-sse/services/combo/`.
-- Kombinasjonsskjemaer, utholdenhet, spensttilstand, modellegenskaper og API/UI -kontroller.
+- Kombinasjonsskjemaer, utholdenhet, motstandsdyktighet, modellegenskaper og API/UI kontroller.
 - [Auto-Combo Engine](../routing/AUTO-COMBO.md) og robusthetsdokumentasjon når atferd endres.
 
 **Fokusert loop**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
 ```
 
-Bruk deterministiske mocked-upstream-tester lokalt. Live combo smokes krever legitimasjon og er manuelle, ikke CI erstatninger.
+Bruk deterministiske mocked-upstream-tester lokalt. Live combo-røyker krever legitimasjon og er manuelle, ikke CI erstatninger.
 
 ### UI / UX
 
 **Kontrakter**
 
 - Next.js route/page og delte komponentgrenser under `src/app/` og `src/shared/components/`.
-- API responsformer, loading/empty/error tilstander, tastatur- og skjermleser-adferd, responsiv layout, tema og utvidelse av lokalitet.
-- Engelske UI -kildestrenger i `src/i18n/messages/en.json`; ikke hardkode ny brukervendt kopi.
+- API responsformer, loading/empty/error tilstander, tastatur- og skjermleser-adferd, responsiv layout, temaer og utvidelse av lokalitet.
+- Engelske UI-kildestrenger i `src/i18n/messages/en.json`; ikke hardkode ny brukervendt kopi.
 
 **Fokusert loop**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -124,14 +124,14 @@ Dette er veiledning for det eksisterende systemet, ikke en invitasjon til å utv
 
 **Kontrakter**
 
-- Offentlige kommandoer og flagg i `bin/cli/`, genererte API -kommandoer, exit-koder, stdout/stderr og JSON -utdataformer, config/environment -adferd og pakkede filer.
+- Offentlige kommandoer og flagg i `bin/cli/`, genererte API-kommandoer, exit-koder, stdout/stderr og JSON-utdataformer, config/environment-adferd og pakkede filer.
 - CLI brukervendte strenger må bruke CLI i18n-laget (`t()` nøkler som finnes i `bin/cli/locales/en.json`). En funksjon PR redigerer kun `en.json`; `pt-BR` og de andre lokalitetene er fullført ved utgivelsen.
 - Bevar Node som støttet kjøretid og den publiserte binære kontrakten.
 
 **Fokusert loop**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -144,8 +144,8 @@ Bruk den nøyaktige kommandoen i en midlertidig datakatalog når virkemåten avh
 
 **Kontrakter**
 
-- Domenemoduler under `src/lib/db/`; importer spesifikke moduler direkte (det gamle `localDb.ts` -re-eksportlaget ble fjernet).
-- Nummererte, idempotente SQL -migrasjoner under `src/lib/db/migrations/`, transaksjonssikkerhet, oppgraderingsatferd, indekser og hver innringer som er påvirket av skjemaet.
+- Domenemoduler under `src/lib/db/`; importer spesifikke moduler direkte (det gamle `localDb.ts`-re-eksportlaget ble fjernet).
+- Nummererte, idempotente SQL-migrasjoner under `src/lib/db/migrations/`, transaksjonssikkerhet, oppgraderingsatferd, indekser og hver innringer som er påvirket av skjemaet.
 - Ruter og behandlere utsteder aldri rå SQL direkte.
 
 **Fokusert loop**
@@ -153,8 +153,8 @@ Bruk den nøyaktige kommandoen i en midlertidig datakatalog når virkemåten avh
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -164,21 +164,21 @@ Test både en ny database og oppgradering fra det tidligere skjemaet når du leg
 
 **Kontrakter**
 
-- Rot- og arbeidsområde manifests/lockfile, `scripts/build/`, Next.js frittstående montering, `dist/` pakkeinnhold, Electron -plattformmetadata, CI -arbeidsflyter og distribusjonsvakter.
+- Rot- og arbeidsområde manifests/lockfile, `scripts/build/`, Next.js frittstående montering, `dist/` pakkeinnhold, Electron-plattformmetadata, CI-arbeidsflyter og distribusjonsvakter.
 - Støttede nodeområder og den tillatelseslistede Bun bruken i `CLAUDE.md` må forbli intakt.
 - Byggeartefakter forblir usporede; avhengighets-, lisens-, arbeidsflyt- og pakkepolicyer gjelder.
 
 **Fokusert loop**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Bruk `npm run build` lokalt bare når endringen påvirker kompilering, frittstående sammenstilling, eiendeler eller kjøretidsbunting. Bruk `npm run build:release` kun for release/deploy validering. CI build er det endelige signalet på tvers av plattformer; plattformspesifikke Electron -endringer trenger det matchende fokuserte bygge- eller røykbeviset.
+Bruk `npm run build` lokalt bare når endringen påvirker kompilering, frittstående sammenstilling, eiendeler eller kjøretidsbunting. Bruk `npm run build:release` kun for release/deploy validering. CI build er det endelige signalet på tvers av plattformer; plattformspesifikke Electron-endringer trenger det matchende fokuserte bygge- eller røykbeviset.
 
 ## Utviklerskript for en delt maskin
 

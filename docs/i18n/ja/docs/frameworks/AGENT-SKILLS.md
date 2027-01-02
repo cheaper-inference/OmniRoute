@@ -85,23 +85,25 @@ description: "プロバイダー接続を管理します。認証情報の追加
 
 ---
 
-## REST API ディスカバリー
+## REST APIディスカバリー
 
-| エンドポイント               | メソッド | 説明                                                            | 認証   |
-| :--------------------------- | :------- | :-------------------------------------------------------------- | :----- |
-| `/api/agent-skills`          | GET      | カタログ一覧（任意で `?category=api\|cli\|config&area=<area>`） | なし   |
-| `/api/agent-skills/{id}`     | GET      | 単一スキルのメタデータを取得                                    | なし   |
-| `/api/agent-skills/{id}/raw` | GET      | SKILL.md を `text/markdown` として取得                          | なし   |
-| `/api/agent-skills/coverage` | GET      | カバレッジ統計（存在する SKILL.md ファイル数）                  | なし   |
-| `/api/agent-skills/generate` | POST     | ジェネレーターを実行（dryRun/prune/onlyIds）                    | 管理用 |
+| 終点                         | 方法 | 説明                                                                  | 認証 |
+| :--------------------------- | :--- | :-------------------------------------------------------------------- | :--- |
+| `/api/agent-skills`          | GET  | リストカタログ (オプションの`?category=api\|cli\|config&area=<area>`) | 管理 |
+| `/api/agent-skills/{id}`     | GET  | 単一スキルのメタデータを取得する                                      | 管理 |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md `text/markdown`として取得する                                | 管理 |
+| `/api/agent-skills/coverage` | GET  | カバレッジ統計 (存在するSKILL.mdファイルの数)                         | 管理 |
+| `/api/agent-skills/generate` | POST | トリガージェネレーター (dryRun/prune/onlyIds)                         | 管理 |
 
-例 — すべての API スキルを一覧表示：
+ダッシュボードのログインがオフの場合、4 つのGETルートが開いており、 `generate`引き続き認証を必要とします。ログインがオンの場合、 `manage`スコープを持つAPIキーを使用して、このガイドの`GET /api/agent-skills`例に`-H "Authorization: Bearer YOUR_KEY"`追加します。 GitHub例にはキーは必要ありません。 HTTPS経由でのみキーを別のマシンに送信します。
+
+—のすべてのAPIスキルのリストの例:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-例 — 単一の SKILL.md を取得：
+—単一のSKILL.mdをフェッチする例:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -166,8 +168,8 @@ A2A スキル `list-capabilities` は、全 45 スキルのカタログを Markd
 | `omni-tunnels`         | トンネル                   | トンネル管理                               |
 | `omni-sync-cloud`      | 同期クラウド               | クラウド同期                               |
 | `omni-db-backups`      | データベースのバックアップ | データベースのバックアップ                 |
-| `omni-webhooks`        | Webhook                    | Webhook イベント ディスパッチャー          |
-| `omni-mcp`             | mcp                        | MCPサーバー (110 ツール、3 トランスポート) |
+| `omni-webhooks`        | Webhook                    | Webhook イベント ディスパッチャ            |
+| `omni-mcp`             | mcp                        | MCPサーバー (stdio、 SSE、 HTTPストリーム) |
 | `omni-agents-a2a`      | agents-a2a                 | A2Aエージェントプロトコル                  |
 | `omni-version-manager` | バージョンマネージャー     | バージョンとアップデートの管理             |
 | `omni-inference`       | 推論                       | 直接推論/補完                              |
@@ -212,10 +214,10 @@ A2A スキル `list-capabilities` は、全 45 スキルのカタログを Markd
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCPによる検出
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
@@ -240,7 +242,7 @@ table = resp.json()["result"]["artifacts"][0]["content"]
 # table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. GitHub直接フェッチ (サーバーは不要)
+### 4. GitHubの直接フェッチ (サーバーは必要ありません)
 
 ```bash
 BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"

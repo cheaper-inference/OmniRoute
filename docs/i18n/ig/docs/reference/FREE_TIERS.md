@@ -6,7 +6,9 @@
 
 > **Maka ndị ọrụ** : Na-achọ ntuziaka dị mfe? Hụ [ntuziaka Tiers efu](../getting-started/FREE-TIERS-GUIDE.md) maka ntuziaka nzọụkwụ site na ị nweta AI n'efu.
 
-> **Nyocha ikpeazụ:** 2026-11-23. Ahịrị ọ bụla nwere oke, onyinye ọ bụla lara ezumike nka na ọnụ ụzọ kaadị ọ bụla ka emepegharịrị megide ibe nke onye na-eweta ya ụbọchị ahụ (`config/quality/free-catalog-evidence.json`). Na mbụ gafere: nyocha 2026-06-17 nke onye na-eweta ya yana nyochagharị akụkụ 2026-09-02.** Isi mmalite nke eziokwu (katalọgụ):** `open-sse/config/freeModelCatalog.ts` (mmefu ego kwa-MODEL, ọdọ mmiri ewepụrụ). Ọnụọgụ ego mmefu ego dị n'okpuru sitere na nyocha webụ dị ndụ ma bụrụ otu** nsoro** — hụ [Usoro & caveats](#methodology--caveats).
+<!-- -->
+
+> **Nyocha ikpeazụ:** 2026-11-23. Ahịrị ọ bụla nwere oke, onyinye ọ bụla lara ezumike nka na ọnụ ụzọ kaadị ọ bụla ka emepegharịrị megide ibe nke onye na-eweta ya ụbọchị ahụ (`config/quality/free-catalog-evidence.json`). N'oge gara aga: nyocha 2026-06-17 nke onye na-eweta ya yana nyochagharị akụkụ 2026-09-02.** Isi mmalite nke eziokwu (katalọgụ):** `open-sse/config/freeModelCatalog.ts` (mmefu ego kwa-MODEL, ọdọ mmiri ewepụrụ). Ọnụọgụ ego mmefu ego dị n'okpuru na-abịa site na nyocha webụ dị ndụ ma bụrụ otu** nsoro** — hụ [Usoro & caveats](#methodology--caveats).
 
 ## TL;DR — ole n'efu na-achịkọta OmniRoute n'ezie?
 
@@ -14,13 +16,13 @@
 
 **Atụlela 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) na-enye kredit nkwado $5 otu oge chọrọ usoro ịkwụ ụgwọ, na-agwụ mgbe ụbọchị 30 gachara. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) na-ebipụta oke ọnụego project/model/tier ; ọ na-adị n'èzí akụkọ akụkọ kwa ọnwa.
 
-| Metric                                               | Token / ọnwa      | Pụtara                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Enyemaka ugboro ugboro edekọtara (ọ kwụ ọtọ)**     | **~ 135M**        | Ọkwa efu** ọdọ mmiri** (katalọgụ kwa ụdị), ọdọ mmiri ọ bụla ekekọrịtara ọnụ** otu ugboro** . Isi iyi dị n'azụ `/api/free-tier/summary` na ibe Budget Free-Tier dashboard.** Jiri nọmba a.**                                                                                   |
-| **+ ọnwa mbụ nwere kredit ndebanye aha**             | **~ 266M**        | Kredit ndebanye aha + kwụ ọtọ, ewepụrụ kwa akaụntụ.** Naanị ọnwa mbụ** — anaghị agaghachi.** Taa, ọ hà nhata n'ọnụọgụgụ na-akwụ ọtọ:** Enweghị kredit ndebanye aha na katalọgụ nwere ego akara ọha, yabụ enweghị nke etinyere.                                                |
-| **+ efu na-adịgide adịgide, enweghị okpu ebipụtara** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — n'ezie na-enweta ugboro ugboro, rate/concurrency-limited,** enweghị okpu akara iji gụọ** . Edepụtara, ọ dịghị mgbe a chịkọtara (ịgụ ha na `RPM×24/7` bụ onu oriri anyị jụrụ).          |
-| **+ nkwụnye ego-mkpọghe nkwalite**                   | **+~ 24M**        | Otu oge** $10** OpenRouter top-up na-ebuli ọdọ mmiri ya n'efu site na 50 → 1000 req/day. Kwuru iche iche ka ọ ghara ịgbanye ọnụ ọgụgụ kwụ ọtọ.                                                                                                                                |
-| **+ n'azụ nlele njirimara mpaghara**                 | **+~ 12M**        | `modelscope` (njikọ Alibaba igwe ojii + mainland-China nkwenye ezigbo aha). Oke oke na-emegharị ugboro ugboro, ekpughere dị ka `gatedRecurringTokens` / `gatedProviders` yana na dashboard. Ọ dịghị mgbe a chịkọtara n'ime isi okwu: +~ 12M n'azụ nkwenye njirimara mpaghara. |
+| Metric                                               | Token / ọnwa      | Pụtara                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Enyemaka ugboro ugboro edekọtara (ọ kwụ ọtọ)**     | **~ 135M**        | Ọkwa efu** ọdọ mmiri** (katalọgụ kwa ụdị), ọdọ mmiri ọ bụla ekekọrịtara ọnụ** otu ugboro** . Isi iyi dị n'azụ `/api/free-tier/summary` na ibe Budget Free-Tier dashboard.** Jiri nọmba a.**                                                                                      |
+| **+ ọnwa mbụ nwere kredit ndebanye aha**             | **~ 266M**        | Kredit ndebanye aha + kwụ ọtọ, ewepụrụ kwa akaụntụ.** Naanị ọnwa mbụ** — anaghị agaghachi.                                                                                                                                                                                       |
+| **+ efu na-adịgide adịgide, enweghị okpu ebipụtara** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — n'ezie na-enweta ugboro ugboro, rate/concurrency-limited,** enweghị okpu akara iji gụọ** . Edepụtara, ọ dịghị mgbe a chịkọtara (ịgụ ha na `RPM×24/7` bụ onu oriri anyị jụrụ).             |
+| **+ nkwụnye ego-mkpọghe nkwalite**                   | **+~ 23M**        | Otu oge** $10** OpenRouter top-up na-ebuli ọdọ mmiri ya n'efu site na 50 → 1000 req/day. Kwuru iche iche ka ọ ghara ịgbanye ọnụ ọgụgụ kwụ ọtọ.                                                                                                                                   |
+| **+ n'azụ nlele njirimara mpaghara**                 | **+~ 12M**        | `modelscope` (njikọ Alibaba igwe ojii + mainland-China nkwenye ezigbo aha). Ezigbo oke na-emegharị ugboro ugboro, ekpughere dị ka `gatedRecurringTokens` / `gatedProviders` yana na dashboard. Ọ dịghị mgbe a chịkọtara n'ime isi okwu: +~ 12M n'azụ nkwenye njirimara mpaghara. |
 
 **Akụkọ eziokwu:** _OmniRoute katalọgụ**~ 135M token efu** otu ọnwa nke ị nwere ike iji, site na ọdọ mmiri 34 nwere oke ebipụta, gbakwunyere ogologo ọdụ nke ndị na-enweghị okpu na-adịgide adịgide, enweghị okpu. RTK + Caveman mkpakọ (15-95% ego ego) na-agbatịkwu nke ahụ.
 
@@ -75,11 +77,11 @@ Ahịrị na-adabere na ọnụ ọgụgụ efu mgbe ihe a niile nwere:
 
 Ihe ọnụ ọgụgụ ọha ọ bụla pụtara:
 
-- **Ndị na-enye ohere n'efu** (79 taa: 76 nwere igodo API, 1 na-enweghị igodo, 2 site na akaụntụ ngwaọrụ): ndị na-enye ma ọ dịkarịa ala otu ahịrị katalọgụ na-enye ohere n'efu, site na otu i si enweta ya.
-- **Ahịrị katalọgụ nwere ohere efu** (214 taa): otu ahịrị maka onye na-eweta na ụdị.
-- **Ọdọ mmiri ndị nwere oke ebipụtara** (12 taa): oke oke n'azụ ọnụ ọgụgụ dị adị, nke ọ bụla gụrụ otu ugboro.
-- **Ụdị n'efu pụrụ iche** (185 taa): ahịrị ndị ahụ chịkọtara site na ụdị ID.
-- **Jiri onyinye efu gosi ọkọlọtọ** (140 + taa): onye ọ bụla na-enye ọrụ ntinye aha ya na-ebu `hasFree`, gụnyere ọchụchọ, olu na ndị na-eweta mgbasa ozi, ule na kredit ndebanye aha.
+- **Ndị na-enye ohere n'efu** (79 taa: 76 nwere igodo API, 1 na-enweghị igodo, 2 site na akaụntụ ngwaọrụ): ndị na-enye opekata mpe otu ahịrị katalọgụ na-enye ohere n'efu, site na otu esi enweta ya.
+- **Ahịrị katalọgụ nwere ohere efu** (370 taa): otu ahịrị maka onye na-eweta na ụdị.
+- **Ọdọ mmiri ndị nwere oke ebipụtara** (34 taa): oke oke n'azụ ọnụ ọgụgụ dị adị, nke ọ bụla gụrụ otu ugboro.
+- **Ụdị n'efu pụrụ iche** (312 taa): ahịrị ndị ahụ chịkọtara site na ụdị ID.
+- **Jiri onyinye efu gosi ọkọlọtọ** (210 + taa): onye ọ bụla na-enye ọrụ ntinye aha ya na-ebu `hasFree`, gụnyere ọchụchọ, olu na ndị na-eweta mgbasa ozi, ule na kredit ndebanye aha.
 
 A na-edekọ ọnụ ọgụgụ ọ bụla, anaghị anwale ya n'otu oku: ọ na-ekwu ihe katalọgụ depụtara, ọ bụghị na ụzọ ọ bụla na-aza ugbu a.
 
@@ -106,34 +108,35 @@ Usoro ahịrị n'usoro (`row-sum-v1`) na-eso iwu anọ:
 
 Ndị na-enye onyinye ha kwụsịrị ma ọ bụ enweghị ike ịkwado ya. Ha na-anọ na ndekọ na `hasFree: false` (ma ọ bụ lara ezumike nká na katalọgụ n'efu) ma ghara ịgụta na ọnụ ọgụgụ ọ bụla n'efu. Nke a abụghị ndepụta nke ndị wepụrụ na OmniRoute na arịrịọ (`docs/reference/REMOVED_PROVIDERS.md`).
 
-| Onye na-enye             | Ebe ọ bụ na | Ntak                                                                              | Isi mmalite                                     |
-| ------------------------ | ----------- | --------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `logfare`                | 2026-12-17  | Ụlọ ọrụ mechiri (saịtị na API ọchịchịrị); ewepụrụ onye na-eweta ya kpamkpam       | logfare.ai                                      |
-| `mistral`                | 2026-11-23  | Ụdị n'efu anaghịzi agụnye ịnweta API                                              | docs.mistral.ai (oke ojiji)                     |
-| `nara`                   | 2026-11-23  | Atụmatụ efu anaghị edepụta ụdị ọ bụla                                             | `router.bynara.id/api/plans`                    |
-| `llm7`                   | 2026-11-23  | Ọnweghị ibe gọọmentị na-ebipụta oke n'efu                                         | saịtị na-eweta                                  |
-| `navy`                   | 2026-11-23  | Enweghị ike ịkwado oke n'efu na ibe ndị ọrụ                                       | api.n'agha mmiri                                |
-| `bluesminds`             | 2026-11-23  | Eji chọrọ kredit zụta n'aka onye na-eweta ya                                      | `api.bluesminds.com/api/status`                 |
-| `arcee-ai`               | 2026-11-23  | Naanị ọnụahịa akwụrụ                                                              | docs.arcee.ai (ọnụ ahịa)                        |
-| `huggingface`            | 2026-11-23  | Akaụntụ efu ga-azụrịrị kredit ma ọ bụ kwalite na PRO                              | huggingface.co (ọnụahịa ndị na-enye ntinye ego) |
-| `huggingchat`            | 2026-11-23  | Mmakọ ihu chọrọ kredit ma ọ bụ PRO zụrụ                                           | huggingface.co (ọnụahịa ndị na-enye ntinye ego) |
-| `ainative`               | 2026-11-23  | A na-akwụ ụgwọ atụmatụ Hobbyist ka emechara ikpe ụbọchị 3                         | ibe ọnụahịa onye na-eweta                       |
-| `stepfun`                | 2026-11-23  | Naanị ọnụahịa akwụ ụgwọ kwa-eji                                                   | ibe ọnụahịa onye na-eweta                       |
-| `predibase`              | 2026-11-23  | Akwụsịla ngwaahịa                                                                 | predibase.com                                   |
-| `poolside`               | 2026-10-31  | Akwụsịtụ ntinye aka ozugbo                                                        | ikpo okwu.poolside.ai                           |
-| `amazon-q`               | 2026-05-15  | Enweghị ndebanye aha Ọkwa efu ọhụrụ                                               | ibe eweta                                       |
-| `chat-oripe`             | 2026-11-23  | Onye ọbịa API zara HTTP 530                                                       | API ọbịa                                        |
-| `naga-ai`                | 2026-11-23  | Oyiyi nke ndị na-eweta Naga.ac                                                    | api.naga.ac                                     |
-| `dxnt`                   | 2026-11-23  | Ego ndebanye aha dị, mana ọ nweghị ụdị na-anabata ya                              | dxnt.com                                        |
-| `ollama-cloud`           | 2026-11-09  | A na-akwụ ụdị igwe ojii n'otu akara ma ọ bụ atụmatụ akwụ ụgwọ kpuchie ya          | ollama.com (#19334)                             |
-| `chutes`                 | 2026-03     | Ọkwa efu kwụsịrị                                                                  | ibe eweta                                       |
-| `phind`                  | 2026-01     | Ụlọ ọrụ mechiri                                                                   | ibe eweta                                       |
-| `kluster`                | 2026-06-09  | Anyanwụ dara (akwaga na MITO)                                                     | ibe eweta                                       |
-| `gitlawb`, `gitlawb-gmi` | 2026-05-24  | MiMo n'efu kagburu; Nkwalite Nemotron kwụsịrị 2026-06 (egokwadoro 2026-06-18 ọzọ) | ibe eweta                                       |
-| `aimlapi`                | 2026-06-18  | Ọkwa efu kwụsịtụrụ                                                                | ibe eweta                                       |
-| `yi`                     | 2026-06-18  | Yi-Light lara ezumike nká, kwụọ ụgwọ ka ị na-aga                                  | ibe eweta                                       |
-| `featherless-ai`         | 2026-06     | Enweghị ọkwa efu ugbu a                                                           | ibe eweta                                       |
-| `chipotle`               | 2026-09-15  | Ngwa nkata dị n'azụ ya na-aza 404 n'ụzọ ọ bụla (#13131, #4037)                    | amelia.chipotle.com                             |
+| Onye na-enye     | Ebe ọ bụ na | Ntak                                                                        | Isi mmalite                                     |
+| ---------------- | ----------- | --------------------------------------------------------------------------- | ----------------------------------------------- |
+| `monsterapi`     | 2026-06-30  | Akwụsị ọrụ; ewepụrụ onye na-eweta ya                                        | monsterapi.ai (anaghị edozi)                    |
+| `logfare`        | 2026-12-17  | Ụlọ ọrụ mechiri (saịtị na API ọchịchịrị); ewepụrụ onye na-eweta ya kpamkpam | logfare.ai                                      |
+| `mistral`        | 2026-11-23  | Ụdị n'efu anaghịzi agụnye ịnweta API                                        | docs.mistral.ai (oke ojiji)                     |
+| `nara`           | 2026-11-23  | Atụmatụ efu anaghị edepụta ụdị ọ bụla                                       | `router.bynara.id/api/plans`                    |
+| `llm7`           | 2026-11-23  | Ọnweghị ibe gọọmentị na-ebipụta oke n'efu                                   | saịtị na-eweta                                  |
+| `navy`           | 2026-11-23  | Enweghị ike ịkwado oke n'efu na ibe ndị ọrụ                                 | api.n'agha mmiri                                |
+| `bluesminds`     | 2026-11-23  | Eji chọrọ kredit zụta n'aka onye na-eweta ya                                | `api.bluesminds.com/api/status`                 |
+| `arcee-ai`       | 2026-11-23  | Naanị ọnụahịa akwụrụ                                                        | docs.arcee.ai (ọnụ ahịa)                        |
+| `huggingface`    | 2026-11-23  | Akaụntụ efu ga-azụrịrị kredit ma ọ bụ kwalite na PRO                        | huggingface.co (ọnụahịa ndị na-enye ntinye ego) |
+| `huggingchat`    | 2026-11-23  | Mmakọ ihu chọrọ kredit ma ọ bụ PRO zụrụ                                     | huggingface.co (ọnụahịa ndị na-enye ntinye ego) |
+| `ainative`       | 2026-11-23  | A na-akwụ ụgwọ atụmatụ Hobbyist ka emechara ikpe ụbọchị 3                   | ibe ọnụahịa onye na-eweta                       |
+| `stepfun`        | 2026-11-23  | Naanị ọnụahịa akwụ ụgwọ kwa-eji                                             | ibe ọnụahịa onye na-eweta                       |
+| `predibase`      | 2026-11-23  | Akwụsịla ngwaahịa                                                           | predibase.com                                   |
+| `poolside`       | 2026-10-31  | Akwụsịtụ ntinye aka ozugbo                                                  | ikpo okwu.poolside.ai                           |
+| `amazon-q`       | 2026-05-15  | Enweghị ndebanye aha Ọkwa efu ọhụrụ                                         | ibe eweta                                       |
+| `chat-oripe`     | 2026-11-23  | Onye ọbịa API zara HTTP 530                                                 | API ọbịa                                        |
+| `naga-ai`        | 2026-11-23  | Oyiyi nke ndị na-eweta Naga.ac                                              | api.naga.ac                                     |
+| `dxnt`           | 2026-11-23  | Ego ndebanye aha dị, mana ọ nweghị ụdị na-anabata ya                        | dxnt.com                                        |
+| `ollama-cloud`   | 2026-11-09  | A na-akwụ ụdị igwe ojii n'otu akara ma ọ bụ atụmatụ akwụ ụgwọ kpuchie ya    | ollama.com (#19334)                             |
+| `chutes`         | 2026-03     | Ọkwa efu kwụsịrị                                                            | ibe eweta                                       |
+| `phind`          | 2026-01     | Ụlọ ọrụ mechiri                                                             | ibe eweta                                       |
+| `kluster`        | 2026-06-09  | Anyanwụ dara (akwaga na MITO)                                               | ibe eweta                                       |
+| `gitlawb-gmi`    | 2026-12-25  | Oyiyi nke `gitlawb`; ewepụrụ onye na-eweta ya                               | onye na-eweta akwụkwọ                           |
+| `aimlapi`        | 2026-06-18  | Ọkwa efu kwụsịtụrụ                                                          | ibe eweta                                       |
+| `yi`             | 2026-06-18  | Yi-Light lara ezumike nká, kwụọ ụgwọ ka ị na-aga                            | ibe eweta                                       |
+| `featherless-ai` | 2026-06     | Enweghị ọkwa efu ugbu a                                                     | ibe eweta                                       |
+| `chipotle`       | 2026-09-15  | Ngwa nkata dị n'azụ ya na-aza 404 n'ụzọ ọ bụla (#13131, #4037)              | amelia.chipotle.com                             |
 
 `iflytek` / `sparkdesk` nọrọ na ndetu ịdọ aka na ntị ToS: Spark Lite bụ n'efu, mana ToS na-amachibido proxy na iji relay.
 
@@ -148,7 +151,7 @@ Akwụkwọ ngafe nyocha webụ onye nnọchite anya 50 (ozi ọma docs + last-7
 - **Nọmba ndị emeziri:** `cloudflare-ai` 122M →** 30M** (ezigbo 10k-Neurons/day), `doubao` eweghachiri dị ka kredit ndebanye aha otu oge (anaghị emegharị ugboro ugboro), `llm7` 4M →** 150M** (ederede 5M tokens/day), `together` "-Free" njedebe kwụsịrị → $25 kredit nbanye (chọrọ ịzụrụ opekempe $5, enweghị nnwale efu), `longcat` Preview kwụsịrị + ụdị Flash lara ezumike nká →**LongCat-2.0** naanị, degharịrị dị ka otu oge** 10M**-token ndebanye aha (KYC-gated, ọ bụghị ugboro ugboro).
 - **ngwụcha ngwụcha ngwụcha ọdọ mmiri (2026-10-20 kwadoro):** [ikpo okwu gọọmentị](https://platform.poolside.ai/) na-ekwupụta nkwụsị** 2026-10-31** ma na-eduzi ndị ọrụ ka ha budata ụdị ya site na ịmakụ ihu maka nnabata onwe. Onye na-eweta `poolside` ozugbo na-ebu ịdọ aka ná ntị a. Katalọgụ efu emere n'efu enweghị ndenye Poolside kpọmkwem; ndenye aha ya Poolside bụ nke `kilo-gateway`. Nkwuputa a egosighi na e nwere ụdị nke Kilo, Cline, NVIDIA ma ọ bụ ọnụ ụzọ ámá ndị ọzọ na-eje ozi, yabụ na ndepụta ndị ahụ agaghị ezumike nká na ndabere ahụ.
 - **Achọpụtara ndị na-eweta n'efu:** ⭐** Koodu kilo** (`kilo-gateway` — na-atụgharị "Auto Free" setịpụrụ: NVIDIA Nemotron 3 ezinụlọ, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 na-atụgharị ụdị koodu n'efu, ume ọhụrụ 2026-10-20), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash free + 20M ndebanye ego na-adịgide adịgide), na `arcee-ai` Atọ n'Ime Otu nnukwu nlele.
-- **Ọkwa ọhụrụ eziokwu** (lee Usoro): ngalaba _na-adịgide adịgide-mana-enweghị mkpuchi_ (nnweta n'ezie, enweghị okpu akara iji gụọ) yana _deposit-unlock boost_ (OpenRouter $10 → +24M/mo), ha abụọ pụtara.** iche** n'ihi ya, ọ dịghị mgbe ha na-ebuli isiokwu.
+- **Ọkwa ọhụrụ eziokwu** (lee Usoro): ngalaba _na-adịgide adịgide-mana-enweghị mkpuchi_ (nnweta n'ezie, enweghị okpu akara iji gụọ) yana _deposit-unlock boost_ (OpenRouter $10 → +23M/mo), ha abụọ pụtara.** iche** n'ihi ya, ọ dịghị mgbe ha na-ebuli isiokwu.
 
 > Tebụl onye na-eweta ihe zuru ezu n'ihu ala bụ** 2026-06-05 foto** ; deltas dị n'elu karịrị ya. Ebe dị ndụ, nke akwụkwọ nsọ bụ katalọgụ kwa ụdị `open-sse/config/freeModelCatalog.ts`.
 
@@ -198,7 +201,7 @@ n'ebumnuche.
 - `estMonthlyFreeTokens` = na-emegharị kwa ọnwa naanị.** Erite uru na ndebanye aha otu oge anaghị agaghachi** wee gụọ dị ka 0. Tiers kwụsịrị bụkwa 0.
 - Kwa ụbọchị akara ngosi → `monthly = daily × 30`. Naanị RPD edepụtara → `RPD × ~800 output tokens × 30`. Naanị RPM/TPM (enweghị okpu kwa ụbọchị) →** enweghị mkpuchi** (hụ okpuru).
 - **Nweta efu, mana enweghị okpu akara ebipụtara** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): ndị a bụ rate/concurrency-limited. Anyị na-ekewa ha `recurring-uncapped` na** anaghị achịkọta ha** — na-amụba `RPM × 24/7 × 30d` ga-emepụta uko ụlọ fantasy (ọnụahịa anyị jụrụ). NVIDIA's API bụ naanị iji nwale; lee ya ToS caveat n'okpuru.
-- **Nkwalite mkpọghe nkwụnye ego:** obere nkwalite otu oge nke na-ebuli oke n'efu kpamkpam (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Kpọpụtara dị ka ọnụ ọgụgụ dị iche, echekwaghị ya n'isi akụkọ na-aga n'ihu.
+- **Nkwalite mkpọghe nkwụnye ego:** obere nkwalite otu oge nke na-ebuli oke n'efu kpamkpam (OpenRouter: $10 → 1000 req/day ≈ +23M/mo). Kpọpụtara dị ka ọnụ ọgụgụ dị iche, echekwaghị ya n'isi akụkọ na-aga n'ihu.
 - **Oke ntozu-nwere oke** (`eligibilityGate: "regional-identity"`): ezigbo oke na-emepe emepe naanị mgbe nyochachara njirimara mpaghara (nnwale aha ezigbo aha nke ala-China taa). Agụnyere ya na otu iwu ọdọ mmiri-dedupe n'ime ọnụ ọgụgụ dị iche (`gatedRecurringTokens`), ọ dịghị mgbe ọ bụla n'ime isiokwu na-aga n'ihu. Ọchịchị (`freeType`) adịghị agbanwe agbanwe, ya mere ntụgharị agbanweghị.
 - **Klas akaebe.** Iwu: ọnụ ọgụgụ dị na katalọgụ ahụ na-ezo aka na isi mmalite ya na nkọwa `// evidence:` n'akụkụ ntinye — `public-page` (peeji nke onye na-enye onye ọ bụla nwere ike ịgụ), `api-public` (ebe njedebe na-akwadoghị nke onye na-eweta ya, dịka njedebe ọha nke NaraRouter na router.bynara.id), ma ọ bụ `console-verified <date> por <who>` (ọnụọgụ a na-ahụ anya naanị n'ime njikwa akaụntụ; ihe ndekọ ahụ na-edekọ onye hụrụ ya na mgbe ahụ). Steeti taa: a na-enyochagharị ihe mgbochi ise ahụ na 2026-09-02 na-ebu ya (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); ndenye nke tupu 2026-09-02 re-audit ketara nyocha mbụ ruo mgbe emetụ ha aka; nke ọ bụla** ọhụrụ ma ọ bụ gbanwee** ọnụọgụgụ na-enweghị nkọwa akaebe bụ ahụhụ. Taa ọ bụ naanị `mistral` ka ejiri nkwenye kwadoro.
 
@@ -218,7 +221,9 @@ n'ebumnuche.
 
 ## ToS anya table
 
-> **ọkọlọtọ ToS bụ ndụmọdụ, ọ bụghị ọnụ ụzọ ụzọ.** Ndị na-eweta akara `tos` ka na-etinye na ntụgharị na combo/fallback na ndabara; Ọkọlọtọ na-adị naanị na `/dashboard/free-tiers` na `/api/free-tier/summary`. Oke ajụjụ `excludeTosAvoid` na-emetụta naanị nchikota nlegharị anya, ọ bụghị ụzọ njem zuru ụwa ọnụ. Mkpebi a na-ebi na `open-sse/config/freeTierCatalog.ts` (ozi, ọ bụghị igwe na-ebugharị).
+> **`avoid` na-emekwa ka onye na-eweta ya ghara ịzọ ụzọ `auto`.** Site na ndabara (`excludeTosAvoid`), akpaka routing na-amafe ndị na-enye akara `avoid`, ọbụlagodi na akaụntụ ejikọrọ; ịrịọ ihe nlereanya ka na-arụ ọrụ ozugbo. Iji tinye ha, gbanye "Gụnye ndị na-eweta akara ToS: zere na akpaaka" na ibe Combos. Mkpebi ndị ọzọ bụ ndụmọdụ na naanị elu na `/dashboard/free-tiers` na `/api/free-tier/summary`. Oke ajụjụ `excludeTosAvoid` nke njedebe njedebe ahụ na-enyocha naanị nchịkọta, ọ bụghị ntụgharị. Mkpebi a bi na `open-sse/config/freeTierCatalog.ts`.
+
+<!-- -->
 
 > Agụ ngwa ngwa na usoro ndị na-eweta onye ọ bụla maka onye na-akwado onwe ya, onye naanị otu onye ọrụ proxy. `caution` = nkebi okwu nkeonwe ma ọ bụ proxy kwesịrị ịlele; `ambiguous` = edoghị anya; `ok` = anabatara nke ọma. Ozi, ọ bụghị ndụmọdụ gbasara iwu — ị kpebiri.
 
@@ -242,88 +247,86 @@ n'ebumnuche.
 | `modal`          | ngalaba ToS 1.3 machibidoro n'ụzọ doro anya "ịgbazinye ego, reree ma ọ bụ kwe ka ndị ọzọ nweta ma ọ bụ jiri ọrụ ahụ ozugbo" — wulite onye ọbịa nke onwe…                      |
 | `muse-spark-web` | Meta ToS machibidoro ịnweta akpaghị aka na-enweghị ikike mbụ, tụgharịa injinia na-enweghị ikike ederede, yana ịgagharị na teknụzụ…                                            |
 | `nlpcloud`       | ToS machibidoro n'ụzọ doro anya "ịtọlite proxy ma ọ bụ ngwaọrụ ọzọ na-enye ohere ka ndị ọzọ nweta ọrụ site na ya" ma nye naanị nke enweghị ike ibufe,…                        |
-| `t3-web`         | ToS na-amachibido akaụntụ n'ụzọ doro anya ka ọ bụrụ naanị iji onwe ya, machibido ịkekọrịta nzere na ndị ọzọ, machibido automated/bot/scraping ịnweta — ka…                    |
+| `t3-web`         | ToS na-amachibido akaụntụ n'ụzọ doro anya ka ọ bụrụ naanị ihe nkeonwe, machibido isoro ndị ọzọ kerịta nzere, machibido automated/bot/scraping ịnweta — ka…                    |
 
 ### ✅ N'ozuzu ikike — ịkpachara anya / ambiguous / ok (nke fọdụrụ)
 
-| Onye na-enye     | ToS                | Rịba ama                                                                                                                                          |
-| ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aimlapi`        | ihe mgbagwoju anya | ToS na-enye ikikere iji na-abụghị nke naanị mana ọ naghị ekwe nke ọma ma ọ bụ machibido proxy ma ọ bụ resagharị nke onwe ya; enweghị" . . .       |
-| `baichuan`       | ihe mgbagwoju anya | Enweghị mmachibido iwu doro anya na proxies nkeonwe nke a na-ahụta na dọkịnta ọhaneze nwere ike ịnweta; Agbanyeghị, M3 Plus n'efu pl…             |
-| `bluesminds`     | ihe mgbagwoju anya | Ọnweghị nkebiokwu ToS pụtara ìhè ahụrụ gbasara proxying ma ọ bụ resagharị nke onye nwe ya; ibe ọnụahịa na-elekwasị anya na oke feature/rate …     |
-| `bytez`          | ihe mgbagwoju anya | Ọnweghị ToS pụtara ìhè enwetara (404); Enweghị nleba anya ọhaneze-naanị ma ọ bụ nke enweghị proxy nke achọtara na docs, mana platfor…             |
-| `doubao`         | ihe mgbagwoju anya | Enweghị mmachi proxy/resale pụtara ìhè ahụrụ n'akwụkwọ ndenye aha ọha; Volcengine bụ igwe ojii gbadoro ụkwụ na ya…                                |
-| `gitlawb-gmi`    | ihe mgbagwoju anya | Ọnweghị nkebiokwu ToS doro anya ahụrụ na-amachibido iji proxy nkeonwe onye na-akwado onwe ya; Ụdị Nemotron efu na-ebu diski NVIDIA …              |
-| `monsterapi`     | ihe mgbagwoju anya | MonsterAPI's ToS ibe (monsterapi.ai/terms-of-service) enweghi ike iru n'oge nyocha; enweghị proxy/resale/person pụrụ iche…                        |
-| `nous-research`  | ihe mgbagwoju anya | Nous Portal n'onwe ya bụ ọrụ aggregator/proxy ; iji ya dị ka ihe ndabere maka proxy ọzọ kwadoro onwe ya na-emepụta proxy-…                        |
-| `stepfun`        | ihe mgbagwoju anya | Enweghị mmachibido iwu doro anya na proxy nke onwe onye achọpụtara, mana Atụmatụ Nzọụkwụ ToS na-achọ ndị mmepe site na iji otu ngalaba…           |
-| `api-airforce`   | ịkpachara anya     | ToS machibidoro n'ụzọ doro anya "ọrụ asọmpi iwu ụlọ na-enweghị ikike" yana "ikekọrịta nzere" — onye nwere onwe ya…                                |
-| `arcee-ai`       | ịkpachara anya     | Ịnweta efu bụ site na OpenRouter's : free routing oyi akwa (ọ bụghị okwu API nke Arcee kpọmkwem); OpenRouter ToS na-enye ohere nkeonwe…           |
-| `baidu`          | ịkpachara anya     | enyochaghị ToS nke ọma maka nkeji okwu proxy/resale, mana ikpo okwu chọrọ ezigbo aha (ụdị ID China…                                               |
-| `baseten`        | ịkpachara anya     | ToS na-amachibido iji "ebumnuche azụmahịa nke onye ahịa" ma gbochie n'ụzọ doro anya inye ikike, ire ere, ma ọ bụ kwe...                           |
-| `bazaarlink`     | ịkpachara anya     | ToS machibidoro eregharị ma ọ bụ inyefe igodo API ndị ọzọ ikike; onye nnọchi anya nke onwe maka onwe…                                             |
-| `brave-search`   | ịkpachara anya     | ToS gbochiri nkesa, ire ere, na inye ikike nke nsonaazụ ọchụchọ; na-eji API iji "megharịa ma ọ bụ nwaa imeghachi…                                 |
-| `byteplus`       | ịkpachara anya     | Tokens bụ ndị anaghị ebufe na otu akaụntụ naanị; Enweghị mmachibido iwu proxy doro anya, mana BytePlus nwere ikike…                               |
-| `cerebras`       | ịkpachara anya     | ToS na-enye ikike na-enweghị naanị ya, enweghị ike ibufe ya, nke enweghị ike ime ya maka ojiji nkeonwe ma ọ bụ azụmaahịa; machibido ire ere, s…   |
-| `cloudflare-ai`  | ịkpachara anya     | Cloudflare Self-Serve ToS §2.2.1(j) machibido iji Ọrụ iji "nye netwọk nkeonwe mebere ma ọ bụ ihe ndị ọzọ yiri ya…                                 |
-| `cohere`         | ịkpachara anya     | Cohere machibidoro igodo ikpe n'ụzọ doro anya maka "mmepụta ma ọ bụ azụmahịa"; ihe nrụgharị proxy nkeonwe na-akwado onwe ya…                      |
-| `deepinfra`      | ịkpachara anya     | ToS na-enye ohere iji azụmahịa mee ihe n'ụzọ iwu kwadoro, mana machibido iji "na-asọmpi ozugbo ma ọ bụ na-apụtaghị ìhè na azụmahịa ọ bụla nke…    |
-| `deepseek`       | ịkpachara anya     | Mepee Platform ToS (2026-04-29 dị irè) na-enye ohere iji ọtụtụ ihe gụnyere "mmepe ngwaahịa mmepụta" na personal/comm...                           |
-| `dify`           | ịkpachara anya     | A na-anabata proxy nkeonwe nke otu onye ọrụ kwadoro n'okpuru ikike Apache 2.0 gbanwetụrụ; Agbanyeghị, ọtụtụ ndị nwe ụlọ na-ebuga…                 |
-| `exa-search`     | ịkpachara anya     | Ọnweghị nkeji okwu "enweghị proxy" ma ọ bụ "nnyocha naanị" ahụrụ; Exa na-enye mmemme onye mmekọ reseller na-enye ohere API …                      |
-| `firecrawl`      | ịkpachara anya     | Cloud API ToS enweghị ihe amachibidoro onye nnọchi anya nkeonwe ahụrụ, mana ụdị nke na-emepe emepe bụ AGPL-3.0 (re…                               |
-| `gemini`         | ịkpachara anya     | ToS kwuru n'ụzọ doro anya na ọkwa efu bụ maka "ndị mmepe nwere ụdị Google AI maka ọkachamara ma ọ bụ azụmahịa purp…                               |
-| `groq`           | ịkpachara anya     | Nkwekọrịta ọrụ §6.3 machibidoro ire ere, inye ikike, ma ọ bụ ikesa ohere API ; §3.2 mmanya reselling/leasing acco…                                |
-| `huggingchat`    | ịkpachara anya     | Ịmak Ihu ToS anaghị amachibido proxies nke onwe ya n'ụzọ doro anya, mana usoro mgbakwunye (pụtara ma ọ bụghị nke ọma…                             |
-| `huggingface`    | ịkpachara anya     | ToS na-enye ikike maka access/use ọrụ ahụ; akwụkwọ ahụ anaghị anabata nke ọma ma ọ bụ machibido otu onye ọrụ…                                     |
-| `hyperbolic`     | ịkpachara anya     | ToS na-enye ohere API "naanị maka ebumnuche azụmahịa nkeonwe gị ma ọ bụ nke ime" ma machibido inye ikikere,…                                      |
-| `inference-net`  | ịkpachara anya     | ToS machibidoro n'ụzọ doro anya "sublicense, resell, ekesa" na ịnyefe igodo API na-enweghị nkwenye ederede; otu-u…                                |
-| `jina-ai`        | ịkpachara anya     | Ihe nrịbama 10M efu na-abụghị nke azụmahịa (ikike ụdị CC-BY-NC 4.0); proxy nkeonwe onye otu onye maka L…                                          |
-| `jina-reader`    | ịkpachara anya     | ToS amachibidoro iji mpụta iji wuo ọrụ asọmpi wee machibido “ụzọ akpaaka iji wepụta ozi site na nchacha…                                          |
-| `llm7`           | ịkpachara anya     | ToS na-edobe ọrụ dịka maka "nnwale, mmepe na nyocha"; enweghị mmachibido iwu doro anya na onye na-akwado onwe ya…                                 |
-| `longcat`        | ịkpachara anya     | Nkwekọrịta ọrụ Platform API (longcat.chat/platform/private/) na-enye ohere ntinye azụmahịa na ngwa ndị na-akwado onwe ya…                         |
-| `mistral`        | ịkpachara anya     | Onye ahịa ToS kwuru hoo haa APIs nwere ike iji naanị maka "mkpa nkeonwe" ma gbochie ịme igodo API maka th…                                        |
-| `morph`          | ịkpachara anya     | ToS na-enye ohere iji azụmahịa eme ihe n'ozuzu; Mbugharị proxy nke kwadoro onwe ya chọrọ nhazi nke ọma na ahịa. Nkeji 18…                         |
-| `nebius`         | ịkpachara anya     | ToS (Ngalaba 5f) machibidoro eregharị, nkesa, ma ọ bụ ịnye ọrụ ahụ "na-adabereghị" — nke onwe-…                                                   |
-| `nomic`          | ịkpachara anya     | ToS na-enye ikikere API na-abụghị nke enweghị ike ibufe; Nkeji 6.b machibidoro iwulite ọrụ asọmpi. Iji t…                                         |
-| `novita`         | ịkpachara anya     | ToS machibidoro ire ere na ọrụ asọmpi mana ọ naghị ekwu hoo haa proxies kwadoro onwe ya; ojiji nkeonwe…                                           |
-| `nscale`         | ịkpachara anya     | AUP machibidoro "mbipụta, gbanwee, oyiri... frame, mirror, bipụtaghachi... kesaa ihe niile ma ọ bụ akụkụ ọ bụla nke Nscale Platform...            |
-| `nvidia`         | ịkpachara anya     | Ọkwa efu bụ n'ụzọ doro anya maka prototyping/dev/research/evaluation naanị iji mmepụta — (ijere ezigbo ndị ọrụ njedebe) chọrọ…                    |
-| `openrouter`     | ịkpachara anya     | ToS machibidoro ere API n'ụzọ doro anya ma ọ bụ ịzụlite ọrụ asọmpi; proxy nkeonwe nke onye otu onye…                                              |
-| `pollinations`   | ịkpachara anya     | Akwụkwọ ikike MIT akpọtụrụ na docs API na-atụ aro iji mmesapụ aka; Ọnweghị mmachi doro anya na proxying kwadoro onwe ya achọtaghị. Agbanyeghị, ị… |
-| `predibase`      | ịkpachara anya     | Predibase ka edobere dị ka ụlọ ọrụ fine-tuning/serving n'elu ikpo okwu; Nnwale n'efu bụ n'ụzọ doro anya maka nyocha na…                           |
-| `publicai`       | ịkpachara anya     | ToS (publicai.co/tc) na-akọwapụta ọrụ dịka "nke bụ isi maka nyocha na iji nkuzi"; enweghị proxy ma ọ bụ resale p…                                 |
-| `qoder`          | ịkpachara anya     | ToS eweghachiri enweghị ọdịnaya enwere ike ịgụ; Qoder bụ onye ahịa IDE nzuzo (ọ bụghị API ọha), yana ihe mkpuchi proxy nke ndị ọzọ…               |
-| `reka`           | ịkpachara anya     | Usoro azụmahịa machibidoro inye ikike ma ọ bụ ikesa ndị ọzọ ohere; proxy nke otu onye ọrụ nwere ike bụrụ…                                         |
-| `sambanova`      | ịkpachara anya     | ngalaba ToS 1.5(c) machibido ire ere, inye ikike, ma ọ bụ mee ka ndị ọzọ nweta ọrụ ahụ; na se…                                                    |
-| `sensenova`      | ịkpachara anya     | Ọnweghị ihe nnọchi anya ma ọ bụ mmachi resale pụtara na ToS nyochara, mana ọkwa efu bụ beta nkwado na-enweghị SLA, Sen…                           |
-| `serper-search`  | ịkpachara anya     | ToS machibidoro n'ụzọ doro anya "ihe ndị na-enyo enyo na ihe nkesa ọ bụla ọzọ dị ka-enweghị uru agbakwunyere" — dị mfe ngafe pr…                  |
-| `siliconflow`    | ịkpachara anya     | ToS (Ijiokwu 3.4 (e)(f)(p)) machibidoro ime ka ọrụ ahụ dịrị ndị ọzọ, reselling/sublicensing,…                                                     |
-| `sparkdesk`      | ịkpachara anya     | Nkwekọrịta onye ọrụ SparkDesk na-enye naanị ikike ojiji nkeonwe na-abụghị nke azụmahịa; Amụma interface API machibidoro data akpaaka…             |
-| `tavily-search`  | ịkpachara anya     | ToS na-ekwu n'ụzọ doro anya na API "enweghị ike ibufe, kenye, kesaa, ma ọ bụ mee ka ndị ọzọ ọ bụla nweta ya…                                      |
-| `tencent`        | ịkpachara anya     | Tencent Cloud ToS machibido n'ụzọ doro anya inye ikike ma ọ bụ irekwa ohere API ; onye nnọchi anya nke onwe maka onwe…                            |
-| `together`       | ịkpachara anya     | ToS Nkebi 4.3(d) machibidoro ibufe, kesaa, ire ere, ịgbazinye ego, ma ọ bụ ịnye ọrụ ndị ahụ dịka…                                                 |
-| `uncloseai`      | ịkpachara anya     | Iji proxy nkeonwe bụ ihe ezi uche dị na ya mana anabataghị ya nke ọma; ToS machibido iwu ụlọ "ọrụ mmụta igwe na-asọmpi na…                        |
-| `veoaifree-web`  | ịkpachara anya     | ToS machibido bots ma ọ bụ scripts akpaaka na-agba ọsọ na "ọsọ ọjọọ" ma gbochie iṅomi ikpo okwu iji mepụta ...                                    |
-| `vertex`         | ịkpachara anya     | Usoro ọrụ Google Cloud machibido ire ere naanị maka ndị na-ere ere ikike (Ngalaba 14 chọrọ nkwekọrịta Reseller); dị ka…                           |
-| `voyage-ai`      | ịkpachara anya     | ToS na-enye "ihe nkeonwe, na-abụghị nke azụmahịa" maka ọdịnaya saịtị ma gbochie credential/account ịkọrọ ndị ọzọ;…                                |
-| `xkiro`          | ịkpachara anya     | ToS (2026-07-30) machibido reselling/redistributing ọrụ na imebi usoro nke ndị na-eweta ihe; onye ọkachamara…                                     |
-| `360ai`          | amaghị             | ToS maka onye nrụpụta API agaghị enweta n'ihu ọha na-enweghị ndebanye aha; ohere chọrọ nnabata ngwa nke pụtara…                                   |
-| `chutes`         | amaghị             | ibe ToS dị na chutes.ai/terms mana ọnweghị ọdịnaya site na mbubata; ọnweghị ahịrịokwu proxy/resale doro anya ahụrụ na…                            |
-| `freemodel-dev`  | amaghị             | Usoro ọrụ ibe (freemodel.dev/terms) weghachiri naanị nkụnye eji isi mee na-enweghị ọdịnaya enwere ike ịgụ site na WebFetch; enweghị nkọwa…        |
-| `gitlawb`        | amaghị             | Enweghị ToS ma ọ bụ amụma ojiji a na-anabata; mmachi proxy/resale amaghi — were kpachara anya maka ojiji proxy ji aka ya mee.                     |
-| `liquid`         | amaghị             | Ọ nweghị API akwadoro dị na proxy; Ojiji ụdị mepere emepe bụ n'efu maka orgs n'okpuru ego ha nwetara kwa afọ $10M. Enweghị onwe onye…             |
-| `yi`             | amaghị             | ToS adịghị enweta n'ihu ọha na-enweghị nbanye; ọnweghị nkeji okwu proxy/resale enwere ike inyocha ya. Onye na-akwado onwe ya na-eji st…           |
-| `comfyui`        | Ọ dị mma           | GPL-3.0 ikike imeghe nke ọma na-enye ohere iji proxy nkeonwe onye na-akwado onwe ya; Comfy Org ToS na-akwado ojiji azụmahịa nke…                  |
-| `scaleway`       | Ọ dị mma           | Usoro ọrụ izugbe nke Scaleway bụ nkwekọrịta ígwé ojii azụmahịa ọkọlọtọ na-enweghị mmachi doro anya na onwe-hos…                                   |
-| `sdwebui`        | Ọ dị mma           | ikike AGPL-3.0: nweere onwe onye nnabata maka ojiji nkeonwe na enweghị mmachi na olu ojiji; onye nnọchi anya nkeonwe na-eji nke a…                |
-| `searxng-search` | Ọ dị mma           | AGPL-3.0 akwụkwọ ikike mepere emepe na-enye ikike iji proxy nkeonwe onye na-akwado onwe ya na-enweghị mmachi n'ụdị ojiji, resal…                  |
+| Onye na-enye     | ToS                | Rịba ama                                                                                                                                              |
+| ---------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aimlapi`        | ihe mgbagwoju anya | ToS na-enye ikikere iji na-abụghị nke naanị mana ọ naghị ekwe nke ọma ma ọ bụ machibido proxy ma ọ bụ resagharị nke onwe ya; enweghị" . . .           |
+| `baichuan`       | ihe mgbagwoju anya | Enweghị mmachibido iwu doro anya na proxies nkeonwe nke a na-ahụta na dọkịnta ọhaneze nwere ike ịnweta; Agbanyeghị, M3 Plus n'efu pl…                 |
+| `bluesminds`     | ihe mgbagwoju anya | Ọnweghị nkebiokwu ToS pụtara ìhè ahụrụ gbasara proxying ma ọ bụ resagharị nke onye nwe ya; ibe ọnụahịa na-elekwasị anya na oke feature/rate …         |
+| `bytez`          | ihe mgbagwoju anya | Ọnweghị ToS pụtara ìhè enwetara (404); Enweghị nleba anya ọhaneze-naanị ma ọ bụ nke enweghị proxy nke achọtara na docs, mana platfor…                 |
+| `doubao`         | ihe mgbagwoju anya | Enweghị mmachi proxy/resale pụtara ìhè ahụrụ n'akwụkwọ ndenye aha ọha; Volcengine bụ igwe ojii gbadoro ụkwụ na ya…                                    |
+| `nous-research`  | ihe mgbagwoju anya | Nous Portal n'onwe ya bụ ọrụ aggregator/proxy ; iji ya dị ka ihe ndabere maka proxy ọzọ kwadoro onwe ya na-emepụta proxy-…                            |
+| `stepfun`        | ihe mgbagwoju anya | Enweghị mmachibido iwu doro anya na proxy nke onwe onye achọpụtara, mana Atụmatụ Nzọụkwụ ToS na-achọ ndị mmepe site na iji otu ngalaba…               |
+| `api-airforce`   | ịkpachara anya     | ToS machibidoro n'ụzọ doro anya "ọrụ asọmpi iwu ụlọ na-enweghị ikike" yana "ikekọrịta nzere" — onye nwere onwe ya…                                    |
+| `arcee-ai`       | ịkpachara anya     | Ịnweta efu bụ site na OpenRouter's : free routing oyi akwa (ọ bụghị okwu API nke Arcee kpọmkwem); OpenRouter ToS na-enye ohere nkeonwe…               |
+| `baidu`          | ịkpachara anya     | enyochaghị ToS nke ọma maka nkeji okwu proxy/resale, mana ikpo okwu chọrọ ezigbo aha (ụdị ID China…                                                   |
+| `baseten`        | ịkpachara anya     | ToS na-amachibido iji "ebumnuche azụmahịa nke onye ahịa" ma gbochie n'ụzọ doro anya inye ikike, ire ere, ma ọ bụ kwe...                               |
+| `bazaarlink`     | ịkpachara anya     | ToS machibidoro eregharị ma ọ bụ inyefe igodo API ndị ọzọ ikike; onye nnọchi anya nke onwe maka onwe…                                                 |
+| `brave-search`   | ịkpachara anya     | ToS gbochiri nkesa, ire ere, na inye ikike nke nsonaazụ ọchụchọ; na-eji API iji "megharịa ma ọ bụ nwaa imeghachi…                                     |
+| `byteplus`       | ịkpachara anya     | Tokens bụ ndị anaghị ebufe na otu akaụntụ naanị; Enweghị mmachibido iwu proxy doro anya, mana BytePlus nwere ikike…                                   |
+| `cerebras`       | ịkpachara anya     | ToS na-enye ikike na-enweghị naanị ya, enweghị ike ibufe ya, nke enweghị ike ime ya maka ojiji nkeonwe ma ọ bụ azụmaahịa; machibido ire ere, s…       |
+| `cloudflare-ai`  | ịkpachara anya     | Cloudflare Self-Serve ToS §2.2.1(j) machibido iji Ọrụ iji "nye netwọk nkeonwe mebere ma ọ bụ ihe ndị ọzọ yiri ya…                                     |
+| `cohere`         | ịkpachara anya     | Cohere machibidoro igodo ikpe n'ụzọ doro anya maka "mmepụta ma ọ bụ azụmahịa"; ihe nrụgharị proxy nkeonwe na-akwado onwe ya…                          |
+| `deepinfra`      | ịkpachara anya     | ToS na-enye ohere iji azụmahịa nke iwu mee ihe n'ụzọ sara mbara, mana machibido iji "na-asọmpi ozugbo ma ọ bụ na-apụtaghị ìhè na azụmahịa ọ bụla nke… |
+| `deepseek`       | ịkpachara anya     | Mepee Platform ToS (2026-04-29 dị irè) na-enye ohere iji ọtụtụ ihe gụnyere "mmepe ngwaahịa mmepụta" na personal/comm...                               |
+| `dify`           | ịkpachara anya     | A na-anabata proxy nkeonwe nke otu onye ọrụ kwadoro n'okpuru ikike Apache 2.0 gbanwetụrụ; Agbanyeghị, ọtụtụ ndị nwe ụlọ na-ebuga…                     |
+| `exa-search`     | ịkpachara anya     | Ọnweghị nkeji okwu "enweghị proxy" ma ọ bụ "nnyocha naanị" ahụrụ; Exa na-enye mmemme onye mmekọ reseller na-enye ohere API …                          |
+| `firecrawl`      | ịkpachara anya     | Cloud API ToS enweghị ihe amachibidoro onye nnọchi anya nkeonwe ahụrụ, mana ụdị nke na-emepe emepe bụ AGPL-3.0 (re…                                   |
+| `gemini`         | ịkpachara anya     | ToS kwuru n'ụzọ doro anya na ọkwa efu bụ maka "ndị mmepe nwere ụdị Google AI maka ọkachamara ma ọ bụ azụmahịa purp…                                   |
+| `groq`           | ịkpachara anya     | Nkwekọrịta ọrụ §6.3 machibidoro ire ere, inye ikike, ma ọ bụ ikesa ohere API ; §3.2 mmanya reselling/leasing acco…                                    |
+| `huggingchat`    | ịkpachara anya     | Ịmak Ihu ToS anaghị amachibido proxies nke onwe ya n'ụzọ doro anya, mana usoro mgbakwunye (pụtara ma ọ bụghị nke ọma…                                 |
+| `huggingface`    | ịkpachara anya     | ToS na-enye ikike maka access/use ọrụ ahụ; akwụkwọ ahụ anaghị anabata nke ọma ma ọ bụ machibido otu onye ọrụ…                                         |
+| `hyperbolic`     | ịkpachara anya     | ToS na-enye ohere API "naanị maka ebumnuche azụmahịa nkeonwe gị ma ọ bụ nke ime" ma machibido inye ikikere,…                                          |
+| `inference-net`  | ịkpachara anya     | ToS machibidoro n'ụzọ doro anya "sublicense, resell, ekesa" na ịnyefe igodo API na-enweghị nkwenye ederede; otu-u…                                    |
+| `jina-ai`        | ịkpachara anya     | Ihe nrịbama 10M efu na-abụghị nke azụmahịa (ikike ụdị CC-BY-NC 4.0); proxy nkeonwe onye otu onye maka L…                                              |
+| `jina-reader`    | ịkpachara anya     | ToS amachibidoro iji mpụta iji wuo ọrụ asọmpi wee machibido “ụzọ akpaaka iji wepụta ozi site na nchacha…                                              |
+| `llm7`           | ịkpachara anya     | ToS na-edobe ọrụ dịka maka "nnwale, mmepe na nyocha"; enweghị mmachibido iwu doro anya na onye na-akwado onwe ya…                                     |
+| `longcat`        | ịkpachara anya     | Nkwekọrịta ọrụ Platform API (longcat.chat/platform/private/) na-enye ohere ntinye azụmahịa na ngwa ndị na-akwado onwe ya…                             |
+| `mistral`        | ịkpachara anya     | Onye ahịa ToS kwuru hoo haa APIs nwere ike iji naanị maka "mkpa nkeonwe" ma gbochie ịme igodo API maka th…                                            |
+| `morph`          | ịkpachara anya     | ToS na-enye ohere iji azụmahịa eme ihe n'ozuzu; Mbugharị proxy nke kwadoro onwe ya chọrọ nhazi nke ọma na ahịa. Nkeji 18…                             |
+| `nebius`         | ịkpachara anya     | ToS (Ngalaba 5f) machibidoro eregharị, nkesa, ma ọ bụ ịnye ọrụ ahụ "na-adabereghị" — nke onwe-…                                                       |
+| `nomic`          | ịkpachara anya     | ToS na-enye ikikere API na-abụghị nke enweghị ike ibufe; Nkeji 6.b machibidoro iwulite ọrụ asọmpi. Iji t…                                             |
+| `novita`         | ịkpachara anya     | ToS machibidoro ire ere na ọrụ asọmpi mana ọ naghị ekwu hoo haa proxies kwadoro onwe ya; ojiji nkeonwe…                                               |
+| `nscale`         | ịkpachara anya     | AUP machibidoro "mbipụta, gbanwee, oyiri... frame, mirror, bipụtaghachi... kesaa ihe niile ma ọ bụ akụkụ ọ bụla nke Nscale Platform...                |
+| `nvidia`         | ịkpachara anya     | Ọkwa efu bụ n'ụzọ doro anya maka prototyping/dev/research/evaluation naanị iji mmepụta — (ijere ezigbo ndị ọrụ njedebe) chọrọ…                        |
+| `openrouter`     | ịkpachara anya     | ToS machibidoro ere API n'ụzọ doro anya ma ọ bụ ịzụlite ọrụ asọmpi; proxy nkeonwe nke onye otu onye…                                                  |
+| `pollinations`   | ịkpachara anya     | Akwụkwọ ikike MIT akpọtụrụ na docs API na-atụ aro iji mmesapụ aka; Ọnweghị mmachi doro anya na proxying kwadoro onwe ya achọtaghị. Agbanyeghị, ị…     |
+| `predibase`      | ịkpachara anya     | Predibase ka edobere dị ka ụlọ ọrụ fine-tuning/serving n'elu ikpo okwu; Nnwale n'efu bụ n'ụzọ doro anya maka nyocha na…                               |
+| `publicai`       | ịkpachara anya     | ToS (publicai.co/tc) na-akọwapụta ọrụ dịka "nke bụ isi maka nyocha na iji nkuzi"; enweghị proxy ma ọ bụ resale p…                                     |
+| `qoder`          | ịkpachara anya     | ToS eweghachiri enweghị ọdịnaya enwere ike ịgụ; Qoder bụ onye ahịa IDE nzuzo (ọ bụghị API ọha), yana ihe mkpuchi proxy nke ndị ọzọ…                   |
+| `reka`           | ịkpachara anya     | Usoro azụmahịa machibidoro inye ikike ma ọ bụ ikesa ndị ọzọ ohere; proxy nke otu onye ọrụ nwere ike bụrụ…                                             |
+| `sambanova`      | ịkpachara anya     | ngalaba ToS 1.5(c) machibido ire ere, inye ikike, ma ọ bụ mee ka ndị ọzọ nweta ọrụ ahụ; na se…                                                        |
+| `sensenova`      | ịkpachara anya     | Ọnweghị ihe nnọchi anya ma ọ bụ mmachi resale pụtara na ToS nyochara, mana ọkwa efu bụ beta nkwado na-enweghị SLA, Sen…                               |
+| `serper-search`  | ịkpachara anya     | ToS machibidoro n'ụzọ doro anya "ihe ndị na-enyo enyo na ihe nkesa ọ bụla ọzọ dị ka-enweghị uru agbakwunyere" — dị mfe ngafe pr…                      |
+| `siliconflow`    | ịkpachara anya     | ToS (Ijiokwu 3.4 (e)(f)(p)) machibidoro ime ka ọrụ ahụ dịrị ndị ọzọ, reselling/sublicensing,…                                                         |
+| `sparkdesk`      | ịkpachara anya     | Nkwekọrịta onye ọrụ SparkDesk na-enye naanị ikike ojiji nkeonwe na-abụghị nke azụmahịa; Amụma interface API machibidoro data akpaaka…                 |
+| `tavily-search`  | ịkpachara anya     | ToS na-ekwu n'ụzọ doro anya na API "enweghị ike ibufe, kenye, kesaa, ma ọ bụ mee ka ndị ọzọ ọ bụla nweta ya…                                          |
+| `tencent`        | ịkpachara anya     | Tencent Cloud ToS machibido n'ụzọ doro anya inye ikike ma ọ bụ irekwa ohere API ; onye nnọchi anya nke onwe maka onwe…                                |
+| `together`       | ịkpachara anya     | ToS Nkebi 4.3(d) machibidoro ibufe, kesaa, ire ere, ịgbazinye ego, ma ọ bụ ịnye ọrụ ndị ahụ dịka…                                                     |
+| `uncloseai`      | ịkpachara anya     | Iji proxy nkeonwe bụ ihe ezi uche dị na ya mana anabataghị ya nke ọma; ToS machibido iwu ụlọ "ọrụ mmụta igwe na-asọmpi na…                            |
+| `veoaifree-web`  | ịkpachara anya     | ToS machibido bots ma ọ bụ scripts akpaaka na-agba ọsọ na "ọsọ ọjọọ" ma gbochie iṅomi ikpo okwu iji mepụta ...                                        |
+| `vertex`         | ịkpachara anya     | Usoro ọrụ Google Cloud machibido ire ere naanị maka ndị na-ere ere ikike (Ngalaba 14 chọrọ nkwekọrịta Reseller); dị ka…                               |
+| `voyage-ai`      | ịkpachara anya     | ToS na-enye "ihe nkeonwe, na-abụghị nke azụmahịa" maka ọdịnaya saịtị ma gbochie credential/account ịkọrọ ndị ọzọ;…                                    |
+| `xkiro`          | ịkpachara anya     | ToS (2026-07-30) machibido reselling/redistributing ọrụ na imebi usoro nke ndị na-eweta ihe; onye ọkachamara…                                         |
+| `360ai`          | amaghị             | ToS maka onye nrụpụta API agaghị enweta n'ihu ọha na-enweghị ndebanye aha; ohere chọrọ nnabata ngwa nke pụtara…                                       |
+| `chutes`         | amaghị             | ibe ToS dị na chutes.ai/terms mana ọnweghị ọdịnaya site na mbubata; ọnweghị ahịrịokwu proxy/resale doro anya ahụrụ na…                                |
+| `freemodel-dev`  | amaghị             | Usoro ọrụ ibe (freemodel.dev/terms) weghachiri naanị nkụnye eji isi mee na-enweghị ọdịnaya enwere ike ịgụ site na WebFetch; enweghị nkọwa…            |
+| `gitlawb`        | amaghị             | Enweghị ToS ma ọ bụ amụma ojiji a na-anabata; mmachi proxy/resale amaghi — were kpachara anya maka ojiji proxy ji aka ya mee.                         |
+| `liquid`         | amaghị             | Ọ nweghị API akwadoro dị na proxy; Ojiji ụdị mepere emepe bụ n'efu maka orgs n'okpuru ego ha nwetara kwa afọ $10M. Enweghị onwe onye…                 |
+| `yi`             | amaghị             | ToS adịghị enweta n'ihu ọha na-enweghị nbanye; ọnweghị nkeji okwu proxy/resale enwere ike inyocha ya. Onye na-akwado onwe ya na-eji st…               |
+| `comfyui`        | Ọ dị mma           | GPL-3.0 ikike imeghe nke ọma na-enye ohere iji proxy nkeonwe onye na-akwado onwe ya; Comfy Org ToS na-akwado ojiji azụmahịa nke…                      |
+| `scaleway`       | Ọ dị mma           | Usoro ọrụ izugbe nke Scaleway bụ nkwekọrịta ígwé ojii azụmahịa ọkọlọtọ na-enweghị mmachi doro anya na onwe-hos…                                       |
+| `sdwebui`        | Ọ dị mma           | ikike AGPL-3.0: nweere onwe onye nnabata maka ojiji nkeonwe na enweghị mmachi na olu ojiji; onye nnọchi anya nkeonwe na-eji nke a…                    |
+| `searxng-search` | Ọ dị mma           | AGPL-3.0 akwụkwọ ikike mepere emepe na-enye ikike iji proxy nkeonwe onye na-akwado onwe ya na-enweghị mmachi n'ụdị ojiji, resal…                      |
 
 ---
 
-## Ọkwa efu nke onye na-eweta ihe (katalọgụ nyochara 2026-12-16)
+## Onye na-eweta ọkwa n'efu (katalọgụ nyochara 2026-12-31)
 
-> Emepụtara site na katalọgụ ụdị ọ bụla (`open-sse/config/freeModelCatalog.data.ts`) site na ume ọhụrụ ewepụtara. Ka ịgbanwee ahịrị, gbanwee katalọgụ; edegharịa ndezi ebe a. Ahịrị nwere ngụkọta akara ngosi ọha kwa ọnwa na-abịa nke mbụ, mkpokọta kachasị elu na mbụ. Mgbe ahụ bịa na-enye ndị na-adịghị akwụ ụgwọ site na kredit ọnwa mbụ kachasị elu, na-enyeghachi ugboro ugboro na-enweghị mkpokọta ọha kwa ọnwa site n'aka onye na-eweta ID, ihe na-akwụghachi ụgwọ ugboro ugboro site n'aka onye na-eweta ID, kredit ndebanye aha site na kredit ọnwa mbụ kacha elu, na onyinye enweghị isi site na onye na-eweta ID. Onye na-eweta ID na-enye iwu nha nha anya, yana kredit efu efu ikpeazụ. `uncapped*` pụtara ohere n'efu ugboro ugboro na-enweghị okpu akara ebipụtara na ọ naghị enye aka ọ bụla akara ngosi kwa ọnwa na mkpokọta ọha. `not counted` pụtara onyinye na-eme ugboro ugboro enweghị oke ọha kwa ọnwa na katalọgụ. `not counted` sochiri ya (`avoid`) akara oke ngụgharị na-ewepụrụ site na mkpebi ToS ha. `behind a … check` pụtara ndekọ ọ bụla n'efu maka onye na-eweta ya bụ nke gated, na-egosi ọnụ ụzọ mbụ ọdabara. `—` pụtara na katalọgụ enweghị ego akara ọha maka cell ahụ. Ndị na-enye onyinye kwụsịrị na [ewepụrụ / enweghị ọkwa efu](#removed--no-free-tier).
+> Emepụtara site na katalọgụ ụdị ọ bụla (`open-sse/config/freeModelCatalog.data.ts`) site na ume ọhụrụ ewepụtara. Ka ịgbanwee ahịrị, gbanwee katalọgụ; edegharịa ndezi ebe a. Ahịrị nwere ngụkọta akara ngosi ọha kwa ọnwa na-abịa nke mbụ, mkpokọta kachasị elu na mbụ. Mgbe ahụ, bịa na-enye ndị na-adịghị akwụ ụgwọ site na kredit ọnwa mbụ kachasị elu, na-enyeghachi ugboro ugboro na-enweghị mkpokọta ọha kwa ọnwa site n'aka onye na-eweta ID, na-enye kredit ugboro ugboro site n'aka onye na-eweta ID, kredit ntinye aha site na kredit ọnwa mbụ kachasị elu, na onyinye enweghị isi site na onye na-eweta ID. Onye na-eweta ID na-enye iwu nha nha anya, yana kredit efu efu ikpeazụ. `uncapped*` pụtara ohere n'efu ugboro ugboro na-enweghị okpu akara ebipụtara na ọ naghị enye aka ọ bụla akara ngosi kwa ọnwa na mkpokọta ọha. `not counted` pụtara onyinye na-eme ugboro ugboro enweghị oke ọha kwa ọnwa na katalọgụ. `not counted` sochiri ya (`avoid`) akara oke ngụgharị na-ewepụrụ site na mkpebi ToS ha. `behind a … check` pụtara ndekọ ọ bụla n'efu maka onye na-eweta ya bụ nke gated, na-egosi ọnụ ụzọ mbụ ọdabara. `—` pụtara na katalọgụ enweghị ego akara ọha maka cell ahụ. Ndị na-enye onyinye kwụsịrị na [ewepụrụ / enweghị ọkwa efu](#removed--no-free-tier).
 
 | Onye na-enye     | Ụdị efu         | Ezi tokens/mo                  | Kredit nke ọnwa mbụ | ToS                | Ụdị |
 | ---------------- | --------------- | ------------------------------ | ------------------- | ------------------ | --- |
@@ -343,7 +346,6 @@ n'ebumnuche.
 | `naga-ac`        | ugboro ugboro   | ~ 2.4M                         | —                   | ịkpachara anya     | 13  |
 | `bee-heossi`     | ugboro ugboro   | ~ 2M                           | —                   | ịkpachara anya     | 1   |
 | `lucidity`       | ugboro ugboro   | ~ 1.9M                         | —                   | ịkpachara anya     | 8   |
-| `synap`          | ugboro ugboro   | ~ 1.5M                         | —                   | ịkpachara anya     | 1   |
 | `bazaarlink`     | ugboro ugboro   | ~ 1.4M                         | —                   | ịkpachara anya     | 1   |
 | `hanzo`          | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 1   |
 | `inferbase`      | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 1   |
@@ -352,6 +354,7 @@ n'ebumnuche.
 | `meganova-ai`    | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 8   |
 | `openrouter`     | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 10  |
 | `septor`         | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 47  |
+| `synap`          | ugboro ugboro   | ~ 900k                         | —                   | ịkpachara anya     | 1   |
 | `cohere`         | ugboro ugboro   | ~ 800k                         | —                   | ịkpachara anya     | 6   |
 | `free-ai`        | ugboro ugboro   | ~ 800k                         | —                   | Ọ dị mma           | 10  |
 | `sambanova`      | ugboro ugboro   | ~ 480K                         | —                   | ịkpachara anya     | 2   |
@@ -392,6 +395,7 @@ n'ebumnuche.
 | `navy`           | ugboro ugboro   | n'azụ nlele Discord            | —                   | ịkpachara anya     | 5   |
 | `t3-web`         | ugboro ugboro   | agụtaghị (`avoid`)             | —                   | zere               | 23  |
 | `bytez`          | kredit (ndekọ)  | —                              | —                   | ihe mgbagwoju anya | 1   |
+| `moondream`      | kredit (ndekọ)  | —                              | —                   | ịkpachara anya     | 1   |
 | `dahl`           | kredit ndebanye | —                              | 100M                | ịkpachara anya     | 3   |
 | `regolo`         | kredit ndebanye | —                              | 30M                 | Ọ dị mma           | 1   |
 | `gonkarouter`    | kredit ndebanye | —                              | 1M                  | ịkpachara anya     | 3   |
@@ -443,50 +447,50 @@ n'ebumnuche.
 - **`dify`** — freeNote ebugoro ("Onye na-ewu ngwa AI mepere emepe + RAG") ziri ezi n'ụzọ ziri ezi mana ezughi oke. Ọkwa igwe anaghị akwụ ụgwọ ka amachibidoro karịa ka akọwapụtara ya: kredit ozi 200 yiri ka ọ bụ otu-t…
 - **`doubao`** — freeNote ebugoro "Ụdị Doubao efu (ByteDance)" ziri ezi na ntụzịaka mana akọwapụtaghị ya. Eziokwu dị ugbu a ka ahaziri nke ọma: enwere ọkwa n'efu na-emegharị kwa ụbọchị (2M tokens/day v…
 - **`duckduckgo-web`** — Isi nkọwa "nnweta nzuzo na-enweghị aha" ka na-ejide, mana ọrụ ahụ etoola nke ukwuu: ọ nwere ọkwa akwụghị ụgwọ (Plus/Pro) nke nwere oke dị elu nke na-egosi na ọkwa efu bụ ọnụego-constr…
-- **`exa-search`** — Katalọgụ ụgbọ mmiri freeNote "(ọ dịghị onye)" mana Exa nwere akwụkwọ ndekọ na-emegharị ugboro ugboro nke 1,000 requests/month. Nke a bụ nnukwu oghere — ọkwa efu dị ma na-adịgide adịgide.
+- **`exa-search`** — Atụmatụ Starter efu bụ $10 na kredit kwa ọnwa, tọgharịa n'ụbọchị mbụ nke ọnwa, gbakwunyere otu oge $10 mgbe ịbanyechara ( [ọnụahịa](https://exa.ai/docs/admin/pricing.md), gụọ 2026-12-30). Naanị otu mbụ onye ọrụ na-enweta ha.
 - **`featherless-ai`** — freeNote anyị bugoro na-ekwu "Ọkwa efu dị" mana enweghị ọkwa izugbe efu. Naanị ohere efu bụ site na mmemme invitation/application-based Builder Series, nke na-abụghị ọkọlọtọ efu…
 - **`firecrawl`** — katalọgụ anyị butere freeNote "(ọ nweghị)", na-egosi enweghị ọkwa efu. N'ezie Firecrawl nwere atụmatụ efu edekọtara ugboro ugboro yana 1,000 credits/month — ntinye katalọgụ ezighi ezi.
-- **`freemodel-dev`** — freeNote anyị bugoro bụ "(ọ dịghị onye)" — nke a nwere ike ịbụ ebe nchekwa pụtara na ewepụtabeghị onye na-eweta ya. N'ezie, onye na-eweta ya nwere onyinye kredit nnwale otu oge $300. Agbanyeghị, nke a bụ…
+- **`freemodel-dev`** — freeNote anyị bugoro bụ "(ọ dịghị)" — nke a nwere ike ịbụ ebe nchekwa pụtara na e debeghị aha onye na-eweta ya. N'ezie, onye na-eweta ya nwere onyinye kredit nnwale otu oge $300. Agbanyeghị, nke a bụ…
 - **`friendliai`** — freeNote ebugoro ("Ọkwa efu maka ntinye enweghị ihe nkesa") bụ nke ziri ezi mana ọ na-eduhie eduhie. Enwere ohere n'efu site na Tier 0 na ụdị ahapụtara n'efu, mana oke ọnụego enweghị nkọwa yana ada…
-- **`gemini`** — freeNote ebugoro na-ekwu "1,500 req/day maka Gemini 2.5 Flash" — nke a ziri ezi tupu Disemba 2025. Google wepụrụ oke ọkwa n'efu site na 50-80% na Disemba 2025, na-ebelata Gemini 2.5 Flash site na 1,500 R…
+- **`gemini`** — freeNote ebugoro na-ekwu "1,500 req/day maka Gemini 2.5 Flash" — nke a ziri ezi tupu Disemba 2025. Google belatara oke ọkwa n'efu site na 50-80% na Disemba 2025, na-ebelata Gemini 2.5 Flash site na 1,500 R…
 - **`gitlawb`** — freeNote ebugoro "ọkwa efu dị" adịlarị nke ọma. Ewepụrụ ohere MiMo n'efu na Mee 2026; Naanị nhọrọ “free” fọdụrụ bụ ụdị nkwado nwa oge (Nemotron 3 U…
-- **`gitlawb-gmi`** — N'akụkụ ụfọdụ ka ziri ezi — ọkwa efu dị mana ugbu a ekewapụrụ ya na otu ụdị (Nemotron 3 Ultra) ka ewepụrụ ohere MiMo n'efu na ngwụcha Mee 2026. Ihe edeturu mbupu "Ọkwa efu dị" unders…
+- **`gitlawb-gmi`** — wepụrụ na v3.8.57. Ọ bụ ntinye nke abụọ maka `gitlawb`, nke na-anọ: onye ọrụ na-edezi otu adreesị API.
 - **`groq`** — freeNote ebugoro "30 RPM / 14.4K RPD" ziri ezi naanị maka llama-3.1-8b-ngwa ngwa. Ọtụtụ ụdị ndị ọzọ (gụnyere llama-3.3-70b-vasatail) nwere okpu RPD 1K dị ala karịa. Ihe ndetu ahụ wepụrụ ụdịdị akọwapụtara…** Ekpebiri 2026-09-02:** `freeNote` na-agụ ugbu a "Atụmatụ efu: ụdị mkpuchi ọ bụla (200K tokens/day kwa ụdị nkata; lee console.groq.com/docs/rate-limits maka RPM/RPD) — enweghị usoro ịkwụ ụgwọ na faịlụ." na katalọgụ ahụ na-eburu okpu 6M n'ụdị ọ bụla (llama-3.3-70b-versatile lara ezumike nká na ọkwa efu na 2026-08-16) — hụ [ndetu nyochagharị 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
 - **`huggingchat`** — freeNote ebugoro ("Ngwa okwu LLM efu — enweghị ndenye aha achọrọ. Oke ọnụego etinyere.") bụ nke ziri ezi mana ọ na-eleda mmachi ahụ anya. Ọkwa efu na-arụ ọrụ ugbu a na $0.10 /…
 - **`huggingface`** — nke ọma gbasiri ike. freeNote ebugoro ("Ntụnye aka API n'efu maka ọtụtụ puku ụdị") pụtara ohere unlimited/generous n'efu, mana dịka nke mid-2025 ọkwa efu na-echekwa na $0.10/month na nlọghachi…
 - **`hyperbolic`** — freeNote anyị bugoro na-ekwu "kredit nnwale $1-5 na ndebanye aha" — akụkụ kredit ikpe $1 ziri ezi, mana ọnụọgụ "$5" na-ezo aka na nkwụnye ego kacha nta achọrọ iji kpọghee mgbazinye GPU (ọ bụghị kredit n'efu g…
 - **`iflytek`** — katalọgụ na-ekwu "ụdị Spark Lite efu" — nke a bụ eziokwu zuru oke. Otú ọ dị, eziokwu dị ugbu a ka dị mgbagwoju anya: naanị Spark Lite bụ n'efu (onyinye Max 100M token bụ nkwalite otu oge, ọ bụghị ugboro ugboro); …
 - **`inference-net`** — freeNote ebugoro na-ekwu "kredit efu $25 na ndebanye aha gbakwunyere onyinye nyocha." Ibe ọnụahịa dị ugbu a na-egosi naanị $1 kredit na-emegharị kwa ọnwa na-enweghị aha maka ego ndebanye $25 ma ọ bụ onyinye nyocha…
-- **`jina-reader`** — freeNote anyị butere bụ "(ọ dịghị)", nke ezighi ezi. Jina Reader enweela ọkwa n'efu edekọtara n'ihu ọha kemgbe mmalite: ohere enweghị igodo na 20 RPM gbakwunyere onyinye akara otu oge 10M nwere igodo API efu. …
+- **`jina-reader`** — freeNote anyị butere bụ "(ọ nweghị)", nke ezighi ezi. Jina Reader enweela ọkwa n'efu edekọtara n'ihu ọha kemgbe mmalite: ohere enweghị igodo na 20 RPM gbakwunyere onyinye akara otu oge 10M nwere igodo API efu. …
 - **`kiro`** — katalọgụ butere freeNote "(ọ dịghị onye)" — mana Kiro nwere akwụkwọ edebere, ọkwa efu na-adịgide adịgide nke 50 credits/month. Ogo efu dị kemgbe mmalite ọha Kiro(ọnụ ahịa ahaziri ~ Ọktoba 2025). Nke a bụ…
-- **`llm7`** Oke — abawanyela site na freeNote ebugoro (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Nkwupụta "enweghị ndebanye aha achọrọ" emechiela — akara n'efu sitere na token.llm7.io achọrọ ugbu a (nke…
+- **`llm7`** Oke — abawanyela site na freeNote ebugoro (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Nkwupụta "enweghị ndebanye aha achọrọ" emechiela — ihe nrịbama efu sitere na token.llm7.io achọrọ ugbu a (nke…
 - **`logfare`** — Logfare mechiri na Disemba 17, 2026: ibe obibi ya na-ekwu "Logfare emechiela" yana "na 17 Disemba 2026 saịtị ahụ na API gbara ọchịchịrị", `GET /v1/models` na-eweghachite otu ụdị nkume `logfare/shut-down`. Onye na-eweta ya abụrụla** wepụrụ kpamkpam** site na katalọgụ (ndebanye aha, ntinye igodo API, ntọala nchọpụta na katalọgụ ihe n'efu); prefix ya na-anọ na `RUNTIME_RETIRED_PROVIDER_IDS` dị ka nkume ili ya mere ntụtụ stale ada ada emechi kama ịdaba na ngwakọta site na suffix ma ọ bụ ngbanwe omenala node — dabara na ụkpụrụ mwepụ ọrụ nwụrụ anwụ (`phind`). Nke a abụghị onye na-eweda onye ọrụ, yabụ enweghị ntinye `REMOVED_PROVIDERS.md`.
 - **`longcat`** — preview/beta ọha ahụ kwụsịrị na ụdị Flash a lara ezumike nká; naanị GA `LongCat-2.0` foduru. Ọkwa efu bụ a** onyinye otu oge 10M-token** akpọchiri mgbe ndebanye aha akaụntụ +**KYC nkwenye** — ọ na-eme** ọ bụghị** tọgharịa kwa ụbọchị ma ọ bụ kwa ọnwa. E wezụga onyinye a bụ ịkwụ ụgwọ ka ị na-aga.
-- **`mistral`** — freeNote ebugoro ("Ọkwa nnwale efu: ohere nwere oke na ụdị niile") ziri ezi na ntụzịaka mana enweghị nkọwa. Eziokwu dị ugbu a na-agbakwụnye oke ederede akọwapụtara: 2 RPM, 500K TPM, 1B tokens/…
-- **`monsterapi`** — freeNote ebugoro na-ekwu "Ego n'efu maka ntinye aka GPU " nke ziri ezi — enwere kredit nnwale otu oge na ndebanye aha. Agbanyeghị, ọkwa efu na-eme ugboro ugboro nwere 0 credits/month…
+- **`mistral`** — freeNote ebugoro ("Ọkwa nnwale efu: ohere nwere oke na ụdị niile") ziri ezi na ntụzịaka mana enweghị nkọwa. Eziokwu dị ugbu a na-agbakwụnye oke ederede: 2 RPM, 500K TPM, 1B tokens/…
+- **`monsterapi`** — Monster API mechiri na 2026-06-30 na ngalaba ya anaghị edozi ya. Ewepụrụ onye na-eweta ya na v3.8.58.
 - **`morph`** — freeNote ebugoro na-ekwu maka "250K credits/month" nke dabara na oke kredit dị ugbu a; Otú ọ dị, mmachi kachasị mkpa bụ 200 requests/month nke ejideghị na mbụ c…
-- **`muse-spark-web`** — freeNote ebugoro ("N'efu na nbanye — Meta AI n'elu ikpo okwu nwere ụdị Llama ") ziri ezi gbasara nbanye chọrọ yana ịnweta ụdị Llama. Achọpụtaghị nkwuchi nke ọkwa n'efu; ọ r…
+- **`muse-spark-web`** — freeNote ebugoro ("N'efu na nbanye — Meta AI n'elu ikpo okwu nwere ụdị Llama ") ziri ezi gbasara nbanye chọrọ yana ịnweta ụdị Llama. Achọpụtaghị ihe mgbochi nke ọkwa n'efu; ọ r…
 - **`nlpcloud`** — freeNote ebugoro na-ekwu "Ntinye nnwale maka akaụntụ ọhụrụ," nke pụtara nnwale otu oge. N'ezie, ọkwa n'efu NLP Cloud bụ atụmatụ efu na-eme kwa ọnwa (10,000 requests/month), ọ bụghị nzere nnwale…
-- **`nomic`** — freeNote anyị bugoro na-ekwu "Nomic Embed API efu" na-enweghị ntozu, na-egosi ohere n'efu na-aga n'ihu. Eziokwu bụ kredit otu ugboro 1M-token naanị — ka emechara mmefu ego akara ahụ, ụgwọ akwụ ụgwọ…
+- **`nomic`** — freeNote anyị bugoro na-ekwu "Nomic Embed API efu" na-enweghị ntozu, na-egosi ịnweta ohere efu na-aga n'ihu. Eziokwu bụ kredit otu ugboro 1M-token naanị — ka emechara mmefu ego akara ahụ, ụgwọ akwụ ụgwọ…
 - **`nous-research`** — enyochagoro 2026-10-15: [atụmatụ Nous Portal Free](https://portal.nousresearch.com/) na-enye ụdị efu nwere kredit $0 kwa ọnwa, mana anaghị ewepụta ohere efu maka Hermes-4-405B ma ọ bụ Hermes-4-70B. Ewepụrụ ndenye abụọ a enyochabeghị na katalọgụ efu ebugoro. Nke a anaghị egosi na Nous enweghị ụdị n'efu. Ebe #19562 na mbubata naanị free na-agụ ndepụta ndụ ndụ Nous n'otu ụzọ ahụ dị ka SiliconFlow's (#17028): a na-ebubata ihe nlereanya nke id na-agwụ na `:free` dị ka n'efu, ọkọlọtọ akwụ ụgwọ doro anya ma ọ bụ ọnụ ahịa dị mma n'otu ntinye veto na-ebubata ya. Hermes-4 bụ n'efu naanị ma ọ bụrụ na ndepụta ihe nlereanya Nous nwere akara ya.
 - **`nvidia`** — A na-ekewa njedebe njedebe free-katalọgụ efu (Gemma 4 31B na Nemotron 3.5 Super VL) dị ka `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) na-enye ndị otu mmemme ohere ohere API maka prototyping, na ibe ha nlereanya na-akpọsa ntụpọ n'efu. Achọrọ akaụntụ na igodo API. The [katalọgụ ọnụego-oke ọkwa](https://build.nvidia.com/search) na-ebipụta ruo 40 RPM na 10,000 requests/day, n'okpuru nlereanya na okporo ụzọ throttling; ọ na-ebipụta ọnweghị ohere akara akara ọnụọgụ. Ọnụ ego token/credit efu pụtara ohere enweghị ọnụọgụ, ọ bụghị ntinye na-akparaghị ókè ma ọ bụ nkwa ịgba ụgwọ. Mgbochi iji nnwale na-adịgide (`tos: caution`); Usoro ikpe nwere ike inye kredit. A na-edozi ahịrị nketa `openai/gpt-oss-120b` ezumike nka iche na [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) ma ewepu ya na ụdị abụọ na-arụ ọrụ n'elu.
-- **`ollama-cloud`** — re-audited 2026-11-09 (#19334): Ollama kwụsịrị ọkwa efu ya wee gbanwee ụdị igwe ojii niile ka ọ kwụọ ụgwọ-ka ị na-aga kwa token (https://ollama.com/pricing). Ewepụrụ na katalọgụ nke ọkwa efu.
+- **`ollama-cloud`** — re-audited 2026-11-09 (#19334): Ollama kwụsịrị ọkwa efu ya wee gbanwee ụdị igwe ojii niile ka ọ kwụọ ụgwọ-ka ị na-aga kwa token (<https://ollama.com/pricing>). Ewepụrụ na katalọgụ nke ọkwa efu.
 - **`openrouter`** — RPD gbasiri ike site na 200 ruo 50 maka akaụntụ kredit efu (RPM agbanweghị na 20). Ihe ndetu katalọgụ ahụ ziri ezi na RPM mana kwuputara RPD site na 4x maka ọkwa mbido enweghị kredit.** Nleba oge ojiri gaa (#6842)** : nke a abụghịzi ihe static note — `open-sse/services/openrouterQuotaFetcher.ts` ntuli aka `/api/v1/key` + `/api/v1/credits` maka kwa-key kredit cap/remaining/reset na daily/weekly/monthly USD na-emefu, na `open-sse/services/openrouterFreeWindow.ts` mpaghara na-eso `:free` -model 50-ma ọ bụ-1000-kwa ụbọchị + 20 RPM windo ndị akọwara n'elu (doziri site na `X-RateLimit-*` nzaghachi n'isi n'elu → ).
 - **`phind`** — Phind mechiri na Jenụwarị 16, 2026. Onye na-eweta ya ugbu a** wepụrụ kpamkpam** site na katalọgụ (ndebanye aha, onye mmebe, na ma kuki weebụ na ndenye API-key) — dabara na ụkpụrụ iwepụ ọrụ nwụrụ anwụ (#5246 Gemini CLI).
 - **`pollinations`** — akụkụ dabara — ihe "enweghị igodo API achọrọ" ka bụ eziokwu maka ịnweta amaghị aha, mana katalọgụ freeNote wepụrụ na: (1) oke ọnụego na-emetụta (nkwụsị nke ~ 1 req/6-15s maka amaghị aha ...
-- **`predibase`** — freeNote ebugara ($ 25 kredit nnwale efu, nkwado ụbọchị 30) ka dabara na akwụkwọ dị ugbu a. Agbanyeghị, katalọgụ na-ewepụ oke ọnụego enweghị ihe nkesa 20,000 tokens/day na-emetụta duri…
+- **`predibase`** — freeNote ebugara ($ 25 kredit nnwale efu, nkwado ụbọchị 30) ka dabara na akwụkwọ dị ugbu a. Agbanyeghị, katalọgụ na-ewepụ oke ọnụego enweghị ihe nkesa 20,000 tokens/day nke na-emetụta duri…
 - **`publicai`** — freeNote ebugoro ("Tier inference obodo na-akwụghị ụgwọ") ziri ezi n'ụzọ sara mbara mana ọ na-eleda nkọwapụta ya: 20 RPM oke ka edekọtara ugbu a. Ọnweghị nnukwu ihe mgbochi ahụrụ; ọrụ na-anọgide na-efu…
 - **`puter`** —** Wepụrụ kpamkpam** site na katalọgụ (ndebanye aha, onye mmebe, katalọgụ ihe n'efu na ntinye igodo API) na arịrịọ onye nwe Puter (Nariman Jelveh) — hụ ụkpụrụ iwepụ ọrụ nwụrụ anwụ n'elu (`phind`).
 - **`qoder`** — Katalọgụ anyị na-ebu ụgbọ mmiri freeNote "(ọ dịghị onye)", mana Qoder nwere ọkwa efu: mbipụta obodo nwere mmecha ihe nlere anya na-akparaghị ókè (mkpuchi kwa ụbọchị, oke akọwapụtaghị) gbakwunyere 14-day/300-credit Pr otu oge…
-- **`sambanova`** — Ihe ndetu ezigara anyị kọwara naanị otu kredit $5 (ịdaba ụbọchị 30). Eziokwu dị ugbu a gụnyere ọkwa n'efu na-adịgide adịgide yana oke ọnụego edebere (20 RPM, 20 RPD, 200k TPD) nke na-adaba…
+- **`sambanova`** — Ihe ndetu ezigara anyị kọwara naanị otu kredit $5 (ịdaba ụbọchị 30). Eziokwu dị ugbu a gụnyere ọkwa akwụghị ụgwọ na-adịgide adịgide yana oke ọnụego edebere (20 RPM, 20 RPD, 200k TPD) nke na-adaba…
 - **`sensenova`** — freeNote anyị bugoro na-ekwu "ụdị SenseTime efu" nke na-edoghị anya mana ụzọ ziri ezi — ohere efu adịghị adị. Agbanyeghị, eziokwu dị iche iche: ohere n'efu bụ beta ọha nwere oke oge (Token…
 - **`serper-search`** — freeNote ebugoro na-ekwu "(ọ dịghị onye)" nke ziri ezi — ọ nweghị atụmatụ efu — na-emegharị ugboro ugboro mana Serper na-enye kredit ikpe 2,500 otu oge na ndebanye aha. Ihe ndetu katalọgụ nwere ike ịka nkenke…
 - **`siliconflow`** — emelitere 2026-10-18 (#17028): kredit ndebanye aha bụ nnwale otu oge, ọ bụghị atụmatụ efu na-emegharị ugboro ugboro. Ewepụla ids flagship iri nwere ike ịgba ụgwọ na katalọgụ efu efu. Ụfọdụ ụdị nwere ike ka nwere akara n'efu site na katalọgụ SiliconFlow's live per-model; mbubata na baajị efu chọrọ ihe akaebe ahụ (na ọnụ ahịa ọ bụla dị mma na-egbochi ya). Ọnweghị oke n'efu akwụghị ụgwọ akwụghị ụgwọ a na-ekwu.
 - **`sparkdesk`** — dakọtara — freeNote ebugoro "Free iFlytek Spark ụdị" ziri ezi na Spark Lite bụ n'efu na-adịgide adịgide, mana ọ na-ekwupụta mmachi ahụ (2 QPS kwa ngwa ID) na oke ọkwa (naanị S…
-- **`stepfun`** — freeNote ebugoro "ụdị Step-2 efu" adịlarị. Step-2 LLM a naghị enye ohere n'efu; ikpo okwu agbanweela na ụdị Nzọụkwụ 3.x na usoro akwụ ụgwọ kwa-kwa-na enweghị ọkwa LLM efu. Naanị…
+- **`stepfun`** — freeNote ebugoro "ụdị Step-2 efu" adịlarị. Step-2 LLM a naghị enye ohere n'efu; ikpo okwu agbanweela gaa na ụdị Nzọụkwụ 3.x na usoro akwụ ụgwọ kwa-ọkwa na-enweghị ọkwa LLM efu. Naanị…
 - **`t3-web`** — freeNote bugoro ziri ezi (nnweta ihe nlere nwere oke, Pro na-emepe ụdị 50 + maka $8/month), mana na-atụfu mmelite isi abụọ: (1) ọkwa efu na-emegharị kwa ụbọchị kama kwa ọnwa (gbanwere gburugburu…
-- **`tavily-search`** — katalọgụ ụgbọ mmiri freeNote "(ọ dịghị)" na-egosi enweghị ọkwa efu, mana Tavily na-enye n'ezie akwụkwọ ndekọ aha ugboro ugboro nke 1,000 credits/month na-enweghị kaadị kredit achọrọ. Nke a bụ mgbanwe dị ukwuu…
-- **`tencent`** — dabara — freeNote ebugoro ("ụdị Hunyuan Lite efu") ziri ezi. Hunyuan-lite abụrụla onye nweere onwe ya na-adịgide adịgide kemgbe Mee 2024 wee ka dị ka nke 2026. Ihe ndetu katalọgụ ahụ na-edobe detai…
+- **`tavily-search`** — katalọgụ ụgbọ mmiri freeNote "(ọ dịghị)" na-egosi enweghị ọkwa efu, mana Tavily na-enye n'ezie akwụkwọ ndekọ aha ugboro ugboro nke 1,000 credits/month na-enweghị kaadị kredit achọrọ. Nke a bụ ọdịiche dị ukwuu…
+- **`tencent`** — dabara — freeNote ebugoro ("ụdị Hunyuan Lite efu") ziri ezi. Hunyuan-lite abụrụla n'efu na-adịgide adịgide kemgbe Mee 2024 wee dịgide ruo n'afọ 2026. Ihe ndetu katalọgụ ahụ na-edobe detai…
 - **`together`** — akwụkwọ mbupu kwuru "$25 ndebanye aha + 3 ụdị efu na-adịgide adịgide" mana Together ugbu a chọrọ ịzụrụ kredit opekempe $5 na enyeghị nnwale efu. Ewepụrụ kredit ndebanye $25 na katalọgụ (#12526). Onye na-eweta ya ka na-akwado ~ 80 ụdị n'efu na-adịgide adịgide mana ToS (Ngalaba 4.3(d)) machibido ịnyefe, kesaa, resị, ma ọ bụ ịnye ọrụ ahụ.
 - **`uncloseai`** — dakọtara — ka nwere onwe ya ruo mgbe ebighị ebi na-enweghị ndebanye aha. Agbanyeghị, ToS (terms-of-use.html) na-akọwapụta throttling dabere na IP dị maka oke ojiji yana machibido iwu ọrụ ML asọmpi na-enweghị…
 - **`veoaifree-web`** — freeNote ebugoro na-ekwu "6 requests/hour" mana ọ nweghị oke nkọwapụta dị ugbu a edere ebe ọ bụla na veoaifree.com. Saịtị ahụ na-ekwu ọgbọ na-akparaghị ókè na enweghị nbanye. Modeldị ndị edepụtara…

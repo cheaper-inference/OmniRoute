@@ -25,18 +25,18 @@ Guia completo para instalar e configurar o OmniRoute numa VM (VPS), com o domín
 
 ---
 
-## 1. Configurar a VM
+## 1.º Configure o VM
 
-### 1.1 Criar a instância
+### 1.1 Crie a instância
 
-No seu fornecedor de VPS preferido:
+No seu fornecedor VPS preferido:
 
-- Escolha Ubuntu 24.04 LTS
-- Selecione o plano mínimo (1 vCPU / 1 GB de RAM)
-- Defina uma palavra-passe forte para o utilizador root ou configure uma chave SSH
-- Anote o **IP público** (por exemplo, `203.0.113.10`)
+- Escolha o Ubuntu 24.04 LTS
+- Selecione o plano mínimo (1 vCPU / 1 GB RAM)
+- Defina uma palavra-passe root forte ou configure a chave SSH
+- Observe o** IP público** (por exemplo, `203.0.113.10`)
 
-### 1.2 Ligar através de SSH
+### 1.2 Ligar via SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 Instalar o Docker
+### 1.4 Instale Docker
 
 ```bash
-# Instalar dependências
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Adicionar o repositório oficial do Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Instalar o nginx
+### 1.5 Instale o nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Configurar a firewall (UFW)
+### 1.6 Configurar Firewall (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (redirecionamento)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Dica**: Para obter a máxima segurança, restrinja as portas 80 e 443 apenas aos IPs da Cloudflare. Consulte a secção [Segurança avançada](#advanced-security).
+> **Dica** : para máxima segurança, restrinja as portas 80 e 443 apenas a Cloudflare IPs. A secção [Segurança Avançada](#6-advanced-security) configura endereços proxy fidedignos no nginx, mas não restringe o acesso a estas portas. Aplique esta restrição de firewall separadamente.
 
 ---
 

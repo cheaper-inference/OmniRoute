@@ -101,15 +101,11 @@ Implementação:
 - `scripts/postinstall.mjs` — hook de pós-instalação do npm (aquecimento não fatal)
 - `src/lib/db/core.ts` — exportações de `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologia de gravador único (HA não suportada)
+## Topologia de gravador único (HA sem suporte)
 
-A cadeia de fallback de drivers acima ainda é executada em **um processo**. Por padrão, o SQLite
-do OmniRoute usa **um único gravador**:
+A cadeia de fallback do driver acima ainda funciona** um processo** . O padrão SQLite OmniRoute é um** escritor solteiro** :
 
-- Não conecte duas réplicas do OmniRoute ao mesmo arquivo `storage.sqlite`.
-- Uma reinicialização de contêiner, implantação Recreate, encerramento por OOM ou reinicialização por HEALTHCHECK interrompe
-  todas as sessões SSE em andamento. Não há drenagem de sessões no fluxo padrão.
-- Uma verificação de atividade do orquestrador que trate um `/healthz` lento como inativo encerrará a única
-  réplica. Prefira verificação de atividade via TCP + verificação de prontidão via HTTP `/healthz`. Consulte o
-  [Guia do Docker — disponibilidade](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  e as [recomendações de probes do Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Não anexe duas réplicas OmniRoute ao mesmo arquivo `storage.sqlite`.
+- Em uma nova instalação e após uma atualização, o primeiro processo que abre o banco de dados o cria ou migra. Qualquer outro processo OmniRoute na mesma máquina que o abre, por exemplo, um editor executando `omniroute --mcp`, registra que está aguardando e continua quando o primeiro termina. Se o primeiro processo morrer, o próximo assumirá imediatamente. Se estiver ativo, mas não terminar em 10 minutos, o processo de espera será interrompido com um erro. A espera usa um arquivo vazio próximo ao banco de dados, `storage.sqlite.migration-lock`. Deixe esse arquivo no lugar.
+- Uma reinicialização de contêiner, implantação de recriação, OOM kill ou reinicialização HEALTHCHECK descarta todas as sessões SSE em andamento. Não há drenagem de sessão no caminho do estoque.
+- A vivacidade do orquestrador que trata um `/healthz` lento como morto matará a única réplica. Prefira TCP vivacidade + HTTP `/healthz` prontidão. Consulte [o Guia Docker de disponibilidade —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) e [recomendações do probe Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

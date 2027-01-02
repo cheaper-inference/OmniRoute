@@ -12,16 +12,16 @@ OmniRoute indeholder et komplet proxyadministrationssystem, der giver dig muligh
 
 ## Indholdsfortegnelse
 
-- [Hvorfor bruge proxyer?](#why-use-proxies)
-- [Oversigt over arkitekturen](#architecture-overview)
-- [Proxysystem med 4 niveauer](#4-level-proxy-system)
-- [Proxyregister (CRUD)](#proxy-registry-crud)
-- [1proxy-markedsplads med gratis proxyer](#1proxy-free-proxy-marketplace)
-- [Proxyrotation](#proxy-rotation)
-- [Beskyttelse mod registrering og skjult tilstand](#anti-detection--stealth)
-- [Tilstande for opstrøms proxyer](#upstream-proxy-modes)
-- [Dashboardbrugerflade](#dashboard-ui)
-- [API-reference](#api-reference)
+- [Hvorfor bruge fuldmagter?](#why-use-proxies)
+- [Arkitektur oversigt](#architecture-overview)
+- [4-niveau proxy system](#4-level-proxy-system)
+- [Proxy Registry (CRUD)](#proxy-registry-crud)
+- [1proxy gratis markedsplads](#1proxy-free-proxy-marketplace)
+- [Proxy rotation](#rotation-strategies)
+- [Anti-detektion og stealth](#anti-detection--stealth)
+- [Opstrøms proxytilstande](#upstream-proxy-modes)
+- [Dashboard UI](#dashboard-ui)
+- [API reference](#api-reference)
 - [Miljøvariabler](#environment-variables)
 - [Fejlfinding](#troubleshooting)
 

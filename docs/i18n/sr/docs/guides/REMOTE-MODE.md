@@ -4,19 +4,17 @@
 
 ---
 
-Покрените `omniroute` CLI на свом лаптопу док сам OmniRoute ради негде другде
-(на VPS-у, кућном серверу или другом рачунару у вашем Tailnet-у). Пријавите се једном помоћу
-`omniroute connect`, а након тога **свака** CLI команда циља тај удаљени
-сервер — исте команде, исти излаз, само се извршавају над удаљеним сервером.
+Покрените `omniroute` CLI на свом лаптопу док сам OmniRoute ради негде другде ( VPS, кућни сервер, друга машина на вашем Таилнету). Једном се пријавите са `omniroute connect`, и од тада CLI команде циљају на тај удаљени сервер — исте команде, исти излаз, само извршене на даљинском. Неки могу да делују само на машини на којој раде: погледајте [Команде које остају на вашој машини](#commands-that-stay-on-your-machine).
 
-Нема другог алата који треба инсталирати: удаљени режим користи стандардни `omniroute` CLI
-заједно са **приступним токенима** ограниченог опсега.
+Не постоји други алат за инсталирање: даљински режим је обичан `omniroute` CLI плус са опсегом** приступни токени** .
 
 ```bash
-npm install -g omniroute                 # стандардни CLI
-omniroute connect 192.168.0.15           # пријава (лозинка → токен ограниченог опсега)
-omniroute models list                    # ← сада приказује моделе УДАЉЕНОГ сервера
-omniroute configure codex                # ← прави локални Codex профил из удаљеног каталога
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ CLI га потврђује преко `GET /api/cli/whoami` и чува га к
 
 ---
 
-## Опсези
+## Сцопес
 
-Три хијерархијска нивоа (`admin ⊃ write ⊃ read`):
+Три нивоа, хијерархијски (`admin ⊃ write ⊃ read`):
 
-| Опсег   | Дозвољене радње                                                                         |
-| ------- | --------------------------------------------------------------------------------------- |
-| `read`  | приказ/преглед — `models list`, `providers status`, `logs`, `usage`, `cost`             |
-| `write` | read **+** конфигурисање/примена — `setup-codex`, `keys add`, `config set`, комбинације |
-| `admin` | write **+** управљање — CRUD за `tokens`, додавање добављача, сервиси, смернице, oauth  |
+| Обим    | Може                                                                                |
+| ------- | ----------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`           |
+| `write` | читати**+** configure/apply — `setup-codex`, `config set`, комбинације              |
+| `admin` | писати**+** управљајте — `tokens` CRUD, додајте провајдере, услуге, политику, оаутх |
 
-Сервер закључује који је опсег потребан за сваку руту на основу HTTP метода
-(`GET`→read, измене→write), уз admin листу дозвољених осетљивих површина
-(`/api/cli/tokens`, измене `/api/providers`, `/api/oauth`, `/api/services`, …).
-Токен са недовољним опсегом добија `403` са јасном поруком.
+Сервер закључује опсег који свака рута захтева из HTTP методе (`GET` → читање, мутације → писање) плус администраторска листа дозвољених за осетљиве површине (`/api/cli/tokens`, `/api/providers` и `/api/provider-nodes` мутације, `/api/oauth`, `/api/services`,…). Погледајте [Аутентификација управљања](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Токен са недовољним опсегом добија `403` са јасном поруком.
 
-> Руте које покрећу процесе (`/api/services/*`, `/api/mcp/*`, …) остају
-> доступне **само преко loopback интерфејса** — удаљени токен никада не може да им приступи, без обзира на опсег.
+> Руте које покрећу процесе (`/api/services/*`, `/api/mcp/*`, …) остају** само петља** — удаљени токен никада не може доћи до њих, без обзира на опсег.
+
+---
+
+## Команде које остају на вашој машини
+
+Ове команде раде на бази података, датотекама или процесима машине на којој раде:
+
+| Цомманд                                                                                                                                                            | За удаљени сервер користите                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` га достиже за компатибилни чвор) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                      |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                         |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                        |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                             |
+| `status`                                                                                                                                                           | `health`                                                                |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | иста команда, на тој машини                                             |
+
+Када дате име удаљеном серверу са `--context` или `--base-url`, они се заустављају, не мењају ништа и штампају команду за коришћење. Када долази само из активног контекста или из окружења, `keys add`, `keys list`, `keys remove` и `providers rotate` такође престају; остали делују на твојој машини и тако кажу.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` и `combo` команде се окрећу бази података ваше машине само када је циљ сопствени сервер ваше машине и тај сервер је искључен. Три `keys` команде то такође раде када тај сервер нема руту која им је потребна. Сопствени сервер ваше машине значи повратну адресу на `PORT` (подразумевано `20128`), `DASHBOARD_PORT` или `API_PORT`. Било који други порт за повратну петљу може бити тунел до удаљеног сервера, тако да се рачуна као један. Тунел на једном од сопствених портова ваше машине не може се разликовати: затворите га пре него што покренете ове команде.
+
+Ако промените `PORT` након што сачувате контекст, `default` контекст задржава стари порт и такође се рачуна као удаљени сервер. Сачувајте контекст са новим портом и пређите на њега:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -221,7 +242,7 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 
 Замените `1455` за `56121`/`56122` када повезујете xAI или Grok CLI и `20128` за ваш стварни порт на контролној табли. Држите тунел отворен док се веза не покаже као активна.
 
-> **Немате приступ SSH ?** Codex и Grok CLI такође прихватају налепљени токен — тхе** Налепите API кључ** /** Импорт auth.json** картицу у дијалогу за повезивање. Та путања нема повратни позив, тако да ради из било ког порекла. Codex додатно прихвата токен голог приступа или `~/.codex/auth.json` блоб сесије. Непрозиран Codex лични токен за приступ (`at-...`) иде у** Приступни токен** таб. Налог се проверава пре него што се токен сачува. Токен има ограничен животни век и треба га ротирати, чак и када издавалац не нуди истек. Брисање локалне везе не опозива узводни токен. Опозовите га на https://chatgpt.com/admin/access-tokens. Ово је компатибилност са званичним акредитивима за поуздану приватну имплементацију, а не одобрење. Страница посвећена токену за приступ тренутно описује пословне и пословне радне просторе; генерички Codex документи за аутентификацију и даље описују Ентерприсе.
+> **Немате приступ SSH ?** Codex и Grok CLI такође прихватају налепљени токен — тхе** Налепите API кључ** /** Импорт auth.json** картицу у дијалогу за повезивање. Та путања нема повратни позив, тако да ради из било ког порекла. Codex додатно прихвата токен голог приступа или `~/.codex/auth.json` блоб сесије. Непрозиран Codex лични токен за приступ (`at-...`) иде у** Приступни токен** таб. Налог се проверава пре него што се токен сачува. Токен има ограничен животни век и треба га ротирати, чак и када издавалац не нуди истек. Брисањем локалне везе не опозива се узводни токен. Опозовите га на <https://chatgpt.com/admin/access-tokens>. Ово је компатибилност са званичним акредитивима за поуздано приватно распоређивање, а не одобрење. Страница посвећена токену за приступ тренутно описује пословне и пословне радне просторе; генерички Codex документи за аутентификацију и даље описују Ентерприсе.
 
 ---
 
@@ -247,157 +268,143 @@ omniroute tokens scopes               # објашњава три опсега
 
 ---
 
-## Подешавање CLI-ја за кодирање из удаљеног каталога
+## Конфигурисање CLI кодирања из удаљеног каталога
 
-`omniroute configure` чита живи каталог модела **активног сервера** и записује конфигурацију
-на **вашој** машини.
+`omniroute configure` чита** активни сервер** живи каталог модела и уписује конфигурацију** твој** машина.
 
 ```bash
 omniroute configure codex
-#   Провајдери: glm, kmc, ollamacloud, opencode-go, …
-#   Провајдер: glm
-#   ID модела: glm/glm-5.2
-#   ✔ Записано ~/.codex/glm52.config.toml
-#   Употреба:  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# без интерактивног режима
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# држи често коришћени модел на врху интерактивног избора
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Избор у локалном фајлu `model-preferences.json` чува само ID-јеве модела (никада URL-ове или акредитиве),
-ограничене на контекст и циљ CLI-ја. Омиљени модели се приказују испред скорашњих избора; помоћу `--unfavorite`
-уклањате изабрани модел са листе тог контекста и циља.
+Бирач задржава само модел IDs (никад URLs или акредитиве) у локалној `model-preferences.json` датотеци, у опсегу према контексту и CLI циљу. Фаворити се приказују пре недавних избора; користите `--unfavorite` да уклоните изабрани модел са те context/target листе.
 
-Записани профил упућује на кључ за инференцију преко променљиве окружења (`OMNIROUTE_API_KEY`), тако да се тајна
-никада не записује на диск. За једнократно основно подешавање Codex-а (блок `[model_providers.omniroute]`)
-видети [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Написани профил упућује на кључ закључивања помоћу енв вар (`OMNIROUTE_API_KEY`) — тајна се никада не уписује на диск. За једнократно основно подешавање Codex ( `[model_providers.omniroute]` блок), погледајте [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Покретање CLI-ја против удаљеног сервера (без записивања конфигурације)
+### Покретање CLI на даљинском (није написана конфигурација)
 
-`omniroute run <target>` такође поштује активни контекст: удаљени базни URL и акредитив контекста убацују се
-само у покренути процес.
+`omniroute run <target>` такође поштује активни контекст: удаљена база URL и акредитив контекста се убризгавају само у покренути процес.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → удаљено
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Преглед тачно онога што би било покренуто (само НАЗИВИ променљивих окружења, никада вредности):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Циљеви: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(јединствен извор: `bin/cli/cli-manifest.mjs`). Qwen и Gemini покрећу се у привременом изолованом почетном
-директоријуму који се уклања при изласку, тако да покретање никада не дира — нити цури у — вашу личну конфигурацију алата.
+Циљеви: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (један извор: `bin/cli/cli-manifest.mjs`). Qwen и Gemini раде са привременим изолованим домом који се уклања на изласку, тако да лансирање никада не додирује — или пропушта у — вашу личну конфигурацију алата.
 
-### Команде за подешавање по CLI-ју
+### Команде за подешавање по ЦЛИ-у
 
-Сваки подржани CLI има команду за подешавање која води рачуна о удаљеном серверу (све поштују активни контекст
-или `--remote <url> --api-key <key>`):
+Сваки подржани CLI има команду за подешавање на даљину (све поштују активни контекст, или `--remote <url> --api-key <key>`). Алату је потребан API кључ, јер приступни токен није за моделе. Команде које чувају кључ у подешавањима алатке узимају прву од ових која постоји: `--api-key`, API кључ сачуван у контексту, `OMNIROUTE_API_KEY`.
 
-| CLI         | Команда                    | Шта записује                                                                                                                                                                            |
-| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | Профили `~/.codex/<name>.config.toml` (за сваки модел)                                                                                                                                  |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (за сваки модел)                                                                                                                              |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — провајдер `omniroute` компатибилан са OpenAI, са свим моделима из каталога (покретање: `opencode -m omniroute/<model>`)                            |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI режим) + исписује подешавања VS Code проширења за налепљивање (OpenAI-компатибилно, Base URL **без** `/v1`)                             |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + подешавања VS Code `kilocode.*` — OpenAI-компатибилно, Base URL **са** `/v1`                                                                    |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **са** `/v1`, кључ преко `${{ secrets.OMNIROUTE_API_KEY }}`                                    |
-| Cursor      | `omniroute setup-cursor`   | исписује кораке у апликацији (Settings → Models → Override OpenAI Base URL **са** `/v1` + кључ + модел). Cursor конфигурација је непрозирна SQLite база — само панел за ћаскање         |
-| Roo Code    | `omniroute setup-roo`      | записује JSON за увоз у Roo (`~/.omniroute/roo-settings.json`), поставља `roo-cline.autoImportSettingsPath` и исписује кораке у интерфејсу (OpenAI-компатибилно, Base URL **са** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — провајдер `openai-compat`, `base_url` **са** `/v1`, кључ преко `$OMNIROUTE_API_KEY`                                                                      |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **са** `/v1`, кључ Zed чита из `$OMNIROUTE_API_KEY` (никад се не записује)                     |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **без** `/v1` + `GOOSE_MODEL`) + рецепт са променљивама окружења                                                 |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **без** `/v1` + `model: openai/<id>`) + рецепт са променљивама окружења (`aider --message --yes`)                                                |
-| Qwen Code   | `omniroute setup-qwen`     | Унос `modelProviders.openai` у `~/.qwen/settings.json` (V4) + `OMNIROUTE_API_KEY` у `~/.qwen/.env`                                                                                      |
+| CLI         | Цомманд                    | Шта пише                                                                                                                                                                 |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` профили (по моделу)                                                                                                                        |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (по моделу)                                                                                                                    |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — провајдер компатибилан са `omniroute` опенаи са сваким моделом каталога (покрени `opencode -m omniroute/<model>`)                   |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI режим) + штампа подешавања екстензије VS кода за лепљење (компатибилан са ОпенАИ, Басе URL** без** `/v1`)                |
+| Кило Цоде   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Подешавања кода `kilocode.*` — ОпенАИ компатибилан, Басе URL** са** `/v1`                                                     |
+| Настави     | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** са** `/v1`, кључ преко `${{ secrets.OMNIROUTE_API_KEY }}`                     |
+| Cursor      | `omniroute setup-cursor`   | штампа кораке у апликацији (Подешавања → Модели → Замени OpenAI Басе URL** са** `/v1` + кључ + модел). Cursor конфигурација је непрозирна само SQLite — табла за ћаскање |
+| Роо Цоде    | `omniroute setup-roo`      | пише Роо импорт JSON (`~/.omniroute/roo-settings.json`) + поставља `roo-cline.autoImportSettingsPath` + штампа UI кораке (компатибилан са ОпенАИ, Басе URL** са** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` провајдер, `base_url`** са** `/v1`, кључ преко `$OMNIROUTE_API_KEY`                                                       |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** са** `/v1`, кључ чита Zed из `$OMNIROUTE_API_KEY` (никада написан)            |
+| Гуска       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** без** `/v1` + `GOOSE_MODEL`) + енв рецепт                                                       |
+| Аидер       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** без** `/v1` + `model: openai/<id>`) + енв рецепт (`aider --message --yes`)                                                      |
+| Qwen Цоде   | `omniroute setup-qwen`     | `~/.qwen/settings.json` В4 `modelProviders.openai` унос + `OMNIROUTE_API_KEY` у `~/.qwen/.env`                                                                           |
 
 ```bash
-# OpenCode (OpenAI-компатибилан провајдер, сви модели из каталога, удаљени VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # задржава само одговарајуће моделе
-opencode -m omniroute/glm/glm-5.2 "..."          # прво извезите OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode има и богатију интеграцију у виду **плагина**: `omniroute setup opencode`
-> (сада са подршком за `--remote` за удаљени сервер) инсталира `@omniroute/opencode-plugin`.
-> `setup-opencode` је лакша алтернатива компатибилна са OpenAI. Кључ за API се наводи преко
-> `{env:OMNIROUTE_API_KEY}` и никада се не записује на диск.
+> OpenCode има и богатију** плугин** интеграција: `omniroute setup opencode` (сада удаљени преко `--remote`) инсталира `@omniroute/opencode-plugin`. `setup-opencode` је лагана опенаи компатибилна алтернатива. Кључ API се референцира преко `{env:OMNIROUTE_API_KEY}` — никада није уписан на диск.
 >
-> На OpenCode v2 уместо тога користите `@omniroute/opencode-plugin-v2`: исти каталог, али другачији уговор
-> учитавача. Он узима кључ из сопственог складишта акредитива OpenCode-а када је интеграција повезана, тако да
-> удаљеном пролазу уопште не треба кључ у `opencode.json`.
+> На OpenCode в2, уместо тога користите `@omniroute/opencode-plugin-v2` : исти каталог, другачији уговор о учитавању. Чита кључ из OpenCode сопственог складишта акредитива када је интеграција повезана, тако да удаљеном мрежном пролазу уопште није потребан кључ у `opencode.json`.
 
 ---
 
-## Upravljanje kontekstima (prebacivanje između servera)
+## Управљање контекстима (пребацивање између сервера)
 
-**Kontekst** je sačuvani server (baseUrl + akreditiv + opseg). `omniroute connect`
-kreira jedan i čini ga aktivnim; od tada svaka komanda cilja na njega. Upravljajte i
-prebacujte se između njih pomoću `omniroute contexts`:
+А** контексту** је сачувани сервер (baseUrl + акредитив + опсег). `omniroute connect` креира један и чини га активним; од тада па надаље команде га циљају. Управљајте и прелазите између њих помоћу `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # svi konteksti; aktivni je označen sa ●
-omniroute contexts current         # aktivni server, status autentifikacije, opseg
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | Ime     | Osnovni URL                 | Autentifikacija | Opseg | Opis
-● | vps     | http://100.67.86.91:20128 | token           | admin | Udaljeni OmniRoute (…)
-  | default | http://localhost:20128    | ✗               |       |
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
+  | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Prebacivanje servera** — svaka naredna komanda prati aktivni kontekst:
+**Пребаците сервере** — команде прате активни контекст, осим [оних које остају на вашој машини](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → sve komande sada pogađaju udaljeni VPS
-omniroute tokens list              #   (izvršava se na VPS-u)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → nazad na localhost
-omniroute tokens list              #   (izvršava se na lokalnom serveru)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Ručno dodavanje konteksta** (umesto `connect`), pregledanje ili preimenovanje:
+**Изаберите сервер једне команде** без пребацивања. `--context` именује сачувани сервер, `--base-url` узима било коју адресу, а `--api-key` је кључ за слање. Они раде пре и после команде:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Редослед је: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, активни контекст. `launch`, `launch-codex`, `fcc-claude` и `setup-*` команде не читају `OMNIROUTE_BASE_URL`. У команди која такође има `--port`, `--base-url` и `--context` побеђују.
+- Акредитив контекста иде само на сервер тог контекста.
+- Празна вредност и контекст који није сачуван су грешке и захтев се не шаље.
+- Команда која шаље промену другом серверу или тражи од вас да је потврдите, прво штампа адресу на стдерр: `Server: https://staging.example.com:20128`. `--quiet` то сакрива.
+- Неколико команди користи једно од ових имена за нешто друго. После `nodes add`, `--base-url` је адреса чвора; после `cost`, `--api-key` приказује само кључ са тим именом или ИД-ом. Пре команде, обоје и даље бирају сервер и кључ.
+
+**Додајте контекст ручно** (уместо `connect`), прегледајте или преименујте:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # potpuni detalji za jedan kontekst
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Uklanjanje konteksta** — traži potvrdu; prosledite `--yes` da biste je preskočili
-(potrebno za skripte / neinteraktivne shell-ove, koji bi inače bezbedno odbili):
+**Уклоните контекст** — тражи потврду; пређите `--yes` да бисте га прескочили (потребно за скрипте/неинтерактивне шкољке, које иначе безбедно одбијају):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) se ne može ukloniti. Uklanjanje aktivnog konteksta vraća na
-> `default`. Savet: uklanjanje konteksta samo odbacuje **lokalno** sačuvani akreditiv —
-> opozovite token na serveru pomoću `omniroute tokens revoke <id>` da biste zaista
-> prekinuli pristup.
+> `default` (лоцалхост) се не може уклонити. Уклањање активног контекста враћа се на `default`. Савет: уклањање контекста само испушта** локални** сачувани акредитиви — опозива токен на серверу помоћу `omniroute tokens revoke <id>` да би заправо угасио приступ.
 
-**Izvoz / uvoz** konteksta (npr. za premeštanje između mašina). Izvozi izostavljaju
-akreditive podrazumevano, uključujući akreditive sačuvane putem rezervnog fajla. Koristite
-`--include-secrets` eksplicitno kada je potrebna prenosiva rezervna kopija koja sadrži akreditive:
+**Извоз / увоз** контексте (нпр. да их померате између машина). Извози подразумевано изостављају акредитиве, укључујући акредитиве сачуване у резервном фајлу. Експлицитно користите `--include-secrets` када је потребна преносива резервна копија са акредитивима:
 
 ```bash
-omniroute contexts export --out contexts.json     # redigovano; podrazumevana destinacija: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # prepiši; --merge da bi se zadržali postojeći
-omniroute contexts migrate --yes                  # premeštanje starih plaintext tokena u keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` rešava reference na keychain pre izvoza i ne uspeva ako se bilo koji
-referencirani akreditiv ne može pročitati. `--no-secrets` uvek ima prednost.
-Izvozni fajlovi se pišu atomski sa modom `0600`. Eksplicitni izvoz koji sadrži tajne
-tretirajte kao tajni materijal. Na sistemima bez glave (headless) bez upotrebljivog OS
-keychain-a, CLI se vraća na `config.json` sa modom `0600` i štampa
-jednokratno upozorenje; podrazumevani izvoz ostaje redigovan u ovom režimu.
+`--include-secrets` решава референце везаних кључева пре извоза и не успева ако се не може прочитати било који референтни акредитив. `--no-secrets` увек има предност. Датотеке за извоз се пишу атомски у режиму `0600`. Третирајте експлицитни извоз који носи тајну као тајни материјал. На системима без главе без употребљивог OS привезка за кључеве, CLI се враћа на `config.json` са режимом `0600` и штампа једнократно упозорење; подразумевани извоз остаје редигован у овом режиму.
 
 ---
 

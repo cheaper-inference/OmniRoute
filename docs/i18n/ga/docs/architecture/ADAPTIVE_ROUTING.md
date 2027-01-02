@@ -227,23 +227,19 @@ agus tá sé sreangaithe isteach in `createSSEStream` (open-sse/utils/stream.ts)
 Sreabhann TTFT/ITL/interrupted isteach sa `RoutingEvent` (`ttftMs`, `itlMs`) agus
 easpórtálann an glacadóir OTel iad mar thréithe réise GenAI/OmniRoute.
 
-## 4. Inbhraiteacht OpenTelemetry / GenAI
+## 4. inbhraiteacht OpenTelemetry / GenAI
 
 Comhaid: `open-sse/services/routing/otel.ts`
 
-- Easpórtálaí OTLP/HTTP JSON saor ó spleáchais (úsáideann sé `fetch` domhanda, gan
-  SDK `@opentelemetry/*`).
-- Leanann réisí coinbhinsiúin shéimeantacha GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) mar aon le tréithe ródúcháin
-  OmniRoute (toradh, stádas, ttft, atrialacha, cúlteagmhas).
-- Ní chuireann `record()` ach míreanna i scuaine i maolán teoranta (O(1)); déanann amadóir cúlra
-  folmhú go neamhshioncrónach trí `POST {endpoint}/v1/traces`. Faoi ró-ualach,
-  caitear amach na teagmhais is sine (áiritheoir `dropped`) — ní chuirtear frithbhrú ar an
-  bplána sonraí riamh.
-- **Díchumasaithe mura bhfuil sé cumraithe.** Ní mór `OMNIROUTE_OTEL_ENDPOINT` (nó
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) a shocrú; murach sin ní chláraítear an glacadóir
-  agus ní ritheann aon chód OTel.
+- Onnmhaireoir OTLP/HTTP JSON saor ó spleáchas (úsáideann sé domhanda `fetch`, no `@opentelemetry/*` SDK).
+- Leanann Réise coinbhinsiúin shéimeantacha GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) móide tréithe ródaithe OmniRoute (toradh, stádas, ttft, retries, fallback).
+- Tá `gen_ai.usage.cache_read.input_tokens` agus `gen_ai.usage.cache_creation.input_tokens` mar chuid de `gen_ai.usage.input_tokens`. Is cuid de `gen_ai.usage.output_tokens` é `gen_ai.usage.reasoning.output_tokens`. Níl ag réise iad ach amháin nuair a thuairiscíonn an soláthraí iad.
+- Is é `gen_ai.request.model` an t-ainm múnla a sheol an cliant, mar shampla ainm teaglama. Is é `gen_ai.response.model` an tsamhail ar a dtugtar OmniRoute. Is é `omniroute.combo.name` an teaglama a rinne an t-iarratas a stiúradh. Is ionann na hainmneacha seo agus atá in onnmhairiú glao-logála OTLP (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Ceanglaíonn iarratas le ceanntásc bailí W3C `traceparent` rian an ghlaoiteora: úsáideann an réise an t-aitheantas rianaithe sin agus tá réise an ghlaoiteora mar thuismitheoir aige. Cuireann iarratais eile tús le rian nua.
+- aithníonn `omniroute.attempt_id` iarracht amháin. Is é `omniroute.correlation_id` an luach `X-Correlation-Id` a fuair an cliant agus a stórálann `call_logs.correlation_id`. Roinntear gach iarracht chúltaca ó iarratas amháin.
+- ní dhéanann `record()` ach scuainí isteach i maolán teorann (O(1)); sruthlaíonn lasc ama cúlra tríd `POST {endpoint}/v1/traces` go neamhshioncronach. Faoi ró-ualach íslítear na himeachtaí is sine (cuntar `dropped` ) ní chuireann — brú siar ar an eitleán sonraí.
+- Is é `omniroute.client` an uirlis cliant, mar shampla `claude-code`, `codex` nó `opencode`. Le hiarratas ó sheisiún `omniroute launch`, is é an uirlis seolta é, is cuma cad a deir an ceanntásc `User-Agent`. I gcás iarratais eile, tagann an luach ón gceanntásc sin, i gcás íochtair: `claude-code` má thosaíonn an ceanntásc le `claude-cli/` nó má tá `claude-code` in áit ar bith (freisin i dtrácht), `codex` nó `opencode` má thosaíonn an ceanntásc leis an ainm sin, murach an chéad ainm táirge, 40 carachtar ar a mhéad. Is é an luach ná lipéad le haghaidh grúpála, ní cruthúnas ar an gcliant. Ní onnmhairítear ach an luach seo, ní an ceanntásc iomlán riamh.
+- **Díchumasaithe mura bhfuil sé cumraithe.** ní mór `OMNIROUTE_OTEL_ENDPOINT` (nó `OTEL_EXPORTER_OTLP_ENDPOINT`) a shocrú; ar shlí eile níl an doirteal cláraithe agus ritheann cód OTel nialasach.
 
 ## 5. Inmhíniú
 

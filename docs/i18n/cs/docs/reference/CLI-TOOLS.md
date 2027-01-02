@@ -8,7 +8,7 @@ OmniRoute se integruje se třemi kategoriemi nástrojů CLI rozmístěnými na t
 
 | Strana         | Trasa                   | Pojem                                                                               | Počítat     |
 | -------------- | ----------------------- | ----------------------------------------------------------------------------------- | ----------- |
-| **CLI kódy**   | `/dashboard/cli-code`   | Kódovací nástroje, na které ukazujete OmniRoute (poskytovatel → CLI → OmniRoute → ) | 26          |
+| **CLI kódy**   | `/dashboard/cli-code`   | Kódovací nástroje, na které ukazujete OmniRoute (poskytovatel → CLI → OmniRoute → ) | 25          |
 | **CLI agenti** | `/dashboard/cli-agents` | Autonomní agenti, na které ukazujete OmniRoute (stejný tok, širší rozsah)           | 11          |
 | **ACP agenti** | `/dashboard/acp-agents` | CLIs který se OmniRoute vytvoří jako backend přes stdio/ACP (reverzní tok)          | viz registr |
 
@@ -105,18 +105,18 @@ jednoho rozhraní bez ostatních způsobí selhání sady testů namísto vzniku
 
 ---
 
-## 1. Katalog kódů CLI (28 nástrojů)
+## 1. Katalog kódů CLI (30 nástrojů)
 
 Všechny nástroje, které se objevují v `/dashboard/cli-code`. Ti s `baseUrlSupport: none` jsou propojeni přes MITM nebo manuální průvodce namísto vlastní základny URL:
 
 | id            | jméno                     | prodejce            | baseUrlSupport | configType         | acpSpawnable |
 | ------------- | ------------------------- | ------------------- | -------------- | ------------------ | ------------ |
-| claude        | Claude kód                | Anthropic           | plný           | env                | věrný        |
+| claude        | Claude Code               | Anthropic           | plný           | env                | věrný        |
 | kodex         | OpenAI Codex CLI          | OpenAI              | plný           | zvyk               | věrný        |
 | zcode         | ZCode (GLM kódovací plán) | Z.ai                | žádný          | zvyk               | falešný      |
 | klinovat      | Cline                     | OSS (ex-Claude Dev) | plný           | zvyk               | věrný        |
 | kilo          | Kilový kód                | Kilo-Org            | plný           | zvyk               | falešný      |
-| roo           | Roo Code                  | Roo (OSS)           | plný           | průvodce           | falešný      |
+| roo           | Roo kód                   | Roo (OSS)           | plný           | průvodce           | falešný      |
 | pokračovat    | Pokračovat                | pokračovat.dev      | plný           | průvodce           | falešný      |
 | pomocník      | Aider                     | OSS (P. Gauthier)   | plný           | průvodce           | věrný        |
 | kovárna       | ForgeCode                 | Antinomie HQ        | plný           | zvyk               | věrný        |
@@ -124,15 +124,17 @@ Všechny nástroje, které se objevují v `/dashboard/cli-code`. Ti s `baseUrlSu
 | deepseek-tui  | DeepSeek TUI              | Hunter Bown (OSS)   | plný           | zvyk               | falešný      |
 | cowhale       | CodeWhale                 | Hmbown (OSS)        | plný           | zvyk               | falešný      |
 | opencode      | OpenCode                  | Anomálie (ex-SST)   | plný           | průvodce           | věrný        |
-| droid         | Tovární Droid             | Továrna AI          | částečný       | průvodce           | falešný      |
+| droid         | Factory Droid             | Továrna AI          | částečný       | průvodce           | falešný      |
 | druhý pilot   | GitHub Copilot CLI        | GitHub/MS           | plný           | zvyk               | falešný      |
 | kurzor-cli    | Cursor CLI                | Jakákoli koule      | částečný       | průvodce           | věrný        |
 | koruška       | Koruška                   | leonardcser (OSS)   | plný           | zvyk               | falešný      |
 | pí            | Pi (pi-coding-agent)      | M. Zechner (OSS)    | plný           | zvyk               | falešný      |
-| grok-stavět   | Grok sestavení            | xAI                 | plný           | zvyk               | falešný      |
-| rozdrtit      | Rozdrtit                  | OSS (kouzlo)        | plný           | zvyk               | falešný      |
+| grok-stavět   | Grok sestavit             | xAI                 | plný           | zvyk               | falešný      |
+| rozdrtit      | Crush                     | OSS (kouzlo)        | plný           | zvyk               | falešný      |
 | qwen          | Qwen kód                  | Alibaba             | plný           | průvodce           | věrný        |
 | openclaude    | OpenClaude                | Gitlawb (OSS)       | plný           | průvodce           | falešný      |
+| atomový kód   | AtomCode                  | AtomGit (OSS)       | plný           | průvodce           | falešný      |
+| mistral-vibe  | Mistral Vibe CLI          | Mistral AI          | plný           | zvyk               | věrný        |
 | zed           | Zed                       | Zed Industries      | plný           | průvodce           | falešný      |
 | kurzor        | Cursor                    | Jakákoli koule      | žádný          | průvodce           | falešný      |
 | antigravitace | Antigravity               | Google              | žádný          | mitm               | falešný      |
@@ -141,6 +143,7 @@ Všechny nástroje, které se objevují v `/dashboard/cli-code`. Ti s `baseUrlSu
 | zvyk          | Vlastní CLI               | —                   | plný           | zakázkový stavitel | falešný      |
 
 Nástroje se `baseUrlSupport: "partial"` zobrazují na kartě palubní desky odznak „⚠ Base URL parcial“.
+
 ---
 
 ## 2. Katalog agentů CLI (11 nástrojů)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` jsou API-first, a proto fungují proti aktivnímu místnímu nebo vzdálenému kontextu. Vstup pověření by měl používat `--credential-stdin` nebo `--credential-env`; `--dry-run --json` hlásí pouze redigované presence/shape. `providers available` čte katalog OmniRoute ; `providers list/test/test-all/validate` si zachovají své místní chování SQLite a nevyžadují, aby server běžel.
+`providers add/import/auth/edit/remove` jsou API-first, a proto fungují proti aktivnímu místnímu nebo vzdálenému kontextu. Vstup pověření by měl používat `--credential-stdin` nebo `--credential-env`; `--dry-run --json` hlásí pouze redigované presence/shape. `providers available` čte katalog OmniRoute ; `providers list/test/test-all/validate` čte databázi tohoto stroje a nevyžaduje, aby server běžel. Informace o vzdáleném serveru naleznete v [části Příkazy, které zůstávají na vašem počítači](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 U vlastního uzlu kompatibilního s OpenAI nebo Anthropic připojte přihlašovací údaje k uzlu ID vrácenému `omniroute nodes add` pomocí `omniroute keys add "$NODE_ID" --stdin`. To vyžaduje spuštěný server a ověření správy pro aktivní kontext. CLI používá `POST /api/providers`, který ověřuje uzel a zkopíruje jeho nastavení koncového bodu do připojení. Chybějící uzel, selhání autorizace nebo nedostupný server vrátí chybu bez vytvoření místního záložního pověření.
 

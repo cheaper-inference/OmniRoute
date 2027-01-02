@@ -207,7 +207,7 @@ Race Conditions, wenn beispielsweise der automatische Start und eine UI-Schaltfl
 
 ---
 
-## 4. API -Referenz
+## 4. API-Referenz
 
 Alle Routen unter `/api/services/` sind**LOCAL_ONLY** (Nur Loopback, harte Regel #17). Nicht-Loopback-Anfragen erhalten `403 LOCAL_ONLY` unabhängig vom Authentifizierungstoken.
 
@@ -229,12 +229,12 @@ Installieren Sie 9Router von npm. Erstellt `DATA_DIR/services/9router/` mit sein
 
 **Antworten:**
 
-| Status | Beschreibung                                                               |
-| ------ | -------------------------------------------------------------------------- |
-| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`                     |
-| `400`  | Ungültiger Anforderungstext (Zod Validierungsfehler)                       |
-| `409`  | Wird bereits installiert (Sperre gehalten)                                 |
-| `500`  | npm-Installation fehlgeschlagen. — siehe `message` für freundlichen Fehler |
+| Status | Beschreibung                                                              |
+| ------ | ------------------------------------------------------------------------- |
+| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`                    |
+| `400`  | Ungültiger Anforderungstext (Zod Validierungsfehler)                      |
+| `409`  | Wird bereits installiert (Sperre gehalten)                                |
+| `500`  | npm install ist fehlgeschlagen. — siehe `message` für freundlichen Fehler |
 
 **Hinweise:** Verwendet `execFile('npm', [...])` — keine Shell, keine Interpolation (harte Regel #13). EACCES Fehler werden als freundliche Nachrichten angezeigt.
 
@@ -334,7 +334,7 @@ Erzeugt einen neuen API Schlüssel für 9Router, verschlüsselt ihn im Ruhezusta
 
 #### `GET /api/services/9router/status`
 
-Gibt den kombinierten Live- + DB -Status einschließlich Versionsmetadaten und API -Schlüsselvorschau zurück.
+Gibt den kombinierten Live- + DB-Status einschließlich Versionsmetadaten und API-Schlüsselvorschau zurück.
 
 **Antworten:**
 
@@ -419,21 +419,21 @@ SSE Stream von Live-Protokollen aus stdout/stderr Ringpuffer von 9Router.
 
 ---
 
-### 4.2 CLIProxyAPI -Endpunkte (10 Routen)
+### 4.2 CLIProxyAPI-Endpunkte (10 Routen)
 
-CLIProxyAPI hat die gleiche Endpunktform wie 9Router minus `rotate-key` plus `accounts`, `provider-expose` und `auto-restart-adopted`. Es erhält jetzt einen dedizierten API -Schlüssel für die Datenebene, der beim Spawn eingefügt wird (`needsApiKey: true` in `bootstrap.ts`, wird für die Modellsynchronisierung verwendet); `status` enthält weniger Felder.
+CLIProxyAPI hat die gleiche Endpunktform wie 9Router minus `rotate-key` plus `accounts`, `provider-expose` und `auto-restart-adopted`. Es erhält jetzt einen dedizierten API-Schlüssel für die Datenebene, der beim Spawn eingefügt wird (`needsApiKey: true` in `bootstrap.ts`, wird für die Modellsynchronisierung verwendet); `status` enthält weniger Felder.
 
-| Verfahren | Weg                                 | Beschreibung                             |
-| --------- | ----------------------------------- | ---------------------------------------- |
-| `POST`    | `/api/services/cliproxy/install`    | Installieren Sie CLIProxyAPI von npm     |
-| `POST`    | `/api/services/cliproxy/start`      | Starten Sie CLIProxyAPI                  |
-| `POST`    | `/api/services/cliproxy/stop`       | Stopp CLIProxyAPI                        |
-| `POST`    | `/api/services/cliproxy/restart`    | Starten Sie CLIProxyAPI                  |
-| `POST`    | `/api/services/cliproxy/update`     | Auf eine neuere Version aktualisieren    |
-| `GET`     | `/api/services/cliproxy/status`     | Live- + DB -Status (kein `apiKeyMasked`) |
-| `POST`    | `/api/services/cliproxy/auto-start` | Automatischen Start umschalten           |
+| Verfahren | Weg                                 | Beschreibung                            |
+| --------- | ----------------------------------- | --------------------------------------- |
+| `POST`    | `/api/services/cliproxy/install`    | Installieren Sie CLIProxyAPI von npm    |
+| `POST`    | `/api/services/cliproxy/start`      | Starten Sie CLIProxyAPI                 |
+| `POST`    | `/api/services/cliproxy/stop`       | Stopp CLIProxyAPI                       |
+| `POST`    | `/api/services/cliproxy/restart`    | Starten Sie CLIProxyAPI                 |
+| `POST`    | `/api/services/cliproxy/update`     | Auf eine neuere Version aktualisieren   |
+| `GET`     | `/api/services/cliproxy/status`     | Live- + DB-Status (kein `apiKeyMasked`) |
+| `POST`    | `/api/services/cliproxy/auto-start` | Automatischen Start umschalten          |
 
-Der gemeinsam genutzte `GET /api/services/{name}/logs` -Endpunkt (siehe §4.1) funktioniert für alle vier Dienste unter Verwendung des dynamischen `[name]` Segments.
+Der gemeinsam genutzte `GET /api/services/{name}/logs`-Endpunkt (siehe §4.1) funktioniert für alle vier Dienste unter Verwendung des dynamischen `[name]` Segments.
 
 ---
 
@@ -448,7 +448,7 @@ Mux hat die gleiche Endpunktform wie CLIProxyAPI — keine `rotate-key` Route in
 | `POST`    | `/api/services/mux/stop`       | Stoppt Mux                                 |
 | `POST`    | `/api/services/mux/restart`    | Mux neu starten                            |
 | `POST`    | `/api/services/mux/update`     | Update auf eine neuere npm-Version         |
-| `GET`     | `/api/services/mux/status`     | Live- + DB -Status                         |
+| `GET`     | `/api/services/mux/status`     | Live- + DB-Status                          |
 | `POST`    | `/api/services/mux/auto-start` | Automatischen Start umschalten             |
 
 ---
@@ -457,18 +457,28 @@ Mux hat die gleiche Endpunktform wie CLIProxyAPI — keine `rotate-key` Route in
 
 Bifrost ist ein Go AI-Gateway-Relay-Backend (`@maximhq/bifrost`). Es verwendet die gleiche Endpunktform wie CLIProxyAPI (kein `rotate-key` — Bifrost verwaltet seine eigenen Anbieterschlüssel in `config.json` unter seinem `-app-dir`).
 
-| Verfahren | Weg                                | Beschreibung                                                                      |
-| --------- | ---------------------------------- | --------------------------------------------------------------------------------- |
-| `POST`    | `/api/services/bifrost/install`    | Installieren Sie Bifrost von npm (`@maximhq/bifrost`)                             |
-| `POST`    | `/api/services/bifrost/start`      | Bifrost auf Port 8080 starten (Standard)                                          |
-| `POST`    | `/api/services/bifrost/stop`       | Stoppt Bifrost                                                                    |
-| `POST`    | `/api/services/bifrost/restart`    | Starten Sie Bifrost neu                                                           |
-| `POST`    | `/api/services/bifrost/update`     | Auf eine neuere Version aktualisieren                                             |
-| `GET`     | `/api/services/bifrost/status`     | Live- + DB -Status                                                                |
-| `POST`    | `/api/services/bifrost/auto-start` | Automatischen Start umschalten                                                    |
-| `GET`     | `/api/services/bifrost/logs`       | SSE -Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs` -Route) |
+| Verfahren | Weg                                | Beschreibung                                                                    |
+| --------- | ---------------------------------- | ------------------------------------------------------------------------------- |
+| `POST`    | `/api/services/bifrost/install`    | Installieren Sie Bifrost von npm (`@maximhq/bifrost`)                           |
+| `POST`    | `/api/services/bifrost/start`      | Bifrost auf Port 8080 starten (Standard)                                        |
+| `POST`    | `/api/services/bifrost/stop`       | Stoppt Bifrost                                                                  |
+| `POST`    | `/api/services/bifrost/restart`    | Starten Sie Bifrost neu                                                         |
+| `POST`    | `/api/services/bifrost/update`     | Auf eine neuere Version aktualisieren                                           |
+| `GET`     | `/api/services/bifrost/status`     | Live- + DB-Status                                                               |
+| `POST`    | `/api/services/bifrost/auto-start` | Automatischen Start umschalten                                                  |
+| `GET`     | `/api/services/bifrost/logs`       | SSE-Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs`-Route) |
 
 **Verkabelung verlegen:** Wenn `BIFROST_BASE_URL` nicht konfiguriert ist und die überwachte Bifrost-Instanz läuft, verwendet `getBifrostRoutingConfig()` (in `routingBackend.ts`) automatisch `http://127.0.0.1:{port}` als Relay-Basis URL. Die explizite `BIFROST_BASE_URL` Umgebung hat immer Vorrang.
+
+**Anfragen, die in der nativen Pipeline bleiben:** Bifrost wählt sein eigenes Anbieterkonto. Die Anfragen, die das Konto oder die Datensätze von OmniRoute benötigen, werden von OmniRoute selbst bearbeitet. Auf `/v1/chat/completions` und `/v1/messages` tragen sie den Header `X-Routing-Fallback: bifrost-ineligible`, auch wenn `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- ein Schwärzungsschalter ist aktiviert (Anfrage PII, Antwort PII oder Anmeldeinformationen);
+- ein globaler Pre-Request-Hook oder ein Plugin ist aktiv;
+- Der Schlüssel hat eine Abmeldung oder die Anfrage trägt `x-omniroute-no-log`;
+- Das Modell ist eine Combo- oder `auto` Route, oder der Schlüssel oder die Anfrage repariert ein anderes Modell.
+- Der API-Schlüssel verfügt über zugelassene oder bevorzugte Konten, einen Outbound-Proxy, Kontingentpools, ein Limit für gleichzeitige Sitzungen, ein Budget (sein eigenes Budget, das seiner Gruppe oder seines Teams), ein Token-Limit oder ein Schlüsselkontingent pro Minute oder Monat.
+
+Für eine solche Anfrage ist ein Anbieterkonto in OmniRoute erforderlich. Ein Konto, das nur in der Bifrost-Konfiguration vorhanden ist, bedient es nicht. Modelle, Endpunkte, Zeitplan und die Anforderungslimits eines Schlüssels werden überprüft, bevor der Sidecar aufgerufen wird.
 
 ---
 
@@ -480,26 +490,26 @@ Gleiche Lebenszyklusform wie die anderen Dienste (`install`, `start`, `stop`, `r
 
 open-wa (`@open-wa/wa-automate`) steuert eine kopflose Chromium-Instanz (über Puppeteer), um WhatsApp Web zu automatisieren. Es verwendet die gleiche Endpunktform wie Mux (noch keine `rotate-key` Route). Es wird lebenszyklusverwaltet, nur — ist kein Routing-Ziel, kein Layer-4 executor/provider Eintrag.
 
-| Verfahren | Weg                               | Beschreibung                                                                      |
-| --------- | --------------------------------- | --------------------------------------------------------------------------------- |
-| `POST`    | `/api/services/openwa/install`    | Open-wa von npm (`@open-wa/wa-automate`) installieren                             |
-| `POST`    | `/api/services/openwa/start`      | Open-wa auf Port 8323 starten (Standard)                                          |
-| `POST`    | `/api/services/openwa/stop`       | Stoppen Sie Open-Wa                                                               |
-| `POST`    | `/api/services/openwa/restart`    | Starten Sie open-wa neu                                                           |
-| `POST`    | `/api/services/openwa/update`     | Auf eine neuere Version aktualisieren                                             |
-| `GET`     | `/api/services/openwa/status`     | Live- + DB -Status                                                                |
-| `POST`    | `/api/services/openwa/auto-start` | Automatischen Start umschalten                                                    |
-| `GET`     | `/api/services/openwa/logs`       | SSE -Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs` -Route) |
+| Verfahren | Weg                               | Beschreibung                                                                    |
+| --------- | --------------------------------- | ------------------------------------------------------------------------------- |
+| `POST`    | `/api/services/openwa/install`    | Open-wa von npm (`@open-wa/wa-automate`) installieren                           |
+| `POST`    | `/api/services/openwa/start`      | Open-wa auf Port 8323 starten (Standard)                                        |
+| `POST`    | `/api/services/openwa/stop`       | Stoppen Sie Open-Wa                                                             |
+| `POST`    | `/api/services/openwa/restart`    | Starten Sie open-wa neu                                                         |
+| `POST`    | `/api/services/openwa/update`     | Auf eine neuere Version aktualisieren                                           |
+| `GET`     | `/api/services/openwa/status`     | Live- + DB-Status                                                               |
+| `POST`    | `/api/services/openwa/auto-start` | Automatischen Start umschalten                                                  |
+| `GET`     | `/api/services/openwa/logs`       | SSE-Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs`-Route) |
 
-**API -Schlüssel:** injiziert als `WA_KEY` — open-was generische `WA_*` -prefixed env-Überschreibung ordnet es der Option `--key`/`-k` CLI zu (`dist/cli/setup.js::envArgs()`, überprüft anhand des installierten 4.76.0-Pakets). Bei der Generierung durch `generateServiceApiKey()` wird `ow_` vorangestellt. open-wa liest den Schlüssel aus einem `key`/`api_key` HTTP Header (nicht `Authorization: Bearer`) zurück; `/api-docs*` ist explizit von der Prüfung ausgenommen (`setupAuthenticationLayer` in `dist/cli/server.js`), sodass der Integritätstest keinen Authentifizierungsheader benötigt.
+**API-Schlüssel:** injiziert als `WA_KEY` — open-was generische `WA_*` -prefixed env-Überschreibung ordnet es der Option `--key`/`-k` CLI zu (`dist/cli/setup.js::envArgs()`, überprüft anhand des installierten 4.76.0-Pakets). Bei der Generierung durch `generateServiceApiKey()` wird `ow_` vorangestellt. open-wa liest den Schlüssel aus einem `key`/`api_key` HTTP Header (nicht `Authorization: Bearer`) zurück; `/api-docs*` ist explizit von der Prüfung ausgenommen (`setupAuthenticationLayer` in `dist/cli/server.js`), sodass der Integritätstest keinen Authentifizierungsheader benötigt.
 
 **Paarung:** open-wa ist inoffiziell und nicht mit WhatsApp — verbunden. Die verbundene Nummer birgt ein Verbotsrisiko aufgrund der eigenen Automatisierungserkennung von WhatsApp. Beim ersten Start wird der Pairing- QR Code auf stdout gedruckt und über den vorhandenen Protokoll panel/SSE Stream angezeigt — gibt es in dieser Integration noch keinen dedizierten QR-Bild-Endpunkt.
 
 ---
 
-### 4,7 LLMLingua -Endpunkte (8 Routen)
+### 4,7 LLMLingua-Endpunkte (8 Routen)
 
-LLMLingua ist ein Sidecar mit Prompt-Komprimierung, der `@atjsh/llmlingua-2` umschließt (echtes ONNX Token-Klassifizierungsmodell, beim ersten `/compress` -Aufruf von Hugging Face heruntergeladen). Es verwendet die gleiche Endpunktform wie Bifrost (kein API -Schlüssel — `needsApiKey: false`, es verarbeitet niemals Anmeldeinformationen).
+LLMLingua ist ein Sidecar mit Prompt-Komprimierung, der `@atjsh/llmlingua-2` umschließt (echtes ONNX Token-Klassifizierungsmodell, beim ersten `/compress`-Aufruf von Hugging Face heruntergeladen). Es verwendet die gleiche Endpunktform wie Bifrost (kein API-Schlüssel — `needsApiKey: false`, es verarbeitet niemals Anmeldeinformationen).
 
 | Verfahren | Weg                                            | Beschreibung                                                                                |
 | --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -508,12 +518,12 @@ LLMLingua ist ein Sidecar mit Prompt-Komprimierung, der `@atjsh/llmlingua-2` ums
 | `POST`    | `/api/services/llmlingua/stop`                 | Stoppen Sie den Beiwagen                                                                    |
 | `POST`    | `/api/services/llmlingua/restart`              | Starten Sie den Beiwagen neu                                                                |
 | `POST`    | `/api/services/llmlingua/update`               | Aktualisieren Sie auf die neuere Paketversion                                               |
-| `GET`     | `/api/services/llmlingua/status`               | Live- + DB -Status                                                                          |
+| `GET`     | `/api/services/llmlingua/status`               | Live- + DB-Status                                                                           |
 | `POST`    | `/api/services/llmlingua/auto-start`           | Automatischen Start umschalten                                                              |
 | `POST`    | `/api/services/llmlingua/auto-restart-adopted` | Schalten Sie den automatischen Neustart einer übernommenen (bereits vorhandenen) Instanz um |
-| `GET`     | `/api/services/llmlingua/logs`                 | SSE -Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs` -Route)           |
+| `GET`     | `/api/services/llmlingua/logs`                 | SSE-Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs`-Route)             |
 
-**Beiwagenvertrag:** Das Serverskript macht `GET /health` (Instant — wartet nicht auf das Modell) und `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`) verfügbar. Das Modell wird beim ersten `/compress` -Aufruf langsam geladen.
+**Beiwagenvertrag:** Das Serverskript macht `GET /health` (Instant — wartet nicht auf das Modell) und `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`) verfügbar. Das Modell wird beim ersten `/compress`-Aufruf langsam geladen.
 
 **Kompressionsverkabelung:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` ruft `LLMLINGUA_BASE_URL` (Standard `http://127.0.0.1:20135`) auf und akzeptiert die Antwort des Sidecars nur, wenn sie unbedingt kürzer als die Eingabe ist; Jeder Fehler (nicht ausgeführt, Zeitüberschreitung, keine Reaktion) fällt auf das In-Process-Worker-Thread-Backend (`./worker.ts`) zurück.
 
@@ -521,7 +531,7 @@ LLMLingua ist ein Sidecar mit Prompt-Komprimierung, der `@atjsh/llmlingua-2` ums
 
 ### 4,8 Sing-Box-Endpunkte (8 Routen)
 
-sing-box hat die gleiche Endpunktform wie Mux — keine `rotate-key` Route, keine API -Schlüsselinjektion (`needsApiKey: false` in `bootstrap.ts`). Es wird nur über den Lebenszyklus verwaltet: niemals ein routing/LLM Anbieter. `install()` lädt die offizielle GitHub -Release-Binärdatei (`SagerNet/sing-box`) für die angeheftete Version (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) herunter und überprüft ihre SHA256 anhand einer in derselben Datei gespeicherten Prüfsumme, bevor sie jemals auf die Festplatte geschrieben wird. — Jede andere angeforderte Version wird abgelehnt.
+sing-box hat die gleiche Endpunktform wie Mux — keine `rotate-key` Route, keine API-Schlüsselinjektion (`needsApiKey: false` in `bootstrap.ts`). Es wird nur über den Lebenszyklus verwaltet: niemals ein routing/LLM Anbieter. `install()` lädt die offizielle GitHub-Release-Binärdatei (`SagerNet/sing-box`) für die angeheftete Version (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) herunter und überprüft ihre SHA256 anhand einer in derselben Datei gespeicherten Prüfsumme, bevor sie jemals auf die Festplatte geschrieben wird. — Jede andere angeforderte Version wird abgelehnt.
 
 | Verfahren | Weg                                          | Beschreibung                                                                                    |
 | --------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -530,12 +540,12 @@ sing-box hat die gleiche Endpunktform wie Mux — keine `rotate-key` Route, kein
 | `POST`    | `/api/services/singbox/stop`                 | Hör auf zu singen                                                                               |
 | `POST`    | `/api/services/singbox/restart`              | Singbox neu starten                                                                             |
 | `POST`    | `/api/services/singbox/update`               | Re-verify/reinstall die angeheftete Veröffentlichung                                            |
-| `GET`     | `/api/services/singbox/status`               | Live- + DB -Status                                                                              |
+| `GET`     | `/api/services/singbox/status`               | Live- + DB-Status                                                                               |
 | `POST`    | `/api/services/singbox/auto-start`           | Automatischen Start umschalten                                                                  |
 | `POST`    | `/api/services/singbox/auto-restart-adopted` | Schalten Sie den automatischen Neustart für einen übernommenen (bereits vorhandenen) Prozess um |
-| `GET`     | `/api/services/singbox/logs`                 | SSE -Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs` -Route)               |
+| `GET`     | `/api/services/singbox/logs`                 | SSE-Protokollende (über eine gemeinsam genutzte dynamische `[name]/logs`-Route)                 |
 
-**TPROXY Verkabelung:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) schreibt `config.json` und startet den Supervisor, bevor `applyTproxy()` die TPROXY -Firewallregeln installiert. Wenn der Supervisor fehlt oder `running` nicht erreicht, protokolliert er jetzt auf Fehlerebene (anstatt den Fehler stillschweigend zu verschlucken), sodass ein Bediener erkennen kann, dass die TPROXY Regeln angewendet wurden, ohne dass ein funktionierender Listener dahinter steckte.
+**TPROXY Verkabelung:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) schreibt `config.json` und startet den Supervisor, bevor `applyTproxy()` die TPROXY-Firewallregeln installiert. Wenn der Supervisor fehlt oder `running` nicht erreicht, protokolliert er jetzt auf Fehlerebene (anstatt den Fehler stillschweigend zu verschlucken), sodass ein Bediener erkennen kann, dass die TPROXY Regeln angewendet wurden, ohne dass ein funktionierender Listener dahinter steckte.
 
 ---
 
@@ -555,7 +565,7 @@ Dieser Proxy:
 - Entfernt `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` aus der Antwort
 - Schreibt HTML Antworten um, um `<base href>` einzufügen und absolute Pfade zu normalisieren (`/foo` → `/dashboard/.../embed/foo`).
 
-WebSocket Upgrades für das eingebettete Dashboard werden von einem Begleitserver an einem dedizierten Port verwaltet (siehe `src/lib/services/embedWsProxy.ts`). Jedes Upgrade wird autorisiert, bevor der Tunnel geöffnet wird, mit den gleichen Regeln wie die HTTP Einbettungsroute: Der Peer muss ein Loopback ohne Reverse-Proxy-Weiterleitungsheader sein, ein Browser- `Origin` muss ein Dashboard-Ursprung sein (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` erweitern die Loopback-Standardeinstellungen), und der Aufrufer benötigt eine Dashboard-Sitzung oder einen API -Schlüssel für den Verwaltungsbereich, es sei denn, die Dashboard-Anmeldung ist deaktiviert.
+WebSocket Upgrades für das eingebettete Dashboard werden von einem Begleitserver an einem dedizierten Port verwaltet (siehe `src/lib/services/embedWsProxy.ts`). Jedes Upgrade wird autorisiert, bevor der Tunnel geöffnet wird, mit den gleichen Regeln wie die HTTP Einbettungsroute: Der Peer muss ein Loopback ohne Reverse-Proxy-Weiterleitungsheader sein, ein Browser- `Origin` muss ein Dashboard-Ursprung sein (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` erweitern die Loopback-Standardeinstellungen), und der Aufrufer benötigt eine Dashboard-Sitzung oder einen API-Schlüssel für den Verwaltungsbereich, es sei denn, die Dashboard-Anmeldung ist deaktiviert.
 
 **Sicherheit:** Die eingebetteten Proxy-Routen sind unter `LOCAL_ONLY_API_PREFIXES` klassifiziert und können nur über Loopback erreicht werden. Ein Angreifer, der ein JWT über einen Cloudflare/Ngrok Tunnel erhält, kann keine Proxy-Verbindung zu eingebetteten Diensten herstellen.
 

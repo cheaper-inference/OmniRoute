@@ -28,34 +28,36 @@ Kuhusiana: [Hali ya Mbali](./REMOTE-MODE.md) (jinsi `oma_live_…` inavyotengene
 
 ---
 
-## Matrisi za Wigo
+## Matrices ya upeo
 
-Wigo wa usimamizi wa funguo za API na wigo wa tokeni za ufikiaji ni misamiati tofauti.
-Wigo wa zana za MCP ni msamiati wa tatu, huchunguzwa kwa kutumia `scopeMatches` badala ya
-mojawapo ya kazi katika jedwali hapa chini. Sambamba:
-[Nafasi tatu za majina ya wigo](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Mawanda ya usimamizi wa ufunguo wa API na upeo wa ishara za ufikiaji ni msamiati tofauti. MCP mawanda ya zana ni msamiati wa tatu, ulioangaliwa na `scopeMatches` badala ya utendaji wowote katika majedwali yaliyo hapa chini. Upande kwa upande: [Nafasi tatu za majina](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Wigo wa Tokeni za Ufikiaji (`oma_live_…`)
+### Mipaka ya Tokeni ya Ufikiaji (`oma_live_…`)
 
-| Wigo    | Shughuli za Kawaida                                                                    |
-| ------- | -------------------------------------------------------------------------------------- |
-| `read`  | Orodha/hali ya GETs ambazo tokeni inaruhusiwa kuona                                    |
-| `write` | Mabadiliko (kuunda/kusasisha/kufuta) chini ya msimamizi                                |
-| `admin` | CLI kamili ya mbali / tokeni ya kuunganisha (chaguo-msingi za kuanzisha nenosiri hapa) |
+| Upeo    | Shughuli za kawaida                                                                     |
+| ------- | --------------------------------------------------------------------------------------- |
+| `read`  | List/status GETs kwamba ishara inaruhusiwa kuona                                        |
+| `write` | Mabadiliko (create/update/delete) chini ya msimamizi                                    |
+| `admin` | CLI kamili ya mbali / tokeni ya unganisha (chaguo-msingi za bootstrap ya nenosiri hapa) |
 
-Tokeni yenye `read` haiwezi kuita njia ya `write`. Muundo wa ujumbe wa wakati wa utekelezaji:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Ishara iliyo na `read` haiwezi kuita njia `write`. Umbo la ujumbe wa wakati wa utekelezaji: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Wigo wa usimamizi wa funguo za API
+Mabadiliko haya yanahitaji `admin` (`src/server/authz/accessScopes.ts` inayo orodha kamili):
 
-| Wigo     | Maana                                                                             |
-| -------- | --------------------------------------------------------------------------------- |
-| (none)   | Utabiri pekee. Njia za usimamizi hurejesha 403.                                   |
-| `manage` | API ya Usimamizi (lango sawa na tawi la funguo za API la `requireManagementAuth`) |
-| `admin`  | Pia inakidhi `hasManageScope` (inachukuliwa kuwa na uwezo wa usimamizi)           |
+- miunganisho ya watoa huduma (`/api/providers`) na nodi za watoa huduma maalum (`/api/provider-nodes`);
+- API funguo (`/api/keys`);
+- usanidi wa CLI ulioandikwa kwenye seva pangishi (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` na `backups`);
+- anwani mpya ya seva mbadala au eneo la kuhamisha la kumbukumbu ambalo huhifadhi kitambulisho chake kilichohifadhiwa. Na `write`, tuma kitambulisho tena katika ombi sawa. Relay daima huweka ishara yake, kwa hivyo anwani mpya yake inahitaji `admin`.
 
-Washa `manage` kwenye ufunguo katika UI ya Funguo za API / Kidhibiti cha API. Usitumie tena
-ufunguo wa mteja wa gumzo kwa otomatiki isipokuwa kama umetoa wigo huo kwa makusudi.
+### Mawanda ya usimamizi wa ufunguo wa API
+
+| Upeo     | Maana                                                                          |
+| -------- | ------------------------------------------------------------------------------ |
+| (hakuna) | Hitimisho pekee. Njia za usimamizi zinarudi 403.                               |
+| `manage` | Usimamizi API (lango sawa na tawi la ufunguo wa `requireManagementAuth` API)   |
+| `admin`  | Pia inatosheleza `hasManageScope` (inachukuliwa kama yenye uwezo wa usimamizi) |
+
+Washa `manage` kwenye kitufe kwenye Vifunguo vya API / API Meneja UI. Usitumie tena ufunguo wa kiteja cha gumzo kujiendesha kiotomatiki isipokuwa kama umetoa upeo huo kimakusudi.
 
 ---
 

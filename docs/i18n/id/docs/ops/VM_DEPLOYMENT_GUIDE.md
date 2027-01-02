@@ -27,16 +27,16 @@ Panduan lengkap untuk menginstal dan mengonfigurasi OmniRoute pada VM (VPS) deng
 
 ## 1. Konfigurasikan VM
 
-### 1.1 Buat instans
+### 1.1 Buat instance
 
-Di penyedia VPS pilihan Anda:
+Pada penyedia VPS pilihan Anda:
 
 - Pilih Ubuntu 24.04 LTS
 - Pilih paket minimum (1 vCPU / 1 GB RAM)
 - Tetapkan kata sandi root yang kuat atau konfigurasikan kunci SSH
-- Catat **IP publik** (misalnya, `203.0.113.10`)
+- Perhatikan** IP publik** (misalnya, `203.0.113.10`)
 
-### 1.2 Hubungkan melalui SSH
+### 1.2 Terhubung melalui SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Instal Docker
 
 ```bash
-# Instal dependensi
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Tambahkan repositori resmi Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Konfigurasikan Firewall (UFW)
+### 1.6 Konfigurasi Firewall (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (pengalihan)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Kiat**: Untuk keamanan maksimum, batasi port 80 dan 443 hanya untuk IP Cloudflare. Lihat bagian [Keamanan Tingkat Lanjut](#advanced-security).
+> **Tip** : Untuk keamanan maksimum, batasi port 80 dan 443 hanya pada Cloudflare IPs. Bagian [Keamanan Tingkat Lanjut](#6-advanced-security) mengonfigurasi alamat proxy tepercaya di nginx, tetapi tidak membatasi akses ke port ini. Terapkan pembatasan firewall tersebut secara terpisah.
 
 ---
 

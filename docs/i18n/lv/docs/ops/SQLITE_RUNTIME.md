@@ -47,7 +47,7 @@ baitus un salīdzina tos ar zināmajiem platformu maģiskajiem baitiem:
 
 Neatbilstoši maģiskie baiti → fails tiek ignorēts, un atkāpšanās turpinās ar nākamo darbību.
 
-## Aktīvā draivera pārbaude
+## Pārbauda aktīvo draiveri
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -106,13 +106,9 @@ Implementācija:
 
 ## Viena rakstītāja topoloģija (HA netiek atbalstīta)
 
-Iepriekš aprakstītā draiveru atkāpšanās ķēde joprojām darbojas **vienā procesā**.
-OmniRoute ar noklusējuma SQLite konfigurāciju izmanto **vienu rakstītāju**:
+Iepriekš esošā vadītāja atkāpšanās ķēde joprojām darbojas** viens process** . Noklusējuma SQLite OmniRoute ir a** viens rakstnieks** :
 
-- Nepievienojiet divas OmniRoute replikas vienam un tam pašam `storage.sqlite` failam.
-- Konteinera restartēšana, Recreate izvietošana, procesa apturēšana OOM dēļ vai HEALTHCHECK restartēšana
-  pārtrauc katru aktīvo SSE sesiju. Standarta darbības ceļā sesiju pakāpeniska slēgšana nav paredzēta.
-- Orķestratora darbspējas pārbaude, kas lēnu `/healthz` uzskata par nedarbojošos, apturēs vienīgo
-  repliku. Darbspējas pārbaudei dodiet priekšroku TCP, bet gatavības pārbaudei — HTTP `/healthz`. Skatiet
-  [Docker rokasgrāmatu — pieejamība](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  un [Kubernetes pārbaužu ieteikumus](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Nepievienojiet vienam `storage.sqlite` failam divas OmniRoute kopijas.
+- Jaunā instalēšanas reizē un pēc jaunināšanas pirmais process, kas atver datu bāzi, to izveido vai migrē. Jebkurš cits OmniRoute process tajā pašā mašīnā, kas to tikmēr atver, piemēram, redaktors, kurā darbojas `omniroute --mcp`, reģistrē, ka tas gaida, un turpinās, kad pirmais beidzas. Ja pirmais process nomirst, nākamais pārņem uzreiz. Ja tas ir dzīvs, bet nebeidzas 10 minūšu laikā, gaidīšanas process apstājas ar kļūdu. Gaidīšanas laikā blakus datubāzei tiek izmantots tukšs fails `storage.sqlite.migration-lock`. Atstājiet šo failu vietā.
+- Konteinera restartēšana, atkārtota izvietošana, OOM kill vai HEALTHCHECK restartēšana tiek pārtraukta katrā SSE sesijā lidojuma laikā. Krājuma ceļā nav sesijas aizplūšanas.
+- Orķestra dzīvīgums, kas lēnu `/healthz` uzskata par mirušu, nogalinās vienīgo kopiju. Dodiet priekšroku TCP dzīvīgumam + HTTP `/healthz` gatavībai. Skatiet [Docker rokasgrāmatu — pieejamība](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) un [Kubernetes zondes ieteikumus](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

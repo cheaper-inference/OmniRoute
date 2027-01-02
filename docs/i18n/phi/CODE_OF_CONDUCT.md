@@ -57,7 +57,7 @@ kinatawan sa isang online o offline na kaganapan.
 
 Ang mga pagkakataon ng mapang-abuso, panliligalig, o kung hindi man ay hindi katanggap-tanggap na pag-uugali ay maaaring iulat sa mga pinuno ng komunidad na responsable para sa pagpapatupad sa pamamagitan ng pagbubukas ng pribadong advisory sa seguridad sa
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-o sa pamamagitan ng pag-email sa maintainer sa diegosouza.pw@outlook.com. Para sa mga insidenteng sensitibo sa seguridad, tingnan [`SECURITY.md`](SECURITY.md). Lahat ng reklamo ay susuriin at iimbestigahan kaagad at patas.
+o sa pamamagitan ng pag-email sa maintainer sa <diegosouza.pw@outlook.com>. Para sa mga insidenteng sensitibo sa seguridad, tingnan [`SECURITY.md`](SECURITY.md). Lahat ng reklamo ay susuriin at iimbestigahan kaagad at patas.
 
 Ang lahat ng mga pinuno ng komunidad ay obligadong igalang ang privacy at seguridad ng reporter ng anumang insidente.
 
@@ -107,17 +107,15 @@ indibidwal, o agresyon laban sa o paghamak sa mga pangkat ng mga indibidwal.
 **Kahihinatnan**: Isang permanenteng pagbabawal sa anumang uri ng pampublikong pakikipag-ugnayan sa loob
 ng komunidad.
 
-## Attribution
+## Pagpapatungkol
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Ang Code of Conduct na ito ay inangkop mula sa [Contributor Covenant][homepage], bersyon 2.1, na makukuha sa
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Ang Mga Alituntunin sa Epekto ng Komunidad ay binigyang inspirasyon ng [hagdan ng pagpapatupad ng code of conduct ng Mozilla](https://github.com/mozilla/diversity).
 
 [homepage]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Para sa mga sagot sa mga karaniwang tanong tungkol sa code of conduct na ito, tingnan ang FAQ at
+<https://www.contributor-covenant.org/faq>. Available ang mga pagsasalin sa
+<https://www.contributor-covenant.org/translations>.

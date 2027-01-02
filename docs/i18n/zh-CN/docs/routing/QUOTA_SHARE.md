@@ -393,7 +393,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>`是UTC中的ISO 8601 瞬间。然后拒绝携带`Retry-After`：直到那一刻的整秒，加上一。等待那么长时间的客户端最多会在该时刻后一秒重试。当未知时刻时，拒绝既不携带句子也不携带标题。绝对的上限拒绝不会带来任何影响。公共代码仍然是`quota_share_blocked`。
 
-共享拒绝不会影响共享连接。它没有设置冷却时间，没有模型锁定，也没有提供者断路器故障，并且池中的其他密钥将继续得到服务。当组合的每个目标都拒绝其共享的密钥时，组合将立即回答 429。它的答案带有`Retry-After`提示。嵌入路径以相同的句子结束其拒绝，并且不发送`Retry-After`。
+共享拒绝不会影响共享连接。它没有设置冷却时间，没有模型锁定，也没有提供者断路器故障，并且池中的其他密钥将继续得到服务。当组合的每个目标都拒绝其共享的密钥时，组合将立即回答 429。它的答案带有`Retry-After`提示。如果之前没有调用任何提供者，则拒绝不会被计入`maxGlobalAttempts`。然后，组合会跳过固定到同一连接的其他目标以完成请求的其余部分，但有两个例外：模型上限仅拒绝一个模型，并且仍会询问具有`fallbackOnlyOnQuotaExhaustion`目标，因为它自己的拒绝可以停止组合。嵌入路径以相同的句子结束其拒绝，并且不发送`Retry-After`。
 
 ### POST hook（记录消费）
 
@@ -428,33 +428,32 @@ if (candidate.quotaSoftPenalty) {
 
 组件（全部在`src/app/(dashboard)/dashboard/costs/quota-share/`中）：
 
-| 成分                   | 目的                                                 |
-| ---------------------- | ---------------------------------------------------- |
-| `QuotaConceptCard`     | 向新用户解释配额共享的介绍卡                         |
-| `CreatePoolModal`      | 创建一个新的配额池（连接+名称+初始分配）             |
-| `PoolCard`             | 每个池的摘要：名称、连接、分配计数                   |
-| `DimensionBar`         | 每维堆叠条：每个键所占+全局使用量                    |
-| `AllocationTable`      | 包含已消耗、公平份额、 deficit/surplus、借用标志的表 |
-| `BurnRateChart`        | EMA燃烧率折线图（通过`dynamic()`进行惰性 Recharts）  |
-| `EditAllocationsModal` | 编辑池的分配权重、上限和策略                         |
-| `BorrowModeField`      | 向导中的借用模式选择器（`saturation`或`consent`）    |
-| `LendingBadge`         | 借出密钥上的只读徽章，仅在`consent`池中              |
+| 成分               | 目的                                                 |
+| ------------------ | ---------------------------------------------------- |
+| `QuotaConceptCard` | 向新用户解释配额共享的介绍卡                         |
+| `PoolWizard`       | 创建或编辑池：帐户、计划限制、密钥和分配             |
+| `PoolCard`         | 每个池的摘要：名称、连接、分配计数                   |
+| `DimensionBar`     | 每维堆叠条：每个键所占+全局使用量                    |
+| `AllocationTable`  | 包含已消耗、公平份额、 deficit/surplus、借用标志的表 |
+| `BurnRateChart`    | EMA燃烧率折线图（通过`dynamic()`进行惰性 Recharts）  |
+| `BorrowModeField`  | 向导中的借用模式选择器（`saturation`或`consent`）    |
+| `LendingBadge`     | 仅在`consent`池中借出的密钥上的只读徽章              |
 
 贷款徽章显示百分比以及设置后的UTC中的截止日期以及指定的区域。它在使用快照时判断截止时间。已过期或无法读取的截止日期显示为`lending expired`。
 
 页面挂钩：
 
-- `usePools` —每 30 秒获取一次`GET /api/quota/pools` 。
-- `usePoolUsage` —按需获取`GET /api/quota/pools/[id]/usage` 。
+- `usePools` —每 30 秒获取一次`GET /api/quota/pools`。
+- `usePoolUsage` —按需获取`GET /api/quota/pools/[id]/usage`。
 - `useLocalStoragePoolMigration` —在挂载时运行一次以迁移旧的LS数据。
 
-池向导的关键步骤有一个`Show usage by member to key holders`框。它设置池的`memberBreakdown`选项（请参阅[成员使用](#member-usage)）。在其下方，向导警告知道使用哪个键的人可以将条与该键匹配。勾选该框后，当该步骤列出的键少于 3 个或多于 20 个时，它会这样显示，因为条形图将保持隐藏状态。它对步骤中的键进行计数，但无法判断哪些键可以发出请求。
+池向导的关键步骤有一个`Show usage by member to key holders`框。它设置池的`memberBreakdown`选项（请参阅[成员使用](#member-usage)）。在其下方，向导警告知道使用哪个键的人可以将条形与该键匹配。勾选该框后，当该步骤列出的键少于 3 个或多于 20 个时，它会这样显示，因为条形图将保持隐藏状态。它对步骤中的键进行计数，但无法判断哪些键可以发出请求。
 
-### `/dashboard/costs/quota-share/plans` —提供者计划配置
+### 提供者计划配置
 
-- `ProviderPlanConfigClient.tsx`：用于选择提供者、查看已解析计划（从目录自动或手动覆盖）以及编辑维度的下拉列表。
+- 池向导的第二步是编辑池第一个连接的计划尺寸。
 - 更改写入`PUT /api/quota/plans/[connectionId]`。
-- 删除将恢复为目录或空计划。
+- 同一路径上的`DELETE`恢复到目录或空计划。
 
 ---
 
@@ -729,21 +728,21 @@ DB设置 (`quotaStore.*`) 覆盖环境变量。
 
 ## 故障排除
 
-### 已配置 Redis 但无法连接
+### Redis已配置但未连接
 
-检查是否已安装 `ioredis`（`npm ls ioredis`），并确认 `QUOTA_STORE_REDIS_URL` 可访问。连接失败时，工厂会回退到 SQLite（以 `warn` 级别记录）。
+检查`ioredis`是否已安装 (`npm ls ioredis`) 并且`QUOTA_STORE_REDIS_URL`是否可访问。连接失败时，工厂会回退到SQLite （记录在`warn`）。
 
-### `peek` 返回过时结果/失效时放行
+### `peek`返回陈旧/失败打开
 
-如果 `peek` 抛出异常，`enforceQuotaShare` 会将结果视为“允许”（失效时放行）。检查 `pino` 日志中的 `quota:enforce` 和 `quota:factory` 条目以确定根本原因。
+如果`peek`抛出异常， `enforceQuotaShare`将结果视为“允许”（失败打开）。检查`pino`日志中的`quota:enforce`和`quota:factory`条目以确定根本原因。
 
-### 消耗计数器偏移
+### 消耗计数器漂移
 
-如果提供者的实际使用量与计数器不同，这是预期现象——双桶滑动窗口在窗口边界处约有 1% 的误差，并且 `consume` 是响应后即发即弃的操作。饱和度信号（`saturationSignals.ts`）会以 30 秒 TTL 读取提供者的实际利用率，并相应调整 `globalUsedPercent`。
+如果实际的提供者使用情况与计数器不同，则预计— 2 桶滑动窗口在窗口边界处有~ 1% 的误差，并且`consume`是即发即忘的响应后。饱和信号 (`saturationSignals.ts`) 使用 30 秒TTL读取实际提供者利用率，并相应地调整`globalUsedPercent`。
 
-### 配额池的消耗速率显示“无数据”
+### 矿池显示燃烧率“无数据”
 
-`computeBurnRate` 至少需要 2 个历史样本。此前未调用过 `consume` 的新配额池将显示 `tokensPerSecond: 0` 和 `timeToExhaustionMs: null`。
+燃烧率是滑动窗口的代币消耗除以该窗口的长度（`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`）。它需要计划中的`tokens`维度和最后一个窗口中的`consume`调用。在池被使用一整个窗口之前，该速率低于实际速率。
 
 ---
 

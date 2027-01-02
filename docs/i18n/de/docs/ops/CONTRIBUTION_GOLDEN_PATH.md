@@ -47,8 +47,8 @@ Bei den folgenden Befehlen handelt es sich um minimale, fokussierte Prüfungen u
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Testen Sie außerdem jede betroffene Anfragefamilie: Chat, Antworten, Bilder, Ei
 **Fokussierte Schleife**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -80,13 +80,13 @@ Verwenden Sie lokal deterministische Mock-Upstream-Tests. Live-Combo-Smokes erfo
 **Verträge**
 
 - Next.js route/page und gemeinsame Komponentengrenzen unter `src/app/` und `src/shared/components/`.
-- API -Antwortformen, loading/empty/error Zustände, Tastatur- und Bildschirmleseverhalten, responsives Layout, Design und Gebietsschemaerweiterung.
-- Englische UI -Quellzeichenfolgen in `src/i18n/messages/en.json`; Codieren Sie keine neue, für den Benutzer sichtbare Kopie fest.
+- API-Antwortformen, loading/empty/error Zustände, Tastatur- und Bildschirmleseverhalten, responsives Layout, Design und Gebietsschemaerweiterung.
+- Englische UI-Quellzeichenfolgen in `src/i18n/messages/en.json`; Codieren Sie keine neue, für den Benutzer sichtbare Kopie fest.
 
 **Fokussierte Schleife**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -124,14 +124,14 @@ Dabei handelt es sich um eine Orientierungshilfe für das bestehende System und 
 
 **Verträge**
 
-- Öffentliche Befehle und Flags in `bin/cli/`, generierte API -Befehle, Exit-Codes, stdout/stderr und JSON -Ausgabeformen, config/environment -Verhalten und gepackte Dateien.
-- Für benutzerseitige CLI -Zeichenfolgen muss die CLI i18n-Ebene verwendet werden (`t()` Schlüssel, die in `bin/cli/locales/en.json` vorhanden sind). Eine Funktion PR bearbeitet nur `en.json`; `pt-BR` und die anderen Gebietsschemas werden bei der Veröffentlichung fertiggestellt.
+- Öffentliche Befehle und Flags in `bin/cli/`, generierte API-Befehle, Exit-Codes, stdout/stderr und JSON-Ausgabeformen, config/environment-Verhalten und gepackte Dateien.
+- Für benutzerseitige CLI-Zeichenfolgen muss die CLI i18n-Ebene verwendet werden (`t()` Schlüssel, die in `bin/cli/locales/en.json` vorhanden sind). Eine Funktion PR bearbeitet nur `en.json`; `pt-BR` und die anderen Gebietsschemas werden bei der Veröffentlichung fertiggestellt.
 - Behalten Sie Node als unterstützte Laufzeit und veröffentlichten Binärvertrag bei.
 
 **Fokussierte Schleife**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -144,7 +144,7 @@ Verwenden Sie den genauen Befehl in einem temporären Datenverzeichnis, wenn das
 
 **Verträge**
 
-- Domänenmodule unter `src/lib/db/`; Importieren Sie bestimmte Module direkt (die alte `localDb.ts` -Reexportebene wurde entfernt).
+- Domänenmodule unter `src/lib/db/`; Importieren Sie bestimmte Module direkt (die alte `localDb.ts`-Reexportebene wurde entfernt).
 - Nummerierte, idempotente SQL Migrationen unter `src/lib/db/migrations/`, Transaktionssicherheit, Upgrade-Verhalten, Indizes und alle vom Schema betroffenen Aufrufer.
 - Routen und Handler geben Roh- SQL niemals direkt aus.
 
@@ -153,8 +153,8 @@ Verwenden Sie den genauen Befehl in einem temporären Datenverzeichnis, wenn das
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ Testen Sie sowohl eine neue Datenbank als auch ein Upgrade vom vorherigen Schema
 **Fokussierte Schleife**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Verwenden Sie `npm run build` nur lokal, wenn sich die Änderung auf die Kompilierung, eigenständige Assembly, Assets oder Laufzeitbündelung auswirkt. Verwenden Sie `npm run build:release` nur für release/deploy Validierung. Der Build von CI ist das letzte plattformübergreifende Signal. Plattformspezifische Electron -Änderungen erfordern den passenden fokussierten Build- oder Smoke-Beweis.
+Verwenden Sie `npm run build` nur lokal, wenn sich die Änderung auf die Kompilierung, eigenständige Assembly, Assets oder Laufzeitbündelung auswirkt. Verwenden Sie `npm run build:release` nur für release/deploy Validierung. Der Build von CI ist das letzte plattformübergreifende Signal. Plattformspezifische Electron-Änderungen erfordern den passenden fokussierten Build- oder Smoke-Beweis.
 
 ## Entwicklerskripte für eine gemeinsam genutzte Maschine
 

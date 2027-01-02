@@ -114,8 +114,8 @@ Jeśli nie możesz ukończyć logowania w przeglądarce:
 Importy zawierające wyłącznie token dostępu nadal działają, ale wygasną bez tokenu odświeżania —
 zaimportuj je ponownie, gdy czat zacznie zwracać błędy uwierzytelniania.
 
-## Powiązane materiały
+## Powiązany
 
-- Wskazówki dotyczące Zed w Dockerze: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Dokumentacja logowania Cursor w OpenCodex (zewnętrzna):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker wytyczne: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor dane logowania (zewnętrzne):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

@@ -17,20 +17,20 @@
 
 ---
 
-## Путь 1 — генератор CLI (без npm install)
+## Генератор — CLI пути 1 (без npm install)
 
-Рекомендуется для конечных пользователей. Поставляется вместе с OmniRoute. Записывает `opencode.json` непосредственно на место.
+Рекомендуется для конечных пользователей. Поставляется с OmniRoute. Пишет `opencode.json` на место.
 
 ```bash
-# После установки OmniRoute (npm i -g omniroute или локального клонирования)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-За кулисами CLI вызывает `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), поэтому существующий `opencode.json` сохраняет остальных провайдеров и комментарии. Запись OmniRoute добавляется или заменяется атомарно.
+За кулисами CLI вызывает `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), поэтому существующий `opencode.json` сохраняет других поставщиков и комментарии. Запись OmniRoute атомарно равна added/replaced.
 
-Итоговый файл (каталог моделей по умолчанию):
+Результирующий файл (каталог модели по умолчанию):
 
 ```jsonc
 {

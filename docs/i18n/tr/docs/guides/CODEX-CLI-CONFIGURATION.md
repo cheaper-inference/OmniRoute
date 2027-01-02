@@ -109,42 +109,44 @@ OmniRoute kullanırken hiçbir zaman ayrı bir dönüştürme proxy'sine ihtiya�
 
 ## Bağlam penceresi ve sıkıştırma
 
-### Token yapılandırma alanları
+### Belirteç yapılandırma alanları
 
-| Alan                             | Açıklama                                                                                                                                                                             |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `model_context_window`           | Etkin model için toplam token bütçesi. Modelin ilan edilen sınırına ayarlayın.                                                                                                       |
-| `model_auto_compact_token_limit` | Otomatik geçmiş sıkıştırmasını tetikleyen eşik. **Maksimum: `model_context_window` değerinin %90'ı** — %90'ın üzerindeki değerler sessizce yok sayılır.                              |
-| `tool_output_token_limit`        | Geçmişte araç çağrısı çıktısı başına saklanan token sınırı. Tek bir büyük araç yanıtının pencereyi doldurmasını önler. **Bu, maksimum çıktı değildir** — geçmişte saklama sınırıdır. |
-| `compact_prompt`                 | Sıkıştırma sırasında kullanılan sistem istemini satır içi olarak geçersiz kılar (v0.138+).                                                                                           |
+| Alan                             | Tanım                                                                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Etkin model için toplam jeton bütçesi. Modelin reklamı yapılan sınırına ayarlayın.                                                                                                                |
+| `model_auto_compact_token_limit` | Otomatik geçmiş sıkıştırmayı tetikleyen eşik.** Maksimum: `model_context_window`%90'ı** %90'ın üzerindeki — değerleri sessizce göz ardı edilir.                                                   |
+| `tool_output_token_limit`        | Geçmişteki araç çağrısı çıktısı başına saklanan belirteçlerin üst sınırı. Tek bir büyük takım yanıtının pencereyi doldurmasını önler.** Bu maksimum çıktı değil** — bir geçmiş saklama kapağıdır. |
+| `compact_prompt`                 | Sıkıştırma sırasında kullanılan sistem istemi için satır içi geçersiz kılma (v0.138 +).                                                                                                           |
 
-> **`model_max_output_tokens` hakkında not**: Bu alan **Codex CLI yapılandırma şemasının bir parçası değildir** (Codex Rust kod tabanında bulunmaz). Ayarlanırsa sessizce yok sayılır. Buna güvenmeyin — geçmişte ne kadar araç çıktısının saklanacağını kontrol etmek için `tool_output_token_limit` kullanın.
+> **`model_max_output_tokens` ile ilgili not** : Bu alan** Codex CLI yapılandırma şemasının parçası değil** ( Codex Rust kod tabanında yok). Ayarlanırsa sessizce göz ardı edilir. Buna güvenmeyin — geçmişte ne kadar takım çıktısının saklandığını kontrol etmek için `tool_output_token_limit` kullanın.
 
 ### Modele göre bağlam pencereleri
 
-| Model                                | OmniRoute kimliği                    | Bağlam penceresi          | `auto_compact` | `tool_output_limit` |
+| Modeli                               | OmniRoute ID                         | Bağlam penceresi          | `auto_compact` | `tool_output_limit` |
 | ------------------------------------ | ------------------------------------ | ------------------------- | -------------- | ------------------- |
 | GPT-5.5                              | `cx/gpt-5.5`                         | 400k güvenilir (maks. 1M) | 350,000        | 32,768              |
 | Kimi K2.7 (düşünme)                  | `kmc/kimi-k2.7`                      | 131,072                   | 112,000        | 32,768              |
 | Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                   | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (düşünme)          | `glm/glm-5.2`                        | 131,072                   | 112,000        | 32,768              |
-| MiMo V2.5 Pro (düşünme)              | `opencode-go/mimo-v2.5-pro`          | 131,072                   | 112,000        | 32,768              |
+| GLM-5 0,2 / 5,2-max (düşünme)        | `glm/glm-5.2`                        | 131,072                   | 112,000        | 32,768              |
+| MiMo V2.5 Pro (düşünüyor)            | `opencode-go/mimo-v2.5-pro`          | 131,072                   | 112,000        | 32,768              |
 | Qwen 3.7 Plus (düşünme)              | `opencode-go/qwen3.7-plus`           | 32,768                    | 28,000         | 16,384              |
 | DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                   | 112,000        | 32,768              |
 | DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                 | 900,000        | 65,536              |
 | MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                   | 112,000        | 32,768              |
 | Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                    | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                    | 28,000         | 16,384              |
+| Nemotron 3 Süper (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                    | 28,000         | 16,384              |
 | GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                    | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                    | 56,000         | 16,384              |
+| DeepSeek V4 Flaş (OllamaCloud)       | `ollamacloud/deepseek-v4-flash`      | 65,536                    | 56,000         | 16,384              |
 | Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                 | 850,000        | 32,768              |
 | GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                   | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                   | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                   | 220,000        | 16,384              |
+| GLM-4.7 Flaş                         | `glm/glm-4.7-flash`                  | 131,072                   | 112,000        | 16,384              |
+| Mistral Büyük Son                    | `mistral/mistral-large-latest`       | 262,144                   | 220,000        | 16,384              |
 
-> **Sıkıştırma formülü:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. 20k'nın üzerindeki değerler sıkıştırma tetikleyicisini değiştirmez.
+> **Sıkıştırma formülü:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. 20k'nin üzerindeki değerler sıkıştırma tetikleyicisini değiştirmez.
 
-> **Genel kural:** `model_auto_compact_token_limit` değerini `model_context_window` değerinin %85–88'ine ayarlayın. Asla %90'ın üzerine çıkmayın — sessizce yok sayılır.
+<!-- -->
+
+> **Temel kural:** `model_auto_compact_token_limit` `model_context_window`%85-88'ine ayarlayın. Hiçbir zaman %90 — üzerine çıkmayın, sessizce göz ardı edilir.
 
 ---
 
@@ -160,6 +162,22 @@ OmniRoute'taki tüm Codex modelleri `cx/` önekini kullanır:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Diğer sağlayıcılar kendi öneklerini kullanır (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — önek, OmniRoute sağlayıcı takma adıyla eşleşir.
+
+---
+
+## Diğer sağlayıcıların modelleri için Kod Modu ve çoklu aracı
+
+OmniRoute Codex verdiği model kataloğunda (`/v1/models?catalog=codex` ve Codex kartından yazılan dosya) yalnızca `codex/*` modelleri Kod Modu ve çoklu ajan sunmaktadır. Diğer modeller düz kabuk araçlarına sahiptir çünkü bazıları Kod Modu araçlarını kullanamaz.
+
+Bir model bunları iyi bir şekilde ele alıyorsa, onu `code_mode` geçersiz kılma ile etkinleştirin. İsteğin bir yönetim oturum açma adı veya anahtarı olması gerekiyor:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Bu otomatik rota için hedef olarak `auto/cheap` ve birleşik veya düz `auto` için `combo/<name>` kullanın. Bunu geri almak için `DELETE` sorgu parametreleriyle aynı `target` ve `key` ile gönderin. Codex kataloğu bir dosyadan okursa Codex kartını tekrar uygulayın.
 
 ---
 
@@ -277,34 +295,34 @@ codex -p chat     # cx/gpt-5.5, çaba ayarlanmamış (sunucu varsayılanı)
 
 ## `omniroute setup-codex` ile profilleri otomatik olarak oluşturma
 
-OmniRoute'u bir VPS üzerinde çalıştırıyorsanız canlı model kataloğundan otomatik olarak profil dosyaları oluşturabilirsiniz:
+OmniRoute bir VPS üzerinde çalıştırırsanız profil dosyalarını canlı model kataloğundan otomatik olarak oluşturabilirsiniz:
 
 ```bash
-# Bir VPS'ten (20128 numaralı bağlantı noktasındaki yerel OmniRoute'u kullanır)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Herhangi bir makineden — VPS'nizi belirtin
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Dosyaları yazmadan önizleyin
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Yalnızca GLM ve Kimi profillerini oluşturun
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Özel bir dizine yazın
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Komut `/v1/models` verilerini alır, bilinen modeller için ayarlanmış profilleri kullanır, diğer uyumlu metin modelleri için katalog meta verilerine başvurur ve her biri için `~/.codex/<name>.config.toml` dosyasını yazar. İdempotenttir — yeniden çalıştırılması güvenlidir.
+Komut `/v1/models` getirir, bilinen modeller için ayarlanmış profilleri kullanır, diğer uyumlu metin modelleri için katalog meta verilerine geri döner ve her biri için `~/.codex/<name>.config.toml` yazar. Idempotent — yeniden çalıştırılması güvenlidir.
 
-Temel `config.toml` dosyasında `model_providers.omniroute` tanımı yoksa açıkça çalıştırılan `setup-codex`, seçilen yerel veya uzak uç noktayı kullanarak bu tanımı oluşturulan her katmana ekler. Temel dosya değiştirilmeden bırakılır. Mevcut bir sağlayıcı tanımı, uç noktası ve kimlik doğrulama ayarları da dâhil olmak üzere devralınır. Geçersiz temel TOML, profiller yazılmadan önce oluşturma işlemini durdurur.
+Temel `config.toml` `model_providers.omniroute` tanımı yoksa açık `setup-codex`, seçilen yerel veya uzak uç noktayı kullanarak oluşturulan her katmana bu tanımı içerir. Temel dosyayı değiştirmeden bırakır. Mevcut bir sağlayıcı tanımı, uç noktası ve kimlik doğrulama ayarları da dahil olmak üzere devralınır. Geçersiz temel TOML profilleri yazmadan önce oluşturmayı durduruyor.
 
-`--api-key` veya `OMNIROUTE_API_KEY` sağladığınızda yeni tanımlanan sağlayıcı `env_key = "OMNIROUTE_API_KEY"` ifadesine başvurur; anahtarın kendisi asla kaydedilmez veya önizlemede yazdırılmaz. Bu değişkeni Codex'i başlattığınız ortamda ayarlayın. Bir anahtar sağlanmadığında yeni tanım, kimlik doğrulaması yapılmamış istekleri kabul edecek şekilde yapılandırılmış bir OmniRoute örneği için anahtar gerektirmez.
+`--api-key` veya `OMNIROUTE_API_KEY` sağladığınızda, yeni tanımlanan sağlayıcı `env_key = "OMNIROUTE_API_KEY"` başvurur; anahtarın kendisi hiçbir zaman önizlemede kaydedilmez veya yazdırılmaz. Bu değişkeni Codex başlattığınız ortamda ayarlayın. Sağlanan bir anahtar olmadan, kimliği doğrulanmamış istekleri kabul edecek şekilde yapılandırılmış bir OmniRoute örneği için yeni tanımın anahtar gereksinimi yoktur.
 
-Aşağıda açıklanan isteğe bağlı katalog otomatik eşitlemesi, bir katmanda zaten bulunan sağlayıcı tanımlarını korur ancak yeni sağlayıcı ayarlarını ilk kez oluşturmaz; sağlayıcıyı önce açık kurulumla veya kontrol panelinden yapılandırın. Operatör tarafından yönetilen kimlik bilgileri içerebileceklerinden mevcut sağlayıcı ayarları deneme çalıştırması önizlemelerinde gösterilmez.
+Aşağıda açıklanan katılım kataloğu otomatik senkronizasyonu, halihazırda bir katmanda bulunan sağlayıcı tanımlarını korur ancak yeni sağlayıcı ayarlarını önyüklemez; sağlayıcıyı ilk önce açık kurulum veya kontrol paneliyle yapılandırın. Mevcut sağlayıcı ayarları, operatör tarafından yönetilen kimlik bilgileri içerebileceğinden prova önizlemelerinden çıkarılır.
 
-OmniRoute, başarılı bir sağlayıcı model keşfi/içe aktarma işlemi canlı kataloğu değiştirdikten sonra bu aynı profil dosyalarını **otomatik olarak eşitleyebilir**. Bu özellik **isteğe bağlıdır ve varsayılan olarak kapalıdır**: **CLI Code kontrol panelinden** etkinleştirin ("CLI profile auto-sync" → Codex) veya `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` olarak ayarlayın (`CLI_ALLOW_CONFIG_WRITES` ayarını da dikkate alır; bu ayar varsayılan olarak açıktır). Etkinleştirildiğinde yalnızca ayrı `~/.codex/*.config.toml` profil dosyalarını yazar; etkin/varsayılan `~/.codex/config.toml` dosyasını, Codex-lb ayarlarını, kimlik doğrulamasını veya sağlayıcı seçimini asla değiştirmez.
+OmniRoute da yapabilir** otomatik senkronizasyon** Başarılı bir sağlayıcı modelinin ardından bu aynı profil dosyaları discovery/import canlı kataloğu değiştirir. Bu** varsayılan olarak etkinleştirme ve kapatma** : seçeneğinden değiştirin**CLI Kodu kontrol paneli** ("CLI profili otomatik senkronizasyonu" → Codex) veya `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` ayarlayın (aynı zamanda `CLI_ALLOW_CONFIG_WRITES` de kabul eder, varsayılan olarak açıktır). Etkinleştirildiğinde yalnızca ayrı `~/.codex/*.config.toml` profil dosyalarını yazar; active/default `~/.codex/config.toml`, Codex-lb ayarlarını, kimlik doğrulamasını veya sağlayıcı seçimini asla değiştirmez.
 
 ---
 
@@ -463,7 +481,7 @@ Etkileşimli bir oturum içinde:
 
 ## Uzun süren görevler
 
-İki OmniRoute varsayılanı, birden fazla saat süren Codex CLI oturumlarını sessizce sabote edebilir. Codex CLI ayarı da — her ikisi de OmniRoute tarafında canlı değildir. Hesapları sabitleyen ve boşta kalan kesintileri devre dışı bırakan yukarı akış proxy'lerinden bir yapılandırma geçiren kullanıcılar genellikle her ikisine de ulaşır ve OmniRoute "uzun bir oturumu sürdüremeyeceği" sonucuna varır.
+İki OmniRoute varsayılanı, çok saatlik Codex CLI oturumlarını sessizce sabote edebilir. Codex CLI ayarı da — her ikisi de OmniRoute tarafında canlı değildir. Hesapları sabitleyen ve boşta kalan kesintileri devre dışı bırakan yukarı akış proxy'lerinden bir yapılandırma geçiren kullanıcılar genellikle her ikisine de ulaşır ve OmniRoute "uzun bir oturumu sürdüremeyeceği" sonucuna varır.
 
 | Belirti                                                                                           | Muhtemel sebep                                                                | Topuz                    |
 | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------ |
@@ -483,6 +501,8 @@ Etkileşimli bir oturum içinde:
 
 > Yalnızca Codex `codexSessionAffinityTtlMs` #7274 olarak yeniden adlandırıldı. Eski anahtar hâlâ salt okunur bir takma ad olarak kabul edilmektedir; yeni yapılandırmalar `sessionAffinityTtlMs` kullanmalıdır. Yakın ilgi artık şunlar için geçerlidir:** herhangi** sağlayıcı TTL `0` üzerinde olduğunda, yalnızca Codex — değil, [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Oturum benzeşimine bakın.
 
+<!-- -->
+
 > **Qoder ve diğer sağlayıcılar.** Ayar geneldir ve pin, sağlayıcı başına tutulur, dolayısıyla `0` üzerindeki bir TTL bir oturum için bir Qoder hesabını da tutar. OmniRoute oturum anahtarını bir oturum başlığından (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), gövdeden (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) veya ilk kullanıcı mesajının karmasından alır. TTL `0` (varsayılan) olduğunda, bir kombo her dönüşü farklı bir Qoder hesabına gönderebilir ve başka bir hesaba taşınan bir dönüş, ilkinin istem önbelleğini kaybeder. PAT aktarımında OmniRoute her istek için yeni bir `qodercli` işlemi başlatır, dolayısıyla benzeşim hesabı tutar ancak Qoder istemci oturumunu korumaz. [Sağlayıcılar Kılavuzunda Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) bakın.
 
 **0'da kaldığında ne kırılır**
@@ -496,7 +516,7 @@ TTL ayarlayın** görevin beklenen duvar saati uzunluğunun üzerinde** (UI maks
 | Beklenen görev uzunluğu | Yakın ilgi TTL (UI, saniye) | `sessionAffinityTtlMs` |
 | ----------------------- | --------------------------- | ---------------------- |
 | Birkaç saat             | `14400` (4 saat)            | `14400000`             |
-| Gecelik / ~ 12h         | `43200` (12 saat)           | `43200000`             |
+| Gecelik / ~ 12h         | `43200` (12h)               | `43200000`             |
 | Tam gün                 | `86400` (24 saat, maksimum) | `86400000`             |
 
 Katılım kasıtlıdır: benzeşimin devre dışı bırakılması, hesaplar arasında yük dengelemeyi kolaylaştırır; uzun bir aracı oturumu boyunca sürekliliği destekler. Bu kılavuz şunları yapar:** Olumsuz** Uzun Codex görevlerini çalıştıran varsayılan — operatörlerinin etkinleştirilmesi gerekir.

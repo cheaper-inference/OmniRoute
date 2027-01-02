@@ -14,22 +14,23 @@ Các sự cố thường gặp và giải pháp dành cho OmniRoute.
 
 ## Tham khảo nhanh
 
-**Bạn mới làm quen với OmniRoute?** Hãy bắt đầu tại đây — các giải pháp này xử lý 90% vấn đề:
+**Bạn mới sử dụng OmniRoute?** Bắt đầu ở đây — những điều này giải quyết được 90% vấn đề:
 
-| Tôi thấy                      | Điều đó có nghĩa là gì                      | Cần làm gì                                                                                                           |
-| ----------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| "Không thể kết nối"           | OmniRoute chưa chạy                         | Chạy `omniroute` hoặc `docker restart omniroute`                                                                     |
-| "Khóa API không hợp lệ"       | Khóa của bạn không đúng hoặc đã hết hạn     | Sao chép lại khóa từ trang web của nhà cung cấp                                                                      |
-| "Đã vượt quá giới hạn tốc độ" | Bạn đang gửi quá nhiều yêu cầu              | Chờ 1 phút hoặc dùng `model: "auto"` để tự động chuyển dự phòng                                                      |
-| "Đã vượt quá hạn ngạch"       | Bạn đã dùng hết hạn ngạch miễn phí/trả phí  | Kết nối thêm nhà cung cấp hoặc dùng các nhà cung cấp miễn phí (Kiro, Pollinations)                                   |
-| "Phản hồi chậm"               | Nhà cung cấp đang bận hoặc ở quá xa         | Dùng `model: "auto/fast"` hoặc kết nối một nhà cung cấp nhanh hơn (Groq, Cerebras)                                   |
-| "Dùng sai nhà cung cấp"       | `auto` đã chọn một nhà cung cấp khác        | Điều đó là bình thường! `auto` chọn nhà cung cấp tốt nhất. Ép dùng nhà cung cấp cụ thể bằng `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"             | Nhà cung cấp đang ngừng hoạt động           | Chờ rồi thử lại hoặc dùng `model: "auto"` để chuyển nhà cung cấp                                                     |
-| "401 Unauthorized"            | Thông tin xác thực của bạn không chính xác  | Kiểm tra khóa API hoặc xác thực lại bằng OAuth                                                                       |
-| "omniroute is not recognized" | Windows PATH thiếu các mô-đun node toàn cục | Thêm tiền tố npm toàn cục của bạn vào Windows PATH. Tìm nó bằng `npm config get prefix`.                             |
-| "429 Too Many Requests"       | Bị giới hạn tốc độ                          | Chờ 1 phút hoặc kết nối thêm nhà cung cấp                                                                            |
+| Tôi thấy điều này                 | Nó có nghĩa là gì                               | phải làm gì                                                                                                 |
+| --------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| "Không thể kết nối"               | OmniRoute không chạy                            | Chạy `omniroute` hoặc `docker restart omniroute`                                                            |
+| "Khóa API không hợp lệ"           | Chìa khóa của bạn sai hoặc đã hết hạn           | Sao chép lại key từ trang web của nhà cung cấp                                                              |
+| "Vượt quá giới hạn tỷ lệ"         | Bạn đang gửi quá nhiều yêu cầu                  | Đợi 1 phút hoặc sử dụng `model: "auto"` để dự phòng tự động                                                 |
+| "Vượt quá hạn ngạch"              | Bạn đã sử dụng hết hạn ngạch free/paid của mình | Kết nối nhiều nhà cung cấp hơn hoặc sử dụng các nhà cung cấp miễn phí (Kiro, Pollinations)                  |
+| "Phản hồi chậm"                   | Nhà cung cấp đang bận hoặc ở xa                 | Sử dụng `model: "auto/fast"` hoặc kết nối nhà cung cấp nhanh hơn (Groq, Cerebras)                           |
+| "Sử dụng sai nhà cung cấp"        | `auto` đã chọn một nhà cung cấp khác            | Điều đó là bình thường! `auto` chọn cái tốt nhất. Buộc một nhà cung cấp cụ thể với `model: "openai/gpt-4o"` |
+| "Cổng xấu 502"                    | Nhà cung cấp ngừng hoạt động                    | Đợi và thử lại hoặc sử dụng `model: "auto"` để chuyển đổi nhà cung cấp                                      |
+| "401 trái phép"                   | Thông tin đăng nhập của bạn sai                 | Kiểm tra khóa API của bạn hoặc xác thực lại bằng OAuth                                                      |
+| "toàn tuyến không được công nhận" | Windows PATH thiếu thư mục chung của npm        | Thêm thư mục đó vào PATH. Xem [các bước](#windows-omniroute-is-not-recognized).                             |
+| Quên mật khẩu bảng điều khiển     | Mật khẩu không thể đọc lại được                 | Đặt một cái mới từ thiết bị đầu cuối. Xem [các bước](#forgot-the-dashboard-password).                       |
+| "429 Quá Nhiều Yêu Cầu"           | Tỷ lệ giới hạn                                  | Đợi 1 phút hoặc kết nối thêm nhà cung cấp                                                                   |
 
-**Vẫn chưa giải quyết được?** Hãy xem phần [khắc phục sự cố chi tiết](#detailed-troubleshooting) bên dưới hoặc đặt câu hỏi trên [Discord](https://discord.gg/U47eFqAXCn).
+**Vẫn bị mắc kẹt?** Xem [cách khắc phục sự cố chi tiết](#detailed-troubleshooting) bên dưới hoặc hỏi trên [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Từ chối là HTTP `413` với `error.code` được đặt thành `PAYLOAD_TO
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Cảnh báo npm install (ERESOLVE / peer / deprecated)
+## Cảnh báo npm install (ERESOLVE / ngang hàng / không dùng nữa)
 
-Khi chạy `npm install -g omniroute`, bạn có thể thấy hàng loạt cảnh báo như `npm warn ERESOLVE`, thông báo về peer dependency và thông báo `deprecated`. **Đây là những cảnh báo bình thường và vô hại.** Quá trình cài đặt đã thành công nếu bạn thấy `added <N> packages` trong đầu ra.
+Khi cài đặt OmniRoute bằng npm, bạn có thể thấy một loạt các cảnh báo như `npm warn ERESOLVE`, thông báo phụ thuộc ngang hàng và tin nhắn `deprecated`.** Đây là những điều được mong đợi và vô hại.** Quá trình cài đặt của bạn đã thành công nếu bạn thấy `added <N> packages` ở đầu ra.
 
-Để ẩn các cảnh báo phân giải peer dependency, hãy sử dụng dạng lệnh cài đặt được OmniRoute hỗ trợ:
+Để ngăn chặn các cảnh báo về độ phân giải phụ thuộc ngang hàng, hãy thêm `--legacy-peer-deps` vào lệnh cài đặt:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` chỉ ẩn `ERESOLVE` và các thông báo về peer dependency. Thông báo ngừng hỗ trợ vẫn hiển thị vì chúng đến từ các package bên thứ ba có tính bắc cầu; chúng không có nghĩa là quá trình cài đặt đã thất bại.
+`--legacy-peer-deps` chỉ loại bỏ các thông báo `ERESOLVE` và phụ thuộc ngang hàng. Thông báo ngừng sử dụng vẫn hiển thị vì chúng đến từ các gói chuyển tiếp của bên thứ ba; họ không chỉ ra rằng việc cài đặt không thành công.
 
-Các cảnh báo bắt nguồn từ những phạm vi peer dependency đã lỗi thời trong các package bên thứ ba mà OmniRoute không kiểm soát:
+Các cảnh báo đến từ phạm vi phụ thuộc ngang hàng cũ trong các gói của bên thứ ba OmniRoute không kiểm soát:
 
-1. **`marked-terminal` yêu cầu `marked >=1 <16`, nhưng tìm thấy `marked@18`** — trên thực tế vẫn hoạt động bình thường; chỉ có phạm vi peer dependency ở upstream là đã lỗi thời.
-2. **`deprecated prebuild-install@7.1.3`** — một trình trợ giúp có tính bắc cầu dùng để tải tệp nhị phân gốc. Nó không
-   được sử dụng để cài đặt binding truyền tải `wreq-js` đã được ghim phiên bản và không cho thấy rằng quá trình
-   thiết lập truyền tải của nhà cung cấp web-cookie đã thất bại.
+1. **`marked-terminal` muốn `marked >=1 <16`, tìm thấy `marked@18`** — hoạt động tốt trong thực tế; phạm vi ngang hàng ngược dòng chỉ là cũ.
+2. **`deprecated prebuild-install@7.1.3`** — một trình trợ giúp tìm nạp nhị phân gốc bắc cầu. Nó không được sử dụng để cài đặt liên kết truyền tải `wreq-js` được ghim và không cho biết rằng thiết lập truyền tải của nhà cung cấp cookie web không thành công.
 
-**Không cần thực hiện hành động nào** — không thể ẩn hoàn toàn các cảnh báo nếu không fork các package upstream.
+**Không cần hành động** — các cảnh báo không thể bị tắt hoàn toàn nếu không chuyển các gói ngược dòng.
 
 ---
 
@@ -144,27 +143,97 @@ Theo mặc định, thanh toán chặn các móc vòng đời. `setup:dev` chu�
 
 ---
 
+## Windows: `omniroute` không được công nhận
+
+Quá trình cài đặt đã hoàn tất, nhưng Windows không tìm trong thư mục nơi npm đặt các lệnh chung.
+
+1. Hiển thị thư mục đó:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Nó thường là `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Mở menu Bắt đầu và tìm kiếm** Chỉnh sửa biến môi trường cho tài khoản của bạn** . Chọn `Path` →** Biên tập** →** Mới** , dán thư mục và xác nhận.
+3. Mở một thiết bị đầu cuối mới. Các thiết bị đầu cuối đã mở vẫn giữ `PATH` cũ. Nếu bạn sử dụng thiết bị đầu cuối Mã VS, hãy đóng hoàn toàn Mã VS và mở lại.
+4. Kiểm tra nó:
+
+   ```bash
+   omniroute --version
+   ```
+
+Nếu vẫn không tìm thấy, hãy chạy `npm list -g omniroute`. Danh sách trống có nghĩa là quá trình cài đặt chưa hoàn tất, vì vậy hãy chạy lại [lệnh cài đặt](#npm-install-scripts-blocked-warning-global-install).
+
+### PowerShell nói "các tập lệnh đang chạy bị vô hiệu hóa trên hệ thống này"
+
+npm và `omniroute` bắt đầu thông qua các tệp tập lệnh trong PowerShell và Windows PowerShell chặn các tệp tập lệnh theo mặc định. Thay vào đó, hãy chạy các lệnh tương tự trong Dấu nhắc Lệnh: mở menu Bắt đầu, nhập `cmd` và nhấn Enter. Bạn không cần phải thay đổi chính sách bảo mật.
+
+---
+
+## Quên mật khẩu bảng điều khiển
+
+OmniRoute chỉ lưu trữ một hàm băm của mật khẩu trong cơ sở dữ liệu của nó, vì vậy bạn không thể đọc được mật khẩu cũ. Bạn có thể đặt một cái mới có ít nhất 8 ký tự. Nhà cung cấp, khóa API và mật mã của bạn vẫn giữ nguyên. Sau khi đặt lại, trang tổng quan sẽ yêu cầu đăng nhập và chấp nhận mật khẩu mới, ngay cả khi tính năng đăng nhập đã bị tắt hoặc chỉ cho phép mật mã.
+
+Nếu bạn vẫn biết mật khẩu và chỉ muốn thay đổi nó, hãy sử dụng** Cài đặt** →** Bảo vệ** trong bảng điều khiển.
+
+Chạy lệnh cài đặt của bạn và nhập mật khẩu mới hai lần. Một vài giây sau bạn có thể đăng nhập bằng nó. Bạn thường không cần phải khởi động lại OmniRoute, mặc dù lệnh gợi ý điều đó. Nếu trang đăng nhập thông báo "Quá nhiều lần thử không thành công", hãy đợi 15 phút hoặc khởi động lại OmniRoute, sau đó đăng nhập. Nếu nó từ chối mật khẩu mới, hãy xem [Mật khẩu mới không hoạt động](#the-new-password-does-not-work).
+
+### npm hoặc nguồn
+
+Chạy cái này trên máy tính đã cài đặt OmniRoute :
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Khi vùng chứa đang chạy, hãy chạy phần mềm này trên máy tính lưu trữ nó. Thay thế `omniroute` nếu vùng chứa của bạn có tên khác:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Hình ảnh bao gồm lệnh này từ v3.8.57 trở đi. Nếu bạn thấy `Cannot find module`, hình ảnh của bạn cũ hơn: hãy cập nhật nó, sau đó chạy lại lệnh.
+
+### Ứng dụng dành cho máy tính để bàn
+
+Ứng dụng không cài đặt lệnh `omniroute` nên npx sẽ tải xuống lệnh này. Bạn cần có [phiên bản Node.js được hỗ trợ](#nodejs-compatibility) trên cùng một máy tính và quá trình tải xuống đầu tiên có thể mất vài phút. Chạy cái này trong terminal và trả lời `y` nếu npx yêu cầu cài đặt gói:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Không tìm thấy cơ sở dữ liệu"
+
+Lệnh này sẽ tìm trong cùng thư mục dữ liệu với máy chủ và ứng dụng trên máy tính, đồng thời thông báo sẽ hiển thị thư mục nào. Nếu bạn bắt đầu OmniRoute bằng `DATA_DIR` tùy chỉnh, hãy đặt `DATA_DIR` tương tự trong terminal trước khi bạn chạy lệnh. Trong ứng dụng dành cho máy tính để bàn,** Quên mật khẩu?** trang hiển thị thư mục nó sử dụng.
+
+### Mật khẩu mới không hoạt động
+
+- Nếu trang tổng quan của bạn chỉ chấp nhận đăng nhập OIDC thì mật khẩu mới sẽ không thay đổi điều đó. Đăng nhập bằng OIDC.
+- Nếu nhật ký khởi động OmniRoute hiển thị `Driver: sql.js`, hãy dừng OmniRoute, chạy lại lệnh, sau đó bắt đầu OmniRoute. Với trình điều khiển này, máy chủ đang chạy sẽ giữ cơ sở dữ liệu trong bộ nhớ và có thể ghi lại mật khẩu cũ.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web và Playwright Chromium
+## Gemini Web và Playwright Crom
 
-Nếu một yêu cầu Gemini Web trả về `503` kèm thông báo rằng Playwright Chromium
-chưa được cài đặt, thì gói npm đã có nhưng tệp nhị phân của trình duyệt còn thiếu.
-Playwright chủ ý tách riêng việc tải trình duyệt khỏi quá trình cài đặt gói npm,
-vì vậy phản hồi này là bình thường cho đến khi trình duyệt được cài đặt.
+Đối với `gemini-web` và `gweb`, OmniRoute ánh xạ nỗ lực suy luận hiệu quả của `xhigh` hoặc `max` tới `high` sau khi áp dụng các quy tắc về ngân sách tư duy và tải trọng. Nếu những cài đặt đó giảm bớt hoặc loại bỏ nỗ lực, lựa chọn đó vẫn được ưu tiên. Các điều khiển không được hỗ trợ khác vẫn có thể tạo ra `400 unsupported_control_for_provider`.
 
-Đối với bản cài đặt npm toàn cục, hãy cài đặt Chromium từ thư mục của gói
-OmniRoute để bộ nhớ đệm của trình duyệt thuộc cùng bản cài đặt Playwright:
+Theo mặc định, nỗ lực đó sẽ bật Tư duy mở rộng. Thay vào đó, để chọn mức độ tư duy Thấp, Trung bình hoặc Cao, hãy đặt `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` và khởi động lại OmniRoute. Cấp độ có thể đến từ nỗ lực lý luận, ngân sách tư duy hoặc hậu tố `-low`, `-medium` hoặc `-high` trên id mô hình. Nếu tài khoản không cung cấp cấp độ hoặc OmniRoute không thể xác nhận cấp độ đó trong trang Gemini, yêu cầu sẽ trả về `400`. Menu cấp độ chưa được kiểm tra đối với tài khoản trực tiếp, vì vậy hãy tắt tùy chọn lại nếu yêu cầu của bạn bắt đầu không thành công.
+
+Nếu yêu cầu Gemini Web trả về `503` với thông báo rằng Playwright Chrome chưa được cài đặt thì gói npm có sẵn nhưng thiếu tệp nhị phân của trình duyệt. Playwright cố tình tách các phần tải xuống của trình duyệt khỏi cài đặt gói npm, vì vậy phản hồi này được mong đợi cho đến khi trình duyệt được cài đặt.
+
+Để cài đặt npm toàn cầu, hãy cài đặt Chrome từ thư mục của gói OmniRoute để bộ đệm của trình duyệt thuộc cùng bản cài đặt Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Khởi động lại OmniRoute sau khi cài đặt, rồi thử lại yêu cầu Gemini Web. Nếu bạn
-chạy OmniRoute từ một image Docker, hãy sử dụng image `-web` (hoặc mục tiêu build
-`runner-web`), vốn đóng gói sẵn Chromium và các phần phụ thuộc của nó; image cơ sở
-thì không.
+Khởi động lại OmniRoute sau khi cài đặt, sau đó thử lại yêu cầu Gemini Web. Nếu bạn chạy OmniRoute từ hình ảnh Docker, hãy sử dụng hình ảnh `-web` (hoặc mục tiêu xây dựng `runner-web` ), gói này bao gồm Chrome và các phần phụ thuộc của nó; hình ảnh cơ sở thì không.
 
 ---
 
@@ -221,12 +290,15 @@ Các tệp mà nó gắn cờ là các phần gốc của các phần phụ thu�
 **Phải làm gì:**
 
 1. **Trước tiên hãy xác minh tải xuống của bạn** (loại trừ một tập tin giả mạo). Mọi bản phát hành đều xuất bản `latest.yml`, có trường `sha512` (base64) bao gồm trình cài đặt `OmniRoute.Setup.<version>.exe`. Trong PowerShell, từ thư mục chứa trình cài đặt:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Đầu ra phải khớp với `latest.yml` → `sha512`. Nếu không, hãy xóa tệp và chỉ tải xuống lại từ [trang phát hành GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Khôi phục + loại trừ** — khôi phục các mục được khôi phục khỏi vùng cách ly và thêm một loại trừ cho `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Cài đặt → Các mối đe dọa và loại trừ), sau đó cài đặt lại.
 3. **Báo cáo dương tính giả** — <https://opentip.kaspersky.com/>. Báo cáo FP do người dùng gửi thực sự giúp tăng tốc độ đưa vào danh sách cho phép.
 
@@ -249,12 +321,14 @@ Các tệp mà nó gắn cờ là các phần gốc của các phần phụ thu�
 **Sửa chữa:**
 
 1. Cài đặt bản phát hành Node.js LTS được hỗ trợ (được khuyến nghị: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Xác minh phiên bản của bạn: `node --version` sẽ hiển thị `v24.0.0` hoặc mới hơn trên dòng 24.x LTS
-3. Cài đặt lại OmniRoute: `npm install -g omniroute`
+3. Cài đặt lại OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Khởi động lại: `omniroute`
 
 > **Các phiên bản bảo mật được hỗ trợ:** `>=22.22.2 <23` hoặc `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) và Node.js 26 được hỗ trợ đầy đủ.
@@ -270,7 +344,7 @@ npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-Nếu gói dự kiến được cài đặt và truy vấn gốc của nó không thành công, hãy dừng máy chủ và chạy `omniroute runtime repair`. Thao tác này sẽ chạy bản dựng nguồn được đánh giá bên trong gói SQLite đã cài đặt và kiểm tra ràng buộc kết quả. Bản dựng nguồn cần có quyền ghi vào gói đó, chuỗi công cụ C ++ và các tiêu đề Node.js. Trên Termux, hãy cài đặt các công cụ xây dựng cục bộ (`pkg install python clang make`) trước khi yêu cầu sửa chữa.
+Nếu gói dự kiến được cài đặt và truy vấn gốc của gói đó không thành công, hãy dừng máy chủ và chạy `omniroute runtime repair`. Thao tác này sẽ chạy bản dựng nguồn đã được đánh giá bên trong gói SQLite đã cài đặt và kiểm tra ràng buộc kết quả. Bản dựng nguồn cần có quyền ghi vào gói đó, chuỗi công cụ C ++ và các tiêu đề Node.js. Trên Termux, hãy cài đặt các công cụ xây dựng cục bộ (`pkg install python clang make`) trước khi yêu cầu sửa chữa.
 
 OmniRoute có thể quay trở lại các trình điều khiển SQLite có sẵn khác. Xem [Độ phân giải thời gian chạy SQLite](../ops/SQLITE_RUNTIME.md) để biết thứ tự dự phòng.
 
@@ -394,36 +468,38 @@ hãy xem [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Sự cố Docker
+## vấn đề về Docker
 
-### Docker IPv6 / Đặt lại kết nối
+### Docker IPv6 / Thiết lập lại kết nối
 
 <a name="docker-ipv6"></a>
 
-**Triệu chứng:** `curl http://localhost:20128/v1/models` trả về `curl: (56) Recv failure: Connection reset by peer`. Dashboard và các endpoint không yêu cầu xác thực vẫn hoạt động, nhưng các endpoint yêu cầu xác thực lại thất bại — trông giống như vấn đề xác thực nhưng thực tế không phải vậy.
+**Triệu chứng:** `curl http://localhost:20128/v1/models` trả về `curl: (56) Recv failure: Connection reset by peer`. Trang tổng quan và điểm cuối chưa được xác thực hoạt động nhưng điểm cuối được xác thực không thành công — Có vẻ như có sự cố xác thực nhưng thực tế không phải vậy.
 
-**Nguyên nhân:** `docker run -p 20128:20128` công khai cổng trên cả `0.0.0.0` (IPv4) và `::` (IPv6), nhưng tiến trình bên trong container chỉ lắng nghe trên IPv4. Trên các máy chủ mà `localhost` được phân giải thành `::1` trước, kết nối sẽ đi đến cổng IPv6 đã công khai nhưng không có trình lắng nghe phía sau → kết nối bị đặt lại.
+**Gây ra:** `docker run -p 20128:20128` xuất bản trên cả `0.0.0.0` (IPv4) và `::` (IPv6), nhưng quy trình bên trong vùng chứa chỉ lắng nghe trên IPv4. Trên các máy chủ nơi `localhost` phân giải thành `::1` trước tiên, kết nối sẽ đến cổng được xuất bản IPv6 mà không có trình nghe nào đằng sau nó được thiết lập lại kết nối →.
 
-**Cách khắc phục:**
+**Sửa chữa:**
 
-1. **Chẩn đoán nhanh:** Chạy `curl -4 http://localhost:20128/v1/models`. Nếu hoạt động với `-4` nhưng thất bại khi không có tùy chọn này, bạn đang gặp lỗi không khớp liên kết IPv6.
-2. **Cách khắc phục lâu dài:** Liên kết rõ ràng với IPv4 bằng cách sử dụng `-p 127.0.0.1:20128:20128` trong lệnh `docker run`:
+1. **Chẩn đoán nhanh:** Chạy `curl -4 http://localhost:20128/v1/models`. Nếu nó hoạt động với `-4` nhưng không thành công thì bạn có liên kết IPv6 khớp.
+2. **Sửa chữa vĩnh viễn:** Liên kết với IPv4 một cách rõ ràng bằng cách sử dụng `-p 127.0.0.1:20128:20128` trong lệnh `docker run` của bạn:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Điều này buộc liên kết IPv4 và cũng tránh công khai proxy trên tất cả các giao diện mạng của máy chủ.
+
+   Điều này buộc IPv4 liên kết và cũng tránh để lộ proxy trên tất cả các giao diện máy chủ.
 
 ---
 
 ### Công cụ CLI hiển thị chưa được cài đặt
 
-1. Kiểm tra các trường runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Đối với chế độ di động: sử dụng image target `runner-cli` (tích hợp sẵn các CLI)
-3. Đối với chế độ mount từ máy chủ: đặt `CLI_EXTRA_PATHS` và mount thư mục bin của máy chủ ở chế độ chỉ đọc
-4. Nếu `installed=true` và `runnable=false`: tệp nhị phân đã được tìm thấy nhưng không vượt qua được kiểm tra tình trạng hoạt động
+1. Kiểm tra các trường thời gian chạy: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Đối với chế độ di động: sử dụng mục tiêu hình ảnh `runner-cli` ( CLIs đi kèm)
+3. Đối với chế độ gắn máy chủ: đặt `CLI_EXTRA_PATHS` và gắn thư mục bin máy chủ ở chế độ chỉ đọc
+4. Nếu `installed=true` và `runnable=false`: tìm thấy nhị phân nhưng kiểm tra sức khỏe không thành công
 
-### Xác thực nhanh Runtime
+### Xác thực thời gian chạy nhanh
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +576,18 @@ Nếu một nhà cung cấp liên tục chuyển sang trạng thái OPEN:
 
 ---
 
-## Sự cố phiên âm
+## Sự cố phiên âm âm thanh
 
-### Lỗi "Unsupported model"
+### Lỗi "Mô hình không được hỗ trợ"
 
-- Sử dụng mã định danh mô hình có phân đoạn đầu tiên là một nhà cung cấp mà bạn có thông tin xác thực (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Chỉ riêng `deepgram/nova-3` yêu cầu khóa Deepgram gốc.
-- Xác minh nhà cung cấp đã được kết nối trong **Dashboard → Providers**
+- Sử dụng id mô hình có phân đoạn đầu tiên là nhà cung cấp mà bạn có thông tin xác thực (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) hoặc một id mà nhà cung cấp được kết nối khác cũng liệt kê.
+- Xác minh nhà cung cấp được kết nối trong** Bảng điều khiển → Nhà cung cấp**
 
-### Kết quả phiên âm trống hoặc phiên âm thất bại
+### Phiên âm trả về trống hoặc không thành công
 
 - Kiểm tra các định dạng âm thanh được hỗ trợ: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
 - Xác minh kích thước tệp nằm trong giới hạn của nhà cung cấp (thường là < 25MB)
-- Kiểm tra tính hợp lệ của khóa API nhà cung cấp trong thẻ nhà cung cấp
+- Kiểm tra tính hợp lệ của khóa API của nhà cung cấp trong thẻ nhà cung cấp
 
 ---
 
@@ -669,96 +745,96 @@ Bạn có thể bỏ qua phần này nếu không chạy các pipeline RAG hoặ
 
 ---
 
-## Các vấn đề đã biết của v3.8.0
+## v3.8.0 Sự cố đã biết
 
-Các vấn đề riêng của bản phát hành v3.8.0 và giải pháp tạm thời hiện tại. Nếu bản sửa lỗi được đưa vào một bản vá sau này, mục tương ứng sẽ được cập nhật hoặc xóa.
+Các vấn đề cụ thể đối với bản phát hành v3.8.0 và cách giải quyết hiện tại. Nếu bản sửa lỗi xuất hiện ở bản vá sau, mục này sẽ được cập nhật hoặc xóa.
 
-### Lỗi xác thực Devin CLI
+### lỗi xác thực Devin CLI
 
 **Triệu chứng:**
 
-- "Không tìm thấy Devin CLI" hoặc "xác thực thất bại" khi gọi các công cụ sử dụng Devin
-- Kiểm tra runtime CLI báo cáo `installed=false`
+- " không tìm thấy Devin CLI " hoặc "xác thực không thành công" khi gọi các công cụ được Devin hỗ trợ
+- báo cáo kiểm tra thời gian chạy CLI `installed=false`
 
 **Nguyên nhân:**
 
 - `CLI_DEVIN_BIN` trỏ đến một đường dẫn không tồn tại
 - Devin CLI chưa được cài đặt trên máy chủ
 
-**Cách khắc phục:**
+**Sửa chữa:**
 
 1. Cài đặt Devin CLI cho nền tảng của bạn
-2. Đặt `CLI_DEVIN_BIN=/usr/local/bin/devin` (hoặc đường dẫn thực tế) trong `.env`
-3. Khởi động lại OmniRoute và kiểm tra lại từ **Dashboard → Công cụ CLI**
+2. Đặt `CLI_DEVIN_BIN=/usr/local/bin/devin` (hoặc đường dẫn thực) trong `.env`
+3. Khởi động lại OmniRoute và kiểm tra lại từ** Bảng điều khiển → CLI Công cụ**
 
-### Thời gian chờ của mô hình bị kẹt (đặt lại thủ công)
+### Thời gian hồi chiêu của mô hình bị kẹt (đặt lại thủ công)
 
 **Triệu chứng:**
 
-- Một mô hình vẫn được liệt kê là đang trong thời gian chờ ngay cả sau khi thời gian hết hạn đã trôi qua
-- Các yêu cầu vẫn bỏ qua mô hình trong định tuyến tổ hợp mặc dù dấu thời gian đã nằm trong quá khứ
+- Một mô hình vẫn được liệt kê trong thời gian hồi chiêu ngay cả sau khi hết thời gian
+- Yêu cầu vẫn bỏ qua mô hình trong định tuyến kết hợp mặc dù dấu thời gian đã ở trong quá khứ
 
 **Đặt lại thủ công:**
 
-- **Dashboard:** **Cài đặt → Thời gian chờ của mô hình** → nhấp vào **Bật lại** trên thẻ bị ảnh hưởng
-- **API:** `DELETE /api/resilience/model-cooldowns` với các header xác thực quản trị
+- **Bảng điều khiển:**** Cài đặt Thời gian hồi chiêu của mô hình →** nhấp chuột →** Kích hoạt lại** trên thẻ bị ảnh hưởng
+- **API:** `DELETE /api/resilience/model-cooldowns` với tiêu đề xác thực quản lý
 
-### Kết nối provider Command Code thất bại với lỗi 403
-
-**Triệu chứng:**
-
-- Lỗi 403 khi kiểm tra kết nối provider Command Code
-- Thẻ provider hiển thị "không được ủy quyền" sau khi vừa được thêm
-
-**Nguyên nhân:** Luồng OAuth chưa hoàn tất (không nhận được callback hoặc token chưa được lưu).
-
-**Cách khắc phục:**
-
-- Chạy `omniroute providers` từ CLI để kích hoạt lại luồng OAuth, hoặc
-- Chạy lại OAuth từ **Dashboard → Provider → Command Code → Kết nối lại**
-
-### ModelScope trả về thời gian chờ 429 quá nghiêm ngặt
+### Kết nối nhà cung cấp mã lệnh không thành công với 403
 
 **Triệu chứng:**
 
-- Thời gian chờ rất ngắn hoặc có hiệu lực ngay lập tức trên ModelScope sau một đợt yêu cầu nhỏ
-- Định tuyến tổ hợp bỏ qua ModelScope sớm hơn dự kiến
+- 403 khi kiểm tra kết nối của nhà cung cấp Mã lệnh
+- Thẻ nhà cung cấp hiển thị "trái phép" sau khi thêm mới
 
-**Nguyên nhân:** ModelScope phát ra các header `Retry-After` dành riêng cho provider. v3.8.0 đi kèm cơ chế xử lý chuyên biệt cho các header đó, vì vậy các phiên bản cũ diễn giải nhầm chúng thành các gợi ý giới hạn tốc độ chung.
+**Gây ra:** Luồng OAuth không hoàn thành (không nhận được cuộc gọi lại hoặc mã thông báo không được duy trì).
 
-**Cách khắc phục:**
+**Sửa chữa:**
+
+- Chạy `omniroute providers` từ CLI để kích hoạt lại luồng OAuth hoặc
+- Chạy lại OAuth từ** Bảng điều khiển → Nhà cung cấp → Mã lệnh → Kết nối lại**
+
+### ModelScope trả lại 429 thời gian hồi chiêu mạnh mẽ
+
+**Triệu chứng:**
+
+- Thời gian hồi chiêu rất ngắn hoặc ngay lập tức trên ModelScope sau một loạt yêu cầu nhỏ
+- Định tuyến kết hợp bỏ qua ModelScope sớm hơn dự kiến
+
+**Gây ra:** ModelScope phát ra các tiêu đề `Retry-After` dành riêng cho nhà cung cấp. v3.8.0 cung cấp khả năng xử lý chuyên dụng cho các tiêu đề đó, vì vậy các phiên bản cũ hơn đã hiểu sai chúng thành gợi ý về giới hạn tỷ lệ chung.
+
+**Sửa chữa:**
 
 - Đảm bảo bạn đang sử dụng v3.8.0 trở lên
-- Xác minh tùy chọn `useUpstream429BreakerHints` đã được bật trong **Cài đặt → Khả năng phục hồi**
+- Xác minh chuyển đổi `useUpstream429BreakerHints` được bật trong** Cài đặt → Khả năng phục hồi**
 
-### Thiếu OMNIROUTE_WS_BRIDGE_SECRET trong môi trường production
+### OMNIROUTE_WS_BRIDGE_SECRET thiếu trong sản xuất
 
 **Triệu chứng:**
 
-- Lỗi 401 trên mọi yêu cầu bridge WebSocket Codex/Responses khi chạy trên máy chủ production từ xa
-- Quá trình bắt tay của bridge WebSocket đóng ngay sau khi kết nối
+- 401 trên mỗi yêu cầu cầu nối Codex/Responses WebSocket khi chạy trên máy chủ sản xuất từ xa
+- bắt tay cầu WebSocket đóng ngay sau khi kết nối
 
-**Nguyên nhân:** Biến môi trường `OMNIROUTE_WS_BRIDGE_SECRET` bị thiếu trong môi trường production.
+**Gây ra:** `OMNIROUTE_WS_BRIDGE_SECRET` env var bị thiếu trong môi trường sản xuất.
 
-**Cách khắc phục:**
+**Sửa chữa:**
 
-1. Tạo một secret ngẫu nhiên: `openssl rand -hex 32`
-2. Đặt `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` trong môi trường của máy chủ production (và trong mọi client giao tiếp với bridge)
+1. Tạo một bí mật ngẫu nhiên: `openssl rand -hex 32`
+2. Đặt `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` trong env máy chủ sản xuất (và bất kỳ ứng dụng khách nào giao tiếp với cầu nối)
 3. Khởi động lại OmniRoute
 
-### Responses API: chế độ chạy nền bị hạ xuống đồng bộ
+### Responses API: `background: true` bị lỗi hoặc bị bỏ qua
 
 **Triệu chứng:**
 
-- Cảnh báo được ghi vào nhật ký: `background mode degraded to synchronous`
-- Một yêu cầu `background: true` trả về phản hồi đồng bộ thông thường thay vì handle của tác vụ chạy nền
+- Yêu cầu `background: true` không phát trực tuyến không thành công với 502 trên kết nối OpenAI, điểm cuối Phản hồi tùy chỉnh hoặc lượt liên tục của máy chủ ứng dụng Codex
+- Một nhà cung cấp khác trả về phản hồi đồng bộ bình thường thay vì xử lý công việc nền; khi yêu cầu đi qua phần Hoàn thành trò chuyện, nhật ký sẽ hiển thị `BACKGROUND_DEGRADE provider=... model=...`
 
-**Nguyên nhân:** v3.8.0 chủ ý hạ `background: true` trên Responses API xuống chế độ thực thi đồng bộ đồng thời phát ra cảnh báo. Khả năng thực thi bất đồng bộ đầy đủ trong nền sẽ được cung cấp trong tương lai.
+**Gây ra:** OmniRoute chưa hỗ trợ thực thi nền. Nó từ chối phản hồi chưa hoàn thành mà nhà cung cấp Phản hồi trả về và loại bỏ `background` cho các nhà cung cấp khác.
 
-**Cách khắc phục:**
+**Sửa chữa:**
 
-- Điều chỉnh client để gọi mà không có `background`, hoặc
-- Chờ bản phát hành sau có chế độ chạy nền bất đồng bộ đầy đủ (theo dõi changelog)
+- Gửi yêu cầu có `stream: true` hoặc không có `background`
+- Không tự động thử lại 502: nhà cung cấp có thể vẫn đang chạy và thanh toán, nhiệm vụ đầu tiên
 
 ---
 

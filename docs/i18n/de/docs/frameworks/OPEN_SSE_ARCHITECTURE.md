@@ -405,17 +405,19 @@ Häufige Übersetzungen:
 
 ---
 
-## MCP-Server
+## MCP Server
 
-`open-sse/mcp-server/` implementiert den **Model Context Protocol**-Server:
+`open-sse/mcp-server/` implementiert das** Modellkontextprotokoll** Server:
 
-- **110 Tools** (Anbieterverwaltung, Kombinationen, Speicher, Cache, Komprimierung, Proxy, Skills, Gamification, Plugins, Notion, Obsidian, lokaler Korpus)
-- **3 Transportarten**: stdio, SSE, Streamable HTTP
-- **33 Berechtigungsbereiche** für eine fein abgestufte Autorisierung
+- **Werkzeuge** (Anbieterverwaltung, Combos, Speicher, Cache, Komprimierung, Proxy, Fähigkeiten, Gamification, Plugins, Notion, Obsidian, lokaler Korpus)
+- **3 Transporte** : stdio, SSE, Streamable HTTP
+- **Bereiche** für eine detaillierte Autorisierung
 
-### Tool-Registrierung
+[MCP-SERVER.md](MCP-SERVER.md) hat die aktuelle Werkzeuganzahl.
 
-Tools werden als eigenständige Dateien in `open-sse/mcp-server/tools/` registriert. Jede exportiert einen Namen, ein Schema, einen Handler und einen Berechtigungsbereich:
+### Werkzeugregistrierung
+
+Tools werden als eigenständige Dateien in `open-sse/mcp-server/tools/` registriert und exportieren jeweils einen Namen, ein Schema, einen Handler und einen Bereich:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Transportarten
+### Transporte
 
 ```ts
-// stdio (CLI-Nutzung)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-basiertes Streaming)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (modernes MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Autorisierung
+### Genehmigung
 
-Jeder Tool-Aufruf durchläuft Berechtigungsbereichsprüfungen (`open-sse/mcp-server/auth/`):
+Jeder Tool-Aufruf durchläuft Umfangsprüfungen (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -493,7 +495,7 @@ Dabei werden folgende Elemente verarbeitet:
 | `providerRegistry.ts`                 | Chat-Modell-Registrierung über den 590-Anbieter-Katalog |
 | `providerModels.ts`                   | Modellaliase, Formatzuordnung                           |
 | `constants.ts`                        | Timeouts, Limits, Statuscodes                           |
-| `defaultThinkingSignature.ts`         | Standard- Claude -Thinking-Signatur                     |
+| `defaultThinkingSignature.ts`         | Standard- Claude-Thinking-Signatur                      |
 | `modelStrip.ts` (in Dienstleistungen) | Feldentfernung pro Anbieter                             |
 
 ### Schema der Anbieterregistrierung

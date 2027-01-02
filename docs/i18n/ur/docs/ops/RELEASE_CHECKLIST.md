@@ -38,7 +38,16 @@ npm run test:e2e           # اختیاری مگر تجویز کردہ
 
 **ایک وقتی سیٹ اپ (مالک):** npmjs.com → پیکیج `omniroute` → ترتیبات → _Trusted Publisher_ → GitHub: مالک `diegosouzapw`، repo `OmniRoute`، ورک فلو `npm-publish.yml` (ماحول: کوئی نہیں)۔ جب تک یہ موجود نہ ہو، خودکار مرحلہ `ENEEDAUTH` کے ساتھ ناکام ہو جاتا ہے : `publish_mode=staged` (نیچے) یا `direct` کے ساتھ دوبارہ بھیجیں۔
 
-`npm-publish.yml` امیدوار ریف پر `dry_run=true` کے ساتھ بھیجیں تاکہ اس کے ٹربال کی توثیق ہو سکے اور بغیر اشاعت کے میٹرکس انسٹال کریں۔ رن سمری SHA-256 کو ریکارڈ کرتی ہے۔
+**ہر ٹیگ سے پہلے ضروری ہے:** حتمی کمٹ پر `npm-publish.yml` `dry_run=true` کے ساتھ بھیجیں۔ یہ ٹربال بناتا ہے، پیک کرتا ہے، بوٹ کرتا ہے اور انسٹال کرتا ہے جس طرح شائع کرتا ہے، بغیر شائع کیے؛ رن سمری SHA-256 کو ریکارڈ کرتی ہے۔
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **سبز** کا مطلب ہے `publish` اور ہر `validate-npm-install` ٹانگ کامیاب ہو گئی اور اشاعت کی نوکریوں کو چھوڑ دیا گیا۔
+- **سرخ** مطلب کوئی ٹیگ نہیں: ریلیز برانچ کو ٹھیک کریں اور نئے ہیڈ کی مشق کریں۔
+- دوبارہ مشق کریں جب ریہرسل کے بعد بھیجی گئی فائل تبدیل ہو جائے، یا جب یہ 24 گھنٹے سے زیادہ پرانی ہو: `npm install` جس دن یہ چلتا ہے اس دن انحصار کی حدود کو حل کرتا ہے۔
+- ٹیگ `main` کے عہد پر جاتا ہے۔ `git fetch origin main` چلائیں۔ اگر `git diff --name-only <rehearsed commit> origin/main` کسی فائل کی فہرست بناتا ہے جو بھیجتا ہے تو `main` بھی مشق کریں (`--ref main`)۔
 
 ### مرحلہ وار اشاعت (درخواست پر — `publish_mode=staged`)
 
@@ -57,19 +66,19 @@ npm-publish ورک فلو اب براہ راست شائع نہیں کرتا ہے
 
 **ٹوٹے ہوئے آرٹفیکٹ پلے بک (بغیر تبدیل شدہ):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` بطور ڈیفالٹ اضطراری (منٹ، ریورس ایبل)؛ `npm unpublish` صرف 72h/no-dependents ونڈو کے اندر اور کبھی بھی پہلی حرکت کے طور پر نہیں۔ Docker: کبھی بھی ورژن ٹیگ کو دوبارہ نہ لکھیں — رول بیک `latest` آخری اچھے ڈائجسٹ پر دوبارہ اشارہ کر رہا ہے۔
 
-**Docker Hub `latest` (ہر مستحکم SemVer اشاعت پر ضروری ہے):** `docker-publish` ورک فلو کو ٹیگ کرنا ضروری ہے۔** دونوں** `X.Y.Z` اور، جب `should-promote-latest.sh` اتفاق کرتا ہے تو یہ سب سے زیادہ مستحکم SemVer ہے، `:latest` کے ساتھ** ایک ہی ڈائجسٹ** . کام کے بعد: حب `latest` ڈائجسٹ نئے SemVer ڈائجسٹ اور `last_updated` منتقل ہونے کے برابر ہے۔ `:latest` پرانی تعمیر پر مت چھوڑیں جب کہ ریلیز نوٹ ان اصلاحات کے بارے میں بات کرتے ہیں جو صرف گٹ پر موجود ہیں۔ کمپوز کوئیک سٹارٹس `:latest` استعمال کرتے ہیں؛ GitOps `X.Y.Z` کو پن کرتے رہنا چاہئے۔ [Docker ریلیز چینلز](../guides/DOCKER_GUIDE.md#release-channels) اور #10317 دیکھیں۔
+**Docker Hub `latest` (ہر مستحکم SemVer اشاعت پر ضروری ہے):** `docker-publish` ورک فلو کو ٹیگ کرنا ضروری ہے۔** دونوں** `X.Y.Z` اور، جب `should-promote-latest.sh` اتفاق کرتا ہے تو یہ سب سے زیادہ مستحکم SemVer ہے، `:latest` کے ساتھ** ایک ہی ڈائجسٹ** . نوکری کے بعد: حب `latest` ڈائجسٹ نئے SemVer ڈائجسٹ اور `last_updated` منتقل ہونے کے برابر ہے۔ `:latest` پرانی تعمیر پر مت چھوڑیں جب کہ ریلیز نوٹ ان اصلاحات کے بارے میں بات کرتے ہیں جو صرف گٹ پر موجود ہیں۔ کمپوز کوئیک سٹارٹس `:latest` استعمال کرتے ہیں؛ GitOps `X.Y.Z` کو پن کرتے رہنا چاہئے۔ [Docker ریلیز چینلز](../guides/DOCKER_GUIDE.md#release-channels) اور #10317 دیکھیں۔
 
-**Docker حب تنظیمی ذخیرہ (`cheaperinference/omniroute`):** Docker Hub نام کی جگہوں کے درمیان کسی ذخیرے کو منتقل نہیں کرسکتا، لہذا `diegosouzapw/omniroute` اپنی پل ہسٹری اور ہر ریلیز کو برقرار رکھتا ہے، اور `docker-publish` کی `mirror-org-dockerhub` جاب ہر جاری کردہ ورژن (اور `:latest` کو فروغ دینے پر) `ghcr.io/cheaper-inference/omniroute` سے تنظیم کے ذخیرے میں کاپی کرتی ہے۔ اسے `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` راز کی ضرورت ہے۔ ان کے بغیر کام "Docker Hub org mirror skipped" وارننگ کے ساتھ سبز رہتا ہے اور دوسری رجسٹریاں عام طور پر شائع ہوتی ہیں۔ وہاں بعد میں جاری کردہ ورژن شائع کرنے کے لیے، چلائیں۔** ایکشنز → آئینہ Docker امیج کو Docker Hub org → رن ورک فلو پر** `version=X.Y.Z` کے ساتھ (اور اعلی ترین مستحکم ورژن کے لیے `promote_latest` ): یہ موجودہ امیجز کو کاپی کرتا ہے، کوئی دوبارہ تعمیر نہیں۔ اس ذخیرے کے Docker حب کا جائزہ ہاتھ سے ترتیب دیا گیا ہے: API جو اس میں ترمیم کرتے ہیں آرگنائزیشن ایکسیس ٹوکنز کو مسترد کرتے ہیں۔ `deploy/dockerhub/README.md` کے مواد کو پیسٹ کریں، وہی فائل جو publish ورک فلو `diegosouzapw/omniroute` کو بھیجتا ہے۔
+**Docker حب تنظیمی ذخیرہ (`cheaperinference/omniroute`):** Docker Hub نام کی جگہوں کے درمیان کسی ذخیرے کو منتقل نہیں کرسکتا، لہذا `diegosouzapw/omniroute` اپنی پل ہسٹری اور ہر ریلیز کو برقرار رکھتا ہے، اور `docker-publish` کی `mirror-org-dockerhub` جاب ہر جاری کردہ ورژن (اور `:latest` کو فروغ دینے پر) `ghcr.io/cheaper-inference/omniroute` سے تنظیم کے ذخیرے میں کاپی کرتی ہے۔ اسے `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` راز کی ضرورت ہے۔ ان کے بغیر کام "Docker Hub org mirror skipped" وارننگ کے ساتھ سبز رہتا ہے اور دوسری رجسٹریاں عام طور پر شائع ہوتی ہیں۔ وہاں بعد میں جاری کردہ ورژن شائع کرنے کے لیے، چلائیں۔** ایکشنز → Mirror Docker امیج کو Docker Hub org → رن ورک فلو پر** `version=X.Y.Z` کے ساتھ (اور اعلی ترین مستحکم ورژن کے لیے `promote_latest` ): یہ موجودہ امیجز کو کاپی کرتا ہے، کوئی دوبارہ تعمیر نہیں۔ اس ذخیرے کا Docker حب کا جائزہ ہاتھ سے ترتیب دیا گیا ہے: API جو اس میں ترمیم کرتا ہے آرگنائزیشن ایکسیس ٹوکن کو مسترد کرتا ہے۔ `deploy/dockerhub/README.md` کے مواد کو پیسٹ کریں، وہی فائل جو publish ورک فلو `diegosouzapw/omniroute` کو بھیجتا ہے۔
 
 وہی ورک فلو 2027-06-2027 تک ہر ریلیز کو لیگیسی GHCR پیکیج `ghcr.io/diegosouzapw/omniroute` میں بھی کاپی کرتا ہے، اس لیے اس پر پن کیے ہوئے انسٹالز اپ ڈیٹ ہوتے رہتے ہیں۔ اس کے انڈیکس میں " `ghcr.io/cheaper-inference/omniroute` میں منتقل" کی تفصیل ہے۔ اسے `GHCR_LEGACY_TOKEN` راز کی ضرورت ہے ( `write:packages` کے ساتھ `diegosouzapw` کا ایک کلاسک ذاتی رسائی ٹوکن)؛ اس کے بغیر یہ کام "Legacy GHCR mirror skipped" وارننگ کے ساتھ چھوڑ دیتا ہے۔
 
 ### منجمد ریلیز کے لیے امیدوار کی تصویر
 
-`docker-publish` اسکپس ایک ریلیز برانچ کی طرف دھکیلتا ہے جب یہ ڈیفالٹ برانچ بننا بند کر دیتی ہے۔ ٹیگ کرنے سے پہلے دستی طور پر چلائیں۔**Docker امیدوار کی تصویر** `ref` کے ساتھ منجمد ریلیز برانچ پر سیٹ یا مکمل کمٹ SHA۔ ورک فلو امیج کو بناتا ہے، اسموک ٹیسٹ لاگ ان اور پاس کیز، اور بطور ڈیفالٹ تصویر کو شائع کیے بغیر 3 دن تک چلنے والے آرٹفیکٹ کے طور پر رکھتا ہے۔
+`docker-publish` اسکپس ایک ریلیز برانچ کی طرف دھکیلتا ہے جب یہ ڈیفالٹ برانچ بننا بند کر دیتی ہے۔ ٹیگ کرنے سے پہلے دستی طور پر چلائیں۔**Docker امیدوار کی تصویر** `ref` کے ساتھ منجمد ریلیز برانچ یا مکمل کمٹ SHA پر سیٹ کریں۔ ورک فلو امیج کو بناتا ہے، اسموک ٹیسٹ لاگ ان اور پاس کیز، اور بطور ڈیفالٹ تصویر کو شائع کیے بغیر 3 دن تک چلنے والے آرٹفیکٹ کے طور پر رکھتا ہے۔
 
 ### DigitalOcean مارکیٹ پلیس کی تصویر
 
-ایک بار جب ورک فلو ڈیفالٹ برانچ تک پہنچ جاتا ہے، [DigitalOcean مارکیٹ پلیس امیج ورک فلو](../../.github/workflows/digitalocean-marketplace.yml) کامیاب ہو سکتا ہے۔** Docker حب پر شائع کریں۔** ایک مستحکم ٹیگ کے لئے چلائیں. ریپوزٹری متغیر `DO_MARKETPLACE_AUTO` مینوئل ڈسپیچ کے لیے ڈیفالٹ صرف اس وقت ہوتا ہے جب سیٹ نہ کیا جائے یا `off`۔ اسنیپ شاٹ کے لیے `build` اور HTTPS اسموک ٹیسٹ یا `submit` استعمال کریں تاکہ جانچ شدہ اسنیپ شاٹ کو بھی جائزہ کے لیے بھیجیں۔ موجودہ سنیپ شاٹ کے ساتھ خودکار طور پر اسکپ ورژن چلاتا ہے۔
+ایک بار جب ورک فلو ڈیفالٹ برانچ تک پہنچ جاتا ہے، [DigitalOcean مارکیٹ پلیس امیج ورک فلو](../../.github/workflows/digitalocean-marketplace.yml) کامیاب ہو سکتا ہے۔** Docker حب پر شائع کریں۔** ایک مستحکم ٹیگ کے لئے چلائیں. ریپوزٹری متغیر `DO_MARKETPLACE_AUTO` مینوئل ڈسپیچ کے لیے ڈیفالٹ صرف اس وقت ہوتا ہے جب غیر سیٹ یا `off`۔ اسنیپ شاٹ کے لیے `build` اور HTTPS اسموک ٹیسٹ یا `submit` استعمال کریں تاکہ جانچ شدہ اسنیپ شاٹ کو بھی جائزہ کے لیے بھیجیں۔ موجودہ سنیپ شاٹ کے ساتھ خودکار طور پر اسکپ ورژن چلاتا ہے۔
 
 دوبارہ بنانے کے لیے ریلیز ورژن کے ساتھ دستی طور پر بھیجیں۔ پہلے سے طے شدہ `submit=false` بناتا ہے اور دھواں ٹیسٹ کرتا ہے۔ `submit=true` بھی عرض کرتا ہے۔ دونوں محرکات کو ریلیز ٹیگ اور `cheaperinference/omniroute:latest` کے لیے مماثل ڈائجسٹ کی ضرورت ہوتی ہے۔ اسناد اور فہرست کی تصدیق کے لیے [تصویری کٹ](../../deploy/digitalocean/README.md) دیکھیں۔
 
@@ -107,7 +116,7 @@ release branch پر دوبارہ توثیق کی جاتی ہے (مسلسل relea
 
 ### ورژن اور چینج لاگ
 
-- [ ] `/version-bump-cc <patch|minor|major>` چلائیں (Claude کوڈ کی مہارت)
+- [ ] `/version-bump-cc <patch|minor|major>` چلائیں (Claude Code مہارت)
   - ٹکرانے `package.json`، `electron/package.json`
   - آخری ٹیگ کے بعد سے git کمٹ سے `CHANGELOG.md` دوبارہ تخلیق کرتا ہے۔
   - README.md بیجز کو اپ ڈیٹ کرتا ہے۔
@@ -162,9 +171,9 @@ release branch پر دوبارہ توثیق کی جاتی ہے (مسلسل relea
 ### دستاویزی
 
 - [ ] `npm run check:docs-sync` پاسز (پری کمٹ کے ذریعے خود کار طریقے سے چلایا جاتا ہے)
-- [ ] `npm run check:docs-all` گزرتا ہے۔ اس کا ایڈوائزری `check:deprecated-versions` فلیگ ورژنز کو واضح طور پر OmniRoute (3.6.x اور اس سے پہلے) سے منسوب کرتا ہے اور تاریخوں کو نظر انداز کرتا ہے۔
+- [ ] `npm run check:docs-all` گزر جاتا ہے۔ اس کا ایڈوائزری `check:deprecated-versions` فلیگ ورژنز کو واضح طور پر OmniRoute (3.6.x اور اس سے پہلے) سے منسوب کرتا ہے اور تاریخوں کو نظر انداز کرتا ہے۔
 - [ ] `npm run check:env-doc-sync` 0 — کوڈ سے باہر نکلتا ہے ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env معاہدہ برقرار ہے
-- [ ] ری سٹرکچرنگ کے بعد `npm run check:doc-links` 0 — سے باہر نکلتا ہے کوئی ٹوٹا ہوا اندرونی مارک ڈاؤن حوالہ جات نہیں۔
+- [ ] `npm run check:doc-links` ری اسٹرکچرنگ کے بعد 0 — کوئی ٹوٹا ہوا اندرونی مارک ڈاؤن حوالہ جات سے باہر نکلتا ہے۔
 - [ ] `docs/architecture/ARCHITECTURE.md` نے storage/runtime بڑھے کے لیے جائزہ لیا۔
 - [ ] `docs/guides/TROUBLESHOOTING.md` env var اور آپریشنل ڈرفٹ کا جائزہ لیا۔
 - [ ] اگر `.env.example` تبدیل ہو گیا: `docs/reference/ENVIRONMENT.md` اپ ڈیٹ ہو گیا۔
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` تعمیر کے بعد موجود ہے۔
 - [ ] اختیاری مقامی پیکڈ رن ٹائم دھواں: `npm run dev:candidate -- validate` `npm run dev:candidate -- build` کے بعد پیکڈ ٹربال کو الگ تھلگ `DATA_DIR` پر بوٹ کرتا ہے اور `/api/health` + `/v1/models` چیک کرتا ہے (دیکھیں [کنٹریبیوشن گولڈن پاتھ](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### ٹیگنگ اور ریلیز
 
-- [ ] `/generate-release-cc` چلائیں (Claude کوڈ کی مہارت):
+- [ ] ریلیز PR ضم کرنے سے پہلے : ہر ٹانگ کا**Docker انسٹال کی توثیق** اس کے سر پر کامیاب. PR کو بند کرنے سے وہ رنز منسوخ ہو جاتے ہیں جو اس کی قطار میں ہیں یا جاری ہیں۔
+- [ ] ٹیگ سے پہلے: `npm-publish.yml` ریہرسل (`dry_run=true`) ٹیگ کرنے کے عزم کے لیے سبز ہے ( [تفصیلات](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] ریلیز PR کے سر پر، `Lint`، `Build` اور `Unit Tests` ملازمتیں `success` کے طور پر ختم ہوئیں۔ `Gate / CI` بھی گزر جاتا ہے جب انہیں چھوڑ دیا گیا تھا۔
+- [ ] انضمام کے بعد، `git fetch origin main` چلائیں اور فائلوں کا موازنہ کریں: `git diff --name-only <release PR head> origin/main`۔ کسی آؤٹ پٹ کا مطلب یہ ہے کہ `main` میں وہی فائلیں ہیں جو PR ہیں۔ ٹیگ سے پہلے، `main` رن کے ہر کام کا انتظار کریں، کیونکہ کچھ صرف وہیں چلتے ہیں، جیسے `Ecosystem E2E` اور `Electron Package Smoke`۔ مستثنیات `Unit Tests` ہیں، جو پہلے ہی PR پر گزر چکے ہیں، اور وہ ملازمتیں جنہیں ان کی ضرورت ہے: `Coverage`، `SonarQube`، `Gate / CI` اور `CI Dashboard`۔ رن ختم ہونے پر انہیں پڑھیں۔ ایک سرخ کام ٹیگ کو اس وقت تک روکتا ہے جب تک کہ کوئی اسے نہیں پڑھتا۔ کسی بھی آؤٹ پٹ کا مطلب پوری رن کا انتظار کرنا ہے۔ کسی بھی طرح سے، npm ریہرسل اور Docker اوپر والے انسٹال ضروری ہیں۔
+- [ ] `/generate-release-cc` چلائیں (Claude Code مہارت):
   - ٹیگ `vX.Y.Z` بناتا ہے۔
   - ٹیگ اور شاخ کو دھکیلتا ہے۔
   - چینج لاگ باڈی کے ساتھ GitHub ریلیز کھولتا ہے۔
   - Electron انسٹالرز کو منسلک کرتا ہے (اگر بنایا گیا ہے)
+
+ریلیز کے اعداد و شمار ٹیگ کے `CHANGELOG.md` سے آتے ہیں، لہذا ٹیگ کرنے سے پہلے اس کے ٹوٹل کو چیک کریں۔ آخری مفاہمت سے پہلے تیار کردہ جسم کی دوسری گنتی ہو سکتی ہے۔ دونوں فائلوں کو ایک ساتھ رینڈر کریں۔** ٹیگ کرنے کے بعد** ، اور اگر رینڈرنگ ناکام ہو جاتی ہے تو روک دیں۔ مکمل لیجر GitHub کی 125,000 کریکٹر باڈی کی حد سے تجاوز کر سکتا ہے، اس لیے یہ منسلکہ میں چلا جاتا ہے اور باڈی ٹیگ کردہ اعدادوشمار کے ساتھ کیوریٹڈ ڈرافٹ کو رکھتی ہے۔
+
 - [ ] یا دستی طور پر:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+تیسری دلیل کیوریٹڈ مارک ڈاؤن ڈرافٹ ہے: اپ گریڈ نوٹس، ہائی لائٹس اور کریڈٹس۔ اس کے بغیر، جسم کے پاس صرف ٹیگ کردہ اعدادوشمار اور منسلکہ کی طرف اشارہ ہے۔
+
+ایک تازہ آؤٹ پٹ ڈائرکٹری استعمال کریں۔ مسودے میں دونوں کنٹریبیوٹر قطاروں کے ساتھ ایک `Release by the numbers` سیکشن شامل ہونا چاہیے۔ اگر اس کا ملحقہ `Entries by type` لیبل موجود ہے، تو اسے اس کے ٹیبل کے بعد ہونا چاہیے۔ پیش کنندہ تیار کردہ ٹیبلز کو ٹیگ شدہ ورژن سے بدل دیتا ہے اور آس پاس کی جھلکیاں رکھتا ہے۔ یہ کبھی بھی ورکنگ ٹری چینج لاگ کو نہیں پڑھتا ہے یا کنٹریبیوٹر کے ٹوٹل کی دوبارہ گنتی نہیں کرتا ہے۔ GitHub ریلیز کو شائع یا اپ ڈیٹ کرنے سے پہلے پیش کردہ باڈی اور اثاثے کا معائنہ کریں۔ پہلے کا مسودہ شائع نہ کریں۔
 
 ### تعینات کریں۔
 
@@ -275,7 +303,8 @@ npm run build:release
 
 ### رہائی کے بعد
 
-- [ ] `/capture-release-evidences-cc` چلائیں (Claude کوڈ کی مہارت)
+- [ ] PR کو کھولنے سے پہلے جو `main` اگلی ریلیز برانچ میں واپس لاتا ہے، کیٹلاگ کے اصول کو چلائیں جس کا PR سامنا کرنا پڑے گا۔ اسے PR کی اپنی برانچ پر چلائیں (ریلیز برانچ پر یہ `SKIP` پرنٹ کرتا ہے)، `BASE_SHA` ریلیز برانچ کے سرے پر سیٹ کر کے: `node scripts/i18n/check-key-completeness.mjs --mode=pr`، پھر دوبارہ `--catalog=cli` کے ساتھ۔ جائزہ کے لیے تیار PR کھولیں، مسودے کے طور پر نہیں۔
+- [ ] `/capture-release-evidences-cc` چلائیں (Claude Code مہارت)
   - نئی خصوصیات کے WebP screenshots/recordings کیپچر کرتا ہے۔
   - ریلیز نوٹس / بلاگ پوسٹ کے ساتھ منسلک کرتا ہے۔
 - [ ] GitHub ڈسکشنز / Discord کو ریلیز کے اعلان کے ساتھ اپ ڈیٹ کریں۔
@@ -335,34 +364,25 @@ npm run build:release
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start`، `403 LOCAL_ONLY` واپس کرتا ہے
 - [ ] `/api/services/*` سے ملنے والے خرابی کے جوابات میں `err.stack` یا مطلق فائل پاتھ شامل نہیں ہوتے
 
-## v3.8.0+ کی جانچیں
+## v3.8.0 + چیک
 
-کوئی بھی v3.8.x ریلیز جاری کرنے سے پہلے، ان اضافی نکات کی تصدیق کریں:
+کسی بھی v3.8.x ریلیز کو بھیجنے سے پہلے، ان اضافی اشیاء کی تصدیق کریں:
 
-- [ ] `omniroute --tray`، macOS پر بوٹ ہوتا ہے (systray2 کو `~/.omniroute/runtime/` میں انسٹال کیا گیا ہو)
-- [ ] `omniroute --tray`، Linux پر بوٹ ہوتا ہے (DISPLAY درکار ہے؛ سیٹ نہ ہونے پر مناسب خرابی)
-- [ ] `omniroute --tray`، Windows پر بوٹ ہوتا ہے (PowerShell NotifyIcon، کوئی اضافی بائنریز نہیں)
-- [ ] `omniroute config tray enable`، آٹو اسٹارٹ اندراج بناتا ہے؛ disable اسے ہٹا دیتا ہے
-- [ ] `npm install -g omniroute@<this-version>`، مہلک اخراج کے بغیر postinstall چلاتا ہے
-- [ ] اپ ڈیٹ کا راستہ اختیاری dependencies برقرار رکھتا ہے: `omniroute update --apply` اور آٹو اپڈیٹر
-      `npm install -g … --include=optional` چلاتے ہیں تاکہ `optionalDependencies` (better-sqlite3،
-      keytar، tls-client، اور llmlingua SLM اسٹیک: `@atjsh/llmlingua-2@2.0.5`،
-      `js-tiktoken`) اپ ڈیٹ کے بعد برقرار رہیں۔ الٹرا `modelPath` SLM درجے کو
-      tinybert ماڈل بھی درکار ہے، جو پہلے استعمال پر خودکار طور پر `${DATA_DIR}/models/llmlingua` میں ڈاؤن لوڈ ہوتا ہے۔ Postinstall
-      (`scripts/build/colocateOptionals.mjs`) پھر SLM کی اختیاری کلوژر کو `dist/node_modules`
-      میں ایک ساتھ رکھتا ہے تاکہ ورکر `@huggingface/transformers` ^4.2.0 کی صرف ایک
-      انسٹینس ریزولو کرے — اسٹینڈ الون ٹریس صرف transformers کو بنڈل کرتا ہے، متحرک طور پر امپورٹ کیے گئے
-      آپشنلز کو نہیں، اس لیے اس کے بغیر ورکر روٹ کے transformers کے ساتھ llmlingua-2 لوڈ کرے گا
-      اور SLM درجہ خاموشی سے فیل اوپن ہو جائے گا۔
-- [ ] `omniroute status`، `.env` کے بغیر کام کرتا ہے (CLI ٹوکن پاتھ، صرف لوپ بیک)
-- [ ] `curl http://localhost:20128/api/shutdown`، 401 واپس کرتا ہے (ہمیشہ محفوظ روٹ)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse`، 401 واپس کرتا ہے (لوپ بیک گارڈ)
-- [ ] پہلی بار چلانے پر SQLite رن ٹائم `bundled` پر ریزولو ہوتا ہے (بنڈل شدہ بائنری پلیٹ فارم کے لیے درست ہو)
-- [ ] جب `node_modules/better-sqlite3` حذف کر دیا جائے تو SQLite رن ٹائم `runtime` پر فال بیک کرتا ہے
-- [ ] اسمارٹ MCP فلٹر حقیقی `playwright-mcp browser_snapshot` آؤٹ پٹ کو کمپریس کرتا ہے (≥50% کمی)
-- [ ] تمام 10 `skills/omniroute*/SKILL.md` فائلیں خام GitHub URL کے ذریعے عوامی طور پر حاصل کی جا سکتی ہیں
-- [ ] تازہ سیٹ اپ پر آن بورڈنگ وزرڈ "یہ کیسے کام کرتا ہے" درجے کے تعارفی مرحلے کو دکھاتا ہے
-- [ ] ہوم ڈیش بورڈ کا درجہ کوریج ویجیٹ کنفیگر شدہ/فعال تعداد دکھاتا ہے
+- [ ] `omniroute --tray` بوٹس macOS پر (systray2 `~/.omniroute/runtime/` میں انسٹال ہوا)
+- [ ] `omniroute --tray` Linux پر بوٹس ( DISPLAY کی ضرورت ہے؛ اگر سیٹ نہیں ہے تو خوبصورت غلطی)
+- [ ] `omniroute --tray` بوٹس Windows پر (PowerShell NotifyIcon، کوئی اضافی بائنریز نہیں)
+- [ ] `omniroute config tray enable` آٹو اسٹارٹ انٹری بناتا ہے۔ غیر فعال اسے ہٹا دیتا ہے۔
+- [ ] `npm install -g omniroute@<this-version>` مہلک ایگزٹ کے بغیر پوسٹ انسٹال چلاتا ہے۔
+- [ ] اپ ڈیٹ پاتھ اختیاری ڈیپس کو رکھتا ہے: `omniroute update --apply` اور آٹو اپڈیٹر `npm install -g … --include=optional` چلاتے ہیں لہذا `optionalDependencies` (better-sqlite3، keytar، اور llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0`، `@huggingface/transformers`، `js-tiktoken`) ایک اپ ڈیٹ سے بچتے ہیں۔ الٹرا `modelPath` SLM ٹائر کو tinybert ماڈل کی بھی ضرورت ہوتی ہے، جو پہلے استعمال پر `${DATA_DIR}/models/llmlingua` پر خودکار طور پر ڈاؤن لوڈ ہو جاتا ہے۔ پوسٹ انسٹال (`scripts/build/colocateOptionals.mjs`) پھر SLM اختیاری بندش کو `dist/node_modules` میں تلاش کرتا ہے تاکہ کارکن ایک SINGLE `@huggingface/transformers` ^4.3.2 مثال — کو حل کرتا ہے اسٹینڈ اسٹون ٹریس بنڈل صرف ٹرانسفارمرز کو نہیں، متحرک طور پر درآمد شدہ آپشنز کو نہیں، اس لیے اس کے بغیر ورکرز کے llmlingua-2 کے خلاف ٹرانسفارمرز کو لوڈ کرنا پڑے گا۔ SLM خاموشی سے فیل ہو جائے گی۔
+- [ ] `omniroute status` بغیر `.env` کے کام کرتا ہے (CLI ٹوکن پاتھ، صرف لوپ بیک)
+- [ ] `curl http://localhost:20128/api/shutdown` 401 واپس کرتا ہے (ہمیشہ محفوظ راستہ)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 واپس کرتا ہے (لوپ بیک گارڈ)
+- [ ] SQLite رن ٹائم پہلی بار `bundled` کو حل کرتا ہے (پلیٹ فارم کے لیے بنڈل شدہ بائنری درست)
+- [ ] SQLite رن ٹائم واپس `runtime` پر آتا ہے جب `node_modules/better-sqlite3` حذف ہوجاتا ہے۔
+- [ ] اسمارٹ MCP فلٹر اصلی `playwright-mcp browser_snapshot` آؤٹ پٹ کو کمپریس کرتا ہے (≥ 50% کمی)
+- [ ] تمام 10 `skills/omniroute*/SKILL.md` فائلیں raw GitHub URL کے ذریعے عوامی طور پر قابل بازیافت ہیں
+- [ ] آن بورڈنگ وزرڈ تازہ سیٹ اپ پر "یہ کیسے کام کرتا ہے" ٹائر ٹور مرحلہ دکھاتا ہے۔
+- [ ] ہوم ڈیش بورڈ ٹائر کوریج ویجیٹ configured/active شمار دکھاتا ہے۔
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy — `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting a preview means installing that tarball: never rebuild from source.
+The run does `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy — `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting a preview means installing that tarball: never rebuild from source.
 
 ### کٹ (3.9.0، GO کے بعد)
 
@@ -427,7 +447,7 @@ The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, p
    ```
 
 4. پہلے PR لینڈ کرنے سے پہلے `stable/v3` اور `develop` + حفاظت کریں۔
-5. غیر فعال ورک فلو برانچ کے وجود سے آن ہوتے ہیں: `forward-port.yml` ( `stable/v3` کی طرف دھکیلیں)، `validate-stable-pr.yml` (PRs سے `stable/v3`) اور `nightly-v4-build.yml` ( `develop` بناتا ہے)۔ گو لائیو سے پہلے، `secrets.FORWARD_PORT_TOKEN` ریپوزٹری سیکریٹ سیٹ کریں (اس لیے CI فارورڈ پورٹ PRs پر چلتا ہے)؛ رات کی اشاعت اس وقت تک بند رہتی ہے جب تک کہ مالک ریپوزٹری متغیر `vars.NIGHTLY_PUBLISH` کو `true` پر سیٹ نہیں کرتا اور npm ٹرسٹڈ پبلشنگ `nightly-v4-build.yml` قبول نہیں کرتی۔ چینل کی ریزولوشن `scripts/release/dist-tag.mjs` ہے، وہی حل کرنے والا `npm-publish.yml` استعمال کرتا ہے۔
+5. غیر فعال ورک فلو برانچ کے وجود سے آن ہوتے ہیں: `forward-port.yml` ( `stable/v3` کی طرف دھکیلیں)، `validate-stable-pr.yml` (PRs سے `stable/v3`) اور `nightly-v4-build.yml` ( `develop` بناتا ہے)۔ گو لائیو سے پہلے، `secrets.FORWARD_PORT_TOKEN` ریپوزٹری سیکریٹ سیٹ کریں (لہذا CI فارورڈ-پورٹ PRs پر چلتا ہے)؛ رات کی اشاعت اس وقت تک بند رہتی ہے جب تک کہ مالک ریپوزٹری متغیر `vars.NIGHTLY_PUBLISH` کو `true` پر سیٹ نہیں کرتا اور npm ٹرسٹڈ پبلشنگ `nightly-v4-build.yml` قبول نہیں کرتی۔ چینل کی ریزولوشن `scripts/release/dist-tag.mjs` ہے، وہی حل کرنے والا `npm-publish.yml` استعمال کرتا ہے۔
 6. چینلز کی تصدیق کریں: `npm view omniroute dist-tags --json` `latest` = 3.9.0 دکھاتا ہے اور v4 شائع ہونے تک کوئی `next` / `nightly` نہیں۔
 7. رول بیک، اگر ضرورت ہو: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` اور `npm dist-tag add omniroute@3.8.59 latest`۔
 

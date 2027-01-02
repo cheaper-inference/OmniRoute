@@ -10,38 +10,38 @@ Guia visual para cada secção do painel OmniRoute.
 
 ---
 
-## ✨ Destaques da v3.8.0
+## Destaques ✨ v3.8.0
 
-O ciclo v3.7.x → v3.8.0 adicionou encaminhamento automático sem configuração, novos fornecedores, fluxos OAuth, maior resiliência e uma experiência de CLI muito mais completa. As principais funcionalidades encontram-se abaixo — estão disponíveis todos os detalhes mais adiante neste documento e nas especificações associadas.
+O ciclo v3.7.x → v3.8.0 adicionou encaminhamento automático de configuração zero, novos fornecedores, fluxos OAuth, resiliência mais profunda e uma experiência CLI muito mais rica. O título apresenta abaixo — detalhes completos mais adiante no documento e nas especificações vinculadas.
 
-- 🤖 **Auto Combo / encaminhamento automático sem configuração** — utilize os prefixos `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Suportado por um motor de pontuação com 16 fatores e 6 **pacotes de modos** selecionados (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Fornecedor Command Code** (#2199) — registo de primeira classe com catálogo de modelos e monitorização de quotas
-- 🆕 **Fornecedor Z.AI** — novo fornecedor de nível gratuito com etiquetas de quota
-- 🎬 **Expansão multimédia do KIE** — catálogo alargado, incluindo modelos de geração de vídeo
-- 🔐 **Autenticação do Devin** — a aplicação Desktop importa uma chave da API Devin existente; a CLI utiliza credenciais locais de `devin auth login`
-- 🆓 **8 novos fornecedores gratuitos** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Encaminhamento por níveis W1–W4 com reconhecimento de manifestos** — os manifestos dos fornecedores determinam a seleção ponderada de níveis
-- 🎨 **Paridade total do Cursor com OpenAI** — chamadas de ferramentas, streaming e gestão de sessões de ponta a ponta
-- 📊 **Utilização do plano Cursor Pro** — dados de quota e de ciclo apresentados no painel de limites dos fornecedores
-- ⚡ **Discriminação por nível de serviço / análise do nível rápido do Codex** — visibilidade do consumo por nível
-- 📌 **Encaminhamento persistente por sessão** — as sessões do Codex permanecem associadas à mesma conta entre interações
-- 🔊 **Melhorias no TTS da Inworld** — catálogos de vozes, streaming e melhorias de latência
-- 🔑 **Autenticação headless do Kiro** — início de sessão através do armazenamento SQLite local do `kiro-cli`, sem necessidade de navegador
-- 📉 **Monitorização de quotas e limites do DeepSeek** — utilização diária/mensal apresentada através do painel
-- 🔄 **Estratégia de encaminhamento com reconhecimento de reposições** — as combinações passam a dar preferência às contas cuja janela de quota é reposta mais cedo
-- ⏱️ **`fallbackDelayMs`** e **deteção dinâmica do limite de ferramentas** — temporização de fallback mais precisa + limites de quantidade de ferramentas por fornecedor
-- 🔧 **Degradação do modo em segundo plano (Responses API)** — recorre ao modo síncrono com um aviso estruturado quando um serviço a montante não suporta consultas de estado em segundo plano
-- 🚦 **Classificação de erros 429 por fornecedor** + opção `useUpstream429BreakerHints` — comportamento mais preciso do disjuntor com recurso a indicações de limitação de pedidos do serviço a montante
-- 🩺 **Painel de períodos de espera dos modelos** — observe bloqueios por modelo e reative-os manualmente a partir da interface
-- 🔒 **Deteção dinâmica de certificados MITM no Linux** — funciona em Debian/Ubuntu, Fedora/RHEL, Arch e outras distribuições
-- 💻 **Conjunto de melhorias da CLI** — mais de 20 comandos, incluindo `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Descoberta de modelos de embeddings no Qdrant** — sondagem automática do modelo do armazenamento vetorial
-- 🔑 **Chaves de API / chaves Bearer com âmbito `manage`** — execute operações administrativas de forma programática através da API
-- 🏥 **Análise do estado dos destinos das combinações** + **construtor estruturado de combinações** — estado por destino e construtor na interface para criar passos `(provider, model, connection)`
-- 🤝 **Fornecedor OAuth GitLab Duo** — inicie sessão com credenciais do GitLab
-- 🧠 **Cache de reprodução de raciocínio** — persistência híbrida, em memória + SQLite, dos rastos de raciocínio
+- 🤖** Encaminhamento automático de combinação automática/configuração zero** — utiliza os prefixos `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Apoiado por um mecanismo de pontuação de 16 fatores e 6 curados** pacotes de modo** (envio rápido, económico, qualidade em primeiro lugar, compatível com offline, fiabilidade em primeiro lugar, modo caos)
+- 🆕** Fornecedor de código de comando** (#2199) registo de primeira classe — com catálogo de modelos e seguimento de quotas
+- 🆕** Z. provedor AI** — novo fornecedor de nível gratuito com etiquetas de quota
+- 🎬** expansão de media KIE** catálogo — alargado incluindo modelos de geração de vídeo
+- 🔐** autenticação Devin** — Desktop importa uma chave Devin API existente; o CLI utiliza credenciais `devin auth login` locais
+- 🆓** 8 novos fornecedores gratuitos** — LLM7, Lepton, UncloseAI, BazaarLink, Conclusões, Enally, FreeTheAi, Código de comando
+- 🎯** Encaminhamento de camadas com reconhecimento de manifesto W1 – W4** Os manifestos do fornecedor — impulsionam a seleção de nível ponderado
+- 🎨**Cursor paridade OpenAI completa** — tool calls , streaming, gestão de sessão end-to-end
+- 📊** Utilização do plano Cursor Pro** Cota — e dados de ciclo apresentados no painel de limites do fornecedor
+- ⚡** Detalhamento da camada de serviço/análise de nível rápido Codex** Visibilidade do consumo por camada —
+- 📌** Encaminhamento fixo por sessão** — Codex sessões fixadas na mesma conta entre turnos
+- 🔊** Melhorias TTS no mundo** catálogos de voz —, streaming e melhorias de latência
+- 🔑** autenticação Kiro headless** login — via `kiro-cli` SQLite local store, sem necessidade de browser
+- 📉** cota DeepSeek e monitorização de limite** Utilização — daily/monthly exposto por meio do painel
+- 🔄** Estratégia de encaminhamento com reconhecimento de redefinição** combos — preferem agora contas cuja janela de quota é redefinida mais cedo
+- ⏱️**`fallbackDelayMs`** e** deteção dinâmica de limite de ferramenta** — melhor tempo de fallback + limites de contagem de ferramentas por fornecedor
+- 🔧** Degradação do modo de fundo (Responses API)** — descarta `background: true` e responde de forma síncrona quando o pedido passa pelas conclusões do chat e regista um aviso
+- 🚦** Classificação 429 por fornecedor** + `useUpstream429BreakerHints` alterna o comportamento do disjuntor mais fino — usando dicas de limite de taxa upstream
+- 🩺** Painel de arrefecimento do modelo** — observa bloqueios por modelo e reativa manualmente a partir do UI
+- 🔒** deteção dinâmica de certificados Linux MITM** — funciona em Debian/Ubuntu, Fedora/RHEL, Arch e outras distros
+- 💻** conjunto de melhorias CLI** — 20 comandos + incluindo `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** descoberta de modelo de incorporação Qdrant** sonda de modelo de armazenamento de vetores automático —
+- 🔑** Chaves API /chaves portadoras com mira `manage`** — executa operações administrativas programaticamente através do API
+- 🏥** Análise de saúde do alvo combinado** +** construtor de combo estruturado** — per-target health & UI builder para montar passos `(provider, model, connection)`
+- 🤝** fornecedor GitLab Duo OAuth** login — com credenciais GitLab
+- 🧠** Cache de repetição de raciocínio** — híbrido na memória + SQLite persistência de traços de raciocínio
 
-📚 **Documentação relacionada:** [Arquitetura de competências](../frameworks/SKILLS.md) · [Sistema de memória](../frameworks/MEMORY.md) · [Agentes na nuvem](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Cache de reprodução de raciocínio](../routing/REASONING_REPLAY.md)
+📚** Documentos relacionados:** [Estrutura de competências](../frameworks/SKILLS.md) · [Sistema de memória](../frameworks/MEMORY.md) · [Agentes de cloud](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Cache de repetição de raciocínio](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Quatro modos para depurar traduções da API: **Área de Testes** (conversor de 
 
 ---
 
-## 🎮 Área de Testes de Modelos _(v2.0.9+)_
+## Parque Modelo 🎮 _(v2.0.9 +)_
 
-Teste qualquer modelo diretamente a partir do painel. Selecione o fornecedor, o modelo e o endpoint, escreva instruções com o Monaco Editor, receba respostas em fluxo contínuo em tempo real, interrompa-as a meio e consulte métricas de tempo.
+Teste qualquer modelo diretamente a partir do painel. Selecione o fornecedor, o modelo e o endpoint, escreva prompts com o Monaco Editor, transmita respostas em tempo real, aborte o mid-stream e visualize métricas de tempo.
+
+### Visualizar um ficheiro local
+
+Aberto** Ficheiro de visualização → do Playground** numa versão do painel que contém o visualizador. O browser lê apenas o ficheiro selecionado. A visualização nunca o envia para um fornecedor nem o anexa a um pedido. Não é necessário serviço extra ou acesso ao diretório local.
+
+- Abra uma pasta ZIP e selecione um membro para a inspecionar. O visualizador aceita até 8 MiB por ficheiro, 256 entradas, 2 MiB por membro, 16 MiB de expansão total declarada e uma taxa de compressão máxima de 100 vezes. Um ficheiro aninhado pode ser aberto. Ficheiros encriptados, divididos, ZIP64, corrompidos ou inseguros não são suportados.
+- Alternar entre** Mesa** e** Fonte** para ficheiros CSV e TSV. Ambas as visualizações são de leitura apenas. Os ficheiros de texto devem utilizar UTF-8 ou UTF-16 com uma marca de ordem de bytes para UTF-16.
+- Para Markdown, utilize** Editar** , depois** Guardar uma cópia** . A cópia mantém a codificação original, a marca de ordem de bytes e os finais de linha existentes. As novas linhas utilizam a primeira linha que termina no ficheiro. A pré-visualização verifica a cópia antes de escolher um destino. O limite é de 262.144 unidades de código UTF-16, contando CRLF como dois. Se o navegador iniciar um download, verifique a cópia descarregada antes de descartar o rascunho. Um save cancelado ou com falha deixa o original e a sua edição intactos. Apenas a preferência de visualização do Markdown persiste. Limpe a chave de armazenamento local `omniroute.playground.markdown-view` do site para repor esta preferência.
+- PDF e HTML mostram texto pesquisável e selecionável. O visualizador ignora o conteúdo ativo e os suportes incorporados. As visualizações PDF estão limitadas a 80 páginas e 500.000 caracteres. As digitalizações apenas de imagem necessitam de um visualizador externo. Feche a pré-visualização para libertar o ficheiro.
+
+### Ver referências de imagens da web
+
+Em** Parque infantil → API** , selecionar** Respostas** , o seu modelo e a ligação autorizada. Utilize a pesquisa de imagens apenas quando a rota selecionada for compatível. O editor não permite a pesquisa automaticamente. Um fornecedor pode cobrar pelas pesquisas. Para um pedido compatível, preserve o seu modelo e entrada existentes e utilize estes [campos documentados](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+As ligações de imagens, as legendas disponíveis e as páginas de origem aparecem acima da resposta bruta. Abrir um link entra em contacto com esse site. Uma rota apenas de texto pode não devolver imagens. Remova as opções de imagem e os resultados incluídos para deixar de os solicitar. Para entradas de imagem com detalhes `original` solicitados explicitamente, o painel reporta um detalhe diferente quando o fornecedor identifica a mesma entrada e reporta uma alteração. Sem esta evidência, os detalhes reais permanecem desconhecidos. Nenhuma das características estabelece o suporte de uma assinatura específica.
 
 ---
 

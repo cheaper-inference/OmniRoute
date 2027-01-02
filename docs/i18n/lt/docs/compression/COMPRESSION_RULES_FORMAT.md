@@ -10,15 +10,15 @@ kalbų paketus ir RTK komandų filtrus būtų galima peržiūrėti nekeičiant v
 > **Kanoninė schema (patikimas šaltinis):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema 2020-12 juodraštis).
 > Toliau pateikti pavyzdžiai yra iliustraciniai — jei kyla abejonių, patikrinkite savo paketą pagal `_schema.json`.
 
-## Caveman taisyklių paketai
+## Urvinio žmogaus taisyklių paketai
 
-Caveman taisyklių paketai yra šiame kataloge:
+Caveman taisyklių paketai gyvena pagal:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Kiekviename pakete yra keitimų, taikomų įprastam tekstui po to, kai apsaugotos sritys yra atskiriamos.
+Kiekvienoje pakuotėje yra pakaitalų, kurie taikomi normaliai prozai po to, kai izoliuojami saugomi regionai.
 
 ```json
 {
@@ -43,27 +43,26 @@ Kiekviename pakete yra keitimų, taikomų įprastam tekstui po to, kai apsaugoto
 }
 ```
 
-### Caveman laukai
+### Caveman Fields
 
-| Laukas                   | Privalomas | Aprašymas                                                                           |
-| ------------------------ | ---------- | ----------------------------------------------------------------------------------- |
-| `language`               | taip       | Į BCP-47 panašus kalbos raktas, pvz., `en`, `pt-BR`, `es`                           |
-| `category`               | taip       | Paketo kategorijos failo pavadinimas / kategorija, pvz., `filler` arba `dedup`      |
-| `rules`                  | taip       | Reguliariųjų išraiškų keitimo taisyklių masyvas                                     |
-| `rules[].name`           | taip       | Stabilus taisyklės pavadinimas                                                      |
-| `rules[].pattern`        | taip       | JavaScript reguliariosios išraiškos šaltinis                                        |
-| `rules[].flags`          | ne         | JavaScript reguliariosios išraiškos vėliavėlės; numatytoji reikšmė `gi`             |
-| `rules[].replacement`    | ne         | Keitimo eilutė arba atsarginė reikšmė, kai `replacementMap` neranda atitikties      |
-| `rules[].replacementMap` | ne         | Konkrečioms atitiktims skirti keitimai, susieti pagal normalizuotą atitikusį tekstą |
-| `rules[].context`        | ne         | `all`, `user`, `assistant` arba `system`; numatytoji reikšmė `all`                  |
-| `rules[].category`       | ne         | `filler`, `context`, `structural`, `dedup`, `terse` arba `ultra`                    |
-| `rules[].minIntensity`   | ne         | `lite`, `full` arba `ultra`; numatytoji reikšmė `lite`                              |
-| `rules[].description`    | ne         | Žmogui suprantama taisyklės santrauka                                               |
+| Laukas                   | Reikalingas | Aprašymas                                                                |
+| ------------------------ | ----------- | ------------------------------------------------------------------------ |
+| `language`               | taip        | BCP-47-like kalbos klavišas, pvz., `en`, `pt-BR`, `es`                   |
+| `category`               | taip        | Pakuotės kategorija filename/category, pvz. `filler` arba `dedup`        |
+| `rules`                  | taip        | Reguliaraus reiškinio pakeitimo taisyklių rinkinys                       |
+| `rules[].name`           | taip        | Stabilus taisyklės pavadinimas                                           |
+| `rules[].pattern`        | taip        | JavaScript regex šaltinis                                                |
+| `rules[].flags`          | ne          | JavaScript regex vėliavėlės; numatytasis `gi`                            |
+| `rules[].replacement`    | ne          | Pakaitinė eilutė arba atsarginė dalis, kai `replacementMap` nepatenka    |
+| `rules[].replacementMap` | ne          | Konkrečios atitikties pakaitalai, parašyti normalizuotu suderintu tekstu |
+| `rules[].context`        | ne          | `all`, `user`, `assistant` arba `system`; numatytasis `all`              |
+| `rules[].category`       | ne          | `filler`, `context`, `structural`, `dedup`, `terse` arba `ultra`         |
+| `rules[].minIntensity`   | ne          | `lite`, `full` arba `ultra`; numatytasis `lite`                          |
+| `rules[].description`    | ne          | Žmonėms skaitoma taisyklių santrauka                                     |
 
-Naudokite `flags`, kai svarbu skirti didžiąsias ir mažąsias raides, pavyzdžiui, šalinant artikelį prieš mažąja raide prasidedantį tekstą,
-bet nepašalinant jo iš `the OpenAI API`. Naudokite `replacementMap`, kai viena reguliarioji išraiška turi kelias alternatyvas,
-kurioms reikia skirtingų rezultatų; taip JSON taisyklių paketuose lieka tik duomenys, kartu išsaugant
-sudėtingesnių integruotų TypeScript keitimo funkcijų veikseną.
+Naudokite `flags` kai svarbu suderinti didžiąsias ir mažąsias raides, pvz., pašalinkite straipsnį prieš mažąsias prose, nepanaikindami `the OpenAI API`. Naudokite `replacementMap` kai vienas reguliarusis reiškinys turi kelias alternatyvas, kurioms reikia skirtingų išvesties; tai išsaugo JSON taisyklių paketus tik duomenims ir išsaugo turtingesnių integruotų TypeScript pakeitimo funkcijų veikimą.
+
+Variklis praleidžia rungtynes, kurios atsiranda iškart po neigimo, pvz. `not`, `não` arba `nicht`. Be atitikmens neigimas būtų taikomas kitam žodžiui, o „nesidžiaugiu sujungti“ taptų „nesusijungti“. Taisyklėms, kurių kategorija yra `terse` arba `ultra` taikomos išimtys, taip pat taisyklėms, kurių `replacement` yra `$`.
 
 ## RTK filtrų paketai
 

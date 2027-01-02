@@ -20,20 +20,22 @@ pkg install nodejs python build-essential git
 
 Ọ bụrụ na mkpokọta ngwugwu native ada, mee iwu `pkg install` dị n'elu ọzọ, wee nwaa nrụnye OmniRoute ọzọ.
 
-## Nrụnye
+## Wụnye
 
-Gbaa ngwugwu kachasị ọhụrụ e bipụtara ozugbo:
+Gbaa ngwungwu ebipụtara ọhụrụ ozugbo:
 
 ```bash
 npx -y omniroute@latest
 ```
 
-Ị nwekwara ike iwunye ya n'ogo zuru ụwa ọnụ:
+Ị nwekwara ike wụnye ya n'ụwa niile:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Iwu a na-ahapụ ọkọlọtọ `--ignore-scripts` nke ndị ndu ndị ọzọ na-eji. Ụfọdụ ngwungwu enweghị faịlụ e wuburu maka gam akporo, na scripts ha arụnyere na-edobe nnọchi. `@swc/core`, dịka ọmụmaatụ, daa azụ na wuo WebAssembly ya.
 
 ## Otu E Si Agba Ya
 

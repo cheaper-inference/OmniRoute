@@ -55,7 +55,7 @@ Tab baharu untuk mengekstrak kandungan daripada URL melalui `POST /v1/web/fetch`
 - Serahkan → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` membuat pratonton turun togol + mentah.
 - Cap: jika respon badan >** 256 KB** , UI menunjukkan `(truncated, view raw)` dan membuka mentah dalam modal Monaco (D21).
-- Panel metadata: pembekal (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), kependaman, kos, saiz respons, kiraan pautan.
+- Panel metadata: penyedia (salah satu `WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`), kependaman, kos, saiz respons, kiraan pautan.
 - Menggunakan cangkuk `useScrapeFetch.ts`.
 
 ### Bandingkan Tab
@@ -100,7 +100,36 @@ Menjalankan query/URL yang sama melintasi sehingga** 4 pembekal secara selari** 
 
 ## Katalog Pembekal
 
-<a id="deepseek-search-and-fetch"></a>
+### Cari dan Kikis Context.dev
+
+Pilih `contextdev-search` untuk mencari rujukan dan membaca halaman awam melalui [Context.dev](https://docs.context.dev/keyless). Kedua-dua laluan memanggil Context.dev secara terus. Ia dijalankan hanya apabila dipilih secara eksplisit dan tidak menggunakan sambungan Kotak Alat AI/ML API. Hanya gunakan pertanyaan awam dan URLs. Hulu menerima istilah carian dan penapis atau URL halaman dan pilihan pemaparan.
+
+Dengan OmniRoute berjalan secara setempat, cuba permintaan ini. Jika get laluan anda memerlukan pengesahan, tambahkan pengepala keizinan klien biasa pada kedua-dua arahan.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Respons pertama menyenaraikan sumber di bawah `results`. Untuk membaca salah satu daripadanya, gantikan URL dalam contoh kedua dengan `url` dan periksa `content` dan `metadata`.
+
+| Operasi                                                             | Tanpa kunci Context.dev                                                 | Dengan kunci Context.dev                  |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
+| [Cari](https://docs.context.dev/api-reference/web-scraping/search)  | Carian web terhad kadar, sehingga 10 hasil                              | Web atau berita, sehingga 100 hasil       |
+| [kikis](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML atau pautan yang diekstrak secara tempatan daripada HTML | Juga tangkapan skrin dan pemilih menunggu |
+
+Untuk menggunakan kunci, tambahkan sambungan Context.dev di bawah** Penyedia Carian** dalam `/dashboard/providers`. [Dapatkan kunci](https://www.context.dev/dashboard/api-keys) dan simpan di pintu masuk. Pengesahan menjalankan carian satu hasil. Permintaan yang dikunci boleh menggunakan kredit, termasuk pengesahan. Untuk carian berkunci, gerbang merekodkan kredit yang dilaporkan Context.dev pada harga bayar semasa anda sebanyak $2 setiap 1,000, anggaran untuk rancangan lain. Bacaan halaman direkodkan tanpa harga.
+
+Tanpa kunci, carian dan bacaan halaman berkongsi satu kuota harian, bertujuan untuk mencuba perkhidmatan tersebut. Apabila ia kehabisan, OmniRoute menjawab permintaan tanpa kunci dengan HTTP 429 dan tidak memanggil Context.dev lagi sehingga 00:00 UTC. Permintaan dengan kunci tidak ditahan.
+
+Carian juga menerima alias `contextdev`. Gunakan pertanyaan sehingga 500 aksara, `language`, `time_range` dan `filters.include_domains` atau `filters.exclude_domains`. Berita hanya menerima satu daripada sehingga 3 domain yang disertakan, `country` atau `language`, dan menjawab HTTP 400 kepada gabungan. Ia menapis hos yang dikecualikan secara tempatan. Offset berangka tidak disokong. Untuk membaca keseluruhan halaman, gunakan laluan ambil dengan kedalaman 0. Ia mengehadkan teks pada 100,000 aksara dan respons huluan pada 4 MiB. Format `links` mengembalikan URLs pendua dalam `links`. Tangkapan skrin ialah URL data dalam `screenshot_url`.
+
+**Sebelum kembali ke versi tanpa Context.dev** , semak gabungan carian dan ambil yang disimpan yang menggunakan `contextdev-search` atau alias `contextdev`. Versi yang lebih lama boleh melangkau sasaran itu secara senyap dan menghantar permintaan kepada pembekal lain dalam kombo. Jika tiada sasaran yang serasi kekal, permintaan boleh gagal dengan HTTP 400. Sebelum menurunkan taraf, tukar pemanggil yang terjejas kepada kombo dengan pembekal yang diluluskan atau jeda mereka. Selepas pemulangan semula, uji setiap kombo dengan pertanyaan tidak sensitif atau URL awam dan sahkan penyedia yang mengendalikannya sebelum menyambung semula trafik. Semak semula gabungan yang disimpan semasa naik taraf kerana sasaran Context.dev yang tidak berubah boleh menjadi aktif semula.
 
 ### DeepSeek Cari dan Ambil
 
@@ -108,7 +137,7 @@ The**DeepSeek Carian** kad berada di bawah** Penyedia Carian** di `/dashboard/pr
 
 `POST /v1/search` hanya menggunakan Carian DeepSeek apabila permintaan menamakannya. Permintaan tanpa `provider` terus memilih antara penyedia carian lain, walaupun apabila sambungan DeepSeek aktif.
 
-Gunakan `provider: "deepseek-search"` dengan `POST /v1/search` atau `POST /v1/web/fetch` (juga tersedia melalui alat web MCP sedia ada). Carian juga menerima permintaan alias `deepseek`. Carian menyokong hasil web, 1–50 hasil dan pertanyaan 1–128 aksara Unikod termasuk penapis. `domain_filter`, `language` dan day/week/month/year `time_range` peta kepada pengendali pertanyaan. Pengendali pertanyaan sedia ada dikekalkan. `provider_options` menyokong `need_content`, `ori_question` dan `localization` berasaskan IP; `content_options.full_page` juga membolehkan `need_content`.
+Gunakan `provider: "deepseek-search"` dengan `POST /v1/search` atau `POST /v1/web/fetch` (juga tersedia melalui alat web MCP sedia ada). Carian juga menerima permintaan alias `deepseek`. Carian menyokong hasil web, 1–50 hasil dan pertanyaan 1–128 aksara Unicode termasuk penapis. `domain_filter`, `language` dan day/week/month/year `time_range` peta kepada pengendali pertanyaan. Pengendali pertanyaan sedia ada dikekalkan. `provider_options` menyokong `need_content`, `ori_question` dan `localization` berasaskan IP; `content_options.full_page` juga membolehkan `need_content`.
 
 Negara, pengimbangan penomboran, julat setiap jam dan `content_options.max_characters` ditolak dan bukannya diabaikan secara senyap. Ambil menerima HTTP(S) URLs tanpa bukti kelayakan terbenam, mengembalikan Markdown sahaja, hadkan kandungan yang dikembalikan pada 100,000 aksara dan tidak menyokong kedalaman rangkak atau menunggu pemilih. Kedua-dua titik akhir huluan ditetapkan dan ubah hala dilumpuhkan untuk melindungi kunci API.
 
@@ -118,7 +147,7 @@ Setiap kos permintaan huluan bukan kosong yang berjaya** $0.00075** , bebas dari
 
 `ProviderCatalog.tsx` mendedahkan senarai penyedia penuh daripada `GET /api/search/providers` (dilanjutkan dalam F4 untuk memasukkan penyedia pengambilan):
 
-| `kind` | `"search"` (24 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` dalam `open-sse/config/searchRegistry.ts`) atau `"fetch"` (`WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`) |
 
 Statusnya ialah** diperolehi pada masa permintaan** dengan menyemak sama ada bukti kelayakan wujud dan sama ada semua kekunci sedang dalam cooldown.
 
@@ -142,7 +171,7 @@ Hanya satu perubahan bahagian belakang diperlukan untuk ciri ini:
 
 `src/app/api/search/providers/route.ts` telah dilanjutkan kepada:
 
-- Sertakan setiap pembekal pengambilan (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) dalam tatasusunan.
+- Sertakan setiap pembekal pengambilan (`WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`) dalam tatasusunan.
 - Tambahkan `kind: "search" | "fetch"` pada setiap item.
 - Tambahkan `status: "configured" | "missing" | "rate_limited"` yang diperoleh daripada keadaan kelayakan langsung.
 - Kekalkan keserasian ke belakang — medan sedia ada (`id`, `name`, dsb.) tidak berubah.

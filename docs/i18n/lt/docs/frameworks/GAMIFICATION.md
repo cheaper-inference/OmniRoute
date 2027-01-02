@@ -784,19 +784,18 @@ Maršrutas → CORS išankstinė patikra → Užklausos turinio validavimas (Zod
 
 ## MCP įrankiai (8)
 
-Užregistruoti `open-sse/mcp-server/` kartu su esamais įrankiais. Apriboti
-`gamification` leidimų sritimi.
+Registruotas [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Registras deklaruoja `read:gamification` skaitymo įrankiams ir `write:gamification` perkėlimui ir kvietimų kūrimui. `?` žymi įvestį, kurios gali būti praleista.
 
-| Įrankis                    | Aprašymas                                                  | Įvesties schema              |           |
-| -------------------------- | ---------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Gauti srities / laikotarpio lyderių lentelę                | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Gauti kvietėjo vietą ir gretimas vietas                    | `{ scope }`                  |
-| `gamification_profile`     | Gauti XP, lygio, titulo ir serijos suvestinę               | `{}`                         |
-| `gamification_badges`      | Rodyti pelnytus ženklelius arba visas apibrėžtis           | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Siųsti žetonus kitam naudotojui                            | `{ to, amount }`             |
-| `gamification_invite`      | Generuoti arba rodyti kvietimų kodus                       | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Rodyti arba prijungti bendruomenės serverius               | `{ action, token? }`         |
-| `gamification_anomalies`   | Peržiūrėti anomalijų ataskaitas (administratoriaus sritis) | `{ limit?, since? }`         |
+| Įrankis                    | Aprašymas                                                             | Įvesties schema                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Gaukite pirmaujančiųjų sąrašo reitingus                               | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; numatytasis `global`), `limit?` (skaičius, 1–100; numatytoji 50) |
+| `gamification_rank`        | Gaukite API rakto reitingą lyderių sąraše                             | `apiKeyId` (eilutė), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; numatytasis `global`)                       |
+| `gamification_profile`     | Gaukite XP, lygį, titulą, seriją ir ženklelius už API raktą           | `apiKeyId` (styga)                                                                                                               |
+| `gamification_badges`      | Išvardykite ženklelių apibrėžimus arba uždirbtus API rakto ženklelius | `apiKeyId?` (styga), `category?` (styga)                                                                                         |
+| `gamification_transfer`    | Perkelkite žetonus tarp API klavišų                                   | `fromApiKeyId` (eilutė), `toApiKeyId` (eilutė), `amount` (teigiamas skaičius), `reason?` (eilutė)                                |
+| `gamification_invite`      | Sukurkite pakvietimo prieigos raktą serverio ryšiui                   | `apiKeyId` (eilutė), `serverUrl?` (eilutė), `maxUses?` (teigiamas skaičius; numatytasis 1)                                       |
+| `gamification_servers`     | Išvardykite prijungtus bendruomenės serverius                         | `{}`                                                                                                                             |
+| `gamification_anomalies`   | Gaukite pažymėtą anomalią XP veiklą (tik administratoriui)            | `{}`                                                                                                                             |
 
 ---
 

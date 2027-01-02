@@ -4,11 +4,9 @@
 
 ---
 
-AgentBridge je MITM (Man-in-the-Middle) proxy OmniRoute, které zachytává provoz HTTPS z AI agentů v IDE a přesměrovává jej přes jednotný směrovací modul OmniRoute. Podporuje **10 agentů v IDE** — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code a Trae (ve fázi zkoumání) — díky čemuž je OmniRoute MITM proxy s nejširší podporou AI asistentů pro programování na trhu.
+AgentBridge je proxy MITM (Man-in-the-Middle) OmniRoute. Zachycuje provoz HTTPS od agentů IDE AI, zaznamenává jej v Traffic Inspector a odesílá požadavky, které mají mapování modelu, prostřednictvím směrovacího jádra OmniRoute. Mapování modelu funguje pro Antigravity, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code a otevřený kód. Pro Kiro AgentBridge zachycuje pouze `api.anthropic.com`, nikoli hostitele, které Kiro publikuje. Cursor a Zed jsou pouze zachycení a Trae je stále vyšetřována. §4 obsahuje podrobnosti o každém agentovi.
 
-**Umístění v řídicím panelu:** `/dashboard/tools/agent-bridge`
-**Skupina v postranním panelu:** Nástroje (za Cloud Agents)
-**Viz také:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — monitorování veškerého zachyceného provozu v reálném čase; `docs/security/MITM-TPROXY-DECRYPT.md` (git; není zahrnut do `/docs`) — režim transparentního dešifrování a zachytávání pomocí Linux TPROXY, řízený trasou `/api/tools/agent-bridge/tproxy`.
+**Umístění panelu:** `/dashboard/tools/agent-bridge`** Skupina postranního panelu:** Nástroje (po cloudových agentech)** Viz také:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — monitoruje veškerý zachycený provoz v reálném čase; `docs/security/MITM-TPROXY-DECRYPT.md` (git; není zkompilováno do `/docs`) — Linux TPROXY režim transparentního dešifrování řízený cestou `/api/tools/agent-bridge/tproxy`.
 
 ---
 
@@ -16,14 +14,14 @@ AgentBridge je MITM (Man-in-the-Middle) proxy OmniRoute, které zachytává prov
 
 ### Co je AgentBridge?
 
-Když agent IDE (např. GitHub Copilot, Cursor, Claude Code) zavolá API, připojí se přímo k poskytovateli AI upstream (OpenAI, Anthropic atd.). AgentBridge zachytí toto připojení transparentně na úrovni TLS — bez nutnosti jakékoli změny konfigurace agenta — a přepíše požadavek prostřednictvím OmniRoute.
+Když agent IDE (např. GitHub Copilot, Cursor, Claude Code) provede volání API, připojí se přímo k poskytovateli AI upstream (OpenAI, Anthropic atd.). AgentBridge zachytí toto připojení transparentně na úrovni TLS — aniž by vyžadoval jakoukoli změnu konfigurace agenta. Požadavek, jehož model má uložené mapování, přejde na OmniRoute; jakýkoli jiný požadavek zůstává původnímu poskytovateli nezměněn.
 
 To znamená, že můžete:
 
-- **Přesměrujte jakéhokoli agenta k libovolnému poskytovateli** : Copilot mluví s OpenAI? Přesměrujte jej na Anthropic Claude, Gemini nebo kteréhokoli z 590 poskytovatelů OmniRoute.
-- **Použít mapování modelu** : `gemini-3-flash` → `claude-sonnet-4.7` transparentně na úrovni obsluhy.
+- **Přesměrujte agenta k jinému poskytovateli** (pro agenty, kteří podporují mapování, viz §4): Copilot žádá o model OpenAI ? Pošlete jej Anthropic Claude, Gemini nebo kterémukoli z 590 poskytovatelů OmniRoute.
+- **Použít mapování modelu** : `gemini-3-flash` → `claude-sonnet-4.7`, bez změny agenta.
 - **Sledujte veškerý provoz agentů** : každá zachycená žádost je zveřejněna [dopravnímu inspektorovi](./TRAFFIC_INSPECTOR.md).
-- **Použijte odolnost OmniRoute** : kombinované směrování, jističe, záložní funkce a sledování nákladů fungují i pro provoz agentů IDE.
+- **Použijte odolnost OmniRoute** : kombinované směrování, jističe, záložní funkce a sledování nákladů fungují i pro mapované požadavky.
 
 ### Umístění vs. trh
 
@@ -31,11 +29,11 @@ To znamená, že můžete:
 | ------------------- | :-------: | :------: | :-------------: | :-----------------------: |
 | Antigravity         |     ✓     |    ✓     |        —        |             ✓             |
 | GitHub Copilot      |     ✓     |    ✓     |        —        |             ✓             |
-| Kiro (AWS)          |     ✓     |    ✓     |        —        |             ✓             |
+| Kiro (AWS)          |     ✓     |    ✓     |        —        |     Omezené (viz §4)      |
 | OpenAI Codex        |     —     |    ✓     |        —        |             ✓             |
-| Cursor IDE          |     ✓     |    ✓     |        —        |             ✓             |
-| Zed Industries      |     —     |    ✓     |        —        |             ✓             |
-| Claude kód          |     —     |    —     |        ✓        |             ✓             |
+| Cursor IDE          |     ✓     |    ✓     |        —        |      Pouze zachytit       |
+| Zed Industries      |     —     |    ✓     |        —        |      Pouze zachytit       |
+| Claude Code         |     —     |    —     |        ✓        |             ✓             |
 | Otevřete kód        |     —     |    —     |        ✓        |             ✓             |
 | Trae                |     —     |    —     |        —        |      🔍 Vyšetřování       |
 | Palubní deska UI    |     ✓     |    ✗     |        ✗        |             ✓             |
@@ -52,55 +50,42 @@ To znamená, že můžete:
 ### 2.1 Přehled komponent
 
 ```
-Agent IDE (VS Code / Cursor / atd.)
+IDE Agent (VS Code / Cursor / etc.)
     │  HTTPS (port 443)
     ▼
-/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← přesměrování DNS
+/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS redirect
     │
     ▼
-src/mitm/server.cjs  (port 443, podřízený proces CJS)
-    │  překládá cíl podle SNI z hlavičky Host
-    │  generuje certifikát TLS pro každé SNI podepsaný CA AgentBridge
-    ├── Shoda se seznamem výjimek? → přímý přenos TCP (bez dešifrování)
-    ├── Shoda s cílem? → fetch → směrovač OmniRoute (port 20128)
+src/mitm/server.cjs  (port 443, CJS child process)
+    │  resolves target by Host header SNI
+    │  generates per-SNI TLS cert signed by AgentBridge CA
+    ├── Bypass list match? → TCP passthrough (no decrypt)
+    ├── Target match, no saved mapping? → original provider, unchanged
+    ├── Target match and saved mapping? → fetch → OmniRoute router (port 20128)
     │       └── handler.intercept() — TypeScript
-    │               ├── maskSecrets() v těle/hlavičkách požadavku
-    │               ├── TrafficBuffer.push() — publikuje do Inspektoru provozu
+    │               ├── maskSecrets() on request body/headers
+    │               ├── TrafficBuffer.push() — publishes to Traffic Inspector
     │               └── fetchRouter() → /v1/chat/completions
-    └── Bez shody? → přímý přenos TCP (bez dešifrování)
+    └── No match? → TCP passthrough (no decrypt)
 ```
 
-### 2.2 Server MITM (`src/mitm/server.cjs`)
+### 2.2 MITM server (`src/mitm/server.cjs`)
 
-Jádro serveru MITM běží jako podřízený proces Node.js CJS (aby nebylo nutné přepisovat existující kódovou základnu CJS). Provádí následující:
+Základní server MITM běží jako podřízený proces Node.js CJS (aby se předešlo přepisování stávající kódové základny CJS ). To:
 
 - Naslouchá na portu 443 (vyžaduje oprávnění nebo `authbind`/`setcap`)
-- Přijímá tunely CONNECT z operačního systému (prostřednictvím přesměrování DNS v `/etc/hosts`)
-- Generuje certifikáty TLS pro jednotlivá SNI podepsané CA AgentBridge (`DATA_DIR/mitm/ca.crt`)
-- Překládá cílového agenta podle hlavičky Host prostřednictvím registru `targets/index.ts`
-- Předává požadavky vrstvě obslužných rutin v TypeScriptu přes HTTP na `http://127.0.0.1:20128`
+- Přijímá CONNECT tunely z OS (přes `/etc/hosts` DNS přesměrování)
+- Generuje per-SNI TLS certifikáty podepsané AgentBridge CA (`DATA_DIR/mitm/ca.crt`)
+- Vyřeší cílového agenta podle hlavičky hostitele prostřednictvím registru `targets/index.ts`
+- Odešle se do vrstvy obsluhy TypeScript přes HTTP do `http://127.0.0.1:20128`
 
-`TARGET_HOSTS` se načítá z `DATA_DIR/mitm/targets.json` (soubor při spuštění zapisuje `targets/index.ts`), což umožňuje dynamické aktualizace bez restartování serveru CJS.
+`TARGET_HOSTS` je načten z `DATA_DIR/mitm/targets.json` (zapsaný `targets/index.ts` při bootování), což umožňuje dynamické aktualizace bez restartování serveru CJS.
 
-> **Model kořenové CA (#6684).** Výše uvedený popis certifikátů pro jednotlivá SNI podepsaných CA
-> představuje trvalý model kořenové CA přidaný v #6684 (`src/mitm/cert/rootCa.ts` +
-> `src/mitm/_internal/rootCaShim.cjs`, který znovu využívá kryptografii CA/koncových certifikátů již
-> ověřenou pro TPROXY v `src/mitm/tproxy/dynamicCert.ts`) — nahrazuje
-> starší jediný statický koncový certifikát podepsaný sám sebou (`src/mitm/cert/generate.ts`, stále
-> omezený pouze na hostitele antigravity), který indikuje pouhá dvojice `server.crt`/`server.key`
-> na disku. **Chování při migraci**: nová instalace (bez předchozího
-> `server.crt`) získá model kořenové CA automaticky; instalace, která již
-> důvěřovala starému statickému koncovému certifikátu, jej používá i nadále, dokud provozovatel nenastaví
-> `MITM_ROOT_CA_ENABLED=true` a nerestartuje bridge (`src/mitm/cert/migration.ts`
-> je čistá rozhodovací funkce — důvěryhodná MITM CA, která může podepsat koncový certifikát pro
-> **libovolného** hostitele, je výrazně mocnější než starý koncový certifikát s pevně danými SAN, takže
-> k přepnutí u instalace, která mu již důvěřuje, nikdy nedojde bez upozornění). Certifikát CA se instaluje
-> do stejného umístění `omniroute-mitm.crt` v úložišti důvěryhodných certifikátů, které používal starý koncový certifikát
-> (`cert/install.ts::installCaCert`) — není potřeba čistit dvojí důvěryhodnost.
+> **Root-CA model (#6684).** Výše uvedený popis per-SNI-cert-signed-by-a-CA je trvalý model root-CA přidaný v #6684 (`src/mitm/cert/rootCa.ts` + `src/mitm/_internal/rootCaShim.cjs`, opětovně používá krypto CA/leaf již osvědčené pro TPROXY v `src/mitm/tproxy/dynamicCert.ts`) — nahrazuje starší jediný `server.crt` list s vlastním podpisem (`src/mitm/cert/generate.ts`, stále rozsahem pouze na agavit `server.key` )** Migrační chování** : nová instalace (bez předchozího `server.crt`) automaticky získá model root-CA; instalace, která již důvěřovala starému statickému listu, jej používá, dokud operátor nenastaví `MITM_ROOT_CA_ENABLED=true` a restartuje most (`src/mitm/cert/migration.ts` je čistě rozhodovací funkce — důvěryhodná MITM CA, která může podepsat list pro** žádný** hostitel je materiálně výkonnější než stará pevná síť SAN, takže přepínač není nikdy tichý pro již důvěryhodnou instalaci). Certifikát CA instaluje do stejného slotu důvěryhodného úložiště `omniroute-mitm.crt` který používal starý list (`cert/install.ts::installCaCert`) — není třeba provádět čištění pomocí dvou důvěryhodných serverů.
 
-### 2.3 Základ obslužných rutin (`src/mitm/handlers/base.ts`)
+### 2.3 Základna rukojeti (`src/mitm/handlers/base.ts`)
 
-Všechny obslužné rutiny agentů rozšiřují `MitmHandlerBase`:
+Všichni agenti rozšiřují `MitmHandlerBase`:
 
 ```ts
 export abstract class MitmHandlerBase {
@@ -113,11 +98,11 @@ export abstract class MitmHandlerBase {
     mappedModel: string
   ): Promise<void>;
 
-  // Chráněné pomocné funkce: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
+  // Protected helpers: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
 }
 ```
 
-Každá obslužná rutina před předáním požadavku proxy volá `hookBufferStart()` a po dokončení volá `hookBufferUpdate()`. Tyto funkce vkládají položky `InterceptedRequest` do `globalTrafficBuffer` (viz [Inspektor provozu](./TRAFFIC_INSPECTOR.md) §4).
+Každý handler volá `hookBufferStart()` před proxy a `hookBufferUpdate()` po dokončení. Tyto tlačí záznamy `InterceptedRequest` do `globalTrafficBuffer` (viz [Dopravní inspektor](./TRAFFIC_INSPECTOR.md) §4).
 
 ### 2.4 Registr cílů (`src/mitm/targets/`)
 
@@ -137,49 +122,46 @@ export const COPILOT_TARGET: MitmTarget = {
 };
 ```
 
-Registr (`targets/index.ts`) exportuje `ALL_TARGETS` a při spuštění generuje `DATA_DIR/mitm/targets.json`.
+Registr (`targets/index.ts`) exportuje `ALL_TARGETS` a vydává `DATA_DIR/mitm/targets.json` při bootování.
 
-### 2.5 Přímý přenos a seznam výjimek (`src/mitm/passthrough.ts`)
+### 2.5 Seznam průchodů a vynechání (`src/mitm/passthrough.ts`)
 
-**Seznam výjimek** (kontroluje se jako první a má přednost před shodou s cílem):
+**Seznam vynechání** (nejprve zaškrtnuto, s předností před cílovou shodou):
 
-- Výchozí vzory: hostitelé bank, `.gov.`, poskytovatelé OAuth/SSO (Okta, Auth0) atd.
-- Uživatelské vzory: uložené v databázové tabulce `agent_bridge_bypass`
-- Hostitelé ve výjimkách obdrží transparentní tunel TCP — TLS se **nikdy nedešifruje**
+- Výchozí vzory: bankovní hostitelé, `.gov.`, poskytovatelé OAuth/SSO (Okta, Auth0) atd.
+- Uživatelské vzory: uloženy v tabulce DB `agent_bridge_bypass`
+- Vynechaní hostitelé obdrží transparentní tunel TCP — TLS is** nikdy dešifrováno**
 
-**Výchozí přímý přenos** (žádná shoda s cílem a žádná shoda se seznamem výjimek):
+**Výchozí nastavení průchodu** (žádná shoda cíle a není v bypassu):
 
-- Také obdrží tunel TCP — spojení nejsou nikdy přerušena
-- Zabraňuje tomu, aby AgentBridge narušoval obecný systémový provoz HTTPS
+- Také přijímá TCP tunel — spojení nejsou nikdy přerušena
+- Zabraňuje AgentBridge narušit obecný systémový provoz HTTPS
 
 Priorita směrování:
 
 ```
-seznam výjimek → shoda s cílem → přímý přenos
+bypass list → target match → passthrough
 ```
 
-### 2.6 Certifikát nadřazené CA (`src/mitm/upstreamTrust.ts`)
+### 2.6 Upstream CA cert (`src/mitm/upstreamTrust.ts`)
 
-Pro firemní síťová prostředí s vlastní CA:
+Pro podniková síťová prostředí s vlastním CA:
 
 ```bash
 AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 ```
 
-Pokud je tato proměnná nastavena, nakonfiguruje globální dispatcher knihovny `undici` s dodatečným certifikátem CA, což umožní AgentBridge přistupovat k nadřazeným poskytovatelům prostřednictvím firemních proxy ukončujících TLS.
+Je-li nastaveno, nakonfiguruje globálního dispečera `undici` s extra certifikátem CA, což umožňuje AgentBridge oslovit upstream poskytovatele prostřednictvím firemních TLS terminačních proxy.
 
-### 2.7 Maskování tajných údajů (`src/mitm/maskSecrets.ts`)
+### 2.7 Tajné maskování (`src/mitm/maskSecrets.ts`)
 
-Nezávislý skener vytvořený metodou clean-room se aplikuje na těla požadavků a hlavičky s přihlašovacími údaji
-**předtím**, než vstoupí do vyrovnávací paměti Inspektoru provozu nebo jakéhokoli protokolu. Provádí jediný lineární průchod:
+Nezávislý skener čistých prostor se používá na těla požadavků a záhlaví pověření** před** vstoupí do vyrovnávací paměti Traffic Inspector nebo do jakéhokoli protokolu. Provádí jeden lineární průchod:
 
-- Tokeny s předponou `sk-` / `ak-` / `pk-` (ve stylu OpenAI/Anthropic)
-- Přihlašovací údaje RFC 6750 `Authorization: Bearer <token>`, přičemž celý token má přednost
-- Obecné dlouhé neprůhledné tokeny (≥40 znaků), včetně forem s tečkami a odsazením
+- tokeny s předponou `sk-` / `ak-` / `pk-` (OpenAI/Anthropic-style)
+- pověření RFC 6750 `Authorization: Bearer <token>` s prioritou celého tokenu
+- Obecné dlouhé neprůhledné tokeny (≥ 40 znaků), včetně tečkovaných a vycpaných formulářů
 
-`sanitizeHeaders()` převádí zachované názvy na malá písmena, deterministicky spojuje hodnoty polí, odstraňuje
-sdílený seznam zakázaných hlaviček mezi jednotlivými uzly/rámců (včetně ověřování proxy), zcela rediguje `cookie` a
-`set-cookie` a předává hodnoty přihlašovacích údajů skeneru.
+`sanitizeHeaders()` používá malá písmena uchovaných názvů, deterministicky spojuje hodnoty pole, odstraňuje sdílený denylist hop-by-hop/framing (včetně ověřování proxy), plně rediguje `cookie` a `set-cookie` a deleguje hodnoty pověření na skener.
 
 ---
 
@@ -208,7 +190,7 @@ Certifikát AgentBridge CA musí být důvěryhodný OS, než IDEs přijme přip
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (přívěšek na klíče):**
+**macOS (klíčenka):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -225,19 +207,21 @@ Nebo použijte tlačítko "Trust Cert" na řídicím panelu (spustí příslušn
 
 #### Elektronová IDEs ignoruje důvěryhodný obchod OS (`NODE_EXTRA_CA_CERTS`)
 
-Některé IDEs — pozoruhodně**Antigravity IDE** a další aplikace Electron / VS odvozené z kódu — nabízejí své vlastní běhové prostředí Node.js, které** nekonzultuje důvěryhodný obchod OS** pro odchozí `fetch`/HTTPS. Důvěřování CA na úrovni OS/NSS stačí pro nativní IDE** backend** (např. jazykový server Go, který používá balíček OS CA. U serveru Antigravity 2.25.0 na macOS bylo hlášeno, že odmítá CA důvěryhodné pro OS, viz Známá omezení v §5), ale**Electron frontend** stále selže TLS — se objeví, když je aplikace _odhlášena_ nebo se zobrazuje _"chyba připojení"_, i když protokol MITM zobrazuje zaváděcí volání backendu vracející `200`. Jsou vyžadovány dva kroky a oba jsou důležité:
+Některé IDEs — pozoruhodně**Antigravity IDE** a další aplikace Electron / VS odvozené z kódu — nabízejí své vlastní běhové prostředí Node.js, které** nekonzultuje důvěryhodný obchod OS** pro odchozí `fetch` /HTTPS. Důvěřování CA na úrovni OS/NSS stačí pro nativní IDE** backend** (např. jazykový server Go, který používá balíček OS CA. U serveru Antigravity 2.25.0 na macOS bylo hlášeno, že odmítá CA důvěryhodné pro OS, viz Známá omezení v §5), ale**Electron frontend** stále selže TLS — se objeví, když je aplikace _odhlášena_ nebo se zobrazuje _"chyba připojení"_, i když protokol MITM zobrazuje zaváděcí volání backendu vracející `200`. Jsou vyžadovány dva kroky a oba jsou důležité:
 
 1. Nasměrujte běhový modul explicitně na CA :
+
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
+
 2. **Spusťte IDE z tohoto shellu.** Spuštění z ikony na ploše / Dock / nabídky Start ano** ne** zdědit exporty shellu a `~/.config/environment.d/*.conf` se použije pouze po novém grafickém přihlášení. Úplné ukončení prvního IDE Jednotný zámek — Electron znamená, že druhé spuštění pouze zaměří stávající proces a nové prostředí je ignorováno.
 
 Výše uvedený krok OS-trust + NSS zůstává nezbytný (zásobník sítě Chromium používaný některými toky ověřování čte úložiště NSS pro jednotlivé uživatele a má své vlastní statické piny pro `*.googleapis.com`, které lokálně důvěryhodné CA přepíše). `NODE_EXTRA_CA_CERTS` pokrývá cestu `fetch` uzlu nad ním.
 
 ### 3,3 DNS směrování
 
-Pro každého agenta, kterého chcete zachytit, se jeho hostitel (hostitelé) API musí přeložit na `127.0.0.1`. AgentBridge spravuje položky `/etc/hosts` automaticky, když v Průvodci nastavením přepnete DNS pro agenta.
+U každého agenta, kterého chcete zachytit, se jeho hostitel (hostitelé) API musí přeložit na `127.0.0.1`. AgentBridge spravuje položky `/etc/hosts` automaticky, když v Průvodci nastavením přepnete DNS pro agenta.
 
 Příklad položek `/etc/hosts` pro GitHub Copilot:
 
@@ -245,6 +229,8 @@ Příklad položek `/etc/hosts` pro GitHub Copilot:
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
+
+<a id="34-model-mapping"></a>
 
 ### 3.4 Mapování modelu
 
@@ -257,11 +243,15 @@ Pomocí tabulky mapování modelu na každé kartě agenta definujte zdrojová m
 
 Zástupný znak `*` mapuje jakýkoli nerozpoznaný model na zadaný cíl. Přetrvával v tabulce `agent_bridge_mappings`.
 
+Proxy aplikuje mapování pouze na cesty uvedené v `src/mitm/_internal/standaloneRouting.cjs` (`AGENT_ROUTE_CONFIG`), ve srovnání s celými cestami. Antigravity je výjimka: jakákoli cesta obsahující `:generateContent` nebo `:streamGenerateContent` se shoduje. Jakýkoli jiný požadavek jde k vlastnímu poskytovateli agenta beze změny. Agenti označeni** Pouze zachytit** v §4 žádnou takovou cestu nemají: jejich požadavky se objeví v Dopravním inspektoru, ale mapování na ně nemá žádný vliv.
+
+Pro Antigravity má zde uložené mapování přednost před mapováním, které kódová stránka CLI nebo synchronizace modelu ukládá pro stejný model, a zde uložený `*` před kterýmkoli jejich. Úsilí o uvažování nastavené na kódové stránce CLI stále platí, dokud se mapování karty Antigravity znovu neuloží.
+
 > **Tip — objev agentův skutečný model IDs.** IDE může odesílat názvy modelů, které se liší od jeho označení UI a které se mezi hlavními verzemi mění. Například**Antigravity 2** posílá `gemini-3.1-pro-low`, `gemini-pro-agent` a `gemini-3.1-flash-lite` přes drát — nikoli `gemini-2.5-pro` zobrazený ve starších dokumentech. Odešlete jeden chat bez odpovídajícího mapování: MITM zaznamená přesný příchozí `model:` a předá požadavek. Mapujte tuto doslovnou hodnotu, pak je další požadavek zachycen a směrován k vašemu cíli.
 
 ### 3.5 Upozornění na rizika
 
-AgentBridge zachycuje pověření (tokeny OAuth, klíče API ), které IDE používá k ověřování u poskytovatelů upstream. Toto jsou** maskované před přihlášením** (viz §2.7), ale jsou viditelné pro vrstvu MITM OmniRoute. První aktivace každého agenta zobrazí modální upozornění na riziko.
+AgentBridge zachycuje pověření (tokeny OAuth, klíče API ), které IDE používá k ověření u poskytovatelů upstream. Toto jsou** maskované před přihlášením** (viz §2.7), ale jsou viditelné pro vrstvu MITM OmniRoute. První aktivace každého agenta zobrazí modální upozornění na riziko.
 
 ### 3.6 Údržba a diagnostika
 
@@ -313,7 +303,7 @@ Export obsahuje přesně tři kusy (vestavěné výchozí hodnoty jsou záměrn�
 }
 ```
 
-**Chování při importu** (`POST /api/tools/agent-bridge/config`): vzory obcházení a mapování podle agentů** nahradit velkoobchod** ; jsou přidáni vlastní hostitelé** idempotentně** (`INSERT OR IGNORE`). Odpověď uvádí, kolik z nich bylo použito:
+**Chování při importu** (`POST /api/tools/agent-bridge/config`): vzory obcházení a mapování podle agentů** nahradit velkoobchod** ; jsou přidáni vlastní hostitelé** idempotentně** (`INSERT OR IGNORE`). Soubor, který mapuje stejný model více než jednou pro jednoho agenta, je odmítnut pomocí `400` a nic se neukládá. Odpověď uvádí, kolik z nich bylo použito:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -323,38 +313,47 @@ co je**NOT** v konfiguraci: stav běhu serveru, cesty certifikátu, stav DNS na 
 
 ---
 
-## §4 Reference pro jednotlivé agenty
+## §4 Reference na agenta
 
-| #   | Agent              | Stav           | Zachytávaní hostitelé                                              | Typ ověřování  |
-| --- | ------------------ | -------------- | ------------------------------------------------------------------ | -------------- |
-| 1   | **Antigravity**    | ✅ Podporováno | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth |
-| 2   | **Kiro (AWS)**     | ✅ Podporováno | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4      |
-| 3   | **GitHub Copilot** | ✅ Podporováno | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth   |
-| 4   | **OpenAI Codex**   | ✅ Podporováno | `api.openai.com` (cesty Codexu), `chatgpt.com`                     | Klíč OpenAI    |
-| 5   | **Cursor IDE**     | ✅ Podporováno | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth   |
-| 6   | **Zed Industries** | ✅ Podporováno | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth      |
-| 7   | **Claude Code**    | ✅ Podporováno | `api.anthropic.com` (volitelné)                                    | Klíč Anthropic |
-| 8   | **Open Code**      | ✅ Podporováno | `openrouter.ai`, `api.openai.com` (cesty zenu)                     | Klíč API       |
-| 9   | **Trae**           | 🔍 Ve zkoumání | Bude upřesněno — viz §8                                            | Bude upřesněno |
+| #   | Činidlo            | Postavení          | Hostitelé zachyceni                                                | Mapování modelu platí pro                                                   | Typ ověření    |
+| --- | ------------------ | ------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------- | -------------- |
+| 1   | **Antigravity**    | ✅ podporováno     | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                | Firebase OAuth |
+| 2   | **Kiro (AWS)**     | Omezené (1)        | `api.anthropic.com`                                                | `/v1/messages`                                                              | AWS SigV4      |
+| 3   | **GitHub Copilot** | ✅ podporováno     | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                           | GitHub OAuth   |
+| 4   | **OpenAI Codex**   | ✅ podporováno (2) | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`       | OpenAI klíč    |
+| 5   | **Cursor IDE**     | Pouze zachytit (3) | `api2.cursor.sh`                                                   | —                                                                           | Cursor OAuth   |
+| 6   | **Zed Industries** | Pouze zachytit (4) | `api.zed.dev`                                                      | —                                                                           | Zed OAuth      |
+| 7   | **Claude Code**    | ✅ podporováno (1) | `api.anthropic.com` (přihlášení)                                   | `/v1/messages`                                                              | Anthropic klíč |
+| 8   | **Otevřete kód**   | ✅ podporováno     | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` pod `/zen/v1` a `/zen/go/v1` | API klíč       |
+| 9   | **Trae**           | 🔍 Vyšetřování     | TBD — viz §8                                                       | —                                                                           | TBD            |
+| 10  | **GHE Copilot**    | Podporováno ✅ (5) | hostitelé vašeho připojení GHE Copilot                             | stejné cesty jako GitHub Copilot                                            | GitHub OAuth   |
 
-### Kroky průvodce nastavením (pro jednotlivé agenty)
+Sloupec mapování byl zkontrolován odesláním každé cesty přes proxy s falešnými servery, nikoli s vlastními aplikacemi agentů.
 
-Každá karta agenta obsahuje průvodce nastavením se 3 kroky:
+1. Kiro a Claude Code podíl `api.anthropic.com`. Požadavek, jehož `User-Agent` začíná na `claude-cli/` nebo `claude-code/` patří do Claude Code; jakýkoli jiný požadavek na tohoto hostitele patří Kiro. Zatímco karta Claude Code nemá žádné mapování s cílem, Claude Code používá mapování karty Kiro, takže jejich zastavení pro Claude Code vyžaduje vyčištění obou karet. Vlastní [dokumentace brány firewall](https://kiro.dev/docs/privacy-and-security/firewalls/) Kiro neuvádí `api.anthropic.com`; uvádí `runtime.<region>.kiro.dev` a `q.<region>.amazonaws.com`, které AgentBridge nezachycuje.
+2. pouze požadavky HTTP. Codex nejprve zkouší WebSocket ; proxy to odmítne pomocí `426` a Codex pak použije HTTP pro relaci (přečtěte si ve zdroji Codex 0.180.0). Tělo zstd, které přesahuje 16 MiB není mapováno.
+3. Cursor IDE mluví se `api2.cursor.sh` přes Connect/gRPC protobuf, který proxy nečte.
+4. Vlastní poskytovatel Zed OmniRoute volá `cloud.zed.dev`, které AgentBridge nezachytí.
+5. **Začněte DNS** nepřidá tyto hostitele do `/etc/hosts`, protože agent nemá žádného pevného hostitele. Přidejte položky sami.
 
-1. **Ověření předpokladů** — Je server spuštěný? Je certifikát důvěryhodný? Je IDE nainstalováno (automaticky detekováno)?
-2. **Povolení DNS** — Přidá záznamy do `/etc/hosts` (vyžaduje sudo). Přesně zobrazí, které řádky budou přidány.
-3. **Mapování modelů** — Volitelná tabulka mapování modelů. Zástupné znaky jsou podporovány.
+### Kroky průvodce nastavením (na agenta)
 
-### Detekce agentů
+Každá karta agenta má 3fázového průvodce nastavením:
 
-U agentů 1–8 se AgentBridge pokouší automaticky detekovat instalaci IDE:
+1. **Ověřte předpoklady** — Server běží? Certifikát důvěryhodný? IDE nainstalováno (automaticky zjištěno)?
+2. **Povolit DNS** — Přidá položky `/etc/hosts` (vyžaduje sudo). Ukazuje přesně, které řádky budou přidány.
+3. **Mapové modely** — Volitelná tabulka mapování modelu. Zástupné znaky jsou přijímány.
+
+### Detekce agenta
+
+U agentů 1–8 se AgentBridge pokusí automaticky detekovat instalaci IDE :
 
 ```ts
 export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
-// Vrací: { installed: boolean, version?: string, path?: string }
+// Returns: { installed: boolean, version?: string, path?: string }
 ```
 
-Detekce používá cesty specifické pro daný operační systém a kontroly binárních souborů (např. `code --list-extensions | grep github.copilot` pro Copilot, `~/.config/antigravity/` pro Antigravity).
+Detekce používá cesty specifické pro OS a binární kontroly (např. `code --list-extensions | grep github.copilot` pro Copilot, `~/.config/antigravity/` pro Antigravity).
 
 ---
 
@@ -400,6 +399,7 @@ Když je nastaveno `AGENTBRIDGE_UPSTREAM_CA_CERT`, soubor se čte při spuštěn
 - **Pevně zakódované tokeny OAuth** : Někteří agenti (Kiro, Antigravity) ukládají obnovovací tokeny OAuth lokálně. Tyto jsou transparentní pro AgentBridge — vidí token Nositele v každém požadavku, který je před protokolováním maskován.
 - **Electron frontendy potřebují `NODE_EXTRA_CA_CERTS`** : IDEs, jehož frontend běží na přibaleném běhovém prostředí Node/Electron ignoruje úložiště důvěryhodnosti OS/NSS a musí být spuštěno z prostředí s nastaveným `NODE_EXTRA_CA_CERTS` (viz §3.2). Příznak, když chybí: backend IDE se ověřuje (MITM ukazuje `200` s), ale UI zůstává odhlášen.
 - **Antigravity 2.25.0 na macOS: jazykový server nepřijímá most CA** : v sestavě na Antigravity 2.25.0 (#18016) selže Go `language_server` s `x509: certificate signed by unknown authority`, zatímco `security verify-cert` a `curl` přijímají přemosťovací certifikát na stejném počítači. Binární soubor nese vložený kořenový seznam Google a nemá žádný příznak pro vlastní kořeny. Jeho řetězce pojmenovávají pole `ca_cert_path`, ale nebylo nalezeno nic, co by jej nastavilo. Není znám žádný podporovaný způsob, jak zajistit, aby tato sestava přijala most CA, takže jej AgentBridge nemůže zachytit. Jiné verze Antigravity a další platformy nebyly zkontrolovány.
+- **Mapování nemůže cílit na poskytovatele, kterého OmniRoute dosáhne na vlastním hostiteli agenta** : například Codex mapované na model `codex/` (`chatgpt.com`), když OmniRoute běží na počítači, jehož DNS je přesměrováno. Vlastní požadavek OmniRoute se pak vrátí zpět k proxy. Na certifikátu selže. Pokud bylo OmniRoute zahájeno `NODE_EXTRA_CA_CERTS` ukazujícím na můstek CA, požadavek projde nebo se opakuje bez konce, když je také mapován model, o který se OmniRoute žádá. Mapujte na poskytovatele u jiného hostitele.
 - **Vícenásobné instalace stejného IDE jsou nezávislé** : systémová instalace (např. `/usr/share/antigravity/antigravity`) a uživatelská „úplná“ instalace (např. `~/AntigravityIDE_Full/antigravity-ide`) jsou samostatné procesy s vlastním runtimem — každý musí být znovu spuštěn s vloženým CA. Před opětovným spuštěním určete, který z nich běží, pomocí jeho binární cesty.
 - **Identitu nastavuje systémová výzva agenta, nikoli směrovaný model** : když přemapujete model agenta na jiného poskytovatele, odpověď si stále nárokuje nativní identitu agenta (např. Antigravity odpoví "Jsem poháněn Gemini"), protože IDE to vloží do systémové výzvy. Potvrďte skutečný backend v `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), nikoli dotazem modelu, kdo to je.
 
@@ -416,7 +416,7 @@ lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Případně nakonfigurujte neprivilegovaný port v nastavení AgentBridge a nastavte pravidla přesměrování `iptables` / `pf`.
+Nebo přesuňte druhou službu na jiný port. Samotné AgentBridge se nemůže přesunout: přesměrování DNS posílá hostitele agenta na `127.0.0.1`, ale zachovává cílový port, takže proxy musí naslouchat na 443. OmniRoute ho vždy spustí tam a `MITM_LOCAL_PORT` to nemění.
 
 ### Certifikát není důvěryhodný
 
@@ -472,42 +472,42 @@ Pokud AgentBridge zachytí, ale všechny požadavky selžou:
 
 ---
 
-## §7 Referenční příručka API
+## §7 API reference
 
-Všechny trasy jsou `LOCAL_ONLY` (pouze pro loopback, vynuceno před autorizací) a `SPAWN_CAPABLE`. Viz `src/server/authz/routeGuard.ts`.
+Všechny cesty jsou `LOCAL_ONLY` (pouze zpětná smyčka, vynucené před auth) a `SPAWN_CAPABLE`. Viz `src/server/authz/routeGuard.ts`.
 
 Základní cesta: `/api/tools/agent-bridge/`
 
-| Metoda              | Cesta                                          | Popis                                                                                                                                       |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Globální stav serveru + detekce/stav jednotlivých agentů                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents`               | Seznam registrovaných agentů (id, název, hostitelé, použitelnost, stav)                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stav jednoho agenta (cílová konfigurace + detekce + uložený stav)                                                                           |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizace `setup_completed` pro agenta                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Spuštění detekční sondy pro agenta (`installed`, `version?`, `path?`)                                                                       |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Povolení/zakázání DNS pro agenta (`{enabled: boolean}`)                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapování modelů pro agenta                                                                                                                  |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Nahrazení mapování modelů                                                                                                                   |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Obnovení výchozího stavu: zrušení podvržení DNS tohoto agenta, vymazání jeho mapování a resetování jeho stavu (viz §3.6)                    |
-| POST                | `/api/tools/agent-bridge/server`               | Spuštění/zastavení/restartování serveru (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Stav certifikátu (`exists`, `trusted`, `path`)                                                                                              |
-| POST                | `/api/tools/agent-bridge/cert`                 | Nastavení důvěryhodnosti (instalace) kořenové CA pro MITM                                                                                   |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Zrušení důvěryhodnosti (odebrání) kořenové CA pro MITM — idempotentní (viz §3.6)                                                            |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Opětovné vygenerování aktivního certifikátu beze změny modelu certifikátu (starší koncový certifikát nebo rotace kořenové CA — viz §3.1)    |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Streamování aktivního certifikátu PEM ke stažení (`ca.crt` u modelu kořenové CA, `server.crt` u instalace se starším koncovým certifikátem) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Seznam vzorů pro obejití (`default` + `user`)                                                                                               |
-| POST                | `/api/tools/agent-bridge/bypass`               | Úplné nahrazení uživatelsky definovaných vzorů pro obejití                                                                                  |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Odebrání jednoho uživatelsky definovaného vzoru pro obejití                                                                                 |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest zpracovatelského řetězce zachytávání (viz §3.6)                                                                                    |
-| POST                | `/api/tools/agent-bridge/repair`               | Vrácení osiřelého systémového stavu MITM zpět (viz §3.6)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/config`               | Export přenosné konfigurace JSON (viz §3.7)                                                                                                 |
-| POST                | `/api/tools/agent-bridge/config`               | Import přenosné konfigurace JSON (viz §3.7)                                                                                                 |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Získání nakonfigurované cesty k nadřazené CA                                                                                                |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Ověření + uložení cesty k nadřazené CA                                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Pouhé ověření (zkušební běh) cesty k nadřazené CA — bez uložení                                                                             |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Režim transparentního dešifrovacího zachytávání TPROXY — viz `docs/security/MITM-TPROXY-DECRYPT.md` (git; není zkompilováno do `/docs`)     |
+| Metoda              | Cesta                                          | Popis                                                                                                                           |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Globální stav serveru + na agenta detection/status                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents`               | Seznam registrovaných agentů (id, jméno, hostitelé, životaschopnost, stav)                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stav jednoho agenta (cílová konfigurace + detekce + uložený stav)                                                               |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizujte `setup_completed` pro agenta                                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Spustit detekční sondu pro agenta (`installed`, `version?`, `path?`)                                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS pro agenta (`{enabled: boolean}`)                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapování modelu pro agenta                                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Vyměňte mapování modelu                                                                                                         |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Obnovit výchozí: zrušte DNS tohoto agenta, vymažte jeho mapování, resetujte jeho stav (viz §3.6)                                |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                               |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Stav certifikátu (`exists`, `trusted`, `path`)                                                                                  |
+| POST                | `/api/tools/agent-bridge/cert`                 | Důvěřujte (nainstalujte) kořenovému MITM CA                                                                                     |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Zrušte důvěru (odstraňte) kořen MITM CA — idempotent (viz §3.6)                                                                 |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Obnovte aktivní certifikát bez změny modelu certifikátu (starší list nebo rotace kořenového CA — viz §3.1)                      |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Streamujte aktivní certifikát PEM ke stažení (`ca.crt` pod modelem root-CA, `server.crt` na starší instalaci)                   |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Seznam vzorů vynechání (`default` + `user`)                                                                                     |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Nahraďte uživatelem definované vzory bypassu velkoobchodně; server je přečte při spuštění                                       |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Odstraňte jeden uživatelsky definovaný vzor vynechání                                                                           |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest sběrného potrubí (viz §3.6)                                                                                            |
+| POST                | `/api/tools/agent-bridge/repair`               | Vrátit zpět osiřelý stav systému MITM (viz §3.6)                                                                                |
+| GET                 | `/api/tools/agent-bridge/config`               | Export portable config JSON (viz §3.7)                                                                                          |
+| POST                | `/api/tools/agent-bridge/config`               | Importovat přenosnou konfiguraci JSON (viz §3.7)                                                                                |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Nakonfigurujte předřazenou cestu CA                                                                                             |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Ověřte + persist upstream CA cestu                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Cesta CA proti proudu — nepřetrvává pouze pro ověření (suché spuštění).                                                         |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparentní-dešifrovací režim snímání — viz `docs/security/MITM-TPROXY-DECRYPT.md` (git; není zkompilováno do `/docs`) |
 
-Úplná schémata OpenAPI: `docs/openapi.yaml` → značka `AgentBridge`.
+Úplná schémata OpenAPI : značka `docs/openapi.yaml` → `AgentBridge`.
 
 ---
 

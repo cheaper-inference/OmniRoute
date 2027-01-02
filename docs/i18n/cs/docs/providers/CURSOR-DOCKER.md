@@ -115,8 +115,8 @@ Pokud nemůžete dokončit přihlášení v prohlížeči:
 Import pouze přístupového tokenu stále funguje, ale bez obnovovacího tokenu jeho platnost vyprší —
 pokud chat začne vracet chyby ověřování, proveďte import znovu.
 
-## Související informace
+## Související
 
-- Pokyny pro Zed v Dockeru: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referenční implementace přihlášení Cursoru v OpenCodex (externí):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker vedení: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor přihlašovací reference (externí):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

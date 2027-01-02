@@ -12,12 +12,12 @@
 
 OmniRoute पहले से लागत से जुड़े दो प्रश्नों के उत्तर देता है, लेकिन उनमें से कोई भी वह प्रश्न नहीं है जो अधिकांश operators पूछते हैं।
 
-| मौजूदा mechanism                                         | उत्तर देता है                                  |
-| -------------------------------------------------------- | ---------------------------------------------- |
+| मौजूदा mechanism                                          | उत्तर देता है                                 |
+| -------------------------------------------------------- | ------------------------------------------ |
 | `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "क्या यह model catalog में free है?"           |
 | `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "क्या यह connection कभी मुझे bill कर सकता है?" |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "क्या यह connection अपनी सीमा के निकट है?"     |
-| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "खर्च सीमित करें, सबसे सस्ते विकल्प पर जाएँ"   |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "क्या यह connection अपनी सीमा के निकट है?"    |
+| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "खर्च सीमित करें, सबसे सस्ते विकल्प पर जाएँ"       |
 
 हर free-only mechanism **fails closed** — समाप्त हो चुका free pool एक खाली pool होता है, कभी भी
 किसी paid विकल्प की ओर अगला कदम नहीं — और हर paid-side mechanism tier-agnostic है। इनमें से कोई भी इसका उत्तर नहीं देता:
@@ -55,10 +55,10 @@ Escalation क्रम में पाँच पायदान। वे क�
 exhaustion signal है, इसलिए यह महज़ sorting नहीं है।
 
 | #   | पायदान         | Membership                                         | कब समाप्त माना जाता है           |
-| --- | -------------- | -------------------------------------------------- | -------------------------------- |
+| --- | -------------- | -------------------------------------------------- | ------------------------------ |
 | 0   | `subscription` | curated `billing: "subscription"`                  | quota window cutoff पर/उससे नीचे |
-| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker    |
-| 2   | `free`         | metered connection, `classifyTier() === "free"`    | free allowance समाप्त            |
+| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker  |
+| 2   | `free`         | metered connection, `classifyTier() === "free"`    | free allowance समाप्त           |
 | 3   | `cheap`        | metered connection, `classifyTier() === "cheap"`   | प्रति-पायदान budget समाप्त       |
 | 4   | `premium`      | metered connection, `classifyTier() === "premium"` | प्रति-पायदान budget समाप्त       |
 
@@ -119,24 +119,21 @@ quota नहीं है — paid connection हमेशा serve करता
 स्कीमा स्वीकार करता है, लेकिन इसे अभी लागू **नहीं** किया गया है — इसे सक्रिय व्यय सीमा नहीं, बल्कि आरक्षित कॉन्फ़िगरेशन मानें। पायदान क्रमांकन, कोटा-आधारित समाप्ति और रीसेट के बाद पुनः-प्रवेश, सभी
 इसके बिना काम करते हैं।
 
-## संयोजन
+## संघटन
 
-`subscription` और `thrifty`, `AutoTier` मान हैं, इसलिए वे प्रत्येक श्रेणी के साथ संयोजित होते हैं:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, इत्यादि। दोनों फ़्लैट आईडी
-(`auto/subscription`, `auto/thrifty`) `/v1/models` और डैशबोर्ड में प्रदर्शित किए जाते हैं।
+`subscription` और `thrifty` `AutoTier` मान हैं, इसलिए वे प्रत्येक श्रेणी और प्रत्येक [मॉडल परिवार](./AUTO-COMBO.md#model-families-and-tiers) के साथ बनाते हैं: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, इत्यादि। दो फ्लैट आईडी (`auto/subscription`, `auto/thrifty`) `/v1/models` और डैशबोर्ड में विज्ञापित हैं।
 
-दोनों में से कोई भी आईडी सशुल्क-टियर नहीं है, इसलिए `isPaidTierAutoId()` दोनों के लिए `false` लौटाता है और
-`auto/subscription`, `hidePaidModels` के बाद भी बना रहता है।
+कोई भी आईडी भुगतान-स्तरीय नहीं है, इसलिए `isPaidTierAutoId()` दोनों के लिए `false` लौटाता है और `auto/subscription` `hidePaidModels` जीवित रहता है।
 
 ## कोड कहाँ स्थित है
 
-| विषय                                | फ़ाइल                                               |
-| ----------------------------------- | --------------------------------------------------- |
+| विषय                           | फ़ाइल                                                |
+| ------------------------------ | --------------------------------------------------- |
 | क्यूरेट किए गए बिलिंग तथ्य          | `open-sse/config/connectionBillingCatalog.ts`       |
-| क्लासिफ़ायर                         | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| क्लासिफ़ायर                      | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | पायदान, दोनों समूहीकरण, पुनः-प्रवेश | `open-sse/services/autoCombo/subscriptionLadder.ts` |
 | उम्मीदवार पूल में वायरिंग           | `open-sse/services/autoCombo/virtualFactory.ts`     |
-| रीसेट-जागरूक कैश अप्रचलन            | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
-| टियर सतह                            | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| प्रदर्शित आईडी                      | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| परीक्षण                             | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| रीसेट-जागरूक कैश अप्रचलन           | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
+| टियर सतह                       | `open-sse/services/autoCombo/suffixComposition.ts`  |
+| प्रदर्शित आईडी                   | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| परीक्षण                         | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

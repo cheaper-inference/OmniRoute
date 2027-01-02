@@ -1,27 +1,29 @@
-# Providers — ChatGPT Web (Codex) (नेपाली)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (नेपाली)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (उपनाम `cgpt-codex`) ले प्रमाणीकरण गरिएको ChatGPT ब्राउजर
-सत्रमार्फत Codex Responses का टर्नहरूलाई जोड्छ। यो सेवानिवृत्त साझा `chatgpt-web`
-प्रदायकबाट स्वतन्त्र छ र `open-sse/vendor/codex-chatgpt-web/` अन्तर्गतको MIT-सूचना
-समावेश भएको कार्यान्वयन प्रयोग गर्छ, जसलाई अपस्ट्रिम v4.0.7 कमिट
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` मार्फत अद्यावधिक गरिएको छ।
+## ChatGPT वेब
 
-## साझा प्रदायकको सेवानिवृत्ति
+सक्रिय `chatgpt-web` प्रदायक [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239) मा पुनर्स्थापित स्वतन्त्र ब्राउजर च्याट एडाप्टर हो। यसको सामान्य च्याट अनुरोधहरूले छविहरू र फाइलहरू समावेश गर्न सक्छन्। ग्राहक उपकरण कलहरू ChatGPT को नेटिभ एपहरूबाट अलग छन्। छवि उत्पादन, छवि सम्पादनहरू, र नेटिभ डीप रिसर्च आउटपुटहरूलाई तिनीहरूको आफ्नै डेलिभरी मार्गहरू चाहिन्छ। खाता अधिकार र स्वचालन अनुमति एडाप्टर समर्थनबाट अलग राख्नुहोस्। [ChatGPT सर्तहरू](https://openai.com/policies/terms-of-use/)
 
-पहिलेका साझा प्रदायक ID हरू `chatgpt-web` र `cgpt-web` अब वितरण गरिँदैनन्, किनभने
-तिनको pre-key/proof-of-work कार्यान्वयनको उत्पत्ति प्रमाणित गर्न सकिएन। स्ल्यासले सुरु
-हुने मोडेल ID र कायम राखिएका उपनामहरूसहित कुनै पनि ID का लागि गरिएका स्पष्ट अनुरोधहरू
-कुनै पनि अपस्ट्रिम अनुरोध हुनुअघि HTTP `410` र **PROVIDER_RETIRED** कोडसहित
-बन्द भएर असफल हुन्छन्।
+मूल निर्यात पछि फाइल स्थानान्तरण गर्न, तपाईंले `POST /v1/files` मा चयन गर्नुभएको फाइल अपलोड गर्नुहोस् र उही API कुञ्जी प्रयोग गरेर `GET /v1/files/{id}/content` बाट यसको बाइटहरू पुन: प्राप्त गर्नुहोस्। अपलोडलाई त्यो कुञ्जी अन्तर्गत प्रयोगकर्ताले उपलब्ध गराएको फाइलको रूपमा भण्डारण गरिएको छ।
 
-माइग्रेसन `168_retire_chatgpt_web.sql` ले मेल खाने प्रदायक जडानहरूलाई tombstone गर्छ र
-तिनका सक्रिय सत्र लिजहरू अमान्य बनाउँछ। यसले जडान इतिहास र API-key का
-अनुमति-सूचीहरू सुरक्षित राख्छ; यसले अनुमति-सूचीमा प्रतिस्थापन पहुँच थप्दैन। Codex प्रदायक
-र यसका जडानहरू यस सेवानिवृत्तिसँग मेल खाँदैनन्।
+### स्थानीय ब्राउजर एडाप्टर सीमा
+
+`chatgpt-web` र `gemini-web` को लागि सक्रिय च्याट मार्गहरूले `GET /v1/models` र ड्यासबोर्ड क्याटलगमा `adapter_limits` उजागर गर्दछ। यी मानहरूले OmniRoute द्वारा अनुरोध ह्यान्डलिंग वर्णन गर्दछ। टोकन क्षेत्रहरूले अझै मोडेल सन्दर्भ र कन्फिगर गरिएको सीमाहरू वर्णन गर्दछ। छुट्टै `account_context_window` फिल्ड `null` हो किनभने क्याटलगले साइन-इन खाताको सन्दर्भ विन्डो पुष्टि गर्न सक्दैन।
+
+- ChatGPT वेबले पूर्वनिर्धारित रूपमा 24,000 UTF-16 कोड एकाइहरू तयार गर्दछ। सीमा परिवर्तन गर्न 4,000 देखि 200,000 सम्मको मानमा `CHATGPT_WEB_MAX_PROMPT_CHARS` सेट गर्नुहोस्; `max_prepared_prompt_characters` फिल्डले प्रयोगमा रहेको मान रिपोर्ट गर्छ। एक एक्लो ठूलो प्रयोगकर्ता सन्देश अस्वीकार गरिएको छ र ठूला इतिहासहरूमा पुरानो मोडहरू संकुचित हुन सक्छ। एडाप्टरले पेश गरिएको इतिहासमा संलग्नहरू जाँच गर्दछ। यसले 10 एट्याचमेन्टहरू, 20 MiB प्रति छवि, 50 MiB प्रति अन्य फाइल, र कुल 50 MiB स्वीकार गर्दछ।
+- Gemini Web (`gweb`) ले अन्तिम प्रयोगकर्ता सन्देशबाट संलग्नहरू स्वीकार गर्दछ। एडाप्टरले सन्देशलाई १० एट्याचमेन्ट, १०० MiB प्रति गैर-भिडियो फाइल र २ GiB प्रति भिडियोमा क्याप गर्छ। `max_total_video_seconds` फिल्डले स्थानीय `GEMINI_WEB_MAX_VIDEO_SECONDS` सेटिङ रिपोर्ट गर्छ, जुन 300 सेकेन्डमा पूर्वनिर्धारित हुन्छ। यो MP4, MOV (QuickTime) र 3GP (3GPP), `video_duration_limit_mime_types` मा सूचीबद्ध ढाँचाहरूमा लागू हुन्छ। एडाप्टरले यी ढाँचाहरूमा फाइलहरू अस्वीकार गर्दछ यदि यसले तिनीहरूको अवधि पढ्न सक्दैन। यदि फलो-अपलाई यसको सामग्री चाहिन्छ भने पहिलेको संलग्नक पुन: पठाउनुहोस्।
+
+### साझा प्रदायक सेवानिवृत्ति
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) पहिलेको साझा कार्यान्वयनलाई सेवानिवृत्त गर्यो किनभने यसको उद्गम स्पष्ट हुन सकेन। माइग्रेसन `168_retire_chatgpt_web.sql` अघिल्लो जडानहरूलाई टुम्बोस्टोन बनाउँछ र जडान इतिहास र API-कुञ्जी अनुमति सूचीहरू सुरक्षित गर्दा तिनीहरूको सक्रिय सत्र पट्टाहरू अमान्य बनाउँछ। स्पष्ट `cgpt-web` अनुरोधहरू, slash-prefixed model IDs र स्थायी उपनामहरू, अझै पनि HTTP `410` र कोडसँग असफल**PROVIDER_RETIRED** कुनै पनि अपस्ट्रीम अनुरोध अघि।
+
+## ChatGPT वेब (Codex)
+
+`chatgpt-web-codex` (उर्फ `cgpt-codex`) ब्रिज Codex प्रतिक्रियाहरू एक प्रमाणीकृत ChatGPT ब्राउजर सत्र मार्फत मोडिन्छ। यो सामान्य `chatgpt-web` एडाप्टरबाट स्वतन्त्र छ र `open-sse/vendor/codex-chatgpt-web/` अन्तर्गत MIT-noticed कार्यान्वयन प्रयोग गर्दछ, upstream v4.0.7 कमिट `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` मार्फत ताजा गरिएको।
 
 ## पूर्वावश्यकताहरू
 
@@ -131,7 +133,7 @@ upstream मा जडान गर्नुअघि HTTP/SSE fallback अन�
 
 ## प्रमाणीकरण
 
-निवृत्त प्रदायकलाई आह्वान नगरी प्रदायक नियन्त्रणहरू चलाउनुहोस्:
+सेवानिवृत्त प्रदायकलाई आह्वान नगरी प्रदायक नियन्त्रणहरू चलाउनुहोस्:
 
 ```bash
 node --import tsx/esm --test \\
@@ -140,7 +142,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-निवृत्ति प्रतिगमन सुरक्षाहरू यहाँ छन्:
+रिटायरमेन्ट रिग्रेसन गार्डहरू बस्छन्:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

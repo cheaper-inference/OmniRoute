@@ -19,7 +19,7 @@ Objektivno poređenje karakteristika u odnosu na popularne AI rutere otvorenog k
 | **Tier 1/2/3 rezervni (pretplata →→ besplatno)**      |                ✅ + UI                |      priručnik       |        n/a        |  priručnik  |
 | **Kompresija tokena**                                 | 12 motora (RTK + Caveman + LLMLingua) |       nijedan        |      nijedan      |   nijedan   |
 | **Multimodalna generacija (speech/music/video)**      |                  ✅                   |          ❌          |      prolaz       |     ❌      |
-| **Ugrađeni MCP server**                               |        ✅ 110 alata, 33 dometa        |          ❌          |        ❌         |     ❌      |
+| **Ugrađeni MCP server**                               |        ✅ sa opsegom po ključu        |          ❌          |        ❌         |     ❌      |
 | **A2A protokol**                                      |             ✅ 6 vještina             |          ❌          |        ❌         |     ❌      |
 | **Memorija (FTS5 + vektor)**                          |                  ✅                   |          ❌          |        ❌         |     ❌      |
 | **Zaštitne ograde (PII, injekcija, vizija)**          |                  ✅                   |      djelomično      |        ❌         | ✅ plaćeno  |
@@ -38,7 +38,7 @@ Objektivno poređenje karakteristika u odnosu na popularne AI rutere otvorenog k
 
 ## Kada odabrati OmniRoute
 
-- Vi ste sami domaćini i želite** maksimalna pokrivenost provajdera** (590 provajder, 79 sa besplatnim pristupom)
+- Vi ste sami domaćini i želite** maksimalna pokrivenost provajdera** (590 provajdera, 79 sa besplatnim pristupom)
 - Treba vam a** ugrađeni MCP server** (LLM alati, memorija, vještine izložene kao alati)
 - Trebaš**A2A protokol** za tokove rada od agenta do agenta
 - Ti želiš** Stealth otiska prsta** (JA3/JA4) kako bi se izbjeglo otkrivanje uzvodno CAPTCHAs

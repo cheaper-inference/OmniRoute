@@ -51,7 +51,7 @@
 
 بدسلوکی، ہراساں کرنے، یا بصورت دیگر ناقابل قبول رویے کے واقعات کی اطلاع کمیونٹی لیڈروں کو دی جا سکتی ہے جو لاگو کرنے کے ذمہ دار ہیں
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-یا دیکھ بھال کرنے والے کو diegosouza.pw@outlook.com پر ای میل کر کے۔ سیکورٹی کے لحاظ سے حساس واقعات کے لیے، [`SECURITY.md`](SECURITY.md) دیکھیں۔ تمام شکایات کا جائزہ لیا جائے گا اور ان کی فوری اور منصفانہ جانچ کی جائے گی۔
+یا <diegosouza.pw@outlook.com> پر مینٹینر کو ای میل کرکے۔ سیکورٹی کے لحاظ سے حساس واقعات کے لیے، [`SECURITY.md`](SECURITY.md) دیکھیں۔ تمام شکایات کا جائزہ لیا جائے گا اور ان کی فوری اور منصفانہ جانچ کی جائے گی۔
 
 کمیونٹی کے تمام رہنما کسی بھی واقعے کے رپورٹر کی رازداری اور سلامتی کا احترام کرنے کے پابند ہیں۔
 
@@ -83,17 +83,15 @@
 
 **نتیجہ**: کمیونٹی کے اندر کسی بھی قسم کے عوامی تعامل پر مستقل پابندی۔
 
-## Attribution
+## انتساب
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+یہ ضابطہ اخلاق [Contributor Covenant][homepage]، ورژن 2.1، پر دستیاب ہے۔
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+کمیونٹی امپیکٹ گائیڈلائنز [Mozilla کے ضابطہ اخلاق کے نفاذ کی سیڑھی](https://github.com/mozilla/diversity) سے متاثر ہیں۔
 
-[homepage]: https://www.contributor-covenant.org
+[ہوم پیج]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+اس ضابطہ اخلاق کے بارے میں عام سوالات کے جوابات کے لیے، FAQ پر دیکھیں
+<https://www.contributor-covenant.org/faq> ترجمے پر دستیاب ہیں۔
+<https://www.contributor-covenant.org/translations>.

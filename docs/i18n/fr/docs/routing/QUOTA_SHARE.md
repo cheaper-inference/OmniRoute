@@ -393,7 +393,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` est un instant ISO 8601 dans UTC. Le refus porte alors `Retry-After`: les secondes entières jusqu'à cet instant, plus une. Un client qui attend aussi longtemps réessaye au maximum une seconde après l'instant. Lorsque l'instant n'est pas connu, le refus ne porte ni la phrase ni l'en-tête. Un refus absolu de plafond n’entraîne ni l’un ni l’autre. Le code public reste `quota_share_blocked`.
 
-Un refus de partage ne touche pas la connexion partagée. Il ne définit aucun temps de recharge, aucun verrouillage de modèle et aucune défaillance du disjoncteur du fournisseur, et les autres clés du pool continuent d'être servies. Lorsque chaque cible d'un combo refuse la clé pour son partage, le combo répond 429 sans attendre. Sa réponse porte l'allusion `Retry-After`. Le chemin des intégrations termine son refus par la même phrase et n'envoie aucun `Retry-After`.
+Un refus de partage ne touche pas la connexion partagée. Il ne définit aucun temps de recharge, aucun verrouillage de modèle et aucune défaillance du disjoncteur du fournisseur, et les autres clés du pool continuent d'être servies. Lorsque chaque cible d'un combo refuse la clé pour son partage, le combo répond 429 sans attendre. Sa réponse porte l'allusion `Retry-After`. Un refus n'est pas comptabilisé dans `maxGlobalAttempts` lorsqu'aucun prestataire n'a été appelé avant lui. Le combo saute ensuite les autres cibles épinglées sur la même connexion pour le reste de la requête, à deux exceptions près : un modèle cap refuse un seul modèle, et une cible avec `fallbackOnlyOnQuotaExhaustion` est quand même demandée, car son propre refus peut arrêter le combo. Le chemin des intégrations termine son refus par la même phrase et n'envoie aucun `Retry-After`.
 
 ### crochet POST (consommation record)
 
@@ -428,17 +428,16 @@ La pénalité est appliquée après tous les autres facteurs de notation. Cela r
 
 Composants (tous en `src/app/(dashboard)/dashboard/costs/quota-share/`) :
 
-| Composant              | But                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Carte d'introduction expliquant le partage des quotas aux nouveaux utilisateurs      |
-| `CreatePoolModal`      | Créer un nouveau pool de quotas (connexion + nom + allocations initiales)            |
-| `PoolCard`             | Résumé par pool : nom, connexion, nombre d'allocations                               |
-| `DimensionBar`         | Barre empilée par dimension : la part de chaque clé dans l'utilisation globale +     |
-| `AllocationTable`      | Table avec consommation, part équitable, deficit/surplus, drapeau d'emprunt          |
-| `BurnRateChart`        | Graphique linéaire du taux de combustion EMA (Recharts paresseux via `dynamic()`)    |
-| `EditAllocationsModal` | Modifier les pondérations d'allocation, les plafonds et les politiques d'un pool     |
-| `BorrowModeField`      | Sélecteur de mode d'emprunt (`saturation` ou `consent`) dans l'assistant             |
-| `LendingBadge`         | Badge en lecture seule sur une clé qui se prête, dans les pools `consent` uniquement |
+| Composant          | But                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Carte d'introduction expliquant le partage des quotas aux nouveaux utilisateurs      |
+| `PoolWizard`       | Créer ou modifier un pool : compte, limites du forfait, clés et allocations          |
+| `PoolCard`         | Résumé par pool : nom, connexion, nombre d'allocations                               |
+| `DimensionBar`     | Barre empilée par dimension : la part de chaque clé dans l'utilisation globale +     |
+| `AllocationTable`  | Table avec consommation, part équitable, deficit/surplus, drapeau d'emprunt          |
+| `BurnRateChart`    | Graphique linéaire du taux de combustion EMA (Recharts paresseux via `dynamic()`)    |
+| `BorrowModeField`  | Sélecteur de mode d'emprunt (`saturation` ou `consent`) dans l'assistant             |
+| `LendingBadge`     | Badge en lecture seule sur une clé qui se prête, dans les pools `consent` uniquement |
 
 Le badge de prêt indique le pourcentage et, une fois défini, le délai en UTC avec la zone nommée. Il juge le délai au moment de l'instantané d'utilisation. Un délai expiré ou illisible s'affiche sous la forme `lending expired`.
 
@@ -450,11 +449,11 @@ La page accroche :
 
 L'étape clés de l'assistant de piscine comporte une boîte `Show usage by member to key holders`. Il définit l'option `memberBreakdown` du pool (voir [Utilisation des membres](#member-usage) ). En dessous, l'assistant avertit que quelqu'un qui sait quelle clé utilisée peut faire correspondre une barre à cette clé. Lorsque la case est cochée, cela est indiqué lorsque l'étape répertorie moins de trois ou plus de 20 clés, car les barres restent alors masquées. Il compte les clés dans l'étape et ne peut pas dire laquelle d'entre elles peut faire des requêtes.
 
-### Configuration du plan du fournisseur `/dashboard/costs/quota-share/plans` —
+### Configuration du plan du fournisseur
 
-- `ProviderPlanConfigClient.tsx`: liste déroulante pour sélectionner un fournisseur, afficher le plan résolu (automatique à partir du catalogue ou remplacement manuel) et modifier les dimensions.
+- La deuxième étape de l'assistant de pool modifie les dimensions du plan de la première connexion du pool.
 - Les modifications sont écrites dans `PUT /api/quota/plans/[connectionId]`.
-- La suppression revient au catalogue ou au plan vide.
+- `DELETE` sur le même chemin revient au catalogue ou à un plan vide.
 
 ---
 
@@ -729,30 +728,21 @@ Les paramètres DB (`quotaStore.*`) remplacent les variables d'environnement.
 
 ## Dépannage
 
-### Redis est configuré, mais ne se connecte pas
+### Redis configuré mais ne se connecte pas
 
-Vérifiez que `ioredis` est installé (`npm ls ioredis`) et que `QUOTA_STORE_REDIS_URL`
-est accessible. En cas d’échec de connexion, la fabrique se rabat sur SQLite (consigné au
-niveau `warn`).
+Vérifiez que `ioredis` est installé (`npm ls ioredis`) et `QUOTA_STORE_REDIS_URL` est accessible. En cas d'échec de connexion, l'usine revient à SQLite (enregistré à `warn`).
 
-### `peek` renvoie des données obsolètes / autorise en cas d’échec
+### `peek` renvoie des résultats obsolètes / en cas d'échec
 
-Si `peek` lève une exception, `enforceQuotaShare` traite le résultat comme une « autorisation » (autorisation en cas d’échec).
-Consultez les journaux `pino` pour rechercher les entrées `quota:enforce` et `quota:factory` afin d’identifier
-la cause racine.
+Si `peek` lance, `enforceQuotaShare` traite le résultat comme « autoriser » (fail-open). Vérifiez les journaux `pino` pour les entrées `quota:enforce` et `quota:factory` pour identifier la cause première.
 
 ### Dérive du compteur de consommation
 
-Si l’utilisation réelle du fournisseur diffère des compteurs, cela est normal : la
-fenêtre glissante à 2 compartiments présente une erreur d’environ 1 % aux limites de la fenêtre, et `consume` est
-exécuté sans attendre de résultat après la réponse. Le signal de saturation (`saturationSignals.ts`)
-lit l’utilisation réelle du fournisseur avec une durée de vie de cache de 30 s et ajuste `globalUsedPercent`
-en conséquence.
+Si l'utilisation réelle du fournisseur diffère des compteurs, on s'attend à ce — la fenêtre coulissante à 2 compartiments présente une erreur ~ de 1 % aux limites de la fenêtre, et `consume` déclenche et oublie la post-réponse. Le signal de saturation (`saturationSignals.ts`) lit l'utilisation réelle du fournisseur avec un TTL de 30 secondes et ajuste `globalUsedPercent` en conséquence.
 
-### Le pool affiche « aucune donnée » pour le taux de consommation
+### La piscine n'affiche "aucune donnée" pour le taux de combustion
 
-`computeBurnRate` nécessite au moins 2 échantillons historiques. Les nouveaux pools sans appels
-préalables à `consume` afficheront `tokensPerSecond: 0` et `timeToExhaustionMs: null`.
+Le taux de combustion est la consommation symbolique de la fenêtre glissante divisée par la longueur de cette fenêtre (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Il a besoin d'une dimension `tokens` dans le plan et d'un appel `consume` dans la dernière fenêtre. Tant qu’une piscine n’a pas été utilisée pendant une fenêtre complète, le tarif est inférieur au tarif réel.
 
 ---
 

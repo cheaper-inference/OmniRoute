@@ -22,15 +22,15 @@
 
 **درجه کلی: A − / "پیشرفته". ~ برتر 5-10٪ از پروژه ها.** این سیستم به طور مستقل چندین الگو را پیادهسازی میکند که صنعت به صراحت آن را — مینامد که قویترین سیگنال هم ترازی است (ما یک چک لیست را کپی نکردیم، روی شیوههای درست همگرا شدیم).
 
-| چارچوب مرجع                       | جایی که ما ایستاده ایم                                                                                                                                                                                                              | درجه                  |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| **OWASP DSOMM** (5 سطح، 5 بعد)    | سطح جامد 3، رسیدن به 4 در _شدت تست_ و _عمق استاتیک_. اکثر ارگ ها در 1-2 قرار دارند.                                                                                                                                                 | **L3 → L4**           |
-| **کارت امتیازی OpenSSF** (18 چک)  | ما تستهای CI، کد-بازبینی، وابستگی-بهروزرسانی-ابزار، Fuzzing، SAST، انتشارات امضا شده (منشا)، مجوزهای رمز، آسیبپذیریها، خطرناک-جریان کاری را گذراندهایم.** شکاف ها:** Branch-Protection on `main` OFF; برخی از اقدامات پین نشده است. | **~7–8/10**           |
-| **SLSA** (4 سطح)                  | `npm publish --provenance` + `id-token: write` + ساخت = با میزبانی GitHub** L2** ، به L3 نزدیک می شود. سازنده hardened/hermetic برای L3 + گم شده است.                                                                               | **L2 → L3**           |
-| **SonarQube "Clean as You Code"** | فلسفه یکسان: دروازه های جغجغه ای _غیر رگرسیون_ (کد جدید متریک را بدتر نمی کند).** واگرایی:** سونار توصیه می کند** تعداد کمی** شرایط؛ ما گیت ~ 46 (خطر خستگی) داریم.                                                                 | **تراز، با هشدار**    |
-| **الگوی ضامن دار با کیفیت**       | مرجع پیاده سازی: + `dedicatedGate` + `tightenSlack` + `--require-tighten` + برازنده-پرش. پیچیده تر از اکثر نمونه های عمومی.                                                                                                         | **نمونه**             |
-| **DORA 2024**                     | بسیار قوی در محور _پایداری_. خطر: دروازههای سنگین میتوانند هزینههای _lead time_ — داشته باشند که با تقسیم گیتهای سریع، اما با شکاف پوشش کاهش مییابد (بخش 2 را ببینید).                                                              | **قوی (ثبات)**        |
-| **OWASP LLM تاپ 10 (2025)**       | ما خطر #1 (تزریق سریع) را با گارد زمان اجرا + promptfoo (eval) + garak (تیم قرمز) پوشش می دهیم. ابزار استاندارد صنعت                                                                                                                | **پوشیده شده است**    |
+| چارچوب مرجع                       | جایی که ما ایستاده ایم                                                                                                                                                                                                              | درجه                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| **OWASP DSOMM** (5 سطح، 5 بعد)    | سطح جامد 3، رسیدن به 4 در _شدت تست_ و _عمق استاتیک_. اکثر ارگ ها در 1-2 قرار دارند.                                                                                                                                                 | **L3 → L4**          |
+| **کارت امتیازی OpenSSF** (18 چک)  | ما تستهای CI، کد-بازبینی، وابستگی-بهروزرسانی-ابزار، Fuzzing، SAST، انتشارات امضا شده (منشا)، مجوزهای رمز، آسیبپذیریها، خطرناک-جریان کاری را گذراندهایم.** شکاف ها:** Branch-Protection on `main` OFF; برخی از اقدامات پین نشده است. | **~7–8/10**          |
+| **SLSA** (4 سطح)                  | `npm publish --provenance` + `id-token: write` + ساخت = با میزبانی GitHub** L2** ، به L3 نزدیک می شود. سازنده hardened/hermetic برای L3 + گم شده است.                                                                               | **L2 → L3**          |
+| **SonarQube "Clean as You Code"** | فلسفه یکسان: دروازه های جغجغه ای _غیر رگرسیون_ (کد جدید متریک را بدتر نمی کند).** واگرایی:** سونار توصیه می کند** تعداد کمی** شرایط؛ ما گیت ~ 46 (خطر خستگی) داریم.                                                                 | **تراز، با هشدار**   |
+| **الگوی ضامن دار با کیفیت**       | مرجع پیاده سازی: + `dedicatedGate` + `tightenSlack` + `--require-tighten` + برازنده-پرش. پیچیده تر از اکثر نمونه های عمومی.                                                                                                         | **نمونه**            |
+| **DORA 2024**                     | بسیار قوی در محور _پایداری_. خطر: دروازههای سنگین میتوانند هزینههای _lead time_ — داشته باشند که با تقسیم گیتهای سریع، اما با شکاف پوشش کاهش مییابد (بخش 2 را ببینید).                                                              | **قوی (ثبات)**       |
+| **OWASP LLM تاپ 10 (2025)**       | ما خطر #1 (تزریق سریع) را با گارد زمان اجرا + promptfoo (eval) + garak (تیم قرمز) پوشش می دهیم. ابزار استاندارد صنعت                                                                                                                | **پوشیده شده است**   |
 | **تست جهش**                       | Stryker شبانه، آستانه 70/50، 8 ماژول بحرانی. اجماع صنعت (60% موجود / 80% جدید، شبانه) —** ما آن را شکست دادیم** .** شکاف:** نمره هنوز جغجغه ای نیست.                                                                                | **تقریباً وجود دارد** |
 
 ---
@@ -266,15 +266,15 @@ v3.8.27 نشان میدهد که این اصل برای **لایهٔ آزمون 
 
 ---
 
-## منابع (بهترین رویههای صنعت)
+## منابع (بهترین شیوه های صنعت)
 
-- مدل بلوغ DevSecOps بنیاد OWASP ‏(DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- رویکرد «Clean as You Code» در SonarQube — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- ضامنهای کیفیت (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- بهبود مستمر کد با استفاده از سازوکار ضامندار (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- گزارش وضعیت DevOps در سال 2024 از DORA — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- بهترین رویههای آزمون جهش (Stryker) — https://stryker-mutator.io
-- پوشش آزمون بهعنوان یک الگوی نامناسب (قانون گودهارت) — https://www.industriallogic.com/blog/code-coverage-complications/
-- ۱۰ مورد برتر OWASP برای برنامههای کاربردی LLM ‏(2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- آزمون قرارداد (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- مدل سررسید OWASP DevSecOps (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- جغجغه با کیفیت (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- بهبود مستمر کد با استفاده از Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 حالت DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- بهترین شیوه های تست جهش (Stryker) — <https://stryker-mutator.io>
+- پوشش به عنوان ضد الگو (گودارت) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP 10 برنامه برتر LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- تست قرارداد (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

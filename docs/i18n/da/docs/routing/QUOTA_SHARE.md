@@ -402,9 +402,9 @@ resolveComboTargets / handleSingleModel
 - `percent` vindue: `. The <window> window resets at <time>.` Klokken er den nulstilling, som udbyderen rapporterer.
 - Tællbar enhed: `. Enough <window> usage is expected to clear by <time>.` Tiden er en øvre grænse fra det glidende vindue, hvis nøglen ikke sender andet.
 
-`<time>` er en ISO 8601 instant i UTC. Afslaget bærer derefter `Retry-After`: hele sekunder indtil det øjeblik, plus én. En klient, der venter så længe, prøver igen højst et sekund efter øjeblikkeligt. Når tidspunktet ikke er kendt, bærer afslaget hverken sætningen eller overskriften. Et absolut afslag på loftet giver ingen af delene. Den offentlige kode forbliver `quota_share_blocked`.
+`<time>` er en ISO 8601 instant i UTC. Afslaget bærer derefter `Retry-After`: hele sekunder indtil det øjeblik, plus én. En klient, der venter så længe, prøver igen højst et sekund efter øjeblikkeligt. Når tidspunktet ikke er kendt, bærer afslaget hverken sætningen eller overskriften. Et absolut afslag på loftet har ingen af delene. Den offentlige kode forbliver `quota_share_blocked`.
 
-Et delingsafslag berører ikke den delte forbindelse. Den indstiller ingen nedkøling, ingen modellås og ingen udbyderafbryderfejl, og de andre nøgler til poolen bliver ved med at blive serveret. Når hvert mål i en kombination afviser nøglen for sin andel, svarer kombinationen 429 uden at vente. Dens svar bærer antydningen som `Retry-After`. Indlejringsstien afslutter sit afslag med den samme sætning og sender ingen `Retry-After`.
+Et delingsafslag berører ikke den delte forbindelse. Det indstiller ingen nedkøling, ingen modellås og ingen udbyderafbryderfejl, og de andre nøgler til poolen bliver ved med at blive serveret. Når hvert mål i en kombination afviser nøglen for sin andel, svarer kombinationen 429 uden at vente. Dens svar bærer antydningen som `Retry-After`. Et afslag tælles ikke i `maxGlobalAttempts`, når der ikke blev ringet til en udbyder før det. Kombinationen springer derefter de andre mål, der er fastgjort til den samme forbindelse, for resten af anmodningen, med to undtagelser: en modelhætte nægter kun én model, og et mål med `fallbackOnlyOnQuotaExhaustion` bliver stadig spurgt, fordi dets eget afslag kan stoppe kombinationen. Indlejringsstien afslutter sit afslag med den samme sætning og sender ingen `Retry-After`.
 
 ### POST krog (rekordforbrug)
 
@@ -439,17 +439,16 @@ Straffen pålægges efter alle andre scoringsfaktorer. Det sænker autokombinati
 
 Komponenter (alle i `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponent              | Formål                                                                  |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Introduktionskort, der forklarer kvotedeling til nye brugere            |
-| `CreatePoolModal`      | Opret en ny kvotepulje (connection + name + initial allocations)        |
-| `PoolCard`             | Per-pulje oversigt: navn, forbindelse, tildelingstal                    |
-| `DimensionBar`         | Stablet bjælke pr. dimension: hver nøgles andel + globalt brug          |
-| `AllocationTable`      | Bord med forbrugt, fair share, deficit/surplus, låneflag                |
-| `BurnRateChart`        | EMA burn-rate linjediagram (doven Recharts via `dynamic()`)             |
-| `EditAllocationsModal` | Rediger tildelingsvægte, lofter og politikker for en pulje              |
-| `BorrowModeField`      | Lånetilstandsvælger (`saturation` eller `consent`) i guiden             |
-| `LendingBadge`         | Skrivebeskyttet badge på en nøgle, der låner ud, kun i `consent` puljer |
+| Komponent          | Formål                                                                  |
+| ------------------ | ----------------------------------------------------------------------- |
+| `QuotaConceptCard` | Introduktionskort, der forklarer kvotedeling til nye brugere            |
+| `PoolWizard`       | Opret eller rediger en pulje: konto, plangrænser, nøgler og tildelinger |
+| `PoolCard`         | Per-pulje oversigt: navn, forbindelse, tildelingstal                    |
+| `DimensionBar`     | Stablet bjælke pr. dimension: hver nøgles andel + globalt brug          |
+| `AllocationTable`  | Bord med forbrugt, fair share, deficit/surplus, låneflag                |
+| `BurnRateChart`    | EMA burn-rate linjediagram (doven Recharts via `dynamic()`)             |
+| `BorrowModeField`  | Lånetilstandsvælger (`saturation` eller `consent`) i guiden             |
+| `LendingBadge`     | Skrivebeskyttet badge på en nøgle, der låner ud, kun i `consent` puljer |
 
 Udlånsmærket viser procentdelen og, når den er sat, fristen i UTC med zonen angivet. Den bedømmer deadline på tidspunktet for brugsøjebliksbilledet. En udløbet eller ulæselig deadline vises som `lending expired`.
 
@@ -461,11 +460,11 @@ Siden kroger:
 
 Nøgletrinet i pool-guiden har en `Show usage by member to key holders` boks. Den indstiller puljens `memberBreakdown` indstilling (se [Medlemsbrug](#member-usage) ). Under den advarer guiden om, at en person, der ved, hvad en nøgle brugte, kan matche en bjælke med den pågældende nøgle. Med feltet afkrydset, står det sådan, når trinnet viser færre end tre eller mere end 20 nøgler, da søjlerne så forbliver skjulte. Den tæller nøglerne i trinnet og kan ikke fortælle, hvem af dem der kan fremsætte anmodninger.
 
-### `/dashboard/costs/quota-share/plans` — Udbyder plan config
+### Konfiguration af udbyderplan
 
-- `ProviderPlanConfigClient.tsx`: rullemenu for at vælge en udbyder, se løst plan (automatisk fra katalog eller manuel tilsidesættelse) og redigere dimensioner.
+- Det andet trin i poolguiden redigerer plandimensionerne for poolens første forbindelse.
 - Ændringer skrives til `PUT /api/quota/plans/[connectionId]`.
-- Sletning vender tilbage til katalog eller tom plan.
+- `DELETE` på samme sti vender tilbage til kataloget eller til en tom plan.
 
 ---
 
@@ -740,30 +739,21 @@ DB indstillinger (`quotaStore.*`) tilsidesætter env vars.
 
 ## Fejlfinding
 
-### Redis er konfigureret, men opretter ikke forbindelse
+### Redis konfigureret, men forbinder ikke
 
-Kontrollér, at `ioredis` er installeret (`npm ls ioredis`), og at
-`QUOTA_STORE_REDIS_URL` kan nås. Hvis forbindelsen mislykkes, falder factoryen
-tilbage til SQLite (logges på niveauet `warn`).
+Kontroller, at `ioredis` er installeret (`npm ls ioredis`), og `QUOTA_STORE_REDIS_URL` er tilgængelig. Ved forbindelsesfejl falder fabrikken tilbage til SQLite (logget på `warn`).
 
-### `peek` returnerer forældede data / fail-open
+### `peek` returnerer forældet / fail-open
 
-Hvis `peek` udløser en fejl, behandler `enforceQuotaShare` resultatet som
-"tillad" (fail-open). Kontrollér `pino`-logfilerne for posterne `quota:enforce`
-og `quota:factory` for at identificere den grundlæggende årsag.
+Hvis `peek` kaster, behandler `enforceQuotaShare` resultatet som "allow" (fail-open). Kontroller `pino` logfilerne for `quota:enforce` og `quota:factory`-poster for at identificere årsagen.
 
-### Afvigelse i forbrugstæller
+### Forbrugstællerdrift
 
-Hvis udbyderens faktiske forbrug afviger fra tællerne, er det forventeligt —
-det glidende vindue med 2 buckets har en fejl på ~1 % ved vinduesgrænserne, og
-`consume` køres som fire-and-forget efter svaret. Mætningssignalet
-(`saturationSignals.ts`) aflæser udbyderens reelle udnyttelse med en TTL på
-30 sekunder og justerer `globalUsedPercent` tilsvarende.
+Hvis den faktiske udbyderbrug afviger fra tællerne, forventes det — 2-spands glidende vindue har ~ 1% fejl ved vinduesgrænser, og `consume` er brand-og-glem post-respons. Mætningssignalet (`saturationSignals.ts`) læser den reelle udbyderudnyttelse med en 30s TTL og justerer `globalUsedPercent` i overensstemmelse hermed.
 
-### Puljen viser "ingen data" for forbrugsrate
+### Pool viser "ingen data" for forbrændingshastighed
 
-`computeBurnRate` kræver mindst 2 historiske målinger. Nye puljer uden tidligere
-kald til `consume` vil vise `tokensPerSecond: 0` og `timeToExhaustionMs: null`.
+Forbrændingshastigheden er token-forbruget for det glidende vindue divideret med længden af det pågældende vindue (`computeBurnRateFromWindow` i `src/lib/quota/burnRate.ts`). Den har brug for en `tokens` dimension i planen og et `consume`-kald i det sidste vindue. Indtil en pool har været i brug i et helt vindue, er satsen lavere end den rigtige.
 
 ---
 

@@ -85,23 +85,25 @@ Der Generator behält bei der Neugenerierung den Inhalt zwischen `<!-- skill:cus
 
 ---
 
-## REST-API-Erkennung
+## REST API Entdeckung
 
-| Endpunkt                     | Methode | Beschreibung                                                          | Authentifizierung |
-| :--------------------------- | :------ | :-------------------------------------------------------------------- | :---------------- |
-| `/api/agent-skills`          | GET     | Katalog auflisten (optional `?category=api\|cli\|config&area=<area>`) | keine             |
-| `/api/agent-skills/{id}`     | GET     | Metadaten einer einzelnen Fähigkeit abrufen                           | keine             |
-| `/api/agent-skills/{id}/raw` | GET     | SKILL.md als `text/markdown` abrufen                                  | keine             |
-| `/api/agent-skills/coverage` | GET     | Abdeckungsstatistiken (Anzahl der vorhandenen SKILL.md-Dateien)       | keine             |
-| `/api/agent-skills/generate` | POST    | Generator auslösen (dryRun/prune/onlyIds)                             | Verwaltung        |
+| Endpunkt                     | Verfahren | Beschreibung                                                      | Auth       |
+| :--------------------------- | :-------- | :---------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET       | Listenkatalog (optional `?category=api\|cli\|config&area=<area>`) | Management |
+| `/api/agent-skills/{id}`     | GET       | Erhalten Sie Metadaten einzelner Fertigkeiten                     | Management |
+| `/api/agent-skills/{id}/raw` | GET       | Holen Sie sich SKILL.md als `text/markdown`                       | Management |
+| `/api/agent-skills/coverage` | GET       | Abdeckungsstatistiken (wie viele SKILL.md Dateien vorhanden sind) | Management |
+| `/api/agent-skills/generate` | POST      | Triggergenerator (dryRun/prune/onlyIds)                           | Management |
 
-Beispiel — alle API-Fähigkeiten auflisten:
+Wenn die Dashboard-Anmeldung deaktiviert ist, sind die vier GET Routen geöffnet und `generate` erfordert weiterhin eine Authentifizierung. Wenn die Anmeldung aktiviert ist, fügen Sie `-H "Authorization: Bearer YOUR_KEY"` zu den `GET /api/agent-skills` Beispielen in diesem Handbuch hinzu, mit einem API Schlüssel, der den `manage`-Bereich hat. Das GitHub Beispiel benötigt keinen Schlüssel. Senden Sie den Schlüssel nur über HTTPS an eine andere Maschine.
+
+Beispiel für —-Liste aller API-Fähigkeiten:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Beispiel — eine einzelne SKILL.md abrufen:
+Beispiel für das Abrufen eines einzelnen SKILL.md— :
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -149,32 +151,32 @@ Protokolldetails finden Sie unter [A2A-SERVER.md](./A2A-SERVER.md).
 
 | ID                     | Bereich              | Einstiegspunkt                                   |
 | :--------------------- | :------------------- | :----------------------------------------------- |
-| `omni-auth`            | Autor                | Auth + -Sitzungsverwaltung                       |
+| `omni-auth`            | Autor                | Auth +-Sitzungsverwaltung                        |
 | `omni-providers`       | Anbieter             | Verwaltung der Anbieterverbindungen              |
 | `omni-models`          | Modelle              | Modellkatalog und Funktionen                     |
 | `omni-combos-routing`  | Combos-Routing       | Combo-Routing-Strategien                         |
-| `omni-api-keys`        | API-Schlüssel        | API -Schlüsselverwaltung                         |
+| `omni-api-keys`        | API-Schlüssel        | API-Schlüsselverwaltung                          |
 | `omni-usage-logs`      | Nutzungsprotokolle   | Nutzungs- und Kostenprotokolle                   |
 | `omni-budget`          | Budget               | Budgetwächter                                    |
 | `omni-settings`        | Einstellungen        | Globale Einstellungen                            |
 | `omni-proxies`         | Proxys               | Proxy-Pool-Verwaltung                            |
-| `omni-cache`           | Cache                | Semantischer + -Eingabeaufforderungs-Cache       |
+| `omni-cache`           | Cache                | Semantischer +-Eingabeaufforderungs-Cache        |
 | `omni-compression`     | Kompression          | Kontextkomprimierungs-Engines                    |
-| `omni-context-rtk`     | Kontext-RTK          | RTK -Komprimierung                               |
+| `omni-context-rtk`     | Kontext-RTK          | RTK-Komprimierung                                |
 | `omni-resilience`      | Widerstandsfähigkeit | Leistungsschalter + Abklingzeiten                |
 | `omni-cli-tools`       | CLI-Tools            | CLI Tools REST Proxy                             |
 | `omni-tunnels`         | Tunnel               | Tunnelmanagement                                 |
 | `omni-sync-cloud`      | sync-cloud           | Cloud-Synchronisierung                           |
 | `omni-db-backups`      | Datenbank-Backups    | Datenbanksicherungen                             |
 | `omni-webhooks`        | Webhooks             | Webhook-Ereignis-Dispatcher                      |
-| `omni-mcp`             | mcp                  | MCP Server (110 Werkzeuge, 3 Transporte)         |
+| `omni-mcp`             | mcp                  | MCP Server (STDIO, SSE, HTTP Stream)             |
 | `omni-agents-a2a`      | agents-a2a           | A2A Agent-Protokoll                              |
 | `omni-version-manager` | Versionsmanager      | Versions- und Updateverwaltung                   |
 | `omni-inference`       | Schlussfolgerung     | Direkte Schlussfolgerungen / Vervollständigungen |
 
 ### CLI Fähigkeiten (21)
 
-| ID                    | Bereich            | CLI -Befehlsstamm       |
+| ID                    | Bereich            | CLI-Befehlsstamm        |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-servieren      | `omniroute serve`       |
 | `cli-health`          | cli-health         | `omniroute health`      |
@@ -200,9 +202,9 @@ Protokolldetails finden Sie unter [A2A-SERVER.md](./A2A-SERVER.md).
 
 ### Konfigurationsworkflow (1)
 
-| ID                 | Bereich          | Einstiegspunkt                    |
-| :----------------- | :--------------- | :-------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI -Konfigurationsworkflow |
+| ID                 | Bereich          | Einstiegspunkt                   |
+| :----------------- | :--------------- | :------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI-Konfigurationsworkflow |
 
 ---
 
@@ -212,10 +214,10 @@ Protokolldetails finden Sie unter [A2A-SERVER.md](./A2A-SERVER.md).
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Entdeckung über MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
@@ -240,7 +242,7 @@ table = resp.json()["result"]["artifacts"][0]["content"]
 # table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Direkter GitHub -Rohabruf (kein Server erforderlich)
+### 4. Direkter GitHub-Rohabruf (kein Server erforderlich)
 
 ```bash
 BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"

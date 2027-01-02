@@ -10,38 +10,38 @@ Panduan visual untuk setiap bahagian papan pemuka OmniRoute.
 
 ---
 
-## ✨ Sorotan v3.8.0
+## ✨ v3.8.0 Sorotan
 
-Kitaran v3.7.x → v3.8.0 menambahkan penghalaan automatik tanpa konfigurasi, penyedia baharu, aliran OAuth, ketahanan yang lebih mendalam dan pengalaman CLI yang jauh lebih kaya. Ciri utama disenaraikan di bawah — butiran penuh terdapat selanjutnya dalam dokumen ini dan dalam spesifikasi yang dipautkan.
+Kitaran v3.7.x → v3.8.0 menambahkan penghalaan auto konfigurasi sifar, pembekal baharu, aliran OAuth, daya tahan yang lebih mendalam dan pengalaman CLI yang lebih kaya. Tajuk menampilkan butiran penuh di bawah — dalam dokumen dan dalam spesifikasi yang dipautkan.
 
-- 🤖 **Kombo Automatik / Penghalaan automatik tanpa konfigurasi** — gunakan awalan `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Disokong oleh enjin pemarkahan 16 faktor dan 6 **pek mod** yang dipilih susun (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Penyedia Command Code** (#2199) — pendaftaran kelas pertama dengan katalog model dan penjejakan kuota
-- 🆕 **Penyedia Z.AI** — penyedia peringkat percuma baharu dengan label kuota
-- 🎬 **Peluasan media KIE** — katalog diperluas termasuk model penjanaan video
-- 🔐 **Pengesahan Devin** — Desktop mengimport kunci API Devin sedia ada; CLI menggunakan kelayakan `devin auth login` setempat
-- 🆓 **8 penyedia percuma baharu** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Penghalaan peringkat W1–W4 yang peka manifes** — manifes penyedia memacu pemilihan peringkat berwajaran
-- 🎨 **Kesetaraan penuh OpenAI untuk Cursor** — panggilan alat, penstriman dan pengurusan sesi dari hujung ke hujung
-- 📊 **Penggunaan pelan Cursor Pro** — data kuota & kitaran dipaparkan dalam papan pemuka had penyedia
-- ⚡ **Pecahan peringkat perkhidmatan / analitik peringkat pantas Codex** — keterlihatan penggunaan bagi setiap peringkat
-- 📌 **Penghalaan melekat bagi setiap sesi** — sesi Codex dikekalkan pada akaun yang sama antara giliran
-- 🔊 **Penambahbaikan TTS Inworld** — katalog suara, penstriman dan peningkatan kependaman
-- 🔑 **Pengesahan tanpa antara muka Kiro** — log masuk melalui stor SQLite `kiro-cli` setempat, tanpa memerlukan pelayar
-- 📉 **Pemantauan kuota dan had DeepSeek** — penggunaan harian/bulanan dipaparkan melalui papan pemuka
-- 🔄 **Strategi penghalaan yang peka tetapan semula** — kombo kini mengutamakan akaun yang tetingkap kuotanya akan ditetapkan semula paling awal
-- ⏱️ **`fallbackDelayMs`** dan **pengesanan had alat dinamik** — pemasaan sandaran yang lebih terperinci + had bilangan alat bagi setiap penyedia
-- 🔧 **Penurunan taraf mod latar belakang (API Responses)** — beralih kepada mod segerak dengan amaran berstruktur apabila perkhidmatan huluan tidak menyokong peninjauan latar belakang
-- 🚦 **Pengelasan 429 bagi setiap penyedia** + togol `useUpstream429BreakerHints` — gelagat pemutus yang lebih terperinci menggunakan petunjuk had kadar daripada perkhidmatan huluan
-- 🩺 **Papan pemuka tempoh bertenang model** — pantau sekatan setiap model dan dayakan semula secara manual daripada UI
-- 🔒 **Pengesanan sijil Linux dinamik MITM** — berfungsi merentas Debian/Ubuntu, Fedora/RHEL, Arch dan distro lain
-- 💻 **Suite penambahbaikan CLI** — lebih 20 perintah termasuk `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Penemuan model pembenaman Qdrant** — prob model stor vektor secara automatik
-- 🔑 **Kunci API / Kunci Bearer dengan skop `manage`** — lakukan operasi pentadbir secara berprogram melalui API
-- 🏥 **Analitik kesihatan sasaran kombo** + **pembina kombo berstruktur** — kesihatan bagi setiap sasaran & pembina UI untuk menyusun langkah `(provider, model, connection)`
-- 🤝 **Penyedia OAuth GitLab Duo** — log masuk dengan kelayakan GitLab
-- 🧠 **Cache Main Semula Penaakulan** — pengekalan hibrid dalam memori + SQLite untuk jejak penaakulan
+- 🤖** Kombo Auto / penghalaan automatik konfigurasi sifar** — gunakan awalan `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Disokong oleh enjin pemarkahan 16 faktor dan 6 dipilih susun** pek mod** (cepat penghantaran, penjimat kos, kualiti diutamakan, mesra luar talian, kebolehpercayaan-diutamakan, mod huru-hara)
+- 🆕** Pembekal Kod Perintah** (#2199) — pendaftaran kelas pertama dengan katalog model dan penjejakan kuota
+- 🆕** Z. pembekal AI** — pembekal peringkat percuma baharu dengan label kuota
+- 🎬** pengembangan media KIE** katalog lanjutan — termasuk model penjanaan video
+- 🔐** pengesahan Devin** — Desktop mengimport kunci Devin API sedia ada; CLI menggunakan bukti kelayakan `devin auth login` tempatan
+- 🆓** 8 pembekal percuma baharu** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
+- 🎯** Penghalaan peringkat sedar manifestasi W1–W4** pembekal — menunjukkan pemilihan peringkat berwajaran pemacu
+- 🎨** pariti OpenAI penuh Cursor** panggilan alat —, penstriman, pengurusan sesi hujung ke hujung
+- 📊** penggunaan pelan Cursor Pro** data kuota & kitaran — muncul dalam papan pemuka had pembekal
+- ⚡** Pecahan peringkat perkhidmatan / analisis peringkat pantas Codex** keterlihatan penggunaan setiap peringkat —
+- 📌** Penghalaan melekit setiap sesi** — Codex sesi pin pada akaun yang sama antara giliran
+- 🔊** Penambahbaikan TTS Inworld** katalog suara —, penstriman dan penambahbaikan kependaman
+- 🔑**Kiro tanpa kepala auth** log masuk — melalui kedai `kiro-cli` SQLite tempatan, tiada pelayar diperlukan
+- 📉** kuota DeepSeek dan pemantauan had** penggunaan — daily/monthly terdedah melalui papan pemuka
+- 🔄** Tetapkan semula strategi penghalaan sedar** kombo — kini memilih akaun yang tetingkap kuotanya ditetapkan semula paling cepat
+- ⏱️**`fallbackDelayMs`** dan** pengesanan had alat dinamik** — pemasaan sandaran yang lebih halus + had kiraan alat setiap pembekal
+- 🔧** Kemerosotan mod latar belakang (Responses API)** — menjatuhkan `background: true` dan menjawab serentak apabila permintaan melalui Selesai Sembang dan mencatatkan amaran
+- 🚦** Klasifikasi setiap pembekal 429** + `useUpstream429BreakerHints` togol kelakuan pemutus lebih halus — menggunakan pembayang had kadar huluan
+- 🩺** Papan pemuka cooldown model** — perhatikan penguncian setiap model dan dayakan semula secara manual daripada UI
+- 🔒** pengesanan sijil Linux dinamik MITM** — berfungsi merentas Debian/Ubuntu, Fedora/RHEL, Arch dan distro lain
+- 💻** suite peningkatan CLI** — 20 perintah + termasuk `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** penemuan model pembenaman Qdrant** kuar model kedai vektor automatik —
+- 🔑** Kekunci API / Kekunci pembawa dengan skop `manage`** — melaksanakan operasi pentadbir secara pengaturcaraan melalui API
+- 🏥** Analitik kesihatan sasaran kombo** +** pembina kombo berstruktur** — setiap sasaran kesihatan & UI pembina untuk memasang langkah `(provider, model, connection)`
+- 🤝** Pembekal OAuth Duo GitLab** log masuk — dengan kelayakan GitLab
+- 🧠** Cache Main Semula Penaakulan** — hibrid dalam ingatan + SQLite kegigihan jejak penaakulan
 
-📚 **Dokumen berkaitan:** [Rangka Kerja Kemahiran](../frameworks/SKILLS.md) · [Sistem Memori](../frameworks/MEMORY.md) · [Ejen Awan](../frameworks/CLOUD_AGENT.md) · [Webhook](../frameworks/WEBHOOKS.md) · [Cache Main Semula Penaakulan](../routing/REASONING_REPLAY.md)
+📚** Dokumen berkaitan:** [Rangka Kerja Kemahiran](../frameworks/SKILLS.md) · [Sistem Memori](../frameworks/MEMORY.md) · [Ejen Awan](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Cache Main Semula Penaakulan](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Empat mod untuk menyahpepijat terjemahan API: **Ruang Uji** (penukar format), **
 
 ---
 
-## 🎮 Ruang Uji Model _(v2.0.9+)_
+## Taman Permainan Model 🎮 _(v2.0.9 +)_
 
-Uji mana-mana model secara terus daripada papan pemuka. Pilih penyedia, model dan titik akhir, tulis gesaan dengan Monaco Editor, strim respons dalam masa nyata, hentikan di pertengahan strim dan lihat metrik pemasaan.
+Uji mana-mana model terus dari papan pemuka. Pilih pembekal, model dan titik akhir, tulis gesaan dengan Editor Monaco, strim respons dalam masa nyata, batalkan pertengahan strim dan lihat metrik masa.
+
+### Pratonton fail setempat
+
+Buka** Fail pratonton → taman permainan** dalam keluaran papan pemuka yang mengandungi pemapar. Penyemak imbas hanya membaca fail yang anda pilih. Pratonton ia tidak sekali-kali menghantarnya kepada pembekal atau melampirkannya pada permintaan. Tiada perkhidmatan tambahan atau akses direktori tempatan diperlukan.
+
+- Buka folder ZIP dan pilih ahli untuk memeriksanya. Penonton menerima sehingga 8 MiB setiap arkib, 256 entri, 2 MiB setiap ahli, 16 MiB jumlah pengembangan yang diisytiharkan dan nisbah mampatan maksimum 100 kali ganda. Satu arkib bersarang boleh dibuka. Arkib yang disulitkan, berpecah, ZIP64, rosak atau tidak selamat tidak disokong.
+- Bertukar antara** Jadual** dan** Sumber** untuk fail CSV dan TSV. Kedua-dua paparan adalah baca sahaja. Fail teks mesti menggunakan UTF-8 atau UTF-16 dengan tanda pesanan bait untuk UTF-16.
+- Untuk Markdown, gunakan** Sunting** , kemudian** Simpan salinan** . Salinan itu menyimpan pengekodan asal, tanda pesanan bait dan penghujung baris sedia ada. Baris baharu menggunakan baris pertama yang berakhir dalam fail. Pratonton menyemak salinan sebelum anda memilih destinasi. Hadnya ialah 262,144 unit kod UTF-16, mengira CRLF sebagai dua. Jika penyemak imbas memulakan muat turun, semak salinan yang dimuat turun sebelum membuang draf. Simpanan yang dibatalkan atau gagal meninggalkan yang asal dan pengeditan anda tetap utuh. Hanya keutamaan tontonan Markdown berterusan. Kosongkan `omniroute.playground.markdown-view` kunci storan setempat tapak untuk menetapkan semula keutamaan itu.
+- PDF dan HTML menunjukkan teks boleh dicari dan boleh dipilih. Penonton melangkau kandungan aktif dan media terbenam. pratonton PDF terhad kepada 80 halaman dan 500,000 aksara. Imbasan imej sahaja memerlukan pemapar luaran. Tutup pratonton untuk melepaskan fail.
+
+### Lihat rujukan imej web
+
+Dalam** Taman permainan → API** , pilih** Jawapan** , model anda dan sambungan yang dibenarkan. Hanya gunakan carian imej apabila laluan yang dipilih menyokongnya. Editor tidak mendayakan carian secara automatik. Pembekal boleh mengenakan bayaran untuk carian. Untuk permintaan yang disokong, kekalkan model dan input sedia ada anda dan gunakan [medan yang didokumenkan](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results) ini .
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Pautan imej, kapsyen tersedia dan halaman sumber muncul di atas respons mentah. Membuka pautan menghubungi tapak tersebut. Laluan teks sahaja mungkin tidak mengembalikan imej. Alih keluar pilihan imej dan keputusan termasuk untuk berhenti memintanya. Untuk input imej dengan butiran `original` yang diminta secara eksplisit, papan pemuka melaporkan butiran berbeza apabila pembekal mengenal pasti input yang sama dan melaporkan perubahan. Tanpa bukti itu butiran sebenar masih tidak diketahui. Kedua-dua ciri tidak menetapkan perkara yang disokong oleh langganan tertentu.
 
 ---
 

@@ -4,11 +4,11 @@
 
 ---
 
-OmniRoute lässt sich in drei Kategorien von CLI -Tools integrieren, die auf drei spezielle Dashboard-Seiten verteilt sind:
+OmniRoute lässt sich in drei Kategorien von CLI-Tools integrieren, die auf drei spezielle Dashboard-Seiten verteilt sind:
 
 | Seite           | Route                   | Konzept                                                                                | Zählen         |
 | --------------- | ----------------------- | -------------------------------------------------------------------------------------- | -------------- |
-| **CLI -Codes**  | `/dashboard/cli-code`   | Codierungstools, die Sie auf OmniRoute (Client → CLI → OmniRoute → Provider) verweisen | 26             |
+| **CLI-Codes**   | `/dashboard/cli-code`   | Codierungstools, die Sie auf OmniRoute (Client → CLI → OmniRoute → Provider) verweisen | 25             |
 | **CLI Agenten** | `/dashboard/cli-agents` | Autonome Agenten, auf die Sie OmniRoute verweisen (gleicher Ablauf, größerer Umfang)   | 11             |
 | **ACP Agenten** | `/dashboard/acp-agents` | CLIs, dass OmniRoute über stdio/ACP als Backend spawnt (Reverse Flow)                  | siehe Registry |
 
@@ -105,42 +105,45 @@ Oberfläche hinzugefügt wird, führt zum Fehlschlagen der Testsuite, anstatt un
 
 ---
 
-## 1. CLI Code-Katalog (28 Tools)
+## 1. CLI Code-Katalog (30 Tools)
 
 Alle Tools, die in `/dashboard/cli-code` erscheinen. Diejenigen mit `baseUrlSupport: none` werden über MITM oder eine manuelle Anleitung anstelle eines benutzerdefinierten Basis URL verkabelt:
 
-| Ausweis         | Name                        | Verkäufer           | baseUrlSupport | configType     | acpSpawnable |
-| --------------- | --------------------------- | ------------------- | -------------- | -------------- | ------------ |
-| Claude          | Claude -Code                | Anthropic           | voll           | env            | WAHR         |
-| Kodex           | OpenAI Codex CLI            | OpenAI              | voll           | Brauch         | WAHR         |
-| zcode           | ZCode (GLM -Codierungsplan) | Z.ai                | keiner         | Brauch         | FALSCH       |
-| cline           | Cline                       | OSS (ex-Claude Dev) | voll           | Brauch         | WAHR         |
-| Kilo            | Kilo-Code                   | Kilo-Org            | voll           | Brauch         | FALSCH       |
-| roo             | Roo-Code                    | Roo (OSS)           | voll           | Führung        | FALSCH       |
-| weitermachen    | Weitermachen                | continue.dev        | voll           | Führung        | FALSCH       |
-| Helfer          | Helfer                      | OSS (P. Gauthier)   | voll           | Führung        | WAHR         |
-| Schmiede        | ForgeCode                   | Antinomie HQ        | voll           | Brauch         | WAHR         |
-| jcode           | jcode                       | 1jehuang (OSS)      | voll           | Brauch         | FALSCH       |
-| deepseek-tui    | DeepSeek TUI                | Hunter Bown (OSS)   | voll           | Brauch         | FALSCH       |
-| Codewal         | CodeWhale                   | Hmbown (OSS)        | voll           | Brauch         | FALSCH       |
-| Opencode        | OpenCode                    | Anomalie (ex-SST)   | voll           | Führung        | WAHR         |
-| Droide          | Fabrikdroide                | Fabrik AI           | teilweise      | Führung        | FALSCH       |
-| Kopilot         | GitHub Copilot CLI          | GitHub/MS           | voll           | Brauch         | FALSCH       |
-| Cursor-Cli      | Cursor CLI                  | Anysphere           | teilweise      | Führung        | WAHR         |
-| Stint           | Stint                       | leonardcser (OSS)   | voll           | Brauch         | FALSCH       |
-| Pi              | Pi (Pi-Coding-Agent)        | M. Zechner (OSS)    | voll           | Brauch         | FALSCH       |
-| grok-build      | Grok Build                  | xAI                 | voll           | Brauch         | FALSCH       |
-| zerquetschen    | Zerquetschen                | OSS (Charme)        | voll           | Brauch         | FALSCH       |
-| qwen            | Qwen -Code                  | Alibaba             | voll           | Führung        | WAHR         |
-| openclaude      | OpenClaude                  | Gitlawb (OSS)       | voll           | Führung        | FALSCH       |
-| zed             | Zed                         | Zed Industries      | voll           | Führung        | FALSCH       |
-| Cursor          | Cursor                      | Anysphere           | keiner         | Führung        | FALSCH       |
-| Antigravitation | Antigravity                 | Google              | keiner         | mitm           | FALSCH       |
-| Hermes          | Hermes                      | Nous-Forschung      | keiner         | Führung        | FALSCH       |
-| Kiro            | Kiro AI                     | Amazon              | keiner         | mitm           | FALSCH       |
-| Brauch          | Benutzerdefinierte CLI      | —                   | voll           | Custom-Builder | FALSCH       |
+| Ausweis         | Name                       | Verkäufer           | baseUrlSupport | configType     | acpSpawnable |
+| --------------- | -------------------------- | ------------------- | -------------- | -------------- | ------------ |
+| Claude          | Claude Code                | Anthropic           | voll           | env            | WAHR         |
+| Kodex           | OpenAI Codex CLI           | OpenAI              | voll           | Brauch         | WAHR         |
+| zcode           | ZCode (GLM-Codierungsplan) | Z.ai                | keiner         | Brauch         | FALSCH       |
+| cline           | Cline                      | OSS (ex-Claude Dev) | voll           | Brauch         | WAHR         |
+| Kilo            | Kilo-Code                  | Kilo-Org            | voll           | Brauch         | FALSCH       |
+| roo             | Roo-Code                   | Roo (OSS)           | voll           | Führung        | FALSCH       |
+| weitermachen    | Weitermachen               | continue.dev        | voll           | Führung        | FALSCH       |
+| Helfer          | Helfer                     | OSS (P. Gauthier)   | voll           | Führung        | WAHR         |
+| Schmiede        | ForgeCode                  | Antinomie HQ        | voll           | Brauch         | WAHR         |
+| jcode           | jcode                      | 1jehuang (OSS)      | voll           | Brauch         | FALSCH       |
+| deepseek-tui    | DeepSeek TUI               | Hunter Bown (OSS)   | voll           | Brauch         | FALSCH       |
+| Codewal         | CodeWhale                  | Hmbown (OSS)        | voll           | Brauch         | FALSCH       |
+| Opencode        | OpenCode                   | Anomalie (ex-SST)   | voll           | Führung        | WAHR         |
+| Droide          | Factory Droid              | Fabrik AI           | teilweise      | Führung        | FALSCH       |
+| Kopilot         | GitHub Copilot CLI         | GitHub/MS           | voll           | Brauch         | FALSCH       |
+| Cursor-Cli      | Cursor CLI                 | Anysphere           | teilweise      | Führung        | WAHR         |
+| Stint           | Stint                      | leonardcser (OSS)   | voll           | Brauch         | FALSCH       |
+| Pi              | Pi (Pi-Coding-Agent)       | M. Zechner (OSS)    | voll           | Brauch         | FALSCH       |
+| grok-build      | Grok Build                 | xAI                 | voll           | Brauch         | FALSCH       |
+| zerquetschen    | Crush                      | OSS (Charme)        | voll           | Brauch         | FALSCH       |
+| qwen            | Qwen-Code                  | Alibaba             | voll           | Führung        | WAHR         |
+| openclaude      | OpenClaude                 | Gitlawb (OSS)       | voll           | Führung        | FALSCH       |
+| Atomcode        | AtomCode                   | AtomGit (OSS)       | voll           | Führung        | FALSCH       |
+| Mistral-Vibe    | Mistral Vibe CLI           | Mistral AI          | voll           | Brauch         | WAHR         |
+| zed             | Zed                        | Zed Industries      | voll           | Führung        | FALSCH       |
+| Cursor          | Cursor                     | Anysphere           | keiner         | Führung        | FALSCH       |
+| Antigravitation | Antigravity                | Google              | keiner         | mitm           | FALSCH       |
+| Hermes          | Hermes                     | Nous-Forschung      | keiner         | Führung        | FALSCH       |
+| Kiro            | Kiro AI                    | Amazon              | keiner         | mitm           | FALSCH       |
+| Brauch          | Benutzerdefinierte CLI     | —                   | voll           | Custom-Builder | FALSCH       |
 
 Werkzeuge mit `baseUrlSupport: "partial"` zeigen in der Dashboard-Karte die Plakette „⚠ Base URL parcial“ an.
+
 ---
 
 ## 2. CLI -Agentenkatalog (11 Tools)
@@ -684,10 +687,10 @@ omniroute setup --add-provider \
 
 Erkannte Umgebungsvariablen für nicht interaktives Setup:
 
-| Var                 | Zweck                                                                      |
-| ------------------- | -------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Anbieter- API -Schlüssel (über Commander `.env()` an `--api-key` gebunden) |
-| `DATA_DIR`          | Überschreiben Sie das OmniRoute -Datenverzeichnis                          |
+| Var                 | Zweck                                                                     |
+| ------------------- | ------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Anbieter- API-Schlüssel (über Commander `.env()` an `--api-key` gebunden) |
+| `DATA_DIR`          | Überschreiben Sie das OmniRoute-Datenverzeichnis                          |
 
 Alle anderen nicht interaktiven Eingaben werden als Flags und nicht als Umgebungsvariablen übergeben: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (siehe die `omniroute setup` Optionen oben).
 
@@ -724,11 +727,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` sind API-first und arbeiten daher gegen den aktiven lokalen oder Remote-Kontext. Die Anmeldeinformationseingabe sollte `--credential-stdin` oder `--credential-env` verwenden; `--dry-run --json` meldet nur geschwärztes presence/shape. `providers available` liest den OmniRoute Katalog; `providers list/test/test-all/validate` behält sein lokales SQLite Verhalten bei und erfordert nicht, dass der Server ausgeführt wird.
+`providers add/import/auth/edit/remove` sind API-first und arbeiten daher gegen den aktiven lokalen oder Remote-Kontext. Die Anmeldeinformationseingabe sollte `--credential-stdin` oder `--credential-env` verwenden; `--dry-run --json` meldet nur geschwärztes presence/shape. `providers available` liest den OmniRoute Katalog; `providers list/test/test-all/validate` liest die Datenbank dieser Maschine und erfordert nicht, dass der Server läuft. Informationen zu einem Remote-Server finden Sie [unter Befehle, die auf Ihrem Computer verbleiben](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Hängen Sie für einen benutzerdefinierten OpenAI-kompatiblen oder Anthropic-kompatiblen Knoten Anmeldeinformationen mit `omniroute keys add "$NODE_ID" --stdin` an den von `omniroute nodes add` zurückgegebenen Knoten ID an. Dies erfordert einen laufenden Server und eine Verwaltungsauthentifizierung für den aktiven Kontext. Der CLI verwendet `POST /api/providers`, der den Knoten validiert und seine Endpunkteinstellungen in die Verbindung kopiert. Ein fehlender Knoten, ein Autorisierungsfehler oder ein nicht verfügbarer Server gibt einen Fehler zurück, ohne dass lokale Fallback-Anmeldeinformationen erstellt werden.
 
-`nodes add --base-url` legt den Knotenendpunkt fest; sie unterscheidet sich von der Serveradresse in `OMNIROUTE_BASE_URL`. Verwenden Sie für OpenAPI Dateien `omniroute openapi dump --format json --out ./openapi.json`; Das globale `--output` wählt CLI -Anzeigeformatierung und keinen Zieldateinamen.
+`nodes add --base-url` legt den Knotenendpunkt fest; sie unterscheidet sich von der Serveradresse in `OMNIROUTE_BASE_URL`. Verwenden Sie für OpenAPI Dateien `omniroute openapi dump --format json --out ./openapi.json`; Das globale `--output` wählt CLI-Anzeigeformatierung und keinen Zieldateinamen.
 
 ### Wiederherstellung und Zurücksetzen
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ist** Nur lokal** (direktes SQLite Lesen, keine HTTP Route) und absichtlich prints/writes** Klartext** `apiKey`/`accessToken`/`refreshToken`/`idToken` -Werte — das ist die Funktion, kein Fehler. Ohne `--force` wird nichts aus der Datenbank gelesen und nichts entschlüsselt. Ein stderr-Warnbanner wird immer gedruckt, bevor Klartext ausgegeben wird. Erfordert die Einstellung von `STORAGE_ENCRYPTION_KEY`. Ein Feld, das nicht entschlüsselt werden kann (veralteter Schlüssel, beschädigter Chiffretext), wird als `<field>DecryptFailed: true` gemeldet, anstatt den gesamten Export abzubrechen oder den zugrunde liegenden Fehler preiszugeben.
+`auth export` ist** Nur lokal** (direktes SQLite Lesen, keine HTTP Route) und absichtlich prints/writes** Klartext** `apiKey`/`accessToken`/`refreshToken`/`idToken`-Werte — das ist die Funktion, kein Fehler. Ohne `--force` wird nichts aus der Datenbank gelesen und nichts entschlüsselt. Ein stderr-Warnbanner wird immer gedruckt, bevor Klartext ausgegeben wird. Erfordert die Einstellung von `STORAGE_ENCRYPTION_KEY`. Ein Feld, das nicht entschlüsselt werden kann (veralteter Schlüssel, beschädigter Chiffretext), wird als `<field>DecryptFailed: true` gemeldet, anstatt den gesamten Export abzubrechen oder den zugrunde liegenden Fehler preiszugeben.
 
 ### Andere Unterbefehle
 
@@ -794,7 +797,7 @@ omniroute completion                   # Generate shell completion
 | ------------------- | ----------------------------------------------------------- |
 | `--no-open`         | Öffnen Sie den Browser beim Start nicht automatisch         |
 | `--port <n>`        | Überschreiben Sie den API Port (Standard 20128).            |
-| `--mcp`             | Als MCP -Server über stdio ausführen (für IDEs)             |
+| `--mcp`             | Als MCP-Server über stdio ausführen (für IDEs)              |
 | `--non-interactive` | CI Modus (keine Eingabeaufforderungen; liest von env/flags) |
 | `--json`            | Maschinenlesbare JSON Ausgabe (Arzt, Anbieter etc.)         |
 | `--help`, `-h`      | Befehlsspezifische Hilfe anzeigen                           |

@@ -15,6 +15,7 @@
 - [Pagpapatigas ng lalagyan](#container-hardening)
 - [Pag-configure ng mga tool ng host CLI kapag tumatakbo ang OmniRoute sa Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Production Compose](#production-compose)
 - [Mga Yugto ng Dockerfile](#dockerfile-stages)
 - [Mga Variable ng Kritikal na Kapaligiran](#critical-environment-variables)
@@ -115,38 +116,29 @@ docker compose --profile base up -d
 
 Ang umiiral `/app/data` mount ay mananatiling nasusulat. Subukan ang iyong workload bago gamitin ang override na ito sa produksyon, dahil maaaring kailanganin nitong magsulat sa ibang mga path.
 
-## Pag-configure ng mga host CLI tool kapag tumatakbo ang OmniRoute sa Docker
+## Pag-configure ng mga tool ng host CLI kapag tumatakbo ang OmniRoute sa Docker
 
-Ang `omniroute setup-codex`, `setup-claude`, `config set <tool>`, at ang button na
-**I-save ang config** ng dashboard ay nagsusulat ng mga file tulad ng `~/.codex/*.config.toml`. May
-kahulugan lamang ang mga path na iyon sa machine kung saan aktuwal na tumatakbo ang CLI. Kung patatakbuhin
-ang mga ito sa loob ng container, mapupunta ang isinusulat sa sariling home ng container (`/home/node` —
-tumatakbo ang image bilang `USER node`), kung saan hindi ito kailanman babasahin ng anumang host CLI at
-mabubura ito sa sandaling muling gawin ang container.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` at ang dashboard** I-save ang config** button lahat magsulat ng mga file tulad ng `~/.codex/*.config.toml`. Ang mga landas na iyon ay nangangahulugan lamang ng isang bagay sa makina kung saan aktwal na tumatakbo ang CLI. Patakbuhin ang mga ito sa loob ng lalagyan at ang sulat ay mapunta sa sariling tahanan ng lalagyan (`/home/node` — ang larawan ay tumatakbo `USER node`), kung saan walang host CLI ang magbabasa nito at kung saan ito itatapon sa sandaling muling likhain ang lalagyan.
 
-Natutukoy ito ng OmniRoute at tinatanggihan ang pagsusulat habang nagbibigay ng mga tagubilin sa halip na
-mag-ulat ng tagumpay na hindi mo naman magagamit: lalabas ang CLI na may `2`, at tutugon ang API ng `422`
-na may `containerEphemeralTarget: true`.
+Natukoy ito OmniRoute at tinatanggihan ang pagsusulat gamit ang mga tagubilin sa halip na mag-ulat ng tagumpay na hindi mo magagamit: lalabas ang CLI `2`, at sinasagot ng API `422` gamit ang `containerEphemeralTarget: true`.
 
-### Inirerekomenda: patakbuhin ang CLI sa host at ang OmniRoute sa Docker
+### Inirerekomenda: patakbuhin ang CLI sa host, OmniRoute sa Docker
 
-Ang container ang naghahatid ng API; kino-configure naman ng CLI ang mga host tool mo.
+Ang lalagyan ay nagsisilbi sa API; kino-configure ng CLI ang iyong mga tool sa host.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # ituon ang CLI sa container
-omniroute setup-codex                      # isinusulat ang totoong ~/.codex sa iyong host
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Ito ang tamang piliin kapag tumatakbo sa laptop mo ang Codex, Claude Code, Cursor, o mga katulad nito —
-na siyang karaniwang setup.
+Ito ang tamang pagpipilian kapag Codex, Claude Code, Cursor o katulad na tumatakbo sa iyong laptop na — na karaniwang setup.
 
-### Alternatibo: i-bind-mount ang mga host config dir (`host` profile)
+### Alternatibong: bind-mount ang host config dirs (`host` profile)
 
-Kung gusto mong ang container mismo ang magsulat sa host config mo, i-mount ang
-mga directory at ituon ang `CLI_CONFIG_HOME` sa mount root. Ginagawa na ito ng `host` profile:
+Kung gusto mong isulat mismo ng container ang iyong host config, i-mount ang mga direktoryo at ituro `CLI_CONFIG_HOME` sa mount root. Ginagawa na ito ng profile `host` :
 
 ```yaml
 environment:
@@ -157,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Ang bind mount ang dahilan kung bakit mapagkakatiwalaan ang path: binabasa ng OmniRoute ang
-`/proc/self/mountinfo` at pinapayagan ang pagsusulat sa mga naka-mount na path (at sa mga directory
-na may mga anak na mount, na siyang eksaktong anyo ng `/host-home` sa itaas), habang
-patuloy na tinatanggihan ang mga hindi naka-mount.
+Ang bind mount ang dahilan kung bakit mapagkakatiwalaan ang path: binabasa OmniRoute `/proc/self/mountinfo` at pinapayagan ang pagsusulat sa mga naka-mount na path (at sa mga direktoryo na ang mga anak ay naka-mount, na eksakto ang hugis `/host-home` sa itaas) habang tinatanggihan pa rin ang mga hindi naka-mount.
 
-### Pang-emergency na opsyon: i-configure ang sariling mga CLI ng container (gamitin nang matipid)
+### Escape hatch: i-configure ang sariling CLIs ng container (gamitin nang matipid)
 
-Kapag talagang nasa loob ng container ang mga CLI (ang `cli` profile), sinasadya ang pagsusulat.
-Ipasa ang `--allow-container-write` sa anumang `setup-*` command, o itakda ang
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` para sa server. Magpapatuloy ang pagsusulat
-na may babalang hindi ito mananatili pagkatapos mawala ang container.
+Kapag ang CLIs ay tunay na nakatira sa loob ng lalagyan (ang `cli` profile), ang pagsulat ay sinadya. Ipasa ang `--allow-container-write` sa anumang `setup-*` command, o itakda `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` para sa server. Ang pagsulat ay nagpapatuloy sa isang babala na hindi ito makakaligtas sa lalagyan.
 
-> **Babala sa seguridad — `cli` profile + `docker.sock` mount.**
-> Ibi-bind-mount ng `cli` profile ang `/var/run/docker.sock` upang magawa ng
-> auto-updater sa loob ng container na muling likhain ang stack mula sa host daemon
-> (sinusuri ng `src/lib/system/autoUpdate.ts` ang socket na iyon at nilalaktawan ang
-> Docker path kapag wala ito). Ang socket na iyon ay **isang hangganan ng pagtitiwala na
-> katumbas ng host-root**: anumang makaka-access dito ay makokontrol ang host Docker daemon bilang
-> root — maaari itong gumawa, magsiyasat, huminto, at mag-alis ng anumang container sa host.
-> Mga implikasyon:
+> **Babala sa seguridad — `cli` profile + `docker.sock` mount.** Ang `cli` profile bind-mounts `/var/run/docker.sock` para ang in-container na auto-updater ay maaaring muling likhain ang stack mula sa host daemon (`src/lib/system/autoUpdate.ts` probe para sa socket na iyon at laktawan ang Docker path kapag wala ito). Ang socket na iyon ay** isang host-root trust boundary** : anumang bagay na makakarating dito ay nagtutulak sa host Docker daemon bilang root — na maaari nitong gawin, siyasatin, ihinto at alisin ang anumang lalagyan sa host. Implikasyon:
 >
-> 1. **Huwag kailanman ilantad sa network ang port ng `cli` profile.** I-publish
->    ito sa `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — kapag naaabot mula sa LAN ang isang `cli` profile, anumang dashboard-level RCE ay nagiging
->    ganap na kompromiso ng host.
-> 2. **Huwag mag-bind ng anumang karagdagang host directory sa `cli` profile.**
->    Ang Docker socket kasama ng anumang karagdagang mount ay nagbibigay sa container ng ganap na
->    read/write na access sa filesystem at host config mo. Kung kailangan ng isang tool na
->    makita ang isang project, patakbuhin ito nang lokal gamit ang CLI binary — huwag itong i-mount
->    sa `cli` container.
+> 1. **Huwag kailanman ilantad ang port ng `cli` profile sa network.** I-publish ito sa `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — isang LAN-reachable `cli` profile na ginagawa ang anumang dashboard-level RCE sa ganap na host compromise. 2.** Huwag itali ang anumang karagdagang mga direktoryo ng host sa profile ng `cli`.** Ang Docker socket at anumang karagdagang mount ay nagbibigay sa container ng buong read/write sa iyong filesystem at host config. Kung kailangan mo ng tool para makakita ng proyekto, patakbuhin ito nang lokal gamit ang CLI binary — huwag i-mount ito sa `cli` container.
 >
-> Kung hindi mo kailangan ang auto-update sa loob ng container, panatilihing naka-off ang `cli` profile
-> (`COMPOSE_PROFILES=core,redis` o mas maikli). Hindi mina-mount ng ibang mga profile ang
-> Docker socket.
+> Kung hindi mo kailangan ng auto-update sa loob ng container, iwanang naka-off ang `cli` profile (`COMPOSE_PROFILES=core,redis` o mas maikli). Ang iba pang mga profile ay hindi naka-mount ang Docker socket.
 >
-> Tingnan ang `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi kino-compile sa `/docs`) para sa kaugnay na threat model
-> tungkol sa MITM, at ang `docs/security/SUPPLY_CHAIN.md` para sa
-> binary provenance chain ng `codex`/`claude-code`/`droid`/`openclaw`.
+> Tingnan `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi pinagsama sa `/docs`) para sa kaugnay na modelo ng pagbabanta sa paligid ng MITM, at `docs/security/SUPPLY_CHAIN.md` para sa `codex`/`claude-code`/`droid`/`openclaw` binary provenance chain.
 
 ## Redis Sidecar
 
@@ -229,19 +196,62 @@ Hindi inirerekomenda ang **pag-disable sa Redis** (bababa ang rate limiter sa in
 docker compose up -d --scale redis=0
 ```
 
-## Gumawa ng Produksyon
+## Qdrant Sidecar
+
+Ang `memory` profile ay nagpapatakbo ng Qdrant bilang isang opsyonal na vector store. Tingnan ang [Memory system](../frameworks/MEMORY.md) kung kailan ito gagamitin.
+
+Ang isang bagong pag-install ay hindi nangangailangan ng karagdagang hakbang: `docker compose --profile memory up -d` ay lumilikha ng isang walang laman na volume.
+
+### Pag-upgrade ng umiiral nang Qdrant volume
+
+Hindi sinusuportahan Qdrant ang paglaktaw ng mga menor de edad na bersyon sa isang node: bawat simula ay naglilipat ng storage mula sa nakaraang minor. Ang pagsisimula ng kasalukuyang larawan sa mas lumang volume ay maaaring huminto sa pagsisimula gamit ang `Failed to read segment state`. Hakbangin ang `omniroute-qdrant-data` volume sa pinakabagong patch ng bawat minor bago mo simulan ang bagong compose file.
+
+1. Ihinto ang sidecar at mag-save ng kopya ng volume sa kasalukuyang direktoryo:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Simulan ang bawat bersyon nang isang beses, sa pagkakasunud-sunod. Huminto ang loop sa unang bersyon na hindi nagsisimula o hindi naging handa:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Simulan muli ang sidecar: `docker compose --profile memory up -d`.
+
+Laktawan ang mga bersyon na pinagana na ng iyong volume. OmniRoute v3.8.55 at mas naunang ipinadala Qdrant v1.12.4, at v3.8.56 na ipinadala sa v1.17.1; ang loop ay nagsisimula sa v1.17.1 dahil nagbubukas ito ng storage na isinulat ng v1.12.4.
+
+Kung nabigo ang isang hakbang, alisin ang lalagyan `qdrant-upgrade` at ibalik ang `qdrant-storage.tgz` sa volume bago mo subukang muli. OmniRoute ay patuloy na gumagana samantala: ang pagkuha ay bumabalik sa lokal na tindahan kapag Qdrant ay hindi maabot.
+
+## Production Compose
 
 Para sa isang nakahiwalay na snapshot ng produksyon na tumatakbo sa tabi ng dev, gamitin `docker-compose.prod.yml`.
 
-| Detalye                    | Halaga                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------ |
-| file                       | `docker-compose.prod.yml`                                                            |
-| Default na dashboard port  | `PROD_DASHBOARD_PORT=20130` (nakamapang sa panloob `${DASHBOARD_PORT:-20128}`)       |
-| Default API port           | `PROD_API_PORT=20131`                                                                |
-| Imahe                      | `omniroute:prod` (binuo mula sa `runner-cli` target)                                 |
-| lalagyan ng Redis          | `omniroute-redis-prod` (`redis:8.8.5`, nakalaang `redis-prod-data` volume)           |
-| Dami ng data               | `omniroute-prod-data` (pinangalanan, nanatili sa mga muling pagtatayo)               |
-| Mga pagsusuri sa kalusugan | `node healthcheck.mjs` + `redis-cli ping`, na may `depends_on` gated sa Redis health |
+| Detalye                    | Halaga                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| file                       | `docker-compose.prod.yml`                                                                   |
+| Default na dashboard port  | `PROD_DASHBOARD_PORT=20130` (nakamapang sa panloob `${DASHBOARD_PORT:-20128}`)              |
+| Default API port           | `PROD_API_PORT=20131`                                                                       |
+| Imahe                      | `omniroute:prod` (binuo mula sa `runner-cli` target)                                        |
+| lalagyan ng Redis          | `omniroute-redis-prod` (`redis:8.8.6`, nakalaang `redis-prod-data` volume)                  |
+| Dami ng data               | `omniroute-prod-data` (pinangalanan, nanatili sa mga muling pagtatayo)                      |
+| Mga pagsusuri sa kalusugan | `node healthcheck.mjs` + `redis-cli ping`, na may `depends_on` na naka-gate sa Redis health |
 
 Paano gamitin:
 
@@ -276,6 +286,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### Pinatigas (DHI) na variant
+
+`Dockerfile.hardened` ay isang opt-in na larawan para sa mga proxy-only na deployment. Kinokopya nito ang OmniRoute application mula sa isang `runner-base` image papunta sa isang digest-pinned Docker Hardened Images (DHI) Node runtime at tumatakbo bilang UID/GID `1000:1000`. Ang variant ay wala pang na-publish na tag. Buuin ito nang lokal pagkatapos mag-log in sa `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Nagpapadala ang runtime nang walang shell, npm, libsecret, o naka-bundle na provider CLIs. Hindi available ang mga feature na naglulunsad ng CLIs na iyon, nag-install ng mga naka-embed na serbisyo sa pamamagitan ng npm, nagbabasa ng Linux keychain sa pamamagitan ng libsecret, o nagpapatakbo ng mga command sa pamamagitan ng `sh`. Buuin muli at muling i-deploy mula sa host para i-update ang larawan. Hindi ito ma-update ng dashboard sa lugar. Nilaktawan ng imahe `check-permissions.sh`, kaya hindi ito nagbabala tungkol sa isang hindi maisulat na dami ng data o naglalapat ng mga pagbabago sa base-path ng runtime.
 
 ### Mga mapagkukunan ng oras ng pagbuo
 
@@ -411,7 +434,7 @@ proseso ng proseso ng mga ulat ng `/healthz` (`ok` / `starting` / `stopping`). `
 
 ## Docker Compose with Caddy (HTTPS Auto-TLS)
 
-OmniRoute ay maaaring ligtas na mailantad gamit ang awtomatikong SSL provisioning ni Caddy. Tiyakin na DNS A record ng iyong domain ay tumuturo sa IP ng iyong server.
+OmniRoute ay maaaring ligtas na mailantad gamit ang awtomatikong SSL provisioning ni Caddy. Tiyaking DNS A record ng iyong domain ay tumuturo sa IP ng iyong server.
 
 ```yaml
 services:
@@ -442,7 +465,7 @@ volumes:
   omniroute-data:
 ```
 
-Itinatakda ni Caddy ang karaniwang mga header ng pagpapasa para sa upstream na lalagyan. Ginagamit OmniRoute `NEXT_PUBLIC_BASE_URL` bilang kanonikal na pampublikong pinagmulan para sa OAuth callback at nakabuo ng mga pampublikong link; Ang mga na-authenticate na pagsusulat sa dashboard ay gumagamit ng mga kahilingan sa parehong pinagmulan at proteksyon CSRF na nakatali sa session. Paganahin lang `OMNIROUTE_TRUST_PROXY` para sa mga advanced na deployment kung saan sinasadya mong makuha ng OmniRoute ang pampublikong pinagmulan mula sa mga pinagkakatiwalaang naipasa na mga header sa halip na tahasang configuration.
+Itinatakda ni Caddy ang karaniwang mga header ng pagpapasa para sa upstream na lalagyan. Ginagamit OmniRoute `NEXT_PUBLIC_BASE_URL` bilang ang canonical na pampublikong pinagmulan para sa mga OAuth callback at nakabuo ng mga pampublikong link; Ang mga na-authenticate na pagsusulat sa dashboard ay gumagamit ng mga kahilingan sa parehong pinagmulan at proteksyon CSRF na nakatali sa session. I-enable lang `OMNIROUTE_TRUST_PROXY` para sa mga advanced na deployment kung saan sinasadya mong makuha ng OmniRoute ang pampublikong pinagmulan mula sa mga pinagkakatiwalaang naipasa na mga header sa halip na tahasang configuration.
 
 ## Cloudflare Quick Tunnel
 
@@ -616,13 +639,13 @@ Inaalis ng service ang request bago mag-pull upang hindi paulit-ulit na tumakbo 
 
 ## Availability: ang default SQLite ay single-replica
 
-Ang stock Docker / Kubernetes OmniRoute ay** isang Node na proseso + isang SQLite na manunulat** . Mataas ang availability ay** hindi suportado** sa topology na iyon.
+Ang stock Docker / Kubernetes OmniRoute ay** isang Node na proseso + isang SQLite na manunulat** . Ang mataas na kakayahang magamit ay** hindi suportado** sa topology na iyon.
 
-| Pagpigil                                      | Bunga                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nag-iisang manunulat                          | Gawin** hindi** magpatakbo ng maramihang mga replika laban sa parehong SQLite file. Na corrupt ang DB.                                                                                                                                                                                                                                                                                          |
-| Muling likhain / i-restart / HEALTHCHECK kill | **Full outage** ng in-flight SSE, mga session sa dashboard, at in-memory na estado. Bawat konektadong kliyente ay bumababa. Ang mga bagong kahilingan sa panahon ng window ng walang laman na endpoint ay nakakakuha ng reverse-proxy**`502 Bad Gateway: Unknown error`** , hindi OmniRoute JSON — na mga kliyente ay hindi maaaring makilala ito mula sa isang pagkabigo ng provider (#11015). |
-| Parehong loop ng kaganapan bilang `/healthz`  | Ang isang abalang catalog o compression tick ay maaaring maantala ang mga probe; isang maikling timeout pagkatapos ay i-restart ang** lamang** replika.                                                                                                                                                                                                                                         |
+| Pagpigil                                     | Bunga                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Isang replika                                | Gawin** hindi** sukatin ang mga deployment ng stock sa pamamagitan ng pagturo ng mga replika sa isang SQLite file. SQLite ay nagse-serye ng mga pagsusulat, ngunit ang mga proseso-lokal na limitasyon at mga cache OmniRoute ay hindi magkakaugnay, at ang pagpapanumbalik ng isang database ay maaaring mag-iwan ng isa pang proseso ng pagsulat sa lumang file. Sa dami ng network tulad ng NFS o CIFS, maaari pa ring masira ang file. |
+| Muling likhain / i-restart                   | **Full outage** ng in-flight SSE, mga session sa dashboard, at in-memory na estado. Bawat konektadong kliyente ay bumababa. Ang mga bagong kahilingan sa panahon ng window ng walang laman na endpoint ay nakakakuha ng reverse-proxy**`502 Bad Gateway: Unknown error`** , hindi OmniRoute JSON — na mga kliyente ay hindi maaaring makilala ito mula sa isang pagkabigo ng provider (#11015).                                            |
+| Parehong loop ng kaganapan bilang `/healthz` | Maaaring maantala ng isang abalang catalog o compression tick ang mga probe. Sa Kubernetes, ang isang maikling liveness timeout ay maaaring maging sanhi ng kubelet upang i-restart ang** lamang** replika.                                                                                                                                                                                                                                |
 
 **Probe matrix** (tingnan din [ang mga rekomendasyon sa pagsisiyasat ng Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -632,7 +655,7 @@ Ang stock Docker / Kubernetes OmniRoute ay** isang Node na proseso + isang SQLit
 | Kahandaan     | HTTP `GET /healthz`                                         | Mahigpit na pag-timeout na itinuturing na abala ang event-loop bilang patay |
 | Malalim / tao | `/api/monitoring/health`                                    | Automated kubelet liveness                                                  |
 
-**Mga upgrade:** asahan na babagsak ang bawat session. Alisin ang mga kliyente kung maaari mo; walang rolling update sa default SQLite. Ang mag-compose ng `restart: unless-stopped` plus Docker `HEALTHCHECK` ay papalitan din ang tanging proseso kapag ang lalagyan ay hindi malusog — parehong blast radius.
+**Mga upgrade:** asahan na babagsak ang bawat session. Alisin ang mga kliyente kung maaari mo; walang rolling update sa default SQLite. Docker restart policy i-restart ang isang container na lalabas. Ang isang `HEALTHCHECK` na nag-uulat ng `unhealthy` ay hindi nagre-restart sa isang tumatakbong lalagyan.
 
 Mga ready-made na manifest at isang Helm chart nang live sa `deploy/kubernetes/` at `deploy/helm/omniroute/` — tingnan ang [gabay sa pag-deploy ng Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

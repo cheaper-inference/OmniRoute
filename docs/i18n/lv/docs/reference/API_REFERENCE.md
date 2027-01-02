@@ -69,43 +69,47 @@ Ja modeļa izšķirtspēja ziņo par nezināmu modeli, OmniRoute atgriež HTTP `
 
 ### Pielāgotas galvenes
 
-| Virsraksts               | Virziens  | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Pieprasīt | Iestatiet uz `true`, lai apietu kešatmiņu                                                                                                                                                                                                                                                                                                                                                                     |
-| `x-omniroute-no-memory`  | Pieprasīt | Iestatiet uz `true`, lai izlaistu atmiņas + prasmju ievadīšanu šim pieprasījumam (atspoguļo bez kešatmiņas; izvairās no katra zvana token/cost pieskaitāmās izmaksas)                                                                                                                                                                                                                                         |
-| `x-omniroute-no-log`     | Pieprasīt | Iestatiet uz `true`, lai šim secinājumu pieprasījumam izlaistu request/response lietderīgās slodzes zvanu žurnālos (visi tērzēšanas ģimenes maršruti: tērzēšanas pabeigšanas, atbildes, ziņojumi, pabeigšanas, Gemini). Laikspiedols, modelis, statuss, ilgums un marķieru skaits joprojām tiek reģistrēts. Apvienojiet ar `x-omniroute-no-memory` un `x-omniroute-no-cache`, lai pilnībā atteiktos no satura |
-| `X-OmniRoute-Progress`   | Pieprasīt | Iestatiet uz `true` progresa notikumiem                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-Session-Id`           | Pieprasīt | Lipīga sesijas atslēga ārējai sesijas radniecībai                                                                                                                                                                                                                                                                                                                                                             |
-| `x_session_id`           | Pieprasīt | Pasvītras variants arī pieņemts (tiešais HTTP)                                                                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Session-Id` | Pieprasīt | Zvanītāja nodrošināts session/conversation tags (arī baro atmiņu). Ja ir, saglabājās burtiski uz `call_logs.session_tag` sesijas izmaksu attiecinājumam (#8249) — nekad netika sintezēts prombūtnes laikā                                                                                                                                                                                                     |
-| `Idempotency-Key`        | Pieprasīt | Atkopšanas atslēga (5 s logs)                                                                                                                                                                                                                                                                                                                                                                                 |
-| `X-Request-Id`           | Pieprasīt | Alternatīva dedup atslēga                                                                                                                                                                                                                                                                                                                                                                                     |
-| `x-omniroute-connection` | Pieprasīt | Viena modeļa pieprasījumu piespraust vienam pakalpojumu sniedzēja savienojumam (kontam) pēc tā id — skatiet [sadaļu Konta piespraušana katram pieprasījumam](#account-pinning-per-request)                                                                                                                                                                                                                    |
-| `x-omniroute-priority`   | Pieprasīt | Iestatiet uz `background` (neatkarīgs no reģistriem) darbam, ko var atlikt vietējā resursu spiediena apstākļos. Izlaista galvene vai jebkura cita vērtība izmanto interaktīvu prioritāti.                                                                                                                                                                                                                     |
-| `X-OmniRoute-Cache`      | Atbilde   | `HIT` vai `MISS` (nav straumēšanas)                                                                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Idempotent` | Atbilde   | `true` ja tiek dedublēts                                                                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Progress`   | Atbilde   | `enabled` ja ir ieslēgta progresa izsekošana                                                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | Atbilde   | Efektīvā sesija ID ko izmanto OmniRoute                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Request-Id` | Atbilde   | Pieprasīt korelācijas ID (ja zināms)                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Version`    | Atbilde   | OmniRoute build versija, uz atbildi uz katru klienta API pieprasījumu, kas autorizēts ar derīgu akreditācijas datus, vai pieņemts instancē, kam nav nepieciešama API atslēga. Pieprasījums, kas noraidīts, pirms tas sasniedz savu maršrutu, to nesaņem. Arī CORS priekšlidojumi, WebSocket savienojumi vai kļūdas no paša API tilta                                                                          |
-| `X-OmniRoute-Cost-Saved` | Atbilde   | USD no kešatmiņas izvairīties HIT (tikai kešatmiņas trāpījumi)                                                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Decision`   | Atbilde   | Maršrutēšanas izsekošana: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ir kombinētā stratēģija vai `single` pieprasījumam, kas nav kombinēts). Nosūtītas pēc atbildes pabeigšanas, ja vien atbilde netiek atvērta pirms iepriekšējām atbildēm (skatiet piezīmi tālāk)                                                                                                                        |
+| Virsraksts               | Virziens  | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | Pieprasīt | Iestatiet uz `true`, lai apietu kešatmiņu                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `x-omniroute-no-memory`  | Pieprasīt | Iestatiet uz `true`, lai izlaistu atmiņas + prasmju ievadīšanu šim pieprasījumam (atspoguļo bez kešatmiņas; izvairās no katra zvana token/cost pieskaitāmās izmaksas)                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-no-log`     | Pieprasīt | Iestatiet uz `true`, lai šim secinājumu pieprasījumam izlaistu request/response lietderīgās slodzes zvanu žurnālos (visi tērzēšanas ģimenes maršruti: tērzēšanas pabeigšanas, atbildes, ziņojumi, pabeigšanas, Gemini). Laikspiedols, modelis, statuss, ilgums un marķieru skaits joprojām tiek reģistrēts. Šī galvene neatspējo SQLite argumentācijas atkārtošanas kešatmiņu. `x-omniroute-no-memory` un `x-omniroute-no-cache` arī neatspējo šo kešatmiņu. |
+| `X-OmniRoute-Progress`   | Pieprasīt | Iestatiet uz `true` progresa notikumiem                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-Session-Id`           | Pieprasīt | Lipīga sesijas atslēga ārējai sesijas radniecībai                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `x_session_id`           | Pieprasīt | Pasvītras variants arī pieņemts (tiešais HTTP)                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | Pieprasīt | Zvanītāja nodrošināts session/conversation tags (arī baro atmiņu). Ja ir, saglabājās burtiski uz `call_logs.session_tag` sesijas izmaksu attiecinājumam (#8249) — nekad netika sintezēts prombūtnes laikā                                                                                                                                                                                                                                                    |
+| `Idempotency-Key`        | Pieprasīt | Atkopšanas atslēga (5 s logs)                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-Request-Id`           | Pieprasīt | Alternatīva dedup atslēga                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `x-omniroute-connection` | Pieprasīt | Viena modeļa pieprasījumu piespraust vienam pakalpojumu sniedzēja savienojumam (kontam) pēc tā id — skatiet [sadaļu Konta piespraušana katram pieprasījumam](#account-pinning-per-request)                                                                                                                                                                                                                                                                   |
+| `x-omniroute-priority`   | Pieprasīt | Iestatiet uz `background` (neatkarīgs no reģistriem) darbam, ko var atlikt vietējā resursu spiediena apstākļos. Izlaista galvene vai jebkura cita vērtība izmanto interaktīvu prioritāti.                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Cache`      | Atbilde   | `HIT` vai `MISS` (nav straumēšanas)                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Idempotent` | Atbilde   | `true` ja tiek dedublēts                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Progress`   | Atbilde   | `enabled` ja ir ieslēgta progresa izsekošana                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Session-Id` | Atbilde   | Efektīvā sesija ID ko izmanto OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Request-Id` | Atbilde   | Pieprasīt korelācijas ID (ja zināms)                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Version`    | Atbilde   | OmniRoute build versija, uz atbildi uz katru klienta API pieprasījumu, kas autorizēts ar derīgu akreditācijas datus, vai pieņemts instancē, kam nav nepieciešama API atslēga. Pieprasījums, kas noraidīts, pirms tas sasniedz savu maršrutu, to nesaņem. Arī CORS priekšlidojumi, WebSocket savienojumi vai kļūdas no paša API tilta                                                                                                                         |
+| `X-OmniRoute-Cost-Saved` | Atbilde   | USD no kešatmiņas izvairīties HIT (tikai kešatmiņas trāpījumi)                                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Decision`   | Atbilde   | Maršrutēšanas izsekošana: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ir kombinētā stratēģija vai `single` pieprasījumam, kas nav kombinēts). Nosūtītas pēc atbildes pabeigšanas, ja vien atbilde netiek atvērta pirms iepriekšējām atbildēm (skatiet piezīmi tālāk)                                                                                                                                                                       |
 
-> **Ja trūkst `X-OmniRoute-Decision` :** straumēšanas pieprasījums, uz kuru nav atbildes pēc 1 s (15 s dažiem lēnākiem pakalpojumu sniedzējiem un Claude kodam uz `/v1/messages`), saņem `200` un Keepalive kadrus pirms atbildes straumēm, tāpēc virsrakstus, kas apraksta maršrutu, vairs nevar nosūtīt. Tas pats attiecas uz pieprasījumu, kas nav straumēts un kas gaida ilgāk nekā `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, kas pēc noklusējuma ir izslēgts. `X-OmniRoute-Version` tiek nosūtīts abos gadījumos.
+> **Ja trūkst `X-OmniRoute-Decision` :** straumēšanas pieprasījums, uz kuru nav atbildes pēc 1 s (15 s dažiem lēnākiem pakalpojumu sniedzējiem un Claude Code, izmantojot `/v1/messages`), saņem `200` un Keepalive kadrus pirms atbildes straumēm, tāpēc virsrakstus, kas apraksta maršrutu, vairs nevar nosūtīt. Tas pats attiecas uz pieprasījumu, kas nav straumēts un kas gaida ilgāk nekā `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, kas pēc noklusējuma ir izslēgts. `X-OmniRoute-Version` tiek nosūtīts abos gadījumos.
+
+<!-- -->
 
 > **Centienu pārskats:** kad OmniRoute pazemina `reasoning_effort` Claude mērķim (`max` vai `xhigh` uz `high` modelī bez tā, `minimal` uz `none`, kas nozīmē nedomāšanu), atbilde pārraida `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Virsraksta nav, ja tiek veiktas prasības.
+
+<!-- -->
 
 > Nginx piezīme: ja paļaujaties uz pasvītrojuma galvenēm (piemēram `x_session_id`), iespējojiet `underscores_in_headers on;`.
 
 Ja ir liels resursu spiediens, vārteja noņem fona pieprasījumus, un interaktīvie pieprasījumi atbilst parastajiem uzņemšanas noteikumiem. Kritiskā spiediena apstākļos fona pieprasījumi tiek noraidīti, negaidot ietilpību. Fona spiediena reakcijas atgriež HTTP `503` ar `error.code` iestatītu uz `resource_pressure`, `error.reason` iestatītu uz `background_shed` un `Retry-After` galveni.
 
-#### Gemini Web Messages straumes atkārtojumi
+#### Gemini Web Ziņojumu straumes atkārtojumi
 
-Autentificētam straumēšanas `POST /v1/messages` pieprasījumam, kas novirzīts tieši uz Gemini Web, nosūtiet skaidru `Idempotency-Key` un stabilu `x-claude-code-session-id`. Darbojas arī parastā Claude koda sesija ID programmā `metadata.user_id`. Lai mēģinātu vēlreiz, atkārtojiet abus identifikatorus, to pašu pieprasījuma pamattekstu un jebkuru saspiešanas direktīvu. Nosūtiet jaunu atslēgu, lai veiktu apzinātu jaunu pagriezienu.
+Autentificētam straumēšanas `POST /v1/messages` pieprasījumam, kas novirzīts tieši uz Gemini Web, nosūtiet skaidru `Idempotency-Key` un stabilu `x-claude-code-session-id`. Darbojas arī parastā Claude Code sesija ID programmā `metadata.user_id`. Lai mēģinātu vēlreiz, atkārtojiet abus identifikatorus, to pašu pieprasījuma pamattekstu un jebkuru saspiešanas direktīvu. Nosūtiet jaunu atslēgu, lai veiktu apzinātu jaunu pagriezienu.
 
 OmniRoute buferē pabeigto atbildi pirms Anthropic notikumu kadru izlaišanas. Atkārtots mēģinājums konfigurētajā idempotences logā var atkārtoti atskaņot tos pašus kadrus, rīku IDs un apturēt iemeslu ar `X-OmniRoute-Idempotent: true` bez citas modeļa paaudzes. Atmiņā esošā kvīts attiecas uz autentificēto API atslēgu, sesiju, modeli un pieprasījumu, pēc noklusējuma ilgst piecas sekundes (līdz vienai minūtei), un vienai atbildei ir 1 MiB ierobežojums. Katrs process kešatmiņā saglabā līdz 64 jaunākajām atbildēm. Kopējais budžets 8 MiB sedz arī aktīvās rezervācijas un kvītis, kuras esošie viesmīļi glabā pēc loga termiņa beigām. Atceltu vai nepilnīgu atbildi var mēģināt vēlreiz. Kad kvīts budžets ir pilns, gājiens joprojām darbojas un straumē kā parasti, bet OmniRoute nesaglabā kvīti par to, tāpēc atkārtots mēģinājums ģenerē jaunu atbildi. Atbilde, kas pārsniedz lieluma ierobežojumu, tiek aizvērta ar kļūdu, pirms tiek nosūtīta jebkura instrumenta izvade. Transports var nosūtīt pats savus uzturēšanas ping.
 
-Šī atkārtošana attiecas uz piemērotām tiešajām Gemini tīmekļa straumēm. Pieprasījumi bez reģistrēšanās, bez kešatmiņas, bez veikala, progresa izsekošana un sensitīvas atbildes maskēšanas pieprasījumi apiet šo atkārtojumu. Izsaucošais klients joprojām izlemj, kuru rīka izsaukumu izpildīt.
+Šī atkārtošana attiecas uz piemērotām tiešajām Gemini Web straumēm. Pieprasījumi bez reģistrēšanās, bez kešatmiņas, bez veikala, progresa izsekošana un sensitīvas atbildes maskēšanas pieprasījumi apiet šo atkārtojumu. Izsaucošais klients joprojām izlemj, kuru rīka izsaukumu izpildīt.
 
 #### Konta piespraušana pēc pieprasījuma
 
@@ -120,12 +124,12 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Kur atrast ID.** Informācijas panelī atveriet pakalpojumu sniedzēja lapu (** Informācijas panelis → Providers → <provider>** ) un savienojuma rindā noklikšķiniet uz `xxxxxxxx…` id mikroshēmas, — tas kopē pilnu savienojuma ID.
-- **Kuri pieprasījumi to ievēro.** Viena modeļa pieprasījumi (`provider/model`) `/v1/chat/completions`, `/v1/messages` un `/v1/responses`. Kombinācijas ignorē galveni: tā vietā piespraudiet kontu katrai kombinētajai darbībai, izmantojot pašas darbības savienojumu.
+- **Kuri pieprasījumi to ievēro.** Viena modeļa pieprasījumi (`provider/model`) `/v1/chat/completions`, `/v1/messages` un `/v1/responses`. Kombinācijas ignorē galveni: tā vietā piespraudiet kontu katrai kombinētajai darbībai, izmantojot pašas darbības savienojumu. `/v1/audio/transcriptions` to ievēro arī viena modeļa pieprasījumiem, izņemot to, ka piesprausts savienojums dzesēšanas laikā neatbrīvo tapu.
 - **Piespraude ir stingra, nevis priekšroka.** Piespraustais savienojums tiek izmantots tikai. Pieprasījuma kļūme reģistrē konta atdzišanu, taču tā notiek** nē** pāriet uz tā paša pakalpojumu sniedzēja brāļa un māsas kontu.
 - **Atdzesēšana un kvota atlaidiet spraudīti.** Kamēr piespraustais savienojums atdziest, ir izsmelts vai bloķēts kvotu politikas dēļ, vēlāki pieprasījumi tiek nosūtīti citiem pakalpojumu sniedzēja savienojumiem, tieši tāpat kā nepiespraustā datplūsma.
 - **Nezināmi vai atspējoti ID neizdodas.** ID, kas nav pakalpojumu sniedzēja aktīvajā pūlā (izdzēsts, deaktivizēts vai pieder citam pakalpojumu sniedzējam), neatstāj piemērotu kontu, tāpēc pieprasījums neizdodas, tā vietā, lai klusi novirzītu citur.
 
-Claude kods nosūta pielāgotas galvenes, izmantojot `ANTHROPIC_CUSTOM_HEADERS`. Ievietojiet to `env` blokā `~/.claude/settings.json` vai projekta līmeņa `.claude/settings.json`, lai katram projektam piespraustu citu kontu:
+Claude Code nosūta pielāgotas galvenes, izmantojot `ANTHROPIC_CUSTOM_HEADERS`. Ievietojiet to `env` blokā `~/.claude/settings.json` vai projekta līmeņa `.claude/settings.json`, lai katram projektam piespraustu citu kontu:
 
 ```jsonc
 {
@@ -141,15 +145,19 @@ Avots: `src/sse/handlers/chat.ts` (galvenes nolasīšana), `src/sse/services/aut
 
 > **Atmestie pieprasījuma lauki:** kad augšupējais 400/422 noraida pieprasījuma laukus un OmniRoute mēģina atkārtoti bez tiem, atbilde nes `X-OmniRoute-Dropped-Fields` ar atmesto lauku nosaukumiem, kas ir atdalīti ar komatu un sakārtoti (piemēram `seed, service_tier`; katra ziņojuma lauki tiek lasīti `messages.*.<name>`). Tajā ir uzskaitīti tikai vārdi, nekad nav vērtības, un tas nav pieejams, ja nekas netika nomests. To nodrošina gan straumēšanas, gan nestraumēšanas atbildes.
 
+<!-- -->
+
 > **Izmaksu telemetrijas galvenes:** nestraumēšanas veiksmīgās atbildes ietver arī `X-OmniRoute-*` izmaksu un telemetrijas kopu — `X-OmniRoute-Response-Cost` (USD, fiksētas 10 zīmes aiz komata; `0.0000000000` — free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` un > ), `X-OmniRoute-Request-Id` `X-OmniRoute-Fallback-Attempts` `X-OmniRoute-Version` Tos izstaro tērzēšanas pabeigšana, `/v1/responses`, `/v1/messages`,** un mediju galapunktiem** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` un `/v1/moderations` (vienmēr maksā `0`). Multivides izmaksas tiek aprēķinātas atkarībā no modalitātes (par attēlu, sekundē, par rakstzīmi, par vienu meklēšanas vienību), ja ir pieejama cena, pretējā gadījumā `0` (neatteices).
+
+<!-- -->
 
 > **Kešatmiņas trāpījumu izmaksu semantika:** semantiskajā kešatmiņā HIT (`X-OmniRoute-Cache-Hit: true`) netiek veikts augšējais izsaukums, tāpēc `X-OmniRoute-Response-Cost` ir `0.0000000000` (** pakāpeniski** trāpījuma apkalpošanas izmaksas). original/would-have-been izmaksas tiek norādītas atsevišķi `X-OmniRoute-Cost-Saved`. Norēķinu patērētājiem ir jāaprēķina `X-OmniRoute-Response-Cost` (trāpījumi neko nemaksā); kešatmiņas analītika var apkopot `X-OmniRoute-Cost-Saved`.
 
-## Ekskluzīvas pārvaldītu sesiju nomas
+## Ekskluzīvas pārvaldītas sesijas nomas
 
-Ekskluzīva pārvaldītu sesiju noma ir pēc izvēles aktivizējams, no klienta neatkarīgs maršrutēšanas līgums: viens aktīvs īpašnieks tur vienu piemērotu OmniRoute savienojumu. Tas nenomā modeli, neprasa OAuth, neidentificē konkrētu klientu un neprasa konkrētu nodrošinātāju.
+Ekskluzīvas pārvaldītās sesijas līzings ir izvēles, klientam neitrāla maršrutēšanas līgums: vienam aktīvam īpašniekam ir viens piemērots OmniRoute savienojums. Tas neiznomā modeli, neprasa OAuth, identificē konkrētu klientu vai nepieprasa konkrētu pakalpojumu sniedzēju.
 
-Autentificējošajai API atslēgai ir jābūt tvērumam `lease:exclusive` un skaidri norādītam sarakstam `allowedConnections`, kas nav tukšs. Datubāzes mutācijas robeža nodrošina abu lauku izmantošanu kopā atslēgas izveides un daļēju atjauninājumu laikā.
+Autentifikācijas API atslēgai ir jābūt tvērumam `lease:exclusive` un precīzam `allowedConnections` sarakstam, kas nav tukšs. Datu bāzes mutācijas robeža nodrošina abus laukus kopā, veidojot atslēgu un veicot daļējus atjauninājumus.
 
 ```http
 POST /api/v1/session-leases
@@ -160,7 +168,7 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 {"action":"acquire","model":"glm/glm-4.6"}
 ```
 
-Veiksmīgas iegūšanas, atjaunošanas un atbrīvošanas atbildes atklāj laika zīmogus, `state` un precīzu pozitīvu `generation`, bet nekad neizpauž atlasīto savienojumu vai akreditācijas datus. Atjaunošana un atbrīvošana JSON pamattekstā nosūta paaudzi:
+Veiksmīgas iegūšanas, atjaunošanas un atlaišanas atbildes parāda laikspiedolus, `state` un precīzu pozitīvo `generation`, taču nekad netiek rādīts atlasītais savienojums vai akreditācijas dati. Atjaunojiet un atlaidiet paaudzi JSON korpusā:
 
 ```json
 { "action": "renew", "generation": 1 }
@@ -170,7 +178,7 @@ Veiksmīgas iegūšanas, atjaunošanas un atbrīvošanas atbildes atklāj laika 
 { "action": "release", "generation": 1, "reason": "OWNER_EXIT" }
 ```
 
-Aktīvs nomas īpašnieks var skaidri pieprasīt privātumu aizsargājošus parādāmos metadatus par savu pašreizējo piesaisti:
+Aktīvs nomas īpašnieks var skaidri pieprasīt konfidencialitātei drošu displeja metadatus tā pašreizējai saistīšanai:
 
 ```json
 { "action": "status", "generation": 1 }
@@ -190,22 +198,22 @@ Aktīvs nomas īpašnieks var skaidri pieprasīt privātumu aizsargājošus par�
 }
 ```
 
-Šī pēc izvēles aktivizējamā statusa darbība vienā datubāzes transakcijā tiek norobežota ar necaurspīdīgo īpašnieku, autentificēto pārvaldīto API atslēgu un precīzu aktīvo paaudzi. `displayName` ir tikai apgriezts konfigurētais savienojuma nosaukums; ja nav droša konfigurēta nosaukuma, tā vērtība ir `null`. OmniRoute nekad neaizstāj šo vērtību ar e-pastu vai ģenerētu konta identitāti. Nodrošinātāja vērtība ir nesensitīva parādāmā etiķete, nevis ģenerēts ar saderīgu nodrošinātāju saistīts identifikators. Akreditācijas dati, marķieri, sīkdatnes, neapstrādāti savienojumu vai API atslēgu ID, īpašnieku jaucējvērtības, norobežošanas noslēpumi un iekšējie maršrutēšanas dati netiek iekļauti.
+Šo izvēles statusa darbību ierobežo nepārskatāms īpašnieks, autentificēta pārvaldīta API atslēga un precīza aktīva ģenerēšana vienā datu bāzes darījumā. `displayName` ir tikai apgrieztais konfigurētais savienojuma nosaukums; tas ir `null`, ja nav droša konfigurēta nosaukuma. OmniRoute nekad neaizstāj e-pastu vai ģenerētā konta identitāti. Pakalpojumu sniedzēja vērtība ir nejutīga displeja etiķete un nekad nav ģenerēts saderīga nodrošinātāja identifikators. Tiek izslēgti akreditācijas dati, marķieri, sīkfaili, neapstrādāti savienojuma vai API atslēgu ID, īpašnieka jaucējkodi, nožogojuma noslēpumi un iekšējie maršrutēšanas dati.
 
-Nepareizas atslēgas, nepareiza īpašnieka, novecojušas paaudzes, neesošas, beigušās, atbrīvotas un anulētas meklēšanas darbības visas atgriež vienu un to pašu `409 LEASE_FENCE_STALE` kļūdu bez savienojuma metadatiem. Klientam, kurš saņēmis atbildi par gaidīšanu uz kapacitāti, nav aktīvas piesaistes, ko pārbaudīt. Kad maršrutēšana pāriet uz aktīvu nomu, tā pati paaudze paliek derīga, un statuss atomiski atgriež jauno piesaisti, nekad ne veco. Esošie klienti paliek nemainīti, jo iegūšanas, atjaunošanas, atbrīvošanas un gaidīšanas atbildes saglabā iepriekšējās struktūras.
+Nepareizas atslēgas, nepareiza īpašnieka, novecojušas paaudzes, trūkstošas, beidzies, atbrīvotas un nederīgas meklēšanas atgriež vienu un to pašu `409 LEASE_FENCE_STALE` kļūdu bez savienojuma metadatiem. Klientam, kurš saņēma jaudas gaidīšanas atbildi, nav aktīvas pārbaudes. Kad maršrutēšana pārceļ aktīvo nomu, tā pati paaudze paliek spēkā un statuss atomiski atgriež jauno saiti, nevis veco. Esošie klienti paliek nemainīgi, jo iegūt, atjaunot, atbrīvot un gaidīt atbildes saglabā savu iepriekšējo formu.
 
-Šis servera līgums nemaina standarta OpenAI Codex `/status`. Standarta Codex pašlaik ziņo par sava modeļa nodrošinātāju un iebūvēto autentifikācijas/konta stāvokli, bet nerāda patvaļīgus pielāgotu nodrošinātāju konta metadatus; vēlākai klienta integrācijai būs jāizsauc šī darbība un jāizlemj, kā parādīt `connection.displayName`.
+Šis servera līgums nemaina krājumu OpenAI Codex `/status`. Stock Codex pašlaik ziņo par sava modeļa nodrošinātāju un iebūvēto authentication/account stāvokli, bet neatveido patvaļīgus pielāgotus pakalpojumu sniedzēja konta metadatus; vēlākai klienta integrācijai ir jāizsauc šī darbība un jāizlemj, kā parādīt `connection.displayName`.
 
-Katrs pārvaldītais secināšanas pieprasījums pēc tam nosūta abas vadības galvenes:
+Katrs pārvaldītais secinājumu pieprasījums pēc tam nodrošina abas vadības galvenes:
 
 ```http
 X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 X-OmniRoute-Lease-Generation: 1
 ```
 
-Precīzais īpašnieks, paaudze, aktīvais savienojums un autentificētā API atslēga tiek norobežoti tieši pirms katra atbalstītā augšupējā mēģinājuma. Īpašnieka un paaudzes atkārtota izmantošana ar citu atslēgu neizdodas pat tad, ja šī atslēga atļauj to pašu savienojumu. Neapstrādāti īpašnieki netiek saglabāti, reģistrēti, paturēti pieprasījuma momentuzņēmumā vai pārsūtīti augšupēji.
+Precīzs īpašnieks, paaudze, aktīvais savienojums un autentificētā API atslēga ir norobežota tieši pirms katra atbalstītā augšupējā mēģinājuma. Īpašnieka un paaudzes atkārtota atskaņošana ar citu atslēgu neizdodas pat tad, ja šī atslēga atļauj to pašu savienojumu. Neapstrādāti īpašnieki netiek saglabāti, reģistrēti, saglabāti pieprasījuma momentuzņēmumā vai pārsūtīti augšup pa straumi.
 
-Īslaicīga konkurence atgriež HTTP `429` ar `Retry-After` un:
+Pagaidu strīds atgriež HTTP `429` ar `Retry-After` un:
 
 ```json
 {
@@ -216,35 +224,35 @@ Precīzais īpašnieks, paaudze, aktīvais savienojums un autentificētā API at
 }
 ```
 
-Šī atbilde nozīmē tikai to, ka parastais piemēroto vienību kopums nebija tukšs un katru brīvo kandidātu turēja ārvalstīgs aktīvs nomas īpašnieks. Neatbalstīti modeļi/nodrošinātāji, politikas neatbilstība, atdzišanas periods, kvota, veselības stāvoklis un citas parastās piemērotības kļūmes saglabā savas esošās OmniRoute atbildes.
+Šī atbilde nozīmē tikai to, ka parastais atbilstošs komplekts nebija tukšs un katram brīvajam kandidātam bija ārvalstu aktīva nomas līgums. Neatbalstīta models/providers, politikas neatbilstība, atdzišana, kvota, veselība un citas parastās piemērotības kļūmes saglabā esošās OmniRoute atbildes.
 
 ### `x-omniroute-compression`
 
-Pieprasījuma līmeņa saspiešanas plāna aizstājējs. Augstākā prioritāte — pārspēj maršrutēšanas kombinācijas aizstājēju, aktīvo profilu, automātisko aktivizēšanu un paneļa Default. Vērtības:
+Saspiešanas plāna ignorēšana pēc pieprasījuma. Pēc noklusējuma parastajiem pieprasījumiem tiek izmantots drošais plāns, līdz operators to iespējo** Atļaut saspiešanu ar zaudējumiem bez klienta galvenes** (`allowLossyByDefault`). Ja šī izvēle ir ieslēgta, konfigurētas darbības ar zaudējumiem var izpildīt bez klienta galvenes. Codex Responses over WebSocket iestatiet jaunināšanas pieprasījuma galveni; tas attiecas uz katru šī savienojuma pagriezienu. Vērtības:
 
-| Vērtība       | Ietekme                                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| `off`         | Šim pieprasījumam saspiešana netiek izmantota.                                                            |
-| `default`     | No paneļa atvasinātais Default profils (ignorē aktīvo profilu). Dzinēji ar zudumiem paliek izslēgti.      |
-| `safe`        | Tikai dublikātu noņemšana un atstarpju apvienošana.                                                       |
-| `allow-lossy` | Šim pieprasījumam tiek saglabāts operatora plāns, tostarp kopsavilkumi un stila pārrakstīšana.            |
-| `engine:<id>` | Viens iespējots dzinējs, piemēram, `engine:rtk`. Šī dzinēja aktivizēšana konkrētajam pieprasījumam.       |
-| `<combo>`     | Nosaukta kombinācija, kas vispirms tiek sameklēta pēc nosaukuma (neatkarīgi no reģistra), pēc tam pēc ID. |
+| Vērtība       | Efekts                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `off`         | Šim pieprasījumam nav saspiešanas.                                                                       |
+| `default`     | No paneļa iegūtais noklusējuma profils (ignorē aktīvo profilu). Zaudējušos dzinējus atstāj.              |
+| `safe`        | Izmantojiet konfigurēto plānu ar noņemtiem zaudējumiem.                                                  |
+| `allow-lossy` | Saglabājiet operatora plānu šim pieprasījumam, tostarp kopsavilkumus un stila pārrakstīšanu.             |
+| `engine:<id>` | Viens dzinējs, kad tas ir iespējots, piemēram, `engine:rtk`. Pieteikšanās šim dzinējam pēc pieprasījuma. |
+| `<combo>`     | Kombinācija ar nosaukumu, kas vispirms tiek saskaņota ar nosaukumu (reģistrjutīgs) un pēc tam ID.        |
 
 Piezīmes:
 
-- Nezināmas vērtības tiek ignorētas (pieprasījums nekad netiek noraidīts); izvēle pāriet uz parasto operatora prioritātes secību.
-- Ja vairākām kombinācijām ir viens nosaukums, deterministiskai atlasei nododiet kombinācijas **id**.
-- Kombināciju, kuras nosaukums ir `off` vai `default`, nevar atlasīt pēc nosaukuma (šie atslēgvārdi tiek interpretēti vispirms); šādu kombināciju norādiet pēc tās ID.
-- Galvenais saspiešanas slēdzis ir stingrs vārtsargs: ja saspiešana ir globāli atspējota, šī galvene to nevar iespējot.
+- Nezināmas vērtības tiek ignorētas. Piemēram, `standard` nav atlasītājs, ja vien saglabātajam saspiešanas profilam nav šāds nosaukums.
+- Ja vairākām kombinācijām ir kopīgs nosaukums, nododiet šo kombināciju** id** par deterministisku sakritību.
+- Kombināciju, kuras nosaukums ir `off` vai `default` nevar atlasīt pēc nosaukuma (šie atslēgvārdi tiek interpretēti vispirms); atsauce uz šādu kombināciju pēc tās id.
+- Prioritāte ir globālajiem un katras atslēgas atspējošanas slēdžiem. Skaidra katras atslēgas dzinēja izvēle arī ierobežo pieejamos ignorēšanas iespējas.
 
-Piemērotais plāns tiek atgriezts atbildes galvenē:
+Pielietotais plāns tiek atkārtots atbildes galvenē:
 
 ```
 X-OmniRoute-Compression: <mode>; source=<source>
 ```
 
-kur `<source>` ir viena no vērtībām `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` vai `off`.
+kur `<source>` ir viens no `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default` vai `off`.
 
 ---
 
@@ -355,13 +363,26 @@ Content-Type: application/json
 
 Pieejamie pakalpojumu sniedzēji ietver OpenAI (GPT Image 2 ), xAI (Grok Image ), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (lokālais), ComfyUI (lokālais).
 
-`n` atgriež `n` attēlus `data[]`. Pakalpojumu sniedzēji, kuru augšējais API atgriež vienu attēlu katrā izsaukumā (Black Forest Labs, Stabilitātes AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI), saņem `n` atsevišķus augšupējus zvanus, ne vairāk kā 4 lidojuma laikā. Fiksētais `seed` tiek kompensēts ar izsaukuma indeksu (`seed`, `seed + 1`, …), tāpēc attēli atšķiras, bet joprojām ir reproducējami. `n` ierobežojums ir 10. Ja kāds zvans neizdodas, pieprasījums kopumā neizdodas. Fan-out formātu saraksts ir `SINGLE_IMAGE_FANOUT_FORMATS` formātā `open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` pieprasa `n` attēlus `data[]`. Pakalpojumu sniedzēji, kuru augšējais API atgriež vienu attēlu katrā izsaukumā (Black Forest Labs, Stabilitātes AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI), saņem `n` atsevišķus augšupējus zvanus, ne vairāk kā 4 lidojuma laikā. Fiksētais `seed` tiek kompensēts ar izsaukuma indeksu (`seed`, `seed + 1`, …), tāpēc attēli atšķiras, bet joprojām ir reproducējami. `n` ierobežojums ir 10. Ja kāds zvans neizdodas, pieprasījums kopumā neizdodas. Fan-out formātu saraksts ir `SINGLE_IMAGE_FANOUT_FORMATS` formātā `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+**MiniMax H3.** Izvēlieties `minimax/MiniMax-H3-Image` (starptautiskais) vai `minimax-cn/MiniMax-H3-Image` (Ķīna). Ātrgaitas gadījumā modelim ID pievienojiet `-Highspeed` un izmantojiet šim modelim autorizētu atslēgu un kontu. Izvēlieties tiešo modeli: attēlu kombinācijas noraida H3 mērķus, lai novērstu atkārtotu iesniegšanu. Image-01 saglabā esošo protokolu.
+
+Abi galapunkti nosūta vienu `n` attēlu partiju (1–10, noklusējuma 1). Nodrošiniet tukšu `prompt` līdz 32 000 Unikoda koda punktiem. Izlaidiet izmērus, lai ļautu MiniMax tos izvēlēties, norādiet `size` piemēram, `1536x1024`, vai apvienojiet `aspect_ratio` ar `area` (`1K`, `2K`, `4K`). Skaidrus pikseļu izmērus nevar apvienot ar `aspect_ratio` vai `area`.
+
+- `POST /v1/images/generations` izmanto MiniMax iebūvēto uzvednes uzlabojumu. Lai to atspējotu, nododiet `disable_prompt_enhanced: true` ar precīziem izmēriem vai fiksētu malu attiecību. Papildu pieprasījums netiek iesniegts.
+- `POST /v1/images/edits` pieņem 1–16 atsauces kā JSON `images` kas satur `{"image_url":"..."}` objektus, vai kā vairāku daļu `image` / `image[]` augšupielādes. MiniMax atrisina publiskās URLs un `mm_file://` atsauces. Iekļautie attēla dati URLs un augšupielādes atbalsta JPEG, PNG, WebP, HEIC un HEIF. H3 rediģēšanas ierobežojums ir 64 MiB vienam pieprasījumam. Maskas un `disable_prompt_enhanced` rediģējumos netiek atbalstīti.
+
+Ar JSON izeju, pārbaudiet** katrs** `data[]` ieraksts, pat uz HTTP 200. Ieraksti paliek pieprasījuma secībā. Katrs satur `url` (noklusējums) vai `b64_json`, pēc izvēles ar `size` un `revised_prompt`, vai `error` ar kodu un drošu ziņojumu. Pilnīga kļūme atgriež HTTP kļūdu un var ietvert katra attēla kļūdas. Ja iespējams, atbildes ietver `request_id`, `output_format` un `usage`. Rēķina daudzumā tiek ieskaitīti tikai veiksmīgi attēli. Ja cena nav pieejama, `X-OmniRoute-Cost-Status` ir `unknown`.
+
+SSE iestatiet `stream: true` un izmantojiet `response_format: "url"`. Notikuma prefikss ir `image_generation` vai `image_edit`. Saskaņot `.partial_succeeded` un `.partial_failed` notikumus ar nulles `image_index`; viņi var ierasties ārpus ierindas. Izlasiet `.completed` vai termināļa `error` notikumu. Noraidījums pirms straumēšanas sākšanas atgriež HTTP JSON kļūdu. Base64 izvade ir pieejama tikai režīmā bez straumēšanas.
+
+Ievērojiet 610 sekunžu augšpuses termiņu un atspējojiet atkārtotus mēģinājumus. Taimauts vai atvienojums pēc iesniegšanas joprojām var izmantot kvotu. Katrai darbībai izmantojiet unikālu `Idempotency-Key`. Ja tiek nodrošināts, `Idempotency-Key` un `X-Request-Id` tiek pārbaudīti neatkarīgi vienam un tam pašam zvanītājam 24 stundas. Atkārtoti izmantojot vai nu pēc iesniegšanas, atgriež HTTP 409. Vārteja saglabā tikai pirkstu nospiedumus un derīguma termiņus. Ja rezervāciju nevar turpināt, vārteja atgriež HTTP 503 pirms sazināšanās ar MiniMax. Tas ietver sql.js atkāpšanos Windows, kur direktoriju sinhronizācija nav pieejama. Tur izmantojiet vietējo SQLite draiveri. Autorizācijas cauruļvads var piegādāt `X-Request-Id` pat tad, ja klients to izlaiž.
 
 Codex GPT Attēlu modeļi (`codex/gpt-image-*`) atgriež tikai PNG : augšupējā straume atbild `200` ar PNG baitiem pat tad, ja tiek pieprasīts `jpeg` vai `webp`. Pieprasījums ar jebkuru citu `output_format` (`webp`, `jpeg`, ...) tiek noraidīts ar HTTP 400, nevis tiek klusi ignorēts; izlaidiet to vai nosūtiet `png`. `output_compression` netiek pārsūtīts. Kad augšpuse ziņo par attēla rīka marķiera izmantošanu (`tool_usage.image_gen`), ievades un izvades pilnvaras tiek ierakstītas zvanu žurnālā. Tie netiek pievienoti attēla atbildei vai lietojuma uzskaitei.
 
 ZenMux atkārtoti izmanto esošo API atslēgas savienojumu un pieņem `zenmux/` vai `zm/` prefiksus:
 
-- `zenmux/openai/gpt-image-2` izmanto ZenMuxOpenAI attēlus API. Iespējas ietver `size`, `quality`, `n`, `output_format`, `output_compression`, `background` un `response_format`.
+- `zenmux/openai/gpt-image-2` izmanto ZenMux OpenAI attēlus API. Iespējas ietver `size`, `quality`, `n`, `output_format`, `output_compression`, `background` un `response_format`.
 - Citi izdevēji, piemēram, `zm/meta/muse-image-1.0`, izmanto ZenMux galapunktu Vertex AI `:predict`. `n` kartē uz `sampleCount`, `aspect_ratio` uz `aspectRatio` un `image_size` (`1K`, `2K`, `4K`) uz `sampleImageSize`. Pikseļu `size` nodrošina tikai malu attiecību, nevis garantētus pikseļu izmērus. Atbalstītās proporcijas, izšķirtspējas un skaitļi atšķiras atkarībā no modeļa.
 - `zm/inclusionai/ming-image-0.1-design` izvēlas savus izmērus. Izlaist `size`, `aspect_ratio` un `image_size`; skaidras vērtības atgriež HTTP 400. PNG, JPEG un WebP var pieprasīt ar `output_format`.
 
@@ -543,9 +564,17 @@ Domātspējīgiem Claude modeļiem `/v1/models` arī reklamē a** nedomāšana**
 no-think/<provider>/<model>
 ```
 
-Atlasot šo id (piem., Claude koda konfigurācijā, kas vienmēr pievieno `thinking` bloku), tiek atjaunots reālais `<provider>/<model>` ar argumentāciju, kas ir nomākta — `thinking:{type:"disabled"}` `/v1/messages` ceļā vai `reasoning`/`reasoning_effort` lauki, kas tiek atmesti `/v1/chat/completions` ceļā. Variants ir norādīts tikai Kloda ģimenes modeļiem, kas atbalsta domāšanu** un** gods `disabled` (tā, piemēram, tiek izslēgti tikai adaptīvie modeļi, kas noraida `disabled` ). Operatori var piespiedu kārtā ieslēgt vai izslēgt variantu katram modelim, izmantojot `ModelSpec.noThinkingAlias`.
+Atlasot šo id (piem. Claude Code konfigurācijā, kas vienmēr pievieno `thinking` bloku), tiek atjaunots reālais `<provider>/<model>` ar argumentāciju, kas ir nomākts — `thinking:{type:"disabled"}` `/v1/messages` ceļā vai `reasoning`/`reasoning_effort` lauki, kas tiek atmesti `/v1/chat/completions` ceļā. Variants ir norādīts tikai Kloda ģimenes modeļiem, kas atbalsta domāšanu** un** gods `disabled` (tā, piemēram, tiek izslēgti tikai adaptīvie modeļi, kas noraida `disabled` ). Operatori var piespiedu kārtā ieslēgt vai izslēgt variantu katram modelim, izmantojot `ModelSpec.noThinkingAlias`.
 
 ---
+
+### Tiešraides kataloga saskaņošana
+
+Tiešā atklāšana, izmantojot reģistra modeļu galapunktu un savienotā modeļa importēšanas atbildi, var ietvert `discoveryReconciliation` (piemēram, `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` un `unusableModelCount`. Skaitļi apraksta tiešraides augšupvērsto rezultātu, pirms tiek pievienoti informācijas paneļa filtri vai imported/custom modeļi. Tukša reāllaika atbilde joprojām var ziņot par skaitu, pat ja kešatmiņā saglabāts vai iebūvēts katalogs tiek atgriezts kā rezerves katalogs. Cheaper Inference un Inferbase ziņo par zināmajiem politikas izņēmumiem; citi reģistra parsētāji ziņo par novērotajām kopskaitām, nenojaušot, kāpēc rinda nebija lietojama. Diagnostika tiek izlaista, ja parsētājs nevar noteikt augšupvērsto skaitu vai ja lappušu skaita ierobežojums vai atkārtotas lapas aptur atklāšanu pirms beigām. Jau atnestie modeļi joprojām tiek atgriezti.
+
+Operatori var pieprasīt `includeExcludedModelIds=true` tiešraides atklāšanas pieprasījumā. Tam nepieciešama pārvaldības autentifikācija, un tiek atgriezts tikai diagnostikai piemērots IDs modelis, nevis nodrošinātāja akreditācijas dati vai neapstrādāta atbilde. Ja rezultāts pārsniedz diagnostikas ierobežojumu, tiek iestatīts arī `excludedModelIdsTruncated`. Noklusējuma atklāšana, modeļa sinhronizācija un atklāšana ar `excludeHidden=true` neietver izslēgto IDs.
+
+`GET /v1/models?includeGenerated=true` pievieno `omniroute_generated: "effort_variant"` ģenerētajiem argumentācijas centieniem aizstājvārdiem, kas jau ir redzami zvanītājam. Noklusējuma ar OpenAI saderīgais katalogs nav mainīts.
 
 ## Nodrošinātāja spraudņa manifests
 
@@ -645,7 +674,7 @@ Augšupējā pakalpojuma līgumi: [skaņas efekti](https://elevenlabs.io/docs/ap
 | ------ | ----------------------------------------- | --------------------------------------------- |
 | POST   | `/v1/chat/completions`                    | OpenAI                                        |
 | POST   | `/v1/messages`                            | Anthropic                                     |
-| POST   | `/v1/responses`                           | OpenAI atbildes                               |
+| POST   | `/v1/responses`                           | OpenAI Responses                              |
 | GET    | `/v1/responses/{id}`                      | Fona atbildes statuss                         |
 | POST   | `/v1/responses/{id}/cancel`               | Atcelt fona atbildi                           |
 | POST   | `/v1/responses/{id}/steer`                | Vadiet Codex lietotnes un servera pagriezienu |
@@ -658,7 +687,7 @@ Augšupējā pakalpojuma līgumi: [skaņas efekti](https://elevenlabs.io/docs/ap
 | POST   | `/v1/audio/speech`                        | OpenAI TTS (atgriež audio korpusu)            |
 | POST   | `/v1/rerank`                              | Cohere/Voyage-style rerank                    |
 | POST   | `/v1/classify`                            | Jina klasificēt (`api.jina.ai`)               |
-| POST   | `/v1/segment`                             | Džina segmentētāja (`segment.jina.ai`)        |
+| POST   | `/v1/segment`                             | Jina segmentētājs (`segment.jina.ai`)         |
 | POST   | `/v1/moderations`                         | OpenAI Moderācijas                            |
 | POST   | `/v1/systemone`                           | System One drukāti lēmumi                     |
 | POST   | `/v1/decisions`                           | OpenAI lēmumi (vietējā)                       |
@@ -671,9 +700,9 @@ Augšupējā pakalpojuma līgumi: [skaņas efekti](https://elevenlabs.io/docs/ap
 | POST   | `/v1/api/chat`                            | Ollama                                        |
 | GET    | `/api/v1/vscode/{token}/`                 | OpenAI kataloga aizstājvārds                  |
 | GET    | `/api/v1/vscode/{token}/models`           | OpenAI modeļu aizstājvārds                    |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI marķierizēts aizstājvārds              |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI atbildes marķierizēts aizstājvārds     |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama marķierizēts aizstājvārds              |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenizēts aizstājvārds                |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenizēts aizstājvārds      |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenizēts aizstājvārds                |
 | GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama tagu marķierizēts aizstājvārds         |
 
 Visiem POST maršrutiem ir tāda pati forma: `Bearer your-api-key` + Zod apstiprināts JSON korpuss (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` utt., skatiet `src/shared/validation/schemas.ts`). 4xx tiek atgriezts shēmas kļūmes gadījumā.
@@ -721,9 +750,38 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
+**Atkārtoti izmantojiet Leonardo rezultātu, neaugšupielādējot to vēlreiz.** Kopējiet `data[0].omniroute_image_ref` no veiksmīgas Leonardo paaudzes vai rediģējiet, pēc tam nosūtiet to uz `POST /v1/images/edits` JSON vai kā vairāku daļu `image_ref` lauku:
+
+```json
+{
+  "model": "leonardo/phoenix",
+  "prompt": "Make the apple green",
+  "image_ref": "leonardo:<opaque reference from the previous response>"
+}
+```
+
+Izmantojiet to pašu API taustiņu, kas izveidots programmā OmniRoute un Leonardo modeli, nevis kombinēto nosaukumu. Anonīmie pieprasījumi un koplietotās izvietošanas atslēgas nesaņem atkārtoti lietojamas atsauces. Atsauce darbojas tikai oriģinālajā Leonardo savienojumā, kamēr šis savienojums joprojām ir piemērots un attēls joprojām ir pieejams. Nesūtiet ar to attēlu, URL vai masku. Ja atsauce pārstāj darboties, mēģiniet vēlreiz ar failu, kas jums joprojām ir, vai ģenerējiet jaunu attēlu. Tādējādi tiek izlaista augšupielāde, nevis Leonardo ģenerēšanas maksa. Atbildēs joprojām ir iekļauts `b64_json`; ne Leonardo darbu ID, ne CDN URL nevar aizstāt `image_ref`.
+
+**Rediģējiet fotoattēlu ar KIE modeli.** Nosūtiet fotoattēlu uz `POST /v1/images/edits` kā failu vai datu URL, vai kā saiti `image_url` / `image_urls` uz `POST /v1/images/generations`. OmniRoute ievieto to katra modeļa dokumenta laukā. Video modeļi fotografē tādā pašā veidā `POST /v1/videos/generations`, un Kling 3.0, Veo 3.1 Lite un Wan 2.7 arī uzņem `last_frame`:
+
+```json
+{
+  "model": "kie/seedream/4.5-edit",
+  "prompt": "Make the apple green",
+  "image_urls": ["https://example.com/apple.png"],
+  "input": { "quality": "high" }
+}
+```
+
+`input` nav obligāta un pieņem tikai šim modelim dokumentētās opcijas, ja pieprasījumam ir fotoattēls. KIE nolasa fotoattēlus no saitēm, tāpēc fotoattēls, kas nosūtīts kā fails vai dati URL (PNG, JPEG vai WebP), vispirms tiek augšupielādēts KIE failu pakalpojumā, izmantojot jūsu KIE API atslēgu. KIE to apkalpo no pagaidu publiskas saites un izdzēš to pēc 24 stundām. Lai izvairītos no augšupielādes, nosūtiet saiti uz ģenerēšanas maršrutiem.
+
+KIE slēdza Veo 3.1 kvalitātes un ātrā līmeņa līmeni 2026. gada decembrī. Izmantojiet `kie/veo/veo-3-1-lite` ar fotoattēlu vai bez tā. Tas aizņem `duration` 4, 6 vai 8 sekundes, un `resolution`, `enable_translation` un `watermark` `input`. Tiešajā pieprasījumā, kurā joprojām tiek nosaukts `kie/veo/veo-3-1` vai `kie/veo/veo-3-1-fast` tiek parādīta kļūda 400, kas nosauc aizstājēju. Video kombinācija pāriet uz nākamo mērķi un atbild uz 400, ja tai nav cita.
+
 > **Pārkārtot nodrošinātāja mezglus:** `POST /v1/rerank` arī novirza uz ar OpenAI saderīgiem pakalpojumu sniedzēju mezgliem (oMLX, vLLM, Infinity, TEI aiz vārtejas,…), kas ir adresēti kā `<node-prefix>/<model>`. Atpakaļcilpas mezgli (`localhost`, `127.0.0.1`, `172.16.0.0/12`) vienmēr ir piemēroti, tāpat arī saimniekdatoru nosaukumi, kurus operators uzskaita `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (piemēram Docker/Compose pakalpojuma nosaukums, piemēram, `http://reranker:8080/v1`; tie tiek izsaukti tieši, nekad caur `HTTP(S)_PROXY` vai savienojuma piesprausto starpniekserveri). Jebkura cita resursdatora — LAN lodziņā vai Tailscale vienādranga — mezgli ir piemēroti tikai tad, ja operators iespējo `RERANK_REMOTE_PROVIDER_NODES` līdzekļa karogu.** un** mezgla bāzes URL iztur pakalpojumu sniedzēja izejošo URL politiku (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Atmiņas programmas pārkārtošanas darbība izsauc šo maršrutu, izmantojot atpakaļcilpu, tāpēc tas pats noteikums regulē `rerankProviderModel` atmiņas iestatījumos.
 >
-> **Vietējā servera formas:** mezgls tiek izsaukts `<base>/v1/rerank` un 404. punktā `<base>/rerank` (Infinity, TEI). Augšpuses pamattekstā ir gan Cohere/OpenAI pareizrakstība (`documents`, `return_documents`), gan TEI pareizrakstība (`texts`, `return_text`), un augšupējā atbilde tiek normalizēta atbilstoši Cohere aploksnei: TEI tukšais `[{index, score, text}]`, `{results: [{index, score}]}` no plānas Vozqn-sty, un back to klienta vārteja `{results: [{index, relevance_score, document?}]}` `{data: [...]}` sakārtots pēc rezultāta un ierobežots ar `top_n`.
+> **Vietējā servera formas:** mezgls tiek izsaukts `<base>/v1/rerank` un 404. punktā `<base>/rerank` (Infinity, TEI). Bāzes URL kuras ceļš jau beidzas ar `/rerank` vai `/reranks` sauc par —, pievienojot tur `/v1/rerank` radītu dubultu ceļu (`…/v1/reranks/v1/rerank`), kas ir 404s. Augšējā daļā ir gan Cohere/OpenAI pareizrakstība (`documents`, `return_documents`), gan TEI pareizrakstība (`texts`, `return_text` `{results: [{index, relevance_score, document?}]}`, un augšupējā atbilde tiek normalizēta atbilstoši Cohere aploksnei: TEI tukšais `[{index, score, text}]`, `{results: [{index, score}]}` no plānas klienta vārtejas un atpakaļgaitas vārtejas. `{data: [...]}`, sakārtots pēc rezultāta un ierobežots ar `top_n`.
+
+<!-- -->
 
 > **Pakalpojumu sniedzēja mezgla atklāšana:** modeļi ar OpenAI saderīgā nodrošinātāja mezglā tiek parādīti `GET /v1/models` zem mezgla prefiksa. Rindas, kurās nav galapunkta metadatu (parasti vietējiem `/v1/models` ierakstiem), manto mezgla `apiType`, tāpēc `embeddings` mezgla modeļi ir `type: "embedding"` un `rerank` mezgla modeļi ir `type: "rerank"` nevis pēc noklusējuma tērzēšanai; nepārprotama `supportedEndpoints` sinhronizētā vai manuāli pievienotā rindā joprojām ir prioritāte.
 
@@ -731,7 +789,7 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 Lēmumu modeļi atbild uz drukātiem jautājumiem ar kalibrētām varbūtībām, nevis ģenerē tekstu. Tie nekad nav tērzēšanas modeļi, un abi vadu formāti nekad netiek tulkoti viens otrā:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter lēmumi, Cloudflare Workers AI, vietējais Ollama, Nace, Liquid AI, LunaRoute). Nace apkalpo `nace/drex-max-v1.2` un `nace/drex-max-finance`. Šķidrajos AI lēmumu modeļos tiek izmantots `liquid/` prefikss (piemēram `liquid/d1.2`), un LunaRoute apkalpo `lunaroute/clef-flash` un `lunaroute/djev` (darbojas arī `lr/` ). Katrs izmanto sava savienojuma taustiņu API.
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter lēmumi, Cloudflare Workers AI, vietējais Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, vietējais Laya). Nace apkalpo `nace/drex-max-v1.2` un `nace/drex-max-finance`. Šķidrajos AI lēmumu modeļos tiek izmantots `liquid/` prefikss (piemēram `liquid/d1.2`), un LunaRoute apkalpo `lunaroute/clef-flash` un `lunaroute/djev` (darbojas arī `lr/` ). EU-Jev apkalpo `eu-jev/eu-jeff-latest`, AI SENSE apkalpo `aisenseapi/clef`, `aisenseapi/nimble` un `aisenseapi/tev1`, un Laya serveris apkalpo `laya/english`, `laya/multilingual` un `laya/typed-decisions`. Katrs izmanto sava savienojuma atslēgu API ; AI SENSE un Laya arī strādā bez atslēgas.
 - `POST /v1/decisions` — native OpenAI Lēmumi `{ model, input, questions: [...] }`, apkalpo `openai` savienojums. Modelis ir `openai/gpt-6-luna` (darbojas arī tukšais `gpt-6-luna` ). Atbildes tiek atgrieztas jautājumu secībā, neskartas.
 - `GET /v1/systemone/models` — viens abu veidu katalogs; katra rinda nosauc savu `api_format` (`systemone` vai `decisions`). `limit` / `after` lapā galīgo sarakstu. `X-OmniRoute-Catalog-Status` galvene skan `complete`, `partial` vai `unavailable` (503).
 
@@ -758,13 +816,15 @@ POST /v1/responses {
   "model": "openai/<model>",
   "input": "...",
   "persistent_mode": true,
-  "background": true
+  "stream": true
 }
 ```
 
 OpenAI savienojumam OmniRoute pārvērš `persistent_mode: true` par `reasoning.experimental.persistent.deadline: "24h"` un pievieno `clock` rīku, ja tā trūkst. Jūs varat arī nosūtīt `reasoning.experimental.persistent` pats. `"24h"` ir vienīgais pieņemtais termiņš. `reasoning.effort: "persistent"` darbojas tikai Codex lietotņu serverī. Fiksēts `reasoning.effort`, `truncation` vai `conversation` tajā pašā pieprasījumā atgriež 400, un to dara arī pakalpojumu sniedzējs, kas neatbalsta režīmu.
 
-Lai sekotu atbildei pēc tās ID, izveidojiet to ar `background: true` un bez straumēšanas. Codex lietotņu serverī tam ir nepieciešams arī pastāvīgs režīms. Straumētās atbildes netiek izsekotas, tāpēc šie maršruti par tām atgriež 404. Programmā OpenAI izmantojiet savienojumu ar noklusējuma bāzes URL un kataloga modeli, kas atbalsta atbildes API: pieprasījums, kas OmniRoute ir jānosūta, izmantojot tērzēšanas pabeigšanu, zaudē `background` un pabeidz sākotnējā izsaukumā.
+Saglabājiet pieprasījuma straumēšanu. Bez straumēšanas `background: true` neizdodas ar 502 OpenAI savienojumā, pielāgotā atbildes galapunktā un Codex lietotnes servera pastāvīgā pagriezienā, jo OmniRoute noraida nepabeigto atbildi, ko sniedz sniedzējs. Pakalpojumu sniedzējs turpina strādāt pie tā, tāpēc var sākt atkārtotu mēģinājumu un rēķināties par otru uzdevumu. Codex OAuth savienojumi un pieprasījumi, ko OmniRoute nosūta, izmantojot tērzēšanas pabeigšanu, ignorē `background` un pabeidz sākotnējā izsaukumā.
+
+Tālāk norādītie maršruti seko darbības reakcijai pēc tās id. Neviens pieprasījums vēl nenodrošina šo ID laikā: fona pieprasījums, kas nav straumēts, neizdodas, kā aprakstīts iepriekš, un straumētās atbildes netiek izsekotas, tāpēc to ID atgriež 404.
 
 - `GET /v1/responses/{id}` atgriež savu pašreizējo statusu. Codex lietotnes-servera pagrieziena izvade ir pieejama tikai tad, kad OmniRoute process, kas to sāka, joprojām saglabā pagriezienu līdz 24 stundām pēc tā beigām; pēc restartēšanas statuss atgriežas ar tukšu izvadi. Ja API atslēgai pieprasījumu reģistrēšana ir izslēgta, `output` vienmēr ir tukšs.
 - `POST /v1/responses/{id}/cancel` to atceļ.
@@ -773,6 +833,10 @@ Lai sekotu atbildei pēc tās ID, izveidojiet to ar `background: true` un bez s
 API taustiņš var tikai nolasīt, atcelt vai vadīt tās radītās atbildes; jebkurš cits id atgriež 404. Zvani tiek sūtīti uz savienojumu, kas radīja atbildi, un nekad nepāriet uz citu kontu. OmniRoute saglabā šo atbilžu maršrutēšanas metadatus, nevis uzvedni, izvadi vai akreditācijas datus.
 
 ### Īpaši pakalpojumu sniedzēju maršruti
+
+`GET /api/v1/providers/{provider}/models` uzskaita atlasītā pakalpojumu sniedzēja modeļus ar nodrošinātāja prefiksu, kas ir noņemts no katra `id`. Pievienojiet `?view=services`, lai iekļautu īpašus pakalpojumus no vienotā kataloga. Grupējiet rindas pēc `type` un `subtype`: tērzēšanas modelis un īpašs pakalpojums var koplietot `id`. Izmantojiet `qualifiedId` pieprasījuma laukam `model`, ieskaitot jebkuru ligzdoto piegādātāja prefiksu. Laukiem `webSearch` un `webFetch` izmantojiet to kā `provider` lauku. `?subtype=speech` saglabā tikai runas darbību un ir prioritārs pār `view`.
+
+Ja ir iespējots `exposeCombosOnly`, lietotāji, kas ir pierakstījušies informācijas panelī, joprojām var ielādēt pakalpojumu un runas atlasītājus šajā maršrutā. Anonīmi pieprasījumi, pieprasījumi ar API akreditācijas datiem (pat kopā ar informācijas paneļa sesiju) un noklusējuma saraksts saglabā tikai kombinācijas filtru. Joprojām ir spēkā modeļu izņēmumi un redzamības noteikumi.
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -859,11 +923,11 @@ Pēc tam katrai virsmai izmantojiet vienu un to pašu nosaukumu:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Meklēšana ņem vērā Taviliju, pēc tam Serperu; atnest uzskata Taviliju, tad Džinu lasītāju; tērzēšana izlaiž īpašos search/fetch pakalpojumu sniedzējus un apsver OpenAI. Saderība nāk no search/fetch izpildītāju reģistriem, nevis no vārdiem modeļa nosaukumā. Filtrēšana notiek pirms akreditācijas datu atlases un nosūtīšanas, un tā nekad nerediģē saglabāto kombināciju.
+Meklēšana ņem vērā Taviliju, pēc tam Serperu; atnest uzskata Taviliju tad Jina Reader; tērzēšana izlaiž īpašos search/fetch pakalpojumu sniedzējus un apsver OpenAI. Saderība nāk no search/fetch izpildītāju reģistriem, nevis no vārdiem modeļa nosaukumā. Filtrēšana notiek pirms akreditācijas datu atlases un nosūtīšanas, un saglabātā kombinācija nekad netiek rediģēta.
 
-Maršruti, kas nav tērzēšanas iespējas, atbalsta `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used` un `p2c`. Tikai tērzēšanai paredzētas sintēzes stratēģijas, piemēram, `fusion`, `pipeline` un `context-relay` tiek noraidītas maršrutos, kas nav tērzēšana, nevis tiek klusi lietoti meklēšanai vai ģenerētajiem multivides līdzekļiem. Esošais kombinētais dzinējs apstrādā pasūtītos atkāpšanās gadījumus, tostarp iepriekšējās kvotu kļūdas, un saglabā darbību IDs, konta tapas, katra soļa konta atļaušanas sarakstus, ligzdotas atsauces, zvanītāja connection/quota darbības jomas un kombinētās piekļuves politiku. Rezultāti saglabā savu sākotnējo search/fetch shēmu, tostarp faktisko nodrošinātāju; `X-OmniRoute-Combo-Trace` identificē maršrutēšanas lēmumu. Nezināmas kombinācijas atgriež `404`; neaktīvas kombinācijas un kombinācijas bez saderīgiem mērķiem atgriež `400`.
+Maršruti, kas nav tērzēšanas iespējas, atbalsta `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used` un `p2c`. Tikai tērzēšanai paredzētas sintēzes stratēģijas, piemēram, `fusion`, `pipeline` un `context-relay` tiek noraidītas maršrutos, kas nav tērzēšana, nevis tiek klusi lietoti meklēšanai vai ģenerētajiem multivides līdzekļiem. Maršruti `search` un `web-fetch` arī pieņem `jev` kamēr `COMBO_JEV_STRATEGY_ENABLED` ir ieslēgts (noklusējums izslēgts). Maršruts, kas saglabāts ar `jev` nosūta meklēšanas vaicājumu vai lapu URL uz api.typesafe.ai, lai izvēlētos pakalpojumu sniedzēju; kombinācija, kas izmanto `jev` tikai tērzēšanai, to neizmanto (skatiet [sadaļu Automātiskā kombinācija](../routing/AUTO-COMBO.md) ). Ja karodziņš ir izslēgts, izveides vai atjaunināšanas pieprasījums, kas ietver šādu maršrutu, tiek noraidīts. Esošais kombinētais dzinējs apstrādā pasūtītos atkāpšanās gadījumus, tostarp iepriekšējās kvotu kļūdas, un saglabā soļu IDs, konta tapas, katra soļa konta atļaušanas sarakstus, ligzdotās atsauces, zvanītāja connection/quota tvērumus un kombinētās piekļuves politiku. Rezultāti saglabā savu sākotnējo search/fetch shēmu, tostarp faktisko nodrošinātāju; `X-OmniRoute-Combo-Trace` identificē maršrutēšanas lēmumu. Nezināmas kombinācijas atgriež `404`; neaktīvas kombinācijas un kombinācijas bez saderīgiem mērķiem atgriež `400`.
 
-Katrs kombinētais mēģinājums izmanto vienu nepārprotamu nodrošinātāju. Tas nevar izsaukt vietējo automātisko pakalpojumu sniedzēju kopu aiz kombinācijas muguras. Tiešie pakalpojumu sniedzēja pieprasījumi saglabā esošo viena nodrošinātāja darbību. Tiešie tērzēšanas pieprasījumi, kas mērķēti uz īpašiem search/fetch nodrošinātājiem, atgriež JSON `400` kas var darboties, nevis nonāk OpenAI stila izpildītājā.
+Katrs kombinētais mēģinājums izmanto vienu nepārprotamu nodrošinātāju. Tas nevar izsaukt vietējo automātisko pakalpojumu sniedzēju kopu aiz kombinācijas muguras. Tiešie pakalpojumu sniedzēja pieprasījumi saglabā esošo viena nodrošinātāja darbību. Tiešie tērzēšanas pieprasījumi, kuru mērķauditorija ir īpaši search/fetch nodrošinātāji, atgriež JSON `400` kas var darboties, tā vietā, lai tie nonāktu OpenAI stila izpildītājā.
 
 ### Iespējam specifiski kombinētie maršruti
 
@@ -904,43 +968,25 @@ Izmaksu uzskaite ir vienotais reģistrs `costPerQuery`, izņemot Exa, kas atbils
 
 ## Web Fetch API
 
-Izvelciet saturu no URL, izmantojot konfigurētu tīmekļa izgūšanas nodrošinātāju (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Extract content from a URL via a configured web-fetch provider (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, Olostep Scrape, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
-Parallel Extract (`parallel-search`, tā pati API atslēga kā Parallel Search) atgriež tikai Markdown
-— jebkura cita `format` vērtība izraisa `400`, un saturs tiek ierobežots līdz 100 000 rakstzīmēm. Ja
-pašu mērķa lapu nevar izgūt, augšupējā sistēma par to ziņo HTTP 200 atbildē;
-OmniRoute to atspoguļo kā `422` ar fiksētu ziņojumu.
+Paralēlais izvilkums (`parallel-search`, tas pats API taustiņš kā Parallel Search) atgriež tikai Markdown — Jebkurš cits `format` ir `400` — un saturs ir 100 000 rakstzīmju lielos burtos. Ja pašu mērķa lapu nevar izvilkt, augšpuse par to ziņo HTTP 200; OmniRoute parāda to kā `422` ar fiksētu ziņojumu.
 
-Keenable Fetch (`keenable-search`) arī atgriež tikai Markdown (jebkura cita `format` vērtība izraisa
-`400`), un saturs tiek ierobežots līdz 100 000 rakstzīmēm. Tas darbojas bez atslēgas: tiešs
-`provider: "keenable-search"` pieprasījums bez savienojuma izmanto Keenable galapunktu bez atslēgas
-(ātruma ierobežojumi katrai IP adresei). Konfigurēta atslēga tikai atceļ šos ierobežojumus;
-automātiskā atlase izmanto Keenable tikai tad, ja ir konfigurēta atslēga.
+Keenable Fetch (`keenable-search`) arī atgriež tikai Markdown (jebkurš cits `format` ir `400`) un ierobežo saturu līdz 100 000 rakstzīmēm. Tas darbojas bez atslēgas: precīzs `provider: "keenable-search"` pieprasījums bez savienojuma izmanto Keenable bezatslēgas galapunktu (per-IP ātruma ierobežojumi). Konfigurēta atslēga tikai paceļ šos ierobežojumus; automātiskā atlase izmanto Keenable tikai tad, ja ir konfigurēta atslēga.
 
-| Metode | Ceļš            | Apraksts                                                               |
-| ------ | --------------- | ---------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | Iegūt/nokasīt URL — pieprasījuma pamattekstu validē `v1WebFetchSchema` |
+Olostep Scrape (`olostep-search`, tas pats API taustiņš kā Olostep Search) atgriež Markdown vai HTML (jebkurš cits `format` ir `400`) un ierobežo saturu ar 100 000 rakstzīmēm. Kad pati mērķa lapa atbildēja ar statusu 4xx vai 5xx, OmniRoute atgriež `422` kļūdas lapas satura vietā.
 
-**Autentifikācija:** Bearer API atslēga (`extractApiKey` + `isValidApiKey`). Politika tiek
-piemērota, izmantojot `enforceApiKeyPolicy`.
+Epochal Fetch (`epochal-search`, tas pats API taustiņš kā Epochal Search) atgriež tikai Markdown (jebkurš cits `format` ir `400`) un ierobežo saturu OmniRoute 100 000 rakstzīmju ielādes ierobežojumā (augšējā straumē pieļauj `max_characters` līdz 1 000 000). Tas nosūta `Cache-Control: max-age=0, stale-if-error=0` tāpēc tas pieprasa jaunu reāllaika lasīšanu bez novecojušas kešatmiņas atkāpšanās; neveiksmīga tiešraides lasīšana tiek atgriezta kā `status: "error"` (bez rēķina augšup pa straumi) un tiek kartēta uz `502`. Tas ziņo par galīgo URL pēc novirzīšanas (`final_url`, apstiprināts kā HTTP(S)) kā `url`. Automātiskajā atlasē `402` un `429` (un konta līmeņa `403` tipi `spend_limit_reached`/`organization_suspended`, kas pārkartoti uz `402`) tiek izmantoti nākamajam ieneses nodrošinātājam; skaidri `provider` pieprasījumi nekad neatgriežas pūlā, un URL bloki (`403 url_not_allowed`) nenotiek. Epochal Search maksā $5/1k līdz 10 rezultātiem plus $1/1k par atgriezto rezultātu virs 10 (`includedResults: 10`, `extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
-Nosauktās kombinācijas izmanto iepriekš minēto [`model` maršrutēšanas līgumu](#named-searchfetch-combinations),
-saglabājot izgūšanai specifiskās opcijas un atbildes.
+| Metode | Ceļš            | Apraksts                                                          |
+| ------ | --------------- | ----------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Fetch/scrape a URL — korpuss, ko apstiprinājis `v1WebFetchSchema` |
 
-**Kvotas apzinīga atkāpšanās (#8297):** ja nav norādīts ne `provider`, ne `model`, kopa
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) tiek
-pārstaigāta noteiktā prioritātes secībā (vispirms aizpildot) — nodrošinātājs, kuram ir ātruma
-ierobežojums, bet kurš ir konfigurēts, tiek izlaists, nevis pieprasījums tiek pārtraukts, un
-atkārtojama/kvotas augšupējās sistēmas kļūme
-(HTTP 429 vienmēr; 402/403 Firecrawl/Tavily/TinyFish kvotas tipa bezmaksas līmeņiem —
-nevis Jina Reader gadījumā, un nekad parasta 400 nederīga pieprasījuma gadījumā) pāriet pie
-nākamā vēl neizmēģinātā nodrošinātāja ar akreditācijas datiem pieprasījuma izpildes laikā. Ja visi
-kopas nodrošinātāji ir izsmelti, galapunkts atgriež vienu `429` (ar `Retry-After`
-galveni), nevis iepriekšējo vispārīgo `400`. Ja tiek pieprasīts tiešs `provider`, klusa
-atkāpšanās nenotiek — ātruma ierobežojumu sasniedzis vai kļūdains tiešais nodrošinātājs atgriež
-savu kļūdu (`429`, ja ir ātruma ierobežojums, citādi augšupējās sistēmas statusu).
+**Auth:** Nesēja API atslēga (`extractApiKey` + `isValidApiKey`). Politika tiek īstenota, izmantojot `enforceApiKeyPolicy`.
+
+Nosauktajās kombinācijās tiek izmantots iepriekš minētais [`model` maršrutēšanas līgums](#named-searchfetch-combinations), saglabājot nolasīšanai specifiskās opcijas un atbildes.
+
+**Atkāpšanās no kvotām (#8297):** ja nav norādīts ne `provider` `aimlapi` ne `model`, kopa (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `outcrawl` atbilde tikai tad, kad qz `fastcrw` → nosauc tos) tiek staigāts fiksētā prioritātes secībā (aizpildiet `context7` ) — ar ierobežotu ātrumu, bet konfigurēts pakalpojumu sniedzējs tiek izlaists, nevis īssavienojums, un retryable/quota augšupejoša kļūme (HTTP 429 vienmēr; 402/403 Firecrawl/Tavily/TinyFish/Olostep kvotas stila bezmaksas līmeņiem, — nekad nav slikts Jina Reader pieprasījums) pienākas nākamajam neizmēģinātajam akreditācijas datu nodrošinātājam pieprasījuma laikā. Kad katrs pūla nodrošinātājs ir izsmelts, galapunkts atgriež vienu `429` (ar `Retry-After` galveni) iepriekšējā vispārīgā `400` vietā. Ja tiek pieprasīts precīzs `provider`, tas ir** nē** klusais atkāpšanās — ar ātruma ierobežotu vai neveiksmīgu skaidru nodrošinātāju atklāj savu kļūdu (`429`, ja ātrums ir ierobežots, pretējā gadījumā augšējais statuss).
 
 ---
 
@@ -1237,26 +1283,29 @@ Pārvaldības maršruti (`/api/*` izņemot publisko auth/login) ir** nē** atļa
 
 ### Autentifikācija
 
-| Gala punkts                   | Metode   | Apraksts                                                                                                                                                                                                                                                                                                                |
-| ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Pieteikties                                                                                                                                                                                                                                                                                                             |
-| `/api/auth/logout`            | POST     | Atteikties                                                                                                                                                                                                                                                                                                              |
-| `/api/settings/require-login` | GET/POST | Pieteikšanās statuss (GET, publisks). POST iestata paroli / pārslēdz pieteikšanos: operators - tikai tad, kad parole pastāv (informācijas paneļa sesija, lokālā CLI vai pieteikšanās atspējota — API atslēgas un `oma_` marķieri saņem `403`); informācijas paneļa sesija nosūta `currentPassword`, lai aizstātu paroli |
+| Galapunkts                    | Metode   | Apraksts                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Pieteikties                                                                                                                                                                                                                                                                                                                                       |
+| `/api/auth/logout`            | POST     | Atteikties                                                                                                                                                                                                                                                                                                                                        |
+| `/api/settings/require-login` | GET/POST | Pieteikšanās statuss (GET, publisks). POST iestata paroli / pārslēdz pieteikšanos: operators - tikai tad, kad parole pastāv (informācijas paneļa sesija, lokālā CLI vai pieteikšanās atspējota — API atslēgas un `oma_` marķieri saņem `403`); informācijas paneļa sesija nosūta `currentPassword`, lai aizstātu paroli vai izslēgtu pieteikšanos |
 
 ### Pakalpojumu sniedzēju vadība
 
-| Gala punkts                             | Metode                    | Apraksts                                                                                                                                                             |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Sarakstā/izveido pakalpojumu sniedzējus                                                                                                                              |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Pārvaldīt pakalpojumu sniedzēju                                                                                                                                      |
-| `/api/providers/[id]/test`              | POST                      | Pārbaudīt pakalpojumu sniedzēja savienojumu                                                                                                                          |
-| `/api/providers/[id]/models`            | GET                       | Saraksta pakalpojumu sniedzēju modeļus                                                                                                                               |
-| `/api/providers/validate`               | POST                      | Apstipriniet pakalpojumu sniedzēja konfigurāciju                                                                                                                     |
-| `/api/providers/bulk`                   | POST                      | Lielapjoma pievienojiet API atslēgas ONE nodrošinātājam                                                                                                              |
-| `/api/providers/import`                 | POST                      | Importēt neviendabīgu nodrošinātāju LIST no parsēta CSV/JSON faila (#6836); daļējas atteices rezultāti katrā rindā                                                   |
-| `/api/provider-nodes*`                  | Dažādi                    | Pakalpojumu sniedzēja mezglu pārvaldība                                                                                                                              |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Pielāgoti modeļi un katra modeļa ignorēšana (pievienošana, atjaunināšana, hide/show, dzēšana)                                                                        |
-| `/api/provider-models/validate-and-add` | POST                      | Pārvaldības autentificēta, izvēles stingra savienojuma validācija un atomu pielāgota modeļa reģistrācija; skatiet [modeļa validāciju](../guides/MODEL-VALIDATION.md) |
+| Galapunkts                              | Metode                    | Apraksts                                                                                                                                                                                                                                                                                    |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Sarakstā/izveido pakalpojumu sniedzējus                                                                                                                                                                                                                                                     |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Pārvaldīt pakalpojumu sniedzēju                                                                                                                                                                                                                                                             |
+| `/api/providers/[id]/test`              | POST                      | Pārbaudīt pakalpojumu sniedzēja savienojumu                                                                                                                                                                                                                                                 |
+| `/api/providers/[id]/models`            | GET                       | Saraksta pakalpojumu sniedzēju modeļus                                                                                                                                                                                                                                                      |
+| `/api/providers/validate`               | POST                      | Apstipriniet pakalpojumu sniedzēja konfigurāciju                                                                                                                                                                                                                                            |
+| `/api/providers/bulk`                   | POST                      | Lielapjoma pievienojiet API atslēgas ONE nodrošinātājam                                                                                                                                                                                                                                     |
+| `/api/providers/import`                 | GET/POST                  | `GET` atgriež atomu importa spēju (`{ version, atomicCreateIfProviderAbsent, validation }`). `POST` importē neviendabīgu nodrošinātāju LIST no parsēta CSV/JSON faila (#6836) ar daļējas atteices rezultātiem katrā rindā; `createIfProviderAbsent` izvēlas tikai ievietošanas atomu režīmu |
+| `/api/providers/bulk-web-session`       | GET/POST                  | `GET` atgriež atomu importa spēju. `POST` masveidā importē tīmekļa sesijas akreditācijas datus; `createIfProviderAbsent` izvēlas tikai ievietošanas atomu režīmu                                                                                                                            |
+| `/api/provider-nodes*`                  | Dažādi                    | Pakalpojumu sniedzēja mezglu pārvaldība                                                                                                                                                                                                                                                     |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Pielāgoti modeļi un katra modeļa ignorēšana (pievienošana, atjaunināšana, hide/show, dzēšana)                                                                                                                                                                                               |
+| `/api/provider-models/validate-and-add` | POST                      | Pārvaldības autentificēta, izvēles stingra savienojuma validācija un atomu pielāgota modeļa reģistrācija; skatiet [modeļa validāciju](../guides/MODEL-VALIDATION.md)                                                                                                                        |
+
+Abos importa maršrutos tiek pieņemts `createIfProviderAbsent: true` tikai atomu ieliktņu importam. API atslēgas importēšanai ir nepieciešams arī `validateKeys: false`. Atbalstītos SQLite draiveros (`atomicCreateIfProviderAbsent: true` no `GET`) katrs ieraksts pārbauda visas līdzvērtīgās nodrošinātāja identitātes un ievieto vienā `BEGIN IMMEDIATE` darījumā: esošie savienojumi nekad netiek atjaunināti, pārkārtoti vai atšifrēti, jaunie savienojumi tiek glabāti neaktīvi ar `testStatus: "unknown"` bez validācijas vai mākoņa sinhronizācijas, un pakalpojumu sniedzējs, kuram jau ir savienojums, neizdodas ievadīt ierakstu ar `errors[].code: "PROVIDER_ALREADY_EXISTS"`. Uz `sql.js` (`atomicCreateIfProviderAbsent: false`) izvēlētie ieraksti neizdodas, neierakstot. Izlaižot karogu, tiek saglabāta mantotā aktīvā importēšanas darbība.
 
 Programmai Google AI Studio (`gemini`) manuāls pielāgotā modeļa nosaukums maina atbilstošā modeļa displeja apzīmējumu `GET /v1/models` tikai tad, ja aktīvajā atklāšanas katalogā tas jau ir reklamēts. Iezīmes pievienošana nepublicē trūkstošo modeli un nemaina tā pieejamos galapunktus vai pilnvaras ierobežojumus.
 
@@ -1278,24 +1327,24 @@ Lai piespraustu aizmugursistēmas darbību, kas neatklāj šos metadatus, izmant
 
 Nosūtiet to ķermeni ar `PUT /api/providers/<connection-id>`. Šajā savienojumā `none` precīzs argumentācijas mēģinājums tiek nosūtīts kā `chat_template_kwargs.thinking=false` un `chat_template_kwargs.enable_thinking=false`. Skaidras vietējās veidnes vērtības paliek autoritatīvas, ja vien servera puses argumentācijas kārtula nepiespiež pūles. Iestatījums ir spēkā tikai tad, ja pielāgots ar OpenAI saderīgs savienojums nosūta tērzēšanas pabeigšanas pamattekstu; Atbilžu pieprasījumi un parastie pakalpojumu sniedzēji saglabā savu sākotnējo pieprasījumu formu. Iestatiet `reasoningControl` uz `openai`, lai piespiestu parasto OpenAI `reasoning_effort` caurlaidi, vai izlaidiet it/set to uz `null` lai izmantotu automātisko noteikšanu.
 
-Claude koda automātiskā režīma klasifikators pieprasa noklusējuma sākotnējo domāšanu atspējot, ja tajās nav skaidru argumentācijas vadīklu. Atklāšana izmanto klasifikatora sistēmas marķieri Kloda formāta pieprasījumos, nevis modeļu nosaukumus vai pabeigšanas ierobežojumus. Skaidras ķermeņa vadīklas, atbalstītās effort/thinking galvenes, maršrutēšanas kārtulas un atrisinātais modeļa darbs saglabā savu esošo prioritāti. Abi klasifikatora posmi saglabā uzvednes, pabeigšanas ierobežojumus, apturēšanas secības un reālus augšpuses atļauju spriedumus; otrais posms joprojām var radīt prasīto redzamo pamatojumu kā parastu tekstu.
+Claude Code automātiskā režīma klasifikators pieprasa noklusējuma sākotnējo domāšanu atspējot, ja tajās nav skaidru argumentācijas vadīklu. Atklāšana izmanto klasifikatora sistēmas marķieri Kloda formāta pieprasījumos, nevis modeļu nosaukumus vai pabeigšanas ierobežojumus. Skaidras ķermeņa vadīklas, atbalstītās effort/thinking galvenes, maršrutēšanas kārtulas un atrisinātais modeļa darbs saglabā savu pašreizējo prioritāti. Abi klasifikatora posmi saglabā uzvednes, pabeigšanas ierobežojumus, apturēšanas secības un reālus augšpuses atļauju spriedumus; otrais posms joprojām var radīt prasīto redzamo pamatojumu kā parastu tekstu.
 
 ### OAuth plūsmas
 
-| Gala punkts                      | Metode | Apraksts                                |
+| Galapunkts                       | Metode | Apraksts                                |
 | -------------------------------- | ------ | --------------------------------------- |
 | `/api/oauth/[provider]/[action]` | Dažādi | Pakalpojumu sniedzējam raksturīgs OAuth |
 
 ### Maršrutēšana un konfigurācija
 
-| Gala punkts           | Metode   | Apraksts                                     |
-| --------------------- | -------- | -------------------------------------------- |
-| `/api/models`         | GET/PUT  | Modeļu saraksta / aizstājvārda atjauninājums |
-| `/api/models/alias`   | GET/POST | Modeļu aizstājvārdi                          |
-| `/api/models/catalog` | GET      | Visi modeļi pēc piegādātāja + tipa           |
-| `/api/combos*`        | Dažādi   | Kombinētā vadība                             |
-| `/api/keys*`          | Dažādi   | API atslēgu pārvaldība                       |
-| `/api/pricing`        | GET      | Modeļa cenas                                 |
+| Galapunkts            | Metode         | Apraksts                                     |
+| --------------------- | -------------- | -------------------------------------------- |
+| `/api/models`         | GET/PUT        | Modeļu saraksta / aizstājvārda atjauninājums |
+| `/api/models/alias`   | GET/PUT/DELETE | Modeļu aizstājvārdi                          |
+| `/api/models/catalog` | GET            | Visi modeļi pēc piegādātāja + tipa           |
+| `/api/combos*`        | Dažādi         | Kombinētā vadība                             |
+| `/api/keys*`          | Dažādi         | API atslēgu pārvaldība                       |
+| `/api/pricing`        | GET            | Modeļa cenas                                 |
 
 #### Modeļa ierobežojuma izcelsme
 
@@ -1316,7 +1365,7 @@ Claude koda automātiskā režīma klasifikators pieprasa noklusējuma sākotnē
 
 ### Lietošana un analīze
 
-| Gala punkts                      | Metode          | Apraksts                                                                                                                                                                                                                                                                                                                                                 |
+| Galapunkts                       | Metode          | Apraksts                                                                                                                                                                                                                                                                                                                                                 |
 | -------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/usage/history`             | GET             | Lietošanas vēsture                                                                                                                                                                                                                                                                                                                                       |
 | `/api/usage/logs`                | GET             | Lietošanas žurnāli                                                                                                                                                                                                                                                                                                                                       |
@@ -1326,41 +1375,49 @@ Claude koda automātiskā režīma klasifikators pieprasa noklusējuma sākotnē
 | `/api/usage/model-latency-stats` | GET             | Ritošā per-provider/model latentuma apkopojums (avg/p50/p95/p99, veiksmes rādītājs); filtri: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                             |
 | `/api/usage/cache-health`        | GET             | Uzvednes kešatmiņas stāvokļa kopsavilkums par `call_logs` — write/read attiecību, p50/p90/p99 rakstīšanas lieluma sadalījumu, intensīvās rakstīšanas koncentrāciju, sadalījumu pa modeļiem un `healthy`/`degraded`/`thrash`/`no-data` spriedumu; vaicājuma parametri `range` (`1h`\| `24h`\| `7d`\| `30d`, noklusējuma `24h`) un izvēles `model` (#8827) |
 
+#### Galalietotāja izmaksu pārskats
+
+`GET /api/usage/analytics?view=endUserCosts` ir pieejams tikai tad, ja ir konfigurēts [verificēts Open WebUI galalietotāja lietojums](ENVIRONMENT.md#verified-open-webui-end-user-usage). Autentificējieties ar norādīto esošo lasīšanas tvēruma CLI pilnvaru. Secinājuma atslēga, pārlūkprogrammas sesija vai cita derīga CLI pilnvara nevar nolasīt šo skatu.
+
+Norādiet `startDate` (ieskaitot) un `endDate` (ekskluzīvu) kā UTC ISO 8601 laikspiedolus ar milisekundēm ar ne vairāk kā 31 dienas intervālu. Konfigurēto atslēgas tvērumu vaicājumā nevar ignorēt. Ja diapazonā ir pārāk daudz rindu vai atšķirīgu tēmu, saīsiniet to un vēlreiz pieprasiet pārskatu.
+
+Kešatmiņā neglabātās atbilžu grupas saglabāja necaurspīdīgo `endUserId` lietojumu. Nulle ID nozīmē neattiecināts. Katrā rindā ir `requests`, `unpricedRequests` un `recordedCostUsd`. Zināmās nulles izmaksas paliek nulle; trūkstošās cenas tiek skaitītas atsevišķi. Pārskatā tiek izmantotas saglabātās izmaksu summas, nevis pašreizējās kataloga aplēses, un tajā nav iekļauti vārdi, e-pasta adreses vai API atslēgu vērtības.
+
 ### API atslēgas atļaujas
 
 `PATCH /api/keys/{id}` atjaunina esošās atslēgas atļaujas. Tāpat kā katram `/api/keys*` maršrutam, tam ir nepieciešama pārvaldības atļauja (skatiet [Pārvaldības autentifikācija](../guides/MANAGEMENT-AUTH.md) ), nevis secinājuma atslēga. Nosūtiet tikai tos laukus, kurus vēlaties mainīt; pieprasījums, kurā nav neviena no tiem, tiek noraidīts ar `No valid fields to update`. Pieņemtos laukus nosaka `updateKeyPermissionsSchema` `src/shared/validation/schemas/keys.ts`.
 
-| Lauks                                       | Tips                                                                     | Piezīmes                                                                                                                                                                                                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | virkne, 1-200 rakstzīmes                                                 |                                                                                                                                                                                                                                                                       |
-| `isActive`                                  | Būla                                                                     |                                                                                                                                                                                                                                                                       |
-| `isBanned`                                  | Būla                                                                     |                                                                                                                                                                                                                                                                       |
-| `expiresAt`                                 | ISO 8601 datetime vai `null`                                             | `null` dzēš derīguma termiņu                                                                                                                                                                                                                                          |
-| `modelAccessMode`                           | `all` \| `restricted`                                                    | `allowedModels` ir jābūt tukšam, ja režīms ir `all`                                                                                                                                                                                                                   |
-| `allowedModels`, `blockedModels`            | virkņu masīvs, līdz 1000                                                 |                                                                                                                                                                                                                                                                       |
-| `allowedCombos`                             | virkņu masīvs, līdz 500                                                  | Vārti, kuru kombinācijas atslēga var izsaukt; tiešos modeļus regulē `modelAccessMode` / `allowedModels`. Ārpus tērzēšanas galapunktiem modeļa un kombinācijas kartēšana neatbrīvo modeli no `allowedModels`                                                           |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                    | `allowedConnections` nedrīkst būt tukšs, ja `restricted` un tukšs, ja `all`                                                                                                                                                                                           |
-| `allowedConnections`                        | UUIDs masīvs, līdz 100                                                   |                                                                                                                                                                                                                                                                       |
-| `allowAutoCombos`                           | Būla                                                                     | `false` noraida pieprasījumus `auto/*` modeļiem ar šo atslēgu; ir atļautas atslēgas, kas to nekad nav iestatījušas                                                                                                                                                    |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                            | Ko `GET /v1/models` uzskaita šai atslēgai (tikai kombinācijas, tikai modeļi vai abi); tas nemaina to, ko atslēga var izsaukt                                                                                                                                          |
-| `forcedModel`                               | virkne līdz 300 rakstzīmēm vai `null`                                    | Maršrutē tērzēšanas pieprasījumus uz šo model/combo, izmantojot `X-Route-Model` un `body.model`; joprojām ir spēkā atslēgu ierobežojumi                                                                                                                               |
-| `noLog`, `autoResolve`                      | Būla                                                                     |                                                                                                                                                                                                                                                                       |
-| `throttleDelayMs`                           | vesels skaitlis, 0-300000                                                |                                                                                                                                                                                                                                                                       |
-| `maxSessions`                               | vesels skaitlis, 0–10 000                                                |                                                                                                                                                                                                                                                                       |
-| `rateLimits`                                | `{ limit, window }` (pozitīvi veseli skaitļi, līdz 50) vai `null` masīvs | `null` atbrīvo robežas                                                                                                                                                                                                                                                |
-| `accessSchedule`                            | grafika objekts vai `null`                                               | `null` notīra grafiku                                                                                                                                                                                                                                                 |
-| `scopes`                                    | virkņu masīvs, līdz 32                                                   |                                                                                                                                                                                                                                                                       |
-| `allowedEndpoints`                          | virkņu masīvs, līdz 20                                                   |                                                                                                                                                                                                                                                                       |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                       |                                                                                                                                                                                                                                                                       |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                     | Skatiet [sadaļu "Kešatmiņas apiešana pēc atslēgas".](#per-key-cache-bypass)                                                                                                                                                                                           |
-| `compressionEnabled`                        | Būla                                                                     |                                                                                                                                                                                                                                                                       |
-| `codexServiceMode`                          | viens no Codex servisa režīmiem                                          |                                                                                                                                                                                                                                                                       |
-| `disableNonPublicModels`                    | Būla                                                                     |                                                                                                                                                                                                                                                                       |
-| `allowUsageCommand`                         | Būla                                                                     |                                                                                                                                                                                                                                                                       |
-| `usageLimitEnabled`                         | Būla                                                                     |                                                                                                                                                                                                                                                                       |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | skaitlis >= 0 vai `null`                                                 |                                                                                                                                                                                                                                                                       |
-| `fiveHourUsageLimitUsd`                     | skaitlis >= 0 vai `null`                                                 | Ritošais 5 stundu USD budžets, kas tiek piemērots kā dienas un nedēļas ierobežojumi (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ir laiks, kad vecākais tēriņš logā noveco, un atslēga joprojām var tikt bloķēta, kas pārsniedz ierobežojumu. |
-| `chaosModeEnabled`                          | Būla                                                                     |                                                                                                                                                                                                                                                                       |
+| Lauks                                       | Tips                                                                     | Piezīmes                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | virkne, 1-200 rakstzīmes                                                 |                                                                                                                                                                                                                                                                   |
+| `isActive`                                  | Būla                                                                     |                                                                                                                                                                                                                                                                   |
+| `isBanned`                                  | Būla                                                                     |                                                                                                                                                                                                                                                                   |
+| `expiresAt`                                 | ISO 8601 datetime vai `null`                                             | `null` dzēš derīguma termiņu                                                                                                                                                                                                                                      |
+| `modelAccessMode`                           | `all` \| `restricted`                                                    | `allowedModels` ir jābūt tukšam, ja režīms ir `all`                                                                                                                                                                                                               |
+| `allowedModels`, `blockedModels`            | virkņu masīvs, līdz 1000                                                 |                                                                                                                                                                                                                                                                   |
+| `allowedCombos`                             | virkņu masīvs, līdz 500                                                  | Vārti, kuru kombinācijas atslēga var izsaukt; tiešos modeļus regulē `modelAccessMode` / `allowedModels`. Ārpus tērzēšanas galapunktiem modeļa un kombinācijas kartēšana neatbrīvo modeli no `allowedModels`                                                       |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                    | `allowedConnections` nedrīkst būt tukšs, ja `restricted` un tukšs, ja `all`                                                                                                                                                                                       |
+| `allowedConnections`                        | UUIDs masīvs, līdz 100                                                   |                                                                                                                                                                                                                                                                   |
+| `allowAutoCombos`                           | Būla                                                                     | `false` noraida pieprasījumus pēc `auto/*` modeļiem ar šo atslēgu; ir atļautas atslēgas, kas to nekad nav iestatījušas                                                                                                                                            |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                            | Ko `GET /v1/models` uzskaita šai atslēgai (tikai kombinācijas, tikai modeļi vai abi); tas nemaina to, ko atslēga var izsaukt                                                                                                                                      |
+| `forcedModel`                               | virkne līdz 300 rakstzīmēm vai `null`                                    | Maršrutē tērzēšanas pieprasījumus uz šo model/combo, izmantojot `X-Route-Model` un `body.model`; joprojām ir spēkā atslēgu ierobežojumi                                                                                                                           |
+| `noLog`, `autoResolve`                      | Būla                                                                     |                                                                                                                                                                                                                                                                   |
+| `throttleDelayMs`                           | vesels skaitlis, 0–300 000                                               |                                                                                                                                                                                                                                                                   |
+| `maxSessions`                               | vesels skaitlis, 0-10000                                                 |                                                                                                                                                                                                                                                                   |
+| `rateLimits`                                | `{ limit, window }` (pozitīvi veseli skaitļi, līdz 50) vai `null` masīvs | `null` atbrīvo robežas                                                                                                                                                                                                                                            |
+| `accessSchedule`                            | grafika objekts vai `null`                                               | `null` notīra grafiku                                                                                                                                                                                                                                             |
+| `scopes`                                    | virkņu masīvs, līdz 32                                                   |                                                                                                                                                                                                                                                                   |
+| `allowedEndpoints`                          | virkņu masīvs, līdz 20                                                   | galapunktu kategorijas; tukšs saraksts atļauj visu. Kategorija aptver visus tās darbības ceļus: `embeddings` ietver `/v1/providers/{provider}/embeddings`, `/v1/classify` un `/v1/segment`; `search` ietver `/v1/alpha/search`.                                   |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                       |                                                                                                                                                                                                                                                                   |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                     | Skatiet [sadaļu "Kešatmiņas apiešana pēc atslēgas".](#per-key-cache-bypass)                                                                                                                                                                                       |
+| `compressionEnabled`                        | Būla                                                                     |                                                                                                                                                                                                                                                                   |
+| `codexServiceMode`                          | viens no Codex servisa režīmiem                                          |                                                                                                                                                                                                                                                                   |
+| `disableNonPublicModels`                    | Būla                                                                     |                                                                                                                                                                                                                                                                   |
+| `allowUsageCommand`                         | Būla                                                                     |                                                                                                                                                                                                                                                                   |
+| `usageLimitEnabled`                         | Būla                                                                     |                                                                                                                                                                                                                                                                   |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | skaitlis >= 0 vai `null`                                                 |                                                                                                                                                                                                                                                                   |
+| `fiveHourUsageLimitUsd`                     | skaitlis >= 0 vai `null`                                                 | Ritošais 5 stundu USD budžets, kas tiek piemērots kā dienas un nedēļas ierobežojumi (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ir laiks, kad vecākais tēriņš logā noveco, un atslēga var tikt bloķēta, kas ievērojami pārsniedz limitu. |
+| `chaosModeEnabled`                          | Būla                                                                     |                                                                                                                                                                                                                                                                   |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1371,7 +1428,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Iestatījumi
 
-| Gala punkts                           | Metode        | Apraksts                                                                                                                                                                                                                                                                                                                 |
+| Galapunkts                            | Metode        | Apraksts                                                                                                                                                                                                                                                                                                                 |
 | ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/api/settings`                       | GET/PUT/PATCH | Vispārīgi iestatījumi. Drošības politikas atslēgām (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) ir nepieciešams `currentPassword` un operatora akreditācijas dati — API atslēgas un `oma_` marķieri iegūst `403`; katrai mutācijai ir nepieciešams `admin` piekļuves marķiera tvērums |
 | `/api/settings/proxy`                 | GET/PUT       | Tīkla starpniekservera konfigurācija                                                                                                                                                                                                                                                                                     |
@@ -1384,7 +1441,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Konteksts un saspiešana
 
-| Gala punkts                            | Metode         | Apraksts                                                                                  |
+| Galapunkts                             | Metode         | Apraksts                                                                                  |
 | -------------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
 | `/api/compression/preview`             | POST           | Priekšskatiet off/lite/standard/aggressive/ultra/RTK/stacked saspiešanu                   |
 | `/api/compression/language-packs`      | GET            | Norādiet pieejamās Caveman valodu pakotnes                                                |
@@ -1401,7 +1458,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Uzraudzība
 
-| Gala punkts                          | Metode     | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Galapunkts                           | Metode     | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/sessions`                      | GET        | Aktīvā sesijas izsekošana                                                                                                                                                                                                                                                                                                                                                                                         |
 | `/api/rate-limits`                   | GET        | Likmes ierobežojumi vienam kontam                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -1423,7 +1480,7 @@ GET vaicājums: nepieciešams `handle`; neobligāts `variant` (`preview`, `stand
 
 ### Dublēšana un Export/Import
 
-| Gala punkts                 | Metode | Apraksts                                                                               |
+| Galapunkts                  | Metode | Apraksts                                                                               |
 | --------------------------- | ------ | -------------------------------------------------------------------------------------- |
 | `/api/db-backups`           | GET    | Norādiet pieejamos dublējumus                                                          |
 | `/api/db-backups`           | PUT    | Izveidojiet manuālu dublējumu                                                          |
@@ -1434,7 +1491,7 @@ GET vaicājums: nepieciešams `handle`; neobligāts `variant` (`preview`, `stand
 | `/api/db-backups/import`    | POST   | Augšupielādējiet .sqlite failu, lai aizstātu datu bāzi (tikai `?dryRun=true` validē)   |
 | `/api/db-backups/exportAll` | GET    | Lejupielādējiet pilnu dublējumu kā .tar.gz arhīvu                                      |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` un `/api/settings/export-json` izdala visus saglabātos akreditācijas datus, tāpēc tiem ir nepieciešama informācijas paneļa sesija vai lokālais CLI (vai pieteikšanās ir atspējota). jebkura apjoma API atslēgas un `oma_` piekļuves pilnvaras iegūst `403`. Atjaunošanai ir tāda pati robeža: `POST /api/db-backups/import` (iekļauts `dryRun=true` ), `POST /api/db-backups` (atjaunot pēc id) un `POST /api/settings/import-json` aizstāj reāllaika datubāzi vai iestatījumus, tāpēc arī mašīnas akreditācijas dati tur saņem `403` ; `omniroute sync import` nosūta vietējo CLI akreditācijas datus. Tāpat arī `DELETE /api/db-backups` (apgriezt saglabātās dublējumkopijas) un `PATCH /api/db-backups` (saglabāšanas iestatījumi: saglabātās vērtības nosaka automātisko atzarošanu pēc katras dublēšanas). Saraksts (`GET`) un manuāla dublējuma izveide (`PUT`) saglabā parasto pārvaldības autentifikāciju.
+`/api/db-backups/export`, `/api/db-backups/exportAll` un `/api/settings/export-json` izdala visus saglabātos akreditācijas datus, tāpēc tiem ir nepieciešama informācijas paneļa sesija vai lokālais CLI (vai pieteikšanās ir atspējota). jebkura apjoma API atslēgas un `oma_` piekļuves pilnvaras iegūst `403`. Atjaunošanai ir tāda pati robeža: `POST /api/db-backups/import` (iekļauts `dryRun=true` ), `POST /api/db-backups` (atjaunot pēc id) un `POST /api/settings/import-json` aizstāj reāllaika datubāzi vai iestatījumus, tāpēc arī mašīnas akreditācijas dati tur saņem `403` ; `omniroute sync import` nosūta vietējo CLI akreditācijas datus. Izmantojot informācijas paneļa sesiju un iestatītu paroli, `POST /api/db-backups/import` un `POST /api/db-backups` ir nepieciešama arī pašreizējā parole, kas ir kodēta procentos, `x-omniroute-current-password` (nevis `dryRun=true`): bez tās atbilde ir `403` ar `code: "PASSWORD_REQUIRED"`, bet nepareiza ir `401`. `DELETE /api/db-backups` (apgriezt saglabātās dublējumkopijas) un `PATCH /api/db-backups` (saglabāšanas iestatījumi: saglabātās vērtības nosaka automātisko atzarošanu pēc katras dublēšanas) atsakās arī no iekārtas akreditācijas datiem, izmantojot `403`, un neprasa pašreizējo paroli. Saraksts (`GET`) un manuāla dublējuma izveide (`PUT`) saglabā parasto pārvaldības autentifikāciju.
 
 Serveris vienlaikus sagatavo vienu datu bāzes eksportu. Kamēr tiek sagatavota kopija `/api/db-backups/export` vai `/api/db-backups/exportAll`, pieprasījums vienam no tiem saņem `429` ar `Retry-After: 60` un pamattekstu `{ "error": "Another database export is already running" }`. Ierobežojums beidzas, kad fails ir gatavs nosūtīšanai, nevis tad, kad lejupielāde ir pabeigta. `/api/settings/export-json` šādu ierobežojumu nav.
 
@@ -1442,7 +1499,7 @@ Vienīgais izņēmums no "katra saglabātā akreditācijas datu" ir sistēmai pi
 
 ### Mākoņu sinhronizācija
 
-| Gala punkts            | Metode | Apraksts                        |
+| Galapunkts             | Metode | Apraksts                        |
 | ---------------------- | ------ | ------------------------------- |
 | `/api/sync/cloud`      | Dažādi | Mākoņa sinhronizācijas darbības |
 | `/api/sync/initialize` | POST   | Inicializēt sinhronizāciju      |
@@ -1450,7 +1507,7 @@ Vienīgais izņēmums no "katra saglabātā akreditācijas datu" ir sistēmai pi
 
 ### Tuneļi
 
-| Gala punkts                | Metode | Apraksts                                                                     |
+| Galapunkts                 | Metode | Apraksts                                                                     |
 | -------------------------- | ------ | ---------------------------------------------------------------------------- |
 | `/api/tunnels/cloudflared` | GET    | Izlasiet informācijas paneļa Cloudflare Quick Tunnel install/runtime statusu |
 | `/api/tunnels/cloudflared` | POST   | Iespējot vai atspējot Cloudflare ātro tuneli (`action=enable/disable`)       |
@@ -1459,7 +1516,7 @@ Vienīgais izņēmums no "katra saglabātā akreditācijas datu" ir sistēmai pi
 
 ### CLI rīki
 
-| Gala punkts                        | Metode | Apraksts                  |
+| Galapunkts                         | Metode | Apraksts                  |
 | ---------------------------------- | ------ | ------------------------- |
 | `/api/cli-tools/claude-settings`   | GET    | Claude CLI statuss        |
 | `/api/cli-tools/codex-settings`    | GET    | Codex CLI statuss         |
@@ -1471,7 +1528,7 @@ CLI atbildes ietver: `installed`, `runnable`, `command`, `commandPath`, `runtime
 
 ### ACP aģenti
 
-| Gala punkts       | Metode | Apraksts                                                              |
+| Galapunkts        | Metode | Apraksts                                                              |
 | ----------------- | ------ | --------------------------------------------------------------------- |
 | `/api/acp/agents` | GET    | Uzskaitiet visus atklātos aģentus (iebūvēts + custom) ar statusu      |
 | `/api/acp/agents` | POST   | Pievienojiet pielāgotu aģentu vai atsvaidziniet noteikšanas kešatmiņu |
@@ -1481,7 +1538,7 @@ GET atbilde ietver `agents[]` (id, nosaukums, binārais, versija, instalētais, 
 
 ### Izturība un ātruma ierobežojumi
 
-| Gala punkts                       | Metode    | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Galapunkts                        | Metode    | Apraksts                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/resilience`                 | GET/PATCH | Get/update pieprasījumu rinda, savienojuma atdzišana, pakalpojumu sniedzēja pārtraucējs un gaidīšanas iestatījumi                                                                                                                                                                                                                                                                                                            |
 | `/api/resilience/reset`           | POST      | Atiestatiet pakalpojumu sniedzēja slēdžus                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -1494,34 +1551,34 @@ GET atbilde ietver `agents[]` (id, nosaukums, binārais, versija, instalētais, 
 
 ### Evals
 
-| Gala punkts  | Metode   | Apraksts                                   |
+| Galapunkts   | Metode   | Apraksts                                   |
 | ------------ | -------- | ------------------------------------------ |
 | `/api/evals` | GET/POST | Saraksts eval suites / palaist novērtējumu |
 
 ### Politikas
 
-| Gala punkts     | Metode          | Apraksts                           |
-| --------------- | --------------- | ---------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Pārvaldiet maršrutēšanas politikas |
+| Galapunkts      | Metode   | Apraksts                                                                                                                                   |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/policies` | GET/POST | Uzskaitiet identifikatorus , kas bloķēti neveiksmīgu mēģinājumu (GET) vai vienu atbloķēšanas (POST `{action: "unlock", identifier}`) dēļ . |
 
 ### Atbilstība
 
-| Gala punkts                 | Metode | Apraksts                               |
+| Galapunkts                  | Metode | Apraksts                               |
 | --------------------------- | ------ | -------------------------------------- |
 | `/api/compliance/audit-log` | GET    | Atbilstības audita žurnāls (pēdējie N) |
 
 ### v1beta (saderīgs ar Gemini)
 
-| Gala punkts                | Metode | Apraksts                            |
+| Galapunkts                 | Metode | Apraksts                            |
 | -------------------------- | ------ | ----------------------------------- |
 | `/v1beta/models`           | GET    | Uzskaitiet modeļus Gemini formātā   |
 | `/v1beta/models/{...path}` | POST   | Gemini `generateContent` galapunkts |
 
-Šie galapunkti atspoguļo GeminiAPI formātu klientiem, kuri sagaida vietējo Gemini SDK saderību.
+Šie galapunkti atspoguļo Gemini API formātu klientiem, kuri sagaida vietējo Gemini SDK saderību.
 
 ### Iekšējā / System APIs
 
-| Gala punkts              | Metode | Apraksts                                                             |
+| Galapunkts               | Metode | Apraksts                                                             |
 | ------------------------ | ------ | -------------------------------------------------------------------- |
 | `/api/init`              | GET    | Sākt fona sinhronizācijas pakalpojumus (pārvaldības autentifikācija) |
 | `/api/tags`              | GET    | Mantotais fiksēto Ollama tagu saraksts; izmantojiet `/v1/api/tags`   |
@@ -1579,7 +1636,7 @@ Tikai cilpas pārvaldības maršruts (admin auth). Atgriež darbojošos versiju,
 - `releaseChannel` — npm kanāls no darbīgās versijas: `nightly` `-nightly.*` versijām, `next` citām pirmsizlaidumiem (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` stabilai versijai vecākam lielajam par `channels.latest`, pretējā gadījumā `latest`. Tie paši noteikumi kā `scripts/release/dist-tag.mjs`, kas publicēšanas laikā izvēlas npm dist-tagu.
 - `channels` — publicēja katra dist-taga galveni no `npm view omniroute dist-tags` (reģistra HTTP atkāpšanās), kas saglabāta kešatmiņā ar tādu pašu 10 minūšu TTL kā `latest`. `latest` vienmēr ir klāt (atgriežas laukā `latest`, pēc tam `"unavailable"`); `next`, `nightly` un `lts` parādās tikai tad, ja pastāv šis dist-tags. `Cache-Control: no-cache` pieprasījums atsvaidzina abus meklējumus.
 
-Ja `MANAGED_UPDATE_ROLLBACK_ENABLED` ir ieslēgts, `GET /api/system/version?operationId=<uuid>` atgriež noturīgu spriedumu par pārvaldītu atjauninājumu (pārvaldības autentifikācija, `Cache-Control: no-store`; 400 nepareizi veidotam ID, 404 nezināmam ID). `status` ir `running`, `updated`, `rolled-back`, `manual-recovery` vai `unsupported`, ar `phase`, abas versijas: `runningVersion`, un `manual-recovery` gadījumā `snapshotPath` un `recovery.steps`. Atbilstošais `POST` atbild `202` ar šo `operationId`, ja resursdators ir tvērumā (globālā npm instalēšana uz Linux saskaņā ar CLI pārvaldītu pakalpojumu); pretējā gadījumā tas uzvedas kā iepriekš. Plūsmu un tās ierobežojumus skatiet `docs/guides/CLI-INTEGRATIONS.md`.
+Ja `MANAGED_UPDATE_ROLLBACK_ENABLED` ir ieslēgts, `GET /api/system/version?operationId=<uuid>` atgriež noturīgu spriedumu par pārvaldītu atjauninājumu (pārvaldības autentifikācija, `Cache-Control: no-store`; 400 nepareizi veidotam ID, 404 nezināmam ID). `status` ir `running`, `updated`, `rolled-back`, `manual-recovery` vai `unsupported`, ar `phase`, abas versijas: `runningVersion`, un `manual-recovery` gadījumā `snapshotPath` un `recovery.steps`. Atbilstošais `POST` atbild `202` ar šo `operationId`, ja resursdators ir tvērumā (globālais npm install uz Linux saskaņā ar CLI pārvaldītu pakalpojumu); pretējā gadījumā tas uzvedas kā iepriekš. Plūsmu un tās robežas skatiet `docs/guides/CLI-INTEGRATIONS.md`.
 
 Kanāla modelis (`latest` = v3 līdz 4.0 GA, `next` = rc, `nightly` = `develop` būvējumiem, `lts` = v3 ielāpi pēc 4.0 GA) ir aprakstīts `docs/ops/RELEASE_STRATEGY.md`.
 
@@ -1593,36 +1650,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribējiet audio failus, izmantojot jebkuru konfigurētu STT nodrošinātāju. Pirmais ceļa
-segments atlasa vietējo nodrošinātāju (`openai/…`, `deepgram/…`). Vārtejas, kas
-atkārtoti eksportē cita piegādātāja modeli, izmanto kvalificētu ID
-(`openrouter/deepgram/nova-3`).
+Transkribējiet audio failus, izmantojot jebkuru konfigurētu STT pakalpojumu sniedzēju. Pirmajā ceļa segmentā tiek atlasīts vietējais nodrošinātājs (`openai/…`, `deepgram/…`). Vārtejas, kas atkārtoti eksportē cita pārdevēja modeli, izmanto kvalificētu ID (`openrouter/deepgram/nova-3`).
 
-Cilnē **Runa tekstā** atlasiet **Codex Transcribe (OAuth)** vai nosūtiet
-`model=cx/transcribe` (`codex/transcribe` arī darbojas). OmniRoute atkārtoti izmanto
-esošu Codex OAuth savienojumu un nosūta ierakstu uz ChatGPT iekšējo transkripcijas
-galapunktu.
+Izvēlieties**Codex transkribēt (OAuth)** sadaļā** Runa uz tekstu** cilni vai nosūtiet `model=cx/transcribe` (darbojas arī `codex/transcribe` ). OmniRoute atkārtoti izmanto esošu Codex OAuth savienojumu un nosūta ierakstu uz ChatGPT iekšējo transkripcijas galapunktu.
 
-> **Neoficiāls galapunkts.** Šī nav dokumentēta OpenAI API. Audio tiek nosūtīts uz
-> OpenAI, izmantojot Codex OAuth kontu (caur savienojumā konfigurēto starpniekserveri), un
-> galapunkts var mainīties vai pārstāt darboties bez iepriekšēja brīdinājuma. Tas tiek
-> iespējots tikai pēc modeļa izvēles: `cx/transcribe` nekad netiek atlasīts automātiski.
-> Izmantojiet to tikai audio nosūtīšanai uz OpenAI, ko esat pilnvarots nosūtīt.
+> **Neoficiāls galapunkts.** Tas nav dokumentēts OpenAI API. Audio tiek nosūtīts uz OpenAI, izmantojot Codex OAuth kontu (izmantojot savienojuma konfigurēto starpniekserveri), un galapunkts var mainīties vai pārtraukt darbību bez brīdinājuma. To var izvēlēties tikai pēc modeļa: `cx/transcribe` nekad netiek atlasīts automātiski. Izmantojiet to tikai audio, kuru esat pilnvarots nosūtīt uz OpenAI.
 
-Šis modelis pieņem multipart `file`, kura lielums nepārsniedz 25 MiB un ilgums — 120 sekundes. Neobligātais
-`response_format` var būt `json` (noklusējums, ar `text` lauku) vai `text`. Valoda,
-uzvednes, laika zīmogi un subtitru formāti netiek atbalstīti. FFmpeg lokāli pārveido
-audio par mono 16 kHz PCM16 WAV. FFmpeg jābūt pieejamam sistēmas `PATH`: noklusējuma Docker
-attēls to neietver, tāpēc izveidojiet attēlu ar `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Bez FFmpeg pieprasījums neizdodas ar 503.
+Šis modelis pieņem vairāku daļu `file` līdz 25 MiB un 120 sekundēm. Izvēles `response_format` ir `json` (noklusējums, ar `text` lauku) vai `text`. Valoda, uzvednes, laikspiedoli un subtitru formāti netiek atbalstīti. FFmpeg pārvērš audio lokāli mono 16 kHz PCM16 WAV. FFmpeg jābūt uz `PATH`: noklusējuma Docker attēlā tas nav iekļauts, tāpēc veidojiet ar `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Bez FFmpeg pieprasījums neizdodas ar 503.
 
-**Pieprasījums:**
+**Pieprasīt:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Atbilde:**
@@ -1630,27 +1672,21 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Modeļu ID piemēri:** `openai/whisper-1` (nepieciešama OpenAI atslēga),
-`openrouter/deepgram/nova-3` (nepieciešama OpenRouter atslēga),
-`deepgram/nova-3` (nepieciešama vietējā Deepgram atslēga). Vienkāršs
-`deepgram/nova-3` pieprasījums **neizmanto** OpenRouter.
+**Modeļu ID piemēri:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Prefikss izvēlas pakalpojumu sniedzēju. Ja šim pakalpojumu sniedzējam nav atslēgas, pieprasījums tiek nosūtīts pirmajam pievienotajam pakalpojumu sniedzējam, kurš norāda to pašu modeli un kuru jūsu API atslēga nebloķē, tāpēc `deepgram/nova-3` iet caur OpenRouter, ja tikai OpenRouter ir atslēga. Pielāgota pakalpojumu sniedzēja audio paliek šim pakalpojumu sniedzējam.
 
 **Atbalstītie formāti:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failu režīma transkripcija, izmantojot Gemini Live
-WebSocket (nepieciešama Gemini API atslēga). Augšupielādētais fails tiek pārveidots par
-16 kHz mono PCM, izmantojot `ffmpeg` (tam jābūt pieejamam sistēmas `PATH`, izņemot gadījumu,
-ja fails jau ir 16 kHz mono PCM WAV), nosūtīts sesijai straumēšanas režīmā, un pabeigtais teksts tiek
-atgriezts kā `{ "text": "..." }`. Neobligātie `language` un `prompt` veidlapas lauki tiek
-pārsūtīti tālāk. Ierobežojumi: augšupielādes, kas pārsniedz 25 MiB, vai dekodētais audio, kura ilgums pārsniedz 10 minūtes, atgriež
-`413`; ja pārveidošana ilgst vairāk nekā 60 s, tā tiek pārtraukta un tiek atgriezts `504`. API atslēga tiek nosūtīta tikai
-`x-goog-api-key` galvenē, nekad WebSocket URL.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** izmantojiet `json` formātu ar `gpt-transcribe`. Tas aizņem atkārtotus `languages[]` un `keywords[]` formas laukus; viens `language` tiek pārsūtīts kā `languages[]`. Laikspiedoliem `verbose_json`, `srt` vai `vtt` izmantojiet `whisper-1`, ko OpenAI izslēdz 2027.02.26. kopā ar `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** faila režīma transkripcija, izmantojot Gemini Live WebSocket (nepieciešama Gemini API atslēga). Augšupielāde tiek pārveidota par 16 kHz mono PCM ar `ffmpeg` (jābūt ieslēgtai `PATH`, ja vien fails jau nav 16 kHz mono PCM WAV), tiek straumēts sesijā, un pabeigtais teksts tiek atgriezts kā `{ "text": "..." }`. Tiek pārsūtīti neobligātie `language` un `prompt` veidlapas lauki. Ierobežojumi: augšupielādes virs 25 MiB vai dekodēts audio, kas ilgāks par 10 minūtēm, atbilde `413`; reklāmguvums, kas ilgst ilgāk par 60 s, tiek nogalināts un atbild `504`. API taustiņš tiek nosūtīts tikai `x-goog-api-key` galvenē, nekad WebSocket URL.
+
+**Gemini Transkribēt (`gemini/gemini-transcribe-1`):** augšupielāde tiek nosūtīta kā vienā `generateContent` pieprasījumā (nepieciešama Gemini API atslēga, bez `ffmpeg`), un atbilde ir `{ "text": "..." }`. Izvēles `language` formas lauks tiek pārsūtīts kā valodas mājiens; `prompt`, laikspiedoli un `verbose_json` netiek atbalstīti. Augšupielādes virs 25 MiB atbilde `413`.
+
+---
 
 ## Ollama saderība
 
@@ -1749,6 +1785,8 @@ Content-Type: application/json
 ```
 
 > **Shēmas piezīmes** (`setBudgetSchema`): `apiKeyId` ir nepieciešams; vismaz vienam no `dailyLimitUsd`, `weeklyLimitUsd` vai `monthlyLimitUsd` ir jābūt lielākam par nulli. Neobligātie lauki: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Mantotā `{keyId, limit, period}` forma atgriež `400 Bad Request`.
+
+<!-- -->
 
 > Katrs ierobežojums, kas pārsniedz nulli, tiek piemērots savā laika posmā (diena, nedēļa, kas sākas pirmdienā, kalendārais mēnesis; UTC, nobīdīts par `resetTime`). `resetInterval` atlasa periodu, par kuru tiek rādīts kopsavilkums un brīdinājuma ziņojums. Joprojām ir spēkā viens vecāks noteikums: ja `resetInterval` ir `weekly` vai `monthly` un šī perioda ierobežojums ir nulle, `dailyLimitUsd` tiek pārbaudīts arī pret visa perioda tēriņiem. Noraidīta pieprasījuma `Retry-After` ir ierobežojuma atiestatīšana, kas to atsaka; kad to dara vairāki, tad jaunākais.
 
@@ -1876,22 +1914,22 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ## Pārvaldības starpniekserveri
 
-Izejošie HTTP(S)/SOCKS starpniekserveri, kurus var piešķirt nodrošinātājiem, kontiem vai globāli.
+Izejošie HTTP(S)/SOCKS starpniekserveri, kurus var piešķirt pakalpojumu sniedzējiem, kontiem vai globāli.
 
-| Method | Path                                         | Description                                                                                                                                                     |
-| ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | Uzskaitīt starpniekserverus (ar `?id=` atgriež vienu; ar `?id=&where_used=1` atgriež piešķīrumu grafu)                                                          |
-| POST   | `/api/v1/management/proxies`                 | Izveidot starpniekserveri — pamatteksts tiek validēts ar `createProxyRegistrySchema`                                                                            |
-| PATCH  | `/api/v1/management/proxies`                 | Atjaunināt starpniekserveri — pamatteksts tiek validēts ar `updateProxyRegistrySchema` (nepieciešams `id`)                                                      |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Dzēst starpniekserveri (izmantojiet `force=1`, lai atvienotu piešķīrumus)                                                                                       |
-| GET    | `/api/v1/management/proxies/assignments`     | Uzskaitīt piešķīrumus — filtrējams pēc `proxy_id`, `scope`, `scope_id`; nododiet `resolve_connection_id=<id>`, lai noteiktu savienojuma aktīvo starpniekserveri |
-| PUT    | `/api/v1/management/proxies/assignments`     | Piešķirt — pamatteksts tiek validēts ar `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Notīra dispečera kešatmiņu                                     |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Piešķirt masveidā — pamatteksts tiek validēts ar `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                  |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Apkopotā starpniekservera veselība (veiksmju/neveiksmju skaits, aizkave) noteiktā laika logā                                                                    |
+| Metode | Ceļš                                         | Apraksts                                                                                                                                                             |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/management/proxies`                 | Saraksts starpniekserveriem (ar `?id=` atgriež vienu; ar `?id=&where_used=1` atgriež piešķiršanas grafiku)                                                           |
+| POST   | `/api/v1/management/proxies`                 | Izveidojiet starpniekservera — pamattekstu, ko apstiprinājis `createProxyRegistrySchema`                                                                             |
+| PATCH  | `/api/v1/management/proxies`                 | Atjaunināt starpniekservera — pamattekstu, ko apstiprinājis `updateProxyRegistrySchema` (nepieciešams `id`)                                                          |
+| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Dzēst starpniekserveri (izmantojiet `force=1`, lai atdalītu uzdevumus)                                                                                               |
+| GET    | `/api/v1/management/proxies/assignments`     | Uzskaitiet uzdevumus — ko var filtrēt pēc `proxy_id`, `scope`, `scope_id`; nododiet `resolve_connection_id=<id>`, lai atrisinātu savienojuma aktīvo starpniekserveri |
+| PUT    | `/api/v1/management/proxies/assignments`     | Piešķiriet — pamattekstu, ko apstiprinājis `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Notīra dispečera kešatmiņu                                       |
+| PUT    | `/api/v1/management/proxies/bulk-assign`     | — korpusa lielapjoma piešķiršana, ko apstiprinājis `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                     |
+| GET    | `/api/v1/management/proxies/health?hours=24` | Apkopots starpniekservera stāvoklis (success/fail skaits, latentums) pa logu                                                                                         |
 
-**Autentifikācija:** katram maršrutam ir nepieciešama pārvaldības sesija/API atslēga (`requireManagementAuth`).
+**Auth:** vadības session/API taustiņš katrā maršrutā (`requireManagementAuth`).
 
-> Uzdevuma aprakstā minētos `POST /api/v1/management/proxies/[id]/assignments` un `POST /api/v1/management/proxies/[id]/health` apkalpo iepriekš parādītie plakanie `/assignments` un `/health` maršruti — kodbāzē nav atsevišķu maršrutu katram ID.
+> Nav per-id apakšprogrammu. Izmantojiet iepriekš minētos plakanos `/assignments` un `/health` maršrutus.
 
 ---
 
@@ -1932,38 +1970,38 @@ Pilnu konceptuālo atsauci un pārtraucēja noklusējuma vērtības skatiet [`CL
 
 ## Prasmes
 
-Prasmju ietvars OmniRoute paplašināšanai ar pielāgotiem izpildāmiem apdarinātājiem, kā arī integrācijām ar tirgusvietām.
+Prasmju ietvars OmniRoute paplašināšanai, izmantojot pielāgotus izpildāmos apdarinātājus, kā arī tirgus integrāciju.
 
-| Metode | Ceļš                              | Apraksts                                                                                                                                |
-| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/skills`                     | Instalēto prasmju saraksts — filtrējams pēc `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, ar lappusēm              |
-| GET    | `/api/skills/[id]`                | Iegūt vienu prasmi                                                                                                                      |
-| PUT    | `/api/skills/[id]`                | Atjaunināt prasmi (nosaukumu, aprakstu, režīmu, shēmu, apdarinātāju, tagus)                                                             |
-| DELETE | `/api/skills/[id]`                | Atinstalēt prasmi                                                                                                                       |
-| POST   | `/api/skills/install`             | Instalēt prasmi no neapstrādāta manifesta — pamatteksts: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
-| GET    | `/api/skills/executions`          | Uzskaitīt nesenās prasmju izpildes (audita izsekojamība ar ievadēm/izvadēm/ilgumu)                                                      |
-| GET    | `/api/skills/marketplace?q=...`   | Meklēt un skatīt populārāko prasmju sarakstu SkillsMP tirgusvietā (nepieciešams `skillsmpApiKey` iestatījums)                           |
-| POST   | `/api/skills/marketplace/install` | Instalēt prasmi pēc ID no SkillsMP                                                                                                      |
-| GET    | `/api/skills/skillssh?q=&limit=`  | Meklēt skills.sh reģistrā                                                                                                               |
-| POST   | `/api/skills/skillssh/install`    | Instalēt prasmi pēc ID no skills.sh                                                                                                     |
+| Metode | Ceļš                              | Apraksts                                                                                                                               |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/skills`                     | Uzskaitiet instalētās prasmes — filtrējamas pēc `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, lappušu skaits      |
+| PUT    | `/api/skills/[id]`                | Iespējojiet vai atspējojiet prasmi vai iestatiet tās režīmu (`enabled`, `mode`)                                                        |
+| DELETE | `/api/skills/[id]`                | Atinstalējiet prasmi                                                                                                                   |
+| POST   | `/api/skills/install`             | Instalējiet prasmi no neapstrādāta manifesta — korpusa: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
+| GET    | `/api/skills/executions`          | Nesen veikto prasmju izpildes saraksts (audita pēdas ar inputs/outputs/duration)                                                       |
+| GET    | `/api/skills/marketplace?q=...`   | Search/popular saraksts no SkillsMP tirgus (nepieciešams `skillsmpApiKey` iestatījums)                                                 |
+| POST   | `/api/skills/marketplace/install` | Instalējiet prasmi pēc id no SkillsMP                                                                                                  |
+| GET    | `/api/skills/skillssh?q=&limit=`  | Meklējiet skills.sh reģistrā                                                                                                           |
+| POST   | `/api/skills/skillssh/install`    | Instalējiet prasmi pēc id no skills.sh                                                                                                 |
 
-**Autentifikācija:** pārvaldības sesija/API atslēga. Tirgusvietas meklēšanas maršruti pieņem vai nu pārvaldības autentifikāciju, vai Bearer API atslēgu (`isAuthenticated`).
+**Auth:** vadības session/API atslēga. Tirgus meklēšanas maršruti pieņem vai nu pārvaldības autentifikāciju, vai nesēja API atslēgu (`isAuthenticated`).
 
 ---
 
 ## Atmiņa
 
-Persistenta sarunu/faktu atmiņas krātuve, kas ierobežota ar API atslēgu / sesiju.
+Pastāvīga conversational/factual atmiņas krātuve, tvērums katrai API atslēgai/sesijai.
 
 | Metode | Ceļš                 | Apraksts                                                                                                                  |
 | ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/memory`        | Uzskaitīt atmiņas — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, ar `offset/limit` vai `page/limit` lapošanu             |
-| POST   | `/api/memory`        | Izveidot atmiņu — pamatteksts tiek validēts ar Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
-| GET    | `/api/memory/[id]`   | Iegūt vienu atmiņu                                                                                                        |
+| GET    | `/api/memory`        | Atmiņu saraksts — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, ar `offset/limit` vai `page/limit` lappusi                |
+| POST   | `/api/memory`        | Izveidojiet atmiņu — korpusu, ko apstiprinājis Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
+| GET    | `/api/memory/[id]`   | Atgūstiet vienu atmiņu                                                                                                    |
+| PUT    | `/api/memory/[id]`   | Atjauniniet `type`, `key`, `content`, `metadata` vai `apiKeyId`; 409 `MEMORY_KEY_CONFLICT` uz dublikāta nosaukuma         |
 | DELETE | `/api/memory/[id]`   | Dzēst atmiņu                                                                                                              |
-| GET    | `/api/memory/health` | Atmiņas apakšsistēmas veselības stāvoklis (DB savienojamība, iegulšanas aizmugursistēma, vektoru indeksa statuss)         |
+| GET    | `/api/memory/health` | Atmiņas apakšsistēmas stāvoklis (DB savienojamība, iegulšanas aizmugursistēma, vektoru indeksa statuss)                   |
 
-**Autentifikācija:** pārvaldības sesija/API atslēga (`requireManagementAuth`). `type` uzskaitījums: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (skatiet `MemoryType` failā `src/lib/memory/types.ts`).
+**Auth:** vadības session/API atslēga (`requireManagementAuth`). `type` enum: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (sk `MemoryType` `src/lib/memory/types.ts`).
 
 ---
 
@@ -2044,22 +2082,22 @@ Atgriež publisko A2A aģenta karti (nosaukumu, aprakstu, iespējas, prasmju kat
 
 ---
 
-## Mākonis, Evals un novērtēšana
+## Mākonis, Evals & Assess
 
 | Metode | Ceļš | Apraksts |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Pārbaudīt Bearer atslēgu un atgriezt maskētus pakalpojumu sniedzēju savienojumus un modeļu aizstājvārdus mākoņa sinhronizācijas klientiem |
-| POST | `/api/cloud/credentials/update` | Atjaunināt šifrētus akreditācijas datus mākoņa sinhronizācijai paredzētam pakalpojumu sniedzējam |
-| POST | `/api/cloud/model/resolve` | Atrisināt loģisku modeļa ID līdz konkrētam pakalpojumu sniedzējam/modelim, izmantojot lokālo maršrutēšanas tabulu |
-| GET | `/api/cloud/models/alias` | Uzskaitīt modeļu aizstājvārdus, kas tiek atklāti mākoņa sinhronizācijai |
-| GET | `/api/assess` | Nolasīt jaunākās novērtējumu kategorijas (katram pakalpojumu sniedzējam/modelim) |
-| POST | `/api/assess` | Veikt novērtējumu — pamatteksts: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Uzskaitīt iebūvētās novērtējumu kopas un jaunākās izpildes |
-| POST | `/api/evals` | Aktivizēt novērtējuma izpildi |
-| POST | `/api/evals/suites` | Izveidot pielāgotu novērtējumu kopu — pamattekstu validē `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | Iegūt pielāgotu novērtējumu kopu |
+| POST | `/api/cloud/auth` | Pārbaudīt nesēja atslēgu un atgriezt maskētu pakalpojumu sniedzēja savienojumu + modeļa aizstājvārdus mākoņa sinhronizācijas klientiem |
+| PUT | `/api/cloud/credentials/update` | Atjauniniet mākoņa sinhronizēta pakalpojumu sniedzēja šifrētos akreditācijas datus |
+| POST | `/api/cloud/model/resolve` | Atrisiniet loģiskā modeļa ID konkrētam provider/model, izmantojot vietējo maršrutēšanas tabulu |
+| GET | `/api/cloud/models/alias` | Norādiet modeļu aizstājvārdus kā pakļautus mākoņa sinhronizācijai |
+| GET | `/api/assess` | Lasīt jaunākās novērtējuma kategorijas (per-provider/model) |
+| POST | `/api/assess` | Veiciet novērtējumu — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Norādiet iebūvētos eval suites + jaunākos palaistos datus |
+| POST | `/api/evals` | Iedarbiniet eval run |
+| POST | `/api/evals/suites` | Izveidojiet pielāgotu eval suite — pamattekstu, ko apstiprinājis `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Iegūstiet pielāgotu eval komplektu |
 
-**Autentifikācija:** `/api/cloud/auth` tieši validē Bearer atslēgu un atgriež katra savienojuma maskēto atslēgu un `projectId` tikai tad, ja atslēgai ir `manage` / `admin` tvērums; pārējiem `/api/cloud/*`, `/api/evals/*` un `/api/assess` maršrutiem nepieciešama pārvaldības sesija/API atslēga. `/api/assess` POST izmanto `validateBody` ar diskriminētu apvienojuma tvēruma shēmu.
+**Auth:** `/api/cloud/auth` tieši apstiprina nesēja atslēgu un atgriež katra savienojuma maskēto atslēgu un `projectId` tikai atslēgai ar `manage` / `admin` tvērumu; citiem `/api/cloud/*`, `/api/evals/*` un `/api/assess` maršrutiem ir nepieciešama pārvaldības session/API atslēga. `/api/assess` POST izmanto `validateBody` ar diskriminētas savienības tvēruma shēmu.
 
 ---
 
@@ -2220,39 +2258,37 @@ Tikai administratoriem paredzēti galapunkti operatīvajai pārvaldībai.
 
 ## CLI rīku pārvaldība
 
-Pārvaldiet CLI rīkus, kas integrējas ar OmniRoute (antigravity, commandCode,
-devin-cli u. c.). Pilnu sarakstu skatiet [Pakalpojumu sniedzēju atsauce](./PROVIDER_REFERENCE.md).
+Pārvaldiet CLI rīkus, kas integrējas ar OmniRoute (antigravitācija, commandCode, devin-cli utt.). Pilnu sarakstu skatiet [pakalpojumu sniedzēja atsaucē](./PROVIDER_REFERENCE.md).
 
-| Metode | Ceļš                                    | Apraksts                                                                                                                                                                       |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/cli-tools/all-statuses`           | Visu CLI rīku statuss (instalēts, versija, pēdējoreiz redzēts)                                                                                                                 |
-| GET    | `/api/cli-tools/status`                 | Detalizēta informācija par viena CLI rīka statusu (`?tool=` vaicājums)                                                                                                         |
-| POST   | `/api/cli-tools/apply`                  | Ierakstīt rīka ģenerēto konfigurāciju (`dryRun` priekšskatījumiem; `422` + `containerEphemeralTarget`, ja tiek izmantots konteiners; `migration` norāda uz mantotu Codex YAML) |
-| GET    | `/api/cli-tools/backups`                | Uzskaitīt CLI rīku konfigurāciju dublējumkopijas                                                                                                                               |
-| POST   | `/api/cli-tools/backups`                | Izveidot visu CLI rīku konfigurāciju dublējumkopiju                                                                                                                            |
-| POST   | `/api/cli-tools/backups`                | Atjaunot: tas pats galapunkts ar `{tool, backupId}` pamattekstā atjauno attiecīgo dublējumkopiju                                                                               |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM starpniekservera statuss (CLI rīks "antigravity-mitm")                                                                                                        |
-| POST   | `/api/cli-tools/antigravity-mitm/alias` | Konfigurēt antigravity-mitm aizstājvārdus                                                                                                                                      |
+| Metode | Ceļš                                    | Apraksts                                                                                                                                                                |
+| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/cli-tools/all-statuses`           | Visu CLI rīku statuss (instalēts, versija, pēdējo reizi redzēts)                                                                                                        |
+| GET    | `/api/cli-tools/status`                 | Statusa informācija vienam CLI rīkam (`?tool=` vaicājums)                                                                                                               |
+| POST   | `/api/cli-tools/apply`                  | Uzrakstiet rīka ģenerēto konfigurāciju (`dryRun` priekšskatījumi; `422` + `containerEphemeralTarget`, kad tas ir konteinerizēts; `migration` atzīmē mantoto Codex YAML) |
+| GET    | `/api/cli-tools/backups`                | Uzskaitiet CLI rīku konfigurācijas dublējumus                                                                                                                           |
+| POST   | `/api/cli-tools/backups`                | Izveidojiet visu CLI rīku konfigurāciju dublējumu                                                                                                                       |
+| POST   | `/api/cli-tools/backups`                | Atjaunot: tas pats beigu punkts ar `{tool, backupId}` korpusā atjauno šo dublējumu                                                                                      |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM starpniekservera statuss ("antigravitācijas-mitm" CLI rīks)                                                                                            |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Uzskaitiet antigravity-mitm aizstājvārdus (`?tool=` ierobežo tos ar vienu rīku)                                                                                         |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Konfigurējiet antigravity-mitm aizstājvārdus                                                                                                                            |
 
-**Autentifikācija:** nepieciešama pārvaldības sesija.
+**Auth:** Nepieciešama vadības sesija.
 
 ---
 
-## Aģentu prasmes
+## Aģenta prasmes
 
-Pārvaldiet MI aģentu prasmes (līdzīgas OpenAI pielāgotajiem GPT, bet paredzētas aģentiem).
+`SKILL.md` failu katalogs, kas ārējiem aģentiem māca izmantot OmniRoute REST API un CLI. Katalogs ir tikai lasāms, izmantojot API: šeit nevar izveidot, rediģēt vai dzēst prasmi. Prasmēm, kas darbojas OmniRoute, skatiet sadaļā [Prasmes](#skills). Ceļvedis: [Aģentu prasmju katalogs](../frameworks/AGENT-SKILLS.md).
 
-| Metode | Ceļš                         | Apraksts                                                                                            |
-| ------ | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | Uzskaitīt visas aģentu prasmes (iebūvētās + pielāgotās)                                             |
-| GET    | `/api/agent-skills/[id]`     | Iegūt konkrētu aģenta prasmi                                                                        |
-| POST   | `/api/agent-skills`          | Izveidot pielāgotu aģenta prasmi — pamatteksts: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | Atjaunināt pielāgotu aģenta prasmi                                                                  |
-| DELETE | `/api/agent-skills/[id]`     | Dzēst pielāgotu aģenta prasmi                                                                       |
-| GET    | `/api/agent-skills/[id]/raw` | Iegūt neapstrādātu uzvedni + metadatus (bez izpildes)                                               |
-| POST   | `/api/agent-skills/generate` | Ģenerēt jaunu prasmi ar MI, izmantojot aprakstu dabiskajā valodā                                    |
+| Metode | Ceļš                         | Apraksts                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | Uzskaitiet katalogu. Filtri: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                                                                                                                                                  |
+| GET    | `/api/agent-skills/[id]`     | Vienas prasmes metadati                                                                                                                                                                                                                                                                                                                                                                              |
+| GET    | `/api/agent-skills/[id]/raw` | Prasme ir `SKILL.md` kā `text/markdown`                                                                                                                                                                                                                                                                                                                                                              |
+| GET    | `/api/agent-skills/coverage` | Cik kataloga prasmēm ir `SKILL.md` fails šajā serverī                                                                                                                                                                                                                                                                                                                                                |
+| POST   | `/api/agent-skills/generate` | Reģenerējiet `SKILL.md` failus. Korpuss: `{dryRun?, prune?, onlyIds?}`. `dryRun` noklusējuma vērtība ir `true`; `prune: true` ar `dryRun: false` izdzēš katru mapi izvades direktorijā, kuras nosaukums nav katalogs ID, ar vai bez `SKILL.md`; `onlyIds` to neierobežo. Ja izvades direktorijs ir, satur vai atrodas `<DATA_DIR>/skills` iekšpusē, nekas netiek apgriezts un `errors` norāda, kāpēc |
 
-**Autentifikācija:** nepieciešama pārvaldības sesija vai pārvaldības tvēruma API atslēga.
+**Auth:** Pārvaldības sesija, pārvaldības tvēruma API atslēga vai CLI piekļuves pilnvara. Kad pieteikšanās informācijas panelī ir izslēgta, ir atvērti četri GET maršruti. `generate` vienmēr to pieprasa.
 
 ---
 
@@ -2275,38 +2311,40 @@ Pārvaldiet semantisko kešatmiņu un argumentācijas kešatmiņu.
 
 ## Atmiņas sistēma
 
-Pārvaldiet pastāvīgo atmiņu (FTS5 + vektoru iegulumi).
+Pārvaldiet pastāvīgo atmiņu (FTS5 + vektoru iegulšanas).
 
-| Metode | Ceļš               | Apraksts                                                                           |
-| ------ | ------------------ | ---------------------------------------------------------------------------------- |
-| GET    | `/api/memory`      | Uzskaitīt atmiņas ierakstus (filtrēt pēc tvēruma, tipa, meklēšanas vaicājuma)      |
-| POST   | `/api/memory`      | Izveidot jaunu atmiņas ierakstu — pamatteksts: `{scope, type, content, metadata?}` |
-| GET    | `/api/memory/[id]` | Iegūt konkrētu atmiņas ierakstu                                                    |
-| PUT    | `/api/memory/[id]` | Atjaunināt atmiņas ierakstu                                                        |
-| DELETE | `/api/memory/[id]` | Dzēst atmiņas ierakstu                                                             |
-| GET    | `/api/memory?q=`   | Meklēt atmiņā (FTS5 + vektori) — statistika ir iekļauta tajā pašā atbildē          |
+| Metode | Ceļš               | Apraksts                                                                       |
+| ------ | ------------------ | ------------------------------------------------------------------------------ |
+| GET    | `/api/memory`      | Atmiņas ierakstu saraksts (filtrs pēc tvēruma, veida, meklēšanas vaicājuma)    |
+| POST   | `/api/memory`      | Izveidojiet jaunu atmiņas ierakstu — body: `{scope, type, content, metadata?}` |
+| GET    | `/api/memory/[id]` | Iegūstiet īpašu atmiņas ierakstu                                               |
+| PUT    | `/api/memory/[id]` | Atjauniniet atmiņas ierakstu                                                   |
+| DELETE | `/api/memory/[id]` | Dzēst atmiņas ierakstu                                                         |
+| GET    | `/api/memory?q=`   | Meklēšanas atmiņas (FTS5 + vektora) — statistika ir iekļauta tajā pašā atbildē |
 
-**Autentifikācija:** nepieciešama pārvaldības sesija vai pārvaldības tvēruma API atslēga.
+**Auth:** Nepieciešama pārvaldības sesija vai pārvaldības tvēruma API atslēga.
 
 ---
 
-## Tīmekļa āķi
+<a id="webhooks-1"></a>
 
-Pārvaldiet notikumu tīmekļa āķu abonementus.
+## Web aizķeres abonēšana un piegādes
 
-| Metode | Ceļš                            | Apraksts                                                                           |
-| ------ | ------------------------------- | ---------------------------------------------------------------------------------- |
-| GET    | `/api/webhooks`                 | Uzskaitīt visus tīmekļa āķu abonementus                                            |
-| POST   | `/api/webhooks`                 | Izveidot tīmekļa āķa abonementu — pamatteksts: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | Iegūt konkrētu tīmekļa āķa abonementu                                              |
-| PUT    | `/api/webhooks/[id]`            | Atjaunināt tīmekļa āķa abonementu                                                  |
-| DELETE | `/api/webhooks/[id]`            | Dzēst tīmekļa āķa abonementu                                                       |
-| GET    | `/api/webhooks/[id]/deliveries` | Uzskaitīt tīmekļa āķa piegāžu vēsturi (veiksmju/kļūmju žurnāls)                    |
-| POST   | `/api/webhooks/[id]/test`       | Nosūtīt tīmekļa āķim testa notikumu                                                |
+Pārvaldiet tīmekļa aizķeres abonementus pasākumiem.
 
-**Autentifikācija:** nepieciešama pārvaldības sesija.
+| Metode | Ceļš                            | Apraksts                                                                            |
+| ------ | ------------------------------- | ----------------------------------------------------------------------------------- |
+| GET    | `/api/webhooks`                 | Norādiet visus tīmekļa aizķeres abonementus                                         |
+| POST   | `/api/webhooks`                 | Izveidojiet tīmekļa aizķeres abonementu — body: `{url, events[], secret?, active?}` |
+| GET    | `/api/webhooks/[id]`            | Iegūstiet īpašu tīmekļa aizķeres abonementu                                         |
+| PUT    | `/api/webhooks/[id]`            | Atjauniniet tīmekļa aizķeres abonementu                                             |
+| DELETE | `/api/webhooks/[id]`            | Dzēsiet tīmekļa aizķeres abonementu                                                 |
+| GET    | `/api/webhooks/[id]/deliveries` | Tīmekļa aizķeres piegādes vēstures saraksts (success/failure log)                   |
+| POST   | `/api/webhooks/[id]/test`       | Nosūtiet testa notikumu uz tīmekļa aizķeri                                          |
 
-Pilnus notikumu tipus skatiet sadaļā [Tīmekļa āķu ietvars](../frameworks/WEBHOOKS.md).
+**Auth:** Nepieciešama vadības sesija.
+
+Pilnus notikumu veidus skatiet [Webhooks Framework](../frameworks/WEBHOOKS.md).
 
 ---
 

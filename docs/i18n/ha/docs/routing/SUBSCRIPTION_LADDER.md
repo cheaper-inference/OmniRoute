@@ -120,14 +120,11 @@ ana jera matakin biya amma ba a taɓa toshe shi ba. Tun daga v3.8.51, tsarin yan
 ba a matsayin iyakar kashe kuɗi mai aiki ba. Jera matakai, ƙarewa bisa ƙayyadadden kaso, da sake shiga bayan
 sake saiti duk suna aiki ba tare da shi ba.
 
-## Haɗawa
+## Abun ciki
 
-`subscription` da `thrifty` ƙimomin `AutoTier` ne, don haka suna haɗuwa da kowane rukuni:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, da sauransu. Ana tallata tsayayyun ids guda biyu
-(`auto/subscription`, `auto/thrifty`) a cikin `/v1/models` da dashboard.
+`subscription` da `thrifty` suna darajar `AutoTier`, don haka suna tsarawa da kowane nau'i da kowane [iyali iyali](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, da sauransu. Ana tallata ids lebur biyu (`auto/subscription`, `auto/thrifty`) a cikin `/v1/models` da dashboard.
 
-Babu ɗaya daga cikin ids ɗin da yake matakin biya, don haka `isPaidTierAutoId()` yana mayar da `false` ga dukansu,
-kuma `auto/subscription` yana tsira daga `hidePaidModels`.
+Duk id ba a biya-tier, don haka `isPaidTierAutoId()` mayar da `false` duka biyun kuma `auto/subscription` ya tsira `hidePaidModels`.
 
 ## Inda lambar take
 

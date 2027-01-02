@@ -12,12 +12,12 @@ Déanann an leathanach seo doiciméadú ar an dá chonair statach-config thíos;
 
 ---
 
-## Gineadóir Conair 1 — CLI (gan suiteáil npm)
+## Gineadóir conair 1 — CLI (gan npm install)
 
 Molta d'úsáideoirí deiridh. Longa le OmniRoute. Scríobhann `opencode.json` i bhfeidhm.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

@@ -34,11 +34,20 @@ npm run test:e2e           # ਵਿਕਲਪਿਕ, ਪਰ ਸਿਫ਼ਾਰਸ
 
 ## npm ਭਰੋਸੇਮੰਦ ਪਬਲਿਸ਼ਿੰਗ (v3.8.51 ਤੋਂ ਡਿਫੌਲਟ) — ਬੇਨਤੀ 'ਤੇ ਸਟੇਜ ਕੀਤੀ ਗਈ, ਸਿੱਧੇ ਫਾਲਬੈਕ ਵਜੋਂ
 
-`npm-publish.yml` ਦੁਆਰਾ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਦਾ ਹੈ** npm ਭਰੋਸੇਯੋਗ ਪਬਲਿਸ਼ਿੰਗ (OIDC)** ਮੂਲ ਰੂਪ ਵਿੱਚ: `stage-npm` ਜੌਬ (github-ਹੋਸਟਡ) ਉਸ ਰਨ ਲਈ ਇੱਕ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ npm ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਲਈ GitHub ਦੇ id-ਟੋਕਨ ਦਾ ਆਦਾਨ-ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ, ਰਿਪੋਜ਼ਟਰੀ ਸੀਕਰੇਟਸ ਵਿੱਚ — ਕੋਈ ਲੰਬੇ ਸਮੇਂ ਲਈ npm ਟੋਕਨ ਨਹੀਂ, ਕੋਈ 2FA ਪ੍ਰੋਂਪਟ, ਪ੍ਰੋਵੇਨੈਂਸ ਜੁੜਿਆ ਨਹੀਂ ਹੈ। ਇਹ ਹੁਣ 2FA ਨੂੰ ਛੱਡਣ ਵਾਲੇ ਟੋਕਨਾਂ ਨੂੰ ਰਿਟਾਇਰ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ; ਇਹ WS1.3 ਗਾਰੰਟੀ ਰੱਖਦੇ ਹੋਏ ਪ੍ਰੋਜੈਕਟ ਦੇ v3.8.48 ਤੱਕ ਦੇ ਪੂਰੀ ਤਰ੍ਹਾਂ ਆਟੋਮੈਟਿਕ ਪ੍ਰਵਾਹ ਨੂੰ ਬਹਾਲ ਕਰਦਾ ਹੈ (ਇੱਕ ਲੀਕ ਹੋਇਆ ਟੋਕਨ ਇਕੱਲਾ — ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ, ਕੋਈ ਟੋਕਨ ਨਹੀਂ ਹੈ)।
+`npm-publish.yml` ਦੁਆਰਾ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਦਾ ਹੈ** npm ਭਰੋਸੇਯੋਗ ਪਬਲਿਸ਼ਿੰਗ (OIDC)** ਮੂਲ ਰੂਪ ਵਿੱਚ: `stage-npm` ਜੌਬ (github-ਹੋਸਟਡ) ਉਸ ਰਨ ਲਈ ਇੱਕ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ npm ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਲਈ GitHub ਦੇ id-ਟੋਕਨ ਦਾ ਆਦਾਨ-ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ, ਰਿਪੋਜ਼ਟਰੀ ਸੀਕਰੇਟਸ ਵਿੱਚ — ਕੋਈ ਲੰਬੇ ਸਮੇਂ ਲਈ npm ਟੋਕਨ ਨਹੀਂ, ਕੋਈ 2FA ਪ੍ਰੋਂਪਟ, ਪ੍ਰੋਵੇਨੈਂਸ ਜੁੜਿਆ ਨਹੀਂ ਹੈ। ਇਹ ਹੁਣ ਬਾਈਪਾਸ npm ਪਾਬੰਦੀਆਂ ਹਨ ਜੋ ਕਿ 2FA ਨੂੰ ਛੱਡਣ ਵਾਲੇ ਟੋਕਨਾਂ ਨੂੰ ਰਿਟਾਇਰ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ; ਇਹ WS1.3 ਗਾਰੰਟੀ ਰੱਖਦੇ ਹੋਏ ਪ੍ਰੋਜੈਕਟ ਦੇ v3.8.48 ਤੱਕ ਦੇ ਪੂਰੀ ਤਰ੍ਹਾਂ ਆਟੋਮੈਟਿਕ ਪ੍ਰਵਾਹ ਨੂੰ ਬਹਾਲ ਕਰਦਾ ਹੈ (ਇੱਕ ਲੀਕ ਹੋਇਆ ਟੋਕਨ ਇਕੱਲਾ — ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ, ਕੋਈ ਟੋਕਨ ਨਹੀਂ ਹੈ)।
 
 **ਇੱਕ-ਵਾਰ ਸੈੱਟਅੱਪ (ਮਾਲਕ):** npmjs.com → ਪੈਕੇਜ `omniroute` → ਸੈਟਿੰਗਾਂ → _Trusted Publisher_ → GitHub: ਮਾਲਕ `diegosouzapw`, ਰੈਪੋ `OmniRoute`, ਵਰਕਫਲੋ `npm-publish.yml` (ਵਾਤਾਵਰਣ: ਕੋਈ ਨਹੀਂ)। ਜਦੋਂ ਤੱਕ ਇਹ ਮੌਜੂਦ ਨਹੀਂ ਹੈ, ਆਟੋਮੈਟਿਕ ਸਟੈਪ `ENEEDAUTH` ਨਾਲ ਫੇਲ ਹੋ ਜਾਂਦਾ ਹੈ: `publish_mode=staged` (ਹੇਠਾਂ) ਜਾਂ `direct` ਨਾਲ ਰੀ-ਡਿਸਪੈਚ।
 
-ਉਮੀਦਵਾਰ ਰੈਫ 'ਤੇ `npm-publish.yml` `dry_run=true` ਨਾਲ ਇਸ ਦੇ ਟਾਰਬਾਲ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਨ ਅਤੇ ਪ੍ਰਕਾਸ਼ਿਤ ਕੀਤੇ ਬਿਨਾਂ ਮੈਟ੍ਰਿਕਸ ਸਥਾਪਤ ਕਰਨ ਲਈ ਭੇਜੋ। ਰਨ ਸੰਖੇਪ SHA-256 ਨੂੰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ।
+**ਹਰ ਟੈਗ ਤੋਂ ਪਹਿਲਾਂ ਲੋੜੀਂਦਾ:** ਅੰਤਮ ਵਚਨਬੱਧਤਾ 'ਤੇ `dry_run=true` ਨਾਲ `npm-publish.yml` ਭੇਜੋ। ਇਹ ਟਾਰਬਾਲ ਨੂੰ ਉਸੇ ਤਰ੍ਹਾਂ ਬਣਾਉਂਦਾ ਹੈ, ਪੈਕ ਕਰਦਾ ਹੈ, ਜਿਸ ਤਰ੍ਹਾਂ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਬਿਨਾਂ ਪ੍ਰਕਾਸ਼ਿਤ ਕੀਤੇ; ਰਨ ਸੰਖੇਪ SHA-256 ਨੂੰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ।
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **ਹਰਾ** ਮਤਲਬ `publish` ਅਤੇ ਹਰ `validate-npm-install` ਪੈਰ ਸਫਲ ਹੋ ਗਿਆ ਅਤੇ ਪ੍ਰਕਾਸ਼ਨ ਦੀਆਂ ਨੌਕਰੀਆਂ ਛੱਡ ਦਿੱਤੀਆਂ ਗਈਆਂ।
+- **ਲਾਲ** ਮਤਲਬ ਕੋਈ ਟੈਗ ਨਹੀਂ: ਰੀਲਿਜ਼ ਸ਼ਾਖਾ ਨੂੰ ਠੀਕ ਕਰੋ ਅਤੇ ਨਵੇਂ ਸਿਰ ਦੀ ਰੀਹਰਸਲ ਕਰੋ।
+- ਦੁਬਾਰਾ ਰਿਹਰਸਲ ਕਰੋ ਜਦੋਂ ਰਿਹਰਸਲ ਤੋਂ ਬਾਅਦ ਭੇਜੀ ਗਈ ਫਾਈਲ ਬਦਲ ਗਈ ਹੈ, ਜਾਂ ਜਦੋਂ ਇਹ 24 ਘੰਟਿਆਂ ਤੋਂ ਵੱਧ ਪੁਰਾਣੀ ਹੈ: `npm install` ਜਿਸ ਦਿਨ ਇਹ ਚੱਲਦਾ ਹੈ ਉਸ ਦਿਨ ਨਿਰਭਰਤਾ ਸੀਮਾਵਾਂ ਨੂੰ ਹੱਲ ਕਰਦਾ ਹੈ।
+- ਟੈਗ `main` ਦੀ ਪ੍ਰਤੀਬੱਧਤਾ 'ਤੇ ਜਾਂਦਾ ਹੈ। `git fetch origin main` ਚਲਾਓ. ਜੇਕਰ `git diff --name-only <rehearsed commit> origin/main` ਇੱਕ ਫਾਈਲ ਨੂੰ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ ਜੋ ਭੇਜਦੀ ਹੈ, `main` ਵੀ ਰੀਹਰਸਲ ਕਰੋ (`--ref main`)।
 
 ### ਪੜਾਅਵਾਰ ਪ੍ਰਕਾਸ਼ਨ (ਬੇਨਤੀ 'ਤੇ — `publish_mode=staged`)
 
@@ -51,21 +60,21 @@ npm-publish ਵਰਕਫਲੋ ਹੁਣ ਸਿੱਧੇ ਤੌਰ 'ਤੇ ਪ�
 3. `npm stage approve <id>` — 2FA ਪ੍ਰੋਂਪਟ IS ਪ੍ਰਕਾਸ਼ਿਤ ਕਰੋ। `npm stage reject <id>` ਰੱਦ ਕਰਦਾ ਹੈ।
 4. ਪੋਸਟ-ਪਬਲਿਸ਼ ਨੈੱਟ: ਪੋਸਟ-ਪਬਲਿਸ਼ ਵੈਰੀਫਾਇਰ (v3.8.49 ਪਲਾਨ ਦਾWS1 4) ਜਨਤਕ ਰਜਿਸਟਰੀ ਤੋਂ ਪ੍ਰਕਾਸ਼ਿਤ ਸੰਸਕਰਣ ਨੂੰ ਇੱਕ ਸਾਫ਼ ਕੰਟੇਨਰ ਵਿੱਚ ਸਥਾਪਿਤ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸਨੂੰ ਬੂਟ ਕਰਦਾ ਹੈ।
 
-**ਐਮਰਜੈਂਸੀ ਫਾਲਬੈਕ:** `workflow_dispatch` ਨਾਲ `publish_mode=direct` ਲੀਗੇਸੀ ਤੁਰੰਤ `npm publish` ਬਹਾਲ ਕਰਦਾ ਹੈ (ਸਿਰਫ਼ ਤਾਂ ਹੀ ਵਰਤੋ ਜੇਕਰ ਸਟੇਜਿੰਗ ਆਪਣੇ ਆਪ ਵਿੱਚ ਦੁਰਵਿਵਹਾਰ ਕਰਦੀ ਹੈ; ਰਿਕਾਰਡ ਕਿਉਂ)।
+**ਐਮਰਜੈਂਸੀ ਫਾਲਬੈਕ:** `publish_mode=direct` ਨਾਲ `workflow_dispatch` ਲੀਗੇਸੀ ਤੁਰੰਤ `npm publish` ਬਹਾਲ ਕਰਦਾ ਹੈ (ਸਿਰਫ਼ ਤਾਂ ਹੀ ਵਰਤੋ ਜੇਕਰ ਸਟੇਜਿੰਗ ਆਪਣੇ ਆਪ ਵਿੱਚ ਦੁਰਵਿਵਹਾਰ ਕਰਦਾ ਹੈ; ਕਿਉਂ ਰਿਕਾਰਡ ਕਰੋ)।
 
 **ਵਨ-ਟਾਈਮ ਹਾਰਡਨਿੰਗ (ਮਾਲਕ, npmjs.com):** ਸਿਰਫ਼-ਸਟੇਜ ਮੋਡ ਵਿੱਚ `omniroute` ਲਈ ਭਰੋਸੇਮੰਦ ਪ੍ਰਕਾਸ਼ਕ ਨੂੰ ਸੰਰਚਿਤ ਕਰੋ ਤਾਂ ਕਿ ਇੱਕ ਲੀਕ ਕੀਤਾ ਗਿਆ ਲੰਬੇ ਸਮੇਂ ਤੱਕ ਚੱਲਣ ਵਾਲਾ ਟੋਕਨ ਕਿਸੇ ਵੀ ਥਾਂ ਤੋਂ ਸਿੱਧੇ `npm publish` ਨਹੀਂ ਕਰ ਸਕਦਾ — CI ਸਿਰਫ਼ ਸਟੇਜ ਕਰ ਸਕਦਾ ਹੈ; ਸਿਰਫ਼ ਮਾਲਕ ਦੀ 2FA ਰੀਲੀਜ਼।
 
 **ਟੁੱਟੀ ਹੋਈ ਕਲਾਤਮਕ ਪਲੇਬੁੱਕ (ਬਦਲਿਆ ਨਹੀਂ):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ਨੂੰ ਡਿਫਾਲਟ ਰਿਫਲੈਕਸ (ਮਿੰਟ, ਉਲਟਾਉਣਯੋਗ); `npm unpublish` ਸਿਰਫ਼ 72h/no-dependents ਵਿੰਡੋ ਦੇ ਅੰਦਰ ਅਤੇ ਕਦੇ ਵੀ ਪਹਿਲੀ ਚਾਲ ਦੇ ਤੌਰ 'ਤੇ ਨਹੀਂ। Docker: ਕਦੇ ਵੀ ਵਰਜਨ ਟੈਗ ਨੂੰ ਦੁਬਾਰਾ ਨਾ ਲਿਖੋ — ਰੋਲਬੈਕ `latest` ਨੂੰ ਆਖਰੀ ਚੰਗੇ ਡਾਇਜੈਸਟ ਲਈ ਪੁਨਰ-ਪੁਆਇੰਟ ਕਰ ਰਿਹਾ ਹੈ।
 
-**Docker ਹੱਬ `latest` (ਹਰੇਕ ਸਥਿਰ SemVer ਪ੍ਰਕਾਸ਼ਨ ਲਈ ਲੋੜੀਂਦਾ):** `docker-publish` ਵਰਕਫਲੋ ਨੂੰ ਟੈਗ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ** ਦੋਵੇਂ** `X.Y.Z` ਅਤੇ, ਜਦੋਂ `should-promote-latest.sh` ਸਹਿਮਤ ਹੁੰਦਾ ਹੈ ਇਹ ਉੱਚਤਮ ਸਥਿਰ SemVer ਹੈ, `:latest` ਨਾਲ** ਉਸੇ ਹੀ ਡਾਇਜੈਸਟ** . ਨੌਕਰੀ ਤੋਂ ਬਾਅਦ: ਹੱਬ `latest` ਡਾਈਜੈਸਟ ਨਵੇਂ SemVer ਡਾਇਜੈਸਟ ਅਤੇ `last_updated` ਮੂਵਡ ਦੇ ਬਰਾਬਰ ਹੈ। `:latest` ਪੁਰਾਣੇ ਬਿਲਡ 'ਤੇ ਨਾ ਛੱਡੋ ਜਦੋਂ ਕਿ ਰੀਲੀਜ਼ ਨੋਟ ਫਿਕਸਾਂ ਬਾਰੇ ਗੱਲ ਕਰਦੇ ਹਨ ਜੋ ਸਿਰਫ git 'ਤੇ ਮੌਜੂਦ ਹਨ। ਕੰਪੋਜ਼ ਕਵਿੱਕਸਟਾਰਟਸ `:latest` ਵਰਤੋਂ ਕਰਦੇ ਹਨ; GitOps `X.Y.Z` ਪਿੰਨ ਕਰਦੇ ਰਹਿਣਾ ਚਾਹੀਦਾ ਹੈ। [Docker ਰੀਲੀਜ਼ ਚੈਨਲ](../guides/DOCKER_GUIDE.md#release-channels) ਅਤੇ #10317 ਦੇਖੋ।
+**Docker ਹੱਬ `latest` (ਹਰੇਕ ਸਥਿਰ SemVer ਪ੍ਰਕਾਸ਼ਨ ਲਈ ਲੋੜੀਂਦਾ):** `docker-publish` ਵਰਕਫਲੋ ਨੂੰ ਟੈਗ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ** ਦੋਵੇਂ** `X.Y.Z` ਅਤੇ, ਜਦੋਂ `should-promote-latest.sh` ਸਹਿਮਤ ਹੁੰਦਾ ਹੈ ਇਹ ਉੱਚਤਮ ਸਥਿਰ SemVer ਹੈ, `:latest` ਨਾਲ** ਉਸੇ ਹੀ ਡਾਇਜੈਸਟ** . ਨੌਕਰੀ ਤੋਂ ਬਾਅਦ: ਹੱਬ `latest` ਡਾਇਜੈਸਟ ਨਵੇਂ SemVer ਡਾਈਜਸਟ ਅਤੇ `last_updated` ਮੂਵਡ ਦੇ ਬਰਾਬਰ ਹੈ। `:latest` ਪੁਰਾਣੇ ਬਿਲਡ 'ਤੇ ਨਾ ਛੱਡੋ ਜਦੋਂ ਕਿ ਰੀਲੀਜ਼ ਨੋਟਸ ਫਿਕਸਾਂ ਬਾਰੇ ਗੱਲ ਕਰਦੇ ਹਨ ਜੋ ਸਿਰਫ git 'ਤੇ ਮੌਜੂਦ ਹਨ। ਕੰਪੋਜ਼ ਕਵਿੱਕਸਟਾਰਟਸ `:latest` ਵਰਤੋਂ ਕਰਦੇ ਹਨ; GitOps `X.Y.Z` ਪਿੰਨ ਕਰਦੇ ਰਹਿਣਾ ਚਾਹੀਦਾ ਹੈ। [Docker ਰੀਲੀਜ਼ ਚੈਨਲ](../guides/DOCKER_GUIDE.md#release-channels) ਅਤੇ #10317 ਦੇਖੋ।
 
-**Docker ਹੱਬ ਸੰਸਥਾ ਰਿਪੋਜ਼ਟਰੀ (`cheaperinference/omniroute`):** Docker ਹੱਬ ਨਾਮ-ਸਥਾਨਾਂ ਦੇ ਵਿਚਕਾਰ ਇੱਕ ਰਿਪੋਜ਼ਟਰੀ ਨੂੰ ਮੂਵ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ, ਇਸਲਈ `diegosouzapw/omniroute` ਆਪਣੀ ਪੁੱਲ ਹਿਸਟਰੀ ਅਤੇ ਹਰ ਰੀਲੀਜ਼ ਨੂੰ ਰੱਖਦਾ ਹੈ, ਅਤੇ `docker-publish` ਦਾ `mirror-org-dockerhub` ਜੌਬ ਹਰੇਕ ਜਾਰੀ ਕੀਤੇ ਸੰਸਕਰਣ (ਅਤੇ `:latest` ਜਦੋਂ ਪ੍ਰਮੋਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ) ਨੂੰ `ghcr.io/cheaper-inference/omniroute` ਤੋਂ ਸੰਗਠਨ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਨਕਲ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ਭੇਦ ਦੀ ਲੋੜ ਹੈ; ਉਹਨਾਂ ਤੋਂ ਬਿਨਾਂ ਨੌਕਰੀ "Docker Hub org mirror skipped" ਚੇਤਾਵਨੀ ਨਾਲ ਹਰਾ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਹੋਰ ਰਜਿਸਟਰੀਆਂ ਆਮ ਤੌਰ 'ਤੇ ਪ੍ਰਕਾਸ਼ਿਤ ਹੁੰਦੀਆਂ ਹਨ। ਬਾਅਦ ਵਿੱਚ ਇੱਕ ਜਾਰੀ ਕੀਤੇ ਸੰਸਕਰਣ ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਨ ਲਈ, ਚਲਾਓ** ਐਕਸ਼ਨ → ਮਿਰਰ Docker ਚਿੱਤਰ ਨੂੰ Docker ਹੱਬ org → ਰਨ ਵਰਕਫਲੋ** `version=X.Y.Z` (ਅਤੇ ਉੱਚੇ ਸਥਿਰ ਸੰਸਕਰਣ ਲਈ `promote_latest` ): ਇਹ ਮੌਜੂਦਾ ਚਿੱਤਰਾਂ ਦੀ ਨਕਲ ਕਰਦਾ ਹੈ, ਕੋਈ ਪੁਨਰ-ਨਿਰਮਾਣ ਨਹੀਂ। ਉਸ ਰਿਪੋਜ਼ਟਰੀ ਦਾ Docker ਹੱਬ ਸੰਖੇਪ ਜਾਣਕਾਰੀ ਹੱਥ ਨਾਲ ਸੈੱਟ ਕੀਤੀ ਗਈ ਹੈ: API ਜੋ ਇਸਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦੇ ਹਨ ਸੰਗਠਨ ਪਹੁੰਚ ਟੋਕਨਾਂ ਨੂੰ ਰੱਦ ਕਰਦੇ ਹਨ। `deploy/dockerhub/README.md` ਦੀ ਸਮੱਗਰੀ ਨੂੰ ਪੇਸਟ ਕਰੋ, ਉਹੀ ਫਾਈਲ ਜੋ ਪ੍ਰਕਾਸ਼ਿਤ ਵਰਕਫਲੋ `diegosouzapw/omniroute` ਨੂੰ ਭੇਜਦੀ ਹੈ।
+**Docker ਹੱਬ ਸੰਸਥਾ ਰਿਪੋਜ਼ਟਰੀ (`cheaperinference/omniroute`):** Docker ਹੱਬ ਨਾਮ-ਸਥਾਨਾਂ ਦੇ ਵਿਚਕਾਰ ਇੱਕ ਰਿਪੋਜ਼ਟਰੀ ਨੂੰ ਮੂਵ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ, ਇਸਲਈ `diegosouzapw/omniroute` ਆਪਣੀ ਪੁੱਲ ਹਿਸਟਰੀ ਅਤੇ ਹਰ ਰੀਲੀਜ਼ ਨੂੰ ਰੱਖਦਾ ਹੈ, ਅਤੇ `docker-publish` ਦਾ `mirror-org-dockerhub` ਜੌਬ ਹਰੇਕ ਜਾਰੀ ਕੀਤੇ ਸੰਸਕਰਣ (ਅਤੇ `:latest` ਜਦੋਂ ਪ੍ਰਮੋਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ) ਨੂੰ `ghcr.io/cheaper-inference/omniroute` ਤੋਂ ਸੰਗਠਨ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਨਕਲ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ਭੇਦ ਦੀ ਲੋੜ ਹੈ; ਉਹਨਾਂ ਤੋਂ ਬਿਨਾਂ ਨੌਕਰੀ "Docker Hub org mirror skipped" ਚੇਤਾਵਨੀ ਨਾਲ ਹਰਾ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਹੋਰ ਰਜਿਸਟਰੀਆਂ ਆਮ ਤੌਰ 'ਤੇ ਪ੍ਰਕਾਸ਼ਿਤ ਹੁੰਦੀਆਂ ਹਨ। ਬਾਅਦ ਵਿੱਚ ਇੱਕ ਜਾਰੀ ਕੀਤੇ ਸੰਸਕਰਣ ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਨ ਲਈ, ਚਲਾਓ** ਐਕਸ਼ਨ → ਮਿਰਰ Docker ਚਿੱਤਰ ਨੂੰ Docker ਹੱਬ org → ਰਨ ਵਰਕਫਲੋ** `version=X.Y.Z` (ਅਤੇ ਉੱਚੇ ਸਥਿਰ ਸੰਸਕਰਣ ਲਈ `promote_latest` ): ਇਹ ਮੌਜੂਦਾ ਚਿੱਤਰਾਂ ਦੀ ਨਕਲ ਕਰਦਾ ਹੈ, ਕੋਈ ਪੁਨਰ-ਨਿਰਮਾਣ ਨਹੀਂ। ਉਸ ਰਿਪੋਜ਼ਟਰੀ ਦਾ Docker ਹੱਬ ਸੰਖੇਪ ਜਾਣਕਾਰੀ ਹੱਥ ਨਾਲ ਸੈੱਟ ਕੀਤੀ ਗਈ ਹੈ: API ਜੋ ਇਸਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦੇ ਹਨ ਸੰਗਠਨ ਪਹੁੰਚ ਟੋਕਨਾਂ ਨੂੰ ਰੱਦ ਕਰਦੇ ਹਨ। `deploy/dockerhub/README.md` ਦੀ ਸਮੱਗਰੀ ਨੂੰ ਪੇਸਟ ਕਰੋ, ਉਹੀ ਫਾਈਲ ਜੋ ਪ੍ਰਕਾਸ਼ਿਤ ਵਰਕਫਲੋ `diegosouzapw/omniroute` ਨੂੰ ਭੇਜਦਾ ਹੈ।
 
-ਇਹੀ ਵਰਕਫਲੋ 2027-06-30 ਤੱਕ ਲੀਗੇਸੀ GHCR ਪੈਕੇਜ `ghcr.io/diegosouzapw/omniroute` ਤੇ ਹਰ ਰੀਲੀਜ਼ ਦੀ ਨਕਲ ਵੀ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਇਸ 'ਤੇ ਪਿੰਨ ਕੀਤੇ ਇੰਸਟੌਲ ਅੱਪਡੇਟ ਹੁੰਦੇ ਰਹਿੰਦੇ ਹਨ; ਇਸ ਦੇ ਸੂਚਕਾਂਕ ਵਿੱਚ " `ghcr.io/cheaper-inference/omniroute` ਵਿੱਚ ਤਬਦੀਲ" ਵਰਣਨ ਹੁੰਦਾ ਹੈ। ਇਸ ਨੂੰ `GHCR_LEGACY_TOKEN` ਗੁਪਤ ( `write:packages` ਦੇ ਨਾਲ `diegosouzapw` ਦਾ ਇੱਕ ਕਲਾਸਿਕ ਨਿੱਜੀ ਪਹੁੰਚ ਟੋਕਨ) ਦੀ ਲੋੜ ਹੈ; ਇਸ ਤੋਂ ਬਿਨਾਂ ਉਹ ਨੌਕਰੀ "ਲੇਗੇਸੀ GHCR ਮਿਰਰ ਛੱਡੀ ਗਈ" ਚੇਤਾਵਨੀ ਨਾਲ ਛੱਡੀ ਜਾਂਦੀ ਹੈ।
+ਇਹੀ ਵਰਕਫਲੋ 2027-06-30 ਤੱਕ ਲੀਗੇਸੀ GHCR ਪੈਕੇਜ `ghcr.io/diegosouzapw/omniroute` ਤੇ ਹਰ ਰੀਲੀਜ਼ ਦੀ ਨਕਲ ਵੀ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਇਸ 'ਤੇ ਪਿੰਨ ਕੀਤੇ ਇੰਸਟੌਲ ਅੱਪਡੇਟ ਹੁੰਦੇ ਰਹਿੰਦੇ ਹਨ; ਇਸ ਦੇ ਸੂਚਕਾਂਕ ਵਿੱਚ " `ghcr.io/cheaper-inference/omniroute` ਵਿੱਚ ਤਬਦੀਲ" ਵਰਣਨ ਹੁੰਦਾ ਹੈ। ਇਸ ਨੂੰ `GHCR_LEGACY_TOKEN` ਗੁਪਤ ( `write:packages` ਦੇ ਨਾਲ `diegosouzapw` ਦਾ ਇੱਕ ਕਲਾਸਿਕ ਨਿੱਜੀ ਪਹੁੰਚ ਟੋਕਨ) ਦੀ ਲੋੜ ਹੈ; ਇਸ ਤੋਂ ਬਿਨਾਂ ਉਹ ਨੌਕਰੀ "Legacy GHCR mirror skipped" ਚੇਤਾਵਨੀ ਨਾਲ ਛੱਡੀ ਜਾਂਦੀ ਹੈ।
 
 ### ਇੱਕ ਜੰਮੇ ਹੋਏ ਰੀਲੀਜ਼ ਲਈ ਉਮੀਦਵਾਰ ਚਿੱਤਰ
 
-`docker-publish` skips ਇੱਕ ਰੀਲਿਜ਼ ਸ਼ਾਖਾ ਨੂੰ ਧੱਕਦਾ ਹੈ ਜਦੋਂ ਇਹ ਡਿਫਾਲਟ ਸ਼ਾਖਾ ਬਣਨਾ ਬੰਦ ਕਰ ਦਿੰਦਾ ਹੈ। ਟੈਗ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ, ਹੱਥੀਂ ਚਲਾਓ**Docker ਉਮੀਦਵਾਰ ਚਿੱਤਰ** `ref` ਨੂੰ ਫਰੋਜ਼ਨ ਰੀਲੀਜ਼ ਬ੍ਰਾਂਚ ਜਾਂ ਪੂਰੀ ਕਮਿਟ SHA ਲਈ ਸੈੱਟ ਕੀਤਾ ਗਿਆ ਹੈ। ਵਰਕਫਲੋ ਚਿੱਤਰ ਨੂੰ ਬਣਾਉਂਦਾ ਹੈ, ਸਮੋਕ-ਟੈਸਟ ਲੌਗਇਨ ਅਤੇ ਪਾਸਕੀਜ਼ ਕਰਦਾ ਹੈ, ਅਤੇ ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਿੱਤਰ ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕੀਤੇ ਬਿਨਾਂ 3-ਦਿਨ ਦੀ ਰਨ ਆਰਟੀਫੈਕਟ ਵਜੋਂ ਰੱਖਦਾ ਹੈ।
+`docker-publish` skips ਇੱਕ ਰੀਲਿਜ਼ ਸ਼ਾਖਾ ਨੂੰ ਧੱਕਦਾ ਹੈ ਜਦੋਂ ਇਹ ਡਿਫਾਲਟ ਸ਼ਾਖਾ ਬਣਨਾ ਬੰਦ ਕਰ ਦਿੰਦਾ ਹੈ। ਟੈਗ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ, ਹੱਥੀਂ ਚਲਾਓ**Docker ਉਮੀਦਵਾਰ ਚਿੱਤਰ** `ref` ਨੂੰ ਫ਼੍ਰੋਜ਼ਨ ਰੀਲੀਜ਼ ਸ਼ਾਖਾ ਜਾਂ ਪੂਰੀ ਕਮਿਟ SHA ਲਈ ਸੈੱਟ ਕੀਤਾ ਗਿਆ ਹੈ। ਵਰਕਫਲੋ ਚਿੱਤਰ ਨੂੰ ਬਣਾਉਂਦਾ ਹੈ, ਸਮੋਕ-ਟੈਸਟ ਲੌਗਇਨ ਅਤੇ ਪਾਸਕੀਜ਼ ਕਰਦਾ ਹੈ, ਅਤੇ ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਿੱਤਰ ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕੀਤੇ ਬਿਨਾਂ 3-ਦਿਨ ਦੀ ਰਨ ਆਰਟੀਫੈਕਟ ਵਜੋਂ ਰੱਖਦਾ ਹੈ।
 
 ### DigitalOcean ਮਾਰਕੀਟਪਲੇਸ ਚਿੱਤਰ
 
@@ -107,7 +116,7 @@ E2E ਮੈਟ੍ਰਿਕਸ ਨੂੰ ਆਪਣੇ-ਆਪ ਛੱਡ ਦਿੰ�
 
 ### ਸੰਸਕਰਣ ਅਤੇ ਚੇਂਜਲੌਗ
 
-- [ ] `/version-bump-cc <patch|minor|major>` ਚਲਾਓ (Claude ਕੋਡ ਹੁਨਰ)
+- [ ] `/version-bump-cc <patch|minor|major>` ਚਲਾਓ (Claude Code ਹੁਨਰ)
   - ਬੰਪਸ `package.json`, `electron/package.json`
   - ਪਿਛਲੇ ਟੈਗ ਤੋਂ git ਕਮਿਟ ਤੋਂ `CHANGELOG.md` ਮੁੜ-ਬਣਾਉਂਦਾ ਹੈ
   - README.md ਬੈਜ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ
@@ -162,7 +171,7 @@ E2E ਮੈਟ੍ਰਿਕਸ ਨੂੰ ਆਪਣੇ-ਆਪ ਛੱਡ ਦਿੰ�
 ### ਦਸਤਾਵੇਜ਼ੀਕਰਨ
 
 - [ ] `npm run check:docs-sync` ਪਾਸ (ਪ੍ਰੀ-ਕਮਿਟ ਦੁਆਰਾ ਆਟੋ-ਰਨ)
-- [ ] `npm run check:docs-all` ਪਾਸ ਕਰਦਾ ਹੈ। ਇਸਦੀ ਸਲਾਹਕਾਰ `check:deprecated-versions` ਫਲੈਗ ਸੰਸਕਰਣਾਂ ਨੂੰ ਸਪੱਸ਼ਟ ਤੌਰ 'ਤੇ OmniRoute (3.6.x ਅਤੇ ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਵਾਲੇ) ਨਾਲ ਜੋੜਦਾ ਹੈ ਅਤੇ ਤਾਰੀਖਾਂ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਹੈ।
+- [ ] `npm run check:docs-all` ਪਾਸ ਕਰਦਾ ਹੈ। ਇਸਦੀ ਸਲਾਹਕਾਰ `check:deprecated-versions` ਫਲੈਗ ਸੰਸਕਰਣਾਂ ਨੂੰ ਸਪੱਸ਼ਟ ਤੌਰ 'ਤੇ OmniRoute (3.6.x ਅਤੇ ਇਸ ਤੋਂ ਪਹਿਲਾਂ) ਨੂੰ ਦਰਸਾਉਂਦਾ ਹੈ ਅਤੇ ਤਾਰੀਖਾਂ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਹੈ।
 - [ ] `npm run check:env-doc-sync` ਬਾਹਰ ਨਿਕਲਦਾ ਹੈ 0 — ਕੋਡ ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env ਇਕਰਾਰਨਾਮਾ ਬਰਕਰਾਰ ਹੈ
 - [ ] `npm run check:doc-links` ਪੁਨਰਗਠਨ ਤੋਂ ਬਾਅਦ 0 — ਕੋਈ ਟੁੱਟੇ ਹੋਏ ਅੰਦਰੂਨੀ ਮਾਰਕਡਾਊਨ ਹਵਾਲੇ ਤੋਂ ਬਾਹਰ ਨਿਕਲਦਾ ਹੈ
 - [ ] `docs/architecture/ARCHITECTURE.md` ਨੇ storage/runtime drift ਲਈ ਸਮੀਖਿਆ ਕੀਤੀ
@@ -216,11 +225,11 @@ E2E ਮੈਟ੍ਰਿਕਸ ਨੂੰ ਆਪਣੇ-ਆਪ ਛੱਡ ਦਿੰ�
 
 ਰਿਪੋਜ਼ਟਰੀ ਤਿੰਨ ਵੱਖਰੀਆਂ ਆਉਟਪੁੱਟ ਡਾਇਰੈਕਟਰੀਆਂ ਦੀ ਵਰਤੋਂ ਕਰਦੀ ਹੈ — ਉਹਨਾਂ ਨੂੰ ਕਦੇ ਨਹੀਂ ਮਿਲਾਉਂਦਾ:
 
-| ਡਾਇਰੈਕਟਰੀ | ਮਕਸਦ                                              | ਟਰੈਕ ਕੀਤਾ?     |
-| --------- | ------------------------------------------------- | -------------- |
-| `src/`    | ਐਪਲੀਕੇਸ਼ਨ ਸਰੋਤ (TypeScript / TSX)                 | ਹਾਂ            |
-| `.build/` | ਵਿਚਕਾਰਲੇ — `next build` ਆਉਟਪੁੱਟ (`distDir`) ਬਣਾਓ  | ਨਹੀਂ (ਅਣਡਿੱਠਾ) |
-| `dist/`   | `assembleStandalone` ਦੁਆਰਾ ਅਸੈਂਬਲ ਕੀਤੇ npm ਬੰਡਲ — | ਨਹੀਂ (ਅਣਡਿੱਠਾ) |
+| ਡਾਇਰੈਕਟਰੀ  | ਮਕਸਦ                                          | ਟਰੈਕ ਕੀਤਾ?    |
+| --------- | --------------------------------------------- | ------------ |
+| `src/`    | ਐਪਲੀਕੇਸ਼ਨ ਸਰੋਤ (TypeScript / TSX)                | ਹਾਂ           |
+| `.build/` | ਵਿਚਕਾਰਲੇ — `next build` ਆਉਟਪੁੱਟ (`distDir`) ਬਣਾਓ | ਨਹੀਂ (ਅਣਡਿੱਠਾ) |
+| `dist/`   | `assembleStandalone` ਦੁਆਰਾ ਅਸੈਂਬਲ ਕੀਤੇ npm ਬੰਡਲ —  | ਨਹੀਂ (ਅਣਡਿੱਠਾ) |
 
 > **ਆਪਰੇਟਰ ਨੋਟ:** ਰਿਮੋਟ VPS ਚਿੱਤਰ ਡਾਇਰੈਕਟਰੀ `/usr/lib/node_modules/omniroute/app/` ਰਹਿੰਦੀ ਹੈ। ਸਿਰਫ** ਇਨ-ਰੇਪੋ** ਬਿਲਡ ਆਉਟਪੁੱਟ ਮੂਵ (`app/` → `dist/`)। ਰਿਮੋਟ `app/` dir — ਵਿੱਚ `dist/` ਸਮੱਗਰੀ ਨੂੰ rsync ਕਰਨ ਦੇ ਹੁਨਰਾਂ ਨੂੰ VPS ਮਾਰਗ ਵਿੱਚ ਤਬਦੀਲੀਆਂ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।
 
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` ਨਿਰਮਾਣ ਤੋਂ ਬਾਅਦ ਮੌਜੂਦ ਹੈ
 - [ ] ਵਿਕਲਪਿਕ ਸਥਾਨਕ ਪੈਕਡ-ਰਨਟਾਈਮ ਸਮੋਕ: `npm run dev:candidate -- validate` `npm run dev:candidate -- build` ਤੋਂ ਬਾਅਦ ਪੈਕ ਕੀਤੇ ਟਾਰਬਾਲ ਨੂੰ ਇੱਕ ਅਲੱਗ `DATA_DIR` 'ਤੇ ਬੂਟ ਕਰਦਾ ਹੈ ਅਤੇ `/api/health` + `/v1/models` ਜਾਂਚ ਕਰਦਾ ਹੈ ( [ਯੋਗਦਾਨ ਗੋਲਡਨ ਪਾਥ](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ਵੇਖੋ )
 
+<a id="tagging--release"></a>
+
 ### ਟੈਗਿੰਗ ਅਤੇ ਰੀਲੀਜ਼
 
-- [ ] `/generate-release-cc` ਚਲਾਓ (Claude ਕੋਡ ਹੁਨਰ):
+- [ ] ਰੀਲੀਜ਼ PR ਮਿਲਾਉਣ ਤੋਂ ਪਹਿਲਾਂ: ਹਰ ਪੈਰ ਦਾ**Docker ਇੰਸਟਾਲ ਪ੍ਰਮਾਣਿਕਤਾ** ਇਸ ਦੇ ਸਿਰ 'ਤੇ ਸਫਲ ਰਿਹਾ. ਇੱਕ PR ਨੂੰ ਬੰਦ ਕਰਨ ਨਾਲ ਉਹ ਦੌੜਾਂ ਰੱਦ ਹੋ ਜਾਂਦੀਆਂ ਹਨ ਜੋ ਅਜੇ ਵੀ ਕਤਾਰ ਵਿੱਚ ਹਨ ਜਾਂ ਪ੍ਰਗਤੀ ਵਿੱਚ ਹਨ
+- [ ] ਟੈਗ ਤੋਂ ਪਹਿਲਾਂ: ਟੈਗ ਕਰਨ ਲਈ ਵਚਨਬੱਧਤਾ ਲਈ `npm-publish.yml` ਰਿਹਰਸਲ (`dry_run=true`) ਹਰਾ ਹੈ ( [ਵੇਰਵੇ](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] ਰਿਲੀਜ਼ ਹੋਣ 'ਤੇ PR ਦੇ ਸਿਰ 'ਤੇ, `Lint`, `Build` ਅਤੇ `Unit Tests` ਨੌਕਰੀਆਂ `success` ਦੇ ਤੌਰ 'ਤੇ ਸਮਾਪਤ ਹੋ ਗਈਆਂ। `Gate / CI` ਵੀ ਪਾਸ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਉਹਨਾਂ ਨੂੰ ਛੱਡਿਆ ਗਿਆ ਸੀ
+- [ ] ਅਭੇਦ ਹੋਣ ਤੋਂ ਬਾਅਦ, `git fetch origin main` ਚਲਾਓ ਅਤੇ ਫਾਈਲਾਂ ਦੀ ਤੁਲਨਾ ਕਰੋ: `git diff --name-only <release PR head> origin/main`. ਕੋਈ ਆਉਟਪੁੱਟ ਦਾ ਮਤਲਬ ਹੈ ਕਿ `main` ਕੋਲ PR ਵਰਗੀਆਂ ਫਾਈਲਾਂ ਹਨ। ਟੈਗ ਤੋਂ ਪਹਿਲਾਂ, `main` ਰਨ ਦੇ ਹਰ ਕੰਮ ਦੀ ਉਡੀਕ ਕਰੋ, ਕਿਉਂਕਿ ਕੁਝ ਸਿਰਫ਼ ਉੱਥੇ ਹੀ ਚੱਲਦੇ ਹਨ, ਜਿਵੇਂ ਕਿ `Ecosystem E2E` ਅਤੇ `Electron Package Smoke`। ਅਪਵਾਦ `Unit Tests` ਹਨ, ਜੋ ਪਹਿਲਾਂ ਹੀ PR'ਤੇ ਪਾਸ ਹੋ ਚੁੱਕੇ ਹਨ, ਅਤੇ ਉਹ ਨੌਕਰੀਆਂ ਜਿਨ੍ਹਾਂ ਦੀ ਲੋੜ ਹੈ: `Coverage`, `SonarQube`, `Gate / CI` ਅਤੇ `CI Dashboard`। ਜਦੋਂ ਦੌੜ ਖਤਮ ਹੁੰਦੀ ਹੈ ਤਾਂ ਉਹਨਾਂ ਨੂੰ ਪੜ੍ਹੋ। ਇੱਕ ਲਾਲ ਕੰਮ ਟੈਗ ਨੂੰ ਉਦੋਂ ਤੱਕ ਰੋਕਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਕੋਈ ਇਸਨੂੰ ਨਹੀਂ ਪੜ੍ਹਦਾ। ਕਿਸੇ ਵੀ ਆਉਟਪੁੱਟ ਦਾ ਮਤਲਬ ਹੈ ਪੂਰੀ ਰਨ ਦੀ ਉਡੀਕ ਕਰਨਾ। ਕਿਸੇ ਵੀ ਤਰ੍ਹਾਂ, npm ਰਿਹਰਸਲ ਅਤੇ ਉੱਪਰ ਦਿੱਤੇ Docker ਸਥਾਪਨਾ ਦੀ ਲੋੜ ਹੈ
+- [ ] `/generate-release-cc` ਚਲਾਓ (Claude Code ਹੁਨਰ):
   - ਟੈਗ `vX.Y.Z` ਬਣਾਉਂਦਾ ਹੈ
   - ਟੈਗ ਅਤੇ ਸ਼ਾਖਾ ਨੂੰ ਧੱਕਦਾ ਹੈ
   - ਚੇਂਜਲੌਗ ਬਾਡੀ ਨਾਲ GitHub ਰੀਲੀਜ਼ ਖੋਲ੍ਹਦਾ ਹੈ
   - Electron ਸਥਾਪਕਾਂ ਨੂੰ ਨੱਥੀ ਕਰਦਾ ਹੈ (ਜੇ ਬਣਾਇਆ ਗਿਆ ਹੈ)
+
+ਰੀਲੀਜ਼ ਦੇ ਅੰਕੜੇ ਟੈਗ ਦੇ `CHANGELOG.md` ਤੋਂ ਆਉਂਦੇ ਹਨ, ਇਸ ਲਈ ਟੈਗ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸਦੇ ਕੁੱਲਾਂ ਦੀ ਜਾਂਚ ਕਰੋ। ਆਖਰੀ ਮੇਲ-ਮਿਲਾਪ ਤੋਂ ਪਹਿਲਾਂ ਤਿਆਰ ਕੀਤੀ ਗਈ ਇੱਕ ਸੰਸਥਾ ਵਿੱਚ ਹੋਰ ਗਿਣਤੀਆਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਦੋਵਾਂ ਫਾਈਲਾਂ ਨੂੰ ਇਕੱਠੇ ਰੈਂਡਰ ਕਰੋ** ਟੈਗਿੰਗ ਦੇ ਬਾਅਦ** , ਅਤੇ ਜੇਕਰ ਰੈਂਡਰਿੰਗ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ ਤਾਂ ਬੰਦ ਕਰੋ। ਪੂਰਾ ਲੇਜ਼ਰ GitHub ਦੀ 125,000-ਅੱਖਰ ਬਾਡੀ ਸੀਮਾ ਨੂੰ ਪਾਰ ਕਰ ਸਕਦਾ ਹੈ, ਇਸਲਈ ਇਹ ਅਟੈਚਮੈਂਟ ਵਿੱਚ ਚਲਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਬਾਡੀ ਟੈਗ ਕੀਤੇ ਅੰਕੜਿਆਂ ਦੇ ਨਾਲ ਕਿਉਰੇਟਿਡ ਡਰਾਫਟ ਨੂੰ ਰੱਖਦਾ ਹੈ।
+
 - [ ] ਜਾਂ ਹੱਥੀਂ:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+ਤੀਜੀ ਦਲੀਲ ਕਿਊਰੇਟਿਡ ਮਾਰਕਡਾਊਨ ਡਰਾਫਟ ਹੈ: ਅੱਪਗ੍ਰੇਡ ਨੋਟਸ, ਹਾਈਲਾਈਟਸ ਅਤੇ ਕ੍ਰੈਡਿਟ। ਇਸਦੇ ਬਿਨਾਂ, ਸਰੀਰ ਕੋਲ ਸਿਰਫ ਟੈਗ ਕੀਤੇ ਅੰਕੜੇ ਅਤੇ ਅਟੈਚਮੈਂਟ ਲਈ ਇੱਕ ਪੁਆਇੰਟਰ ਹੈ।
+
+ਇੱਕ ਤਾਜ਼ਾ ਆਉਟਪੁੱਟ ਡਾਇਰੈਕਟਰੀ ਵਰਤੋ. ਡਰਾਫਟ ਵਿੱਚ ਦੋਨੋ ਯੋਗਦਾਨੀ ਕਤਾਰਾਂ ਦੇ ਨਾਲ ਇੱਕ `Release by the numbers` ਸੈਕਸ਼ਨ ਸ਼ਾਮਲ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ। ਜੇਕਰ ਇਸਦੇ ਨਾਲ ਲੱਗਦੇ `Entries by type` ਲੇਬਲ ਮੌਜੂਦ ਹੈ, ਤਾਂ ਇਸਨੂੰ ਇਸਦੇ ਸਾਰਣੀ ਦੁਆਰਾ ਪਾਲਣਾ ਕਰਨੀ ਚਾਹੀਦੀ ਹੈ। ਰੈਂਡਰਰ ਤਿਆਰ ਕੀਤੀਆਂ ਟੇਬਲਾਂ ਨੂੰ ਟੈਗ ਕੀਤੇ ਸੰਸਕਰਣ ਨਾਲ ਬਦਲਦਾ ਹੈ ਅਤੇ ਆਲੇ ਦੁਆਲੇ ਦੀਆਂ ਹਾਈਲਾਈਟਾਂ ਨੂੰ ਰੱਖਦਾ ਹੈ; ਇਹ ਕਦੇ ਵੀ ਵਰਕਿੰਗ-ਟਰੀ ਚੇਂਜਲੌਗ ਨੂੰ ਨਹੀਂ ਪੜ੍ਹਦਾ ਜਾਂ ਯੋਗਦਾਨ ਪਾਉਣ ਵਾਲੇ ਕੁੱਲਾਂ ਦੀ ਮੁੜ ਗਣਨਾ ਕਰਦਾ ਹੈ। GitHub ਰੀਲੀਜ਼ ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਨ ਜਾਂ ਅੱਪਡੇਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਰੈਂਡਰ ਕੀਤੇ ਸਰੀਰ ਅਤੇ ਸੰਪਤੀ ਦੀ ਜਾਂਚ ਕਰੋ। ਪਹਿਲਾਂ ਵਾਲਾ ਖਰੜਾ ਪ੍ਰਕਾਸ਼ਿਤ ਨਾ ਕਰੋ।
 
 ### ਤੈਨਾਤ
 
@@ -275,7 +303,8 @@ npm run build:release
 
 ### ਪੋਸਟ-ਰਿਲੀਜ਼
 
-- [ ] `/capture-release-evidences-cc` ਚਲਾਓ (Claude ਕੋਡ ਹੁਨਰ)
+- [ ] PR ਖੋਲ੍ਹਣ ਤੋਂ ਪਹਿਲਾਂ ਜੋ `main` ਅਗਲੀ ਰੀਲੀਜ਼ ਸ਼ਾਖਾ ਵਿੱਚ ਵਾਪਸ ਲਿਆਉਂਦਾ ਹੈ, ਕੈਟਾਲਾਗ ਨਿਯਮ ਚਲਾਓ ਜਿਸਦਾ PR ਸਾਹਮਣਾ ਕਰੇਗਾ। ਇਸਨੂੰ PR ਦੀ ਆਪਣੀ ਬ੍ਰਾਂਚ ਉੱਤੇ ਚਲਾਓ (ਰਿਲੀਜ਼ ਬ੍ਰਾਂਚ ਉੱਤੇ ਇਹ `SKIP` ਪ੍ਰਿੰਟ ਕਰਦਾ ਹੈ), `BASE_SHA` ਨੂੰ ਰੀਲੀਜ਼ ਬ੍ਰਾਂਚ ਦੇ ਸਿਰੇ 'ਤੇ ਸੈੱਟ ਕੀਤਾ ਗਿਆ ਹੈ: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, ਫਿਰ ਦੁਬਾਰਾ `--catalog=cli` ਨਾਲ। ਸਮੀਖਿਆ ਲਈ ਤਿਆਰ PR ਨੂੰ ਖੋਲ੍ਹੋ, ਨਾ ਕਿ ਡਰਾਫਟ ਵਜੋਂ
+- [ ] `/capture-release-evidences-cc` ਚਲਾਓ (Claude Code ਹੁਨਰ)
   - ਨਵੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੇ WebP screenshots/recordings ਨੂੰ ਕੈਪਚਰ ਕਰਦਾ ਹੈ
   - ਰੀਲੀਜ਼ ਨੋਟਸ / ਬਲੌਗ ਪੋਸਟ ਨਾਲ ਨੱਥੀ ਕਰਦਾ ਹੈ
 - [ ] ਰਿਲੀਜ਼ ਘੋਸ਼ਣਾ ਦੇ ਨਾਲ GitHub ਚਰਚਾਵਾਂ / Discord ਨੂੰ ਅਪਡੇਟ ਕਰੋ
@@ -335,34 +364,25 @@ embedded services ਨਾਲ ਸੰਬੰਧਿਤ ਤਬਦੀਲੀਆਂ ਵ�
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` ਤੋਂ `403 LOCAL_ONLY` ਵਾਪਸ ਮਿਲਦਾ ਹੈ
 - [ ] `/api/services/*` ਤੋਂ error responses ਵਿੱਚ `err.stack` ਜਾਂ absolute file paths ਸ਼ਾਮਲ ਨਹੀਂ ਹੁੰਦੇ
 
-## v3.8.0+ ਜਾਂਚਾਂ
+## v3.8.0 + ਜਾਂਚਾਂ
 
-ਕੋਈ ਵੀ v3.8.x ਰਿਲੀਜ਼ ਜਾਰੀ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ, ਇਨ੍ਹਾਂ ਵਾਧੂ items ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ:
+ਕਿਸੇ ਵੀ v3.8.x ਰੀਲੀਜ਼ ਨੂੰ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ, ਇਹਨਾਂ ਵਾਧੂ ਆਈਟਮਾਂ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ:
 
-- [ ] `omniroute --tray` macOS ਉੱਤੇ ਬੂਟ ਹੁੰਦਾ ਹੈ (systray2 `~/.omniroute/runtime/` ਵਿੱਚ install ਹੋਇਆ ਹੈ)
-- [ ] `omniroute --tray` Linux ਉੱਤੇ ਬੂਟ ਹੁੰਦਾ ਹੈ (DISPLAY ਲੋੜੀਂਦਾ ਹੈ; ਜੇ set ਨਾ ਹੋਵੇ ਤਾਂ ਸੁਚੱਜਾ error)
-- [ ] `omniroute --tray` Windows ਉੱਤੇ ਬੂਟ ਹੁੰਦਾ ਹੈ (PowerShell NotifyIcon, ਕੋਈ ਵਾਧੂ binaries ਨਹੀਂ)
-- [ ] `omniroute config tray enable` autostart entry ਬਣਾਉਂਦਾ ਹੈ; disable ਇਸਨੂੰ ਹਟਾਉਂਦਾ ਹੈ
-- [ ] `npm install -g omniroute@<this-version>` fatal exit ਤੋਂ ਬਿਨਾਂ postinstall ਚਲਾਉਂਦਾ ਹੈ
-- [ ] Update path optional deps ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ: `omniroute update --apply` ਅਤੇ auto-updater
-      `npm install -g … --include=optional` ਚਲਾਉਂਦੇ ਹਨ ਤਾਂ ਜੋ `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, ਅਤੇ llmlingua SLM stack: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) update ਤੋਂ ਬਾਅਦ ਵੀ ਕਾਇਮ ਰਹਿਣ। ultra `modelPath` SLM tier ਨੂੰ
-      tinybert model ਦੀ ਵੀ ਲੋੜ ਹੁੰਦੀ ਹੈ, ਜੋ ਪਹਿਲੀ ਵਰਤੋਂ 'ਤੇ `${DATA_DIR}/models/llmlingua` ਵਿੱਚ ਆਪਣੇ-ਆਪ download ਹੁੰਦਾ ਹੈ। Postinstall
-      (`scripts/build/colocateOptionals.mjs`) ਫਿਰ SLM optional closure ਨੂੰ `dist/node_modules`
-      ਵਿੱਚ ਇਕੱਠਾ ਰੱਖਦਾ ਹੈ ਤਾਂ ਜੋ worker ਸਿਰਫ਼ ਇੱਕ `@huggingface/transformers` ^4.2.0
-      instance resolve ਕਰੇ — standalone trace ਸਿਰਫ਼ transformers ਨੂੰ bundle ਕਰਦਾ ਹੈ, dynamically-import ਕੀਤੇ
-      optionals ਨੂੰ ਨਹੀਂ, ਇਸ ਲਈ ਇਸ ਤੋਂ ਬਿਨਾਂ worker root ਦੇ transformers ਨਾਲ llmlingua-2 ਨੂੰ load ਕਰੇਗਾ
-      ਅਤੇ SLM tier ਚੁੱਪਚਾਪ fail-open ਹੋ ਜਾਵੇਗਾ।
-- [ ] `omniroute status` ਬਿਨਾਂ `.env` ਦੇ ਕੰਮ ਕਰਦਾ ਹੈ (CLI token path, ਸਿਰਫ਼ loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` 401 ਵਾਪਸ ਕਰਦਾ ਹੈ (ਹਮੇਸ਼ਾ-ਸੁਰੱਖਿਅਤ route)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 ਵਾਪਸ ਕਰਦਾ ਹੈ (loopback guard)
-- [ ] ਪਹਿਲੀ ਵਾਰ ਚਲਾਉਣ 'ਤੇ SQLite runtime `bundled` ਵਜੋਂ resolve ਹੁੰਦਾ ਹੈ (bundled binary platform ਲਈ ਵੈਧ ਹੈ)
-- [ ] ਜਦੋਂ `node_modules/better-sqlite3` delete ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਤਾਂ SQLite runtime `runtime` ਉੱਤੇ fallback ਕਰਦਾ ਹੈ
-- [ ] Smart MCP filter ਅਸਲ `playwright-mcp browser_snapshot` output ਨੂੰ compress ਕਰਦਾ ਹੈ (≥50% ਕਮੀ)
-- [ ] ਸਾਰੀਆਂ 10 `skills/omniroute*/SKILL.md` files raw GitHub URL ਰਾਹੀਂ ਜਨਤਕ ਤੌਰ 'ਤੇ ਪ੍ਰਾਪਤ ਕੀਤੀਆਂ ਜਾ ਸਕਦੀਆਂ ਹਨ
-- [ ] ਨਵੇਂ setup ਉੱਤੇ onboarding wizard "ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ" tier tour step ਦਿਖਾਉਂਦਾ ਹੈ
-- [ ] Home dashboard tier coverage widget configured/active ਗਿਣਤੀਆਂ ਦਿਖਾਉਂਦਾ ਹੈ
+- [ ] macOS ਤੇ`omniroute --tray` ਬੂਟ (systray2 `~/.omniroute/runtime/` ਵਿੱਚ ਸਥਾਪਿਤ)
+- [ ] Linux 'ਤੇ`omniroute --tray` ਬੂਟ ( DISPLAY ਦੀ ਲੋੜ ਹੈ; ਜੇ ਸੈੱਟ ਨਹੀਂ ਕੀਤੀ ਗਈ ਤਾਂ ਸ਼ਾਨਦਾਰ ਗਲਤੀ)
+- [ ] Windows ਤੇ`omniroute --tray` ਬੂਟ (PowerShell NotifyIcon, ਕੋਈ ਵਾਧੂ ਬਾਈਨਰੀ ਨਹੀਂ)
+- [ ] `omniroute config tray enable` ਆਟੋਸਟਾਰਟ ਐਂਟਰੀ ਬਣਾਉਂਦਾ ਹੈ; ਅਸਮਰੱਥ ਇਸ ਨੂੰ ਹਟਾ ਦਿੰਦਾ ਹੈ
+- [ ] `npm install -g omniroute@<this-version>` ਘਾਤਕ ਐਗਜ਼ਿਟ ਤੋਂ ਬਿਨਾਂ ਪੋਸਟ-ਇੰਸਟਾਲ ਚਲਾਉਂਦਾ ਹੈ
+- [ ] ਅੱਪਡੇਟ ਮਾਰਗ ਵਿਕਲਪਿਕ deps ਰੱਖਦਾ ਹੈ: `omniroute update --apply` ਅਤੇ ਆਟੋ-ਅੱਪਡੇਟਰ `npm install -g … --include=optional` ਚਲਾਉਂਦੇ ਹਨ ਤਾਂ `optionalDependencies` (better-sqlite3, keytar, ਅਤੇ llmlingua SLM ਸਟੈਕ: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) ਇੱਕ ਅੱਪਡੇਟ ਤੋਂ ਬਚਦੇ ਹਨ। ਅਲਟਰਾ `modelPath` SLM ਟੀਅਰ ਨੂੰ ਵੀ ਟਿੰਨੀਬਰਟ ਮਾਡਲ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ, ਪਹਿਲੀ ਵਰਤੋਂ 'ਤੇ `${DATA_DIR}/models/llmlingua` 'ਤੇ ਆਟੋ-ਡਾਊਨਲੋਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਪੋਸਟ-ਇੰਸਟਾਲ (`scripts/build/colocateOptionals.mjs`) ਫਿਰ `dist/node_modules` ਵਿੱਚ SLM ਵਿਕਲਪਿਕ ਬੰਦ ਹੋਣ ਦਾ ਸਹਿ-ਸਥਾਪਿਤ ਕਰਦਾ ਹੈ ਤਾਂ ਕਿ ਵਰਕਰ ਇੱਕ SINGLE `@huggingface/transformers` ^4.3.2 ਉਦਾਹਰਨ — ਹੱਲ ਕਰੇ, ਸਟੈਂਡਅਲੋਨ ਟਰੇਸ ਬੰਡਲ ਕੇਵਲ ਟ੍ਰਾਂਸਫਾਰਮਰਾਂ ਨੂੰ, ਨਾ ਕਿ ਗਤੀਸ਼ੀਲ ਤੌਰ 'ਤੇ-ਆਯਾਤ ਕੀਤੇ ਵਿਕਲਪਾਂ ਨੂੰ, ਇਸਲਈ ਇਸ ਤੋਂ ਬਿਨਾਂ ਵਰਕਰਜ਼ llmlingua-2 ਦੇ ਵਿਰੁੱਧ ਟਰਾਂਸਫਾਰਮਰ ਲੋਡ ਕਰੇਗਾ। ਟੀਅਰ SLM-ਚਾਪ ਫੇਲ-ਖੁੱਲ ਜਾਵੇਗਾ।
+- [ ] `omniroute status` ਬਿਨਾਂ `.env` ਨਾਲ ਕੰਮ ਕਰਦਾ ਹੈ (CLI ਟੋਕਨ ਮਾਰਗ, ਸਿਰਫ ਲੂਪਬੈਕ)
+- [ ] `curl http://localhost:20128/api/shutdown` ਰਿਟਰਨ 401 (ਹਮੇਸ਼ਾ-ਸੁਰੱਖਿਅਤ ਰਸਤਾ)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ਰਿਟਰਨ 401 (ਲੂਪਬੈਕ ਗਾਰਡ)
+- [ ] SQLite ਰਨਟਾਈਮ ਪਹਿਲੇ ਰਨ 'ਤੇ `bundled` ਨੂੰ ਹੱਲ ਕਰਦਾ ਹੈ (ਪਲੇਟਫਾਰਮ ਲਈ ਬੈਂਡਲ ਬਾਈਨਰੀ ਵੈਧ)
+- [ ] SQLite ਰਨਟਾਈਮ `runtime` ਤੇ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ `node_modules/better-sqlite3` ਮਿਟਾਇਆ ਜਾਂਦਾ ਹੈ
+- [ ] ਸਮਾਰਟ MCP ਫਿਲਟਰ ਅਸਲ `playwright-mcp browser_snapshot` ਆਉਟਪੁੱਟ ਨੂੰ ਸੰਕੁਚਿਤ ਕਰਦਾ ਹੈ (≥ 50% ਕਟੌਤੀ)
+- [ ] ਸਾਰੀਆਂ 10 `skills/omniroute*/SKILL.md` ਫਾਈਲਾਂ raw GitHub URL ਦੁਆਰਾ ਜਨਤਕ ਤੌਰ 'ਤੇ ਪ੍ਰਾਪਤ ਕਰਨ ਯੋਗ ਹਨ
+- [ ] ਆਨਬੋਰਡਿੰਗ ਵਿਜ਼ਾਰਡ ਤਾਜ਼ਾ ਸੈੱਟਅੱਪ 'ਤੇ "ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ" ਟੀਅਰ ਟੂਰ ਪੜਾਅ ਦਿਖਾਉਂਦਾ ਹੈ
+- [ ] ਹੋਮ ਡੈਸ਼ਬੋਰਡ ਟੀਅਰ ਕਵਰੇਜ ਵਿਜੇਟ configured/active ਗਿਣਤੀ ਦਿਖਾਉਂਦਾ ਹੈ
 
 ---
 
@@ -414,12 +434,12 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-ਰਨ ਕਰਦਾ ਹੈ `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, ਟਾਰਬਾਲ ਨੂੰ ਪੈਕ ਕਰਦਾ ਹੈ, `npm run check:pack-boot` (ਜਾਅਲੀ ਭੇਦ, ਅਲੌਕਿਕ ਡੇਟਾ ਡਾਇਰ) ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ, ਰੀ-ਪੈਕ ਕਰਦਾ ਹੈ ਅਤੇ ਫੇਲ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਕਿ ਡਾਇਜੈਸਟ ਇੱਕੋ ਜਿਹਾ ਨਹੀਂ ਹੁੰਦਾ, ਫਿਰ `artifact-identity.json` ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ (ਹੈੱਡ SHA, ਬੇਸ SHA, lockfile ਹੈਸ਼, ਬਿਲਡ ਹੈਸ਼, ਬਿਲਡ ਪਾਲਿਸੀ, ABI, ਪਲੇਟਫਾਰਮ, — `scripts/release/artifact-identity.mjs`) ਅਤੇ ਇੱਕ ਵੱਖਰੇ ਕੰਮ ਵਿੱਚ ਟਾਰਬਾਲ ਦੀ ਤਸਦੀਕ ਕਰਦਾ ਹੈ। ਇੱਕ ਪੂਰਵਦਰਸ਼ਨ ਨੂੰ ਉਤਸ਼ਾਹਿਤ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਟਾਰਬਾਲ ਨੂੰ ਸਥਾਪਿਤ ਕਰਨਾ: ਸਰੋਤ ਤੋਂ ਕਦੇ ਵੀ ਦੁਬਾਰਾ ਨਾ ਬਣਾਓ।
+ਰਨ ਕਰਦਾ ਹੈ `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, ਟਾਰਬਾਲ ਨੂੰ ਪੈਕ ਕਰਦਾ ਹੈ, `npm run check:pack-boot` (ਜਾਅਲੀ ਭੇਦ, ਅਲੌਕਿਕ ਡੇਟਾ ਡਾਇਰ) ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ, ਰੀ-ਪੈਕ ਕਰਦਾ ਹੈ ਅਤੇ ਫੇਲ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਕਿ ਡਾਇਜੈਸਟ ਇੱਕੋ ਜਿਹਾ ਨਹੀਂ ਹੁੰਦਾ, ਫਿਰ `artifact-identity.json` (ਹੈੱਡ SHA, ਬੇਸ SHA, ਲਾਕਜ਼, ਪਲੇਟਫਾਰਮ ਨਹੀਂ ਹੈ, ਲਾਕਜ਼ਫੀ, ABI, ਕੋਈ ਨਹੀਂ) ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ। ਬੰਡਲਰ, ਬਿਲਡ ਪਾਲਿਸੀ — `scripts/release/artifact-identity.mjs`) ਅਤੇ ਇੱਕ ਵੱਖਰੀ ਨੌਕਰੀ ਵਿੱਚ ਟਾਰਬਾਲ ਦੀ ਤਸਦੀਕ ਕਰਦਾ ਹੈ। ਇੱਕ ਪੂਰਵਦਰਸ਼ਨ ਨੂੰ ਉਤਸ਼ਾਹਿਤ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਟਾਰਬਾਲ ਨੂੰ ਸਥਾਪਿਤ ਕਰਨਾ: ਸਰੋਤ ਤੋਂ ਕਦੇ ਵੀ ਦੁਬਾਰਾ ਨਾ ਬਣਾਓ।
 
 ### ਕੱਟ (3.9.0, GO ਤੋਂ ਬਾਅਦ)
 
 1. GO [LTS_GO_NO_GO](./LTS_GO_NO_GO.md)
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` ਪ੍ਰਿੰਟਸ `RESULT: READY`.
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` ਪ੍ਰਿੰਟ `RESULT: READY`.
 3. Create the branches on `origin` by hand with the commands the dry-run prints — the script refuses to push to `origin`. To reuse a reviewed develop commit, run the `--execute` rehearsal on the 3.9.0 tip against your fork first; it prints both SHAs, and the same commits can be pushed:
 
    ```bash

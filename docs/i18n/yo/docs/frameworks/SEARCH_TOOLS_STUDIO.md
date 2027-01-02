@@ -47,7 +47,7 @@ Studio onítàbù mẹ́ta tí ó ṣọ̀kan ìṣàwárí wẹ́ẹ̀bù, yíy
 - Ṣewadii itan nipasẹ `SearchHistory.tsx`.
 - Awọn ipe `POST /v1/search` (ojuami ipari ti o wa, ko si awọn ayipada).
 
-### Taabu scrape
+### Scrape Tab
 
 Taabu tuntun fun yiyo akoonu lati URL nipasẹ `POST /v1/web/fetch` (ti a ṣẹda ni ero 05):
 
@@ -55,7 +55,7 @@ Taabu tuntun fun yiyo akoonu lati URL nipasẹ `POST /v1/web/fetch` (ti a ṣẹ
 - Fi → mu → ṣe `ScrapeResult.tsx`.
 - `ScrapeResult` ṣe awotẹlẹ ami isamisi + aise toggle.
 - Fila: ti o ba ti idahun body >** 256 KB** , UI fihan `(truncated, view raw)` si ṣii aise ni awoṣe Monaco (D21).
-- Panel Metadata: olupese (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), airi, iye owo, iwọn esi, awọn ọna asopọ ka.
+- Panel Metadata: olupese (ọkan ninu `WEB_FETCH_PROVIDERS` ni `open-sse/config/webFetchProviders.ts`), lairi, iye owo, iwọn esi, awọn ọna asopọ ka.
 - Nlo `useScrapeFetch.ts` ìkọ.
 
 ### Afiwera Taabu
@@ -100,29 +100,58 @@ Nṣiṣẹ query/URL kanna kọja to** 4 olupese ni ni afiwe** (D22):
 
 ## Katalogi olupese
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Wa ati Scrape
+
+Yan `contextdev-search` lati wa awọn itọkasi ati ka oju-iwe ti gbogbo eniyan nipasẹ [Context.dev](https://docs.context.dev/keyless). Awọn ipa-ọna mejeeji pe Context.dev taara. Wọn nṣiṣẹ nikan nigbati wọn ba yan ni gbangba ati pe wọn ko lo asopọ apoti irinṣẹ AI/ML API. Lo awọn ibeere ti gbogbo eniyan nikan ati URLs. Oke gba awọn ofin wiwa ati awọn asẹ tabi oju-iwe URL ati awọn aṣayan ṣiṣe.
+
+Pẹlu OmniRoute nṣiṣẹ ni agbegbe, gbiyanju awọn ibeere wọnyi. Ti ẹnu-ọna rẹ ba nilo ijẹrisi, ṣafikun akọsori igbanilaaye alabara deede si awọn aṣẹ mejeeji.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Idahun akọkọ ṣe atokọ awọn orisun labẹ `results`. Lati ka ọkan ninu wọn, rọpo URL ni apẹẹrẹ keji pẹlu `url` rẹ ati ṣayẹwo `content` ati `metadata`.
+
+| Isẹ                                                                  | Laisi bọtini Context.dev                                             | Pẹlu bọtini Context.dev                        |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
+| [Wa](https://docs.context.dev/api-reference/web-scraping/search)     | Wiwa wẹẹbu ti o ni opin-oṣuwọn, to awọn abajade 10                   | Oju opo wẹẹbu tabi iroyin, to awọn abajade 100 |
+| [Scrape](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML tabi awọn ọna asopọ ti a fa jade ni agbegbe lati HTML | Tun sikirinisoti ati selector waits            |
+
+Lati lo bọtini kan, ṣafikun asopọ Context.dev labẹ** Awọn olupese wiwa** ninu `/dashboard/providers`. [Gba bọtini kan](https://www.context.dev/dashboard/api-keys) ki o tọju si ẹnu-ọna. Ifọwọsi nṣiṣẹ wiwa esi-ọkan kan. Awọn ibeere bọtini le jẹ awọn kirẹditi, pẹlu afọwọsi. Fun wiwa bọtini kan, ẹnu-ọna ṣe igbasilẹ awọn kirẹditi Context.dev awọn ijabọ ni idiyele isanwo-bi-o-lọ ti $2 fun 1,000, iṣiro fun awọn ero miiran. Awọn kika oju-iwe ti wa ni igbasilẹ laisi idiyele kan.
+
+Laisi bọtini kan, awọn wiwa ati awọn kika oju-iwe pin ipin kan lojoojumọ, itumọ fun igbiyanju iṣẹ naa. Nigbati o ba jade, OmniRoute dahun awọn ibeere ti ko ni bọtini pẹlu HTTP 429 ati pe ko pe Context.dev lẹẹkansi titi di 00:00 UTC. Awọn ibeere pẹlu bọtini kan ko ni idaduro.
+
+Iwadi tun gba inagijẹ `contextdev`. Lo awọn ibeere ti o to awọn ohun kikọ 500, `language`, `time_range`, ati `filters.include_domains` tabi `filters.exclude_domains`. Awọn iroyin gba ọkan ninu awọn ibugbe to wa pẹlu 3, `country` tabi `language`, ati idahun HTTP 400 si apapo kan. O ṣe iyọkuro awọn ogun tibile. Awọn aiṣedeede nomba ko ṣe atilẹyin. Lati ka gbogbo oju-iwe kan, lo ipa ọna bu pẹlu ijinle 0. O fi ọrọ kun ni awọn kikọ 100,000 ati awọn idahun ti oke ni 4 MiB. Ọna kika `links` da URLs iyọkuro pada ni `links`. Sikirinifoto jẹ data URL ni `screenshot_url`.
+
+**Ṣaaju ki o to yiyi pada si ẹya laisi Context.dev** , ṣe atunyẹwo wiwa ti o fipamọ ati mu awọn akojọpọ ti o lo `contextdev-search` tabi inagijẹ `contextdev` rẹ. Ẹya agbalagba le fi ipalọlọ fo ibi-afẹde yẹn ki o fi ibeere ranṣẹ si olupese miiran ninu akojọpọ naa. Ti ko ba si ibi-afẹde ibaramu ti o ku, ibeere naa le kuna pẹlu HTTP 400. Ṣaaju idinku, yipada awọn olupe ti o kan si konbo pẹlu awọn olupese ti a fọwọsi tabi da duro wọn. Lẹhin ti yiyi pada, ṣe idanwo konbo kọọkan pẹlu ibeere ti ko ni imọlara tabi URL ti gbogbo eniyan ki o rii daju pe olupese wo ni o ṣakoso ṣaaju ki o to bẹrẹ ijabọ. Tun ṣayẹwo awọn akojọpọ ti a fipamọ sori igbesoke nitori ibi-afẹde Context.dev ti ko yipada le tun ṣiṣẹ lẹẹkansi.
 
 ### DeepSeek Wa ati Fa
 
 Awọn**DeepSeek Search** kaadi je ti labẹ** Awọn olupese wiwa** ni `/dashboard/providers`, pẹlu wiwa mejeeji ati awọn agbara mu. O nlo awọn irinṣẹ DeepSeek standalone APIs, ni ominira ti awoṣe iwiregbe DeepSeek. Fi bọtini DeepSeek API kan kun si `deepseek-search`, tabi jẹ ki wiwa ati mu awọn ipa-ọna tun lo asopọ iwiregbe `deepseek` ti nṣiṣe lọwọ. Awọn ihamọ asopọ bọtini API si tun waye si ipadasẹhin yẹn.
 
-`POST /v1/search` nikan nlo wiwa DeepSeek nigbati ibeere naa ba lorukọ rẹ. Ibeere laisi `provider` ntọju yiyan laarin awọn olupese wiwa miiran, paapaa nigba ti asopọ DeepSeek kan nṣiṣẹ.
+`POST /v1/search` nikan nlo wiwa DeepSeek nigbati ibeere naa ba lorukọ rẹ. Ibere laisi `provider` ntọju yiyan laarin awọn olupese wiwa miiran, paapaa nigba ti asopọ DeepSeek kan n ṣiṣẹ.
 
 Lo `provider: "deepseek-search"` pẹlu `POST /v1/search` tabi `POST /v1/web/fetch` (tun wa nipasẹ awọn irinṣẹ wẹẹbu MCP ti o wa tẹlẹ). Iwadi ni afikun gba ibeere naa inagijẹ `deepseek`. Wiwa ṣe atilẹyin awọn abajade wẹẹbu, awọn abajade 1–50, ati awọn ibeere ti awọn ohun kikọ Unicode 1–128 pẹlu awọn asẹ. `domain_filter`, `language`, ati day/week/month/year `time_range` maapu si awọn oniṣẹ ibeere. Awọn oniṣẹ ibeere ti o wa tẹlẹ wa ni ipamọ. `provider_options` ṣe atilẹyin `need_content`, `ori_question`, ati IP-orisun `localization`; `content_options.full_page` tun mu `need_content` ṣiṣẹ.
 
 Orilẹ-ede, aiṣedeede pagination, awọn sakani wakati, ati `content_options.max_characters` jẹ kọ kuku ju aibikita ni ipalọlọ. Fatch gba HTTP(S) URLs laisi awọn iwe-ẹri ifibọ, pada Markdown nikan, awọn bọtini da akoonu pada ni awọn ohun kikọ 100,000, ati pe ko ṣe atilẹyin ijinle ra tabi nduro fun awọn yiyan. Mejeeji awọn aaye ipari ti oke ni o wa titi ati awọn àtúnjúwe jẹ alaabo lati daabobo bọtini API naa.
 
-Awọn idiyele ibeere ti o ṣaṣeyọri kọọkan ti ko ṣofo** $0.00075** , ominira ti abajade ka. Awọn abajade wiwa ti o ṣofo ati awọn ikuna iye owo odo; awọn idahun wiwa cache ko ṣe ipe oke miiran. Eyi jẹ idiyele API iduroṣinṣin: awọn iwadii awoṣe naa nṣiṣẹ nipasẹ awọn irinṣẹ ẹgbẹ olupin DeepSeek ko ṣe idiyele fun ibeere (awọn ami ami awoṣe nikan ni). Wo [Itọnisọna Wiwa & Mu osise](https://api-docs.deepseek.com/guides/search/).
+Awọn idiyele ibeere ti o ṣaṣeyọri kọọkan ti ko ṣofo** $0.00075** , ominira ti abajade ka. Awọn abajade wiwa ti o ṣofo ati awọn ikuna iye owo odo; awọn idahun wiwa cache ko ṣe ipe oke miiran. Eyi jẹ idiyele API iduroṣinṣin: awọn wiwa awoṣe n ṣiṣẹ nipasẹ awọn irinṣẹ ẹgbẹ olupin DeepSeek kii ṣe idiyele fun ibeere (awọn ami ami awoṣe nikan ni). Wo [Itọnisọna Wiwa & Mu osise](https://api-docs.deepseek.com/guides/search/).
 
 ### Idahun katalogi
 
 `ProviderCatalog.tsx` ṣe afihan atokọ olupese ni kikun lati `GET /api/search/providers` (ti o gbooro sii ni F4 lati pẹlu awọn olupese gbigba):
 
-| `kind` | `"search"` (olupese 24) tabi `"fetch"` (firecrawl, jina-reader, tavily-sear, tinyfish, nimble-sear, anysearch-waari, parallel-sear, deepable-sear) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` ni `open-sse/config/searchRegistry.ts`) tabi `"fetch"` (`WEB_FETCH_PROVIDERS` ninu `open-sse/config/webFetchProviders.ts`) |
 
 Ipo naa jẹ** ti ari ni akoko ìbéèrè** nipa ṣayẹwo boya awọn iwe-ẹri wa ati boya gbogbo awọn bọtini wa lọwọlọwọ ni itutu agbaiye.
 
-`codex-search` ( Wiwa wẹẹbu Codex ) ko ni bọtini tirẹ: o tun lo akọọlẹ Codex (ChatGPT) ti o sopọ mọ, nitorinaa wiwa kọọkan n na ipin ṣiṣe alabapin ChatGPT ati gba to bii 10–40 s. O nṣiṣẹ nigbati ibeere kan ba sọ orukọ rẹ; aṣayan aifọwọyi nilo asia ẹya `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (pa nipasẹ aiyipada).
+`codex-search` (Codex Wẹẹbu Wẹẹbu) ko ni bọtini ti ara rẹ: o tun lo akọọlẹ Codex (ChatGPT) ti o sopọ, nitorinaa wiwa kọọkan n na ipin ṣiṣe alabapin ChatGPT ati gba to bii 10–40 s. O nṣiṣẹ nigbati ibeere kan ba sọ orukọ rẹ; aṣayan aifọwọyi nilo asia ẹya `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (pa nipasẹ aiyipada).
 
 ---
 
@@ -134,7 +163,7 @@ Ipo naa jẹ** ti ari ni akoko ìbéèrè** nipa ṣayẹwo boya awọn iwe-ẹr
 
 ---
 
-## Awọn iyipada Afẹyinti
+## Awọn Ayipada Afẹyinti
 
 Iyipada ẹhin kan ṣoṣo ni a nilo fun ẹya yii:
 
@@ -142,7 +171,7 @@ Iyipada ẹhin kan ṣoṣo ni a nilo fun ẹya yii:
 
 `src/app/api/search/providers/route.ts` ti gbooro si:
 
-- Fi gbogbo olupese bu (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) ni orun.
+- Fi gbogbo olupese bu (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) sinu orun.
 - Fi `kind: "search" | "fetch"` kun gbogbo nkan.
 - Ṣafikun `status: "configured" | "missing" | "rate_limited"` ti o wa lati ipo ijẹrisi laaye.
 - Ṣe itọju ibaramu sẹhin — awọn aaye ti o wa tẹlẹ (`id`, `name`, ati bẹbẹ lọ) ko yipada.

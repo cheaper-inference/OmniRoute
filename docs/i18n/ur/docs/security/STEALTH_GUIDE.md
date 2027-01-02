@@ -247,51 +247,51 @@ interface CliFingerprint {
 
 ---
 
-## MITM پراکسی (Antigravity، Linux/macOS/Windows)
+## MITM پراکسی (Antigravity, Linux/macOS/Windows)
 
-ان CLIs کے لیے جن کی بائنریز کو `OPENAI_BASE_URL` کے ذریعے ری ڈائریکٹ نہیں کیا جا سکتا، OmniRoute ایک مقامی TLS ختم کرنے والی پراکسی چلاتا ہے۔ اینڈ پوائنٹس `src/app/api/cli-tools/antigravity-mitm/` کے تحت موجود ہیں۔
+CLIs کے لیے جن کی بائنریز کو `OPENAI_BASE_URL` کے ذریعے ری ڈائریکٹ نہیں کیا جا سکتا، OmniRoute ایک مقامی TLS کو ختم کرنے والی پراکسی چلاتا ہے۔ اینڈ پوائنٹ `src/app/api/cli-tools/antigravity-mitm/` کے تحت رہتے ہیں۔
 
-| طریقہ  | اینڈ پوائنٹ                             | مقصد                                                 |
-| ------ | --------------------------------------- | ---------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | حالت — چل رہا ہے، pid، dnsConfigured، certExists     |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM شروع کریں (`apiKey` + `sudoPassword` درکار ہیں) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM روکیں                                           |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | ماڈل عرفیات کی فہرست                                 |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | کسی ٹول کے لیے ماڈل عرفیات محفوظ کریں                |
+| طریقہ  | اختتامی نقطہ                            | مقصد                                                |
+| ------ | --------------------------------------- | --------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | اسٹیٹس — چل رہا ہے، pid، dnsConfigured، certExists  |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM شروع کریں (ضرورت ہے `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM بند کرو                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | ماڈل عرفی ناموں کی فہرست بنائیں                     |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | کسی ٹول کے لیے ماڈل عرفی نام محفوظ کریں۔            |
 
-ہدف بنایا گیا میزبان: **`daily-cloudcode-pa.googleapis.com`** (Antigravity کا اپ اسٹریم)۔
+ہدف کو روکا ہوا میزبان:**`daily-cloudcode-pa.googleapis.com`** (Antigravity's upstream)۔
 
-### آغاز کی ترتیب (`src/mitm/manager.ts::startMitm`)
+### ترتیب شروع کریں (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned` کے ذریعے خود دستخط شدہ سرٹیفکیٹ بنائیں (RSA-2048، SHA-256، 1y) — `cert/generate.ts`
-2. سرٹیفکیٹ کو سسٹم ٹرسٹ اسٹور میں انسٹال کریں — `cert/install.ts`
-3. ہوسٹس اندراج `127.0.0.1 daily-cloudcode-pa.googleapis.com` شامل کریں — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ڈیفالٹ `443`) کے ساتھ `src/mitm/server.cjs` کو اسپان کریں
-5. PID کو `<DATA_DIR>/mitm/.mitm.pid` میں محفوظ رکھیں
+1. `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` کے ذریعے خود دستخط شدہ سرٹیفکیٹ بنائیں
+2. سسٹم ٹرسٹ اسٹور — `cert/install.ts` پر سرٹیفکیٹ انسٹال کریں۔
+3. میزبان اندراج `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts` شامل کریں۔
+4. سپون `src/mitm/server.cjs` `443` + `ROUTER_API_KEY` ساتھ (ہمیشہ `MITM_LOCAL_PORT` )
+5. PID `<DATA_DIR>/mitm/.mitm.pid` تک جاری رکھیں
 
-### Linux کی متحرک ٹرسٹ اسٹور شناخت — `cert/install.ts`
+### Linux متحرک ٹرسٹ اسٹور کا پتہ لگانے — `cert/install.ts`
 
-`getLinuxCertConfig()` ترجیحی فہرست کا جائزہ لیتا ہے اور پہلی موجود ڈائریکٹری منتخب کرتا ہے:
+`getLinuxCertConfig()` ترجیحی فہرست پر چلتا ہے اور پہلی موجودہ ڈائریکٹری چنتا ہے:
 
-| ڈسٹرو خاندان             | ڈائریکٹری                                   | اپ ڈیٹ کمانڈ             |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| ڈسٹرو فیملی             | ڈائرکٹری                                    | اپڈیٹ کمانڈ              |
+| ----------------------- | ------------------------------------------- | ------------------------ |
+| ڈیبین / اوبنٹو          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| محراب/ CachyOS / منجارو | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| فیڈورا/ RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-سرٹیفکیٹ فائل کا نام: `omniroute-mitm.crt`۔ فنگرپرنٹ کی مماثلت `getCertFingerprint()` کے ذریعے (DER کا SHA-1)۔
+سرٹیفکیٹ فائل کا نام: `omniroute-mitm.crt`۔ فنگر پرنٹ میچ `getCertFingerprint()` ( DER کا SHA-1 ) کے ذریعے۔
 
-مزید برآں، جب `certutil` دستیاب ہو تو `updateNssDatabases()` ہر صارف کے NSS DBs میں انسٹال کرتا ہے: `~/.pki/nssdb`، `~/snap/chromium/.../nssdb`، تمام Firefox پروفائلز (بشمول snap)، عرفی نام **`OmniRoute MITM Root CA`** کے تحت۔
+مزید برآں، جب `certutil` دستیاب ہو تو `updateNssDatabases()` فی صارف NSS DBs میں انسٹال کرتا ہے: `~/.pki/nssdb`، `~/snap/chromium/.../nssdb`، تمام فائر فاکس پروفائلز (بشمول سنیپ) عرفی نام کے تحت**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** اعلیٰ مراعات یافتہ PowerShell → `certutil -addstore Root`
+- **Windows:** بلند PowerShell → `certutil -addstore Root`
 
-### توثیق
+### تصنیف
 
-تمام MITM اینڈ پوائنٹس کے لیے انتظامی توثیق (`requireCliToolsAuth`) درکار ہے۔ sudo پاس ورڈ کو ماڈیول اسکوپ میں کیش کیا جاتا ہے (کبھی بھی `globalThis` میں نہیں) اور `stopMitm()` پر صاف کر دیا جاتا ہے۔
+تمام MITM اینڈ پوائنٹس کے لیے مینجمنٹ auth (`requireCliToolsAuth`) کی ضرورت ہوتی ہے۔ sudo پاس ورڈ کو ماڈیول اسکوپ (کبھی نہیں `globalThis`) میں کیش کیا جاتا ہے اور `stopMitm()` پر صاف کیا جاتا ہے۔
 
 ---
 

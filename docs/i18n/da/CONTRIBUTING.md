@@ -166,7 +166,7 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -222,13 +222,13 @@ Dækningsnoter:
 
 ### Træk anmodningskrav
 
-Før du åbner en PR, skal du bruge [Bidrags Gyldne Vej](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til at køre den fokuserede løkke for det, du har ændret. Den fulde enhedssuite (sønderdelt i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dækningsgulvet og skralde (se "Dækningsnoter" ovenfor), og produktionsopbygningen er CI ansvar — at køre dem lokalt tilføjer intet signal, som PR -tjek ikke allerede vil give dig, og på mindre maskiner kan det mætte værten (#8084):
+Før du åbner en PR, skal du bruge [Bidrags Gyldne Vej](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til at køre den fokuserede løkke for det, du har ændret. Den fulde enhedssuite (sønderdelt i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dækningsgulvet og skralde (se "Dækningsnoter" ovenfor), og produktionsopbygningen er CI ansvar — at køre dem lokalt tilføjer intet signal, som PR-tjek ikke allerede vil give dig, og på mindre maskiner kan det mætte værten (#8084):
 
-- Kør testfilerne, der dækker din ændring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Kør testfilerne, der dækker din ændring: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Kør `npm run lint`
 - Inkluder eller opdater automatiske test i den samme PR, når produktionskoden ændres
 - I `node:test` filer skal du sætte hver `await` på øverste niveau (såsom `await import(...)`) før den første `test()` / `describe()`: under `--test-force-exit`, test registreret efter den kan stille og roligt aldrig køre (#18045; håndhæves af `npm run check:test-tla-order`)
-- Inkluder de ændrede eller tilføjede testfiler i PR -beskrivelsen, når produktionskoden ændres
+- Inkluder de ændrede eller tilføjede testfiler i PR-beskrivelsen, når produktionskoden ændres
 - Tjek SonarQube resultatet på PR, når projekthemmelighederne er konfigureret i CI
 
 Aktuel teststatus:** 122 enhedstestfiler** dækker:
@@ -236,9 +236,9 @@ Aktuel teststatus:** 122 enhedstestfiler** dækker:
 - Udbyder oversættere og formatkonvertering
 - Hastighedsbegrænsning, kredsløbsafbryder og modstandsdygtighed
 - Semantisk cache, idempotens, fremskridtssporing
-- Databaseoperationer og skema (21 DB moduler)
+- Database operationer og skema
 - OAuth flows og autentificering
-- API -slutpunktsvalidering (Zod v4)
+- API-slutpunktsvalidering (Zod v4)
 - MCP serverværktøjer og håndhævelse af omfang
 - Hukommelses- og færdighedssystemer
 
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -389,7 +389,7 @@ Skriv enhedstests i `tests/unit/`, som som minimum dækker:
 ## Ret en gratis plan på 10 minutter
 
 1. Åbn udbyderens officielle side. Kopier sætningen eller JSON feltet, der viser ændringen.
-2. Find rækken i `open-sse/config/freeModelCatalog.data.ts`. Opdater `monthlyTokens`, `freeType` eller IDs efter behov. Opdater `// evidence:` -kommentaren med URL, dato og citat. Indstil `FREE_CATALOG_CURATED_AT` til den dato, hvor du tjekkede kilden.
+2. Find rækken i `open-sse/config/freeModelCatalog.data.ts`. Opdater `monthlyTokens`, `freeType` eller IDs efter behov. Opdater `// evidence:`-kommentaren med URL, dato og citat. Indstil `FREE_CATALOG_CURATED_AT` til den dato, hvor du tjekkede kilden.
 3. For en række, der stadig giver gratis adgang, skal du køre hjælperen med den opdaterede udbyder og model IDs og den officielle kilde URL.
 
    ```bash
@@ -398,12 +398,12 @@ Skriv enhedstests i `tests/unit/`, som som minimum dækker:
 
    Tilføj JSON til `evidence` arrayet i `config/quality/free-catalog-evidence.json`, og erstatte enhver indgang for den række. Udfyld hver `TODO` med kildeuddraget, hvis du bliver bedt om det, et resumé, begrænsningerne og dit navn eller GitHub håndtag. Fjern rækkens gamle nøgle fra `debt` hvis den findes. Fjern forældede poster for model IDs, der blev fjernet, omdøbt eller markeret med `discontinued`.
 
-4. I samme PR skal du opdatere udbyderens probe i `scripts/quality/catalog-drift/manifest.json`. Opdater den forventede sætning eller JSON -påstand, `excerpt.sha256_16` og `backs` efter behov. Tilføj en sonde, hvis udbyderen ikke har nogen. Brug en offentlig GET til en side eller API på udbyderens eget domæne. Hvis dagens kilde modsiger kataloget, og rettelsen må vente, skal du ikke ændre `backs` for at skjule den. Sig det i nummeret og i PR beskrivelsen. Hvis sonden stadig registrerer den samme ændring, efter at et problem er lukket som afsluttet, kommenterer detektoren, at sonden stadig ser den gamle basislinje.
+4. I samme PR skal du opdatere udbyderens probe i `scripts/quality/catalog-drift/manifest.json`. Opdater den forventede sætning eller JSON-påstand, `excerpt.sha256_16` og `backs` efter behov. Tilføj en sonde, hvis udbyderen ikke har nogen. Brug en offentlig GET til en side eller API på udbyderens eget domæne. Hvis dagens kilde modsiger kataloget, og rettelsen må vente, skal du ikke ændre `backs` for at skjule den. Sig det i udgaven og i PR beskrivelsen. Hvis sonden stadig registrerer den samme ændring, efter at et problem er lukket som afsluttet, kommenterer detektoren, at sonden stadig ser den gamle basislinje.
 5. Kør begge kontroller.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Åbn PR og føj `Closes #<issue>` til dens beskrivelse.

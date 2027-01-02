@@ -45,7 +45,7 @@ rapporterar `GET /api/a2a/status` `status: "disabled"` och `online: false`; JSON
 
 ## JSON-RPC 2.0-metoder
 
-### `message/send` — Synkron körning
+### `message/send` — Synkron exekvering
 
 Skickar ett meddelande till en färdighet och väntar på det fullständiga svaret.
 
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-För `smart-routing` är `metadata.combo` en uttrycklig åsidosättning av
-`metadata.model` för gateway-begäran. Den skickas som den faktiska `model`,
-inte som ett ignorerat `x-combo`-JSON-fält. Gatewayens normala API-nyckel och
-behörighetskontroll per mål gäller fortfarande. En ogiltig eller tom kombination avvisas.
+För `smart-routing` är `metadata.combo` en explicit åsidosättning av `metadata.model` för gatewaybegäran; det skickas som den verkliga `model`, inte som ett ignorerat `x-combo` JSON-fält. Gatewayens normala API-nyckel och per-mål-auktorisering gäller fortfarande. En ogiltig eller tom kombination avvisas.
 
-Resultatet visar `requested_combo` (anroparens avsikt), `dispatched_model`
-(den faktiska gateway-begäran), `response_model` (gateway-svaret) och
-`confirmed_combo`. Det sista fältet är `null` om inte gatewayen uttryckligen
-identifierar en kombination. A2A-beslutsloggar tillskriver endast körningen till en
-bekräftad kombination och behåller en obekräftad begäran som `requestedCombo`.
+Resultatet avslöjar `requested_combo` (uppringarens avsikt), `dispatched_model` (den faktiska gateway-begäran), `response_model` (gateway-svar) och `confirmed_combo`. Det sista fältet är `null` om inte gatewayen uttryckligen identifierar en kombination. A2A-beslutsloggar tillskriver exekvering endast till en bekräftad kombination, och behåller en obekräftad begäran som `requestedCombo`.
 
 **Svar:**
 
@@ -101,9 +94,43 @@ bekräftad kombination och behåller en obekräftad begäran som `requestedCombo
 }
 ```
 
-### `message/stream` — SSE-strömning
+#### Icke-blockerande läge — `configuration.returnImmediately`
 
-Samma som `message/send`, men returnerar Server-Sent Events för strömning i realtid.
+`message/send` väntar på färdigheten som standard. Med `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; protonamnet `return_immediately` accepteras också), kommer svaret tillbaka så snart uppgiften skapas, medan färdigheten fortsätter att köras. Följ uppgiften med `tasks/get` tills dess tillstånd är `completed` (artefakterna är på uppgiften), `failed` (en färdighet som misslyckas lämnar en `error` artefakt som bär meddelandet; en uppgift som överlever sin TTL har en tom `artifacts` array och dess sista `events` post bär meddelandet, `Task expired` eller `TTL expired`) eller `cancelled`. Färdighetens resultat `metadata` (för `smart-routing`: routingförklaring, kostnadskuvert, policybeslut) lagras inte i uppgiften: `tasks/get` returnerar artefakterna, och endast blockeringssvaret eller strömmen bär den metadatan.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Svar:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Kallas som `SendMessage`, samma begäran svarar `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. En A2A 1.0-klient följer sedan uppgiften med `GetTask` och stoppar den med `CancelTask`.
+
+En uppgift lever i 5 minuter: en som fortfarande körs när dess TTL löper ut är märkt `failed`. `smart-routing` färdigheten begränsar också sitt uppströmsanrop, 30 s som standard; ställ in `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` för längre förfrågningar.
+
+### `message/stream` — SSE Streaming
+
+Samma som `message/send` men returnerar Server-Sent Events för streaming i realtid.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE-händelser:**
+**SSE evenemang:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Fråga efter uppgiftsstatus
+### `tasks/get` — Fråga Task Status
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Namnet A2A 1.0 är `GetTask`, med uppgiften i `params.id`. Resultatet är själva uppgiften, utan ett `task` omslag: tillståndet är i `status.state` (`"TASK_STATE_COMPLETED"`), texten för en slutförd uppgift är i `artifacts` och i `status.message`, och en misslyckad uppgift säger varför i `status.message`.
 
 ### `tasks/cancel` — Avbryt en uppgift
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0-namnet är `CancelTask`. Den returnerar uppgiften som `GetTask` gör, med tillståndet `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -161,13 +192,13 @@ OmniRoute avslöjar 6 A2A färdigheter kopplade i `src/lib/a2a/taskExecution.ts:
 | Provider Discovery | `provider-discovery` | Listar installerade leverantörer med funktioner, fria flaggor, OAuth status                                                                          | leverantörer, upptäckt         | "Vilka leverantörer är tillgängliga?"            |
 | Kostnadsanalys     | `cost-analysis`      | Uppskattar kostnaden för en request/conversation givet katalogen + senaste användning                                                                | kostnad, användning            | "Uppskatta kostnaden för den här konversationen" |
 | Hälsorapport       | `health-report`      | Aggregerat strömbrytare, nedkylning, låsningstillstånd per leverantör                                                                                | hälsa, motståndskraft          | "Visa hälsostatus för alla leverantörer"         |
-| Lista funktioner   | `list-capabilities`  | Returnerar hela Agent Skills-katalogen med 45 poster (23 API + 21 CLI + 1 config) som en nedräkningstabell med rå SKILL.md URLs för kontextinjektion | katalog, upptäckt, färdigheter | "Lista alla OmniRoute -funktioner"               |
+| Lista funktioner   | `list-capabilities`  | Returnerar hela Agent Skills-katalogen med 45 poster (23 API + 21 CLI + 1 config) som en nedräkningstabell med rå SKILL.md URLs för kontextinjektion | katalog, upptäckt, färdigheter | "Lista alla OmniRoute-funktioner"                |
 
 > Agentkortet ska hållas i linje med den levande 590-leverantörskatalogen; leverantörsantal och free/no-auth metadata hämtas från runtime-registret.
 
 ### `list-capabilities` Skicklighetsdetalj
 
-`list-capabilities` färdigheten är särskilt användbar för externa agenter som behöver upptäcka vad OmniRoute avslöjar innan de skickar API -anrop. Det returnerar en strukturerad markdown-tabellartefakt:
+`list-capabilities` färdigheten är särskilt användbar för externa agenter som behöver upptäcka vad OmniRoute avslöjar innan de skickar API-anrop. Det returnerar en strukturerad markdown-tabellartefakt:
 
 ```
 | ID | Name | Category | Area | Endpoints/Commands | Raw URL |
@@ -176,7 +207,7 @@ OmniRoute avslöjar 6 A2A färdigheter kopplade i `src/lib/a2a/taskExecution.ts:
 ...
 ```
 
-Varje rad inkluderar `rawUrl` kolumnen så att agenter omedelbart kan hämta hela SKILL.md. `metadata.totalSkills` -fältet speglar katalogstorleken (45 idag). Implementering: `src/lib/a2a/skills/listCapabilities.ts`. Se även [AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Varje rad inkluderar `rawUrl` kolumnen så att agenter omedelbart kan hämta hela SKILL.md. `metadata.totalSkills`-fältet speglar katalogstorleken (45 idag). Implementering: `src/lib/a2a/skills/listCapabilities.ts`. Se även [AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 

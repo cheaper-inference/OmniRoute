@@ -4,13 +4,15 @@
 
 ---
 
-> **Kụchie okporoụzọ na-apụ apụ n'otu ezinụlọ IP — `auto`, `ipv4`, ma ọ bụ `ipv6` — maka proxy ọ bụla, ka egress nke bụ naanị IPv6 ghara ịlaghachi na IPv4 na nzuzo.**
+> **Tinye okporo ụzọ na-apụ apụ gaa na otu ezinụlọ IP — `auto`, `ipv4`, ma ọ bụ `ipv6` — kwa onye nnọchiteanya, ya mere IPv6-only egress anaghị ada nwayọ laghachi azụ na IPv4.**
+
+<!-- -->
 
 > **Isi mmalite nke eziokwu:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute na-enye proxy ọ bụla ohere ịnwe **ntụziaka ezinụlọ adreesị maka egress**. Na ndabara, OS na-ahọrọ IPv4 ma ọ bụ IPv6 (dual-stack, "Happy Eyeballs"). Mgbe ị debere ntụziaka ahụ ka ọ bụrụ `ipv4` ma ọ bụ `ipv6`, OmniRoute na-akụchi njikọ ọ bụla na-agafe na proxy ahụ n'ezinụlọ ahọrọ ma **jụ njikọ kpamkpam** kama ịlaghachi n'ezinụlọ nke ọzọ.
+OmniRoute na-ahapụ onye nnọchi anya onye ọ bụla buru otu** adreesị-ezinaụlọ egress ntuziaka** . Site na ndabara OS na-ahọrọ IPv4 ma ọ bụ IPv6 (abụọ-stack, "Anya obi ụtọ"). Mgbe ịtọziri ntuziaka na `ipv4` ma ọ bụ `ipv6`, OmniRoute na-atụnye njikọ ọ bụla site na proxy ahụ na ezinụlọ ahọpụtara.** ada emechie** kama ịdaba na ezinụlọ nke ọzọ.
 
-Ibe a na-akọwa ihe ntụziaka ahụ bụ, ihe mere o ji dị, ebe ị ga-ahazi ya, na otu runtime si ekpebi ya.
+Ibe a na-edekọ ihe ntuziaka ahụ bụ, ihe kpatara o ji dị, ebe ị na-ahazi ya, yana otu oge ịgba ọsọ si ekpebi ya.
 
 ---
 

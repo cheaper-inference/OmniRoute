@@ -4,15 +4,15 @@
 
 ---
 
-> **Kort samengevat**: OmniRoute gebruikt **SQLite met WAL-journaling** als primaire opslag, met **AES-256-GCM**-versleuteling van gevoelige velden wanneer deze zijn opgeslagen. Deze handleiding behandelt het schema, migraties, back-ups/herstel en operationele draaiboeken.
+> **TL;DR** : OmniRoute gebruikt**SQLite met WAL-journaling** als primaire winkel, met**AES-256-GCM** encryptie in rust voor gevoelige velden. In deze handleiding worden het schema, migraties, backup/recovery en operationele runbooks behandeld.
 
 **Bronnen:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (17 basistabellen)
-- `src/lib/db/migrationRunner.ts` — geversioneerde migraties
-- `src/lib/db/migrations/` — 167 geversioneerde SQL-bestanden
-- `src/lib/db/encryption.ts` — hulpfuncties voor versleuteling
-- `src/lib/db/backup.ts` — export/import van back-ups
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (basistabellen)
+- `src/lib/db/migrationRunner.ts` — versiemigraties
+- `src/lib/db/migrations/` — versie van SQL bestanden
+- `src/lib/db/encryption.ts` —-coderingshelpers
+- `src/lib/db/backup.ts` — back-up export/import
 - `src/lib/db/healthCheck.ts` — gezondheidsdiagnostiek
 
 ---
@@ -81,106 +81,107 @@ DATA_DIR=/custom/path omniroute
 
 ## Architectuur van domeinmodules
 
-De database van OmniRoute bevat **110 TypeScript-modules op het hoogste niveau** in `src/lib/db/`. Elke domeinmodule:
+De databasecode van OmniRoute bevindt zich in TypeScript-modules op het hoogste niveau in `src/lib/db/`. Elke domeinmodule:
 
-- Beheert één of meer specifieke tabellen
-- Exporteert getypeerde CRUD-functies
-- Benadert nooit de tabellen van een andere module
-- Gebruikt `getDbInstance()` uit `core.ts` om toegang te krijgen tot de database
+- Is eigenaar van een of meer specifieke tafels
+- Exporteert getypte CRUD-functies
+- Raak nooit de tafels van een andere module aan
+- Gebruikt `getDbInstance()` van `core.ts` om toegang te krijgen tot de DB
 
-### De 110 DB-modules op het hoogste niveau
+### DB-modules van het hoogste niveau
 
-OmniRoute heeft **110 TypeScript-bestanden op het hoogste niveau** in `src/lib/db/`. Hieronder staat een selectie van kernmodules; raadpleeg de directorylijst voor de volledige lijst:
+Hieronder vindt u een greep uit de kernmodules; zie de `src/lib/db/` directory voor de volledige lijst:
 
-| Module                  | Tabellen                                                       | Verantwoordelijkheid                                                              |
-| ----------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | Registratie en referenties van providers via OAuth/API-sleutels                   |
-| `models.ts`             | `key_value` (modelgegevens)                                    | Modeldefinities, mogelijkheden en prijzen                                         |
-| `combos.ts`             | `combos`                                                       | Configuraties en volgorde voor combinatieroutering                                |
-| `apiKeys.ts`            | `api_keys`                                                     | Levenscyclus van API-sleutels, scopes en quotumregistratie                        |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Systeemconfiguratie en gedeelde KV-opslag                                         |
-| `backup.ts`             | —                                                              | Bewerkingen voor het exporteren/importeren van back-ups                           |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Proxyconfiguraties en routeringsregels                                            |
-| `prompts.ts`            | `prompt_templates`                                             | Herbruikbare promptsjablonen en versiebeheer                                      |
-| `webhooks.ts`           | `webhooks`                                                     | Gebeurtenisgestuurde webhookabonnementen en logboeken                             |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Auditregistratie per aanvraag (optioneel, groot volume)                           |
-| `domainState.ts`        | `domain_*` (5 tabellen)                                        | Domeinbudgetten, circuitbreakers, blokkeringen, fallback-ketens en kostenhistorie |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | API-sleutels op de toelatingslijst voor MCP/A2A                                   |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historisch quotumgebruik                                                          |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Modellen aan standaardcombinaties koppelen                                        |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Persistente CLI-specifieke status                                                 |
-| `encryption.ts`         | —                                                              | Hulpfuncties voor het versleutelen/ontsleutelen van velden                        |
-| `readCache.ts`          | —                                                              | Cache in het geheugen voor leesintensieve bewerkingen                             |
-| `secrets.ts`            | `key_value` (versleutelde vermeldingen)                        | Versleutelde opslag van geheimen                                                  |
-| `stateReset.ts`         | —                                                              | Databasestatus wissen/herstellen voor tests                                       |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Sessiecontext voor overdracht tussen agents                                       |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Gebruiksregistratie                                                               |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Compressieconfiguratie                                                            |
+| Module                  | Tafels                                                         | Verantwoordelijkheid                                                                    |
+| ----------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API sleutelproviderregistratie en inloggegevens                                   |
+| `models.ts`             | `key_value` (modelgegevens)                                    | Modeldefinities, mogelijkheden, prijzen                                                 |
+| `combos.ts`             | `combos`                                                       | Combinatierouteringsconfiguraties en bestellingen                                       |
+| `apiKeys.ts`            | `api_keys`                                                     | API-sleutellevenscyclus, scopes, quota-tracking                                         |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Systeemconfiguratie en gedeelde KV winkel                                               |
+| `backup.ts`             | —                                                              | Back-up export/import bewerkingen                                                       |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Proxyconfiguraties en routeringsregels                                                  |
+| `prompts.ts`            | `prompt_templates`                                             | Herbruikbare promptsjablonen, versiebeheer                                              |
+| `webhooks.ts`           | `webhooks`                                                     | Gebeurtenisgestuurde webhookabonnementen en logboeken                                   |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Auditregistratie per verzoek (optioneel, hoog volume)                                   |
+| `domainState.ts`        | `domain_*`                                                     | Domeinbudgetten, stroomonderbrekers, uitsluitingen, fallback-ketens, kostengeschiedenis |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | API sleutels op de witte lijst voor MCP/A2A                                             |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historisch quotumgebruik                                                                |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Wijs modellen toe aan combo-standaardinstellingen                                       |
+| `cliToolState.ts`       | `cli_tool_state`                                               | CLI-specifieke persistente status                                                       |
+| `encryption.ts`         | —                                                              | Helpers voor encrypting/decrypting velden                                               |
+| `readCache.ts`          | —                                                              | In-memory cache voor bewerkingen die veel lezen                                         |
+| `secrets.ts`            | `key_value` (gecodeerde vermeldingen)                          | Gecodeerde geheime opslag                                                               |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB staat voor testen                                                         |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Sessiecontext voor agentoverdracht                                                      |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Gebruik volgen                                                                          |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Compressieconfiguratie                                                                  |
 
 ### Modulegrenzen
 
-Een belangrijke architectuurregel: **modules benaderen elkaars tabellen niet rechtstreeks**. Importeer de functie uit de betreffende module om met de gegevens van een andere module te werken.
+Een fundamentele architecturale regel:** modules hebben geen directe toegang tot elkaars tabellen** . Om met de gegevens van een andere module te werken, importeert u de functie uit die module.
 
 ```ts
-// ❌ FOUT: rechtstreekse SQL-query vanuit een andere module
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ GOED: gebruik de functie uit de providers-module
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Deze regel wordt afgedwongen via codebeoordelingen — er is geen statische controle, maar overtredingen worden gemarkeerd.
+Deze regel wordt afgedwongen door codebeoordeling — Er is geen statische controle, maar overtredingen worden gemarkeerd.
 
 ---
 
-## Basisschema (17 tabellen)
+## Basisschema
 
-`core.ts` definieert de 17 basistabellen in `SCHEMA_SQL`. Deze worden aangemaakt door migratie `001_initial_schema.sql` en vormen het kernschema.
+`core.ts` definieert de basistabellen in `SCHEMA_SQL` en maakt deze wanneer de database wordt geopend, voordat de migraties worden uitgevoerd. Migratie `001_initial_schema.sql` wordt daarom geregistreerd als reeds toegepast.
 
-### Kerntabellen (aangemaakt tijdens de initiële migratie)
+### Kerntabellen
 
-| Tabel                      | Doel                                    | Belangrijkste kolommen                                                  |
-| -------------------------- | --------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Providerreferenties (versleuteld)       | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Routeringsinformatie voor providernodes | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Algemene KV-opslag                      | `namespace`, `key`, `value`                                             |
-| `combos`                   | Definities van routeringscombinaties    | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | API-sleutels voor de gateway            | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Databasemetadata                        | `key`, `value`                                                          |
-| `usage_history`            | Gebruiksgegevens van aanvragen          | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Aanvraagpayloads en antwoorden          | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Logboeken van proxyverzoeken            | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Koppelingen van modellen aan providers  | `model`, `chain`                                                        |
-| `domain_budgets`           | Uitgavenbudgetten per domein            | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Geschiedenis van budgetresets           | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Kostenregistratie per domein            | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Status van domeinspecifieke limieten    | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Circuitbreakerstatus per domein         | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Cache voor LLM-antwoorden               | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Historische momentopnamen van quota     | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Tafel                      | Doel                                                 | Sleutelkolommen                                                         |
+| -------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Providerreferenties (gecodeerd)                      | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Routeringsinformatie voor providerknooppunten        | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Algemene KV winkel                                   | `namespace`, `key`, `value`                                             |
+| `combos`                   | Definities van routeringscombinaties                 | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API-sleutels voor de gateway                         | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Database-metadata                                    | `key`, `value`                                                          |
+| `usage_history`            | Gebruiksgegevens opvragen                            | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Vraag payloads en antwoorden aan                     | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Logboeken van proxyverzoeken                         | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Ketens van model naar provider                       | `model`, `chain`                                                        |
+| `domain_budgets`           | Uitgavenbudgetten per domein                         | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Geschiedenis van het opnieuw instellen van budgetten | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Kosten bijhouden per domein                          | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Status van domeinlimiet                              | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Status van de stroomonderbreker per domein           | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM-antwoordcache                                    | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Historische momentopnamen van quota                  | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API-sleutelsjablonen                                 | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Aanvullende tabellen (toegevoegd door latere migraties)
+### Extra tabellen (toegevoegd door latere migraties)
 
-Latere migraties voegen onder andere de volgende tabellen toe:
+Bij daaropvolgende migraties worden tabellen toegevoegd zoals:
 
-- `cli_tool_state` (migratie 011) — status van het CLI-hulpprogramma
-- `mcp_*`-tabellen — audit van MCP-servers
-- `a2a_*`-tabellen — A2A-taakstatus
-- `usage_*`-tabellen — gebruiksregistratie
-- `plugin_*`-tabellen — pluginsysteem
-- `skill_executions` — geschiedenis van vaardigheidsuitvoeringen
-- `memory_*`-tabellen — geheugensysteem
-- `compression_*`-tabellen — compressiesysteem
-- `webhook_*`-tabellen — logboek van webhookleveringen
-- `acp_*`-tabellen — Agent Client Protocol
-- `oneproxy_*`-tabellen — 1proxy-marktplaats
-- `proxy_assignments` — koppelingen van proxybereiken
-- `detailed_call_artifacts` — metadata van aanroeplogboekartefacten
-- `quota_alert_history` — audit van quotawaarschuwingen
-- `command_code_auth_sessions` — OAuth-sessies van Command Code
+- `cli_tool_state` (migratie 011) — CLI toolstatus
+- `mcp_*` tabellen — MCP serveraudit
+- `a2a_*` tabellen — A2A taakstatus
+- `usage_*` tabellen — gebruik volgen
+- `plugin_*` tabellen — plugin-systeem
+- `skill_executions` — geschiedenis van uitvoering van vaardigheden
+- `memory_*` tabellen — geheugensysteem
+- `compression_*` tabellen — compressiesysteem
+- `webhook_*` tabellen — webhook leveringslogboek
+- `acp_*` tabellen — Agent Client Protocol
+- `oneproxy_*` tabellen — 1proxy marktplaats
+- `proxy_assignments` — proxy scope-bindingen
+- `detailed_call_artifacts` — metagegevens van oproeplogartefacten
+- `quota_alert_history` — quotawaarschuwingsaudit
+- `command_code_auth_sessions` — Commandocode OAuth-sessies
 
-De volledige lijst met circa 30+ tabellen staat in `src/lib/db/migrations/`.
+De volledige lijst met tabellen staat in `src/lib/db/migrations/`.
 
 ---
 
@@ -412,10 +413,10 @@ De cache wordt ongeldig gemaakt bij elke schrijfbewerking naar de bijbehorende t
 ### Handmatige back-up
 
 ```bash
-# Gebruik de CLI om een lokale back-up te maken
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Of via de API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
@@ -424,55 +425,56 @@ curl -X PUT http://localhost:20128/api/db-backups \
 
 Het back-upbestand bevat:
 
-- Alle databasetabellen (geserialiseerd naar JSON)
-- Artefacten van oproeplogboeken (base64-gecodeerd, optioneel)
-- Instellingen en geheimen (versleuteld)
-- Pluginconfiguratie
+- Alle DB tabellen (geserialiseerd naar JSON)
+- Oproeplogartefacten (base64-encoded, optioneel)
+- Instellingen + geheimen (versleuteld)
+- Configuratie van plug-ins
 
 ### Herstellen
 
 ```bash
-# Via de CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Via de API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Waarschuwing**: Herstellen overschrijft de volledige database. Stop eerst alle clients.
+> **Waarschuwing** : Herstellen overschrijft de gehele DB. Stop clients en andere processen die deze gegevensdirectory gebruiken, inclusief stand-by-instances, voordat u een herstel- of SQLite-back-upimport start. Houd deze processen gestopt totdat de bewerking is voltooid.
+
+De online herstel (`POST /api/db-backups`) en SQLite import (`POST /api/db-backups/import`) retourneren HTTP 409 als ze een andere verbinding detecteren met behulp van de native SQLite database in WAL modus (write-ahead log). Dit is een inspanningscontrole, geen exclusieve blokkering van de bestandsvervanging. Het kan een proces missen dat het bestand heeft geopend maar de eerste SQL instructie niet heeft uitgevoerd, of een proces dat het bestand opent na de laatste controle. Het is niet beschikbaar voor niet-WAL-bestanden of het `sql.js` stuurprogramma. Een succesvol herstel of import is geen bewijs dat andere processen zijn gestopt.
 
 ### Geautomatiseerde back-ups
 
 ```bash
-# Schakel geautomatiseerde dagelijkse back-ups in via de CLI
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-De planning wordt aan de serverzijde uitgevoerd door een achtergrondtaak die elke 30 seconden
-(standaard) wordt geactiveerd en de cron-expressie vergelijkt met de lokale servertijd.
+Het schema wordt server-side uitgevoerd door een achtergrondtaak die elke 30 seconden tikt (standaard) en de cron-expressie evalueert aan de hand van de lokale servertijd.
 
-| Variabele                                   | Standaard | Beschrijving                                                                                                                      |
-| ------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`   | Activeringsinterval in ms (min. `5000`). Moet korter zijn dan 60 s om betrouwbaar binnen de overeenkomende cron-minuut te vallen. |
+| Variabel                                    | Standaard | Beschrijving                                                                                                                          |
+| ------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`   | Tikinterval in ms (min `5000`). Moet korter zijn dan 60 seconden om betrouwbaar binnen de overeenkomende cronminuut te kunnen landen. |
 
-### SQLite-hotback-up
+### SQLite Hot Backup
 
-Voor een back-up zonder downtime van een actieve database:
+Voor een back-up zonder downtime van een live DB:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Dit gebruikt de online back-up-API van SQLite — veilig om uit te voeren terwijl OmniRoute actief is.
+Dit maakt gebruik van SQLite's online back-up API — veilig om te draaien terwijl OmniRoute actief is.
 
 ---
 
 ## Prestatieafstemming
 
-### WAL -modus
+### WAL-modus
 
 WAL is standaard ingeschakeld. Voor hoge schrijfbelastingen kunt u het volgende overwegen:
 
@@ -480,13 +482,13 @@ WAL is standaard ingeschakeld. Voor hoge schrijfbelastingen kunt u het volgende 
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute stelt `journal_size_limit` niet in. Een controlepunt verplaatst WAL frames naar het hoofdbestand, maar het WAL bestand behoudt de grootste toegewezen grootte. De `OMNIROUTE_WAL_GUARD_MAX_MB` bewaker waarschuwt alleen en voert `wal_checkpoint(RESTART)` uit; het is geen limiet voor schijfgrootte.
+OmniRoute stelt `journal_size_limit` niet in. Een controlepunt verplaatst WAL frames naar het hoofdbestand, maar het WAL bestand behoudt de grootste toegewezen grootte. De `OMNIROUTE_WAL_GUARD_MAX_MB` guard waarschuwt alleen en voert `wal_checkpoint(RESTART)` uit, wat hij overslaat terwijl een gezondheidscontrole, `VACUUM` of leeswerker het bestand geopend heeft; het is geen limiet voor schijfgrootte.
 
 ### Indexen
 
 Belangrijkste indexen voor prestaties (automatisch gemaakt door migraties):
 
-- `idx_models_provider` — -model opzoeken per provider
+- `idx_models_provider` —-model opzoeken per provider
 - `idx_combo_targets_combo_id` — combo doeluitbreiding
 - `idx_usage_history_api_key_timestamp` — gebruiksanalyse
 - `idx_quota_snapshots_api_key_window` — quota volgen
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Wordt maandelijks uitgevoerd tijdens periodes met weinig verkeer. (WAL modus vermindert de behoefte, maar elimineert deze niet.)
 
+De server voert `VACUUM` ook zelf uit, via het schema van de opslagpagina of via de knop (`src/lib/db/vacuumScheduler.ts`). Een volledige `VACUUM` draait in een onderliggend proces, dus verzoeken en `/healthz` blijven werken, maar SQLite houdt de schrijfvergrendeling vast totdat deze eindigt:** schrijven mislukt in de tussentijd** , inclusief gebruiksgeschiedenis, verzoeklogboeken en instellingen. Daarom:
+
+- Vernieuwde inloggegevens, tokenlimietgebruik, budgetuitgaven en de cooldown of laatste fout van een account worden opgeslagen wanneer de `VACUUM` eindigt. Tot die tijd telt een limiet dat gebruik niet mee, en kan een account dat het ene verzoek heeft geweigerd, bij het volgende opnieuw worden geprobeerd.
+- De USD-limieten per sleutel lezen de gebruiksgeschiedenis. De schrijfbewerkingen worden gedurende ongeveer 30 seconden opnieuw geprobeerd en vervolgens verwijderd, dus het meeste gebruik van een langere `VACUUM` telt nooit mee.
+- Het laatste gebruik van een account of API sleutel, de sessie-affiniteitspin en het model van een combo die in een sessie wordt gebruikt, worden niet opgeslagen, dus round-robin kan hetzelfde account opnieuw kiezen.
+- Na een `401` wacht een verzoek maximaal 30 seconden op de `VACUUM` voordat deze het volgende account probeert.
+- Een aanvraag met een exclusieve verbindingslease mislukt omdat de lease niet kan worden gecontroleerd.
+- OAuth vernieuwingen worden tegengehouden tijdens een `VACUUM`, omdat sommige providers elk vernieuwingstoken slechts één keer accepteren en het nieuwe niet kon worden opgeslagen. Een account waarvan het toegangstoken ondertussen verloopt, kan niet worden gebruikt totdat de `VACUUM` eindigt.
+- Een `VACUUM` wordt na 24 uur gestopt. SQLite gooit vervolgens de gedeeltelijke herbouw weg.
+- Op een database van 128 MiB of meer start het schema nooit een volledige `VACUUM`. Het registreert een waarschuwing en laat het verzoek in behandeling. Start het vanaf de pagina Opslag in een stil venster, of voer het offline uit terwijl de server is gestopt, waardoor er geen schrijfbewerkingen verloren gaan. De pagina vraagt eerst om bevestiging.
+- Een database die al `auto_vacuum = INCREMENTAL` is en waarin geen andere modus is opgeslagen, heeft geen volledige `VACUUM` nodig; het schema claimt een begrensde batch pagina's van elk formaat.
+- Als u een andere `auto_vacuum` modus opslaat, wordt het bestand niet opnieuw opgebouwd. De wijziging wordt geregistreerd en toegepast door de volgende volledige `VACUUM`; tot die tijd toont de pagina Opslag de modus die het bestand nog steeds gebruikt. Een grote database offline converteren:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Er wordt alleen bij opslaan een nieuw paginaformaat toegepast onder de 128 MiB.
+
+Sta vrije schijfruimte toe van ongeveer tweemaal de databasegrootte, voor de tijdelijke kopie van SQLite en de WAL.
+
 ---
 
-## Statuscontrole
+## Gezondheidscontrole
 
-`src/lib/db/healthCheck.ts` biedt **statusdiagnostiek op databaseniveau**:
+`src/lib/db/healthCheck.ts` biedt** Gezondheidsdiagnostiek op DB-niveau** :
 
-Beide werkwoorden vereisen authenticatie (anders `401`). `GET` voert alleen diagnostiek uit; `POST` voert
-dezelfde controle uit met `autoRepair` ingeschakeld.
+Voor beide werkwoorden is authenticatie vereist (anders `401` ). alleen `GET`-diagnoses; `POST` voert dezelfde controle uit met `autoRepair` ingeschakeld.
 
 ```bash
-GET  /api/db/health   # diagnose uitvoeren
-POST /api/db/health   # diagnose uitvoeren + herstellen
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Het antwoord is het door `runDbHealthCheck()` geproduceerde `DbHealthCheckResult`
-(`src/lib/db/healthCheck.ts`):
+Het antwoord is de `DbHealthCheckResult` geproduceerd door `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Het antwoord is het door `runDbHealthCheck()` geproduceerde `DbHealthCheckResult
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Domeinbudgetten verwezen naar API-sleutels die niet meer bestaan.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,37 +575,39 @@ Het antwoord is het door `runDbHealthCheck()` geproduceerde `DbHealthCheckResult
 }
 ```
 
-| Veld              | Betekenis                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `true` wanneer `issues` leeg is. `driver` heeft hier nooit invloed op.                                                                                                                            |
-| `issues[].type`   | Een van `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                                                          |
-| `repairedCount`   | Rijen die tijdens deze uitvoering zijn hersteld; altijd `0` wanneer `autoRepair` false is.                                                                                                        |
-| `backupCreated`   | Of er vóór het herstel een back-up is gemaakt.                                                                                                                                                    |
-| `checkedAt`       | ISO-tijdstempel die wordt gedeeld door de uitvoering en elke herstelnotitie die daarbij wordt geschreven.                                                                                         |
-| `driver.name`     | SQLite-stuurprogramma dat de gecontroleerde database bedient.                                                                                                                                     |
-| `driver.degraded` | `true` wanneer schrijfbewerkingen niet duurzaam door het databasebestand worden ondersteund — de `sql.js` WASM-fallback (persistentie van het volledige bestand) of een database in het geheugen. |
+| Veld              | Betekenis                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `isHealthy`       | `true` als `issues` leeg is. `driver` heeft daar nooit invloed op.                                                                                                                         |
+| `issues[].type`   | Eén van `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                                                   |
+| `repairedCount`   | Rijen gerepareerd tijdens deze run; altijd `0` als `autoRepair` onwaar is.                                                                                                                 |
+| `backupCreated`   | Of er vóór de reparatie een back-up is gemaakt.                                                                                                                                            |
+| `checkedAt`       | ISO tijdstempel gedeeld door de run en door elke reparatienotitie die wordt geschreven.                                                                                                    |
+| `driver.name`     | SQLite stuurprogramma dat de gecontroleerde database bedient.                                                                                                                              |
+| `driver.degraded` | `true` wanneer schrijfbewerkingen niet duurzaam worden ondersteund door het databasebestand — de `sql.js` WASM fallback (persistentie van hele bestanden) of een database in het geheugen. |
 
-Dezelfde payload wordt geretourneerd door de MCP-tool `omniroute_db_health_check`.
+Dezelfde payload wordt geretourneerd door de `omniroute_db_health_check` MCP tool.
 
-Voer `PRAGMA integrity_check` uit om beschadiging te detecteren:
+De controle wordt ook uitgevoerd bij het opstarten en standaard elke 6 uur. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` verandert het interval; `0` schakelt de periodieke controle uit. Behalve bij het opstarten van een database onder 128 MiB, draait het in een onderliggend proces en wordt het na 30 minuten gestopt. De `sql.js` fallback- en in-memory-databases hebben geen onderliggend proces: daar blokkeert de controle de server en heeft geen tijdslimiet. Een `sql.js` database van elke omvang wordt vóór het eerste verzoek gecontroleerd, tenzij `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` is ingeschakeld. Het logboek toont het begin, de databasegrootte, de duur en eventueel gevonden problemen. Een back-upherstel wordt geweigerd terwijl er een controle of een `VACUUM` actief is.
+
+Voer `PRAGMA integrity_check` uit om corruptie te detecteren:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Moet afdrukken: ok
+# Should print: ok
 ```
 
-Als dit iets anders dan `ok` retourneert, **stop dan onmiddellijk met het gebruik van de database** en herstel deze vanuit een back-up.
+Als het iets anders retourneert dan `ok`,** stop onmiddellijk met het gebruik van de database** en herstellen vanaf een back-up.
 
 ---
 
-## Herstel na calamiteiten
+## Herstel na een ramp
 
-### Scenario 1: WAL-bestand verloren
+### Scenario 1: WAL bestand verloren
 
-Het `-wal`-bestand ontbreekt, maar `-shm` en de hoofddatabase zijn intact:
+Het `-wal` bestand ontbreekt, maar `-shm` en hoofd- DB zijn intact:
 
 ```bash
-# Wordt automatisch hersteld bij de volgende opening
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -596,43 +619,55 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenario 2: Hoofddatabasebestand beschadigd
+### Scenario 2: Hoofd- DB-bestand beschadigd
 
-Herstel vanuit een back-up:
+Wanneer OmniRoute `storage.sqlite` niet kan lezen, hernoemt het het bestand naar `storage.sqlite.probe-failed-<timestamp>`, stopt het openen van de database en geeft het bestand een naam in de fout. Er wordt niets verwijderd en er komt geen lege database voor in de plaats.
+
+Als u een back-up hebt gemaakt met `omniroute backup create` of `omniroute backup auto enable`, stop dan OmniRoute en herstel deze:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` downloadt alleen een volledig `.tar.gz`-archief van een actieve server
-(`GET /api/db-backups/exportAll`, operatorreferenties vereist); er wordt niets hersteld.
+Gebruik anders een van de automatische kopieën die de server in `db_backups/` bewaart. De fout noemt de nieuwste die wordt geopend en gegevens bevat. Met OmniRoute gestopt:
+
+```bash
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Bewaar het `storage.sqlite.probe-failed-*` bestand totdat u uw gegevens heeft gecontroleerd. Om in plaats daarvan met een lege database te beginnen, verplaatst u dat bestand naar een andere map en start u OmniRoute.
+
+`omniroute sync pull [outPath]` downloadt alleen een volledig `.tar.gz`-archief van een draaiende server (`GET /api/db-backups/exportAll`, operatorreferentie vereist); het herstelt niets.
 
 ### Scenario 3: Encryptiesleutel verloren
 
-**Herstel is niet mogelijk** zonder de sleutel. De versleutelde velden zijn onleesbaar. Voeg alle providers handmatig opnieuw toe met nieuwe referenties.
+**Geen herstel mogelijk** zonder de sleutel. De gecodeerde velden zijn onleesbaar. Voeg alle providers handmatig opnieuw toe met nieuwe inloggegevens.
 
-> **Beperkende maatregel**: Maak altijd afzonderlijk een back-up van de encryptiesleutel, bij voorkeur in een wachtwoordbeheerder of KMS.
+> **Verzachting** : Maak altijd een aparte back-up van de coderingssleutel, idealiter in een wachtwoordbeheerder of KMS.
 
 ### Scenario 4: Schijf vol
 
-SQLite retourneert `SQLITE_FULL`-fouten. Maak schijfruimte vrij en voer vervolgens het volgende uit:
+SQLite retourneert `SQLITE_FULL` fouten. Vrije schijfruimte en vervolgens:
 
 ```bash
-# Voer een checkpoint uit op de WAL om ruimte vrij te maken
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Veelvoorkomende bewerkingen
+## Gemeenschappelijke operaties
 
-### Een tabel inspecteren
+### Inspecteer een tafel
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Rijen in alle tabellen tellen
+### Tel rijen in alle tabellen
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Alle gegevens opnieuw instellen (wissen)
+### Reset (wissen) alle gegevens
 
 ```bash
-# Stop OmniRoute eerst
+# Stop OmniRoute first
 omniroute stop
 
-# Verwijder het databasebestand
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Start opnieuw (hierdoor wordt een lege database aangemaakt)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Voor een **selectieve** reset (providers behouden, gebruiksgegevens wissen):
+Voor een** selectief** resetten (providers behouden, gebruik wissen):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -723,6 +758,6 @@ Test migraties altijd eerst op een kopie om dit te voorkomen.
 ## Zie ook
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — gebruikstabellen
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — statusbewaking
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — releaseproces
-- Bron: `src/lib/db/` (meer dan 80 bestanden, circa 25K regels code)
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — gezondheidsmonitoring
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — vrijgavestroom
+- Bron: `src/lib/db/`

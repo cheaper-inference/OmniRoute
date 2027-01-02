@@ -275,25 +275,27 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## افزودن یک مهارت سفارشی (غیرداخلی)
+## افزودن یک مهارت سفارشی (غیر ساخته شده).
 
-1. مدیریتکننده را هنگام راهاندازی فرایند ثبت کنید:
+1. ثبت کنترل کننده هنگام راه اندازی فرآیند:
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
-2. مهارت را از طریق `POST /api/skills/install` درج کنید (فیلد `handlerCode` باید با نام مدیریتکننده ثبتشده مطابقت داشته باشد).
-3. با استفاده از `PUT /api/skills/[id]`، مقدار `mode` را به `on` یا `auto` تغییر دهید.
+
+2. مهارت را از طریق `POST /api/skills/install` وارد کنید (فیلد `handlerCode` باید با نام کنترل کننده ثبت شده مطابقت داشته باشد).
+3. `mode` از طریق `PUT /api/skills/[id]` به `on` یا `auto` تغییر دهید.
 
 ---
 
 ## نکات عملیاتی
 
-- **کلید اصلی:** تنظیم `settings.skillsEnabled = false` تمام اجراها را مسدود میکند و در `/api/skills/executions` پاسخ HTTP `503` برمیگرداند. رجیستری همچنان بارگذاری میشود.
-- **محدودسازی خروجی شبکه:** برای ایزولهسازی کامل سندباکس از شبکه، `SKILLS_SANDBOX_NETWORK_ENABLED` را تنظیمنشده نگه دارید (حالت پیشفرض). مقدار `networkEnabled: true` در هر فراخوانی همچنان به فعالبودن دروازه اصلی نیاز دارد.
-- **مجازکردن ایمیجهای مشخص:** برای گسترش فهرست مجاز، `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` را تنظیم کنید.
-- **ممیزی اجراها:** هر دو مورد `/dashboard/skills/executions` و `omniroute_skills_executions` جدول `skill_executions` را واکشی میکنند. اجراهای موفق شامل `durationMs` و اجراهای ناموفق شامل `errorMessage` هستند.
-- **بیاعتبارسازی کش:** پس از ویرایش دستی پایگاه داده، `skillRegistry.invalidateCache()` را فراخوانی کنید؛ در غیر این صورت 60 ثانیه منتظر بمانید.
-- **فضای کاری ناشناس:** وقتی `apiKeyId` خالی باشد، هش تمام فراخوانیها به فضای کاری یکسان `"anonymous"` نگاشت میشود — کدی که اشتراکگذاری را در نظر میگیرد باید همیشه یک کلید واقعی ارسال کند.
+- **سوئیچ اصلی:** `settings.skillsEnabled = false` تمام اجراها را مسدود می کند و HTTP `503` در `/api/skills/executions` برمی گرداند. رجیستری به بارگیری ادامه می دهد.
+- **قفل کردن خروجی:** `SKILLS_SANDBOX_NETWORK_ENABLED` بدون تنظیم (پیشفرض) برای جعبهشنی ماسهبازی کاملاً با شکاف هوا نگه دارید. هر تماس `networkEnabled: true` همچنان به دروازه اصلی نیاز دارد.
+- **اجازه دادن به تصاویر خاص:** `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` برای گسترش لیست مجاز تنظیم کنید.
+- **اجرای حسابرسی:** تب Executions از `/dashboard/omni-skills` و ابزار `omniroute_skills_executions` MCP هر دو `skill_executions` را پرس و جو می کنند. اجراهای موفق شامل `durationMs`; خرابی ها شامل `errorMessage` می شود.
+- **عدم اعتبار کش:** تماس `skillRegistry.invalidateCache()` پس از ویرایش دستی DB. در غیر این صورت 60 ثانیه صبر کنید.
+- **فضای کاری ناشناس:** وقتی `apiKeyId` خالی است، همه تماسها به همان فضای کاری `"anonymous"` کد اشتراکگذاری — همیشه باید یک کلید واقعی ارسال کنند.
 
 ---
 

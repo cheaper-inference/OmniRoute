@@ -210,13 +210,13 @@
 
 ## 4. API حوالہ
 
-`/api/services/` کے تحت تمام راستے ہیں۔**LOCAL_ONLY** (صرف لوپ بیک، سخت اصول #17)۔ غیر لوپ بیک درخواستیں `403 LOCAL_ONLY` وصول کرتی ہیں قطع نظر تصدیق ٹوکن۔
+`/api/services/` کے تحت تمام راستے ہیں۔**LOCAL_ONLY** (صرف لوپ بیک، سخت اصول #17)۔ نان لوپ بیک درخواستیں `403 LOCAL_ONLY` وصول کرتی ہیں قطع نظر اس کے کہ تصنیف ٹوکن ہو۔
 
 ### 4.1 9 راؤٹر اینڈ پوائنٹس (11 راستے)
 
 #### `POST /api/services/9router/install`
 
-این پی ایم سے 9 راؤٹر انسٹال کریں۔ `DATA_DIR/services/9router/` اپنے `package.json` اور `node_modules/` سے بناتا ہے۔ OmniRoute کے اپنے ڈیپس سے متصادم نہیں ہے۔
+این پی ایم سے 9 راؤٹر انسٹال کریں۔ `DATA_DIR/services/9router/` اپنے `package.json` اور `node_modules/` کے ساتھ تخلیق کرتا ہے۔ OmniRoute کے اپنے ڈیپس سے متصادم نہیں ہے۔
 
 **جسم کی درخواست کریں۔** (تمام اختیاری):
 
@@ -230,12 +230,12 @@
 
 **جوابات:**
 
-| حیثیت | تفصیل                                                   |
-| ----- | ------------------------------------------------------- |
-| `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }`  |
-| `400` | غلط درخواست کا باڈی (Zod توثیق میں ناکامی)              |
-| `409` | پہلے سے انسٹال ہو رہا ہے (لاک ہولڈ)                     |
-| `500` | npm انسٹال ناکام — دوستانہ غلطی کے لئے `message` دیکھیں |
+| حیثیت | تفصیل                                                    |
+| ----- | -------------------------------------------------------- |
+| `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }`   |
+| `400` | غلط درخواست کا باڈی (Zod توثیق میں ناکامی)               |
+| `409` | پہلے سے انسٹال ہو رہا ہے (لاک ہولڈ)                      |
+| `500` | npm install ناکام — دوستانہ غلطی کے لیے `message` دیکھیں |
 
 **نوٹس:** `execFile('npm', [...])` — no shell، no interpolation (سخت اصول #13) استعمال کرتا ہے۔ EACCES غلطیاں دوستانہ پیغامات کے طور پر سامنے آتی ہیں۔
 
@@ -243,7 +243,7 @@
 
 #### `POST /api/services/9router/start`
 
-9 راؤٹر شروع کریں۔ اگر پہلے سے رجسٹرڈ نہیں ہے تو سپروائزر کو رجسٹر کرتا ہے، پھر `supervisor.start()` کال کرتا ہے۔ جب پہلے سے چل رہا ہو تو بے حس۔
+9 راؤٹر شروع کریں۔ اگر پہلے سے رجسٹرڈ نہیں ہے تو ایک سپروائزر کو رجسٹر کرتا ہے، پھر `supervisor.start()` کال کرتا ہے۔ جب پہلے سے چل رہا ہو تو بے حس۔
 
 **درخواست کا باڈی:** کوئی نہیں
 
@@ -298,7 +298,7 @@
 
 #### `POST /api/services/9router/update`
 
-9 راؤٹر کو ایک نئے npm ورژن میں اپ ڈیٹ کرتا ہے۔ اگر سروس چل رہی ہے، تو اسے پہلے روک دیا جاتا ہے، این پی ایم انسٹال چلایا جاتا ہے (نئے ورژن کو جگہ جگہ انسٹال کرنا)، اور پھر سروس دوبارہ شروع ہو جاتی ہے۔
+9 راؤٹر کو ایک نئے npm ورژن میں اپ ڈیٹ کرتا ہے۔ اگر سروس چل رہی ہے، تو اسے پہلے روک دیا جاتا ہے، npm install چلایا جاتا ہے (جگہ جگہ نئے ورژن کو انسٹال کرنا)، اور پھر سروس دوبارہ شروع ہو جاتی ہے۔
 
 **جسم کی درخواست کریں۔** (تمام اختیاری):
 
@@ -329,7 +329,7 @@
 | `200` | `{ keyRotated: true, restarted: boolean }` |
 | `500` | گردش ناکام ہوگئی                           |
 
-**سیکورٹی:** جواب میں نئی کلید کبھی واپس نہیں کی جاتی ہے (کوئی سندی لیک نہیں)۔ یہ `version_manager` ٹیبل میں انکرپٹڈ (AES-256-GCM) محفوظ ہے۔
+**سیکورٹی:** جواب میں نئی کلید کبھی واپس نہیں کی جاتی ہے (کوئی سند لیک نہیں)۔ یہ `version_manager` ٹیبل میں انکرپٹڈ (AES-256-GCM) محفوظ ہے۔
 
 ---
 
@@ -391,10 +391,10 @@
 
 **سوال کے پیرامیٹرز:**
 
-| پرم      | قسم       | طے شدہ    | تفصیل                                                         |
-| -------- | --------- | --------- | ------------------------------------------------------------- |
-| `tail`   | `integer` | 200       | پہلے کتنی تاریخی لائنیں بھیجنی ہیں (زیادہ سے زیادہ 1000)      |
-| `filter` | `string`  | کوئی نہیں | کیس غیر حساس ذیلی اسٹرنگ فلٹر (کوئی regex — ReDoS محفوظ نہیں) |
+| پرم      | قسم       | طے شدہ    | تفصیل                                                     |
+| -------- | --------- | --------- | --------------------------------------------------------- |
+| `tail`   | `integer` | 200       | پہلے کتنی تاریخی لائنیں بھیجنی ہیں (زیادہ سے زیادہ 1000)  |
+| `filter` | `string`  | کوئی نہیں | کیس غیر حساس سبسٹرنگ فلٹر (کوئی regex — ReDoS-محفوظ نہیں) |
 
 **SSE واقعات:**
 
@@ -440,7 +440,7 @@ CLIProxyAPI اختتامی نقطہ کی شکل وہی ہے جو 9Router مائ�
 
 ### 4.3 مکس اینڈ پوائنٹس (8 راستے)
 
-Mux کی اینڈ پوائنٹ کی شکل وہی ہے جو API سطح میں CLIProxyAPI — no `rotate-key` روٹ ہے (بیئرر ٹوکن اسی طرح تیار کیا جاتا ہے جس طرح 9Router's `getOrCreateApiKey("mux")` کے ذریعے ہوتا ہے اور `MUX_SERVER_AUTH_TOKEN` env var کے ذریعے انجکشن لگایا جاتا ہے، لیکن ابھی تک کوئی وقف شدہ روٹیشن اینڈ پوائنٹ نہیں ہے)۔ Mux صرف لائف سائیکل کا انتظام ہے: 9Router کے برعکس، اس میں کوئی Layer 4 executor نہیں ہے اور یہ کبھی بھی روٹنگ فراہم کنندہ کے طور پر رجسٹرڈ نہیں ہوتا ہے۔
+Mux کی API سطح میں CLIProxyAPI — no `rotate-key` روٹ جیسی ہی اختتامی شکل ہے (بیئرر ٹوکن اسی طرح تیار کیا جاتا ہے جس طرح 9Router's `getOrCreateApiKey("mux")` کے ذریعے اور `MUX_SERVER_AUTH_TOKEN` env var کے ذریعے انجیکشن لگایا جاتا ہے، لیکن ابھی تک کوئی وقف شدہ گردش اختتامی نقطہ نہیں ہے)۔ Mux صرف لائف سائیکل کا انتظام ہے: 9Router کے برعکس، اس میں کوئی Layer 4 executor نہیں ہے اور یہ کبھی بھی روٹنگ فراہم کنندہ کے طور پر رجسٹرڈ نہیں ہوتا ہے۔
 
 | طریقہ  | راستہ                          | تفصیل                                |
 | ------ | ------------------------------ | ------------------------------------ |
@@ -449,7 +449,7 @@ Mux کی اینڈ پوائنٹ کی شکل وہی ہے جو API سطح میں CL
 | `POST` | `/api/services/mux/stop`       | Mux بند کرو                          |
 | `POST` | `/api/services/mux/restart`    | Mux کو دوبارہ شروع کریں۔             |
 | `POST` | `/api/services/mux/update`     | نئے npm ورژن میں اپ ڈیٹ کریں۔        |
-| `GET`  | `/api/services/mux/status`     | زندہ + DB حیثیت                      |
+| `GET`  | `/api/services/mux/status`     | زندہ + DB اسٹیٹس                     |
 | `POST` | `/api/services/mux/auto-start` | آٹو اسٹارٹ ٹوگل کریں۔                |
 
 ---
@@ -465,17 +465,27 @@ Bifrost ایک Go AI-gateway relay backend (`@maximhq/bifrost`) ہے۔ یہ اس
 | `POST` | `/api/services/bifrost/stop`       | Bifrost بند کرو                                         |
 | `POST` | `/api/services/bifrost/restart`    | بفروسٹ کو دوبارہ شروع کریں۔                             |
 | `POST` | `/api/services/bifrost/update`     | نئے ورژن میں اپ ڈیٹ کریں۔                               |
-| `GET`  | `/api/services/bifrost/status`     | زندہ + DB حیثیت                                         |
+| `GET`  | `/api/services/bifrost/status`     | زندہ + DB اسٹیٹس                                        |
 | `POST` | `/api/services/bifrost/auto-start` | آٹو اسٹارٹ ٹوگل کریں۔                                   |
 | `GET`  | `/api/services/bifrost/logs`       | SSE لاگ ٹیل (مشترکہ `[name]/logs` متحرک راستے کے ذریعے) |
 
 **روٹنگ وائرنگ:** جب `BIFROST_BASE_URL` سیٹ نہیں ہوتا ہے اور زیر نگرانی Bifrost مثال چل رہی ہوتی ہے، `getBifrostRoutingConfig()` ( `routingBackend.ts` میں) خود بخود `http://127.0.0.1:{port}` ریلے بیس URL کے طور پر استعمال کرتا ہے۔ واضح `BIFROST_BASE_URL` env کو ہمیشہ ترجیح دی جاتی ہے۔
 
+**مقامی پائپ لائن پر رہنے والی درخواستیں:** Bifrost اپنا فراہم کنندہ اکاؤنٹ چنتا ہے۔ وہ درخواستیں جن کے لیے اکاؤنٹ یا OmniRoute کے ریکارڈ کی ضرورت ہوتی ہے وہ خود OmniRoute کے ذریعہ پیش کی جاتی ہیں۔ `/v1/chat/completions` اور `/v1/messages` پر وہ ہیڈر `X-Routing-Fallback: bifrost-ineligible` رکھتے ہیں، جب `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- ایک ریڈیکشن سوئچ آن ہے (درخواست PII، جواب PII یا اسناد)؛
+- ایک عالمی پری درخواست ہک یا پلگ ان فعال ہے؛
+- کلید لاگ آف ہے، یا درخواست میں `x-omniroute-no-log` ہے؛
+- ماڈل ایک کومبو یا `auto` روٹ ہے، یا کلید یا درخواست دوسرے ماڈل کو ٹھیک کرتی ہے۔
+- API کلید نے اکاؤنٹس، آؤٹ باؤنڈ پراکسی، کوٹہ پول، بیک وقت سیشنز کی ایک حد، بجٹ (اس کا اپنا، اس کے گروپ یا اس کی ٹیم کا)، ٹوکن کی حد، یا فی منٹ یا ماہانہ کلیدی کوٹہ کی اجازت دی ہے یا ترجیح دی ہے۔
+
+ایسی درخواست کے لیے OmniRoute میں فراہم کنندہ اکاؤنٹ کی ضرورت ہے۔ ایک اکاؤنٹ جو صرف Bifrost ترتیب میں موجود ہے اس کی خدمت نہیں کرتا ہے۔ سائڈ کار کو بلانے سے پہلے ماڈلز، اینڈ پوائنٹس، شیڈول اور کلید کی درخواست کی حدود کی جانچ پڑتال کی جاتی ہے۔
+
 ---
 
 ### 4.5 ڈاریو اینڈ پوائنٹس (12 راستے)
 
-لائف سائیکل `admin/login-complete` شکل دیگر سروسز (`install`, `start`, `stop`, `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) کے علاوہ `admin/` کے تحت ایک ٹوکن گیٹڈ OAuth کنٹرول ہوائی جہاز: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`( `DARIO_ADMIN_TOKEN`)۔
+لائف سائیکل `admin/login-complete` شکل دیگر سروسز (`install`, `start`, `stop`, `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) کے علاوہ `admin/` کے تحت ٹوکن گیٹ والا OAuth کنٹرول طیارہ: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`( `DARIO_ADMIN_TOKEN`)۔
 
 ### 4.6 اوپن-وا اینڈ پوائنٹس (7 راستے)
 
@@ -483,16 +493,16 @@ open-wa (`@open-wa/wa-automate`) WhatsApp ویب کو خودکار کرنے کے
 
 | طریقہ  | راستہ                             | تفصیل                                                   |
 | ------ | --------------------------------- | ------------------------------------------------------- |
-| `POST` | `/api/services/openwa/install`    | npm (`@open-wa/wa-automate`) سے اوپن-وا انسٹال کریں     |
+| `POST` | `/api/services/openwa/install`    | npm سے open-wa انسٹال کریں (`@open-wa/wa-automate`)     |
 | `POST` | `/api/services/openwa/start`      | پورٹ 8323 پر اوپن-وا شروع کریں (پہلے سے طے شدہ)         |
 | `POST` | `/api/services/openwa/stop`       | کھولنا بند کرو                                          |
 | `POST` | `/api/services/openwa/restart`    | اوپن-وا کو دوبارہ شروع کریں۔                            |
 | `POST` | `/api/services/openwa/update`     | نئے ورژن میں اپ ڈیٹ کریں۔                               |
-| `GET`  | `/api/services/openwa/status`     | زندہ + DB حیثیت                                         |
+| `GET`  | `/api/services/openwa/status`     | زندہ + DB اسٹیٹس                                        |
 | `POST` | `/api/services/openwa/auto-start` | آٹو اسٹارٹ ٹوگل کریں۔                                   |
 | `GET`  | `/api/services/openwa/logs`       | SSE لاگ ٹیل (مشترکہ `[name]/logs` متحرک راستے کے ذریعے) |
 
-**API کلید:** انجیکشن کے طور پر `WA_KEY` — open-wa's generic `WA_*` -prefixed env اوور رائیڈ اسے `--key`/`-k` CLI آپشن پر نقشہ بناتا ہے (`dist/cli/setup.js::envArgs()`، انسٹال کردہ 4.76.0 پیکیج کے خلاف تصدیق شدہ)۔ پریفکسڈ `ow_` جب `generateServiceApiKey()` کے ذریعہ تیار کیا جاتا ہے۔ open-wa `key`/`api_key` HTTP ہیڈر سے کلید کو واپس پڑھتا ہے ( `Authorization: Bearer` نہیں)؛ `/api-docs*` واضح طور پر چیک سے مستثنیٰ ہے (`setupAuthenticationLayer` in `dist/cli/server.js`)، لہذا صحت کی تحقیقات کو کسی تصنیف ہیڈر کی ضرورت نہیں ہے۔
+**API کلید:** انجیکشن کے طور پر `WA_KEY` — open-wa's generic `WA_*` -prefixed env اوور رائیڈ اسے `--key`/`-k` CLI آپشن پر نقشہ بناتا ہے (`dist/cli/setup.js::envArgs()`، انسٹال کردہ 4.76.0 پیکیج کے خلاف تصدیق شدہ)۔ پریفکسڈ `ow_` جب `generateServiceApiKey()` کے ذریعہ تیار کیا جاتا ہے۔ open-wa کلید کو `key`/`api_key` HTTP ہیڈر سے پڑھتا ہے ( `Authorization: Bearer` نہیں)؛ `/api-docs*` واضح طور پر چیک سے مستثنیٰ ہے (`setupAuthenticationLayer` in `dist/cli/server.js`)، لہذا صحت کی تحقیقات کو کسی تصنیف ہیڈر کی ضرورت نہیں ہے۔
 
 **جوڑا بنانا:** open-wa غیر سرکاری ہے اور WhatsApp — کے ساتھ غیر وابستہ ہے منسلک نمبر WhatsApp کے اپنے آٹومیشن کا پتہ لگانے سے پابندی کا خطرہ رکھتا ہے۔ پہلی شروعات پر، پیئرنگ QR کوڈ stdout پر پرنٹ کیا جاتا ہے اور موجودہ Logs panel/SSE stream — کے ذریعے منظر عام پر آتا ہے اس انضمام میں ابھی تک کوئی وقف شدہ QR-امیج اینڈ پوائنٹ نہیں ہے۔
 
@@ -500,7 +510,7 @@ open-wa (`@open-wa/wa-automate`) WhatsApp ویب کو خودکار کرنے کے
 
 ### 4.7 LLMLingua اینڈ پوائنٹس (8 راستے)
 
-LLMLingua ایک پرامپٹ کمپریشن سائڈ کار ریپنگ `@atjsh/llmlingua-2` ہے (اصلی ONNX ٹوکن کلاسیفیکیشن ماڈل، پہلی `/compress` کال پر Hugging Face سے ڈاؤن لوڈ کیا گیا)۔ یہ اسی اختتامی نقطہ کی شکل کا استعمال کرتا ہے جیسا کہ Bifrost (کوئی API key — `needsApiKey: false` نہیں، یہ کبھی بھی اسناد کو ہینڈل نہیں کرتا ہے)۔
+LLMLingua ایک پرامپٹ کمپریشن سائڈ کار ریپنگ `@atjsh/llmlingua-2` ہے (اصلی ONNX ٹوکن کلاسیفیکیشن ماڈل، پہلی `/compress` کال پر Hugging Face سے ڈاؤن لوڈ کیا گیا)۔ یہ Bifrost کے طور پر ایک ہی اختتامی نقطہ کی شکل کا استعمال کرتا ہے ( API key — `needsApiKey: false` نہیں، یہ کبھی بھی اسناد کو ہینڈل نہیں کرتا ہے)۔
 
 | طریقہ  | راستہ                                          | تفصیل                                                                |
 | ------ | ---------------------------------------------- | -------------------------------------------------------------------- |
@@ -509,20 +519,20 @@ LLMLingua ایک پرامپٹ کمپریشن سائڈ کار ریپنگ `@atjsh/
 | `POST` | `/api/services/llmlingua/stop`                 | سائڈ کار کو روکو                                                     |
 | `POST` | `/api/services/llmlingua/restart`              | سائڈ کار کو دوبارہ شروع کریں۔                                        |
 | `POST` | `/api/services/llmlingua/update`               | پیکیج کے نئے ورژن میں اپ ڈیٹ کریں۔                                   |
-| `GET`  | `/api/services/llmlingua/status`               | زندہ + DB حیثیت                                                      |
+| `GET`  | `/api/services/llmlingua/status`               | زندہ + DB اسٹیٹس                                                     |
 | `POST` | `/api/services/llmlingua/auto-start`           | آٹو اسٹارٹ ٹوگل کریں۔                                                |
 | `POST` | `/api/services/llmlingua/auto-restart-adopted` | اپنایا ہوا (پہلے سے موجود) مثال کے آٹو ری اسٹارٹ کو ٹوگل کریں۔       |
 | `GET`  | `/api/services/llmlingua/logs`                 | SSE لاگ ٹیل (مشترکہ `[name]/logs` متحرک راستے کے ذریعے)              |
 
 **سائیڈ کار معاہدہ:** سرور اسکرپٹ `GET /health` (فوری — ماڈل پر انتظار نہیں کرتا) اور `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`) کو بے نقاب کرتا ہے۔ ماڈل پہلی `/compress` کال پر سستی سے لوڈ ہوتا ہے۔
 
-**کمپریشن وائرنگ:** `open-sse/services/compression/engines/llmlingua/index.ts` کا `httpSidecarBackend` `LLMLINGUA_BASE_URL` (پہلے سے طے شدہ `http://127.0.0.1:20135`) کو کال کرتا ہے اور صرف سائڈ کار کے جواب کو قبول کرتا ہے جب یہ ان پٹ سے سختی سے چھوٹا ہوتا ہے۔ کوئی بھی ناکامی (نہ چل رہا ہے، ٹائم آؤٹ نہیں، کوئی آپشن جواب نہیں) ان پراسیس ورکر تھریڈ بیک اینڈ (`./worker.ts`) پر واپس آتا ہے۔
+**کمپریشن وائرنگ:** `open-sse/services/compression/engines/llmlingua/index.ts` کا `httpSidecarBackend` `LLMLINGUA_BASE_URL` (پہلے سے طے شدہ `http://127.0.0.1:20135`) کو کال کرتا ہے اور صرف سائڈ کار کے جواب کو قبول کرتا ہے جب یہ ان پٹ سے سختی سے چھوٹا ہوتا ہے۔ کوئی بھی ناکامی (نہ چل رہا ہے، ٹائم آؤٹ نہیں، کوئی آپشن جواب نہیں ہے) ان پروسیس ورکر تھریڈ بیک اینڈ (`./worker.ts`) پر واپس آتا ہے۔
 
 ---
 
 ### 4.8 سنگ باکس اینڈ پوائنٹس (8 راستے)
 
-sing-box میں اختتامی نقطہ کی شکل وہی ہے جس طرح Mux — no `rotate-key` روٹ، کوئی API کلیدی انجیکشن نہیں ( `bootstrap.ts` میں `needsApiKey: false` )۔ یہ صرف لائف سائیکل کے ذریعے منظم ہے: کبھی بھی routing/LLM فراہم کنندہ نہیں۔ `install()` پن شدہ ورژن کے لیے آفیشل GitHub ریلیز بائنری (`SagerNet/sing-box`) ڈاؤن لوڈ کرتا ہے (`SINGBOX_PINNED_VERSION` میں `src/lib/services/installers/singbox.ts`) اور اس کے SHA256 کی تصدیق اسی فائل میں بیک کیے گئے چیکسم کے خلاف کرتا ہے اس سے پہلے کہ اسے — ڈسک پر لکھیں کسی دوسرے درخواست کردہ ورژن کو مسترد کر دیا جائے۔
+sing-box میں وہی اختتامی شکل ہے جیسا کہ Mux — no `rotate-key` روٹ، no API کلیدی انجیکشن ( `bootstrap.ts` میں `needsApiKey: false` )۔ یہ صرف لائف سائیکل کے ذریعے منظم ہے: کبھی بھی routing/LLM فراہم کنندہ نہیں۔ `install()` پن شدہ ورژن کے لیے آفیشل GitHub ریلیز بائنری (`SagerNet/sing-box`) ڈاؤن لوڈ کرتا ہے (`SINGBOX_PINNED_VERSION` میں `src/lib/services/installers/singbox.ts`) اور اس کے SHA256 کی تصدیق اسی فائل میں بیک کیے گئے چیکسم کے خلاف کرتا ہے اس سے پہلے کہ اسے — ڈسک پر لکھیں کسی دوسرے درخواست کردہ ورژن کو مسترد کر دیا جائے۔
 
 | طریقہ  | راستہ                                        | تفصیل                                                              |
 | ------ | -------------------------------------------- | ------------------------------------------------------------------ |
@@ -531,7 +541,7 @@ sing-box میں اختتامی نقطہ کی شکل وہی ہے جس طرح Mux 
 | `POST` | `/api/services/singbox/stop`                 | سنگ باکس بند کرو                                                   |
 | `POST` | `/api/services/singbox/restart`              | سنگ باکس کو دوبارہ شروع کریں۔                                      |
 | `POST` | `/api/services/singbox/update`               | Re-verify/reinstall پن کی رہائی                                    |
-| `GET`  | `/api/services/singbox/status`               | زندہ + DB حیثیت                                                    |
+| `GET`  | `/api/services/singbox/status`               | زندہ + DB اسٹیٹس                                                   |
 | `POST` | `/api/services/singbox/auto-start`           | آٹو اسٹارٹ ٹوگل کریں۔                                              |
 | `POST` | `/api/services/singbox/auto-restart-adopted` | اپنائے ہوئے (پہلے سے موجود) عمل کے لیے آٹو ری اسٹارٹ کو ٹوگل کریں۔ |
 | `GET`  | `/api/services/singbox/logs`                 | SSE لاگ ٹیل (مشترکہ `[name]/logs` متحرک راستے کے ذریعے)            |
@@ -542,7 +552,7 @@ sing-box میں اختتامی نقطہ کی شکل وہی ہے جس طرح Mux 
 
 ### 4.9 ریورس پراکسی (9 راؤٹر ڈیش بورڈ ایمبیڈ)
 
-ڈیش بورڈ 9Router web UI ایک iframe کے اندر ایک اندرونی ریورس پراکسی کے ذریعے ایمبیڈ کرتا ہے:
+ڈیش بورڈ 9Router web UI ایک iframe کے اندر داخلی ریورس پراکسی کے ذریعے ایمبیڈ کرتا ہے:
 
 ```
 GET|POST|... /dashboard/providers/services/9router/embed/[...path]
@@ -550,15 +560,13 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 
 یہ پراکسی:
 
-- درخواست کو `http://127.0.0.1:{port}/{path}` کو آگے بھیجتا ہے (صرف لوپ بیک)
+- درخواست کو `http://127.0.0.1:{port}/{path}` کو فارورڈ کرتا ہے (صرف لوپ بیک)
 - سٹرپس آنے والے `cookie` اور `authorization` ہیڈرز ( OmniRoute سیشن کا کوئی رساو نہیں)
 - 9 راؤٹر کی توثیق کے لیے `Authorization: Bearer {apiKey}` لگاتا ہے۔
 - سٹرپس `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` جواب سے
-- `<base href>` انجیکشن کرنے اور مطلق راستوں کو معمول پر لانے کے لیے HTML جوابات کو دوبارہ لکھتا ہے (`/foo` → `/dashboard/.../embed/foo`)
+- `<base href>` انجیکشن کرنے اور مطلق راستوں کو معمول پر لانے کے لئے HTML جوابات کو دوبارہ لکھتا ہے (`/foo` → `/dashboard/.../embed/foo`)
 
-ایمبیڈڈ ڈیش بورڈ کے لیے WebSocket اپ گریڈ کو ایک وقف شدہ پورٹ پر ایک ساتھی سرور کے ذریعے ہینڈل کیا جاتا ہے (دیکھیں `src/lib/services/embedWsProxy.ts`)۔
-
-سرنگ کے کھلنے سے پہلے ہر اپ گریڈ کی اجازت دی جاتی ہے، HTTP ایمبیڈ روٹ جیسے ہی اصولوں کے ساتھ: پیر کو بغیر کسی ریورس پراکسی فارورڈنگ ہیڈر کے لوپ بیک ہونا چاہیے، ایک براؤزر `Origin` ڈیش بورڈ کا اصل ہونا چاہیے (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` API بیک ڈیفالٹس کو بڑھاتا ہے)، اور کالر کو ڈیش بورڈ کی ضرورت ہوتی ہے۔
+ایمبیڈڈ ڈیش بورڈ کے لیے WebSocket اپ گریڈ کو ایک وقف شدہ پورٹ پر ایک ساتھی سرور کے ذریعے ہینڈل کیا جاتا ہے (دیکھیں `src/lib/services/embedWsProxy.ts`)۔ سرنگ کے کھلنے سے پہلے ہر اپ گریڈ کی اجازت ہوتی ہے، HTTP ایمبیڈ روٹ جیسے ہی اصولوں کے ساتھ: پیر کو بغیر کسی ریورس پراکسی فارورڈنگ ہیڈر کے لوپ بیک ہونا چاہیے، ایک براؤزر `Origin` ڈیش بورڈ کا اصل ہونا چاہیے (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` لوپ بیک ڈیفالٹس کو بڑھاتا ہے)، اور کالر کو ایک ڈیش بورڈ کی ضرورت ہوتی ہے لیس API بورڈ کی ضرورت ہوتی ہے۔
 
 **سیکورٹی:** ایمبیڈ پراکسی روٹس کو `LOCAL_ONLY_API_PREFIXES` کے تحت درجہ بندی کیا گیا ہے اور صرف لوپ بیک سے ہی پہنچا جا سکتا ہے۔ ایک حملہ آور جو Cloudflare/Ngrok ٹنل کے ذریعے JWT حاصل کرتا ہے ایمبیڈڈ سروسز میں پراکسی نہیں کر سکتا۔
 

@@ -4,11 +4,9 @@
 
 ---
 
-AgentBridge bụ proxy MITM (Man-in-the-Middle) nke OmniRoute, nke na-egbochi okporo HTTPS sitere n’aka ndị nnọchi anya AI nke IDE ma na-ebughachi ya site na injin ntụgharị ụzọ jikọtara ọnụ nke OmniRoute. Ọ na-akwado **ndị nnọchi anya IDE 10** — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code, na Trae (a ka na-enyocha ya) — nke na-eme ka OmniRoute bụrụ proxy MITM nwere nkwado kacha gbasaa maka ndị enyemaka AI na-ede koodu n’ahịa.
+AgentBridge bụ OmniRoute's MITM (Man-in-the-Middle) proxy. Ọ na-egbochi okporo ụzọ HTTPS n'aka ndị nnọchite IDE AI, dekọọ ya na onye nyocha okporo ụzọ wee ziga arịrịọ ndị nwere eserese ngosi site na injin ụzọ OmniRoute. Maapụ ihe nlereanya na-arụ ọrụ maka Antigravity, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code na Open Code. Maka Kiro, AgentBridge na-egbochi naanị `api.anthropic.com`, ọ bụghị ndị ọbịa nke Kiro na-ebipụta. Cursor na Zed ka ejidere naanị, Trae ka na-enyocha ya. §4 nwere nkọwa maka onye ọrụ ọ bụla.
 
-**Ebe dashboard dị:** `/dashboard/tools/agent-bridge`
-**Otu sidebar:** Ngwaọrụ (mgbe Cloud Agents gasịrị)
-**Hụkwa:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — nyochaa okporo niile e gbochiri ozugbo; `docs/security/MITM-TPROXY-DECRYPT.md` (git; anaghị etinye ya na `/docs` mgbe a na-achịkọta ya) — ọnọdụ njide transparent-decrypt nke Linux TPROXY, nke ụzọ `/api/tools/agent-bridge/tproxy` na-achịkwa.
+**Ọnọdụ dashboard:** `/dashboard/tools/agent-bridge`** Otu akụkụ:** Ngwa (mgbe ndị ọrụ igwe ojii gasịrị)** Hụkwa:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — nyochaa okporo ụzọ niile ejidere ozugbo; `docs/security/MITM-TPROXY-DECRYPT.md` (git; anaghị achịkọta ya n'ime `/docs`) — ụdị njide Linux TPROXY transperent-decrypt nke ụzọ `/api/tools/agent-bridge/tproxy` na-achị.
 
 ---
 
@@ -16,14 +14,14 @@ AgentBridge bụ proxy MITM (Man-in-the-Middle) nke OmniRoute, nke na-egbochi ok
 
 ### Kedu ihe bụ AgentBridge?
 
-Mgbe onye nnọchite IDE (dịka, GitHub Copilot, Cursor, koodu Claude ) kpọrọ oku API, ọ na-ejikọ ozugbo na onye na-eweta AI dị elu (OpenAI, Anthropic, wdg). AgentBridge na-egbochi njikọ ahụ n'ụzọ doro anya na ọkwa TLS — na-achọghị nhazi onye ọrụ ọ bụla gbanwee — wee degharịa arịrịọ ahụ site na OmniRoute.
+Mgbe onye nnọchite IDE (dịka, GitHub Copilot, Cursor, Claude Code) na-akpọ oku API, ọ na-ejikọ ozugbo na onye na-eweta AI dị elu (OpenAI, Anthropic, wdg). AgentBridge na-egbochi njikọ ahụ n'ụzọ doro anya na ọkwa TLS — na-achọghị mgbanwe nhazi onye nnọchite ọ bụla. Arịrịọ nke ihe nlereanya ya nwere maapụ echekwara na-aga OmniRoute; arịrịọ ọ bụla ọzọ na-aga n'ihu na onye na-eweta mbụ agbanweghị.
 
 Nke a pụtara na ị nwere ike:
 
-- **Bugharịa onye ọrụ ọ bụla na onye na-eweta ọ bụla** : Copilot na-agwa OpenAI? Bugharịa ya na Anthropic Claude, Gemini, ma ọ bụ nke ọ bụla n'ime ndị na-eweta OmniRoute 590.
-- **Tinye eserese ngosi** : `gemini-3-flash` → `claude-sonnet-4.7` n'ụzọ doro anya na ọkwa njikwa.
+- **Bugharịa onye nnọchi anya na onye na-eweta ọzọ** (maka ndị nnọchi anya na-akwado nkewa, lee §4): Copilot na-arịọ maka ụdị OpenAI ? Ziga ya na Anthropic Claude, Gemini, ma ọ bụ nke ọ bụla n'ime ndị na-eweta OmniRoute 590.
+- **Tinye eserese ngosi** : `gemini-3-flash` → `claude-sonnet-4.7`, na-agbanweghị onye nnọchi anya.
 - **Lelee okporo ụzọ ndị nnọchi anya niile** : A na-ebipụta arịrịọ ọ bụla anabatara n'aka [onye nyocha okporo ụzọ](./TRAFFIC_INSPECTOR.md).
-- **Tinye OmniRoute** : combo routing, sekit breakers, fallbacks, na ọnụ ahịa nsochi ọrụ maka IDE nnọchite okporo ụzọ kwa.
+- **Tinye OmniRoute** : combo routing, sekit breakers, fallbacks, na ọnụ ahịa nsochi ọrụ maka nke mapụtara arịrịọ kwa.
 
 ### Ndokwa vs. ahịa
 
@@ -31,11 +29,11 @@ Nke a pụtara na ị nwere ike:
 | ---------------------- | :------: | :---------: | :------------: | :-----------------------: |
 | Antigravity            |    ✓     |      ✓      |       —        |             ✓             |
 | GitHub Copilot         |    ✓     |      ✓      |       —        |             ✓             |
-| Kiro (AWS)             |    ✓     |      ✓      |       —        |             ✓             |
+| Kiro (AWS)             |    ✓     |      ✓      |       —        |       Oke (lee §4)        |
 | OpenAI Codex           |    —     |      ✓      |       —        |             ✓             |
-| Cursor IDE             |    ✓     |      ✓      |       —        |             ✓             |
-| Zed Industries         |    —     |      ✓      |       —        |             ✓             |
-| koodu Claude           |    —     |      —      |       ✓        |             ✓             |
+| Cursor IDE             |    ✓     |      ✓      |       —        |        Were naanị         |
+| Zed Industries         |    —     |      ✓      |       —        |        Were naanị         |
+| Claude Code            |    —     |      —      |       ✓        |             ✓             |
 | Mepee koodu            |    —     |      —      |       ✓        |             ✓             |
 | Trae                   |    —     |      —      |       —        |        🔍 Inyocha         |
 | Dashboard UI           |    ✓     |      ✗      |       ✗        |             ✓             |
@@ -47,60 +45,47 @@ Nke a pụtara na ị nwere ike:
 
 ---
 
-## §2 Nhazi ụlọọrụ
+## §2 Architecture
 
-### 2.1 Nchịkọta ihe mejupụtara ya
+### 2.1 Ihe nkọwapụta
 
 ```
-IDE Agent (VS Code / Cursor / wdg.)
-    │  HTTPS (ọdụ ụgbọ mmiri 443)
+IDE Agent (VS Code / Cursor / etc.)
+    │  HTTPS (port 443)
     ▼
-/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← ntụgharị DNS
+/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS redirect
     │
     ▼
-src/mitm/server.cjs  (ọdụ ụgbọ mmiri 443, usoro nwa CJS)
-    │  na-achọpụta ebe a na-aga site na SNI nke nkụnyeisi Host
-    │  na-emepụta asambodo TLS maka SNI ọ bụla nke AgentBridge CA bịanyere aka na ya
-    ├── Ọ dabara na ndepụta ngafe? → ngafe TCP ozugbo (enweghị izochapụ ezoro ezo)
-    ├── Ọ dabara na ebe a na-aga? → fetch → rawụta OmniRoute (ọdụ ụgbọ mmiri 20128)
+src/mitm/server.cjs  (port 443, CJS child process)
+    │  resolves target by Host header SNI
+    │  generates per-SNI TLS cert signed by AgentBridge CA
+    ├── Bypass list match? → TCP passthrough (no decrypt)
+    ├── Target match, no saved mapping? → original provider, unchanged
+    ├── Target match and saved mapping? → fetch → OmniRoute router (port 20128)
     │       └── handler.intercept() — TypeScript
-    │               ├── maskSecrets() n'ahụ/nkụnyeisi arịrịọ
-    │               ├── TrafficBuffer.push() — na-ebipụta na Traffic Inspector
+    │               ├── maskSecrets() on request body/headers
+    │               ├── TrafficBuffer.push() — publishes to Traffic Inspector
     │               └── fetchRouter() → /v1/chat/completions
-    └── Enweghị ndakọrịta? → ngafe TCP ozugbo (enweghị izochapụ ezoro ezo)
+    └── No match? → TCP passthrough (no decrypt)
 ```
 
-### 2.2 Sava MITM (`src/mitm/server.cjs`)
+### 2.2 MITM nkesa (`src/mitm/server.cjs`)
 
-Sava MITM bụ isi na-arụ ọrụ dị ka usoro nwa Node.js CJS (iji zere idegharị ebe koodu CJS dị ugbu a). Ọ:
+Ihe nkesa MITM isi na-agba ọsọ dị ka usoro ụmụaka Node.js CJS (iji zere idegharị CJS codebase dị adị). Ọ:
 
-- Na-ege ntị n'ọdụ ụgbọ mmiri 443 (ọ chọrọ ikike ma ọ bụ `authbind`/`setcap`)
-- Na-anata ọwara CONNECT sitere na OS (site na ntụgharị DNS nke `/etc/hosts`)
-- Na-emepụta asambodo TLS maka SNI ọ bụla nke AgentBridge CA (`DATA_DIR/mitm/ca.crt`) bịanyere aka na ya
-- Na-achọpụta agent ebumnuche site na nkụnyeisi Host site na ndebanye aha `targets/index.ts`
-- Na-eziga ya na oyi akwa njikwa TypeScript site na HTTP gaa na `http://127.0.0.1:20128`
+- Na-ege ntị na ọdụ ụgbọ mmiri 443 (chọrọ ihe ùgwù ma ọ bụ `authbind`/`setcap`)
+- Na-enweta CONNECT site na OS (site na `/etc/hosts` DNS redirect)
+- Na-emepụta asambodo TLS kwa-SNI nke AgentBridge CA (`DATA_DIR/mitm/ca.crt`) bịanyere aka na ya
+- Na-edozi ndị nnọchite anya site na nkụnye eji isi mee onye ọbịa site na ndekọ `targets/index.ts`
+- Na-eziga na oyi akwa onye njikwa TypeScript site na HTTP ruo `http://127.0.0.1:20128`
 
-A na-ebunye `TARGET_HOSTS` site na `DATA_DIR/mitm/targets.json` (nke `targets/index.ts` na-ede mgbe usoro na-amalite), nke na-enye ohere mmelite na-agbanwe agbanwe n’enweghị ịmalitegharị sava CJS.
+A na-ebu `TARGET_HOSTS` site na `DATA_DIR/mitm/targets.json` (nke `targets/index.ts` dere na buut), na-enye ohere mmelite dị ike na-enweghị ịmalitegharị ihe nkesa CJS.
 
-> **Ụdị Root-CA (#6684).** Nkọwa asambodo maka SNI ọ bụla nke CA bịanyere aka na ya dị n’elu
-> bụ ụdị root-CA a na-echekwa nke agbakwunyere na #6684 (`src/mitm/cert/rootCa.ts` +
-> `src/mitm/_internal/rootCaShim.cjs`, na-ejigharị kriptografi CA/leaf nke
-> egosila na ọ na-arụ ọrụ maka TPROXY na `src/mitm/tproxy/dynamicCert.ts`) — ọ na-anọchi
-> leaf ochie kwụ otu ebe nke bịanyere onwe ya aka (`src/mitm/cert/generate.ts`, nke ka
-> metụtara naanị host antigravity) nke ụzọ `server.crt`/`server.key`
-> nkịtị dị na diski na-egosi. **Omume mbugharị**: nrụnye ọhụrụ (enweghị
-> `server.crt` gara aga) na-enweta ụdị root-CA na-akpaghị aka; nrụnye nke
-> tụkwasịlarị leaf ochie kwụ otu ebe obi na-aga n'ihu iji ya ruo mgbe onye njikwa setịpụrụ
-> `MITM_ROOT_CA_ENABLED=true` ma malitegharịa bridge ahụ (`src/mitm/cert/migration.ts`
-> bụ ọrụ mkpebi dị ọcha — CA MITM a tụkwasịrị obi nke nwere ike ịbịanye aka na leaf maka
-> host **ọ bụla** nwere ikike dị ukwuu karịa leaf ochie nwere SAN a kapịrị ọnụ, ya mere
-> mgbanwe ahụ anaghị eme na nzuzo maka nrụnye a tụkwasịlarị obi). A na-etinye asambodo CA
-> n’otu oghere trust-store `omniroute-mitm.crt` ahụ leaf ochie ji
-> (`cert/install.ts::installCaCert`) — nhicha ntụkwasị-obi abụọ adịghị mkpa.
+> **Mgbọrọgwụ-CA nlereanya (#6684).** Nkọwa nke per-SNI-cert-signed-by-a-CA dị n'elu bụ ụdị mgbọrọgwụ-CA na-adịgide adịgide agbakwunyere na #6684 (`src/mitm/cert/rootCa.ts` + `src/mitm/_internal/rootCaShim.cjs`, iji CA/leaf crypto egosilarị maka TPROXY na `src/mitm/tproxy/dynamicCert.ts`) — ọ na-anọchi anya akwụkwọ ochie nke nwere onwe ya static (`src/mitm/cert/generate.ts`, ka na-egosipụta naanị na `server.crt` `server.key` ) na-egosi na antigravity.** Omume mbata** : ihe nrụnye ọhụrụ (ọ dịghị tupu `server.crt`) na-enweta ụdị mgbọrọgwụ-CA na-akpaghị aka; ihe nwụnye nke tụkwasara obi na akwụkwọ ochie static na-eji ya ruo mgbe onye ọrụ setịpụrụ `MITM_ROOT_CA_ENABLED=true` wee malitegharịa akwa mmiri (`src/mitm/cert/migration.ts` bụ ọrụ mkpebi dị ọcha — MITM CA a tụkwasịrị obi nke nwere ike ịbanye akwụkwọ maka ya.** nke ọ bụla** onye ọbịa dị ike karịa akwụkwọ ochie nke edobere-SAN, yabụ na mgba ọkụ anaghị agbachi nkịtị maka nrụnye ntụkwasị obi ugbua). Asambodo CA na-etinye n'otu oghere ụlọ ahịa ntụkwasị obi `omniroute-mitm.crt` akwụkwọ ochie ejiri (`cert/install.ts::installCaCert`) — enweghị mkpochapụ ntụkwasị obi abụọ achọrọ.
 
-### 2.3 Ntọala handler (`src/mitm/handlers/base.ts`)
+### 2.3 Isi ihe njikwa (`src/mitm/handlers/base.ts`)
 
-Handler agent niile na-agbatị `MitmHandlerBase`:
+Ndị ọrụ nnọchite niile na-agbatị `MitmHandlerBase`:
 
 ```ts
 export abstract class MitmHandlerBase {
@@ -113,15 +98,15 @@ export abstract class MitmHandlerBase {
     mappedModel: string
   ): Promise<void>;
 
-  // Ndị enyemaka echekwara: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
+  // Protected helpers: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
 }
 ```
 
-Handler ọ bụla na-akpọ `hookBufferStart()` tupu ọ gafee site na proxy, ma kpọọ `hookBufferUpdate()` mgbe ọ gwụchara. Ndị a na-etinye ndebanye `InterceptedRequest` n'ime `globalTrafficBuffer` (lee [Traffic Inspector](./TRAFFIC_INSPECTOR.md) §4).
+Onye njikwa ọ bụla na-akpọ `hookBufferStart()` tupu proxying na `hookBufferUpdate()` mgbe emechara ya. Ndị a na-akwanye ndenye `InterceptedRequest` n'ime `globalTrafficBuffer` (lee [Onye nyocha okporo ụzọ](./TRAFFIC_INSPECTOR.md) §4).
 
 ### 2.4 Ndebanye aha ebumnuche (`src/mitm/targets/`)
 
-Agent ọ bụla nwere faịlụ ebumnuche nkọwapụta:
+Onye nnọchi anya ọ bụla nwere faịlụ ebumnuche nkwupụta:
 
 ```ts
 // src/mitm/targets/copilot.ts
@@ -137,49 +122,46 @@ export const COPILOT_TARGET: MitmTarget = {
 };
 ```
 
-Ndebanye aha ahụ (`targets/index.ts`) na-ebupụ `ALL_TARGETS` ma na-ewepụta `DATA_DIR/mitm/targets.json` mgbe usoro na-amalite.
+Ndebanye aha (`targets/index.ts`) na-ebupụ `ALL_TARGETS` wee na-ebupụ `DATA_DIR/mitm/targets.json` na buut.
 
-### 2.5 Ngafe ozugbo na ndepụta ngafe (`src/mitm/passthrough.ts`)
+### 2.5 Ndepụta ngafe na ngafe (`src/mitm/passthrough.ts`)
 
-**Ndepụta ngafe** (a na-enyocha ya mbụ, ọ na-ebute ụzọ karịa ndakọrịta ebumnuche):
+**Ndepụta uzo ngafe** (a na-enyocha ya nke mbụ, na-ebute ụzọ karịa egwuregwu ebumnuche):
 
-- Ụkpụrụ ndabara: host ụlọ akụ, `.gov.`, ndị na-eweta OAuth/SSO (Okta, Auth0), wdg.
-- Ụkpụrụ onye ọrụ: echekwara na tebụl DB `agent_bridge_bypass`
-- Host ndị a gafere na-enweta ọwara TCP doro anya — a **dịghị mgbe** ezopụ TLS
+- Ụkpụrụ ndabara: ndị ọbịa ụlọ akụ, `.gov.`, ndị na-eweta OAuth/SSO (Okta, Auth0), wdg.
+- Ụkpụrụ onye ọrụ: echekwara na DB table `agent_bridge_bypass`
+- Ndị ọbịa gafere aga na-enweta uzo TCP ọwara — TLS bụ** emebeghi ihe nzuzo**
 
-**Ndabara ngafe ozugbo** (enweghị ndakọrịta ebumnuche, ọ dịghịkwa na ndepụta ngafe):
+**Nfefe ndabara** (enweghị egwuregwu ebumnuche ma ọ bụghị na ngafe):
 
-- Na-enwetakwa ọwara TCP — a dịghị mgbe ebipụ njikọ
-- Na-egbochi AgentBridge imebi okporo ụzọ HTTPS izugbe nke sistemụ
+- Na-enwetakwa njikọ TCP ọwara — anaghị agbajikwa
+- Na-egbochi AgentBridge imebi okporo ụzọ HTTPS sistemu izugbe
 
-Usoro mkpa nke rawụta:
+Ụzọ mbugharị ụzọ:
 
 ```
-ndepụta ngafe → ndakọrịta ebumnuche → ngafe ozugbo
+bypass list → target match → passthrough
 ```
 
-### 2.6 Asambodo CA nke upstream (`src/mitm/upstreamTrust.ts`)
+### 2.6 Asambodo CA dị elu (`src/mitm/upstreamTrust.ts`)
 
-Maka gburugburu netwọk ụlọọrụ nwere CA ahaziri iche:
+Maka gburugburu netwọkụ ụlọ ọrụ nwere CA omenala:
 
 ```bash
 AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 ```
 
-Mgbe edobere ya, ọ na-ahazi global dispatcher nke `undici` site na asambodo CA mgbakwunye ahụ, na-eme ka AgentBridge nwee ike iru ndị na-eweta upstream site na proxy nkwụsị TLS nke ụlọọrụ.
+Mgbe edobere, na-ahazi `undici`'s global dispatcher na mgbakwunye CA cert, na-enye ohere AgentBridge iru ndị na-eweta elu site na proxies TLS ụlọ ọrụ.
 
-### 2.7 Ikpuchi ihe nzuzo (`src/mitm/maskSecrets.ts`)
+### 2.7 Nkpuchi nzuzo (`src/mitm/maskSecrets.ts`)
 
-A na-etinye ihe nyocha clean-room nọọrọ onwe ya n'ahụ arịrịọ na nkụnyeisi nzere
-**tupu** ha abanye na buffer Traffic Inspector ma ọ bụ ndekọ ọ bụla. Ọ na-eme otu ngafe kwụ ọtọ:
+A na-etinye ihe nyocha ụlọ dị ọcha nke nọọrọ onwe ya maka ịrịọ ozu na akwụkwọ nkụnye eji isi mee** mbụ** ha na-abanye na nchekwa nchekwa okporo ụzọ ma ọ bụ ndekọ ọ bụla. Ọ na-eme otu ngafe linear:
 
-- Token nwere prefix `sk-` / `ak-` / `pk-` (ụdị OpenAI/Anthropic)
-- Nzere RFC 6750 `Authorization: Bearer <token>`, ebe token dum na-ebute ụzọ
-- Token izugbe ogologo na-adịghị enye nkọwa (≥40 mkpụrụedemede), gụnyere ụdị nwere ntụpọ na padding
+- `sk-` / `ak-` / `pk-` akara izizi (OpenAI/Anthropic-style)
+- RFC 6750 `Authorization: Bearer <token>` nzere, nwere akara ngosi zuru oke
+- Ihe nrịbama ogologo opaque (≥ 40 chars), gụnyere ụdị nwere ntụpọ na padded
 
-`sanitizeHeaders()` na-agbanwe aha ndị echekwara ka ha bụrụ mkpụrụedemede nta, na-ejikọta uru array n'ụzọ a kara aka, na-ewepụ
-ndepụta mgbochi hop-by-hop/framing a na-ekekọrịta (gụnyere nyocha njirimara proxy), na-ekpuchi `cookie` na
-`set-cookie` kpamkpam, ma na-enyefe uru nzere n'aka ihe nyocha ahụ.
+`sanitizeHeaders()` obere okwu echekwabara aha, na-ejikọta ụkpụrụ n'usoro, tụfuo ndenye hop-by-hop/framing nkekọrịta (gụnyere nyocha proxy), na-emegharị `cookie` na `set-cookie` nke ọma, ma nyefee ụkpụrụ nzere na nyocha.
 
 ---
 
@@ -225,12 +207,14 @@ Ma ọ bụ jiri bọtịnụ "Trust Cert" dị na dashboard (na-eme iwu kwesị
 
 #### IDEs dabere na eletrọn leghara ụlọ ahịa ntụkwasị obi OS (`NODE_EXTRA_CA_CERTS`) anya.
 
-Ụfọdụ IDEs — karịsịa**Antigravity IDE** , na ngwa Electron / VS ndị ọzọ enwetara koodu — na-achịkọta oge Node.js nke ha.** anaghị elele ụlọ ahịa ntụkwasị obi OS** maka ọpụpụ `fetch`/HTTPS. Ịtụkwasị CA obi n'ọkwa OS/NSS ezuola nwa afọ IDE** azụ azụ** (dịka ọmụmaatụ ihe nkesa asụsụ Go nke na-eji ngwugwu OS CA. Nke dị na Antigravity 2.25.0 na macOS ka akọọrọ na ọ jụrụ CA nke OS tụkwasịrị obi, lee Amaghị oke na §5), mana**Electron n'ihu** ọ ka ga-ada TLS — ọ na-apụta dị ka ngwa na-_logged out_ ma ọ bụ na-egosi _"njehie njikọ"_ n'agbanyeghị na ndekọ MITM na-egosi oku akpụkpọ ụkwụ azụ azụ `200`. A chọrọ nzọụkwụ abụọ, ma ha abụọ dị mkpa:
+Ụfọdụ IDEs — karịsịa**Antigravity IDE** , na ngwa Electron / VS ndị ọzọ enwetara koodu — na-achịkọta oge Node.js nke ha.** anaghị elele ụlọ ahịa ntụkwasị obi OS** maka ọpụpụ `fetch` /HTTPS. Ịtụkwasị CA obi n'ọkwa OS/NSS ezuola nwa afọ IDE** azụ azụ** (dịka ọmụmaatụ ihe nkesa asụsụ Go nke na-eji ngwugwu OS CA. Nke dị na Antigravity 2.25.0 na macOS ka akọọrọ na ọ jụrụ CA nke OS tụkwasịrị obi, lee Amaghị oke na §5), mana**Electron n'ihu** ọ ka ga-ada TLS — ọ na-apụta dị ka ngwa na-_logged out_ ma ọ bụ na-egosi _"njehie njikọ"_ n'agbanyeghị na ndekọ MITM na-egosi oku akpụkpọ ụkwụ azụ azụ `200`. A chọrọ nzọụkwụ abụọ, ma ha abụọ dị mkpa:
 
 1. Tụnye oge ịgba ọsọ na CA nke ọma:
+
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
+
 2. **Mepụta IDE site na shei ahụ.** Malite ya na akara ngosi desktọpụ / Dock / Malite menu na-eme** ọ bụghị** Keta mbupụ shei, na `~/.config/environment.d/*.conf` na-emetụta naanị mgbe nbanye eserese ọhụrụ gasịrị. Kwụsị nke ọma IDE nke mbụ — Electron's singleton mkpọchi pụtara mmalite nke abụọ na-elekwasị anya na usoro dị ugbu a ma na-eleghara gburugburu ebe ọhụrụ anya.
 
 Os- ntụkwasị obi + NSS nzọụkwụ dị n'elu ka dị mkpa (nchịkọta netwọk Chromium nke ụfọdụ auth na-eji na-agụ ụlọ ahịa NSS onye ọ bụla, ma nwee ntụtụ static nke ya maka `*.googleapis.com` nke CA tụkwasịrị obodo gabiga ókè). `NODE_EXTRA_CA_CERTS` na-ekpuchi ụzọ Node `fetch` n'elu ya.
@@ -246,6 +230,8 @@ Ihe atụ ndenye `/etc/hosts` maka GitHub Copilot:
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
+<a id="34-model-mapping"></a>
+
 ### 3.4 Maapụ ụdị
 
 Jiri Tebụl Mapping Model dị na kaadị nnọchite ọ bụla iji kọwapụta maapụ ebumnuche → isi mmalite:
@@ -256,6 +242,10 @@ Jiri Tebụl Mapping Model dị na kaadị nnọchite ọ bụla iji kọwapụt
 | `*` (kaadị ọhịa)                           | `claude-haiku-4.7`        |
 
 Wildcard `*` na-esetịpụ ụdị ọ bụla a na-amatabeghị na ebumnuche akọwapụtara. Na-aga n'ihu na tebụl `agent_bridge_mappings`.
+
+Onye nnọchi anya na-emetụta maapụ naanị na ụzọ ndị edepụtara na `src/mitm/_internal/standaloneRouting.cjs` (`AGENT_ROUTE_CONFIG`), ma e jiri ya tụnyere ụzọ niile. Antigravity bụ ewepụrụ: ụzọ ọ bụla nwere `:generateContent` ma ọ bụ `:streamGenerateContent` matches. Arịrịọ ọ bụla ọzọ na-agakwuru onye na-eweta onye ọrụ na-agbanweghị agbanwe. Ndị nnọchi anya akara** Were naanị** na §4 enweghị ụzọ dị otú ahụ: arịrịọ ha na-apụta na onye na-enyocha okporo ụzọ, mana eserese enweghị mmetụta na ha.
+
+Maka Antigravity, maapụ echekwara ebe a na-ebute ụzọ karịa nke ibe koodu CLI ma ọ bụ ụdị mmekọrịta ahụ na-echekwa maka otu ihe nlereanya, yana `*` echekwara ebe a karịa nke ọ bụla n'ime ha. Mgbalị echiche etinyere na ibe koodu CLI ka na-emetụta, ruo mgbe echekwara maapụ Antigravity ọzọ.
 
 > **Ndụmọdụ — chọpụta ezigbo ihe nlere nke onye ọrụ IDs.** Otu IDE nwere ike izipu aha ụdị dị iche na akara UI ya yana mgbanwe n'etiti nsụgharị ndị bụ isi. Ọmụmaatụ**Antigravity 2** na-eziga `gemini-3.1-pro-low`, `gemini-pro-agent`, na `gemini-3.1-flash-lite` n'elu waya — ọ bụghị `gemini-2.5-pro` egosiri na akwụkwọ ochie. Zipụ otu nkata na-enweghị nkewa dakọtara na ebe: MITM na-edekọ `model:` na-abata kpọmkwem wee nyefee arịrịọ ahụ. Map na uru nkịtị, mgbe ahụ, a na-anabata arịrịọ na-esote ma bufee ya na ebumnuche gị.
 
@@ -275,17 +265,17 @@ Dashboard ahụ na-ekpughe a** Nlekọta & Nyocha** kaadị (`AgentBridgeMainten
 | **Nhazi mbupụ**  | `GET /api/tools/agent-bridge/config`   | Na-ebudata nhazi JSON enwere ike ibugharị (lee §3.7).                                                                                                                                            |
 | **Bubata nhazi** | `POST /api/tools/agent-bridge/config`  | Na-ebugo config JSON ebupugoro na mbụ (lee §3.7).                                                                                                                                                |
 
-Kaadị nnọchite ọ bụla nwekwara nke ya** Weghachite ndabara** bọtịnụ (`POST /api/tools/agent-bridge/agents/{id}/reset`) — otu-pịa, onye nnọchite anya megharịa nke ahụ na-adịghị spoofs naanị ndị ọbịa nke onye ọrụ ahụ, kpochapụ maapụ ụdị echekwara ya, wee malitegharịa steeti `dns_enabled`/`setup_completed` ya, yabụ IDE na-agwa ezigbo elu okwu ọzọ ozugbo malitegharịa kpamkpam. Ọ na-eme** ọ bụghị** metụ ihe nkesa MITM ma ọ bụ mgbọrọgwụ CA (ndị ọrụ ndị ọzọ ka nwere ike ịdabere na ha) — ndị a na-enweta site na Kaadị Server na** Wepu CA** eme n'elu. Na Windows ọ bụkwa mgbalị kacha mma na-agba `ipconfig /flushdns`, ebe ọ bụ na Windows DNS Onye ahịa na-echekwa ndenye faịlụ na ọ gaghị atụfu spoof dị nnọọ ewepụ ma ọ bụghị ya.
+Kaadị nnọchite ọ bụla nwekwara nke ya** Weghachite ndabara** bọtịnụ (`POST /api/tools/agent-bridge/agents/{id}/reset`) — otu-pịa, onye nnọchite anya megharịa nke ahụ na-adịghị spoofs naanị ndị ọbịa nke onye ọrụ ahụ, kpochapụ maapụ ụdị echekwara ya, wee malitegharịa steeti `dns_enabled`/`setup_completed` ya, yabụ IDE na-agwa ezigbo elu okwu ọzọ ozugbo malitegharịa kpamkpam. Ọ na-eme** ọ bụghị** metụ ihe nkesa MITM ma ọ bụ mgbọrọgwụ CA (ndị ọrụ ndị ọzọ ka nwere ike ịdabere na ha) — ndị a na-enweta site na Kaadị Server na** Wepu CA** eme n'elu. Na Windows ọ na-agba mbọ kacha mma na-agba `ipconfig /flushdns`, ebe ọ bụ na Windows DNS Onye ahịa na-echekwa ndenye faịlụ na ọ gaghị atụfu spoof dị nnọọ wepụ ma ọ bụghị ya.
 
 **Nyocha nyocha** (`summarizeDiagnostics()` na `src/mitm/inspector/diagnostics.ts`). Ụzọ ahụ na-eme nyocha dị irè maka onye ọ bụla ma na-azụ ndị booleans n'ime nchịkọta dị ọcha; Otu mkpebi `healthy` gbakwunyere ntụnye ọdịda ọ bụla eweghachiri:
 
 | Lelee aha          | Ihe ọ na-egosi                                                  | Ntụ aka na ọdịda                                                                                                                       |
 | ------------------ | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `server-running`   | Usoro ihe nkesa MITM na-arụ ọrụ                                 | "Ihe nkesa MITM anaghị agba ọsọ. Malite ya na taabụ AgentBridge."                                                                      |
-| `server-reachable` | Ihe nkesa MITM na-anabata njikọ n'ọdụ ụgbọ mmiri ya (TCP probe) | "Ihe nkesa MITM anaghị anabata njikọ na ọdụ ụgbọ mmiri ya. Lelee na ọdụ ụgbọ mmiri ahụ bụ n'efu yana ị nwere ohere iji kechie ya."     |
+| `server-reachable` | Ihe nkesa MITM na-anabata njikọ n'ọdụ ụgbọ mmiri ya (TCP probe) | "Ihe nkesa MITM anaghị anabata njikọ na ọdụ ụgbọ mmiri ya. Lelee na ọdụ ụgbọ mmiri ahụ bụ n'efu yana na ị nwere ohere iji kechie ya."  |
 | `cert-exists`      | Emepụtala asambodo MITM na diski                                | "Ọnweghị asambodo MITM emepụtabeghị. Mepụta otu na taabụ AgentBridge."                                                                 |
 | `cert-trusted`     | Mgbọrọgwụ MITM CA dị na ụlọ ahịa ntụkwasị obi OS                | " MITM mgbọrọgwụ CA atụkwasịghị obi site na ụlọ ahịa OS, ya mere TLS interception ga-ada. Tukwaa akwụkwọ sitere na taabụ AgentBridge." |
-| `dns-configured`   | Agbagharala aha nnabata ndị ebumnuche na `/etc/hosts`           | "Enweghị aha nnabata ebumnuche na /etc/hosts, yabụ okporo ụzọ anaghị erute proxy. Kwado DNS maka ndị nnọchite (s) ịchọrọ ijide."       |
+| `dns-configured`   | Agbagharala aha nnabata ndị ebumnuche na `/etc/hosts`           | "Enweghị aha nnabata ebumnuche na /etc/hosts, yabụ okporo ụzọ anaghị erute proxy. Kwado DNS maka ndị nnọchite (ndị) ịchọrọ ijide."     |
 
 **ọkọlọtọ steeti mgbe mgbe:** mgbe ibe ahụ chọpụta ọnọdụ nke okuku hapụrụ (DNS spoof / CA / proxy sistemu), kaadị ahụ na-egosi ọkọlọtọ amber — _"Nnọkọ gara aga hapụrụ sistemu n'azụ (DNS spoof, CA, ma ọ bụ proxy sistemụ). Gbaa mmezi iji hichaa ya. "_ — wee gosipụta ya** Mmezi** bọtịnụ. `Repair` bụ ngwa-layer analog nke ọkọlọtọ ProxyBridge's `--cleanup` (ọ na-enyefe `repairMitm()` na `src/mitm/manager.ts`).
 
@@ -313,7 +303,7 @@ Mbupụ ahụ na-agụnye kpọmkwem iberibe atọ (mmebi ndị arụnyere na-am
 }
 ```
 
-**Omume mbubata** (`POST /api/tools/agent-bridge/config`): usoro ngafe na nkewa onye nnọchite anya** dochie n'ogbe** ; omenala ụsụụ na-atụkwasịkwara** onwe ike** (`INSERT OR IGNORE`). Azịza ya na-akọ ole n'ime nke ọ bụla etinyere:
+**Omume mbubata** (`POST /api/tools/agent-bridge/config`): usoro ngafe na nkewa onye nnọchite anya** dochie n'ogbe** ; omenala ụsụụ na-atụkwasịkwara** onwe ike** (`INSERT OR IGNORE`). Ajuju faịlụ na-esetịpụ otu ụdị ihe karịrị otu ugboro na `400`, ọ nweghịkwa ihe echekwara. Azịza ya na-akọ ole n'ime nke ọ bụla etinyere:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -323,38 +313,47 @@ Gịnị bụ**NOT** na nhazi: steeti na-agba ọsọ nkesa, ụzọ asambodo, s
 
 ---
 
-## §4 Ntụaka maka agent ọ bụla
+## §4 Ntuziaka onye nnọchi anya
 
-| #   | Agent              | Ọnọdụ           | Hosts ndị e jidere                                                 | Ụdị auth        |
-| --- | ------------------ | --------------- | ------------------------------------------------------------------ | --------------- |
-| 1   | **Antigravity**    | ✅ A na-akwado  | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth  |
-| 2   | **Kiro (AWS)**     | ✅ A na-akwado  | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4       |
-| 3   | **GitHub Copilot** | ✅ A na-akwado  | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth    |
-| 4   | **OpenAI Codex**   | ✅ A na-akwado  | `api.openai.com` (ụzọ Codex), `chatgpt.com`                        | Igodo OpenAI    |
-| 5   | **Cursor IDE**     | ✅ A na-akwado  | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth    |
-| 6   | **Zed Industries** | ✅ A na-akwado  | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth       |
-| 7   | **Claude Code**    | ✅ A na-akwado  | `api.anthropic.com` (nhọrọ onye ọrụ)                               | Igodo Anthropic |
-| 8   | **Open Code**      | ✅ A na-akwado  | `openrouter.ai`, `api.openai.com` (ụzọ zen)                        | Igodo API       |
-| 9   | **Trae**           | 🔍 A na-enyocha | A ka ga-ekpebi — lee §8                                            | A ka ga-ekpebi  |
+| #   | Onye nnọchi anya   | Ọnọdụ           | Akwụnyere ndị ọbịa                                                 | Maapụ ihe nlereanya na-emetụta                                                    | Ụdị nyocha      |
+| --- | ------------------ | --------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------- |
+| 1   | **Antigravity**    | ✅ kwadoro      | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                      | Firebase OAuth  |
+| 2   | **Kiro (AWS)**     | Oke (1)         | `api.anthropic.com`                                                | `/v1/messages`                                                                    | AWS SigV4       |
+| 3   | **GitHub Copilot** | ✅ kwadoro      | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                                 | GitHub OAuth    |
+| 4   | **OpenAI Codex**   | akwadoro ✅ (2) | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`             | igodo OpenAI    |
+| 5   | **Cursor IDE**     | Were naanị (3)  | `api2.cursor.sh`                                                   | —                                                                                 | Cursor OAuth    |
+| 6   | **Zed Industries** | Were naanị (4)  | `api.zed.dev`                                                      | —                                                                                 | Zed OAuth       |
+| 7   | **Claude Code**    | akwadoro ✅ (1) | `api.anthropic.com` (nbanye)                                       | `/v1/messages`                                                                    | igodo Anthropic |
+| 8   | **Mepee koodu**    | ✅ kwadoro      | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` n'okpuru `/zen/v1` na `/zen/go/v1` | igodo API       |
+| 9   | **Trae**           | 🔍 Inyocha      | TBD — hụ §8                                                        | —                                                                                 | TBD             |
+| 10  | **GHE Copilot**    | akwadoro ✅ (5) | ndị ọbịa nke njikọ GHE Copilot gị                                  | otu ụzọ dị ka GitHub Copilot                                                      | GitHub OAuth    |
 
-### Nzọụkwụ ọkachamara nhazi (maka agent ọ bụla)
+A na-enyocha kọlụm eserese ahụ site na izipu ụzọ ọ bụla site na proxy nwere sava adịgboroja, ọ bụghị site na ngwa nke ndị nnọchite anya.
 
-Kaadị agent ọ bụla nwere ọkachamara nhazi nwere nzọụkwụ 3:
+1. Kiro na Claude Code kekọrịta `api.anthropic.com`. Arịrịọ nke `User-Agent` malitere na `claude-cli/` ma ọ bụ `claude-code/` bụ nke Claude Code; arịrịọ ọ bụla ọzọ nke onye ọbịa ahụ bụ nke Kiro. Ọ bụ ezie na kaadị Claude Code enweghị nkewa nke nwere ebumnuche, Claude Code na-eji eserese nke kaadị Kiro, yabụ ịkwụsị ha maka Claude Code na-ewepụ kaadị abụọ ahụ. [akwụkwọ firewall](https://kiro.dev/docs/privacy-and-security/firewalls/) nke Kiro adịghị edepụta `api.anthropic.com`; ọ depụtara `runtime.<region>.kiro.dev` na `q.<region>.amazonaws.com`, nke AgentBridge anaghị egbochi ya.
+2. HTTP arịrịọ naanị. Codex nwaa WebSocket mbụ; proxy jụrụ ya na `426`, ma Codex wee jiri HTTP maka nnọkọ ahụ (gụọ na isi mmalite nke Codex 0.180.0). Edepụtaghị ahụ zstd nke na-agbasa karịa 16 MiB.
+3. Cursor IDE na-agwa `api2.cursor.sh` okwu n'elu Connect/gRPC protobuf, nke proxy anaghị agụ.
+4. Onye na-eweta Zed nke OmniRoute na-akpọ `cloud.zed.dev`, nke AgentBridge anaghị egbochi ya.
+5. **Malite DNS** anaghị agbakwunye ndị ọbịa ndị a na `/etc/hosts`, n'ihi na onye ọrụ ahụ enweghị onye ọbịa edoziri. Tinye ndenye n'onwe gị.
 
-1. **Nyochaa ihe ndị a chọrọ tupu amalite** — Server ọ na-arụ ọrụ? A tụkwasịrị cert obi? Awụnyere IDE (achọpụtara na-akpaghị aka)?
-2. **Gbanyụọ DNS** — Na-agbakwunye ndenye `/etc/hosts` (chọrọ sudo). Na-egosi kpọmkwem ahịrị ndị a ga-agbakwunye.
-3. **Jikọta models** — Tebụl njikọta model nke a na-ahọrọ ma ọ bụrụ na achọrọ. A na-anabata wildcards.
+### Nhazi usoro ọkachamara (otu onye nnọchi anya)
 
-### Nchọpụta agent
+Kaadị nnọchite ọ bụla nwere ọkachamara ntọlite nzọụkwụ atọ:
 
-Maka agents 1–8, AgentBridge na-anwa ịchọpụta nrụnye IDE na-akpaghị aka:
+1. **Nyochaa ihe achọrọ** — Server na-agba ọsọ? Cert tụkwasịrị obi? IDE arụnyere (na-akpaghị aka)?
+2. **Kwado DNS** — na-agbakwunye ndenye `/etc/hosts` (chọrọ sudo). Na-egosi kpọmkwem ahịrị ndị a ga-agbakwunye.
+3. **Ụdị map** — Tebụl eserese eserese nhọrọ. anabatara kaadị ohia.
+
+### Nchọpụta onye nnọchi anya
+
+Maka ndị nnọchite anya 1–8, AgentBridge na-anwa ịchọpụta nrụnye IDE na akpaghị aka:
 
 ```ts
 export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
-// Na-eweghachi: { installed: boolean, version?: string, path?: string }
+// Returns: { installed: boolean, version?: string, path?: string }
 ```
 
-Nchọpụta na-eji paths ndị metụtara OS na nyocha binary (dịka ọmụmaatụ, `code --list-extensions | grep github.copilot` maka Copilot, `~/.config/antigravity/` maka Antigravity).
+Nchọpụta na-eji ụzọ OS-kpọmkwem na nlele ọnụọgụ abụọ (dịka, `code --list-extensions | grep github.copilot` maka Copilot, `~/.config/antigravity/` maka Antigravity).
 
 ---
 
@@ -391,7 +390,7 @@ A na-etinye `maskSecrets()` sitere na `src/mitm/maskSecrets.ts` :
 
 ### Asambodo CA elu
 
-Mgbe edobere `AGENTBRIDGE_UPSTREAM_CA_CERT`, a na-agụ faịlụ ahụ na mmalite. Ọ bụrụ na ụzọ ahụ dị mana faịlụ ahụ enweghị ike ịgụta ya, AgentBridge na-edekọ njehie doro anya wee jụ ịmalite (na-egbochi ọdịda TLS nkịtị na gburugburu ụlọ ọrụ).
+Mgbe edobere `AGENTBRIDGE_UPSTREAM_CA_CERT`, a na-agụ faịlụ ahụ na mmalite. Ọ bụrụ na ụzọ ahụ dị mana faịlụ ahụ enweghị ike ịgụta ya, AgentBridge na-edekọ njehie doro anya wee jụ ịmalite (na-egbochi ọdịda TLS dara jụụ na gburugburu ụlọ ọrụ).
 
 ### Amaghị oke
 
@@ -400,7 +399,8 @@ Mgbe edobere `AGENTBRIDGE_UPSTREAM_CA_CERT`, a na-agụ faịlụ ahụ na mmali
 - **Ihe akara OAuth nwere koodu** : Ụfọdụ ndị ọrụ (Kiro, Antigravity) na-echekwa OAuth ume ọhụrụ token na mpaghara. Ndị a pụtara ìhè na AgentBridge — ọ na-ahụ akara ngosi Bearer na arịrịọ ọ bụla, nke a na-ekpuchi tupu ịbanye.
 - **Electron frontends chọrọ `NODE_EXTRA_CA_CERTS`** : IDEs onye n'ihu ya na-agba ọsọ n'ọgba ọsọ Node/Electron gbakọtara na-eleghara ụlọ ahịa ntụkwasị obi OS/NSS na a ga-ebuli ya site na shei nwere `NODE_EXTRA_CA_CERTS` set (lee §3.2). Mgbaàmà mgbe ọ na-efu: IDE backend na-emezi ezi (MITM na-egosi `200` s) mana UI na-anọpụ apụ.
 - **Antigravity 2.25.0 na macOS: ihe nkesa asụsụ anaghị anabata àkwà mmiri CA** : na akụkọ na Antigravity 2.25.0 (#18016), Go `language_server` dara na `x509: certificate signed by unknown authority` ebe `security verify-cert` na `curl` na-anabata akwụkwọ mmiri n'otu igwe. ọnụọgụ abụọ na-ebu ndepụta mgbọrọgwụ Google agbakwunyere na enweghị ọkọlọtọ maka mgbọrọgwụ omenala. Urụk ya na-akpọ ubi `ca_cert_path`, ma ọ dịghị ihe a hụrụ na-edozi ya. Enweghị ụzọ akwadoro iji mee ka ụlọ ahụ nabata CA àkwà mmiri mara, yabụ AgentBridge enweghị ike igbochi ya. Achọpụtaghị ụdị Antigravity ndị ọzọ yana nyiwe ndị ọzọ.
-- **Otutu ntinye nke otu IDE nwere onwe ya** : arụnyere sistemu (dịka `/usr/share/antigravity/antigravity`) na ihe nrụnye nke mpaghara "Full" (dịka `~/AntigravityIDE_Full/antigravity-ide`) bụ usoro dị iche iche nwere oge ọsọ — nke ọ bụla ga-ebidoghachi ya na ịgbanye CA. Chọpụta nke na-agba ọsọ site na ụzọ ọnụọgụ abụọ ya tupu ịmalitegharịa.
+- **Maapụ enweghị ike ịche onye na-eweta nke OmniRoute ruru n'aka onye nnọchi anya nke ya** : dịka ọmụmaatụ Codex mapụtara na ụdị `codex/` (`chatgpt.com`), mgbe OmniRoute na-agba na igwe nke a na-atụgharị DNS ya. Arịrịọ nke OmniRoute wee laghachi na proxy. Ọ na-ada na asambodo. Ọ bụrụ na amalitere OmniRoute site na `NODE_EXTRA_CA_CERTS` na-atụ aka na àkwà mmiri CA, arịrịọ ahụ na-agabiga, ma ọ bụ na-emegharị na-enweghị njedebe mgbe a na-esekwa ihe nlereanya nke OmniRoute na-arịọ. Map nye onye na-eweta ya na onye ọbịa ọzọ.
+- **Otutu ntinye nke otu IDE nwere onwe ya** : arụnyere sistemu (dịka `/usr/share/antigravity/antigravity`) na ihe nrụnye nke mpaghara "Full" (dịka `~/AntigravityIDE_Full/antigravity-ide`) bụ usoro dị iche iche nwere oge ọsọ — nke ọ bụla ga-ebidoghachi ya na ịgbanye CA. Chọpụta nke na-agba ọsọ site na ọnụọgụ ọnụọgụ abụọ ya tupu ịmalitegharịa.
 - **A na-ahazi njirimara site na ngwa ngwa ngwa nke onye nnọchite anya, ọ bụghị ihe nlere emebi emebi** : mgbe ị degharịrị ihe nlere nke onye ọrụ nye onye na-eweta dị iche, nzaghachi a ka na-ekwu na njirimara onye ọrụ (dịka Antigravity zara " Gemini kwadoro m") n'ihi na IDE na-agbanye nke ahụ n'ime ngwa ngwa. Gosipụta ezigbo azụ azụ na `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), ọ bụghị site n'ịjụ ihe nlereanya onye ọ bụ.
 
 ---
@@ -416,7 +416,7 @@ lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-N'aka nke ọzọ, hazie ọdụ ụgbọ mmiri na-enweghị ihe ùgwù na ntọala AgentBridge wee guzobe iwu `iptables` / `pf` redirect.
+Ma ọ bụ bugharịa ọrụ nke ọzọ na ọdụ ụgbọ mmiri dị iche. AgentBridge n'onwe ya enweghị ike ịkwaga: DNS redirect na-eziga ndị ọbịa nke onye ọrụ na `127.0.0.1` mana ọ na-edobe ọdụ ụgbọ mmiri, ya mere onye nnọchiteanya ga-ege ntị na 443. OmniRoute na-amalite ya mgbe niile, ma `MITM_LOCAL_PORT` anaghị agbanwe nke ahụ.
 
 ### Atụkwasaghị asambodo
 
@@ -472,42 +472,42 @@ Nchọpụta akpaaka na-eji ụzọ nrụnye nkịtị. Ọ bụrụ na nchọp�
 
 ---
 
-## §7 Ntụaka API
+## Ntuziaka §7 API
 
-Ụzọ niile bụ `LOCAL_ONLY` (naanị loopback, a na-amanye nke a tupu nyocha ikike) na `SPAWN_CAPABLE`. Lee `src/server/authz/routeGuard.ts`.
+Ụzọ niile bụ `LOCAL_ONLY` (loopback-naanị, etinyere tupu auth) na `SPAWN_CAPABLE`. Lee `src/server/authz/routeGuard.ts`.
 
-Ụzọ ntọala: `/api/tools/agent-bridge/`
+Ụzọ isi: `/api/tools/agent-bridge/`
 
-| Usoro               | Ụzọ                                            | Nkọwa                                                                                                                         |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Ọnọdụ sava zuru ụwa ọnụ + nchọpụta/ọnọdụ nke onye nnọchi anya ọ bụla                                                          |
-| GET                 | `/api/tools/agent-bridge/agents`               | Depụta ndị nnọchi anya edebanyere aha (id, aha, ndị nnabata, ike ịrụ ọrụ, ọnọdụ)                                              |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ọnọdụ otu onye nnọchi anya (nhazi ebumnuche + nchọpụta + ọnọdụ echekwara)                                                     |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Melite `setup_completed` maka onye nnọchi anya                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Gbaa nyocha nchọpụta maka onye nnọchi anya (`installed`, `version?`, `path?`)                                                 |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Gbanye/gbanyụọ DNS maka onye nnọchi anya (`{enabled: boolean}`)                                                               |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Njikọ ụdịdị maka onye nnọchi anya                                                                                             |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Dochie njikọ ụdịdị                                                                                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Weghachite ndabara: wepụ ngbanwe adịgboroja DNS nke onye nnọchi anya a, hichapụ njikọ ya, tọgharịa ọnọdụ ya (lee §3.6)        |
-| POST                | `/api/tools/agent-bridge/server`               | Malite/kwụsị/malitegharịa sava (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                        |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Ọnọdụ asambodo (`exists`, `trusted`, `path`)                                                                                  |
-| POST                | `/api/tools/agent-bridge/cert`                 | Tụkwasị MITM root CA obi (wụnye ya)                                                                                           |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Kwụsị ịtụkwasị MITM root CA obi (wepụ ya) — idempotent (lee §3.6)                                                             |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Mepụta asambodo nọ n'ọrụ ọzọ n'agbanweghị ụdị asambodo ahụ (legacy leaf, ma ọ bụ ntụgharị root-CA — lee §3.1)                 |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Ziga asambodo PEM nọ n'ọrụ dị ka iyi maka nbudata (`ca.crt` n'okpuru ụdị root-CA, `server.crt` na nrụnye legacy-leaf)         |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Depụta ụkpụrụ ngafe (`default` + `user`)                                                                                      |
-| POST                | `/api/tools/agent-bridge/bypass`               | Dochie ụkpụrụ ngafe ndị onye ọrụ kọwara n'ozuzu ha                                                                            |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Wepụ otu ụkpụrụ ngafe onye ọrụ kọwara                                                                                         |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Nnwale onwe nke pipeline njide (lee §3.6)                                                                                     |
-| POST                | `/api/tools/agent-bridge/repair`               | Kagbuo ọnọdụ sistemụ MITM fọdụrụ n'enweghị onye nwe ya (lee §3.6)                                                             |
-| GET                 | `/api/tools/agent-bridge/config`               | Bupụ JSON nhazi enwere ike ibugharị (lee §3.7)                                                                                |
-| POST                | `/api/tools/agent-bridge/config`               | Bubata JSON nhazi enwere ike ibugharị (lee §3.7)                                                                              |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Nweta ụzọ upstream CA ahaziri                                                                                                 |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Nyochaa + chekwaa ụzọ upstream CA                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Naanị nyochaa (dry-run) ụzọ upstream CA — anaghị echekwa ya                                                                   |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Ọnọdụ njide transparent-decrypt nke TPROXY — lee `docs/security/MITM-TPROXY-DECRYPT.md` (git; anaghị etinye ya n'ime `/docs`) |
+| Usoro               | Ụzọ                                            | Nkọwa                                                                                                                      |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Ihe nkesa zuru ụwa ọnụ steeti + kwa onye nnọchite anya detection/status                                                    |
+| GET                 | `/api/tools/agent-bridge/agents`               | Depụta aha ndị edenyere aha (ID, aha, ndị ọbịa, viability, steeti)                                                         |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ọnọdụ otu onye ọrụ (nhazi nhazi + nchọpụta + steeti echekwara)                                                             |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Melite `setup_completed` maka onye nnọchi anya                                                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Gbaa nchọpụta nchọpụta maka onye nnọchi anya (`installed`, `version?`, `path?`)                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS maka onye nnọchi anya (`{enabled: boolean}`)                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Nlereanya nkewa maka onye nnọchi anya                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Dochie eserese ngosi                                                                                                       |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Weghachite ndabara: un-spoof DNS nke onye ọrụ a, kpochapụ eserese ya, tọgharịa steeti ya (lee §3.6)                        |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                 |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Ọkwa asambodo (`exists`, `trusted`, `path`)                                                                                |
+| POST                | `/api/tools/agent-bridge/cert`                 | Tụkwasị (wụnye) mgbọrọgwụ MITM CA                                                                                          |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Enweghị ntụkwasị obi (wepụ) mgbọrọgwụ MITM CA — idempotent (lee §3.6)                                                      |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Megharịa asambodo nọ n'ọrụ na-agbanweghị ụdị asambodo (akwụkwọ nketa, ma ọ bụ ntụgharị-CA ntụgharị — hụ §3.1)              |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Gbanye cert PEM na-arụ ọrụ maka nbudata (`ca.crt` n'okpuru mgbọrọgwụ-CA nlereanya, `server.crt` na ntinye akwụkwọ-akwụkwọ) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Ndepụta ụkpụrụ ngafe (`default` + `user`)                                                                                  |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Dochie ụkpụrụ ụzọ ngafe akọwapụtara nke onye ọrụ n'ofe ahịa; ihe nkesa na-agụ ha mgbe ọ na-amalite                         |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Wepu otu ụkpụrụ ngafe akọwapụtara nke onye ọrụ                                                                             |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Nnwale onwe onye njide-pipe (lee §3.6)                                                                                     |
+| POST                | `/api/tools/agent-bridge/repair`               | Wepu steeti sistemụ MITM na-enweghị mgbei (lee §3.6)                                                                       |
+| GET                 | `/api/tools/agent-bridge/config`               | Mbupụ nhazi JSON nwere ike ibugharị (lee §3.7)                                                                             |
+| POST                | `/api/tools/agent-bridge/config`               | Bubata nhazi JSON nwere ike ibubata (lee §3.7)                                                                             |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Hazie ụzọ CA mgbago elu                                                                                                    |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Kwado + na-aga n'ihu n'okporo ụzọ CA                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Nkwado-naanị (akọrọ-agba ọsọ) ụzọ CA — elu anaghị adịgide                                                                  |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt mode — hụ `docs/security/MITM-TPROXY-DECRYPT.md` (git; achịkọtaghị ya n'ime `/docs`)            |
 
-Schemas OpenAPI zuru ezu: `docs/openapi.yaml` → mkpado `AgentBridge`.
+Atụmatụ OpenAPI zuru ezu: `docs/openapi.yaml` → mkpado `AgentBridge`.
 
 ---
 

@@ -85,23 +85,25 @@ description: "Управлявайте връзките с доставчици:
 
 ---
 
-## Откриване чрез REST API
+## REST API Discovery
 
-| Крайна точка                 | Метод | Описание                                                                     | Удостоверяване |
-| :--------------------------- | :---- | :--------------------------------------------------------------------------- | :------------- |
-| `/api/agent-skills`          | GET   | Списък на каталога (незадължително `?category=api\|cli\|config&area=<area>`) | няма           |
-| `/api/agent-skills/{id}`     | GET   | Получаване на метаданните за отделно умение                                  | няма           |
-| `/api/agent-skills/{id}/raw` | GET   | Извличане на SKILL.md като `text/markdown`                                   | няма           |
-| `/api/agent-skills/coverage` | GET   | Статистика за покритието (колко файла SKILL.md съществуват)                  | няма           |
-| `/api/agent-skills/generate` | POST  | Задействане на генератора (dryRun/prune/onlyIds)                             | управление     |
+| Крайна точка                 | Метод | Описание                                                               | авт        |
+| :--------------------------- | :---- | :--------------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET   | Каталог със списък (по избор `?category=api\|cli\|config&area=<area>`) | управление |
+| `/api/agent-skills/{id}`     | GET   | Вземете метаданни за едно умение                                       | управление |
+| `/api/agent-skills/{id}/raw` | GET   | Извличане на SKILL.md като `text/markdown`                             | управление |
+| `/api/agent-skills/coverage` | GET   | Статистика на покритието (колко SKILL.md файла съществуват)            | управление |
+| `/api/agent-skills/generate` | POST  | Задействащ генератор (dryRun/prune/onlyIds)                            | управление |
 
-Пример — показване на всички API умения:
+Когато влизането в таблото е изключено, четирите GET маршрута са отворени и `generate` все още изисква удостоверяване. Когато влизането е включено, добавете `-H "Authorization: Bearer YOUR_KEY"` към примерите `GET /api/agent-skills` в това ръководство с ключ API, който има обхват `manage`. Примерът GitHub не се нуждае от ключ. Изпратете ключа на друга машина само през HTTPS.
+
+Пример — изброява всички API умения:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Пример — извличане на отделен SKILL.md:
+Пример — извлича единичен SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ A2A умението `list-capabilities` връща пълния каталог 
 
 ### API умения (23)
 
-| ID                     | Площ                                 | Входна точка                               |
-| :--------------------- | :----------------------------------- | :----------------------------------------- |
-| `omni-auth`            | авт                                  | Управление + сесии за удостоверяване       |
-| `omni-providers`       | доставчици                           | Управление на връзката на доставчика       |
-| `omni-models`          | модели                               | Каталог с модели и възможности             |
-| `omni-combos-routing`  | комбо-маршрутизиране                 | Комбинирани стратегии за маршрутизиране    |
-| `omni-api-keys`        | api-ключове                          | API управление на ключове                  |
-| `omni-usage-logs`      | регистрационни файлове за използване | Дневници за използване и разходи           |
-| `omni-budget`          | бюджет                               | Бюджетни пазачи                            |
-| `omni-settings`        | настройки                            | Глобални настройки                         |
-| `omni-proxies`         | пълномощници                         | Управление на прокси пул                   |
-| `omni-cache`           | кеш памет                            | Семантичен + промпт кеш                    |
-| `omni-compression`     | компресия                            | Машини за компресиране на контекста        |
-| `omni-context-rtk`     | контекст-rtk                         | RTK компресия                              |
-| `omni-resilience`      | устойчивост                          | Разхлаждания на прекъсвачи +               |
-| `omni-cli-tools`       | cli-инструменти                      | CLI инструменти REST прокси                |
-| `omni-tunnels`         | тунели                               | Управление на тунели                       |
-| `omni-sync-cloud`      | синхронизиращ облак                  | Синхронизиране в облак                     |
-| `omni-db-backups`      | db-бекъпи                            | Архивиране на бази данни                   |
-| `omni-webhooks`        | уеб кукички                          | Диспечер на събития на Webhook             |
-| `omni-mcp`             | mcp                                  | MCP сървър (110 инструмента, 3 транспорта) |
-| `omni-agents-a2a`      | agents-a2a                           | A2A агент протокол                         |
-| `omni-version-manager` | мениджър на версиите                 | Управление на версии и актуализации        |
-| `omni-inference`       | умозаключение                        | Директен извод/завършване                  |
+| ID                     | Площ                                 | Входна точка                            |
+| :--------------------- | :----------------------------------- | :-------------------------------------- |
+| `omni-auth`            | авт                                  | Управление + сесии за удостоверяване    |
+| `omni-providers`       | доставчици                           | Управление на връзката на доставчика    |
+| `omni-models`          | модели                               | Каталог с модели и възможности          |
+| `omni-combos-routing`  | комбо-маршрутизиране                 | Комбинирани стратегии за маршрутизиране |
+| `omni-api-keys`        | api-ключове                          | API управление на ключове               |
+| `omni-usage-logs`      | регистрационни файлове за използване | Дневници за използване и разходи        |
+| `omni-budget`          | бюджет                               | Бюджетни пазачи                         |
+| `omni-settings`        | настройки                            | Глобални настройки                      |
+| `omni-proxies`         | пълномощници                         | Управление на прокси пул                |
+| `omni-cache`           | кеш памет                            | Семантичен + промпт кеш                 |
+| `omni-compression`     | компресия                            | Машини за компресиране на контекста     |
+| `omni-context-rtk`     | контекст-rtk                         | RTK компресия                           |
+| `omni-resilience`      | устойчивост                          | Разхлаждания на прекъсвачи +            |
+| `omni-cli-tools`       | cli-инструменти                      | CLI инструменти REST прокси             |
+| `omni-tunnels`         | тунели                               | Управление на тунели                    |
+| `omni-sync-cloud`      | синхронизиращ облак                  | Синхронизиране в облак                  |
+| `omni-db-backups`      | db-бекъпи                            | Архивиране на бази данни                |
+| `omni-webhooks`        | уеб кукички                          | Диспечер на събития на Webhook          |
+| `omni-mcp`             | mcp                                  | MCP сървър (stdio, SSE, HTTP поток)     |
+| `omni-agents-a2a`      | agents-a2a                           | A2A агент протокол                      |
+| `omni-version-manager` | мениджър на версиите                 | Управление на версии и актуализации     |
+| `omni-inference`       | умозаключение                        | Директен извод/завършване               |
 
 ### CLI умения (21)
 
@@ -212,10 +214,10 @@ A2A умението `list-capabilities` връща пълния каталог 
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Откриване чрез MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

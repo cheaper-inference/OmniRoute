@@ -407,15 +407,17 @@ Mga karaniwang pagsasalin:
 
 ## MCP Server
 
-Ipinapatupad ng `open-sse/mcp-server/` ang server ng **Model Context Protocol**:
+ipinapatupad `open-sse/mcp-server/` ang** Model Context Protocol** server:
 
-- **110 tool** (pamamahala ng provider, mga combo, memory, cache, compression, proxy, mga skill, gamification, mga plugin, Notion, Obsidian, lokal na corpus)
-- **3 transport**: stdio, SSE, Streamable HTTP
-- **33 scope** para sa detalyadong awtorisasyon
+- **Mga gamit** (pamamahala ng provider, combos, memory, cache, compression, proxy, mga kasanayan, gamification, mga plugin, Notion, Obsidian, lokal na corpus)
+- **3 transportasyon** : stdio, SSE, Streamable HTTP
+- **Saklaw** para sa fine-grained na awtorisasyon
+
+Nasa [MCP-SERVER.md](MCP-SERVER.md) ang kasalukuyang bilang ng tool.
 
 ### Pagpaparehistro ng Tool
 
-Inirerehistro ang mga tool bilang mga hiwalay na file sa `open-sse/mcp-server/tools/`, at bawat isa ay nag-e-export ng pangalan, schema, handler, at scope:
+Ang mga tool ay nakarehistro bilang mga standalone na file sa `open-sse/mcp-server/tools/`, bawat isa ay nag-e-export ng pangalan, schema, handler, at saklaw:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Mga Transport
+### Mga sasakyan
 
 ```ts
-// stdio (paggamit sa CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (streaming na nakabatay sa HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (modernong MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Awtorisasyon
 
-Dumaraan ang bawat pagtawag sa tool sa mga pagsusuri ng scope (`open-sse/mcp-server/auth/`):
+Ang bawat tawag sa tool ay dumadaan sa mga pagsusuri sa saklaw (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -488,13 +490,13 @@ Pinangangasiwaan nito ang:
 
 hawak `open-sse/config/` ang layer ng pagsasaayos:
 
-| file                              | Layunin                                               |
-| --------------------------------- | ----------------------------------------------------- |
-| `providerRegistry.ts`             | Registry ng modelo ng chat sa catalog ng 590-provider |
-| `providerModels.ts`               | Mga alias ng modelo, pagmamapa ng format              |
-| `constants.ts`                    | Mga timeout, limitasyon, status code                  |
-| `defaultThinkingSignature.ts`     | Default Claude thinking signature                     |
-| `modelStrip.ts` (sa mga serbisyo) | Pagtanggal ng field ng bawat provider                 |
+| file                              | Layunin                                                |
+| --------------------------------- | ------------------------------------------------------ |
+| `providerRegistry.ts`             | Registry ng modelo ng chat sa katalogo ng 590 provider |
+| `providerModels.ts`               | Mga alias ng modelo, pagmamapa ng format               |
+| `constants.ts`                    | Mga timeout, limitasyon, status code                   |
+| `defaultThinkingSignature.ts`     | Default Claude thinking signature                      |
+| `modelStrip.ts` (sa mga serbisyo) | Pagtanggal ng field ng bawat provider                  |
 
 ### Schema ng Registry ng Provider
 

@@ -229,12 +229,12 @@ Asenna 9Router npm:stä. Luo `DATA_DIR/services/9router/` omilla `package.json` 
 
 **Vastaukset:**
 
-| Status | Kuvaus                                                          |
-| ------ | --------------------------------------------------------------- |
-| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`          |
-| `400`  | Virheellinen pyynnön runko (Zod -vahvistusvirhe)                |
-| `409`  | Asennus jo (lukko pidetty)                                      |
-| `500`  | npm-asennus epäonnistui — katso `message` :n ystävällinen virhe |
+| Status | Kuvaus                                                                 |
+| ------ | ---------------------------------------------------------------------- |
+| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`                 |
+| `400`  | Virheellinen pyynnön runko (Zod-vahvistusvirhe)                        |
+| `409`  | Asennus jo (lukko pidetty)                                             |
+| `500`  | npm install epäonnistui — katso `message` ystävällistä virhettä varten |
 
 **Huomautuksia:** Käyttää `execFile('npm', [...])` — ei kuorta, ei interpolointia (kova sääntö #13). EACCES virheet tulevat esiin ystäväviesteinä.
 
@@ -242,7 +242,7 @@ Asenna 9Router npm:stä. Luo `DATA_DIR/services/9router/` omilla `package.json` 
 
 #### `POST /api/services/9router/start`
 
-Käynnistä 9Router. Rekisteröi valvojan, jos ei ole jo rekisteröitynyt, ja soittaa sitten `supervisor.start()`. Idempotentti jo käynnissä ollessaan.
+Käynnistä 9Router. Rekisteröi valvojan, jos ei ole vielä rekisteröitynyt, ja soittaa sitten `supervisor.start()`. Idempotentti jo käynnissä ollessaan.
 
 **Pyynnön runko:** ei yhtään
 
@@ -254,7 +254,7 @@ Käynnistä 9Router. Rekisteröi valvojan, jos ei ole jo rekisteröitynyt, ja so
 | `409`  | 9Reititintä ei ole asennettu (`status: "not_installed"`)   |
 | `503`  | Käynnistys epäonnistui (prosessivirhe — katso `lastError`) |
 
-**ServiceStatus -skeema:**
+**ServiceStatus-skeema:**
 
 ```json
 {
@@ -297,7 +297,7 @@ Vastaa `stop()` ja sitten `start()` käyttölukon alla.
 
 #### `POST /api/services/9router/update`
 
-Päivittää 9Routerin uudempaan npm-versioon. Jos palvelu on käynnissä, se pysäytetään ensin, npm-asennus suoritetaan (uudemman version asentaminen paikalleen) ja sitten palvelu käynnistetään uudelleen.
+Päivittää 9Routerin uudempaan npm-versioon. Jos palvelu on käynnissä, se pysäytetään ensin, npm install ajetaan (uudemman version asentaminen paikalleen) ja sitten palvelu käynnistetään uudelleen.
 
 **Pyynnön runko** (kaikki valinnaiset):
 
@@ -334,7 +334,7 @@ Luo uuden API avaimen 9Routerille, salaa sen lepotilassa ja käynnistää palvel
 
 #### `GET /api/services/9router/status`
 
-Palauttaa yhdistetyn live- + DB -tilan, mukaan lukien version metatiedot ja API -avaimen esikatselu.
+Palauttaa yhdistetyn live- + DB-tilan, mukaan lukien version metatiedot ja API-avaimen esikatselu.
 
 **Vastaukset:**
 
@@ -386,7 +386,7 @@ Vaihda automaattisen käynnistyksen lippu. Kun `enabled: true`, palvelu käynnis
 
 #### `GET /api/services/9router/logs`
 
-SSE virta eläviä lokeja 9Routerin stdout/stderr -rengaspuskurista.
+SSE virta eläviä lokeja 9Routerin stdout/stderr-rengaspuskurista.
 
 **Kyselyparametrit:**
 
@@ -403,7 +403,7 @@ SSE virta eläviä lokeja 9Routerin stdout/stderr -rengaspuskurista.
 | `log`       | `LogLine`   | Live log line                     |
 | `heartbeat` | `{}`        | Pysy hengissä 15 sekunnin välein  |
 
-**LogLine -skeema:**
+**LogLine-skeema:**
 
 ```json
 { "ts": 1716633600000, "stream": "stdout", "line": "[9router] Listening on :20130" }
@@ -421,17 +421,17 @@ SSE virta eläviä lokeja 9Routerin stdout/stderr -rengaspuskurista.
 
 ### 4,2 CLIProxyAPI päätepistettä (10 reittiä)
 
-CLIProxyAPI on sama päätepisteen muoto kuin 9Router miinus `rotate-key` plus `accounts`, `provider-expose` ja `auto-restart-adopted`. Se vastaanottaa nyt omistetun datatason API -avaimen, joka ruiskutetaan syntyessä (`needsApiKey: true` in `bootstrap.ts`, käytetään mallin synkronointiin); `status` sisältää vähemmän kenttiä.
+CLIProxyAPI on sama päätepisteen muoto kuin 9Router miinus `rotate-key` plus `accounts`, `provider-expose` ja `auto-restart-adopted`. Se vastaanottaa nyt omistetun datatason API-avaimen, joka ruiskutetaan syntyessä (`needsApiKey: true` in `bootstrap.ts`, käytetään mallin synkronointiin); `status` sisältää vähemmän kenttiä.
 
-| Menetelmä | Polku                               | Kuvaus                              |
-| --------- | ----------------------------------- | ----------------------------------- |
-| `POST`    | `/api/services/cliproxy/install`    | Asenna CLIProxyAPI npm:stä          |
-| `POST`    | `/api/services/cliproxy/start`      | Aloita CLIProxyAPI                  |
-| `POST`    | `/api/services/cliproxy/stop`       | Lopeta CLIProxyAPI                  |
-| `POST`    | `/api/services/cliproxy/restart`    | Käynnistä CLIProxyAPI uudelleen     |
-| `POST`    | `/api/services/cliproxy/update`     | Päivitä uudempaan versioon          |
-| `GET`     | `/api/services/cliproxy/status`     | Live + DB -tila (ei `apiKeyMasked`) |
-| `POST`    | `/api/services/cliproxy/auto-start` | Vaihda automaattinen käynnistys     |
+| Menetelmä | Polku                               | Kuvaus                             |
+| --------- | ----------------------------------- | ---------------------------------- |
+| `POST`    | `/api/services/cliproxy/install`    | Asenna CLIProxyAPI npm:stä         |
+| `POST`    | `/api/services/cliproxy/start`      | Aloita CLIProxyAPI                 |
+| `POST`    | `/api/services/cliproxy/stop`       | Lopeta CLIProxyAPI                 |
+| `POST`    | `/api/services/cliproxy/restart`    | Käynnistä CLIProxyAPI uudelleen    |
+| `POST`    | `/api/services/cliproxy/update`     | Päivitä uudempaan versioon         |
+| `GET`     | `/api/services/cliproxy/status`     | Live + DB-tila (ei `apiKeyMasked`) |
+| `POST`    | `/api/services/cliproxy/auto-start` | Vaihda automaattinen käynnistys    |
 
 Jaettu `GET /api/services/{name}/logs` -päätepiste (katso §4.1) toimii kaikissa neljässä dynaamista `[name]` segmenttiä käyttävässä palvelussa.
 
@@ -448,7 +448,7 @@ Muxilla on sama päätepisteen muoto kuin CLIProxyAPI — ei ole `rotate-key` re
 | `POST`    | `/api/services/mux/stop`       | Lopeta Mux                               |
 | `POST`    | `/api/services/mux/restart`    | Käynnistä Mux uudelleen                  |
 | `POST`    | `/api/services/mux/update`     | Päivitä uudempaan npm-versioon           |
-| `GET`     | `/api/services/mux/status`     | Live + DB -tila                          |
+| `GET`     | `/api/services/mux/status`     | Live + DB-tila                           |
 | `POST`    | `/api/services/mux/auto-start` | Vaihda automaattinen käynnistys          |
 
 ---
@@ -464,21 +464,31 @@ Bifrost on Go AI-yhdyskäytävän rele-taustaosa (`@maximhq/bifrost`). Se käytt
 | `POST`    | `/api/services/bifrost/stop`       | Lopeta Bifrost                                               |
 | `POST`    | `/api/services/bifrost/restart`    | Käynnistä Bifrost uudelleen                                  |
 | `POST`    | `/api/services/bifrost/update`     | Päivitä uudempaan versioon                                   |
-| `GET`     | `/api/services/bifrost/status`     | Live + DB -tila                                              |
+| `GET`     | `/api/services/bifrost/status`     | Live + DB-tila                                               |
 | `POST`    | `/api/services/bifrost/auto-start` | Vaihda automaattinen käynnistys                              |
 | `GET`     | `/api/services/bifrost/logs`       | SSE log tail (jaetun `[name]/logs` dynaamisen reitin kautta) |
 
 **Reittijohdot:** Kun `BIFROST_BASE_URL` ei ole asetettu ja valvottu Bifrost-ilmentymä on käynnissä, `getBifrostRoutingConfig()` (kohdassa `routingBackend.ts`) käyttää automaattisesti `http://127.0.0.1:{port}` välityskantana URL. Eksplisiittinen `BIFROST_BASE_URL` env on aina etusijalla.
 
+**Pyynnöt, jotka pysyvät alkuperäisessä putkissa:** Bifrost valitsee oman palveluntarjoajatilinsä. Pyynnöt, jotka tarvitsevat tiliä tai OmniRoute-tietueita, palvelee OmniRoute itse. `/v1/chat/completions` ssä ja `/v1/messages` ne sisältävät otsikon `X-Routing-Fallback: bifrost-ineligible`, myös kun `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- muokkauskytkin on päällä (request PII, vastaus PII tai valtuustiedot);
+- yleinen esipyyntökoukku tai laajennus on aktiivinen;
+- avain on kirjautunut ulos tai pyyntö sisältää `x-omniroute-no-log`;
+- malli on yhdistelmä- tai `auto` reitti, tai avain tai pyyntö korjaa toisen mallin;
+- API-avaimella on sallittuja tai ensisijaisia tilejä, lähtevä välityspalvelin, kiintiövarastot, samanaikaisten istuntojen rajoitus, budjetti (oma, ryhmän tai tiimin budjetti), token-raja tai minuutti- tai kuukausiavainkiintiö.
+
+Tällainen pyyntö vaatii palveluntarjoajan tilin OmniRoute ssa; tili, joka on olemassa vain Bifrost-kokoonpanossa, ei palvele sitä. Mallit, päätepisteet, aikataulu ja avaimen pyyntörajat tarkistetaan ennen sivuvaunun kutsumista.
+
 ---
 
 ### 4.5 Dario-päätepisteet (12 reittiä)
 
-Sama elinkaarimuoto kuin muillakin palveluilla (`install`, `start`, `stop` `DARIO_ADMIN_TOKEN` `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) sekä token-portittu OAuth -ohjaustaso `admin/`:n alla: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`( `admin/login-complete` all).
+Sama elinkaarimuoto kuin muillakin palveluilla (`install`, `start`, `stop` `DARIO_ADMIN_TOKEN` `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) sekä token-portittu OAuth-ohjaustaso `admin/`:n alla: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`( `admin/login-complete` all).
 
 ### 4.6 avointa päätepistettä (7 reittiä)
 
-open-wa (`@open-wa/wa-automate`) ajaa päättömän Chromium-instanssin (Puppeteerin kautta) automatisoidakseen WhatsApp Webin. Se käyttää samaa päätepisteen muotoa kuin Mux (ei vielä `rotate-key` reittiä). Se on elinkaarihallittu vain — ei reitityskohde, ei Layer 4 executor/provider -merkintää.
+open-wa (`@open-wa/wa-automate`) ajaa päättömän Chromium-instanssin (Puppeteerin kautta) automatisoidakseen WhatsApp Webin. Se käyttää samaa päätepisteen muotoa kuin Mux (ei vielä `rotate-key` reittiä). Se on elinkaarihallittu vain — ei reitityskohde, ei Layer 4 executor/provider-merkintää.
 
 | Menetelmä | Polku                             | Kuvaus                                                       |
 | --------- | --------------------------------- | ------------------------------------------------------------ |
@@ -487,11 +497,11 @@ open-wa (`@open-wa/wa-automate`) ajaa päättömän Chromium-instanssin (Puppete
 | `POST`    | `/api/services/openwa/stop`       | Lopeta open-wa                                               |
 | `POST`    | `/api/services/openwa/restart`    | Käynnistä open-wa uudelleen                                  |
 | `POST`    | `/api/services/openwa/update`     | Päivitä uudempaan versioon                                   |
-| `GET`     | `/api/services/openwa/status`     | Live + DB -tila                                              |
+| `GET`     | `/api/services/openwa/status`     | Live + DB-tila                                               |
 | `POST`    | `/api/services/openwa/auto-start` | Vaihda automaattinen käynnistys                              |
 | `GET`     | `/api/services/openwa/logs`       | SSE log tail (jaetun `[name]/logs` dynaamisen reitin kautta) |
 
-**API avain:** injektoidaan muodossa `WA_KEY` — open-wa:n yleinen `WA_*` -prefixed env override kartoittaa sen `--key`/`-k` CLI -vaihtoehtoon (`dist/cli/setup.js::envArgs()`, varmennettu asennettua 4.76.0-pakettia vastaan). Etuliite `ow_` kun `generateServiceApiKey()` tuottaa sen. open-wa lukee avaimen takaisin `key`/`api_key` HTTP otsikosta (ei `Authorization: Bearer`); `/api-docs*` on nimenomaisesti vapautettu tarkistuksesta (`setupAuthenticationLayer` in `dist/cli/server.js`), joten terveysanturi ei tarvitse todennusotsikkoa.
+**API avain:** injektoidaan muodossa `WA_KEY` — open-wa:n yleinen `WA_*` -prefixed env override kartoittaa sen `--key`/`-k` CLI-vaihtoehtoon (`dist/cli/setup.js::envArgs()`, varmennettu asennettua 4.76.0-pakettia vastaan). Etuliite `ow_` kun `generateServiceApiKey()` tuottaa sen. open-wa lukee avaimen takaisin `key`/`api_key` HTTP otsikosta (ei `Authorization: Bearer`); `/api-docs*` on nimenomaisesti vapautettu tarkistuksesta (`setupAuthenticationLayer` in `dist/cli/server.js`), joten terveysanturi ei tarvitse todennusotsikkoa.
 
 **Pariliitos:** open-wa on epävirallinen ja ei liity WhatsApp — hen yhdistettyyn numeroon liittyy WhatsApp:n oman automaation havaitsemisen estoriski. Ensimmäisellä käynnistyksellä pariliitoksen QR koodi tulostetaan stdoutiin ja tuodaan olemassa olevan lokien panel/SSE virran — läpi, tässä integraatiossa ei ole vielä omistettua QR-kuvan päätepistettä.
 
@@ -499,7 +509,7 @@ open-wa (`@open-wa/wa-automate`) ajaa päättömän Chromium-instanssin (Puppete
 
 ### 4,7 LLMLingua päätepistettä (8 reittiä)
 
-LLMLingua on pikapakkaus sivuvaunun kääre `@atjsh/llmlingua-2` (todellinen ONNX token-luokitusmalli, ladattu Hugging Facesta ensimmäisellä `/compress` kutsulla). Se käyttää samaa päätepisteen muotoa kuin Bifrost (ei API -näppäintä — `needsApiKey: false`, se ei koskaan käsittele valtuustietoja).
+LLMLingua on pikapakkaus sivuvaunun kääre `@atjsh/llmlingua-2` (todellinen ONNX token-luokitusmalli, ladattu Hugging Facesta ensimmäisellä `/compress` kutsulla). Se käyttää samaa päätepisteen muotoa kuin Bifrost (ei API-näppäintä — `needsApiKey: false`, se ei koskaan käsittele valtuustietoja).
 
 | Menetelmä | Polku                                          | Kuvaus                                                                                     |
 | --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -508,40 +518,40 @@ LLMLingua on pikapakkaus sivuvaunun kääre `@atjsh/llmlingua-2` (todellinen ONN
 | `POST`    | `/api/services/llmlingua/stop`                 | Pysäytä sivuvaunu                                                                          |
 | `POST`    | `/api/services/llmlingua/restart`              | Käynnistä sivuvaunu uudelleen                                                              |
 | `POST`    | `/api/services/llmlingua/update`               | Päivitä uudempaan pakettiversioon                                                          |
-| `GET`     | `/api/services/llmlingua/status`               | Live + DB -tila                                                                            |
+| `GET`     | `/api/services/llmlingua/status`               | Live + DB-tila                                                                             |
 | `POST`    | `/api/services/llmlingua/auto-start`           | Vaihda automaattinen käynnistys                                                            |
 | `POST`    | `/api/services/llmlingua/auto-restart-adopted` | Ota käyttöön otetun (aiemmin olemassa olevan) ilmentymän automaattinen uudelleenkäynnistys |
 | `GET`     | `/api/services/llmlingua/logs`                 | SSE log tail (jaetun `[name]/logs` dynaamisen reitin kautta)                               |
 
-**Sivuvaunusopimus:** palvelinkomentosarja paljastaa `GET /health` (instant — ei odota mallia) ja `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Malli latautuu laiskasti ensimmäisellä `/compress` -kutsulla.
+**Sivuvaunusopimus:** palvelinkomentosarja paljastaa `GET /health` (instant — ei odota mallia) ja `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Malli latautuu laiskasti ensimmäisellä `/compress`-kutsulla.
 
-**Kompressiojohdot:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` kutsuu `LLMLINGUA_BASE_URL` (oletus `http://127.0.0.1:20135`) ja hyväksyy vain sivuvaunun vastauksen, kun se on ehdottomasti lyhyempi kuin syöte; kaikki viat (ei käynnissä, aikakatkaisu, ei-operaatiovaste) palaavat prosessin sisäiseen worker-säikeen taustajärjestelmään (`./worker.ts`).
+**Kompressiojohdot:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` kutsuu `LLMLINGUA_BASE_URL` (oletus `http://127.0.0.1:20135`) ja hyväksyy vain sivuvaunun vastauksen, kun se on ehdottomasti lyhyempi kuin syöte; kaikki viat (ei käynnissä, aikakatkaisu, ei-operaatiovaste) palaavat prosessin sisäiseen worker-säikeen taustaohjelmaan (`./worker.ts`).
 
 ---
 
 ### 4,8 sing-box-päätepistettä (8 reittiä)
 
-sing-boxilla on sama päätepisteen muoto kuin Mux — no `rotate-key` route, ei API key injection (`needsApiKey: false` in `bootstrap.ts`). Se on vain elinkaarihallittu: ei koskaan routing/LLM palveluntarjoaja. `install()` lataa virallisen GitHub -julkaisubinaarin (`SagerNet/sing-box`) kiinnitetylle versiolle (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) ja tarkistaa sen SHA256 samaan tiedostoon lisättyä tarkistussummaa vastaan ennen kuin koskaan kirjoittaa sen levylle — mikä tahansa muu pyydetty versio hylätään.
+sing-boxilla on sama päätepisteen muoto kuin Mux — no `rotate-key` route, ei API key injection (`needsApiKey: false` in `bootstrap.ts`). Se on vain elinkaarihallittu: ei koskaan routing/LLM palveluntarjoaja. `install()` lataa virallisen GitHub-julkaisubinaarin (`SagerNet/sing-box`) kiinnitetylle versiolle (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) ja tarkistaa sen SHA256 samaan tiedostoon lisättyä tarkistussummaa vastaan ennen kuin koskaan kirjoittaa sen levylle — mikä tahansa muu pyydetty versio hylätään.
 
 | Menetelmä | Polku                                        | Kuvaus                                                                                  |
 | --------- | -------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `POST`    | `/api/services/singbox/install`              | Lataa + verify kiinnitetty sing-box-julkaisu                                            |
-| `POST`    | `/api/services/singbox/start`                | Aloita laululaatikko (`sing-box run -c config.json`)                                    |
+| `POST`    | `/api/services/singbox/start`                | Aloita sing-box (`sing-box run -c config.json`)                                         |
 | `POST`    | `/api/services/singbox/stop`                 | Lopeta lauluboksi                                                                       |
 | `POST`    | `/api/services/singbox/restart`              | Käynnistä laululaatikko uudelleen                                                       |
 | `POST`    | `/api/services/singbox/update`               | Re-verify/reinstall kiinnitetty vapautus                                                |
-| `GET`     | `/api/services/singbox/status`               | Live + DB -tila                                                                         |
+| `GET`     | `/api/services/singbox/status`               | Live + DB-tila                                                                          |
 | `POST`    | `/api/services/singbox/auto-start`           | Vaihda automaattinen käynnistys                                                         |
 | `POST`    | `/api/services/singbox/auto-restart-adopted` | Ota käyttöön otettu (aiemmin olemassa oleva) prosessi automaattinen uudelleenkäynnistys |
 | `GET`     | `/api/services/singbox/logs`                 | SSE log tail (jaetun `[name]/logs` dynaamisen reitin kautta)                            |
 
-**TPROXY johdotus:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) kirjoittaa `config.json` ja käynnistää valvojan ennen kuin `applyTproxy()` asentaa TPROXY -palomuurisäännöt. Jos valvoja puuttuu tai ei saavuta `running`, se kirjaa nyt lokiin virhetasolla (sen sijaan että nieleisi virheen hiljaa), jotta käyttäjä voi kertoa, että TPROXY -sääntöjä on sovellettu ilman toimivaa kuuntelijaa niiden takana.
+**TPROXY johdotus:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) kirjoittaa `config.json` ja käynnistää valvojan ennen kuin `applyTproxy()` asentaa TPROXY-palomuurisäännöt. Jos valvoja puuttuu tai ei saavuta `running`, se kirjaa nyt lokiin virhetasolla (sen sijaan että nieleisi virheen hiljaa), jotta käyttäjä voi kertoa, että TPROXY-sääntöjä on sovellettu ilman toimivaa kuuntelijaa niiden takana.
 
 ---
 
 ### 4.9 Käänteinen välityspalvelin (9reitittimen kojelautaan upotettu)
 
-Kojelauta upottaa 9Router web UI -kehyksen iframe-kehykseen sisäisen käänteisen välityspalvelimen kautta osoitteessa:
+Kojelauta upottaa 9Router web UI-kehyksen iframe-kehykseen sisäisen käänteisen välityspalvelimen kautta osoitteessa:
 
 ```
 GET|POST|... /dashboard/providers/services/9router/embed/[...path]
@@ -553,13 +563,11 @@ Tämä välityspalvelin:
 - Poistaa saapuvat `cookie` ja `authorization` otsikot (ei OmniRoute istunnon vuotoa)
 - Ruiskuttaa `Authorization: Bearer {apiKey}` 9reitittimen todennusta varten
 - Poistaa vastauksesta `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*`
-- Kirjoittaa uudelleen HTML -vastaukset injektoimaan `<base href>` ja normalisoimaan absoluuttiset polut (`/foo` → `/dashboard/.../embed/foo`)
+- Kirjoittaa uudelleen HTML vastaukset lisäämään `<base href>` ja normalisoimaan absoluuttiset polut (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket päivitykset sulautettuun kojelautaan hoitaa kumppanipalvelin erillisessä portissa (katso `src/lib/services/embedWsProxy.ts`).
+WebSocket päivitykset sulautettuun kojelautaan hoitaa kumppanipalvelin erillisessä portissa (katso `src/lib/services/embedWsProxy.ts`). Jokainen päivitys valtuutetaan ennen tunnelin avautumista samoilla säännöillä kuin HTTP-upotusreitillä: vertaissovelluksen on oltava takaisinkytkentä ilman käänteisen välityspalvelimen edelleenlähetysotsikkoa, selaimen `Origin` on oltava kojelaudan alkuperä (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` laajentaa silmukan oletusarvoja) ja soittaja tarvitsee kojelautaistunnon tai dashboard-sco logiless on dashboard-sco API.
 
-Jokainen päivitys valtuutetaan ennen tunnelin avautumista samoilla säännöillä kuin HTTP -upotusreitillä: vertaissovelluksen on oltava takaisinkytkentä ilman käänteisen välityspalvelimen edelleenlähetysotsikkoa, selaimen `Origin` on oltava kojelaudan alkuperä (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` laajentaa takaisinsilmukan oletusarvoja) ja soittaja tarvitsee kojelautaistunnon tai API -näppäinvapaan.
-
-**Turvallisuus:** Upotetut välityspalvelimen reitit luokitellaan `LOCAL_ONLY_API_PREFIXES` kategoriaan, ja niihin pääsee vain silmukan kautta. Hyökkääjä, joka saa JWT Cloudflare/Ngrok tunnelin kautta, ei voi käyttää välityspalvelinta sulautettuihin palveluihin.
+**Turvallisuus:** Upotusvälityspalvelimen reitit on luokiteltu `LOCAL_ONLY_API_PREFIXES` kategoriaan, ja niihin pääsee vain silmukan kautta. Hyökkääjä, joka saa JWT Cloudflare/Ngrok tunnelin kautta, ei voi käyttää välityspalvelinta sulautettuihin palveluihin.
 
 ---
 

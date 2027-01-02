@@ -301,15 +301,15 @@ bí bẹ́ẹ̀ kọ́, gbèsè àwọn ìdánwò tó ti pé + modularization t�
 
 ---
 
-## Àwọn orísun (àwọn ìlànà tó dára jù lọ nínú ilé-iṣẹ́)
+## Awọn orisun (awọn iṣe ti o dara julọ ti ile-iṣẹ)
 
-- Àwòṣe Ìdàgbàsókè OWASP DevSecOps (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Kóòdù Mímọ́ Bí O Ṣe Ń Kóòdù" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Àwọn Ratchet Didára (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Ìmúdára Kóòdù Títẹ̀síwájú Nípa Lílo Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- Ipò DevOps DORA 2024 — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Àwọn ìlànà tó dára jù lọ fún ìdánwò àyípadà (Stryker) — https://stryker-mutator.io
-- Ìbòrí gẹ́gẹ́ bí ìlànà tí kò dára (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- Àwọn Ohun Mẹ́wàá Tó Ga Jù Lọ ti OWASP fún Àwọn Ìṣàfilọ́lẹ̀ LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Ìdánwò àdéhùn (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Awoṣe idagbasoke (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Mọ bi O koodu" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Didara Ratchets (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Imudara koodu Itẹsiwaju Lilo Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Idanwo iyipada awọn iṣe ti o dara julọ (Stryker) — <https://stryker-mutator.io>
+- Ibo bi egboogi-pattern (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 fun awọn ohun elo LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Idanwo adehun (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

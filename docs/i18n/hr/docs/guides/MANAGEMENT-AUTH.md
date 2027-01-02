@@ -31,32 +31,34 @@ Povezano: [Udaljeni način rada](./REMOTE-MODE.md) (kako se `oma_live_…` izdaj
 
 ## Matrice opsega
 
-Opsezi upravljanja API ključevima i opsezi pristupnih tokena su različiti vokabulari.
-Opsezi MCP alata su treći vokabular, provjereni s `scopeMatches` umjesto
-bilo koje funkcije u donjim tablicama. Usporedno:
-[Tri imenska prostora opsega](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Opseg upravljanja ključem API-ja i opseg tokena pristupa različiti su rječnici. Opsezi alata MCP treći su rječnik, provjeren pomoću `scopeMatches` umjesto bilo koje funkcije u tablicama u nastavku. Jedan pored drugog: [tri prostora imena opsega](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Opsezi pristupnog tokena (`oma_live_…`)
+### Opseg tokena za pristup (`oma_live_…`)
 
 | Opseg   | Tipične operacije                                                                            |
-| :------ | :------------------------------------------------------------------------------------------- |
-| `read`  | GET zahtjevi za popis/status koje token smije vidjeti                                        |
-| `write` | Mutacije (stvaranje/ažuriranje/brisanje) ispod administratora                                |
+| ------- | -------------------------------------------------------------------------------------------- |
+| `read`  | List/status GETs koji token smije vidjeti                                                    |
+| `write` | Mutacije (create/update/delete) ispod admin                                                  |
 | `admin` | Potpuni udaljeni CLI / token za povezivanje (ovdje su zadane postavke za pokretanje lozinke) |
 
-Token s `read` ne može pozvati `write` rutu. Oblik poruke tijekom izvođenja:
-`Opseg pristupnog tokena '<have>' je nedovoljan; '<need>' je potreban.`
+Token sa `read` ne može pozvati `write` rutu. Oblik poruke za vrijeme izvođenja: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Opsezi upravljanja API ključevima
+Ove promjene zahtijevaju `admin` (`src/server/authz/accessScopes.ts` ima potpuni popis):
 
-| Opseg     | Značenje                                                                          |
-| :-------- | :-------------------------------------------------------------------------------- |
-| (nijedan) | Samo inferencija. Rute upravljanja vraćaju 403.                                   |
-| `manage`  | API za upravljanje (ista provjera kao i `requireManagementAuth` grana API ključa) |
-| `admin`   | Također zadovoljava `hasManageScope` (tretira se kao sposoban za upravljanje)     |
+- veze pružatelja (`/api/providers`) i prilagođeni čvorovi pružatelja (`/api/provider-nodes`);
+- API tipke (`/api/keys`);
+- CLI konfiguracija napisana na hostu poslužitelja (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` i `backups`);
+- nova adresa za proxy ili odredište za izvoz dnevnika koje čuva svoje spremljene vjerodajnice. Uz `write` ponovno pošaljite vjerodajnicu u istom zahtjevu. Relej uvijek čuva svoj token, tako da nova adresa za njega treba `admin`.
 
-Omogućite `manage` na ključu u korisničkom sučelju API ključevi / API upravitelj. Nemojte ponovno koristiti
-ključ klijenta za chat za automatizaciju osim ako niste namjerno dodijelili taj opseg.
+### Opseg upravljanja ključem API-ja
+
+| Opseg    | Značenje                                                                      |
+| -------- | ----------------------------------------------------------------------------- |
+| (ništa)  | Samo zaključivanje. Rute upravljanja vraćaju 403.                             |
+| `manage` | Upravljanje API (ista vrata kao grana `requireManagementAuth` API ključa)     |
+| `admin`  | Također zadovoljava `hasManageScope` (tretira se kao sposoban za upravljanje) |
+
+Omogućite `manage` na ključu u API Keys / API Manager UI. Nemojte ponovno koristiti ključ klijenta chata za automatizaciju osim ako ste namjerno dodijelili taj opseg.
 
 ---
 

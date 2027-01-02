@@ -6,11 +6,11 @@
 
 OmniRoute sa integruje s tromi kategóriami nástrojov CLI rozloženými na troch vyhradených stránkach dashboardu:
 
-| Stránka        | Trasa                   | koncepcia                                                                            | počítať        |
-| -------------- | ----------------------- | ------------------------------------------------------------------------------------ | -------------- |
-| **CLI kódy**   | `/dashboard/cli-code`   | Kódovacie nástroje, na ktoré ukazujete OmniRoute (poskytovateľ → CLI → OmniRoute → ) | 26             |
-| **CLI agenti** | `/dashboard/cli-agents` | Autonómni agenti, ktorých ukážete na OmniRoute (rovnaký tok, širší rozsah)           | 11             |
-| **ACP agenti** | `/dashboard/acp-agents` | CLIs ktorý sa OmniRoute vytvorí ako backend cez stdio/ACP (reverzný tok)             | pozri register |
+| Stránka        | Trasa                   | koncepcia                                                                          | počítať        |
+| -------------- | ----------------------- | ---------------------------------------------------------------------------------- | -------------- |
+| **CLI kódy**   | `/dashboard/cli-code`   | Kódovacie nástroje, na ktoré ukážete OmniRoute (poskytovateľ → CLI → OmniRoute → ) | 25             |
+| **CLI agenti** | `/dashboard/cli-agents` | Autonómni agenti, ktorých ukážete na OmniRoute (rovnaký tok, širší rozsah)         | 11             |
+| **ACP agenti** | `/dashboard/acp-agents` | CLIs ktorý sa OmniRoute vytvorí ako backend cez stdio/ACP (reverzný tok)           | pozri register |
 
 Presmerovanie starších trás cez 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
@@ -105,42 +105,45 @@ jedného rozhrania bez ostatných spôsobí zlyhanie testovacej sady namiesto vz
 
 ---
 
-## 1. Katalóg kódov CLI (28 nástrojov)
+## 1. Katalóg kódov CLI (30 nástrojov)
 
 Všetky nástroje, ktoré sa vyskytujú v `/dashboard/cli-code`. Tie s `baseUrlSupport: none` sú prepojené cez MITM alebo manuálny sprievodca namiesto vlastného základného URL:
 
-| id               | meno                      | predajcu                | baseUrlSupport | configType         | acpSpawnable |
-| ---------------- | ------------------------- | ----------------------- | -------------- | ------------------ | ------------ |
-| claude           | Claude kód                | Anthropic               | plný           | env                | pravda       |
-| kódexu           | OpenAI Codex CLI          | OpenAI                  | plný           | zvykom             | pravda       |
-| zcode            | ZCode (GLM kódovací plán) | Z.ai                    | žiadny         | zvykom             | falošný      |
-| klinovať         | Cline                     | OSS (bývalý Claude Dev) | plný           | zvykom             | pravda       |
-| kilo             | Kilový kód                | Kilo-Org                | plný           | zvykom             | falošný      |
-| roo              | Roo Code                  | Roo (OSS)               | plný           | sprievodca         | falošný      |
-| pokračovať       | Pokračovať                | pokračovať.dev          | plný           | sprievodca         | falošný      |
-| pomocníka        | Aider                     | OSS (P. Gauthier)       | plný           | sprievodca         | pravda       |
-| kováčske dielo   | ForgeCode                 | Antinómia HQ            | plný           | zvykom             | pravda       |
-| jcode            | jcode                     | 1jehuang (OSS)          | plný           | zvykom             | falošný      |
-| deepseek-tui     | DeepSeek TUI              | Hunter Bown (OSS)       | plný           | zvykom             | falošný      |
-| veľryba obyčajná | CodeWhale                 | Hmbown (OSS)            | plný           | zvykom             | falošný      |
-| opencode         | OpenCode                  | Anomália (ex-SST)       | plný           | sprievodca         | pravda       |
-| droid            | Továrenský Droid          | Továreň AI              | čiastočné      | sprievodca         | falošný      |
-| druhý pilot      | GitHub Copilot CLI        | GitHub/MS               | plný           | zvykom             | falošný      |
-| kurzor-cli       | Cursor CLI                | Akákoľvek sféra         | čiastočné      | sprievodca         | pravda       |
-| čuchať           | Roztopiť                  | leonardcser (OSS)       | plný           | zvykom             | falošný      |
-| pi               | Pi (pi-kódovací agent)    | M. Zechner (OSS)        | plný           | zvykom             | falošný      |
-| grok-stavať      | Grok stavať               | xAI                     | plný           | zvykom             | falošný      |
-| rozdrviť         | Rozdrviť                  | OSS (čaro)              | plný           | zvykom             | falošný      |
-| qwen             | Qwen kód                  | Alibaba                 | plný           | sprievodca         | pravda       |
-| openclaude       | OpenClaude                | Gitlawb (OSS)           | plný           | sprievodca         | falošný      |
-| zed              | Zed                       | Zed Industries          | plný           | sprievodca         | falošný      |
-| kurzor           | Cursor                    | Akákoľvek sféra         | žiadny         | sprievodca         | falošný      |
-| antigravitácia   | Antigravity               | Google                  | žiadny         | mitm               | falošný      |
-| hermes           | Hermes                    | Nous Research           | žiadny         | sprievodca         | falošný      |
-| kiro             | Kiro AI                   | Amazon                  | žiadny         | mitm               | falošný      |
-| zvykom           | Vlastné CLI               | —                       | plný           | zákazkový staviteľ | falošný      |
+| id                    | meno                      | predajcu                | baseUrlSupport | configType         | acpSpawnable |
+| --------------------- | ------------------------- | ----------------------- | -------------- | ------------------ | ------------ |
+| claude                | Claude Code               | Anthropic               | plný           | env                | pravda       |
+| kódexu                | OpenAI Codex CLI          | OpenAI                  | plný           | zvykom             | pravda       |
+| zcode                 | ZCode (GLM kódovací plán) | Z.ai                    | žiadny         | zvykom             | falošný      |
+| klinovať              | Cline                     | OSS (bývalý Claude Dev) | plný           | zvykom             | pravda       |
+| kilo                  | Kilový kód                | Kilo-Org                | plný           | zvykom             | falošný      |
+| roo                   | Roo Code                  | Roo (OSS)               | plný           | sprievodca         | falošný      |
+| pokračovať            | Pokračovať                | pokračovať.dev          | plný           | sprievodca         | falošný      |
+| pomocníka             | Aider                     | OSS (P. Gauthier)       | plný           | sprievodca         | pravda       |
+| kováčske dielo        | ForgeCode                 | Antinómia HQ            | plný           | zvykom             | pravda       |
+| jcode                 | jcode                     | 1jehuang (OSS)          | plný           | zvykom             | falošný      |
+| deepseek-tui          | DeepSeek TUI              | Hunter Bown (OSS)       | plný           | zvykom             | falošný      |
+| veľryba obyčajná      | CodeWhale                 | Hmbown (OSS)            | plný           | zvykom             | falošný      |
+| opencode              | OpenCode                  | Anomália (ex-SST)       | plný           | sprievodca         | pravda       |
+| droid                 | Factory Droid             | Továreň AI              | čiastočné      | sprievodca         | falošný      |
+| druhý pilot           | GitHub Copilot CLI        | GitHub/MS               | plný           | zvykom             | falošný      |
+| kurzor-cli            | Cursor CLI                | Akákoľvek sféra         | čiastočné      | sprievodca         | pravda       |
+| čuchať                | Roztopiť                  | leonardcser (OSS)       | plný           | zvykom             | falošný      |
+| pi                    | Pi (pi-kódovací agent)    | M. Zechner (OSS)        | plný           | zvykom             | falošný      |
+| grok-stavať           | Grok stavať               | xAI                     | plný           | zvykom             | falošný      |
+| rozdrviť              | Crush                     | OSS (čaro)              | plný           | zvykom             | falošný      |
+| qwen                  | Qwen kód                  | Alibaba                 | plný           | sprievodca         | pravda       |
+| openclaude            | OpenClaude                | Gitlawb (OSS)           | plný           | sprievodca         | falošný      |
+| atómový kód           | AtomCode                  | AtomGit (OSS)           | plný           | sprievodca         | falošný      |
+| majstrovská atmosféra | Mistral Vibe CLI          | Mistral AI              | plný           | zvykom             | pravda       |
+| zed                   | Zed                       | Zed Industries          | plný           | sprievodca         | falošný      |
+| kurzor                | Cursor                    | Akákoľvek sféra         | žiadny         | sprievodca         | falošný      |
+| antigravitácia        | Antigravity               | Google                  | žiadny         | mitm               | falošný      |
+| hermes                | Hermes                    | Nous Research           | žiadny         | sprievodca         | falošný      |
+| kiro                  | Kiro AI                   | Amazon                  | žiadny         | mitm               | falošný      |
+| zvykom                | Vlastná CLI               | —                       | plný           | zákazkový staviteľ | falošný      |
 
 Nástroje so `baseUrlSupport: "partial"` zobrazujú na karte prístrojovej dosky odznak „⚠ Base URL parcial“.
+
 ---
 
 ## 2. Katalóg agentov CLI (11 nástrojov)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` sú najprv API, a preto fungujú proti aktívnemu lokálnemu alebo vzdialenému kontextu. Zadávanie poverení by malo používať `--credential-stdin` alebo `--credential-env`; `--dry-run --json` hlási iba redigované presence/shape. `providers available` číta katalóg OmniRoute ; `providers list/test/test-all/validate` si zachovajú svoje lokálne správanie SQLite a nevyžadujú spustenie servera.
+`providers add/import/auth/edit/remove` sú najprv API, a preto fungujú proti aktívnemu lokálnemu alebo vzdialenému kontextu. Zadávanie poverení by malo používať `--credential-stdin` alebo `--credential-env`; `--dry-run --json` hlási iba redigované presence/shape. `providers available` číta katalóg OmniRoute ; `providers list/test/test-all/validate` číta databázu tohto počítača a nevyžaduje spustenie servera. Informácie o vzdialenom serveri nájdete v [časti Príkazy, ktoré zostávajú na vašom počítači](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 V prípade vlastného uzla kompatibilného s OpenAI alebo Anthropic pripojte poverenia k uzlu ID vrátenému `omniroute nodes add` pomocou `omniroute keys add "$NODE_ID" --stdin`. Vyžaduje si to spustený server a overenie správy pre aktívny kontext. CLI používa `POST /api/providers`, ktorý overuje uzol a skopíruje jeho nastavenia koncového bodu do pripojenia. Chýbajúci uzol, zlyhanie autorizácie alebo nedostupný server vráti chybu bez vytvorenia miestneho záložného poverenia.
 
@@ -792,7 +795,7 @@ omniroute completion                   # Generate shell completion
 
 | Vlajka              | Popis                                                       |
 | ------------------- | ----------------------------------------------------------- |
-| `--no-open`         | Neotvárajte prehliadač pri spustení automaticky             |
+| `--no-open`         | Neotvárajte prehliadač pri štarte automaticky               |
 | `--port <n>`        | Prepísať port API (predvolené 20128)                        |
 | `--mcp`             | Spustiť ako server MCP cez stdio (pre IDEs)                 |
 | `--non-interactive` | režim CI (žiadne výzvy; číta z env/flags)                   |

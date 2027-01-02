@@ -42,7 +42,7 @@
 
 如有辱罵、騷擾或其他不可接受的行為，可透過以下地址向負責執行的社區領導報告私人安全諮詢：
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-或發送電子郵件至 diegosouza.pw@outlook.com 給維護者。對於安全敏感事件，請參閱[`SECURITY.md`](SECURITY.md) 。所有投訴都將得到及時、公正的審查和調查。
+或透過向<diegosouza.pw@outlook.com>的維護者發送電子郵件。對於安全敏感事件，請參閱[`SECURITY.md`](SECURITY.md)。所有投訴都將得到及時、公正的審查和調查。
 
 所有社區領導者都有義務尊重任何事件報告者的隱私和安全。
 
@@ -74,12 +74,15 @@
 
 **後果：** 永久禁止在社群內進行任何形式的公開互動。
 
-## 歸屬
+## 歸因
 
-本行為準則改編自 [Contributor Covenant][homepage] 2.1 版，可於 https://www.contributor-covenant.org/version/2/1/code_of_conduct.html 查閱。
+本行為準則改編自[Contributor Covenant][homepage] 2.1 版，可從以下網址取得：
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-社群影響指引參考了 [Mozilla 的行為準則執行階梯](https://github.com/mozilla/diversity)。
+社群影響力準則的靈感來自[Mozilla 的行為準則執行階梯](https://github.com/mozilla/diversity)。
 
-[homepage]: https://www.contributor-covenant.org
+[首頁]： https://www.contributor-covenant.org
 
-有關本行為準則常見問題的解答，請參閱 https://www.contributor-covenant.org/faq。翻譯版本可於 https://www.contributor-covenant.org/translations 查閱。
+有關本行為準則的常見問題的解答，請參閱FAQ ：
+<https://www.contributor-covenant.org/faq>.翻譯可在
+<https://www.contributor-covenant.org/translations>.

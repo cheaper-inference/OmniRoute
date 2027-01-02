@@ -169,15 +169,15 @@ Das `usageAnalytics.ts` Modul berechnet Dashboard-Widgets aus Rohnutzungsdaten. 
 
 Für jeden Datumsbereich berechnet die Analyseebene Folgendes:
 
-| Widget                      | Beschreibung                                                        |
-| --------------------------- | ------------------------------------------------------------------- |
-| **Zusammenfassungskarten**  | Gesamtanzahl der Anfragen, Gesamtkosten, Gesamttokens, Erfolgsquote |
-| **Tägliches Trenddiagramm** | Kosten für + -Token pro Tag, gestapelt nach Modell                  |
-| **Aktivitäts-Heatmap**      | Tagesstunden- × -Wochentagsraster, Anzahl der Farb- = -Anfragen     |
-| **Modellaufschlüsselung**   | Kreisdiagramm der Kosten nach Modell                                |
-| **Anbieteraufschlüsselung** | Balkendiagramm der Anfragen nach Anbieter                           |
-| **Top- API -Schlüssel**     | Tabelle der Top-10-Schlüssel nach Kosten                            |
-| **Fehleranalyse**           | Fehlerquote im Zeitverlauf, Top-Fehlerklassen                       |
+| Widget                      | Beschreibung                                                                |
+| --------------------------- | --------------------------------------------------------------------------- |
+| **Zusammenfassungskarten**  | Gesamtanzahl der Anfragen, Gesamtkosten, Gesamtzahl der Token, Erfolgsquote |
+| **Tägliches Trenddiagramm** | Kosten für +-Token pro Tag, gestapelt nach Modell                           |
+| **Aktivitäts-Heatmap**      | Tagesstunden- ×-Wochentagsraster, Anzahl der Farb- =-Anfragen               |
+| **Modellaufschlüsselung**   | Kreisdiagramm der Kosten nach Modell                                        |
+| **Anbieteraufschlüsselung** | Balkendiagramm der Anfragen nach Anbieter                                   |
+| **Top- API-Schlüssel**      | Tabelle der Top-10-Schlüssel nach Kosten                                    |
+| **Fehleranalyse**           | Fehlerquote im Zeitverlauf, Top-Fehlerklassen                               |
 
 ### Programmatischer Zugriff
 
@@ -230,7 +230,7 @@ Request ──▶ quotaCheck()
 
 ### Kontingent-Snapshots
 
-`quotaSnapshots` -Tischläden** historischer Quotenzustand** zur Trendanalyse:
+`quotaSnapshots`-Tischläden** historischer Quotenzustand** zur Trendanalyse:
 
 | Feld | Beschreibung |
 | ----------- | -------------------------------- | ------ | ------- |
@@ -251,7 +251,7 @@ Es werden Schnappschüsse gemacht** auf jede Anfrage** Das verwendet > Kosten vo
 
 ## SenseNova Token-Plan-Kontingent
 
-Der Kontostand SenseNova -Token-Plans wird nur von der SenseNova Konsole angezeigt, die den Inferenz- API -Schlüssel ablehnt. Zum Lesen benötigt OmniRoute ein Aktualisierungstoken vom Konsolen-Login (`signin.sensecore.cn`), das auf der Verbindung gespeichert ist. Ohne ein solches wird kein Kontingent für die Verbindung angezeigt.
+Der Kontostand SenseNova-Token-Plans wird nur von der SenseNova Konsole angezeigt, die den Inferenz- API-Schlüssel ablehnt. Zum Lesen benötigt OmniRoute ein Aktualisierungstoken vom Konsolen-Login (`signin.sensecore.cn`), das auf der Verbindung gespeichert ist. Ohne ein solches wird kein Kontingent für die Verbindung angezeigt.
 
 **Welche Verbindungen:** der integrierte `sensenova` Anbieter und OpenAI- oder Anthropic-kompatible benutzerdefinierte Verbindungen, deren `providerSpecificData.baseUrl` Host `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) ist.
 
@@ -260,11 +260,11 @@ Der Kontostand SenseNova -Token-Plans wird nur von der SenseNova Konsole angezei
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` und `sensenovaAccessToken` sind in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) aufgeführt, daher werden sie im Ruhezustand verschlüsselt und aus den API -Antworten des Anbieters entfernt.
+`sensenovaRefreshToken` und `sensenovaAccessToken` sind in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) aufgeführt, daher werden sie im Ruhezustand verschlüsselt und aus den API-Antworten des Anbieters entfernt.
 
 **Was passiert als nächstes?** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -274,9 +274,9 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ---
 
-## OpenAdapter -Plan-Kontingent
+## OpenAdapter-Plan-Kontingent
 
-OpenAdapter -Verbindungen zeigen ihr Plankontingent in an** Nutzungsbeschränkungen → Anbieters** , aus `https://api.openadapter.in/v1/usage` mit demselben API Schlüssel wie chat (`open-sse/services/usage/openadapter.ts`) lesen. OpenAdapter meldet Prozentsätze, nicht die Anzahl der Anfragen, für vier Fenster: 5 Stunden, täglich, wöchentlich und monatlich. Das Tagesfenster dient nur der Anzeige und nimmt niemals ein Konto aus dem Routing heraus. Bei einer Verbindung mit einem benutzerdefinierten Basis- URL auf einem anderen Host wird kein Kontingent angezeigt, da der Schlüssel niemals an OpenAdapter gesendet wird.
+OpenAdapter-Verbindungen zeigen ihr Plankontingent in an** Nutzungsbeschränkungen → Anbieters** , aus `https://api.openadapter.in/v1/usage` mit demselben API Schlüssel wie chat (`open-sse/services/usage/openadapter.ts`) lesen. OpenAdapter meldet Prozentsätze, nicht die Anzahl der Anfragen, für vier Fenster: 5 Stunden, täglich, wöchentlich und monatlich. Das Tagesfenster dient nur der Anzeige und nimmt niemals ein Konto aus dem Routing heraus. Bei einer Verbindung mit einem benutzerdefinierten Basis- URL auf einem anderen Host wird kein Kontingent angezeigt, da der Schlüssel niemals an OpenAdapter gesendet wird.
 
 ---
 
@@ -346,9 +346,9 @@ Antwort:
 
 Der Zugriff auf Nutzungsdaten erfolgt über das Dashboard oder MCP Tools, nicht über direkte REST Exportendpunkte. Verfügbare Analysen:
 
-- **`/api/usage/analytics`** aggregierte — -Nutzungsmetriken (Gruppierung nach Modell, Anbieter, Schlüssel)
+- **`/api/usage/analytics`** aggregierte —-Nutzungsmetriken (Gruppierung nach Modell, Anbieter, Schlüssel)
 - **`/api/usage/quota`** aktueller — Kontingentstatus pro API Schlüssel
-- **`/api/usage/history`** — -Anforderungsverlaufsprotokolle
+- **`/api/usage/history`** —-Anforderungsverlaufsprotokolle
 
 ---
 
@@ -359,7 +359,7 @@ Zwei MCP Tools stellen den Agenten Nutzungsdaten zur Verfügung (siehe `open-sse
 | Werkzeug                | Beschreibung                                                             |
 | ----------------------- | ------------------------------------------------------------------------ |
 | `omniroute_cost_report` | Erstellt einen Kostenbericht pro Schlüssel für einen bestimmten Zeitraum |
-| `omniroute_check_quota` | Gibt den aktuellen Kontingentstatus für einen API -Schlüssel zurück      |
+| `omniroute_check_quota` | Gibt den aktuellen Kontingentstatus für einen API-Schlüssel zurück       |
 
 Beispiel für einen Agentenaufruf:
 
@@ -382,7 +382,7 @@ Die Aufbewahrung des Nutzungsverlaufs wird über die Datenbankeinstellungen im U
 
 Standardmäßig wird der Nutzungsverlauf für gespeichert** 90 Tage** .
 
-Snapshots von Anbieterkontingenten werden separat gelöscht, mit einer integrierten Frist von 90 Tagen. Ein gespeicherter Wert ersetzt ihn:** Kontingent-Snapshots (Tage)** in den Datenbankeinstellungen akzeptiert 1 bis 365 und `retention.quotaSnapshots` in der API akzeptiert 1 bis 3650. Bei jedem Speichern auf dieser Dashboard-Seite wird auch der im Feld angezeigte Wert gespeichert.
+Snapshots von Anbieterkontingenten werden separat gelöscht, mit einer integrierten Frist von 90 Tagen. Ein gespeicherter Wert ersetzt ihn:** Kontingent-Snapshots (Tage)** in den Datenbankeinstellungen akzeptiert 1 bis 365 und `retention.quotaSnapshots` in der API akzeptiert 1 bis 3650. Beim Speichern der Datenbankeinstellungen im Dashboard wird auch der in diesem Feld angezeigte Wert gespeichert.
 
 ### Aufräumen
 
@@ -390,7 +390,7 @@ Alte Datensätze werden von `src/lib/db/cleanup.ts` bereinigt:
 
 - Ausgelöst durch den Hintergrund-Cron-Prozess
 - Löscht Datensätze aus `usage_history` die älter sind als die konfigurierte `usageHistory` Aufbewahrungseinstellung
-- Hält die Zeilen aufrecht. Ein wöchentliches USD Limit oder input/output -Token-Limit pro Schlüssel zählt weiterhin, auch wenn die Aufbewahrungseinstellung kürzer als das Fenster dieses Limits ist
+- Hält die Zeilen aufrecht. Ein wöchentliches USD Limit oder input/output-Token-Limit pro Schlüssel zählt weiterhin, auch wenn die Aufbewahrungseinstellung kürzer als das Fenster dieses Limits ist
 
 ### Speicherschätzung
 
@@ -422,7 +422,7 @@ curl -d '{"model":"auto/smart","messages":[...]}'
 
 ### 2. Aktivieren Sie Caching
 
-Anthropic -Eingabeaufforderungs-Caching speichert** 90 % bei wiederholtem Kontext** :
+Anthropic-Eingabeaufforderungs-Caching speichert** 90 % bei wiederholtem Kontext** :
 
 ```ts
 // The caching is automatic — just include the same large system prompt
@@ -456,7 +456,7 @@ await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 
 ### 5. Prüfen Sie Top-Verbraucher
 
-Nutzen Sie das Dashboard bzw**`/api/usage/analytics`** um nach API -Schlüssel zu gruppieren und nach Kosten zu sortieren:
+Nutzen Sie das Dashboard bzw**`/api/usage/analytics`** um nach API-Schlüssel zu gruppieren und nach Kosten zu sortieren:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -474,15 +474,15 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### „Datensätze fehlen“
 
-- Überprüfen Sie DB Aufbewahrungseinstellungen im Dashboard. → Datenbank → -Bereinigung — Alte Datensätze werden durch die regelmäßige Bereinigungsaufgabe (`src/lib/db/cleanup.ts`) gelöscht.
+- Überprüfen Sie DB Aufbewahrungseinstellungen im Dashboard. → Datenbank →-Bereinigung — Alte Datensätze werden durch die regelmäßige Bereinigungsaufgabe (`src/lib/db/cleanup.ts`) gelöscht.
 - Auf Fehler in `src/lib/db/usage*.ts` — DB prüfen. Schreibfehler werden protokolliert, aber nicht angezeigt
-- Überprüfen Sie, ob die Anforderung tatsächlich angekommen ist `chatCore` — -Überprüfung des Combo-Routings
+- Überprüfen Sie, ob die Anforderung tatsächlich angekommen ist `chatCore` —-Überprüfung des Combo-Routings
 
 ### „Quote wird nicht durchgesetzt“
 
 - Überprüfen Sie die `quotaLimit` Einstellung des Schlüssels
 - Stellen Sie sicher, dass `quotaWindow` richtig eingestellt ist
-- Suchen Sie nach `quotaSnapshots` -Datensätzen — Diese sollten bei jeder Anfrage erstellt werden
+- Suchen Sie nach `quotaSnapshots`-Datensätzen — Diese sollten bei jeder Anfrage erstellt werden
 
 ---
 

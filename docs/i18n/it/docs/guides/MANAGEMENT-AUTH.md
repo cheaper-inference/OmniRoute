@@ -29,34 +29,36 @@ Correlato: [Modalità remota](./REMOTE-MODE.md) (come `oma_live_…` viene gener
 
 ---
 
-## Matrici degli scope
+## Matrici di ambito
 
-Gli scope di gestione delle chiavi API e gli scope dei token di accesso sono vocabolari diversi.
-Gli scope degli strumenti MCP sono un terzo vocabolario, verificato con `scopeMatches` piuttosto che
-con una delle funzioni nelle tabelle seguenti. Fianco a fianco:
-[Tre namespace di scope](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Gli ambiti di gestione delle chiavi API e gli ambiti dei token di accesso sono vocabolari diversi. Gli ambiti degli strumenti MCP sono un terzo vocabolario, controllato con `scopeMatches` anziché con una delle funzioni nelle tabelle seguenti. Affiancati: [tre spazi dei nomi di ambito](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Scope dei token di accesso (`oma_live_…`)
+### Ambiti del token di accesso (`oma_live_…`)
 
-| Scope   | Operazioni tipiche                                                                                     |
-| ------- | ------------------------------------------------------------------------------------------------------ |
-| `read`  | GET di elenchi/stato che il token è autorizzato a visualizzare                                         |
-| `write` | Mutazioni (creazione/aggiornamento/eliminazione) al di sotto dell'amministratore                       |
-| `admin` | CLI remota completa / token di connessione (i valori predefiniti di bootstrap della password sono qui) |
+| Ambito  | Operazioni tipiche                                                                        |
+| ------- | ----------------------------------------------------------------------------------------- |
+| `read`  | List/status GETs che il token può vedere                                                  |
+| `write` | Mutazioni (create/update/delete) sotto admin                                              |
+| `admin` | Token di connessione/ CLI remoto completo (il bootstrap della password è predefinito qui) |
 
-Un token con `read` non può chiamare una route `write`. Formato del messaggio di runtime:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Un token con `read` non può chiamare una rotta `write`. Forma del messaggio di runtime: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Scope di gestione delle chiavi API
+Queste modifiche richiedono `admin` (`src/server/authz/accessScopes.ts` ha l'elenco completo):
 
-| Scope     | Significato                                                                  |
-| --------- | ---------------------------------------------------------------------------- |
-| (nessuno) | Solo inferenza. Le route di gestione restituiscono 403.                      |
-| `manage`  | API di gestione (stesso gate del ramo di chiavi API `requireManagementAuth`) |
-| `admin`   | Soddisfa anche `hasManageScope` (trattato come capace di gestione)           |
+- connessioni provider (`/api/providers`) e nodi provider personalizzati (`/api/provider-nodes`);
+- tasti API (`/api/keys`);
+- configurazione CLI scritta sul server host (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` e `backups`);
+- un nuovo indirizzo per un proxy o una destinazione di esportazione del registro che mantenga le credenziali salvate. Con `write`, invia nuovamente la credenziale nella stessa richiesta. Un relè mantiene sempre il suo token, quindi è necessario un nuovo indirizzo `admin`.
 
-Abilita `manage` sulla chiave nell'interfaccia utente di API Keys / API Manager. Non riutilizzare una
-chiave client di chat per l'automazione a meno che tu non abbia deliberatamente concesso quello scope.
+### Ambiti di gestione delle chiavi API
+
+| Ambito    | Senso                                                                   |
+| --------- | ----------------------------------------------------------------------- |
+| (nessuno) | Solo inferenza. Le rotte di gestione restituiscono 403.                 |
+| `manage`  | Gestione API (stesso gate del ramo chiave API `requireManagementAuth` ) |
+| `admin`   | Soddisfa anche `hasManageScope` (trattato come gestibile)               |
+
+Abilita `manage` sulla chiave in API Keys / API Manager UI. Non riutilizzare una chiave client di chat per l'automazione a meno che tu non abbia deliberatamente concesso tale ambito.
 
 ---
 

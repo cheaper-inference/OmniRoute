@@ -177,17 +177,21 @@ Kiên trì đến `<DATA_DIR>/server.env`. `DATA_DIR` giải quyết:
 
 ## Tra cứu tập tin môi trường
 
-Trước khi sinh ra máy chủ, quy trình chính (`getPreferredEnvFilePath()` in `electron/main.js`) sẽ chọn** một** `.env` : tệp đầu tiên tồn tại.
+Trước khi sinh ra máy chủ, quy trình chính (`readEnvFile()` in `electron/lib/envFileRules.js`) sẽ chọn** một** `.env` : tệp đầu tiên tồn tại.
 
 1. `$DATA_DIR/.env`, khi `DATA_DIR` được đặt trong môi trường mà ứng dụng được khởi chạy.
 2. `<resolved DATA_DIR>/.env`, sử dụng các giá trị mặc định tương tự như trên: `%APPDATA%\omniroute\.env` trên Windows, `$XDG_CONFIG_HOME/omniroute/.env` hoặc `~/.omniroute/.env` trên Linux và macOS.
-3. `.env` trong thư mục làm việc của tiến trình.
+3. `.env` trong thư mục làm việc của quy trình, thư mục mà ứng dụng được mở từ đó.
 
-Quá trình chính chỉ đọc tệp đó; các ứng cử viên sau này không được hợp nhất. Sau đó, môi trường máy chủ được xây dựng với mức độ ưu tiên này (cao nhất trước):
+Hai cái đầu tiên có thể đặt mọi biến. Cái thứ ba tuân theo quy tắc tương tự như dòng lệnh: nó chỉ có thể đặt `REQUIRE_API_KEY` (để bật), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` và `FORCE_COLOR`. Khi có các dòng khác, một thông báo sẽ đặt tên cho chúng và hiển thị tệp để di chuyển chúng đến. Ở chế độ không đầu, tên chỉ đi vào nhật ký. Nếu một trong các dòng là `DATA_DIR`, hãy ghi đường dẫn đầy đủ của thư mục đó vào tệp mới.
+
+Quá trình chính chỉ đọc tệp mà nó đã chọn; các ứng cử viên sau này không được hợp nhất. Sau đó, môi trường máy chủ được xây dựng với mức độ ưu tiên này (cao nhất trước):
 
 1. Môi trường quy trình Electron (các biến được kế thừa từ bất kỳ thứ gì đã khởi chạy ứng dụng).
 2. Tệp `.env` đã chọn.
 3. `<DATA_DIR>/server.env` (bí mật bootstrap ở trên).
+
+Một giá trị trống không bao giờ thay thế một giá trị ở cấp độ thấp hơn, vì vậy `JWT_SECRET=` trong một bản sao của `.env.example` sẽ để lại bí mật đã lưu được sử dụng.
 
 Môi trường quy trình được ghi lại khi ứng dụng khởi động, do đó, biến môi trường hệ thống hoặc người dùng được đặt trong khi ứng dụng đang chạy (bao gồm cả khi ứng dụng nằm trong khay sau khi cửa sổ đóng) sẽ không đến được máy chủ cho đến khi ứng dụng được thoát hoàn toàn và khởi chạy lại. Đối với các nút thời gian chạy như `CONTEXT_LENGTH_<PROVIDER>` (xem [Biến môi trường: Độ dài ngữ cảnh của mỗi nhà cung cấp](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), hãy ưu tiên tệp `.env`, sau đó thoát hoàn toàn (khay,** Từ bỏ** ) và khởi chạy lại.
 
@@ -197,6 +201,15 @@ Môi trường quy trình được ghi lại khi ứng dụng khởi động, do
 - macOS: `titleBarStyle: "hiddenInset"`, đèn giao thông tại `{ x: 16, y: 16 }`.
 - Windows/Linux: thanh tiêu đề gốc.
 - Nút đóng thu nhỏ vào khay; menu khay có** mở OmniRoute** ,** Mở trang tổng quan** (trình duyệt bên ngoài),** Cổng máy chủ** menu con,** Kiểm tra cập nhật** ,** Từ bỏ** .
+
+### Chạy không có cửa sổ
+
+Khởi động ứng dụng bằng `--headless` để chạy máy chủ của nó không có cửa sổ và không có biểu tượng khay. Nó không mở trình duyệt cho bạn: mở bảng điều khiển tại `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` cũng tắt bảng điều khiển (xem [Chế độ không đầu](./HEADLESS.md) ).
+
+- **Viết chính xác `true`.** Máy chủ và CLI cũng chấp nhận `1`, `yes` và `on`. Trong ứng dụng, những giá trị đó sẽ mở cửa sổ trên `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Đặt nó trong môi trường mà ứng dụng được khởi chạy từ đó.** Tệp `.env` đến máy chủ nhưng không đến được cửa sổ, do đó, lỗi tương tự sẽ xuất hiện, ngay cả với `true`.
+- **Để kiểm tra xem nó có đang chạy hay không,** mở `http://127.0.0.1:20128/api/monitoring/health`. Khởi chạy lại ứng dụng không hiển thị gì.
+- **Để ngăn chặn nó,** sử dụng thiết bị đầu cuối đã khởi động ứng dụng. Không có khay thì không có** Từ bỏ** menu và ứng dụng sẽ in `Press Ctrl+C to terminate the process.` ở đó khi máy chủ của nó sẵn sàng.
 
 ## Chính sách bảo mật nội dung
 

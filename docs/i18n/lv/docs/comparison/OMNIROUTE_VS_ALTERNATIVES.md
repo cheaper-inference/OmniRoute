@@ -6,7 +6,7 @@
 
 Objektīvs funkciju salīdzinājums ar populāriem atvērtā AI maršrutētājiem.
 
-> **Metodoloģija** : 2026. gada 2. ceturksnī pārbaudīti publiskie atpirkšanas darījumi. Versijas, kā norādīts sarakstā. Iesniedziet labojumus, izmantojot PR — mēs vēlamies, lai tie būtu precīzi.
+> **Metodoloģija** : 2026. gada 2. ceturksnī pārbaudīti publiskie atpirkšanas darījumi. Versijas, kā norādīts sarakstā. Iesniedziet labojumus, izmantojot PR — Mēs vēlamies, lai tie būtu precīzi.
 
 | Funkcija                                                     |                  OmniRoute 3.8                   |  LiteLLM 1.x   | OpenRouter (SaaS) |  Portatslēga   |
 | ------------------------------------------------------------ | :----------------------------------------------: | :------------: | :---------------: | :------------: |
@@ -19,7 +19,7 @@ Objektīvs funkciju salīdzinājums ar populāriem atvērtā AI maršrutētājie
 | **Atkāpšanās līmeņa 1/2/3 (abonements → lēts → bez maksas)** |                     ✅ + UI                      |  rokasgrāmata  |        n/a        |  rokasgrāmata  |
 | **Žetonu saspiešana**                                        | 12 dzinēju komplekts (RTK + Caveman + LLMLingua) |    neviens     |      neviens      |    neviens     |
 | **Multimodālā paaudze (speech/music/video)**                 |                        ✅                        |       ❌       |     caurlaide     |       ❌       |
-| **Iebūvēts MCP serveris**                                    |          ✅ 110 instrumenti, 33 tēmekļi          |       ❌       |        ❌         |       ❌       |
+| **Iebūvēts MCP serveris**                                    |         ✅ ar katras atslēgas tēmekļiem          |       ❌       |        ❌         |       ❌       |
 | **A2A protokols**                                            |                   ✅ 6 prasmes                   |       ❌       |        ❌         |       ❌       |
 | **Atmiņa (FTS5 + vektors)**                                  |                        ✅                        |       ❌       |        ❌         |       ❌       |
 | **Aizsargmargas (PII, injekcija, redze)**                    |                        ✅                        |     daļēja     |        ❌         |  ✅ samaksāja  |
@@ -38,7 +38,7 @@ Objektīvs funkciju salīdzinājums ar populāriem atvērtā AI maršrutētājie
 
 ## Kad izvēlēties OmniRoute
 
-- Jūs pats saimniekojat un vēlaties** maksimālais pakalpojumu sniedzēja pārklājums** (590 pakalpojumu sniedzējs, 79 ar bezmaksas piekļuvi)
+- Jūs pats saimniekojat un vēlaties** maksimālais pakalpojumu sniedzēja pārklājums** (590 pakalpojumu sniedzēji, 79 ar bezmaksas piekļuvi)
 - Jums ir nepieciešams a** iebūvēts MCP serveris** (LLM rīki, atmiņa, prasmes, kas parādītas kā rīki)
 - Tev vajag**A2A protokols** aģents-aģents darbplūsmām
 - Jūs vēlaties** pirkstu nospiedumu slēpšana** (JA3/JA4), lai izvairītos no atklāšanas ar augšpus CAPTCHAs

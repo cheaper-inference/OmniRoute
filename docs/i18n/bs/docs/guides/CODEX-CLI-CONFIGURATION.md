@@ -95,44 +95,46 @@ Nikada vam nije potreban poseban prevodilački proxy kada koristite OmniRoute. *
 
 ---
 
-## Kontekstni prozor i sažimanje
+## Prozor konteksta i zbijanje
 
-### Polja za konfiguraciju tokena
+### Polja konfiguracije tokena
 
-| Polje                            | Opis                                                                                                                                                                                           |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Ukupni budžet tokena za aktivni model. Postavite na reklamirano ograničenje modela.                                                                                                            |
-| `model_auto_compact_token_limit` | Prag koji pokreće automatsko sažimanje historije. **Maksimum: 90% od `model_context_window`** — vrijednosti iznad 90% se tiho zanemaruju.                                                      |
-| `tool_output_token_limit`        | Ograničenje tokena pohranjenih po izlazu poziva alata u historiji. Sprječava da jedan veliki odgovor alata popuni prozor. **Ovo nije maksimalni izlaz** — to je ograničenje pohrane historije. |
-| `compact_prompt`                 | Umetnuto nadjačavanje za sistemski upit koji se koristi tokom sažimanja (v0.138+).                                                                                                             |
+| Polje                            | Opis                                                                                                                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Ukupni budžet tokena za aktivni model. Postavite na oglašeno ograničenje modela.                                                                                                    |
+| `model_auto_compact_token_limit` | Prag koji pokreće automatsko sažimanje istorije.** Maksimum: 90% `model_context_window`** — vrijednosti iznad 90% se tiho zanemaruju.                                               |
+| `tool_output_token_limit`        | Ograničenje tokena pohranjenih po izlazu poziva alata u historiji. Sprečava da jedan veliki odziv alata ispuni prozor.** Ovo nije maksimalni izlaz** — je kapa za pohranu istorije. |
+| `compact_prompt`                 | Inline nadjačavanje za sistemski prompt koji se koristi za vrijeme sabijanja (v0.138 +).                                                                                            |
 
-> **Napomena o `model_max_output_tokens`**: Ovo polje **nije dio Codex CLI konfiguracijske sheme** (odsutno iz Codex Rust baze koda). Ako je postavljeno, tiho se zanemaruje. Nemojte se oslanjati na njega — koristite `tool_output_token_limit` za kontrolu količine izlaza alata pohranjenog u historiji.
+> **Napomena o `model_max_output_tokens`** : Ovo polje je** nije dio konfiguracijske šeme Codex CLI** (odsutan u Codex Rust kodnoj bazi). Nečujno se zanemaruje ako je postavljeno. Nemojte se oslanjati na to — koristite `tool_output_token_limit` da kontrolišete koliko izlaza alata je pohranjeno u istoriji.
 
-### Kontekstni prozori po modelu
+### Kontekst prozora po modelu
 
-| Model                                | OmniRoute ID                         | Kontekstni prozor       | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ----------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k pouzdano (1M maks) | 350,000        | 32,768              |
-| Kimi K2.7 (thinking)                 | `kmc/kimi-k2.7`                      | 131,072                 | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                 | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (thinking)         | `glm/glm-5.2`                        | 131,072                 | 112,000        | 32,768              |
-| MiMo V2.5 Pro (thinking)             | `opencode-go/mimo-v2.5-pro`          | 131,072                 | 112,000        | 32,768              |
-| Qwen 3.7 Plus (thinking)             | `opencode-go/qwen3.7-plus`           | 32,768                  | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                 | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000               | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                 | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                  | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                  | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                  | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                  | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000               | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                 | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                 | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                 | 220,000        | 16,384              |
+| Model                                | OmniRoute ID                         | Kontekst prozor       | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | --------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k pouzdan (1M max) | 350,000        | 32,768              |
+| Kimi K2.7 (razmišljanje)             | `kmc/kimi-k2.7`                      | 131,072               | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072               | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (razmišljanje)     | `glm/glm-5.2`                        | 131,072               | 112,000        | 32,768              |
+| MiMo V2.5 Pro (razmišljanje)         | `opencode-go/mimo-v2.5-pro`          | 131,072               | 112,000        | 32,768              |
+| Qwen 3.7 Plus (razmišljanje)         | `opencode-go/qwen3.7-plus`           | 32,768                | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072               | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000             | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072               | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000             | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072               | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072               | 112,000        | 16,384              |
+| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144               | 220,000        | 16,384              |
 
-> **Formula za sažimanje:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Vrijednosti iznad 20k ne mijenjaju okidač sažimanja.
+> **Formula zbijanja:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Vrijednosti iznad 20k ne mijenjaju okidač zbijanja.
 
-> **Opće pravilo:** postavite `model_auto_compact_token_limit` na 85–88% od `model_context_window`. Nikada ne idite iznad 90% — tiho se zanemaruje.
+<!-- -->
+
+> **pravilo:** postavite `model_auto_compact_token_limit` na 85–88% `model_context_window`. Nikad ne prelazite 90% — tiho ignorisano.
 
 ---
 
@@ -148,6 +150,22 @@ Svi Codex modeli u OmniRoute-u koriste `cx/` prefiks:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Drugi provajderi koriste sopstvene prefikse (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — prefiks odgovara aliasu OmniRoute provajdera.
+
+---
+
+## Code Mode i multi-agent za modele drugih provajdera
+
+U katalogu modela koji OmniRoute daje Codex (`/v1/models?catalog=codex`, i datoteka napisana sa Codex kartice), samo `codex/*` modeli nude Code Mode i multi-agent. Drugi modeli dobijaju alate obične ljuske, jer neki od njih ne mogu koristiti alate Code Mode.
+
+Ako se model dobro nosi s njima, uključite ga uz `code_mode` nadjačavanje. Za zahtjev je potrebna prijava ili ključ za upravljanje:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Koristite `auto/cheap` kao cilj za tu automatsku rutu, a `combo/<name>` za kombinaciju ili za običan `auto`. Da biste to poništili, pošaljite `DELETE` sa istim `target` i `key` parametrima upita. Ponovo primijenite Codex karticu ako Codex čita katalog iz datoteke.
 
 ---
 
@@ -262,47 +280,36 @@ codex -p chat     # cx/gpt-5.5, napor nije postavljen (podrazumevano na serveru)
 
 ---
 
-## Automatsko generisanje profila pomoću `omniroute setup-codex`
+## Automatsko generiranje profila sa `omniroute setup-codex`
 
-Ako pokrećete OmniRoute na VPS-u, možete automatski generisati datoteke profila iz aktivnog kataloga modela:
+Ako pokrenete OmniRoute na VPS, možete automatski generirati datoteke profila iz kataloga modela uživo:
 
 ```bash
-# Sa VPS-a (koristi lokalni OmniRoute na portu 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Sa bilo kojeg računara — usmjerite na svoj VPS
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Pregled bez zapisivanja datoteka
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Generišite samo GLM i Kimi profile
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Zapišite u prilagođeni direktorij
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Naredba dohvaća `/v1/models`, koristi podešene profile za poznate modele, oslanja se na metapodatke kataloga za druge kompatibilne tekstualne modele te za svaki od njih zapisuje `~/.codex/<name>.config.toml`. Idempotentna je — može se sigurno ponovo pokrenuti.
+Naredba dohvaća `/v1/models`, koristi podešene profile za poznate modele, vraća se na kataloške metapodatke za druge kompatibilne tekstualne modele i piše `~/.codex/<name>.config.toml` za svaki. Idempotentni — siguran za ponovno pokretanje.
 
-Ako osnovni `config.toml` nema definiciju `model_providers.omniroute`, eksplicitni
-`setup-codex` uključuje tu definiciju u svaku generisanu datoteku preklapanja, koristeći odabranu
-lokalnu ili udaljenu krajnju tačku. Osnovna datoteka ostaje nepromijenjena. Postojeća definicija
-pružaoca se nasljeđuje, uključujući njenu krajnju tačku i postavke autentifikacije. Nevažeći
-osnovni TOML zaustavlja generisanje prije zapisivanja profila.
+Ako osnovni `config.toml` nema `model_providers.omniroute` definiciju, eksplicitni `setup-codex` uključuje tu definiciju u svaki generirani prekrivač, koristeći odabranu lokalnu ili udaljenu krajnju točku. Ostavlja osnovnu datoteku nepromijenjenom. Postojeća definicija dobavljača je naslijeđena, uključujući njegovu krajnju tačku i postavke provjere autentičnosti. Nevažeći osnovni TOML zaustavlja generiranje prije pisanja profila.
 
-Kada navedete `--api-key` ili `OMNIROUTE_API_KEY`, novodefinisani pružalac upućuje na
-`env_key = "OMNIROUTE_API_KEY"`; sam ključ se nikada ne čuva niti prikazuje u
-pregledu. Postavite tu varijablu u okruženju iz kojeg pokrećete Codex. Bez
-navedenog ključa, nova definicija ne zahtijeva ključ, što je namijenjeno OmniRoute instanci
-konfigurisanoj da prihvata neautentifikovane zahtjeve.
+Kada dostavite `--api-key` ili `OMNIROUTE_API_KEY`, novodefinirani provajder se odnosi na `env_key = "OMNIROUTE_API_KEY"`; sam ključ se nikada ne pohranjuje niti ispisuje u pregledu. Postavite tu varijablu u okruženje u kojem pokrećete Codex. Bez isporučenog ključa, nova definicija nema zahtjev za ključem, za OmniRoute instancu konfiguriranu da prihvaća zahtjeve bez autentifikacije.
 
-Opcionalna automatska sinhronizacija kataloga opisana u nastavku zadržava definicije pružaoca koje već
-postoje u datoteci preklapanja, ali ne postavlja nove postavke pružaoca; prvo konfigurišite pružaoca
-eksplicitnim postavljanjem ili putem kontrolne ploče. Postojeće postavke pružaoca izostavljaju se
-iz pregleda probnog pokretanja jer mogu sadržavati vjerodajnice kojima upravlja operater.
+Dolje opisana automatska sinhronizacija kataloga za uključivanje čuva definicije provajdera već u preklapanju, ali ne pokreće nove postavke provajdera; prvo konfigurirajte provajdera s eksplicitnim podešavanjem ili kontrolnom pločom. Postojeće postavke provajdera su izostavljene iz pregleda bez upotrebe jer mogu sadržavati vjerodajnice kojima upravlja operater.
 
-OmniRoute također može **automatski sinhronizovati** iste datoteke profila nakon što uspješno otkrivanje/uvoz modela pružaoca promijeni aktivni katalog. Ova funkcija je **opcionalna i prema zadanim postavkama isključena**: uključite je na **CLI Code kontrolnoj ploči** ("CLI profile auto-sync" → Codex) ili postavite `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (također uvažava `CLI_ALLOW_CONFIG_WRITES`, što je prema zadanim postavkama uključeno). Kada je omogućena, zapisuje samo zasebne datoteke profila `~/.codex/*.config.toml`; nikada ne mijenja aktivni/zadani `~/.codex/config.toml`, Codex-lb postavke, autentifikaciju niti odabir pružaoca.
+OmniRoute takođe može** automatska sinhronizacija** ove iste datoteke profila nakon što uspješan model provajdera discovery/import promijeni katalog uživo. Ovo je** uključiti i isključiti prema zadanim postavkama** : isključite ga iz**CLI Code kontrolna tabla** ("CLI profil auto-sync" → Codex), ili postavite `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (također poštuje `CLI_ALLOW_CONFIG_WRITES`, uključeno po defaultu). Kada je omogućeno, piše samo zasebne datoteke `~/.codex/*.config.toml` profila; nikada ne mijenja active/default `~/.codex/config.toml`, Codex-lb postavke, auth ili izbor provajdera.
 
 ---
 
@@ -460,12 +467,12 @@ Unutar interaktivne sesije:
 
 ## Dugotrajni zadaci
 
-Dvije OmniRoute zadane postavke mogu tiho sabotirati višesatne Codex CLI sesije. Niti Codex CLI postavka — oboje živi na OmniRoute strani. Korisnici koji migriraju konfiguraciju sa upstream proxy servera koji pin račune i onemogućavaju prekide u mirovanju često pogađaju oba i zaključuju da OmniRoute "ne može izdržati dugu sesiju."
+Dvije zadane postavke OmniRoute mogu tiho sabotirati višesatne Codex CLI sesije. Niti je Codex CLI postavka — oba živa na OmniRoute strani. Korisnici koji migriraju konfiguraciju sa upstream proxy servera koji pin račune i onemogućavaju prekide u mirovanju često pogađaju oba i zaključuju da OmniRoute "ne može izdržati dugu sesiju."
 
 | Simptom                                                                              | Vjerovatni uzrok                                                     | Knob                     |
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------ |
 | Sesija nastavlja mijenjanje računa / kontinuitet prompt-cachea se gubi između okreta | Afinitet sesije TTL je `0` (onemogućeno)                             | `sessionAffinityTtlMs`   |
-| Veza umire usred rasuđivanja bez prompta okrenutog klijentu                          | Stream idle watchdog je pokrenut nakon 10 minuta bez upstream dijela | `STREAM_IDLE_TIMEOUT_MS` |
+| Veza umire usred rasuđivanja bez prompta okrenutog klijentu                          | Stream idle watchdog je pokrenut nakon 10 minuta bez uzvodnog dijela | `STREAM_IDLE_TIMEOUT_MS` |
 
 Povezane rasprave: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (dugi pad zadataka), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (zašto je afinitet isključen). Praćenje: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -480,11 +487,13 @@ Povezane rasprave: [#7126](https://github.com/cheaper-inference/OmniRoute/discus
 
 > Preimenovano u #7274 iz `codexSessionAffinityTtlMs` samo za Codex. Naslijeđeni ključ je i dalje prihvaćen kao pseudonim samo za čitanje; nove konfiguracije bi trebale koristiti `sessionAffinityTtlMs`. Afinitet se sada odnosi na** bilo koji** provajder kada je TTL iznad `0`, ne samo Codex — vidi [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinitet sesije.
 
+<!-- -->
+
 > **Qoder i drugi provajderi.** Postavka je globalna i pin se čuva po provajderu, tako da TTL iznad `0` takođe zadržava jedan Qoder nalog za jednu sesiju. OmniRoute preuzima ključ sesije iz zaglavlja sesije (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), iz tijela (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ili iz heša prve korisničke poruke. Sa TTL na `0` (podrazumevano), kombinacija može poslati svaki potez na drugi Qoder nalog, a okret koji se pomera na drugi nalog gubi keš prompta prvog. Na PAT transportu OmniRoute pokreće novi `qodercli` proces za svaki zahtjev, tako da afinitet zadržava račun, ali ne i Qoder klijentsku sesiju. Pogledajte [Qoder u Vodiču za dobavljače](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Šta se pokvari kada ostane na 0**
 
-Svaki zaokret višestrukog Codex razgovora usmjerava se nezavisno aktivnom kombiniranom strategijom i može doći na** različit račun po okretu** . To prekida kontinuitet upstream sesije / prompt-cache. OmniRoute konsultuje samo Codex zaglavlja sesije (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) i polja tela kao što su `prompt_cache_key` / `session_id` kada je TTL veći od `0` (`extractSessionAffinityKey` u `src/sse/services/auth.ts`).
+Svaki zaokret višestrukog Codex razgovora se usmjerava nezavisno aktivnom kombiniranom strategijom i može doći na** različit račun po okretu** . To prekida kontinuitet upstream sesije / prompt-cache. OmniRoute konsultuje samo Codex zaglavlja sesije (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) i polja tela kao što su `prompt_cache_key` / `session_id` kada je TTL veći od `0` (`extractSessionAffinityKey` u `src/sse/services/auth.ts`).
 
 **Preporučuje se za višesatne pojedinačne zadatke**
 
@@ -496,15 +505,15 @@ Postavite TTL** iznad očekivane dužine zadatka na zidnom satu** (UI max je** 8
 | Noćenje / ~ 12h          | `43200` (12h)              | `43200000`             |
 | Cijeli dan               | `86400` (24h, maksimalno)  | `86400000`             |
 
-Opt-in je namjeran: onemogućavanje afiniteta favorizira balansiranje opterećenja na svim računima; omogućavajući ga da favorizuje kontinuitet za jednu dugu sesiju agenta. Ovaj vodič radi** ne** promijenite zadane — operatore koji izvršavaju duge Codex zadatke moraju se uključiti.
+Opt-in je namjeran: onemogućavanje afiniteta favorizira balansiranje opterećenja na svim računima; omogućavajući to favorizira kontinuitet za jednu dugu sesiju agenta. Ovaj vodič radi** ne** promijenite zadane — operatore koji izvršavaju duge Codex zadatke moraju se uključiti.
 
-### 2. Stream idle timeout — ne ubija tiho razmišljanje okreta
+### 2. Stream idle timeout — ne ubija tihe rezonancije
 
-**Zadano:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 minuta). Nasljeđuje od `REQUEST_TIMEOUT_MS` kada nije postavljeno; dijeljena osnovna linija je također 600000. Pogledajte [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
+**Zadano:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 minuta). Nasljeđuje od `REQUEST_TIMEOUT_MS` kada nije postavljen; dijeljena osnovna linija je također 600000. Pogledajte [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
 
 **Šta se kvari po defaultu**
 
-Codex obrazloženje / okretanje alata koji ostaje nečujan više od 10 minuta** nema pravog uzvodnog dijela** je prisilno zatvoren od strane SSE idle watchdog-a (`open-sse/utils/stream.ts`). Klijent često vidi da je gola veza ispuštena — koja odgovara „automatski zaustavljena bez ikakvog obavještenja“.
+Codex obrazloženje/okretanje alata koje ostaje tiho više od 10 minuta** nema pravog uzvodnog dijela** je prisilno zatvoren od strane SSE idle watchdog-a (`open-sse/utils/stream.ts`). Klijent često vidi da je gola veza ispuštena — koja odgovara „automatski zaustavljena bez ikakvog obavještenja“.
 
 Kritični detalj: OmniRoute sintetički SSE** otkucaji srca se ne resetuju** neaktivni sat. Samo pravi gornji dio tijela ažurira `lastChunkTime`. Tihi model koji još uvijek “razmišlja” izgleda identično zaustavljenom uzvodno iz gledišta psa čuvara.
 

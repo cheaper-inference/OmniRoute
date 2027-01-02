@@ -15,6 +15,7 @@
 - [Indurimento del contenitore](#container-hardening)
 - [Configurazione degli strumenti host CLI quando OmniRoute viene eseguito in Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Composizione di produzione](#production-compose)
 - [Fasi del Dockerfile](#dockerfile-stages)
 - [Variabili ambientali critiche](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Il montaggio `/app/data` esistente rimane scrivibile. Testa il tuo carico di lavoro prima di utilizzare questo override in produzione, poiché potrebbe essere necessario scrivere su altri percorsi.
 
-## Configurazione degli strumenti CLI dell'host quando OmniRoute viene eseguito in Docker
+## Configurazione degli strumenti host CLI quando OmniRoute viene eseguito in Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` e il pulsante
-**Salva configurazione** della dashboard scrivono tutti file come `~/.codex/*.config.toml`. Questi percorsi
-hanno significato solo sulla macchina in cui viene effettivamente eseguita la CLI. Se vengono eseguiti
-all'interno del container, la scrittura avviene nella home del container (`/home/node` —
-l'immagine viene eseguita con `USER node`), dove nessuna CLI dell'host li leggerà mai e da dove vengono
-eliminati non appena il container viene ricreato.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` e quelli del dashboard** Salva configurazione** pulsante tutti scrivono file come `~/.codex/*.config.toml`. Questi percorsi significano solo qualcosa sulla macchina su cui viene effettivamente eseguito CLI. Eseguili all'interno del contenitore e la scrittura arriva nella home del contenitore (`/home/node` — l'immagine viene eseguita `USER node`), dove nessun host CLI la leggerà mai e dove verrà scartata nel momento in cui il contenitore viene ricreato.
 
-OmniRoute rileva questa situazione e rifiuta la scrittura fornendo istruzioni, anziché
-segnalare un successo inutilizzabile: la CLI termina con codice `2` e l'API risponde con `422`
-e `containerEphemeralTarget: true`.
+OmniRoute lo rileva e rifiuta la scrittura con le istruzioni invece di segnalare un successo che non puoi utilizzare: CLI esce `2` e API risponde `422` con `containerEphemeralTarget: true`.
 
-### Opzione consigliata: eseguire la CLI sull'host e OmniRoute in Docker
+### Consigliato: eseguire CLI sull'host, OmniRoute in Docker
 
-Il container espone l'API; la CLI configura gli strumenti dell'host.
+Il contenitore serve alla API; CLI configura gli strumenti host.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # indirizza la CLI verso il container
-omniroute setup-codex                      # scrive nella vera directory ~/.codex dell'host
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Questa è la scelta corretta quando Codex, Claude Code, Cursor o strumenti simili vengono eseguiti sul
-portatile, che è la configurazione più comune.
+Questa è la scelta giusta quando Codex, Claude Code, Cursor o simili vengono eseguiti sul tuo laptop — che è la configurazione abituale.
 
-### Alternativa: montare tramite bind le directory di configurazione dell'host (profilo `host`)
+### Alternativa: eseguire il bind-mount delle directory di configurazione dell'host (profilo `host` )
 
-Se vuoi che sia il container stesso a scrivere la configurazione dell'host, monta le
-directory e imposta `CLI_CONFIG_HOME` sulla radice del montaggio. Il profilo `host`
-lo fa già:
+Se vuoi che sia il contenitore stesso a scrivere la configurazione del tuo host, monta le directory e punta `CLI_CONFIG_HOME` alla root di montaggio. Il profilo `host` fa già questo:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-È il montaggio bind a rendere affidabile il percorso: OmniRoute legge
-`/proc/self/mountinfo` e consente le scritture nei percorsi montati (e nelle directory
-i cui elementi figli sono punti di montaggio, che corrisponde esattamente alla struttura di `/host-home` mostrata sopra), continuando
-a rifiutarle in quelli non montati.
+Un mount bind è ciò che rende affidabile il percorso: OmniRoute legge `/proc/self/mountinfo` e consente la scrittura su percorsi montati (e su directory i cui figli sono mount, che è esattamente la forma `/host-home` sopra) rifiutando comunque quelli non montati.
 
-### Via d'uscita: configurare le CLI del container stesso (da usare con cautela)
+### Botola di fuga: configura la CLIs del container (usala con parsimonia)
 
-Quando le CLI si trovano realmente all'interno del container (profilo `cli`), la scrittura
-è intenzionale. Passa `--allow-container-write` a qualsiasi comando `setup-*` oppure imposta
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` per il server. La scrittura viene eseguita
-con un avviso che informa che non sopravvivrà alla ricreazione del container.
+Quando CLIs vive veramente all'interno del contenitore (il profilo `cli` ), la scrittura è intenzionale. Passa `--allow-container-write` a qualsiasi comando `setup-*` o imposta `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` per il server. La scrittura procede con un avvertimento che non sopravviverà al contenitore.
 
-> **Avviso di sicurezza — profilo `cli` + montaggio di `docker.sock`.**
-> Il profilo `cli` monta tramite bind `/var/run/docker.sock`, in modo che il programma
-> di aggiornamento automatico interno al container possa ricreare lo stack tramite il daemon dell'host
-> (`src/lib/system/autoUpdate.ts` verifica la presenza di tale socket e ignora il
-> percorso Docker quando è assente). Quel socket costituisce **un confine di attendibilità equivalente all'accesso root
-> sull'host**: qualsiasi componente in grado di raggiungerlo controlla il daemon Docker dell'host come
-> root e può creare, ispezionare, arrestare e rimuovere qualsiasi container sull'host.
-> Implicazioni:
+> **Avviso di sicurezza — `cli` profilo + `docker.sock` montaggio.** Il profilo `cli` monta `/var/run/docker.sock` in modo che l'aggiornamento automatico nel contenitore possa ricreare lo stack dal demone host (`src/lib/system/autoUpdate.ts` ricerca quel socket e salta il percorso Docker quando è assente). Quella presa è** un confine di trust host-root** : tutto ciò che può raggiungerlo guida il demone host Docker come root — può creare, ispezionare, arrestare e rimuovere qualsiasi contenitore sull'host. Implicazioni:
 >
-> 1. **Non esporre mai alla rete la porta del profilo `cli`.** Pubblicala
->    su `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — rendere il profilo `cli` raggiungibile dalla LAN trasforma qualsiasi RCE a livello della dashboard nella
->    compromissione completa dell'host.
-> 2. **Non montare tramite bind ulteriori directory dell'host nel profilo `cli`.**
->    Il socket Docker, insieme a qualsiasi altro montaggio, conferisce al container accesso completo
->    in lettura e scrittura al filesystem e alla configurazione dell'host. Se uno strumento deve
->    accedere a un progetto, eseguilo localmente tramite il binario della CLI; non montare il progetto
->    nel container `cli`.
+> 1. **Non esporre mai la porta del profilo `cli` alla rete.** Pubblicalo su `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — un profilo `cli` raggiungibile dalla LAN trasforma qualsiasi RCE a livello di dashboard in una compromissione completa dell'host. 2.** Non associare alcuna directory host aggiuntiva nel profilo `cli`.** Il socket Docker più qualsiasi ulteriore montaggio fornisce il contenitore read/write completo al file system e alla configurazione dell'host. Se hai bisogno di uno strumento per vedere un progetto, eseguilo localmente con il binario CLI — e non montarlo nel contenitore `cli`.
 >
-> Se non hai bisogno dell'aggiornamento automatico interno al container, non abilitare il profilo `cli`
-> (`COMPOSE_PROFILES=core,redis` o un'impostazione più breve). Gli altri profili non
-> montano il socket Docker.
+> Se non è necessario l'aggiornamento automatico nel contenitore, lasciare disattivato il profilo `cli` (`COMPOSE_PROFILES=core,redis` o più breve). Gli altri profili non montano la presa Docker.
 >
-> Consulta `docs/security/MITM-TPROXY-DECRYPT.md` (in git; non compilato in `/docs`) per il relativo modello delle minacce
-> riguardante il MITM e `docs/security/SUPPLY_CHAIN.md` per la catena di provenienza dei binari
-> `codex`/`claude-code`/`droid`/`openclaw`.
+> Vedere `docs/security/MITM-TPROXY-DECRYPT.md` (git; non compilato in `/docs`) per il modello di minaccia correlato attorno a MITM e `docs/security/SUPPLY_CHAIN.md` per la catena di provenienza binaria `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Sidecar Redis
 
@@ -229,6 +195,49 @@ Variabili d'ambiente correlate:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Il profilo `memory` esegue Qdrant come archivio vettoriale opzionale. Vedi [Sistema di memoria](../frameworks/MEMORY.md) per quando usarlo.
+
+Una nuova installazione non necessita di passaggi aggiuntivi: `docker compose --profile memory up -d` crea un volume vuoto.
+
+### Aggiornamento di un volume Qdrant esistente
+
+Qdrant non supporta il salto delle versioni minori su un singolo nodo: ogni avvio migra lo spazio di archiviazione dalla minore precedente. L'avvio dell'immagine corrente su un volume precedente può interrompersi all'avvio con `Failed to read segment state`. Passa il volume `omniroute-qdrant-data` all'ultima patch di ciascun minore prima di avviare il nuovo file di composizione.
+
+1. Arresta il sidecar e salva una copia del volume nella directory corrente:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Avvia ciascuna versione una volta, in ordine. Il ciclo si ferma alla prima versione che non si avvia o non diventa pronta:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Avvia nuovamente il sidecar: `docker compose --profile memory up -d`.
+
+Salta le versioni su cui è già stato eseguito il tuo volume. OmniRoute v3.8.55 e versioni precedenti hanno fornito Qdrant v1.12.4 e v3.8.56 hanno fornito v1.17.1; il ciclo inizia dalla v1.17.1 perché apre la memoria scritta dalla v1.12.4.
+
+Se un passaggio non riesce, rimuovi il contenitore `qdrant-upgrade` e ripristina `qdrant-storage.tgz` nel volume prima di riprovare. OmniRoute continua a funzionare nel frattempo: il recupero ricade nell'archivio locale quando Qdrant non è raggiungibile.
+
 ## Composizione di produzione
 
 Per uno snapshot di produzione isolato eseguito insieme a dev, utilizzare `docker-compose.prod.yml`.
@@ -239,7 +248,7 @@ Per uno snapshot di produzione isolato eseguito insieme a dev, utilizzare `docke
 | Porta del dashboard predefinita | `PROD_DASHBOARD_PORT=20130` (mappato su `${DASHBOARD_PORT:-20128}` interno)                |
 | Porta API predefinita           | `PROD_API_PORT=20131`                                                                      |
 | Immagine                        | `omniroute:prod` (creato dal target `runner-cli` )                                         |
-| contenitore Redis               | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` dedicato)                  |
+| contenitore Redis               | `omniroute-redis-prod` (`redis:8.8.6`, volume `redis-prod-data` dedicato)                  |
 | Volume di dati                  | `omniroute-prod-data` (nominato, persistente tra le ricostruzioni)                         |
 | Controlli sanitari              | `node healthcheck.mjs` + `redis-cli ping`, con `depends_on` controllato sulla salute Redis |
 
@@ -277,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Variante temprata (DHI).
+
+`Dockerfile.hardened` è un'immagine con consenso esplicito per distribuzioni solo proxy. Copia l'applicazione OmniRoute da un'immagine `runner-base` in un runtime del nodo Docker Hardened Images (DHI) aggiunto al digest e viene eseguito come UID/GID `1000:1000`. La variante non ha ancora un tag pubblicato. Costruiscilo localmente dopo aver effettuato l'accesso a `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Il runtime viene fornito senza shell, npm, libsecret o provider in bundle CLIs. Le funzionalità che avviano CLIs, installano servizi incorporati tramite npm, leggono il portachiavi Linux tramite libsecret o eseguono comandi tramite `sh` non sono disponibili. Ricostruire e ridistribuire dall'host per aggiornare l'immagine. La dashboard non può aggiornarlo sul posto. L'immagine salta `check-permissions.sh`, quindi non avvisa di un volume di dati non scrivibile né applica modifiche al percorso base di runtime.
+
 ### Risorse in fase di compilazione
 
 Tre argomenti di build controllano il costo della fase `builder`. Sono solo in fase di compilazione. — `OMNIROUTE_MEMORY_MB` (sotto) è una manopola di runtime separata.
@@ -287,7 +309,7 @@ Tre argomenti di build controllano il costo della fase `builder`. Sono solo in f
 | `OMNIROUTE_BUILD_MEMORY_MB` | `6144`      | Soffitto dell'heap V8 (`--max-old-space-size`) per lo `next build` generato.                              |
 | `OMNIROUTE_BUILD_WORKERS`   | `2`         | Feed `CIRCLE_NODE_TOTAL`; Successivamente deriva `workers = N - 1` per la raccolta dei dati della pagina. |
 
-`OMNIROUTE_BUILD_WORKERS` è quello da rilanciare su un grande costruttore e quello da sospettare quando una build vincolata muore** Dopo** `✓ Compiled successfully`. Ogni page-data worker è un processo a sé stante, così come lo stesso `next build` genitore; una riproduzione VPS live (problema #7518) ha misurato il picco RSS di ciascun processo a ~ 4,5 GB indipendentemente dal flag dell'heap `NODE_OPTIONS` (Turbopack viene compilato nella memoria native/Rust all'esterno dell'heap V8). Il valore predefinito di `2` (→ 1 lavoratore, 2 processi in totale) è dimensionato per i 16 GB /4 vCPU corridori ospitati su GitHub utilizzati dalla pipeline di pubblicazione. A `8` (→ 7 lavoratori) quel corridore ha esaurito la memoria e buildkit ha fallito il passaggio con `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 lavoratori) continuava a non adattarsi una volta che lo RSS per processo veniva misurato direttamente anziché dedotto. `tests/unit/docker-build-memory-budget.test.ts` esegue i calcoli rispetto alla cifra misurata e fallisce se una delle manopole supera il corridore.
+`OMNIROUTE_BUILD_WORKERS` è quello da rilanciare su un grande costruttore e quello da sospettare quando una build vincolata muore** Dopo** `✓ Compiled successfully`. Ogni page-data worker è un processo a sé stante, così come lo stesso `next build` genitore; una riproduzione VPS live (problema #7518) ha misurato il picco RSS di ciascun processo a ~ 4,5 GB indipendentemente dal flag dell'heap `NODE_OPTIONS` (Turbopack viene compilato nella memoria native/Rust all'esterno dell'heap V8). Il valore predefinito di `2` (→ 1 lavoratore, 2 processi in totale) è dimensionato per i 16 GB /4 vCPU corridori ospitati su GitHub utilizzati dalla pipeline di pubblicazione. A `8` (→ 7 lavoratori) quel corridore ha esaurito la memoria e buildkit ha fallito il passaggio con `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 lavoratori) continuava a non adattarsi una volta che RSS per processo veniva misurato direttamente anziché dedotto. `tests/unit/docker-build-memory-budget.test.ts` esegue i calcoli rispetto alla cifra misurata e fallisce se una delle manopole supera il corridore.
 
 Turbopack viene compilato nella memoria nativa di Rust che vive** al di fuori** l'heap V8, quindi `OMNIROUTE_BUILD_MEMORY_MB` non lo limita. Su un host con un limite di memoria, la build viene quindi SIGKILLed dal killer OOM senza alcun testo di errore — si ferma semplicemente a metà `Creating an optimized production build`, che si legge come un blocco piuttosto che come memoria insufficiente. Questo è il motivo per cui `Dockerfile` viene impostato automaticamente su webpack (`OMNIROUTE_USE_TURBOPACK=0`), a differenza di `npm run dev` / `npm run build`, dove Turbopack è il codice predefinito: uno `docker build .` nudo senza argomenti di build (quello che Railway e altri host con un clic eseguono) non deve morire silenziosamente su un builder con limite di memoria. Le immagini pubblicate passano già `OMNIROUTE_USE_TURBOPACK=0` esplicitamente in `docker-publish.yml`. Su un builder con molti RAM, attiva Turbopack per una build più veloce:
 
@@ -608,11 +630,11 @@ Il servizio rimuove la richiesta prima del pull, in modo che un'esecuzione non r
 
 Stock Docker / Kubernetes OmniRoute è** un processo Node + uno scrittore SQLite** . L'elevata disponibilità lo è** non supportato** su quella topologia.
 
-| Vincolo                               | Conseguenza                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scrittore unico                       | Fare** non** eseguire più repliche sullo stesso file SQLite. Ciò corrompe DB.                                                                                                                                                                                                                                                                 |
-| Ricrea / riavvia / HEALTHCHECK uccidi | **Interruzione totale** di SSE in volo, sessioni del dashboard e stato in memoria. Ogni client connesso cade. Le nuove richieste durante la finestra dell'endpoint vuoto ottengono un proxy inverso**`502 Bad Gateway: Unknown error`** , non OmniRoute JSON — i client non sono in grado di distinguerlo da un errore del provider (#11015). |
-| Stesso ciclo di eventi di `/healthz`  | Un catalogo occupato o un tick di compressione possono ritardare le sonde; un breve timeout quindi riavvia il** soltanto** replica.                                                                                                                                                                                                           |
+| Vincolo                              | Conseguenza                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Replica unica                        | Fare** non** scalare le distribuzioni di stock puntando le repliche su un file SQLite. SQLite serializza le scritture, ma i limiti e le cache locali del processo di OmniRoute non sono coordinati e il ripristino di un database può lasciare che un altro processo scriva nel vecchio file. Sui volumi di rete come NFS o CIFS, il file può ancora essere danneggiato. |
+| Ricrea/ricomincia                    | **Interruzione totale** di SSE in volo, sessioni del dashboard e stato in memoria. Ogni client connesso cade. Le nuove richieste durante la finestra dell'endpoint vuoto ottengono un proxy inverso**`502 Bad Gateway: Unknown error`** , non OmniRoute JSON — i client non sono in grado di distinguerlo da un errore del provider (#11015).                            |
+| Stesso ciclo di eventi di `/healthz` | Un catalogo occupato o un tick di compressione possono ritardare le sonde. In Kubernetes, un breve timeout di attività può causare il riavvio del kubelet** soltanto** replica.                                                                                                                                                                                          |
 
 **Matrice della sonda** (vedi anche [raccomandazioni sulla sonda Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -622,7 +644,7 @@ Stock Docker / Kubernetes OmniRoute è** un processo Node + uno scrittore SQLite
 | Prontezza      | HTTP `GET /healthz`                                     | Timeout stretti che trattano il ciclo di eventi occupato come morto |
 | Profondo/umani | `/api/monitoring/health`                                | Liveness kubelet automatizzato                                      |
 
-**Aggiornamenti:** aspettarsi che ogni sessione venga interrotta. Prosciuga i clienti se puoi; non è previsto alcun aggiornamento progressivo su SQLite predefinito. Componi `restart: unless-stopped` più Docker `HEALTHCHECK` sostituirà anche l'unico processo quando il contenitore è integro — lo stesso raggio di esplosione.
+**Aggiornamenti:** aspettarsi che ogni sessione venga interrotta. Prosciuga i clienti se puoi; non è previsto alcun aggiornamento progressivo su SQLite predefinito. Le policy di riavvio Docker riavviano un contenitore che esce. Un `HEALTHCHECK` che riporta `unhealthy` non riavvia di per sé un contenitore in esecuzione.
 
 I manifest già pronti e un grafico Helm sono disponibili in `deploy/kubernetes/` e `deploy/helm/omniroute/` — consulta la [guida alla distribuzione di Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

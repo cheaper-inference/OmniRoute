@@ -275,25 +275,27 @@ Informácie o nastavení prenosu a priradení rozsahov nájdete v dokumente [MCP
 
 ---
 
-## Pridanie vlastnej (nevstavanej) zručnosti
+## Pridanie vlastnej (nezabudovanej) zručnosti
 
-1. Pri spustení procesu zaregistrujte obslužnú funkciu:
+1. Zaregistrujte handler pri spustení procesu:
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
-2. Vložte zručnosť prostredníctvom `POST /api/skills/install` (pole `handlerCode` sa musí zhodovať s názvom zaregistrovanej obslužnej funkcie).
-3. Prepnite `mode` na `on` alebo `auto` prostredníctvom `PUT /api/skills/[id]`.
+
+2. Vložte zručnosť cez `POST /api/skills/install` (pole `handlerCode` sa musí zhodovať s registrovaným menom handlera).
+3. Prepnite `mode` na `on` alebo `auto` pomocou `PUT /api/skills/[id]`.
 
 ---
 
 ## Prevádzkové tipy
 
-- **Hlavný prepínač:** `settings.skillsEnabled = false` zablokuje všetky spustenia a na `/api/skills/executions` vráti HTTP `503`. Register sa naďalej načítava.
-- **Obmedzenie odchádzajúcej komunikácie:** ak chcete úplne izolovaný sandbox bez sieťového prístupu, ponechajte `SKILLS_SANDBOX_NETWORK_ENABLED` nenastavenú (predvolené správanie). Hodnota `networkEnabled: true` pre jednotlivé volania stále vyžaduje povolenie hlavným prepínačom.
-- **Povolenie konkrétnych obrazov:** nastavením `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` rozšírite zoznam povolených položiek.
-- **Audit spustení:** `/dashboard/skills/executions` aj `omniroute_skills_executions` dopytujú `skill_executions`. Úspešné spustenia obsahujú `durationMs`; neúspešné obsahujú `errorMessage`.
-- **Invalidácia vyrovnávacej pamäte:** po manuálnych úpravách databázy zavolajte `skillRegistry.invalidateCache()`; inak počkajte 60 s.
-- **Anonymný pracovný priestor:** keď je `apiKeyId` prázdne, všetky volania sa hašujú do rovnakého pracovného priestoru `"anonymous"` — kód zohľadňujúci zdieľanie by mal vždy odovzdať skutočný kľúč.
+- **Hlavný vypínač:** `settings.skillsEnabled = false` zablokuje všetky spustenia a vráti HTTP `503` na `/api/skills/executions`. Register sa naďalej načítava.
+- **Uzamknite výstup:** ponechajte `SKILLS_SANDBOX_NETWORK_ENABLED` nenastavené (predvolené) pre sandboxing s úplnou vzduchovou medzerou. `networkEnabled: true` na volanie stále vyžaduje hlavnú bránu.
+- **Povoliť konkrétne obrázky:** nastavte `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` na rozšírenie zoznamu povolených.
+- **Vykonanie auditu:** záložka Executions `/dashboard/omni-skills` a `omniroute_skills_executions` MCP tool oba dotazujú `skill_executions`. Medzi úspešné behy patrí `durationMs`; zlyhania zahŕňajú `errorMessage`.
+- **Zrušenie platnosti vyrovnávacej pamäte:** volať `skillRegistry.invalidateCache()` po manuálnych úpravách DB ; v opačnom prípade počkajte 60 sekúnd.
+- **Anonymný pracovný priestor:** keď je `apiKeyId` prázdne, všetky volania hash do rovnakého pracovného priestoru `"anonymous"` — share-aware kód by mal vždy odovzdať skutočný kľúč.
 
 ---
 

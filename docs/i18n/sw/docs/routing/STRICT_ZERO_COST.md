@@ -92,72 +92,43 @@ katalogi hupotea kwa njia hiyo hiyo. Tazama
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` kwa uthibitisho wa kutorudia kwa hitilafu (kupitia
 data za majaribio zinazoweza kuingizwa, si kwa kubadilisha katalogi halisi).
 
-## Uakibishaji wa mgao (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Uhifadhi wa nafasi (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Hutumia tena `getUsageForProvider()` — hakuna mfumo wa pili wa mgao. Akiba ya muda mfupi, iliyo kwenye kumbukumbu,
-na yenye uhai sawa na mchakato huwekwa mbele yake (TTL inayolingana na thamani chaguo-msingi ya
-`autoRefreshProviderQuotaInterval`) ili kiwango cha maombi cha ukubwa wa Telegram kisiwahi kusababisha mwito wa moja kwa moja
-wa API ya utozaji kwa kila mgombea kwa kila ombi. Usomaji hufanyika kwa ulandanishi: kutopatikana kwa data kwenye akiba hurudisha
-`undefined` (→ huondolewa, hufungwa inaposhindwa) na huanzisha usasishaji wa chinichini kwa ajili ya usomaji _unaofuata_ —
-hakuna chochote katika njia ya kuunda mkusanyiko wa wagombea kinachowahi kusubiri mwito wa mtandao.
+Hutumia tena `getUsageForProvider()` — hakuna mfumo wa upendeleo wa pili. Akiba fupi, ya kumbukumbu, ya muda wote wa mchakato hukaa mbele yake (TTL sawa na `autoRefreshProviderQuotaInterval` chaguo-msingi ) kwa hivyo kiwango cha ombi la kiwango cha Telegramu kamwe hakianzishi simu ya malipo ya API ya moja kwa moja kwa kila mgombea kwa ombi. Usomaji unasawazishwa: kache kukosa hurejesha `undefined` (→ haijajumuishwa, imeshindwa-kufungwa) na huanzisha uonyeshaji upya wa usuli kwa _next_ soma — hakuna kitu katika njia ya kujenga dimbwi la mgombea kinachosubiri simu ya mtandao. Ombi lenyewe linangoja mara moja: wakati usomaji unaokosekana ni wote unaoacha njia iliyofungwa tupu, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) huisoma, hadi sekunde 2.5, na kujenga bwawa tena kabla ya njia [kukataliwa](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Usomaji huo unasasisha ishara OAuth iliyoisha muda wake kwanza; wale wa nyuma kamwe kufanya.
 
-`invalidateFreeAccessState(provider, connectionId)` huitwa kutoka
-`src/sse/services/auth.ts::markAccountUnavailable()` mara tu muunganisho unaposhindwa kwa sababu yoyote,
-hivyo uundaji unaofuata kabisa wa mkusanyiko husoma kutopatikana kwa data kwenye akiba safi badala ya ingizo la `SAFE` lililopitwa na wakati —
-hakuna kusubiri TTL iishe baada ya jibu la 402/403/mgao-kuisha.
+`invalidateFreeAccessState(provider, connectionId)` inaitwa kutoka `src/sse/services/auth.ts::markAccountUnavailable()` wakati muunganisho unashindwa kwa sababu yoyote, kwa hivyo ujenzi wa bwawa linalofuata linasoma kumbukumbu safi ya kache badala ya ingizo la `SAFE` — hakuna kungojea TTL baada ya jibu la 402/403/quota-exhausted.
 
-## Kinga ya ToS (isiyotegemea usalama wa kiuchumi)
+## mlinzi ToS (huru kwa usalama wa kiuchumi)
 
-`excludeTosAvoid` (chaguo-msingi ni `false`) huondoa kipendekezwa chochote ambacho uamuzi wake ulioratibiwa wa `tos`
-(`FreeModelBudget.tos`) ni `"avoid"` — hutumia tena sehemu ileile ambayo nyaraka sawia za `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) tayari hujaza. Imetenganishwa kimakusudi na
-`freeAccessPolicy`: kipendekezwa kinaweza kuwa `SAFE` kiuchumi na bado kikaondolewa hapa kwa
-sababu za kimkataba, au kikaachwa ndani kinga hii ikiwa imezimwa hata wakati `freeAccessPolicy: "strict"` imewashwa.
+`excludeTosAvoid` (chaguo-msingi `true`) huangusha mgombeaji yeyote ambaye uamuzi wake wa `tos` ulioratibiwa (`FreeModelBudget.tos`) ni `"avoid"` — anatumia tena sehemu ile ile ya hati za ndugu wa `hidePaidModels`(`docs/reference/FREE_TIERS.md`) ambazo tayari zimejaa. Tenga kwa makusudi kutoka kwa `freeAccessPolicy`: mgombea anaweza kuwa `SAFE` kiuchumi na bado akatengwa hapa kwa sababu za kimkataba, au kuachwa wakati mlinzi huyu amezimwa hata akiwa amewasha `freeAccessPolicy: "strict"`.
 
-## Kuona kile ambacho kinga huondoa
+## Kuona kile mlinzi hajumuishi
 
-`GET /v1/auto-combo/{channel}/candidates` huorodhesha kila kipendekezwa, ikiwemo vile ambavyo kinga hii
-ingezuia visipelekwe, na kila kimoja huwa na `freeAccessExclusion` — `null` wakati masharti ya kinga
-yametimizwa, vinginevyo sababu. Orodha hutoa taarifa; kamwe hailazimishi sera. Kuzima sera
-huacha sehemu hiyo ikiwa `null` kila mahali na hakugharimu chochote.
+`GET /v1/auto-combo/{channel}/candidates` inaorodhesha kila mgombea, ikiwa ni pamoja na wale ambao mlinzi huyu angezuia kutumwa, na kila mmoja hubeba `freeAccessExclusion` — `null` wakati mlinzi ameridhika, vinginevyo sababu. Taarifa za orodha; kamwe haitekelezi. Kuzima sera huacha uwanja `null` kila mahali na haugharimu chochote.
 
-| `freeAccessExclusion`  | Maana yake                                                                                                                         | Jinsi ya kushughulikia                                                                                                                             |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Jozi ya mtoa huduma/modeli haipo katika `FREE_MODEL_BUDGETS`.                                                                      | Ongeza ingizo lililoratibiwa, au ukubali kwamba jozi mpya huanza zikiwa zimeondolewa — huo ndio usanifu.                                           |
-| `regime-not-free`      | Imeorodheshwa, lakini `freeType` yake si aina inayoruhusu ufikiaji bila malipo (kwa mfano, kiwango kilichositishwa).               | Hakuna cha kurekebisha. Modeli hiyo inagharimu pesa.                                                                                               |
-| `no-hard-stop`         | Utaratibu usiolipishwa, lakini `hardStopGuaranteed` si `true`, kwa hivyo kuzidi mgao kunaweza kuanza kutoza bila onyo.             | Thibitisha masharti ya mtoa huduma na uweke alama hiyo pamoja na chanzo katika maoni — kamwe si kwa lengo la kupanua katalogi.                     |
-| `contradictory-noauth` | Kipendekezwa kisichohitaji uthibitishaji ambacho ingizo lake la katalogi si `keyless`. Hufungwa kwa usalama metadata inapokinzana. | Rekebisha ingizo la katalogi; taarifa hizo mbili zinakinzana.                                                                                      |
-| `exhausted`            | Usomaji mpya unaonyesha kuwa mgao umetumika wote.                                                                                  | Subiri uwekwe upya. Hili hujitatua lenyewe.                                                                                                        |
-| `state-unknown`        | Hakuna usomaji wa kiwango kinachoruhusiwa, au uliopo ni wa zamani sana kiasi cha kutoweza kuaminika.                               | Chunguza: huenda mtoa huduma hana adapta ya matumizi iliyosajiliwa, au uletaji wa kiwango unashindwa.                                              |
-| `no-connection`        | Kipendekezwa hakina akaunti yoyote ya kukaguliwa.                                                                                  | Si tatizo la kiwango: kipendekezwa kiliundwa bila muunganisho, kwa hivyo hakuna chochote kilichowahi kutafutwa. Kagua jinsi kundi lilivyokusanywa. |
+| `freeAccessExclusion`  | Nini maana yake                                                                                                             | Nini cha kufanya kuhusu hilo                                                                                                         |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Jozi ya provider/model haipo `FREE_MODEL_BUDGETS`.                                                                          | Ongeza ingizo lililoratibiwa, au ukubali kwamba jozi mpya zianze kutengwa — ambayo ni muundo.                                        |
+| `regime-not-free`      | Imeorodheshwa, lakini `freeType` yake si ile inayotoa ufikiaji bila malipo (kwa mfano, kiwango kilichokataliwa).            | Hakuna cha kurekebisha. Mfano unagharimu pesa.                                                                                       |
+| `no-hard-stop`         | Utawala huria, lakini `hardStopGuaranteed` sio `true`, kwa hivyo kuzidi posho kunaweza kuanza kutoza kimya kimya.           | Thibitisha sheria na masharti ya mtoa huduma na uweke bendera iliyo na chanzo kwenye maoni — usiwahi kukuza katalogi.                |
+| `contradictory-noauth` | Mgombea ambaye hakuna authi ambaye ingizo lake la katalogi si `keyless`. Imeshindwa-imefungwa kwenye metadata isiyolingana. | Rekebisha ingizo la katalogi; mambo mawili hayakubaliani.                                                                            |
+| `exhausted`            | Usomaji mpya unasema posho imetumika.                                                                                       | Subiri kwa kuweka upya. Hii inajitatua yenyewe.                                                                                      |
+| `state-unknown`        | Hakuna mgawo wa kusoma, au mtu mzee sana kuaminiwa.                                                                         | Nenda uangalie: mtoa huduma anaweza kuwa hana adapta ya matumizi iliyosajiliwa, au uletaji wa mgawo haufaulu.                        |
+| `no-connection`        | Mtahiniwa hana akaunti ya kukagua hata kidogo.                                                                              | Sio shida ya mgawo: mgombeaji alijengwa bila muunganisho, kwa hivyo hakuna kitu kilichozingatiwa. Angalia jinsi bwawa lilikusanyika. |
 
-Mbili za mwisho ndizo zinazostahili kutenganishwa. Kiwango kilichotumika huwekwa upya chenyewe; usomaji
-ambao hauwasili kamwe unamaanisha utafutaji wenyewe umeharibika, na hadi sasa zote mbili zilionekana sawa kutoka
-nje — kipendekezwa kilitoweka tu.
+Mbili za mwisho ni jozi zinazostahili kutenganishwa. Posho iliyochoka hujirekebisha yenyewe; usomaji ambao haujafika unamaanisha kuwa utaftaji wenyewe umevunjika, na hadi sasa wote wawili walionekana kufanana kutoka nje — mgombea alitoweka.
 
-**Pengo moja limesalia, na ni la kimakusudi.** `excludeTosAvoid` bado huondoa vipendekezwa kabla ya
-orodha kuundwa, kwa hivyo modeli iliyoratibiwa kama `tos: "avoid"` haionekani bila sababu kutolewa — hali ileile ya
-kutoonekana ambayo sehemu hii imeondoa kwa kinga ya kutokuwa na gharama. Kuliondoa pia kunahitaji kuamua ni taarifa gani
-uondoaji wa ToS unapaswa kutoa, ambalo ni swali tofauti na usalama wa kiuchumi; ukurasa huu unataja
-pengo hilo badala ya kujifanya kuwa halipo.
+**Pengo moja linabaki, na ni la makusudi.** `excludeTosAvoid` bado huwaondoa watahiniwa kabla ya uorodheshaji kujengwa, kwa hivyo kielelezo kilichoratibiwa `tos: "avoid"` hakipo bila sababu inayopewa — kutoonekana sawa sehemu hii imefungwa kwa ulinzi wa gharama sifuri. Kuifunga pia kunamaanisha kuamua ni nini kutengwa ToS kunapaswa kuripoti, ambalo ni swali tofauti na usalama wa kiuchumi; ukurasa huu unataja pengo badala ya kujifanya kuwa halipo.
 
-Kwa ulinganisho wa nje ya mtandao wa kabla/baada, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` bado hufanya kazi
-dhidi ya matokeo ya vipendekezwa ya instansi hai; husoma `connectionId` halisi ya kila kipendekezwa, kwa hivyo
-pia hujaribu njia ya usalama wa muunganisho. Vipendekezwa vya `keyless` lazima viwasili vikiwa na
-`connectionId` ya kutengenezwa ya kutokuwa na uthibitishaji, kamwe si muunganisho halisi. idadi kamili ya vipendekezwa
-bado hutegemea ugunduzi wa moja kwa moja wa modeli na inapaswa kupimwa kwenye uwekaji lengwa badala ya
-kunakiliwa kutoka utekelezaji wa zamani. Kipendekezwa cha `recurring-*` hupita tu wakati kina adapta ya
-matumizi iliyosajiliwa na `hardStopGuaranteed: true`; metadata isiyokamilika inaendelea kufungwa kwa usalama.
+Kwa before/after ya nje ya mtandao, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` bado inafanya kazi dhidi ya matokeo ya waombaji wa tukio la moja kwa moja; inasoma `connectionId` halisi ya kila mgombea, kwa hivyo pia hutumia njia ya usalama wa unganisho. Wagombeaji wasio na ufunguo lazima wafike na no-auth `connectionId`, kamwe si muunganisho halisi. Idadi kamili ya walioteuliwa bado inategemea ugunduzi wa modeli ya moja kwa moja na inapaswa kupimwa kwa uwekaji lengwa badala ya kunakiliwa kutoka kwa toleo la zamani. Mtahiniwa wa `recurring-*` hupita tu wakati ana adapta ya matumizi iliyosajiliwa na `hardStopGuaranteed: true`; metadata ambayo haijakamilika inasalia kufungwa.
 
-Ikiwa `excludeTosAvoid: true`, kila kipendekezwa kilichoratibiwa kama `tos: "avoid"` huondolewa. Haya ni maafikiano yanayotarajiwa ya kuwasha kinga ya ToS, si hitilafu: chaguo-msingi la kinga ni `false`
-kwa sababu hii hasa (angalia "Kinga ya ToS" hapo juu).
+Na `excludeTosAvoid: true`, chaguo-msingi, kila mgombeaji aliyeratibiwa kama `tos: "avoid"` huondolewa, ambayo inaweza kumwaga dimbwi la uwasilishaji lisilo na ufunguo. Hii ndio biashara inayotarajiwa ya walinzi ToS, sio mdudu. Ili kukubali watoa huduma hao katika njia za `auto`, washa "Jumuisha watoa huduma walio alama ToS: epuka otomatiki" kwenye ukurasa wa Combos, au uhifadhi `excludeTosAvoid: false`.
 
-## Kuwasha
+## Inawezesha
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Mipangilio yote miwili mipya hutumia kwa chaguo-msingi thamani zake za kabla ya kipengele hiki (`"off"` / `false`) — kutowasha yoyote kati yake
-hakubadilishi tabia yoyote iliyopo ya uelekezaji wa `auto/*`.
+`freeAccessPolicy` chaguo-msingi `"off"`, ambayo haibadilishi chochote katika uelekezaji wa `auto/*`. `excludeTosAvoid` chaguo-msingi kwa `true`; mfano hapo juu huizima.

@@ -24,29 +24,36 @@ Gaolmhar: [Mód Cianda](./REMOTE-MODE.md) (conas a dhéantar `oma_live_…` a bh
 
 ---
 
-## Maitrísí Scóip
+## Maitrís raon feidhme
 
-Is foclóirí éagsúla iad scóip bhainistíochta eochracha API agus scóip chomhartha rochtana. Is tríú foclóir iad scóip uirlisí MCP, a sheiceáiltear le `scopeMatches` seachas ceachtar feidhm sna táblaí thíos. Taobh le taobh: [Trí spásainm scóip](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Is stór focal éagsúil iad scóip bhainistíochta eochair-API agus scóip chomhartha rochtana. Is tríú stór focal iad scóip uirlisí MCP, seiceáilte le `scopeMatches` seachas le ceachtar den dá fheidhm sna táblaí thíos. Taobh le taobh: [Trí ainmspás scóip](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Scóip Chomhartha Rochtana (`oma_live_…`)
+### Scóipeanna Comhartha Rochtana (`oma_live_…`)
 
-| Scóip   | Gnáthoibríochtaí                                                                   |
-| ------- | ---------------------------------------------------------------------------------- |
-| `read`  | Liosta/stádas GETanna a bhfuil cead ag an chomhartha iad a fheiceáil               |
-| `write` | Athruithe (cruthaigh/nuashonraigh/scrios) faoi bhun riarthóra                      |
-| `admin` | Comhartha iomlán CLI cianda / ceangail (réamhshocruithe tosaithe pasfhocail anseo) |
+| Raon feidhme | Oibríochtaí tipiciúla                                                             |
+| ------------ | --------------------------------------------------------------------------------- |
+| `read`       | List/status GETs a cheadaítear an comhartha a fheiceáil                           |
+| `write`      | Sócháin (create/update/delete) thíos admin                                        |
+| `admin`      | Comhartha cianda iomlán CLI / connect (réamhshocraithe pasfhocal bootstrap anseo) |
 
-Ní féidir le comhartha le `read` bealach `write` a ghlaoch. Cruth teachtaireachta reatha: `Níl scóip chomhartha rochtana '<have>' leordhóthanach; teastaíonn '<need>'."`
+Ní féidir bealach `write` a ghlaoch ar chomhartha le `read`. Cruth teachtaireacht ama rite: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Scóip bhainistíochta eochracha API
+Tá `admin` de dhíth ar na hathruithe seo (tá an liosta iomlán ag `src/server/authz/accessScopes.ts` ):
 
-| Scóip    | Brí                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------- |
-| (none)   | Inneachar amháin. Filleann bealaí bainistíochta 403.                                          |
-| `manage` | API Bainistíochta (an geata céanna le brainse eochrach API `requireManagementAuth`)           |
-| `admin`  | Sásaíonn sé `hasManageScope` freisin (caitear leis mar atá sé in ann bainistíocht a dhéanamh) |
+- naisc soláthraí (`/api/providers`) agus nóid soláthraí saincheaptha (`/api/provider-nodes`);
+- eochracha API (`/api/keys`);
+- cumraíocht CLI scríofa ar an ósta freastalaí (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` agus `backups`);
+- seoladh nua le haghaidh seachfhreastalaí nó ceann scríbe easpórtála loga a choimeádann a dhintiúir shábháilte. Le `write`, seol an dintiúir arís san iarratas céanna. Coinníonn athsheachadán a chomhartha i gcónaí, mar sin tá gá le seoladh nua dó `admin`.
 
-Cumasaigh `manage` ar an eochair san Chomhéadan Úsáideora Eochracha API / Bainisteoir API. Ná athúsáid eochair cliant comhrá le haghaidh uathoibrithe mura bhfuil an scóip sin deonaithe agat d'aon ghnó.
+### Scóipeanna bainistíochta eochair-API
+
+| Raon feidhme | Brí                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| (aon cheann) | Tátail amháin. Bealaí bainistíochta ar ais 403.                                            |
+| `manage`     | Bainistíocht API (an geata céanna le brainse `requireManagementAuth` API-key)              |
+| `admin`      | Chomh maith leis sin sásaíonn `hasManageScope` (a láimhseáiltear mar bhainistíocht in ann) |
+
+Cumasaigh `manage` ar an eochair sa API Keys / API Manager UI. Ná athúsáid eochair cliant comhrá le haghaidh uathoibrithe ach amháin má bhronn tú an scóip sin d’aon ghnó.
 
 ---
 

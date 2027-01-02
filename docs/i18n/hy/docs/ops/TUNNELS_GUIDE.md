@@ -167,38 +167,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts`-ը կառավարում է համակարգային `tailscale` CLI-ն՝ տեղային API պորտը **Funnel**-ի միջոցով հասանելի դարձնելու համար (Tailscale-ի հանրային ինտերնետային ելքը serve-ի համար)։ Այն աջակցում է ամբողջ կենսացիկլին՝ տեղադրում, մուտք, դևոնի գործարկում, միացում և անջատում։
+`src/lib/tailscaleTunnel.ts` կազմակերպում է `tailscale` CLI համակարգը՝ տեղական API պորտը բացահայտելու միջոցով** Ձագար** (Tailscale's public-internet egress for serve). Այն աջակցում է ողջ կյանքի ցիկլը. տեղադրել, մուտք գործել, daemon start, aable, disable.
 
-Իրականացումն աշխատեցնում է `tailscale funnel --bg <port>` հրամանը (ֆոնային ռեժիմով)։ Հանրային URL-ն ունի `https://<machine>.<tailnet>.ts.net/` ձևաչափը։
+Իրականացումը կանչում է `tailscale funnel --bg <port>` (ֆոնային ռեժիմ): Հանրային URL ունի `https://<machine>.<tailnet>.ts.net/` ձևը:
 
-### Նախապայմաններ
+### Նախադրյալներ
 
-1. Տեղադրեք Tailscale-ը (կամ թույլ տվեք OmniRoute-ին անել դա․ տե՛ս ստորև ներկայացված `install` վերջնակետը)։
-2. Մուտք գործեք (`tailscale login`-ի կամ OmniRoute-ի `login` վերջնակետի միջոցով)։
-3. Միացրեք Funnel-ը ձեր tailnet-ի համար Tailscale-ի կառավարման վահանակում՝
-   <https://login.tailscale.com/admin/settings/features>։
+1. Տեղադրեք Tailscale (կամ թույլ տվեք OmniRoute դա անել — տես `install` վերջնակետը ստորև):
+2. Մուտք գործեք (`tailscale login` կամ OmniRoute ի `login` վերջնակետի միջոցով):
+3. Միացնել Funnel-ը ձեր tailnet-ի համար Tailscale ադմինիստրատորի վահանակում.
+   <https://login.tailscale.com/admin/settings/features>.
 
-Linux-ում և macOS-ում դևոնը (`tailscaled`) կառավարելու համար պահանջվում է `sudo`։ POST վերջնակետերն ընդունում են ոչ պարտադիր `sudoPassword` դաշտ, որը հարցման մշակման ընթացքում փոխանցվում է OmniRoute-ի MITM գաղտնաբառերի պահոցին (`getCachedPassword` / `setCachedPassword`)։ Windows-ն օգտագործում է ծառայության լռելյայն տեղադրումը՝
-`C:\Program Files\Tailscale\tailscale.exe`։
+Linux և macOS վրա daemon-ը (`tailscaled`) պահանջում է `sudo` կառավարել: POST վերջնակետերն ընդունում են կամընտիր `sudoPassword` դաշտը, որն ուղարկվում է OmniRoute ի MITM գաղտնաբառի քեշին (`getCachedPassword` / `setCachedPassword`) զանգի տևողության համար: Windows օգտագործում է լռելյայն ծառայության տեղադրումը `C:\Program Files\Tailscale\tailscale.exe` ում:
+
+### Ինչ է միացնել և դադարեցնել փոփոխությունը
+
+OmniRoute կառավարում է Tailscale ում մեկ մուտք՝ `/` 443 նավահանգստում՝ մատնանշելով իր սեփական API պորտը:
+
+**Միացնել** բացում է այդ մուտքը: Երբ 443 նավահանգիստն արդեն օգտագործվում է մեկ այլ Tailscale մուտքի կողմից, կամ երբ ընթացիկ գրառումները հնարավոր չէ կարդալ, այն պատասխանում է `409` պատճառաբանելով և ոչինչ չի փոխում:
+
+**Դադարեցրեք** փակում է այդ մուտքը, այնուհետև նորից կարդում է գրառումները՝ այն հաստատելու համար: Եթե դա հնարավոր չէ հաստատել, այն պատասխանում է `500`, թունելը մնում է նշված որպես ակտիվացված, և դուք կարող եք ստուգել վիճակը `tailscale funnel status` ով: Պատասխանն ունի ևս երկու դաշտ.
+
+| Դաշտ     | Արժեք            | Իմաստը                                                                        |
+| -------- | ---------------- | ----------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Ձագարը փակ է                                                                  |
+| `funnel` | `closed_port`    | Funnel-ը փակ է, և Funnel-ն այժմ անջատված է ամբողջ 443 նավահանգստի համար       |
+| `funnel` | `open_elsewhere` | OmniRoute ի մուտքը փակ է, բայց մյուսը բաց է պահում 443 նավահանգիստը           |
+| `daemon` | `stopped`        | OmniRoute սկսել էր `tailscaled`, և այն ավարտվեց                               |
+| `daemon` | `not_ours`       | OmniRoute չի սկսել `tailscaled`, ուստի այն շարունակում է աշխատել              |
+| `daemon` | `needs_password` | OmniRoute սկսեց `tailscaled`, բայց դրա դադարեցման համար `sudoPassword` է պետք |
+| `daemon` | `unverified`     | Հստակ չէ, որ OmniRoute սկսել է `tailscaled`, կամ ավարտվել է                   |
+| `daemon` | `kept_in_use`    | OmniRoute սկսել է `tailscaled`, բայց դրա միջոցով այլ բան է մատուցվում         |
+
+Windows ում Tailscale ամբողջ մեքենայի ծառայությունն է, և OmniRoute երբեք չի դադարեցնում այն:
 
 ### REST վերջնակետեր
 
-Tailscale-ն ունի ավելի ընդարձակ միջերես, քան մյուս հետնամասերը, քանի որ տեղադրումը, մուտքը, դևոնը և թունելը առանձին բաղադրիչներ են։
+Tailscale ավելի հարուստ մակերես ունի, քան մյուս հետին պլանները, քանի որ տեղադրումը, մուտքը, դեյմոնը և թունելը առանձին մտահոգություններ են:
 
-| Վերջնակետ                             | Մեթոդ  | Նպատակ                                                                            |
-| ------------------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Թունելի համախմբված կարգավիճակ (`phase`, `tunnelUrl`, `apiUrl` և այլն)             |
-| `/api/tunnels/tailscale/check`        | `GET`  | Ցածր մակարդակի ստուգում՝ տեղադրվա՞ծ է, մուտք գործվա՞ծ է, դևոնն աշխատո՞ւմ է        |
-| `/api/tunnels/tailscale/install`      | `POST` | Տեղադրել Tailscale-ը (SSE-ով հոսքային առաջընթացի իրադարձություններ) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Գործարկել `tailscaled`-ը Linux/macOS-ում                                          |
-| `/api/tunnels/tailscale/login`        | `POST` | Սկսել մուտքի գործընթացը․ վերադարձնում է դիտարկիչում բացվող `authUrl`              |
-| `/api/tunnels/tailscale/enable`       | `POST` | Գործարկել Funnel-ը API պորտի համար                                                |
-| `/api/tunnels/tailscale/disable`      | `POST` | Կանգնեցնել Funnel-ը                                                               |
+| Վերջնակետ                             | Մեթոդ  | Նպատակը                                                                     |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Թունելի ընդհանուր կարգավիճակը (`phase`, `tunnelUrl`, `apiUrl` և այլն)       |
+| `/api/tunnels/tailscale/check`        | `GET`  | Ստորին մակարդակի ստուգում. տեղադրված է? մուտք եք գործել Դեյմոն վազում?      |
+| `/api/tunnels/tailscale/install`      | `POST` | Տեղադրեք Tailscale (SSE-հոսքային առաջընթաց իրադարձություններ) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Սկսեք `tailscaled` ն Linux/macOS ում                                        |
+| `/api/tunnels/tailscale/login`        | `POST` | Սկսել մուտքի հոսքը; վերադարձնում է `authUrl` զննարկիչում բացելու համար      |
+| `/api/tunnels/tailscale/enable`       | `POST` | Սկսեք ձագարը API նավահանգստի համար                                          |
+| `/api/tunnels/tailscale/disable`      | `POST` | Դադարեցրեք ձագարը                                                           |
 
-Tailscale-ի բոլոր վերջնակետերը պահանջում են կառավարման նույնականացում (տե՛ս `routeUtils.ts ::
-requireTailscaleAuth`)։
+Բոլոր Tailscale վերջնակետերը պահանջում են կառավարման վավերացում (տես `routeUtils.ts :: requireTailscaleAuth`):
 
-Միացման օրինակ՝
+Օրինակ միացնել.
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -207,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Եթե Funnel-ը միացված չէ կառավարման վահանակում, պատասխանը ներառում է
-`funnelNotEnabled: true`, ինչպես նաև դիտարկիչում բացվող `enableUrl`։
+Եթե Funnel-ը միացված չէ ադմինիստրատորի վահանակում, պատասխանը ներառում է `funnelNotEnabled: true` և `enableUrl` զննարկիչում բացելու համար:
 
-### Միջավայրի ոչ պարտադիր փոփոխականներ
+### Ընտրովի env vars
 
-| Փոփոխական       | Նպատակ                                         |
-| --------------- | ---------------------------------------------- |
-| `TAILSCALE_BIN` | Վերասահմանել `tailscale` երկուական ֆայլի ուղին |
+| Փոփոխական       | Նպատակը                             |
+| --------------- | ----------------------------------- |
+| `TAILSCALE_BIN` | Անտեսեք `tailscale` երկուական ուղին |
 
 ## Վերջնակետի ամփոփում
 
@@ -288,9 +306,13 @@ OmniRoute փորձում է ինքնատեղադրվել առաջին իսկ օ�
 
 Երբ միացման պատասխանը ներառում է `funnelNotEnabled: true`, Funnel-ն անջատված է ձեր tailnet-ի համար: Բացեք վերադարձված `enableUrl` (կամ ադմինիստրատորի վահանակի առանձնահատկությունների էջը) և միացրեք Funnel-ը:
 
+### «Պորտ 443-ն արդեն օգտագործվում է մեկ այլ Tailscale մուտքի կողմից»
+
+Գործարկեք `tailscale serve status` ՝ տեսնելու, թե ինչն է օգտագործում 443 նավահանգիստը: Տեղափոխեք այդ մուտքը մեկ այլ նավահանգիստ կամ անջատեք այն, այնուհետև նորից միացրեք Funnel-ը:
+
 ### Թունելի URL փոփոխությունները կոտրել OAuth
 
-Օգտագործեք ngrok վերապահված տիրույթով կամ Tailscale ձագարով (երկուսն էլ կայուն յուրաքանչյուր հանգույցի համար): Cloudflare Արագ թունելները նախագծով անցողիկ են և խորհուրդ չեն տրվում երկարատև OAuth հետ կանչերի համար:
+Օգտագործեք ngrok վերապահված տիրույթով կամ Tailscale Funnel ով (երկուսն էլ կայուն յուրաքանչյուր հանգույցի համար): Cloudflare Արագ թունելները նախագծով անցողիկ են և խորհուրդ չեն տրվում երկարատև OAuth հետ կանչերի համար:
 
 ### Linux/macOS Tailscale թույլտվությունը մերժվել է
 

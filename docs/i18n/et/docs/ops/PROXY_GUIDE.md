@@ -14,16 +14,16 @@ OmniRoute sisaldab täisfunktsionaalset puhverserverite haldussüsteemi, mis võ
 
 - [Miks kasutada puhverservereid?](#why-use-proxies)
 - [Arhitektuuri ülevaade](#architecture-overview)
-- [4-tasemeline puhverserverisüsteem](#4-level-proxy-system)
-- [Puhverserverite register (CRUD)](#proxy-registry-crud)
-- [1proxy tasuta turg](#1proxy-free-proxy-marketplace)
-- [Puhverserverite roteerimine](#proxy-rotation)
-- [Tuvastamisvastane kaitse ja varjatud režiim](#anti-detection--stealth)
+- [4-tasemeline puhverserveri süsteem](#4-level-proxy-system)
+- [Puhverserveri register (CRUD)](#proxy-registry-crud)
+- [1 puhverserveri tasuta turg](#1proxy-free-proxy-marketplace)
+- [Puhverserveri pööramine](#rotation-strategies)
+- [Tuvastamisvastane ja varjamine](#anti-detection--stealth)
 - [Ülesvoolu puhverserveri režiimid](#upstream-proxy-modes)
-- [Juhtpaneeli kasutajaliides](#dashboard-ui)
+- [Armatuurlaud UI](#dashboard-ui)
 - [API viide](#api-reference)
 - [Keskkonnamuutujad](#environment-variables)
-- [Tõrkeotsing](#troubleshooting)
+- [Veaotsing](#troubleshooting)
 
 ---
 

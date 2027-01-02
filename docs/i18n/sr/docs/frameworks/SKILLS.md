@@ -278,22 +278,24 @@ curl -X POST http://localhost:20128/api/skills/install \
 ## Додавање прилагођене (неуграђене) вештине
 
 1. Региструјте обрађивач при покретању процеса:
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
-2. Додајте вештину путем `POST /api/skills/install` (поље `handlerCode` мора да одговара називу регистрованог обрађивача).
-3. Промените `mode` на `on` или `auto` путем `PUT /api/skills/[id]`.
+
+2. Уметните вештину преко `POST /api/skills/install` (поље `handlerCode` мора да одговара регистрованом имену руковаоца).
+3. Пребаци `mode` на `on` или `auto` преко `PUT /api/skills/[id]`.
 
 ---
 
-## Савети за рад
+## Оперативни савети
 
-- **Главни прекидач:** `settings.skillsEnabled = false` блокира сва извршавања и враћа HTTP `503` на `/api/skills/executions`. Регистар наставља да се учитава.
-- **Ограничите одлазни саобраћај:** оставите `SKILLS_SANDBOX_NETWORK_ENABLED` неподешеним (подразумевано) за потпуно мрежно изоловано окружење. `networkEnabled: true` по појединачном позиву и даље захтева главно одобрење.
-- **Дозволите одређене слике:** подесите `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` да бисте проширили листу дозвољених вредности.
-- **Контролишите извршавања:** и `/dashboard/skills/executions` и `omniroute_skills_executions` упитују `skill_executions`. Успешна покретања садрже `durationMs`; неуспешна садрже `errorMessage`.
-- **Поништавање кеша:** позовите `skillRegistry.invalidateCache()` након ручних измена базе података; у супротном, сачекајте 60 s.
-- **Анонимни радни простор:** када је `apiKeyId` празан, сви позиви се хеширају у исти `"anonymous"` радни простор — кôд који узима у обзир дељење увек треба да проследи прави кључ.
+- **Главни прекидач:** `settings.skillsEnabled = false` блокира сво извршење и враћа HTTP `503` на `/api/skills/executions`. Регистар наставља да се учитава.
+- **Закључајте излаз:** оставите `SKILLS_SANDBOX_NETWORK_ENABLED` неподешеним (подразумевано) за сандбок са потпуно ваздушним зазором. `networkEnabled: true` по позиву и даље захтева главну капију.
+- **Дозволи одређене слике:** подесите `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` да проширите листу дозвољених.
+- **Извршење ревизије:** картица Извршења у `/dashboard/omni-skills` и алатки MCP `omniroute_skills_executions` постављају упит `skill_executions`. Успешна покретања укључују `durationMs`; кварови укључују `errorMessage`.
+- **Поништење кеша:** позовите `skillRegistry.invalidateCache()` након ручних измена DB ; иначе сачекајте 60 с.
+- **Анонимни радни простор:** када је `apiKeyId` празан, сви позиви хеширају исти `"anonymous"` радни простор — схаре-аваре код увек треба да прође прави кључ.
 
 ---
 

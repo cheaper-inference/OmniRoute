@@ -4,45 +4,26 @@
 
 ---
 
-> **Dashboard:** **Yanayin Chaos** (gefen menu) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (zaman dashboard) · `POST /api/skills/collect/chaos` (makullin API)  
-> **Tushe:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Dashboard:**** Yanayin Hargitsi** (sidebar) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (zaman dashboard) · `POST /api/skills/collect/chaos` ( maɓalli API )** Source:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Yanayin Chaos yana aika **aiki guda ɗaya zuwa masu samarwa da yawa a lokaci guda** — kowane mai samarwa da ke shiga
-yana ba da gudummawar kwafin model guda ɗaya, kuma za ka sami duk amsoshin gefe da gefe (ko a jere). Wannan
-fagen aiwatar da model da yawa ne, ba dabarar turawa ba: zirga-zirgar `/v1/chat/completions`
-ta yau da kullum ba ta taɓa shafuwa da shi.
+Yanayin Hargitsi yana aikawa** ɗawainiya ɗaya ga masu samarwa da yawa lokaci guda** — kowane mai ba da gudummawa yana ba da gudummawar misali guda ɗaya, kuma kuna samun duk amsoshin gefe da gefe (ko daure). Filayen aiwatar da ƙira ne da yawa, ba dabarun tuƙi ba: zirga-zirgar `/v1/chat/completions` ɗin ku na yau da kullun ba ta taɓa shafar shi ba.
 
-**Bambancewa — akwai abubuwa uku daban-daban da ake fitarwa tare da "chaos" a cikin sunansu:**
+**Rashin fahimta — abubuwa uku daban-daban suna jigilar kaya tare da "hargitsi" a cikin sunan:**
 
-| Abu                   | Mene ne                                                                                                                                                                                             | Inda aka rubuta bayaninsa                    |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Yanayin Chaos**     | Shafin dashboard + API da aka bayyana a nan: aika aiki guda ɗaya zuwa masu samarwa da yawa (a layi ɗaya ko cikin haɗin gwiwa).                                                                      | Wannan jagorar                               |
-| `auto/chaos`          | ID ɗin model na Auto-Combo: aikawa a layi ɗaya, model guda ɗaya ga kowane mai samarwa, kiran upstream guda ɗaya kowanne. Ba shigar da matsala ba ([cikakkun bayanai](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Saitin combo na Chaos | Combo da aka adana wanda ke da `config.chaos.enabled` yana aikawa iri ɗaya (API kawai); `judgeModel` yana zaɓar amsar ƙarshe ne kawai, babu kiran haɗa amsoshi.                                     | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Abu                  | Menene shi                                                                                                                                                                          | Inda aka rubuta                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Yanayin Hargitsi** | Shafin dashboard + API da aka kwatanta anan: fan ɗawainiya ɗaya ga masu samarwa da yawa (daidaitacce ko haɗin gwiwa).                                                               | Wannan jagorar                               |
+| `auto/chaos`         | Samfurin Haɗin-Auto-Combo id: fan-out a layi daya, ƙira ɗaya kowane mai bayarwa, kira ɗaya na sama kowane. Ba laifin allura ba ( [cikakkun bayanai](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Haɗin haɗaɗɗen saiti | Haɗin da aka dage tare da magoya bayan `config.chaos.enabled` daga hanya ɗaya (API-kawai); `judgeModel` kawai yana ɗaukar amsa ta ƙarshe, babu kiran kira.                          | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: aikawa a layi ɗaya
+## `auto/chaos`: parallel fan-out
 
-`auto/chaos` **ba** maɓallin shigar da matsala ko gwajin juriya ba ne. Neman
-`model: "auto/chaos"` a kan `/v1/chat/completions` yana:
+`auto/chaos` da** ba** ƙwanƙwalwar allura ko juriyar juriya. Neman `model: "auto/chaos"` akan `/v1/chat/completions`:
 
-1. Gina rukunin **model guda ɗaya ga kowane mai samarwa**: ɗan takara na farko daga kowane
-   mai samarwa da aka haɗa, bisa tsarin jerin ƴan takara, har zuwa mambobi 5
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, wanda aka iyakance zuwa 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Kunshin nauyi na `chaos-mode`
-   yana saita `weight` na kowane mamba ne kawai; tsarin aikawa ba ya karanta shi.
-2. Aika buƙata iri ɗaya zuwa kowane mamban rukuni **a layi ɗaya**, don haka buƙata guda ɗaya
-   tana cin kiran upstream guda ɗaya ga kowane mamban rukuni
-   (`open-sse/services/autoCombo/chaosEngine.ts`, ana aika shi daga
-   `open-sse/services/combo.ts`).
-3. Watsa layin matsayi guda ɗaya ga kowane mamban rukuni yayin da ya iso: sharhin SSE
-   (`: chaos <index> ok|fail <model>`) ta tsohuwa, tare da event na `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`) idan buƙatar ta saita
-   `stream_options.include_chaos_parts: true`. Waɗannan ba sa ɗauke da rubutun amsa.
-4. Aika amsar rukuni **guda ɗaya** a matsayin chunk na ƙarshe irin na OpenAI: ta mamban rukuni
-   na farko (`auto/chaos` yana saita shi a matsayin `judgeModel`) idan ya yi nasara, in ba haka ba
-   ta mamba na ƙarshe da ya yi nasara. Ba a dawo da sauran amsoshin rukunin, don haka
-   za ka biya kuɗin kira N kuma ka karɓi completion guda ɗaya.
+1. Gina panel na** samfuri ɗaya ga kowane mai bayarwa** : ɗan takara na farko na kowane mai ba da haɗin gwiwa, a cikin tsari na ɗan takara-pool, har zuwa mambobi 5 (`OMNIROUTE_CHAOS_MAX_PANEL`, capped a 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Kundin nauyin `chaos-mode` kawai yana saita `weight` kowane memba; fan-out ba ya karantawa.
+2. Aika buƙatun iri ɗaya ga kowane memba na kwamiti** a layi daya** , don haka buƙatu ɗaya tana biyan kira ɗaya na sama kowane memba (`open-sse/services/autoCombo/chaosEngine.ts`, aika daga `open-sse/services/combo.ts`).
+3. Yana watsa layin matsayi ɗaya kowane memba yayin da yake sauka: sharhin SSE (`: chaos <index> ok|fail <model>`) ta tsohuwa, da taron `omni-chaos-part` (`model`, `index`, `ok`, `error`) lokacin da buƙatar ta saita `stream_options.include_chaos_parts: true`. Waɗannan ba su ɗauke da rubutun amsa ba.
+4. Aika** daya** amsar kwamitin azaman guntun salo na OpenAI na ƙarshe: memba na farko (`auto/chaos` ya saita shi azaman `judgeModel`) lokacin da yayi nasara, in ba haka ba memba mai nasara na ƙarshe. Ba a dawo da sauran amsoshi na panel ba, don haka kuna biyan kiran N kuma ku sami kammalawa ɗaya.
 
 ## Saita
 

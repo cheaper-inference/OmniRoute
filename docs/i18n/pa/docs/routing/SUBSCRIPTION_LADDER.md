@@ -12,12 +12,12 @@
 
 OmniRoute ਪਹਿਲਾਂ ਹੀ ਲਾਗਤ ਸੰਬੰਧੀ ਦੋ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿੰਦਾ ਹੈ, ਪਰ ਦੋਵਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਉਹ ਸਵਾਲ ਨਹੀਂ ਹੈ ਜੋ ਜ਼ਿਆਦਾਤਰ operators ਪੁੱਛਦੇ ਹਨ।
 
-| ਮੌਜੂਦਾ ਵਿਧੀ                                              | ਜਿਸਦਾ ਜਵਾਬ ਦਿੰਦੀ ਹੈ                            |
-| -------------------------------------------------------- | ---------------------------------------------- |
+| ਮੌਜੂਦਾ ਵਿਧੀ                                                | ਜਿਸਦਾ ਜਵਾਬ ਦਿੰਦੀ ਹੈ                        |
+| -------------------------------------------------------- | ---------------------------------------- |
 | `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "ਕੀ ਇਹ model catalog ਵਿੱਚ ਮੁਫ਼ਤ ਵਜੋਂ ਦਰਜ ਹੈ?"  |
-| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "ਕੀ ਇਹ connection ਕਦੇ ਮੈਨੂੰ bill ਕਰ ਸਕਦਾ ਹੈ?"  |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "ਕੀ ਇਹ connection ਆਪਣੀ ਹੱਦ ਦੇ ਨੇੜੇ ਹੈ?"        |
-| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ਖਰਚ ਨੂੰ ਸੀਮਿਤ ਕਰੋ, ਸਭ ਤੋਂ ਸਸਤੇ ਵਿਕਲਪ ਵੱਲ ਜਾਓ" |
+| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "ਕੀ ਇਹ connection ਕਦੇ ਮੈਨੂੰ bill ਕਰ ਸਕਦਾ ਹੈ?" |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "ਕੀ ਇਹ connection ਆਪਣੀ ਹੱਦ ਦੇ ਨੇੜੇ ਹੈ?"       |
+| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ਖਰਚ ਨੂੰ ਸੀਮਿਤ ਕਰੋ, ਸਭ ਤੋਂ ਸਸਤੇ ਵਿਕਲਪ ਵੱਲ ਜਾਓ"  |
 
 ਹਰ ਸਿਰਫ਼-ਮੁਫ਼ਤ ਵਿਧੀ **fails closed** ਹੁੰਦੀ ਹੈ — ਖ਼ਤਮ ਹੋਇਆ ਮੁਫ਼ਤ pool ਇੱਕ ਖਾਲੀ pool ਹੁੰਦਾ ਹੈ, ਕਦੇ ਵੀ
 ਕਿਸੇ ਭੁਗਤਾਨਯੋਗ ਵਿਕਲਪ ਵੱਲ ਉੱਪਰਲਾ ਕਦਮ ਨਹੀਂ — ਅਤੇ ਭੁਗਤਾਨ ਵਾਲੇ ਪਾਸੇ ਦੀ ਹਰ ਵਿਧੀ tier ਤੋਂ ਅਗਿਆਤ ਹੁੰਦੀ ਹੈ। ਕੋਈ ਵੀ ਇਸਦਾ ਜਵਾਬ ਨਹੀਂ ਦਿੰਦੀ:
@@ -54,13 +54,13 @@ Resolution ਕ੍ਰਮ (`autoCombo/connectionBilling.ts`): synthetic no-auth se
 escalation ਕ੍ਰਮ ਵਿੱਚ ਪੰਜ ਪੌੜੀਆਂ। ਉਹ ਸਿਰਫ਼ ਕੀਮਤ ਤੋਂ ਵੱਧ ਮਾਮਲਿਆਂ ਵਿੱਚ ਵੱਖਰੀਆਂ ਹਨ — ਹਰੇਕ ਦਾ ਆਪਣਾ
 **exhaustion signal** ਹੈ, ਇਸ ਲਈ ਇਹ ਸਿਰਫ਼ ਇੱਕ sort ਨਹੀਂ ਹੈ।
 
-| #   | ਪੌੜੀ           | ਮੈਂਬਰਸ਼ਿਪ                                          | ਖ਼ਤਮ ਮੰਨੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ                       |
-| --- | -------------- | -------------------------------------------------- | --------------------------------------------- |
-| 0   | `subscription` | ਹੱਥੀਂ ਦਰਜ `billing: "subscription"`                | quota window cutoff 'ਤੇ ਜਾਂ ਉਸ ਤੋਂ ਹੇਠਾਂ ਹੋਵੇ |
-| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker                 |
-| 2   | `free`         | metered connection, `classifyTier() === "free"`    | ਮੁਫ਼ਤ allowance ਖ਼ਤਮ ਹੋ ਜਾਵੇ                  |
-| 3   | `cheap`        | metered connection, `classifyTier() === "cheap"`   | ਪ੍ਰਤੀ-ਪੌੜੀ budget ਵਰਤਿਆ ਜਾਵੇ                  |
-| 4   | `premium`      | metered connection, `classifyTier() === "premium"` | ਪ੍ਰਤੀ-ਪੌੜੀ budget ਵਰਤਿਆ ਜਾਵੇ                  |
+| #   | ਪੌੜੀ            | ਮੈਂਬਰਸ਼ਿਪ                                             | ਖ਼ਤਮ ਮੰਨੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ                     |
+| --- | -------------- | -------------------------------------------------- | ------------------------------------- |
+| 0   | `subscription` | ਹੱਥੀਂ ਦਰਜ `billing: "subscription"`                  | quota window cutoff 'ਤੇ ਜਾਂ ਉਸ ਤੋਂ ਹੇਠਾਂ ਹੋਵੇ |
+| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker         |
+| 2   | `free`         | metered connection, `classifyTier() === "free"`    | ਮੁਫ਼ਤ allowance ਖ਼ਤਮ ਹੋ ਜਾਵੇ               |
+| 3   | `cheap`        | metered connection, `classifyTier() === "cheap"`   | ਪ੍ਰਤੀ-ਪੌੜੀ budget ਵਰਤਿਆ ਜਾਵੇ             |
+| 4   | `premium`      | metered connection, `classifyTier() === "premium"` | ਪ੍ਰਤੀ-ਪੌੜੀ budget ਵਰਤਿਆ ਜਾਵੇ             |
 
 ਪੌੜੀਆਂ 0-2 **quota** 'ਤੇ ਖ਼ਤਮ ਹੁੰਦੀਆਂ ਹਨ, ਜੋ ਦੇਖਣਯੋਗ ਹੈ ਅਤੇ ਪਹਿਲਾਂ ਹੀ track ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਪੌੜੀਆਂ 3-4 ਲਈ ਕੋਈ
 quota ਨਹੀਂ ਹੁੰਦਾ — ਇੱਕ paid connection ਹਮੇਸ਼ਾ serve ਕਰਦਾ ਰਹਿੰਦਾ ਹੈ — ਇਸ ਲਈ ਉਨ੍ਹਾਂ ਦਾ ਇੱਕੋ-ਇੱਕ ਵਾਜਬ exhaustion signal ਪ੍ਰਤੀ-ਪੌੜੀ
@@ -156,24 +156,21 @@ quota ਨਹੀਂ ਹੁੰਦਾ — ਇੱਕ paid connection ਹਮੇਸ਼
 ਸਕੀਮਾ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ, ਪਰ ਇਸਨੂੰ ਹਾਲੇ ਲਾਗੂ **ਨਹੀਂ** ਕੀਤਾ ਗਿਆ — ਇਸਨੂੰ ਰਾਖਵੀਂ ਸੰਰਚਨਾ ਸਮਝੋ, ਨਾ ਕਿ ਸਰਗਰਮ ਖਰਚ ਸੀਮਾ। ਪੌੜੀਆਂ ਦਾ ਕ੍ਰਮ, ਕੋਟਾ-ਅਧਾਰਿਤ ਖ਼ਤਮਾ, ਅਤੇ ਰੀਸੈੱਟ ਤੋਂ ਬਾਅਦ ਮੁੜ-ਦਾਖਲਾ, ਇਹ ਸਭ
 ਇਸ ਤੋਂ ਬਿਨਾਂ ਕੰਮ ਕਰਦੇ ਹਨ।
 
-## ਸੰਯੋਜਨ
+## ਰਚਨਾ
 
-`subscription` ਅਤੇ `thrifty`, `AutoTier` ਮੁੱਲ ਹਨ, ਇਸ ਲਈ ਇਹ ਹਰ ਸ਼੍ਰੇਣੀ ਨਾਲ ਸੰਯੋਜਿਤ ਹੁੰਦੇ ਹਨ:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, ਆਦਿ। ਦੋਵੇਂ ਫਲੈਟ ids
-(`auto/subscription`, `auto/thrifty`) ਦਾ `/v1/models` ਅਤੇ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਪ੍ਰਚਾਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+`subscription` ਅਤੇ `thrifty` `AutoTier` ਮੁੱਲ ਹਨ, ਇਸਲਈ ਉਹ ਹਰ ਸ਼੍ਰੇਣੀ ਅਤੇ ਹਰ [ਮਾਡਲ ਪਰਿਵਾਰ](./AUTO-COMBO.md#model-families-and-tiers) ਨਾਲ ਰਚਨਾ ਕਰਦੇ ਹਨ: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, ਅਤੇ ਹੋਰ। ਦੋ ਫਲੈਟ ਆਈਡੀਜ਼ (`auto/subscription`, `auto/thrifty`) ਨੂੰ `/v1/models` ਅਤੇ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਇਸ਼ਤਿਹਾਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
 
-ਦੋਵਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ id ਭੁਗਤਾਨਯੋਗ-ਟੀਅਰ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ `isPaidTierAutoId()` ਦੋਵਾਂ ਲਈ `false` ਵਾਪਸ ਕਰਦਾ ਹੈ ਅਤੇ
-`auto/subscription`, `hidePaidModels` ਤੋਂ ਬਚਿਆ ਰਹਿੰਦਾ ਹੈ।
+ਕੋਈ ਵੀ id ਪੇਡ-ਟੀਅਰ ਨਹੀਂ ਹੈ, ਇਸਲਈ `isPaidTierAutoId()` ਦੋਵਾਂ ਲਈ `false` ਵਾਪਸ ਕਰਦਾ ਹੈ ਅਤੇ `auto/subscription` `hidePaidModels` ਬਚਦਾ ਹੈ।
 
 ## ਕੋਡ ਕਿੱਥੇ ਸਥਿਤ ਹੈ
 
-| ਵਿਸ਼ਾ                             | ਫ਼ਾਈਲ                                               |
-| --------------------------------- | --------------------------------------------------- |
-| ਚੁਣੇ ਹੋਏ ਬਿਲਿੰਗ ਤੱਥ               | `open-sse/config/connectionBillingCatalog.ts`       |
-| ਵਰਗੀਕਾਰ                           | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| ਵਿਸ਼ਾ                       | ਫ਼ਾਈਲ                                                |
+| -------------------------- | --------------------------------------------------- |
+| ਚੁਣੇ ਹੋਏ ਬਿਲਿੰਗ ਤੱਥ             | `open-sse/config/connectionBillingCatalog.ts`       |
+| ਵਰਗੀਕਾਰ                    | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | ਪੌੜੀਆਂ, ਦੋਵੇਂ ਸਮੂਹੀਕਰਨ, ਮੁੜ-ਦਾਖਲਾ | `open-sse/services/autoCombo/subscriptionLadder.ts` |
-| ਉਮੀਦਵਾਰ ਪੂਲ ਵਿੱਚ ਵਾਇਰਿੰਗ          | `open-sse/services/autoCombo/virtualFactory.ts`     |
-| ਰੀਸੈੱਟ-ਸਚੇਤ ਕੈਸ਼ ਦੀ ਪੁਰਾਣੀ ਅਵਸਥਾ  | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
-| ਟੀਅਰ ਸਤਹ                          | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| ਪ੍ਰਚਾਰਿਤ ids                      | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| ਟੈਸਟ                              | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| ਉਮੀਦਵਾਰ ਪੂਲ ਵਿੱਚ ਵਾਇਰਿੰਗ      | `open-sse/services/autoCombo/virtualFactory.ts`     |
+| ਰੀਸੈੱਟ-ਸਚੇਤ ਕੈਸ਼ ਦੀ ਪੁਰਾਣੀ ਅਵਸਥਾ | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
+| ਟੀਅਰ ਸਤਹ                   | `open-sse/services/autoCombo/suffixComposition.ts`  |
+| ਪ੍ਰਚਾਰਿਤ ids                | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| ਟੈਸਟ                        | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

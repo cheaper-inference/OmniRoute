@@ -4,16 +4,16 @@
 
 ---
 
-> **Na kratko**: OmniRoute kot primarno shrambo uporablja **SQLite z beleženjem WAL**, pri čemer so občutljiva polja v mirovanju šifrirana z **AES-256-GCM**. Ta vodnik obravnava shemo, migracije, varnostno kopiranje/obnovitev in operativne priročnike.
+> **TL;DR** : OmniRoute uporablja**SQLite z vodenjem dnevnika WAL** kot svojo primarno trgovino, z**AES-256-GCM** šifriranje v mirovanju za občutljiva polja. Ta vodnik pokriva shemo, selitve, backup/recovery in operativne zvezke.
 
 **Viri:**
 
-- `src/lib/db/core.ts` — enojček + SCHEMA_SQL (17 osnovnih tabel)
-- `src/lib/db/migrationRunner.ts` — različicami označene migracije
-- `src/lib/db/migrations/` — 167 različicami označenih datotek SQL
-- `src/lib/db/encryption.ts` — pomožne funkcije za šifriranje
-- `src/lib/db/backup.ts` — izvoz/uvoz varnostnih kopij
-- `src/lib/db/healthCheck.ts` — diagnostika stanja
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (osnovne tabele)
+- `src/lib/db/migrationRunner.ts` — različice migracij
+- `src/lib/db/migrations/` datoteke z različico — SQL
+- pomočniki pri šifriranju `src/lib/db/encryption.ts` —
+- `src/lib/db/backup.ts` — varnostna kopija export/import
+- `src/lib/db/healthCheck.ts` — zdravstvena diagnostika
 
 ---
 
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## Arhitektura domenskih modulov
+## Arhitektura domenskega modula
 
-Podatkovna zbirka OmniRoute ima **110 vrhnjih modulov TypeScript** v `src/lib/db/`. Vsak domenski modul:
+koda zbirke podatkov OmniRoute živi v modulih TypeScript najvišje ravni v `src/lib/db/`. Vsak modul domene:
 
-- Upravlja eno ali več določenih tabel
-- Izvaža tipizirane funkcije CRUD
-- Nikoli ne dostopa do tabel drugega modula
-- Za dostop do podatkovne zbirke uporablja `getDbInstance()` iz `core.ts`
+- Je lastnik ene ali več določenih tabel
+- Izvozi vnesene funkcije CRUD
+- Nikoli se ne dotika tabel drugega modula
+- Za dostop do DB uporablja `getDbInstance()` iz `core.ts`
 
-### 110 vrhnjih modulov podatkovne zbirke
+### Moduli DB najvišje ravni
 
-OmniRoute ima **110 vrhnjih datotek TypeScript** v `src/lib/db/`. Spodaj je prikazan izbor ključnih modulov; celoten seznam najdete v izpisu imenika:
+Spodaj je vzorčenje osnovnih modulov; za celoten seznam si oglejte imenik `src/lib/db/` :
 
-| Modul                   | Tabele                                                         | Odgovornost                                                                            |
-| ----------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | Registracija ponudnikov in poverilnice s ključi OAuth/API                              |
-| `models.ts`             | `key_value` (podatki modelov)                                  | Definicije modelov, zmogljivosti in cene                                               |
-| `combos.ts`             | `combos`                                                       | Konfiguracije in vrstni red kombiniranega usmerjanja                                   |
-| `apiKeys.ts`            | `api_keys`                                                     | Življenjski cikel ključev API, obsegi in spremljanje kvot                              |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Sistemska konfiguracija in skupna shramba ključ-vrednost                               |
-| `backup.ts`             | —                                                              | Postopki izvoza/uvoza varnostnih kopij                                                 |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Konfiguracije posredniških strežnikov in pravila usmerjanja                            |
-| `prompts.ts`            | `prompt_templates`                                             | Predloge pozivov za večkratno uporabo in upravljanje različic                          |
-| `webhooks.ts`           | `webhooks`                                                     | Naročnine na spletne kavlje, ki jih sprožijo dogodki, in dnevniki                      |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Revizijsko beleženje posameznih zahtev (izbirno, velika količina)                      |
-| `domainState.ts`        | `domain_*` (5 tabel)                                           | Domenske omejitve porabe, odklopniki, zaklepi, nadomestne verige in zgodovina stroškov |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Ključi API na seznamu dovoljenih za MCP/A2A                                            |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Zgodovinska poraba kvot                                                                |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Preslikava modelov v privzete kombinacije                                              |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Trajno stanje, specifično za CLI                                                       |
-| `encryption.ts`         | —                                                              | Pomožne funkcije za šifriranje/dešifriranje polj                                       |
-| `readCache.ts`          | —                                                              | Predpomnilnik v pomnilniku za operacije z veliko branja                                |
-| `secrets.ts`            | `key_value` (šifrirani vnosi)                                  | Šifrirana hramba skrivnosti                                                            |
-| `stateReset.ts`         | —                                                              | Brisanje/ponastavitev stanja podatkovne zbirke za testiranje                           |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Kontekst seje za predajo med agenti                                                    |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Spremljanje uporabe                                                                    |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Konfiguracija stiskanja                                                                |
+| Modul                   | Mize                                                           | Odgovornost                                                                 |
+| ----------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | registracija ponudnika ključev OAuth/API in poverilnice                     |
+| `models.ts`             | `key_value` (podatki o modelu)                                 | Definicije modela, zmogljivosti, cene                                       |
+| `combos.ts`             | `combos`                                                       | Kombinirane konfiguracije in naročanje usmerjanja                           |
+| `apiKeys.ts`            | `api_keys`                                                     | življenjski cikel ključa API, obsegi, sledenje kvotam                       |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Konfiguracija sistema in skupna trgovina KV                                 |
+| `backup.ts`             | —                                                              | Varnostno kopiranje operacij export/import                                  |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Konfiguracije proxyja in pravila usmerjanja                                 |
+| `prompts.ts`            | `prompt_templates`                                             | Predloge pozivov za večkratno uporabo, različice                            |
+| `webhooks.ts`           | `webhooks`                                                     | Naročnine in dnevniki webhookov na podlagi dogodkov                         |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Revizijsko beleženje na zahtevo (izbirno, velik obseg)                      |
+| `domainState.ts`        | `domain_*`                                                     | Proračuni domen, odklopniki, zaklepi, nadomestne verige, zgodovina stroškov |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Ključi API za MCP/A2A na beli listi                                         |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Zgodovinska uporaba kvote                                                   |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Preslikaj modele na privzete kombinacije                                    |
+| `cliToolState.ts`       | `cli_tool_state`                                               | Vztrajno stanje, specifično za CLI                                          |
+| `encryption.ts`         | —                                                              | Pomočniki za polja encrypting/decrypting                                    |
+| `readCache.ts`          | —                                                              | Predpomnilnik v pomnilniku za operacije, ki zahtevajo veliko branja         |
+| `secrets.ts`            | `key_value` (šifrirani vnosi)                                  | Šifrirano tajno shranjevanje                                                |
+| `stateReset.ts`         | —                                                              | stanje Wipe/reset DB za testiranje                                          |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Kontekst seje za predajo agenta                                             |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Sledenje uporabi                                                            |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Konfiguracija stiskanja                                                     |
 
-### Meje modulov
+### Meje modula
 
-Ključno arhitekturno pravilo: **moduli ne dostopajo neposredno do tabel drugih modulov**. Če želite delati s podatki drugega modula, uvozite funkcijo iz tega modula.
+Osnovno arhitekturno pravilo:** moduli ne dostopajo neposredno do tabel drug drugega** . Če želite delati s podatki drugega modula, uvozite funkcijo iz tega modula.
 
 ```ts
-// ❌ NAPAČNO: neposredni SQL iz drugega modula
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ PRAVILNO: uporabite funkcijo modula providers
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-To pravilo se uveljavlja s pregledom kode — statičnega preverjanja ni, vendar so kršitve označene.
+To pravilo je uveljavljeno s pregledom kode — statičnega preverjanja ni, vendar so kršitve označene.
 
 ---
 
-## Osnovna shema (17 tabel)
+## Osnovna shema
 
-`core.ts` definira 17 osnovnih tabel v `SCHEMA_SQL`. Ustvarjene so z migracijo `001_initial_schema.sql` in tvorijo jedrno shemo.
+`core.ts` definira osnovne tabele v `SCHEMA_SQL` in jih ustvari, ko odpre bazo podatkov, preden se zaženejo selitve. Selitev `001_initial_schema.sql` je torej zabeležena kot že uporabljena.
 
-### Jedrne tabele (ustvarjene v začetni migraciji)
+### Osnovne tabele
 
-| Tabela                     | Namen                                      | Ključni stolpci                                                         |
-| -------------------------- | ------------------------------------------ | ----------------------------------------------------------------------- |
-| `provider_connections`     | Poverilnice ponudnika (šifrirane)          | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Podatki za usmerjanje vozlišč ponudnika    | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Splošna shramba KV                         | `namespace`, `key`, `value`                                             |
-| `combos`                   | Definicije kombinacij usmerjanja           | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Ključi API za prehod                       | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Metapodatki podatkovne zbirke              | `key`, `value`                                                          |
-| `usage_history`            | Zapisi o uporabi zahtevkov                 | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Koristne vsebine zahtevkov in odgovori     | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Dnevniki zahtevkov posredniškega strežnika | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Verige med modeli in ponudniki             | `model`, `chain`                                                        |
-| `domain_budgets`           | Proračuni porabe po domenah                | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Zgodovina ponastavitev proračunov          | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Sledenje stroškom po domenah               | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Stanje omejevanja hitrosti za domeno       | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Stanje odklopnika za posamezno domeno      | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Predpomnilnik odgovorov LLM                | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Zgodovinski posnetki kvot                  | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Tabela                     | Namen                                       | Ključni stolpci                                                         |
+| -------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Poverilnice ponudnika (šifrirane)           | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Informacije o usmerjanju vozlišča ponudnika | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Splošna trgovina KV                         | `namespace`, `key`, `value`                                             |
+| `combos`                   | Kombinirane definicije usmerjanja           | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API ključi za prehod                        | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Metapodatki baze podatkov                   | `key`, `value`                                                          |
+| `usage_history`            | Zahtevajte zapise o uporabi                 | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Zahtevajte obremenitve in odgovore          | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Dnevniki zahtev proxyja                     | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Verige od modela do ponudnika               | `model`, `chain`                                                        |
+| `domain_budgets`           | Proračuni porabe na domeno                  | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Zgodovina ponastavitve proračuna            | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Sledenje stroškom na domeno                 | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Stanje omejitve hitrosti domene             | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Stanje odklopnika na domeno                 | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | predpomnilnik odgovorov LLM                 | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Zgodovinski posnetki kvot                   | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | predloge ključev API                        | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Dodatne tabele (dodane s poznejšimi migracijami)
+### Dodatne tabele (dodane s poznejšimi selitvami)
 
-Naknadne migracije dodajo tabele, kot so:
+Naknadne selitve dodajo tabele, kot so:
 
 - `cli_tool_state` (migracija 011) — stanje orodja CLI
-- tabele `mcp_*` — revizija strežnika MCP
-- tabele `a2a_*` — stanje opravil A2A
-- tabele `usage_*` — sledenje uporabi
-- tabele `plugin_*` — sistem vtičnikov
-- `skill_executions` — zgodovina izvajanja veščin
-- tabele `memory_*` — pomnilniški sistem
-- tabele `compression_*` — sistem stiskanja
-- tabele `webhook_*` — dnevnik dostave webhookov
-- tabele `acp_*` — Agent Client Protocol
-- tabele `oneproxy_*` — tržnica 1proxy
-- `proxy_assignments` — vezave obsega posredniškega strežnika
-- `detailed_call_artifacts` — metapodatki artefaktov dnevnika klicev
-- `quota_alert_history` — revizija opozoril o kvotah
-- `command_code_auth_sessions` — seje OAuth za Command Code
+- `mcp_*` tabele — MCP revizija strežnika
+- `a2a_*` tabele — A2A stanje opravila
+- `usage_*` tabele — sledenje uporabi
+- `plugin_*` tabele — sistem vtičnikov
+- `skill_executions` — zgodovina izvajanja spretnosti
+- `memory_*` tabele — pomnilniški sistem
+- `compression_*` tabele — kompresijski sistem
+- `webhook_*` tabele — webhook dnevnik dostave
+- `acp_*` tabele — Agent Client Protocol
+- `oneproxy_*` tabele — 1proxy marketplace
+- `proxy_assignments` — proxy scope vezave
+- metapodatki artefaktov dnevnika klicev `detailed_call_artifacts` —
+- revizija opozoril o kvoti `quota_alert_history` —
+- `command_code_auth_sessions` — koda ukaza OAuth seje
 
-Celoten seznam več kot 30 tabel je v `src/lib/db/migrations/`.
+Celoten seznam tabel je v `src/lib/db/migrations/`.
 
 ---
 
@@ -412,61 +413,62 @@ Predpomnilnik se razveljavi ob vsakem zapisu v ustrezno tabelo.
 ### Ročno varnostno kopiranje
 
 ```bash
-# Z vmesnikom CLI ustvarite lokalno varnostno kopijo
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Ali prek API-ja
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Datoteka varnostne kopije vključuje:
+Varnostna datoteka vključuje:
 
-- Vse tabele podatkovne zbirke (serializirane v JSON)
-- Artefakte dnevnika klicev (kodirane z base64, izbirno)
-- Nastavitve in skrivnosti (šifrirane)
-- Konfiguracijo vtičnikov
+- Vse tabele DB (serializirane v JSON)
+- Artefakti dnevnika klicev (base64-encoded, neobvezno)
+- Nastavitve skrivnosti + (šifrirano)
+- Konfiguracija vtičnika
 
-### Obnovitev
+### Obnovi
 
 ```bash
-# Prek CLI-ja
+# Via CLI
 omniroute restore pre-migration
 
-# Prek API-ja
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Opozorilo**: Obnovitev prepiše celotno podatkovno zbirko. Najprej zaustavite vse odjemalce.
+> **Opozorilo** : Obnovi prepiše celoten DB. Ustavite odjemalce in vse druge procese, ki uporabljajo ta podatkovni imenik, vključno s primerki v pripravljenosti, preden začnete obnovitev ali uvoz varnostne kopije SQLite. Te procese ustavite, dokler operacija ni končana.
+
+Spletna obnovitev (`POST /api/db-backups`) in uvoz SQLite (`POST /api/db-backups/import`) vrneta HTTP 409, če zaznata drugo povezavo z izvorno zbirko podatkov SQLite v načinu WAL (dnevnik vnaprejšnjega pisanja). To je preverjanje po najboljših močeh in ne izključno zaklepanje med zamenjavo datoteke. Lahko zgreši proces, ki je odprl datoteko, vendar ni izvedel prvega stavka SQL, ali proces, ki odpre datoteko po končnem preverjanju. Ni na voljo za datoteke, ki niso WAL, ali gonilnik `sql.js`. Uspešna obnovitev ali uvoz ni dokaz, da so bili ustavljeni drugi procesi.
 
 ### Samodejne varnostne kopije
 
 ```bash
-# Prek CLI-ja omogočite samodejno dnevno varnostno kopiranje
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Razpored izvaja opravilo v ozadju na strani strežnika, ki se privzeto sproži vsakih 30 sekund
-in ovrednoti izraz cron glede na lokalni čas strežnika.
+Razpored se izvaja na strani strežnika z opravilom v ozadju, ki tiktaka vsakih 30 sekund (privzeto) in ovrednoti izraz cron glede na čas lokalnega strežnika.
 
-| Spremenljivka                               | Privzeto | Opis                                                                                                                        |
-| ------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`  | Interval proženja v ms (najmanj `5000`). Za zanesljivo izvajanje znotraj ujemajoče se minute cron mora biti krajši od 60 s. |
+| Spremenljivka                               | Privzeto | Opis                                                                                                                      |
+| ------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`  | Tikalni interval v ms (min `5000`). Biti mora krajši od 60 s, da zanesljivo pristane znotraj ujemajoče se kronske minute. |
 
-### Sprotno varnostno kopiranje SQLite
+### SQLite Hot Backup
 
-Za varnostno kopiranje delujoče podatkovne zbirke brez prekinitve delovanja:
+Za varnostno kopiranje DB v živo brez izpadov:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-To uporablja SQLite API za spletno varnostno kopiranje — izvajanje je varno tudi med delovanjem OmniRoute.
+To uporablja SQLite spletno varnostno kopijo API — varno za zagon, medtem ko OmniRoute deluje.
 
 ---
 
@@ -474,13 +476,13 @@ To uporablja SQLite API za spletno varnostno kopiranje — izvajanje je varno tu
 
 ### način WAL
 
-WAL je privzeto omogočen. Za velike pisalne obremenitve upoštevajte:
+WAL je privzeto omogočen. Za velike delovne obremenitve pisanja upoštevajte:
 
 ```sql
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute ne nastavi `journal_size_limit`. Kontrolna točka premakne okvirje WAL v glavno datoteko, vendar datoteka WAL ohrani svojo največjo dodeljeno velikost. Varovalo `OMNIROUTE_WAL_GUARD_MAX_MB` samo opozori in zažene `wal_checkpoint(RESTART)`; ni omejitev velikosti diska.
+OmniRoute ne nastavi `journal_size_limit`. Kontrolna točka premakne okvirje WAL v glavno datoteko, vendar datoteka WAL ohrani svojo največjo dodeljeno velikost. Varovalo `OMNIROUTE_WAL_GUARD_MAX_MB` samo opozori in zažene `wal_checkpoint(RESTART)`, ki ga preskoči, medtem ko ima datoteko odprto orodje za preverjanje stanja, `VACUUM` ali branje; ni omejitev velikosti diska.
 
 ### Indeksi
 
@@ -501,7 +503,7 @@ CREATE INDEX IF NOT EXISTS idx_my_table_my_column ON my_table(my_column);
 
 ### Memory-Mapped I/O
 
-Za zelo velike zbirke podatkov (> 10 GB) je mogoče preslikavo pomnilnika prilagoditi prek pragme SQLite :
+Za zelo velike baze podatkov (> 10 GB) je mogoče preslikavo pomnilnika prilagoditi prek pragme SQLite :
 
 ```sql
 -- Set via SQLite pragma (adjust in core.ts or runtime)
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Zaženite mesečno med okni z nizkim prometom. (način WAL zmanjša potrebo, vendar je ne odpravi.)
 
+Strežnik tudi sam izvaja `VACUUM`, na urniku strani za shranjevanje ali s svojega gumba (`src/lib/db/vacuumScheduler.ts`). Celoten `VACUUM` teče v podrejenem procesu, tako da zahteve in `/healthz` še naprej delujejo, vendar SQLite zadrži zaklepanje pisanja, dokler se ne konča:** pisanja medtem ne uspejo** , vključno z zgodovino uporabe, dnevniki zahtev in nastavitvami. Zaradi tega:
+
+- Osvežene poverilnice, omejitev uporabe žetonov, poraba proračuna in ohlajanje ali zadnja napaka računa se shranijo, ko se `VACUUM` konča. Do takrat omejitev ne šteje te uporabe in račun, ki je zavrnil eno zahtevo, lahko poskusite znova z naslednjim.
+- Omejitve USD po ključu preberejo zgodovino uporabe. Njegovo pisanje se poskuša ponoviti približno 30 sekund in nato opusti, tako da se večina uporabe iz daljšega `VACUUM` nikoli ne šteje k njim.
+- Zadnja uporaba računa ali ključa API, pin afinitete seje in model kombinacije, uporabljen v seji, niso shranjeni, tako da lahko krožno znova izbere isti račun.
+- Po `401` zahteva čaka do 30 sekund na `VACUUM`, preden poskusi z naslednjim računom.
+- Zahteva, ki vsebuje ekskluzivni zakup povezave, ne uspe, ker zakupa ni mogoče preveriti.
+- Osvežitve OAuth so zadržane med `VACUUM`, ker nekateri ponudniki sprejmejo vsak žeton osveževanja samo enkrat in novega ni bilo mogoče shraniti. Računa, katerega žeton za dostop medtem poteče, ni mogoče uporabiti, dokler se `VACUUM` ne konča.
+- `VACUUM` se ustavi po 24 urah. SQLite nato zavrže delno obnovo.
+- V bazi podatkov 128 MiB ali več urnik nikoli ne zažene polnega `VACUUM`. Zabeleži opozorilo in pusti zahtevo v čakanju. Zaženite ga s strani Storage v tihem oknu ali pa ga zaženite brez povezave z ustavljenim strežnikom, ki ne izgubi zapisov. Stran najprej zahteva potrditev.
+- Baza podatkov, ki je že `auto_vacuum = INCREMENTAL`, brez shranjenega nobenega drugega načina, ne potrebuje polnega `VACUUM`; razpored povrne omejen paket strani poljubne velikosti.
+- Če shranite drugačen način `auto_vacuum`, se datoteka ne zgradi znova. Sprememba se zabeleži in uporabi z naslednjim polnim `VACUUM`; do takrat stran za shranjevanje prikazuje način, ki ga datoteka še uporablja. Če želite pretvoriti veliko bazo podatkov brez povezave:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Nova velikost strani se uporabi samo pri shranjevanju pod 128 MiB.
+
+Za začasno kopijo SQLite in WAL omogočite prosti prostor na disku približno dvakratne velikosti baze podatkov.
+
 ---
 
-## Preverjanje stanja
+## Zdravstveni pregled
 
-`src/lib/db/healthCheck.ts` zagotavlja **diagnostiko stanja na ravni podatkovne zbirke**:
+`src/lib/db/healthCheck.ts` zagotavlja** Zdravstvena diagnostika na ravni DB** :
 
-Oba glagola zahtevata preverjanje pristnosti (sicer je vrnjeno `401`). `GET` samo diagnosticira; `POST` izvede
-enako preverjanje z omogočeno možnostjo `autoRepair`.
+Oba glagola zahtevata avtentikacijo ( sicer `401` ). `GET` samo diagnoze; `POST` izvede isto preverjanje z omogočenim `autoRepair`.
 
 ```bash
-GET  /api/db/health   # diagnosticiranje
-POST /api/db/health   # diagnosticiranje + popravilo
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Odgovor je `DbHealthCheckResult`, ki ga ustvari `runDbHealthCheck()`
-(`src/lib/db/healthCheck.ts`):
+Odgovor je `DbHealthCheckResult` ki ga ustvari `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Odgovor je `DbHealthCheckResult`, ki ga ustvari `runDbHealthCheck()`
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Proračuni domen so se sklicevali na ključe API, ki ne obstajajo več.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,41 +575,43 @@ Odgovor je `DbHealthCheckResult`, ki ga ustvari `runDbHealthCheck()`
 }
 ```
 
-| Polje             | Pomen                                                                                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `true`, ko je `issues` prazen. `driver` nikoli ne vpliva nanj.                                                                                                         |
-| `issues[].type`   | Ena od vrednosti `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                      |
-| `repairedCount`   | Vrstice, popravljene med tem zagonom; vedno `0`, ko je `autoRepair` false.                                                                                             |
-| `backupCreated`   | Ali je bila pred popravilom ustvarjena varnostna kopija.                                                                                                               |
-| `checkedAt`       | Časovni žig ISO, ki je skupen zagonu in morebitni opombi o popravilu, ki jo ta zapiše.                                                                                 |
-| `driver.name`     | Gonilnik SQLite, ki uporablja preverjeno podatkovno zbirko.                                                                                                            |
-| `driver.degraded` | `true`, ko zapisi niso trajno podprti z datoteko podatkovne zbirke — nadomestni gonilnik WASM `sql.js` (trajnost celotne datoteke) ali podatkovna zbirka v pomnilniku. |
+| Polje             | Pomen                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` ko je `issues` prazen. `driver` na to nikoli ne vpliva.                                                                                          |
+| `issues[].type`   | Eden od `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                |
+| `repairedCount`   | Vrstice popravljene med tem potekom; vedno `0` ko je `autoRepair` napačen.                                                                              |
+| `backupCreated`   | Ali je bila pred popravilom narejena varnostna kopija.                                                                                                  |
+| `checkedAt`       | časovni ISO ki ga delita zagon in morebitna opomba o popravilu, ki jo napiše.                                                                           |
+| `driver.name`     | gonilnik SQLite, ki služi preverjeni bazi podatkov.                                                                                                     |
+| `driver.degraded` | `true`, ko zapisi niso trajno podprti z datoteko baze podatkov — nadomestno `sql.js` WASM (obstojnost celotne datoteke) ali baza podatkov v pomnilniku. |
 
-Enako koristno vsebino vrne orodje MCP `omniroute_db_health_check`.
+Enak koristni tovor vrne orodje `omniroute_db_health_check` MCP.
 
-Za odkrivanje poškodb zaženite `PRAGMA integrity_check`:
+Preverjanje se izvede tudi ob zagonu in privzeto vsakih 6 ur. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` spremeni interval; `0` izklopi periodično preverjanje. Razen ob zagonu v bazi podatkov pod 128 MiB, se izvaja v podrejenem procesu in se ustavi po 30 minutah. Nadomestne baze podatkov `sql.js` in baze podatkov v pomnilniku nimajo podrejenega procesa: tam preverjanje blokira strežnik in nima časovne omejitve. Baza podatkov `sql.js` katere koli velikosti se preveri pred prvo zahtevo, razen če je `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` vklopljen. Dnevnik prikazuje začetek, velikost baze podatkov, trajanje in vse najdene težave. Obnovitev varnostne kopije je zavrnjena, medtem ko se izvaja preverjanje ali `VACUUM`.
+
+Zaženite `PRAGMA integrity_check` za odkrivanje korupcije:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Izpisati bi se moralo: ok
+# Should print: ok
 ```
 
-Če vrne kar koli drugega kot `ok`, **nemudoma prenehajte uporabljati podatkovno zbirko** in jo obnovite iz varnostne kopije.
+Če vrne kar koli drugega kot `ok`,** takoj prenehajte uporabljati bazo podatkov** in obnovite iz varnostne kopije.
 
 ---
 
 ## Obnovitev po katastrofi
 
-### Scenarij 1: Datoteka WAL je izgubljena
+### 1. scenarij: izgubljena datoteka WAL
 
-Datoteka `-wal` manjka, vendar sta `-shm` in glavna podatkovna zbirka nepoškodovani:
+Datoteka `-wal` manjka, vendar sta `-shm` in glavni DB nedotaknjena:
 
 ```bash
-# Samodejno se obnovi ob naslednjem odprtju
+# Recovers automatically on next open
 omniroute
 ```
 
-Če SQLite ne more izvesti samodejne obnovitve:
+Če SQLite ne more samodejno obnoviti:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,43 +619,55 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenarij 2: Glavna datoteka podatkovne zbirke je poškodovana
+### 2. scenarij: glavna datoteka DB je poškodovana
 
-Obnovite jo iz varnostne kopije:
+Ko OmniRoute ne more brati `storage.sqlite`, preimenuje datoteko v `storage.sqlite.probe-failed-<timestamp>`, preneha odpirati bazo podatkov in to datoteko poimenuje v napaki. Nič se ne izbriše in na njegovo mesto ne pride nobena prazna zbirka podatkov.
+
+Če imate varnostno kopijo, narejeno z `omniroute backup create` ali `omniroute backup auto enable`, zaustavite OmniRoute in jo obnovite:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` zgolj prenese celoten arhiv `.tar.gz` iz delujočega strežnika
-(`GET /api/db-backups/exportAll`, zahtevane so poverilnice upravljavca); ničesar ne obnovi.
-
-### Scenarij 3: Šifrirni ključ je izgubljen
-
-Brez ključa **obnovitev ni mogoča**. Šifriranih polj ni mogoče prebrati. Ročno znova dodajte vse ponudnike z novimi poverilnicami.
-
-> **Omilitev tveganja**: Šifrirni ključ vedno varnostno kopirajte ločeno, najbolje v upravitelju gesel ali sistemu KMS.
-
-### Scenarij 4: Disk je poln
-
-SQLite bo vrnil napake `SQLITE_FULL`. Sprostite prostor na disku in nato izvedite:
+V nasprotnem primeru uporabite eno od samodejnih kopij, ki jih strežnik hrani v `db_backups/`. Napaka imenuje najnovejšo, ki se odpre in ima podatke. Ko je OmniRoute ustavljen:
 
 ```bash
-# Izvedite kontrolno točko WAL, da sprostite prostor
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Datoteko `storage.sqlite.probe-failed-*` hranite, dokler ne preverite svojih podatkov. Če želite namesto tega začeti s prazno bazo podatkov, premaknite to datoteko v drugo mapo in zaženite OmniRoute.
+
+`omniroute sync pull [outPath]` prenese samo celoten arhiv `.tar.gz` z delujočega strežnika (`GET /api/db-backups/exportAll`, potrebna je poverilnica operaterja); nič ne obnavlja.
+
+### 3. scenarij: šifrirni ključ je izgubljen
+
+**Izterjava ni mogoča** brez ključa. Šifrirana polja so neberljiva. Ročno znova dodajte vse ponudnike z novimi poverilnicami.
+
+> **Ublažitev** : šifrirni ključ vedno varnostno kopirajte posebej, najbolje v upravitelju gesel ali KMS.
+
+### Scenarij 4: Disk poln
+
+SQLite bo vrnil napake `SQLITE_FULL`. Sprostite prostor na disku, nato:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Pogosta opravila
+## Skupne operacije
 
-### Pregled tabele
+### Preglejte mizo
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Štetje vrstic v vseh tabelah
+### Preštejte vrstice v vseh tabelah
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Ponastavitev (izbris) vseh podatkov
+### Ponastavi (izbriši) vse podatke
 
 ```bash
-# Najprej zaustavite OmniRoute
+# Stop OmniRoute first
 omniroute stop
 
-# Izbrišite datoteko podatkovne zbirke
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Znova zaženite (ustvarjena bo nova prazna podatkovna zbirka)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Za **selektivno** ponastavitev (ohranitev ponudnikov, izbris podatkov o uporabi):
+Za a** selektivno** ponastavi (ohrani ponudnike, izbriši uporabo):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Izvoz posamezne tabele
+### Izvozi eno tabelo
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -720,9 +755,9 @@ Da to preprečite, selitve vedno najprej preizkusite na kopiji.
 
 ---
 
-## Glejte tudi
+## Glej tudi
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — tabele uporabe
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — spremljanje stanja
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — postopek izdaje
-- Izvorna koda: `src/lib/db/` (več kot 80 datotek, približno 25.000 vrstic kode)
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — spremljanje zdravja
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — tok izdaje
+- Vir: `src/lib/db/`

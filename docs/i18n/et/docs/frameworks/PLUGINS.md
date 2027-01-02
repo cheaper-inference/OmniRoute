@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` ja `--api-key` on `omniroute` valikud. Ärge kuulutage neid oma käsus uuesti: lugege neid `cmd.optsWithGlobals()`, nagu ülal.
+
 ## Plugina konteksti API
 
 Objekt `ctx`, mis edastatakse funktsioonile `register(program, ctx)`:

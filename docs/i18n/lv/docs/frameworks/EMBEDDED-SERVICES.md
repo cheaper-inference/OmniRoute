@@ -229,12 +229,12 @@ Instalējiet 9Router no npm. Izveido `DATA_DIR/services/9router/` ar savu `packa
 
 **Atbildes:**
 
-| Statuss | Apraksts                                                                         |
-| ------- | -------------------------------------------------------------------------------- |
-| `200`   | `{ ok: true, installedVersion: "x.y.z", path: "..." }`                           |
-| `400`   | Nederīgs pieprasījuma pamatteksts (Zod validācijas kļūme)                        |
-| `409`   | Jau instalēšana (noturēta slēdzene)                                              |
-| `500`   | npm instalēšana neizdevās. — skatiet `message`, lai uzzinātu par draudzīgu kļūdu |
+| Statuss | Apraksts                                                  |
+| ------- | --------------------------------------------------------- |
+| `200`   | `{ ok: true, installedVersion: "x.y.z", path: "..." }`    |
+| `400`   | Nederīgs pieprasījuma pamatteksts (Zod validācijas kļūme) |
+| `409`   | Jau instalēšana (noturēta slēdzene)                       |
+| `500`   | npm install neizdevās — skatiet `message` draudzīgu kļūdu |
 
 **Piezīmes:** Izmanto `execFile('npm', [...])` — bez apvalka, bez interpolācijas (cietais noteikums #13). EACCES kļūdas tiek parādītas kā draudzīgi ziņojumi.
 
@@ -297,7 +297,7 @@ Atbilst `stop()` tad `start()` zem darbības bloķēšanas.
 
 #### `POST /api/services/9router/update`
 
-Atjaunina 9Router uz jaunāku npm versiju. Ja pakalpojums darbojas, tas vispirms tiek apturēts, tiek palaista npm instalēšana (jaunākas versijas instalēšana vietā) un pēc tam pakalpojums tiek restartēts.
+Atjaunina 9Router uz jaunāku npm versiju. Ja pakalpojums darbojas, tas vispirms tiek apturēts, tiek palaists npm install (jaunākas versijas instalēšana vietā) un pēc tam pakalpojums tiek restartēts.
 
 **Pieprasījuma struktūra** (visi nav obligāti):
 
@@ -470,6 +470,16 @@ Bifrost ir Go AI vārtejas releja aizmugursistēma (`@maximhq/bifrost`). Tas izm
 
 **Vadu maršrutēšana:** Kad `BIFROST_BASE_URL` ir atiestatīts un darbojas uzraudzītā Bifrost instance, `getBifrostRoutingConfig()` ( `routingBackend.ts`) automātiski izmanto `http://127.0.0.1:{port}` kā releja bāzi URL. Precīzai `BIFROST_BASE_URL` env vienmēr ir prioritāte.
 
+**Pieprasījumi, kas paliek vietējā konveijerā:** Bifrost izvēlas savu pakalpojumu sniedzēja kontu. Pieprasījumus, kuriem nepieciešams konts vai OmniRoute ieraksti, apkalpo pats OmniRoute. Uz `/v1/chat/completions` un `/v1/messages` tiem ir galvene `X-Routing-Fallback: bifrost-ineligible`, arī tad, ja `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- ir ieslēgts rediģēšanas slēdzis (pieprasīt PII, atbildes PII vai akreditācijas datus);
+- ir aktīvs globāls priekšpieprasījuma āķis vai spraudnis;
+- atslēga ir atteicusies vai pieprasījums satur `x-omniroute-no-log`;
+- modelis ir kombinēts vai `auto` maršruts, vai atslēga vai pieprasījums nosaka citu modeli;
+- API atslēgai ir atļauti vai vēlamie konti, izejošais starpniekserveris, kvotu kopas, vienlaicīgu sesiju ierobežojums, budžets (savs, tās grupas vai komandas), pilnvaras ierobežojums vai minūtes vai mēneša atslēgas kvota.
+
+Šādam pieprasījumam ir nepieciešams pakalpojumu sniedzēja konts OmniRoute; konts, kas pastāv tikai Bifrost konfigurācijā, to neapkalpo. Pirms blakusvāģa izsaukšanas tiek pārbaudīti modeļi, galapunkti, grafiks un atslēgas pieprasījuma ierobežojumi.
+
 ---
 
 ### 4.5 Dario galapunkti (12 maršruti)
@@ -541,7 +551,7 @@ sing-box ir tāda pati galapunkta forma kā Mux — bez `rotate-key` maršruta, 
 
 ### 4.9. Reversais starpniekserveris (9. maršrutētāja informācijas paneļa iegulšana)
 
-Informācijas panelī ir iegults 9Router web UI iframe iekšpusē, izmantojot iekšējo reverso starpniekserveri:
+Informācijas panelis iegulst 9Router web UI iframe iekšpusē, izmantojot iekšējo apgriezto starpniekserveri vietnē:
 
 ```
 GET|POST|... /dashboard/providers/services/9router/embed/[...path]

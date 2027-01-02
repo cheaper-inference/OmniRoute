@@ -12,29 +12,22 @@ OmniRoute CLI 命令會使用透過 `x-omniroute-cli-token` 請求標頭傳送�
 這可讓 CLI 子命令（`omniroute status`、`omniroute providers` 等）
 呼叫管理端點，而不需要使用者在每次呼叫時提供 JWT 或密碼。
 
-## 運作方式
+## 它是如何運作的
 
-1. `getMachineTokenSync()` 透過 `node-machine-id` 讀取硬體機器 ID
-   （失敗時會回退為空字串，並停用 CLI 驗證）。
-2. 它會計算 `HMAC-SHA256(machine_id, salt)`，並傳回完整的 64 字元
-   十六進位摘要——一個與此機器綁定、具確定性且不可逆的權杖。
-3. 只有當解析後的目的地是明確的回送 URL（`localhost`、`127.0.0.0/8` 或
-   回送 IPv6）時，CLI 才會以 `x-omniroute-cli-token` 傳送權杖。攜帶權杖的
-   請求會使用 `redirect: error`，因此本機重新導向無法將其轉送到其他來源。
-   遠端上下文則會改用具範圍限制的存取權杖。如果無法衍生權杖，CLI 會省略該標頭，
-   且 `omniroute doctor` 會回報失敗，而不會將空權杖視為有效。
-4. 伺服器（`src/server/authz/policies/management.ts`）會使用相同的 salt
-   重新計算預期權杖，並透過 `timingSafeEqual` 進行比較，以防止基於時間差的擷取攻擊。
+1. `getMachineTokenSync()`透過`node-machine-id`讀取硬體機器ID （失敗時返回空字串，停用CLI身份驗證）。
+2. 它計算`HMAC-SHA256(machine_id, salt)`並傳回完整的 64 個字元十六進位摘要—這是與該機器綁定的確定性、不可逆令牌。
+3. CLI僅將令牌作為`x-omniroute-cli-token`傳送至本機的伺服器：該伺服器的連接埠上的環回URL （`localhost`、 `127.0.0.0/8`或環回IPv6）。這些是`PORT` （未設定時為 20128）、 `DASHBOARD_PORT`和`API_PORT`中的端口，以及正在運行的伺服器在`<DATA_DIR>/server/.ports/`中寫入的端口。另一個程式可以在任何其他連接埠上應答，因此請使用API密鑰或上下文。您在`OMNIROUTE_CLI_TOKEN`中設定的令牌將轉到任何環回URL。攜帶令牌的請求使用`redirect: error`，因此本地重定向無法將其轉送到另一個來源。遠端上下文使用範圍存取令牌代替。如果派生不可用，則CLI會忽略標頭，並且`omniroute doctor`會報告失敗，而不是將空令牌視為有效。
+4. 伺服器 (`src/server/authz/policies/management.ts`) 使用相同的鹽重新計算預期令牌，並透過`timingSafeEqual`進行比較，以防止基於時間的提取。
 
 ## 安全屬性
 
-| 屬性                       | 詳細資訊                                                                                                                                  |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **僅限回送位址**           | 僅當伺服器受信任的對等端區域性標記（衍生自實際 TCP 對等端位址）指出為回送位址時才接受。絕不會信任由用戶端控制的 `Host` 標頭來判斷區域性。 |
-| **固定時間比較**           | `crypto.timingSafeEqual` 可防止時間差攻擊。                                                                                               |
-| **不可逆**                 | 無法從 HMAC 輸出還原 machine-id。                                                                                                         |
-| **無法繞過 `always` 保護** | 會在檢查 CLI 權杖之前評估 `isAlwaysProtectedPath()`。`/api/shutdown` 和 `/api/settings/database` 一律需要 JWT。                           |
-| **不可匯出**               | 權杖絕不會寫入磁碟或記錄至日誌。                                                                                                          |
+| 財產                            | 細節                                                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **僅環回**                      | 僅當伺服器的可信對等位置標記（源自真實的TCP對等位址）表示環回時才接受。客戶端控制的`Host`標頭永遠不受本地信任。 |
+| **恆定時間比較**                | `crypto.timingSafeEqual`防止定時攻擊。                                                                          |
+| **不可逆**                      | HMAC輸出無法恢復機器 ID。                                                                                       |
+| **在`always` -protected路線上** | 與其他管理路由一樣，已接受：在`isAlwaysProtectedPath()`之前檢查令牌，這僅在停用登入時鎖定這些路由。             |
+| **不可出口**                    | 令牌永遠不會寫入磁碟或記錄。                                                                                    |
 
 ## 預設鹽值（每次安裝隨機產生）
 
@@ -62,16 +55,18 @@ omniroute status
 
 **選擇停用：**設定 `OMNIROUTE_DISABLE_CLI_TOKEN=true`（透過環境變數或 `.env`）即可完全停用 CLI 權杖機制；之後所有存取都需要明確的 API 金鑰。建議在多使用者主機上採用此設定，因為 `machine-id` 是以裝置為單位（而非以使用者為單位），同一主機上的其他使用者可能會計算出相同的權杖。
 
-## 檔案
+## 文件
 
-| 檔案                                      | 用途                              |
+| 文件                                      | 目的                              |
 | ----------------------------------------- | --------------------------------- |
-| `src/lib/machineToken.ts`                 | 權杖衍生（`getMachineTokenSync`） |
-| `bin/cli/utils/cliToken.mjs`              | CLI 端相同衍生邏輯的對應實作      |
-| `<DATA_DIR>/cli-token-salt.json`          | 持久化儲存的每次安裝隨機鹽值      |
-| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` 常數           |
+| `src/lib/machineToken.ts`                 | 代幣衍生（`getMachineTokenSync`） |
+| `bin/cli/utils/cliToken.mjs`              | 相同派生的 CLI 端鏡像             |
+| `<DATA_DIR>/cli-token-salt.json`          | 每次安裝時保留隨機鹽              |
+| `<DATA_DIR>/server/.ports/`               | 正在運行的伺服器的 pid 和端口     |
+| `src/lib/runtime/serverPortsFile.ts`      | 將檔案寫入`server/.ports/`中      |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER`常數            |
 | `src/server/authz/policies/management.ts` | 伺服器端驗證                      |
-| `src/server/authz/routeGuard.ts`          | 回送主機檢查（`isLoopbackHost`）  |
+| `src/server/authz/routeGuard.ts`          | 環回主機檢查 (`isLoopbackHost`)   |
 
 ## 另請參閱
 

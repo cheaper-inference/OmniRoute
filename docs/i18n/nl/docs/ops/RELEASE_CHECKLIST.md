@@ -38,7 +38,16 @@ npm run test:e2e           # optioneel, maar aanbevolen
 
 **Eenmalige installatie (eigenaar):** npmjs.com → pakket `omniroute` → Instellingen → _Trusted Publisher_ → GitHub: eigenaar `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (omgeving: geen). Totdat dat bestaat, mislukt de automatische stap met `ENEEDAUTH`: opnieuw verzenden met `publish_mode=staged` (hieronder) of `direct`.
 
-Stuur `npm-publish.yml` naar de kandidaat-referentie met `dry_run=true` om zijn tarball te valideren en de matrix te installeren zonder publicatie. In het runoverzicht wordt de SHA-256 vastgelegd.
+**Vereist vóór elke tag:** verzend `npm-publish.yml` met `dry_run=true` bij de laatste commit. Het bouwt, verpakt, start en installeert de tarball zoals de publicatie dat doet, zonder te publiceren; het runoverzicht registreert de SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Groente** betekent dat `publish` en elke `validate-npm-install` poot slaagden en dat de publicatietaken werden overgeslagen.
+- **Rood** betekent geen tag: repareer de release-tak en oefen het nieuwe hoofd.
+- Oefen opnieuw wanneer een verzonden bestand is gewijzigd sinds de repetitie, of wanneer het meer dan 24 uur oud is: `npm install` lost afhankelijkheidsbereiken op op de dag dat het wordt uitgevoerd.
+- De tag gaat op een commit van `main`. Voer `git fetch origin main` uit. Als `git diff --name-only <rehearsed commit> origin/main` een bestand vermeldt dat wordt verzonden, oefen dan ook `main` (`--ref main`).
 
 ### Geënsceneerd publiceren (op aanvraag — `publish_mode=staged`)
 
@@ -59,7 +68,7 @@ De npm-publish-workflow publiceert niet langer rechtstreeks: het start de ingepa
 
 **Docker Hub `latest` (vereist bij elke stabiele SemVer publicatie):** de `docker-publish` workflow moet taggen** beide** `X.Y.Z` en, wanneer `should-promote-latest.sh` akkoord gaat, is dit de hoogste stabiele SemVer, `:latest` met de** zelfde vertering** . Na de klus: Hub `latest` digest is gelijk aan de nieuwe SemVer digest en `last_updated` verplaatst. Laat `:latest` niet op een oudere build staan terwijl release-opmerkingen praten over oplossingen die alleen op git bestaan. Snelstartgidsen opstellen gebruik `:latest`; GitOps moet `X.Y.Z` blijven vastzetten. Zie [Docker releasekanalen](../guides/DOCKER_GUIDE.md#release-channels) en #10317.
 
-**Docker Hub-organisatierepository (`cheaperinference/omniroute`):** Docker Hub kan een repository niet tussen naamruimten verplaatsen, dus `diegosouzapw/omniroute` behoudt zijn pull-geschiedenis en elke release, en de `mirror-org-dockerhub` -taak van `docker-publish` kopieert elke uitgebrachte versie (en `:latest` wanneer gepromoveerd) van `ghcr.io/cheaper-inference/omniroute` naar de repository van de organisatie. Het heeft de `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` geheimen nodig; zonder hen blijft de taak groen met een waarschuwing "Docker Hub org mirror skipped" en publiceren de andere registers normaal. Als u daar later een vrijgegeven versie wilt publiceren, voert u de opdracht uit** Acties → Docker -afbeelding spiegelen naar de Docker Hub-org → Run-workflow** met `version=X.Y.Z` (en `promote_latest` voor de hoogste stabiele versie): het kopieert de bestaande afbeeldingen, niet opnieuw opbouwen. Het Docker Hub-overzicht van die repository wordt met de hand ingesteld: de API die het bewerkt, wijst Organization Access Tokens af. Plak de inhoud van `deploy/dockerhub/README.md`, hetzelfde bestand dat de publicatieworkflow naar `diegosouzapw/omniroute` verzendt.
+**Docker Hub-organisatierepository (`cheaperinference/omniroute`):** Docker Hub kan een repository niet tussen naamruimten verplaatsen, dus `diegosouzapw/omniroute` behoudt zijn pull-geschiedenis en elke release, en de `mirror-org-dockerhub`-taak van `docker-publish` kopieert elke uitgebrachte versie (en `:latest` wanneer gepromoveerd) van `ghcr.io/cheaper-inference/omniroute` naar de repository van de organisatie. Het heeft de `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` geheimen nodig; zonder hen blijft de taak groen met een waarschuwing "Docker Hub org mirror skipped" en publiceren de andere registers normaal. Als u daar later een vrijgegeven versie wilt publiceren, voert u de opdracht uit** Acties → Docker-afbeelding spiegelen naar de Docker Hub-org → Run-workflow** met `version=X.Y.Z` (en `promote_latest` voor de hoogste stabiele versie): het kopieert de bestaande afbeeldingen, niet opnieuw opbouwen. Het Docker Hub-overzicht van die repository wordt met de hand ingesteld: de API die het bewerkt, wijst Organization Access Tokens af. Plak de inhoud van `deploy/dockerhub/README.md`, hetzelfde bestand dat de publicatieworkflow naar `diegosouzapw/omniroute` verzendt.
 
 Dezelfde workflow kopieert ook elke release naar het oude GHCR pakket `ghcr.io/diegosouzapw/omniroute` tot 30-06-2027, zodat installaties die er nog aan vastzitten, worden bijgewerkt; de index heeft de beschrijving "verplaatst naar `ghcr.io/cheaper-inference/omniroute`". Het heeft het `GHCR_LEGACY_TOKEN` geheim nodig (een klassiek persoonlijk toegangstoken van `diegosouzapw` met `write:packages`); zonder dit wordt de taak overgeslagen met de waarschuwing "Legacy GHCR mirror skipped".
 
@@ -102,19 +111,19 @@ matrix automatisch over, zonder label.
 - [ ] Alle PRs die op deze release zijn gericht, zijn samengevoegd tot `release/vX.Y.0`
 - [ ] Alle open Linear/issue items voor deze versie zijn gesloten of naar de volgende mijlpaal gepusht
 - [ ] CI groen op `release/vX.Y.0` tak
-- [ ] Geen `TODO(release)` -markeringen in code: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Geen `TODO(release)`-markeringen in code: `grep -r "TODO(release)" src/ open-sse/`
 - [ ] Docker `runtime-os` basisimage up-to-date (momenteel `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versie en wijzigingslog
 
-- [ ] Voer `/version-bump-cc <patch|minor|major>` uit (Claude codevaardigheid)
+- [ ] Voer `/version-bump-cc <patch|minor|major>` uit (Claude Code vaardigheid)
   - Hobbels `package.json`, `electron/package.json`
   - Regenereert `CHANGELOG.md` van git commits sinds de laatste tag
   - Werkt README.md badges bij
 - [ ] Controleer CHANGELOG.md handmatig en ruim commit-berichten op indien nodig
 - [ ] Zorg ervoor dat de nieuwste semver-sectie in `CHANGELOG.md` gelijk is aan `package.json` versie
 - [ ] Houd `## [Unreleased]` als de eerste changelog-sectie voor aankomend werk
-- [ ] Update `docs/openapi.yaml` → `info.version` moet gelijk zijn aan `package.json` -versie
+- [ ] Update `docs/openapi.yaml` → `info.version` moet gelijk zijn aan `package.json`-versie
 
 ### Codekwaliteit
 
@@ -144,7 +153,7 @@ matrix automatisch over, zonder label.
 Husky hooks leven in `.husky/` en worden automatisch uitgevoerd bij git-bewerkingen.
 
 - **vooraf vastleggen:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **voorduwen:** snelle deterministische poorten — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (geactiveerd 13-06-2026). Sluit opzettelijk `test:unit` uit (langzaam; gedekt door de CI `test-unit` -taak).
+- **voorduwen:** snelle deterministische poorten — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (geactiveerd 13-06-2026). Sluit opzettelijk `test:unit` uit (langzaam; gedekt door de CI `test-unit`-taak).
   - Voer `npm run test:unit` handmatig uit voordat u de vrijgavetakken indrukt.
 
 Als een hook faalt: los het onderliggende probleem op, niet omzeilen met `--no-verify`.
@@ -161,7 +170,7 @@ Belangrijke wijzigingen: voeg `BREAKING CHANGE:` voettekst of `!` toe na het ber
 
 ### Documentatie
 
-- [ ] `npm run check:docs-sync` -passen (automatisch uitgevoerd door pre-commit)
+- [ ] `npm run check:docs-sync`-passen (automatisch uitgevoerd door pre-commit)
 - [ ] `npm run check:docs-all` gaat voorbij. Het advies `check:deprecated-versions` markeert versies die expliciet zijn toegeschreven aan OmniRoute (3.6.x en eerder) en negeert datums.
 - [ ] `npm run check:env-doc-sync` verlaat 0 — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env-contract is intact
 - [ ] `npm run check:doc-links` verlaat 0 — geen gebroken interne prijsverlagingsreferenties na herstructurering
@@ -175,7 +184,7 @@ Belangrijke wijzigingen: voeg `BREAKING CHANGE:` voettekst of `!` toe na het ber
 
 ### ik18n
 
-- [ ] `npm run i18n:check` verlaat 0 — -vertaalstatus (`.i18n-state.json`) synchroon met brondocumenten (geen afwijkende bronnen in de strikte modus; advies in de waarschuwingsmodus is acceptabel voor last-minute aanpassingen aan documenten, maar moet 0 zijn vóór het taggen)
+- [ ] `npm run i18n:check` verlaat 0 —-vertaalstatus (`.i18n-state.json`) synchroon met brondocumenten (geen afwijkende bronnen in de strikte modus; advies in de waarschuwingsmodus is acceptabel voor last-minute aanpassingen aan documenten, maar moet 0 zijn vóór het taggen)
 - [ ] `npm run i18n:check-ui-coverage` verlaat 0 — elke UI locatie op of boven de dekkingsvloer van 80%
 - [ ] `npm run i18n:sync-ui:dry` rapporteert 0 ontbrekende sleutels in alle 66 doellandinstellingen (elke landinstelling behalve de `en` bron)
 - [ ] Als de Engelse brondocumenten zijn gewijzigd, voert u `npm run i18n:run` uit (vereist `OMNIROUTE_TRANSLATION_API_KEY` in `.env`) voordat u gaat taggen
@@ -222,7 +231,7 @@ De repository gebruikt drie verschillende uitvoermappen — verwissel ze nooit:
 | `.build/` | Bouw tussenproducten — `next build` uitvoer (`distDir`)         | Nee (git genegeerd) |
 | `dist/`   | Verzendbare npm-bundel — samengesteld door `assembleStandalone` | Nee (git genegeerd) |
 
-> **Opmerking van de operator:** de externe VPS -imagemap blijft `/usr/lib/node_modules/omniroute/app/`. Alleen de** in repository** build-uitvoer verplaatst (`app/` → `dist/`). De implementatievaardigheden rsync `dist/` inhoud naar de externe `app/` dir — er zijn geen VPS padwijzigingen vereist.
+> **Opmerking van de operator:** de externe VPS-imagemap blijft `/usr/lib/node_modules/omniroute/app/`. Alleen de** in repository** build-uitvoer verplaatst (`app/` → `dist/`). De implementatievaardigheden rsync `dist/` inhoud naar de externe `app/` dir — er zijn geen VPS padwijzigingen vereist.
 
 **Single-build-stroom:**
 
@@ -241,21 +250,40 @@ Voer NOT voer `npm run build` uit, gevolgd door een afzonderlijke `npm run build
 - [ ] `npm run build:release` slaagt en `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — geen `app.__qa_backup`, `scripts/scratch`, `package-lock.json` of ander lokaal residu
 - [ ] `dist/server.js` bestaat na de build
-- [ ] Optionele lokale rook tijdens verpakte runtime: `npm run dev:candidate -- validate` nadat `npm run dev:candidate -- build` de ingepakte tarball opstart op een geïsoleerde `DATA_DIR` en `/api/health` + `/v1/models` controleert (zie [Bijdrage Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Optioneel lokaal verpakte runtime smoke: `npm run dev:candidate -- validate` nadat `npm run dev:candidate -- build` de verpakte tarball opstart op een geïsoleerde `DATA_DIR` en `/api/health` + `/v1/models` controleert (zie [Bijdrage Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+
+<a id="tagging--release"></a>
 
 ### Taggen en vrijgeven
 
-- [ ] Voer `/generate-release-cc` uit (Claude Code-vaardigheid):
+- [ ] Voordat de release PR wordt samengevoegd: elke poot van**Docker installatievalidatie** op zijn kop geslaagd. Het sluiten van een PR annuleert de runs die nog in de wachtrij staan of in uitvoering zijn
+- [ ] Vóór de tag: de `npm-publish.yml`-repetitie (`dry_run=true`) is groen voor de commit om te taggen ( [details](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Op het hoofd van de release PR eindigden de `Lint`, `Build` en `Unit Tests`-taken als `success`. `Gate / CI` gaat ook over als ze werden overgeslagen
+- [ ] Voer na het samenvoegen `git fetch origin main` uit en vergelijk de bestanden: `git diff --name-only <release PR head> origin/main`. Geen uitvoer betekent dat `main` dezelfde bestanden heeft als de PR. Wacht vóór de tag op elke taak van de `main`-run, omdat sommige alleen daar worden uitgevoerd, zoals `Ecosystem E2E` en `Electron Package Smoke`. De uitzonderingen zijn `Unit Tests`, die de PR al heeft doorgegeven, en de banen die ze nodig hebben: `Coverage`, `SonarQube`, `Gate / CI` en `CI Dashboard`. Lees die wanneer de run eindigt. Een rode baan stopt de tag totdat iemand deze leest. Elke uitvoer betekent wachten op de hele run. Hoe dan ook, de npm-repetitie en de Docker installaties hierboven blijven vereist
+- [ ] Voer `/generate-release-cc` uit (Claude Code vaardigheid):
   - Creëert tag `vX.Y.Z`
   - Duwt tag en tak
-  - Opent GitHub -release met changelog-tekst
-  - Bevestigt Electron -installatieprogramma's (indien gebouwd)
+  - Opent GitHub-release met changelog-tekst
+  - Bevestigt Electron-installatieprogramma's (indien gebouwd)
+
+De releasestatistieken zijn afkomstig van de `CHANGELOG.md` van de tag, dus controleer de totalen voordat u gaat taggen. Een lichaam dat vóór de laatste verzoening is samengesteld, kan andere tellingen hebben. Geef beide bestanden samen weer** na het taggen** en stop als het renderen mislukt. Het volledige grootboek kan de hoofdtekstlimiet van GitHub van 125.000 tekens overschrijden, dus het gaat in de bijlage en de hoofdtekst bewaart het samengestelde concept met de getagde statistieken.
+
 - [ ] Of handmatig:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Het derde argument is het samengestelde Markdown-concept: upgrade-aantekeningen, hoogtepunten en credits. Zonder dit heeft de hoofdtekst alleen de getagde statistieken en een verwijzing naar de bijlage.
+
+Gebruik een nieuwe uitvoermap. Het concept moet één `Release by the numbers` sectie bevatten met beide bijdragerrijen. Als het aangrenzende `Entries by type` label aanwezig is, moet dit worden gevolgd door de bijbehorende tabel. De renderer vervangt de gegenereerde tabellen door de getagde versie en behoudt de omliggende hoogtepunten; het leest nooit de changelog van de werkboom en berekent de totalen van de bijdragers niet opnieuw. Inspecteer de weergegeven hoofdtekst en het item voordat u een GitHub release publiceert of bijwerkt. Publiceer het eerdere concept niet.
 
 ### Aanwenden
 
@@ -269,13 +297,14 @@ Implementeer vaardigheden gebruik de lichte rsync-stroom — no `npm pack`, no `
 - [ ] Build moet worden uitgevoerd waar `node_modules` echt is (hoofdafrekening of `npm ci`'d worktree — NOT een symbolisch gekoppelde werkboom)
 - [ ] Rooktest geïmplementeerd exemplaar:
   - Open `/dashboard/health` → controleer de versiereeks die overeenkomt met de release
-  - Voer een `/v1/chat/completions` -verzoek uit tegen een bekende provider
-  - Controleer of `/api/monitoring/health` `CLOSED` -stroomonderbrekers retourneert
-  - Bevestig dat MCP -transporten reageren (`/mcp` HTTP, `/mcp-sse` SSE)
+  - Voer een `/v1/chat/completions`-verzoek uit tegen een bekende provider
+  - Controleer of `/api/monitoring/health` `CLOSED`-stroomonderbrekers retourneert
+  - Bevestig dat MCP-transporten reageren (`/mcp` HTTP, `/mcp-sse` SSE)
 
 ### Post-release
 
-- [ ] Voer `/capture-release-evidences-cc` uit (Claude codevaardigheid)
+- [ ] Voordat u de PR opent die `main` terugbrengt naar de volgende releasebranch, voert u de catalogusregel uit waarmee PR te maken krijgt. Voer het uit op de eigen branch van de PR(op de release branch wordt `SKIP` afgedrukt), met `BASE_SHA` ingesteld op de punt van de release branch: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, en dan opnieuw met `--catalog=cli`. Open de PR zodat deze kan worden beoordeeld, niet als concept
+- [ ] Voer `/capture-release-evidences-cc` uit (Claude Code vaardigheid)
   - Legt WebP screenshots/recordings van nieuwe functies vast
   - Wordt bijgevoegd bij releaseopmerkingen/blogpost
 - [ ] Update GitHub Discussions / Discord met release-aankondiging
@@ -293,7 +322,7 @@ De Radar-aankondiging is opzettelijk gepleegd met `active: false`. Activering is
 - [ ] Oefen Stripe Checkout en de ondertekende webhook alleen uit in de testmodus
 - [ ] Voer één gecodeerde transactionele e-mailbezorging uit met de goedgekeurde sender/domain
 - [ ] Bewijs back-upherstel en één gecontroleerde onderzoeksrun met een beperkt budget
-- [ ] Keur het BRL/PIX -beoordelingsbeleid goed voordat u donatiebewijs accepteert
+- [ ] Keur het BRL/PIX-beoordelingsbeleid goed voordat u donatiebewijs accepteert
 - [ ] Schakel openbaar afrekenen alleen in na de voorgaande poorten en activeer vervolgens de nieuwe `news.json` ID
 - [ ] Controleer of de Home-banner een gelokaliseerde kopie gebruikt en dat er opnieuw een nieuwe ID verschijnt nadat een oudere ID is verwijderd
 
@@ -335,34 +364,25 @@ Controleer voordat je een release uitbrengt die wijzigingen aan ingebedde servic
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` retourneert `403 LOCAL_ONLY`
 - [ ] Foutreacties van `/api/services/*` bevatten geen `err.stack` of absolute bestandspaden
 
-## Controles voor v3.8.0+
+## v3.8.0 + controles
 
-Controleer deze aanvullende punten voordat je een v3.8.x-release uitbrengt:
+Controleer deze aanvullende items voordat u een v3.8.x-release verzendt:
 
 - [ ] `omniroute --tray` start op macOS (systray2 geïnstalleerd in `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` start op Linux (vereist DISPLAY; duidelijke foutmelding als dit niet is ingesteld)
+- [ ] `omniroute --tray` start op Linux (vereist DISPLAY; sierlijke fout indien niet ingesteld)
 - [ ] `omniroute --tray` start op Windows (PowerShell NotifyIcon, geen extra binaire bestanden)
-- [ ] `omniroute config tray enable` maakt een autostartvermelding aan; uitschakelen verwijdert deze
+- [ ] `omniroute config tray enable` maakt autostart-invoer aan; uitschakelen verwijdert het
 - [ ] `npm install -g omniroute@<this-version>` voert postinstall uit zonder fatale afsluiting
-- [ ] Het updatepad behoudt optionele afhankelijkheden: `omniroute update --apply` en de automatische updater
-      voeren `npm install -g … --include=optional` uit, zodat `optionalDependencies` (better-sqlite3,
-      keytar, tls-client en de llmlingua SLM-stack: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) een update overleven. De ultra `modelPath` SLM-laag heeft ook het
-      tinybert-model nodig, dat bij het eerste gebruik automatisch naar `${DATA_DIR}/models/llmlingua` wordt gedownload. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) plaatst vervolgens de optionele SLM-afhankelijkheden samen in
-      `dist/node_modules`, zodat de worker ÉÉN instantie van `@huggingface/transformers` ^4.2.0
-      vindt — de zelfstandige trace bundelt alleen transformers, niet de dynamisch geïmporteerde
-      optionele afhankelijkheden, waardoor de worker zonder dit llmlingua-2 zou laden tegen transformers uit de root
-      en de SLM-laag ongemerkt zou terugvallen.
-- [ ] `omniroute status` werkt zonder `.env` (CLI-tokenpad, alleen loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` retourneert 401 (altijd beveiligde route)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` retourneert 401 (loopbackbeveiliging)
-- [ ] De SQLite-runtime wordt bij de eerste uitvoering opgelost naar `bundled` (gebundeld binair bestand is geldig voor het platform)
-- [ ] De SQLite-runtime valt terug op `runtime` wanneer `node_modules/better-sqlite3` is verwijderd
-- [ ] Het slimme MCP-filter comprimeert echte `playwright-mcp browser_snapshot`-uitvoer (≥50% reductie)
-- [ ] Alle 10 `skills/omniroute*/SKILL.md`-bestanden zijn openbaar op te halen via een onbewerkte GitHub-URL
-- [ ] De onboardingwizard toont bij een nieuwe configuratie de rondleidingsstap "Hoe het werkt" voor de lagen
-- [ ] De widget voor laagdekking op het hoofddashboard toont aantallen geconfigureerde/actieve lagen
+- [ ] Het updatepad behoudt optionele deps: `omniroute update --apply` en de auto-updater voeren `npm install -g … --include=optional` uit, zodat `optionalDependencies` (better-sqlite3, keytar en de llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) een update overleven. De ultra `modelPath` SLM laag heeft ook het tinybert-model nodig, dat bij het eerste gebruik automatisch naar `${DATA_DIR}/models/llmlingua` wordt gedownload. Postinstall (`scripts/build/colocateOptionals.mjs`) plaatst vervolgens de optionele sluiting SLM in `dist/node_modules`, zodat de werker een SINGLE `@huggingface/transformers` ^4.3.2-instantie — oplost. De standalone trace bundelt alleen transformatoren, niet de dynamisch geïmporteerde optionele opties, dus zonder dit zou de werker llmlingua-2 laden tegen de transformatoren van de root en zou de SLM laag stilletjes mislukken.
+- [ ] `omniroute status` werkt zonder `.env` (CLI tokenpad, alleen loopback)
+- [ ] `curl http://localhost:20128/api/shutdown` retourneert 401 (altijd beschermde route)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` retourneert 401 (loopback-beveiliging)
+- [ ] SQLite runtime wordt bij de eerste run omgezet naar `bundled` (gebundeld binair bestand geldig voor platform)
+- [ ] SQLite runtime valt terug naar `runtime` wanneer `node_modules/better-sqlite3` wordt verwijderd
+- [ ] Slim MCP filter comprimeert echte `playwright-mcp browser_snapshot` uitvoer (≥ 50% reductie)
+- [ ] Alle 10 `skills/omniroute*/SKILL.md` bestanden zijn publiekelijk op te halen via raw GitHub URL
+- [ ] De introductiewizard toont de stap 'Hoe het werkt' bij een nieuwe installatie
+- [ ] De dekkingswidget op het startdashboard toont configured/active-aantallen
 
 ---
 
@@ -404,7 +424,7 @@ De ontwikkel bump commit is gebouwd met git plumping (er wordt geen werkende boo
 
 ### PR preview-artefact (één keer bouwen, dezelfde bytes promoten)
 
-`.github/workflows/preview-artifact.yml` bouwt één productie-tarball van een PR -kop en valideert die exacte build (#8084 -plak (a)). Alleen PRs met dezelfde repository; er wordt niets gepubliceerd.
+`.github/workflows/preview-artifact.yml` bouwt één productie-tarball van een PR-kop en valideert die exacte build (#8084-plak (a)). Alleen PRs met dezelfde repository; er wordt niets gepubliceerd.
 
 ```bash
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-De run doet `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, pakt de tarball in, voert `npm run check:pack-boot` uit (nepgeheimen, kortstondige gegevensmap), herpakt en mislukt tenzij de samenvatting identiek is, en registreert vervolgens `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, Bundler, build policy — `scripts/release/artifact-identity.mjs`) en getuigt van de tarball in een aparte taak. Het promoten van een preview betekent het installeren van die tarball: herbouw nooit vanaf de bron.
+De run doet `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, pakt de tarball in, voert `npm run check:pack-boot` uit (nepgeheimen, kortstondige gegevensmap), herpakt en mislukt tenzij de samenvatting identiek is, en registreert vervolgens `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, Bundler, build policy — `scripts/release/artifact-identity.mjs`) en getuigt van de tarball in een aparte taak. Het promoten van een preview betekent het installeren van die tarball: herbouw nooit vanaf de bron.
 
 ### De verlaging (3.9.0, na GO)
 

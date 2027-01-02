@@ -135,39 +135,40 @@ v první řadě vytvářet zprávy obsahující informace o topologii.
 
 `tests/unit/error-message-sanitization.test.ts` vynucuje:
 
-- Každá trasa pod `/api/model-combo-mappings/*` vrací pro chyby 4xx/5xx sanitizovaná těla odpovědí.
-- `sanitizeErrorMessage` odstraňuje víceřádkové výpisy zásobníku.
-- `sanitizeErrorMessage` nahrazuje absolutní cesty POSIX a Windows za `<path>`.
-- `sanitizeErrorMessage` bezpečně zpracovává vstupy `null`/`undefined`/instance `Error`.
-- `buildErrorBody` ve svém poli `message` nikdy nezpřístupňuje výpisy zásobníku.
+- Každá trasa pod `/api/model-combo-mappings/*` vrací dezinfikovaná těla na 4xx/5xx.
+- `sanitizeErrorMessage` pásy víceřádkové stopy zásobníku.
+- `sanitizeErrorMessage` nahrazuje absolutní cesty POSIX a Windows `<path>`.
+- `sanitizeErrorMessage` bezpečně zpracovává vstupy instancí `null`/`undefined`/`Error`.
+- `buildErrorBody` nikdy nevystavuje stopy zásobníku ve svém poli `message`.
 
-Při přidávání nové trasy nebo executoru zkopírujte vzor kontrol z tohoto souboru. Limit pokrytí (`npm run test:coverage`) vynucuje ≥60 % příkazů/řádků/funkcí/větví — chybové cesty musí být pokryté.
+Při přidávání nové cesty nebo spouštěče zkopírujte vzor tvrzení z tohoto souboru. Brána pokrytí (`npm run test:coverage`) vynucuje ≥ 60 % statements/lines/functions/branches — chybové cesty musí být pokryty.
 
-### Statická kontrola: `npm run check:error-helper`
+### Statická brána: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` prohledává `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` a každý soubor `src/app/api/**/route.ts`, zda se nezachycená chyba v nezpracované podobě (`err.message` / `err.stack`) nebo nezpracované upstreamové `body.error.message` nedostává do těla odpovědi určeného klientovi.
+`scripts/check/check-error-helper.mjs` prohledá `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` a každé `src/app/api/**/route.ts`, zda nehledá nezpracovanou zachycenou chybu (`err.message` / `err.stack`) nebo nezpracovanou upstreamovou `body.error.message` která se dostane do těla na straně klienta.
 
-**Důvěra se vztahuje na jednotlivá volání, nikdy na celý soubor** (G-03, #15159). Kontrola dříve přeskočila celý soubor, jakmile narazila na jakýkoli import z cesty `utils/error` — výjimka na úrovni souboru se tak vztahovala na riziko na úrovni volání. Jediný správný `import { sanitizeErrorMessage }` natrvalo omluvil všechny ostatní výstupy v souboru, a právě tak se do produkce dostal reálný únik, přestože kontrola prošla. Nyní je řádek považován za důvěryhodný pouze tehdy, když skutečně prochází schváleným builderem nebo sanitizátorem:
+**Trust je v rozsahu volání, nikdy v rozsahu souboru** (G-03, #15159). Brána používala k přeskočení celého souboru v okamžiku, kdy viděla jakýkoli import z cesty `utils/error` — se na nebezpečí s rozsahem volání aplikovala výjimka v rozsahu souboru. Jedna správná `import { sanitizeErrorMessage }` trvale omluvila každé další umyvadlo v souboru, což je způsob, jakým se živý únik dodával zeleně. Nyní je linka důvěryhodná pouze tehdy, když skutečně vede přes schváleného stavitele nebo dezinfekce:
 
-| Podoba řádku                                                                                                       | Důvěryhodný?      |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| volá `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                 | ano               |
-| volá kanonický builder, **který tento soubor importuje** z `open-sse/utils/error` nebo `src/lib/api/errorResponse` | ano               |
-| schválený builder je volán **na více řádcích**, takže pole `message:` je na pozdějším řádku                        | ano               |
-| volá lokální `function errorResponse(...)`, jejíž vlastní tělo provádí sanitizaci                                  | ano               |
-| předává `err.message` / `err.stack` kamkoli jinam                                                                  | **ne — porušení** |
+| Tvar čáry                                                                                                           | Důvěryhodný?         |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| volání `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                | Ano                  |
+| volá kanonický stavitel** který tento soubor importuje** od `open-sse/utils/error` nebo `src/lib/api/errorResponse` | Ano                  |
+| je povolán schválený stavitel** víceřádkový** , takže pole `message:` leží na pozdějším řádku                       | Ano                  |
+| volá místní `function errorResponse(...)`, jehož vlastní tělo dezinfikuje                                           | Ano                  |
+| vpřed `err.message` / `err.stack` kamkoli jinam                                                                     | **žádné porušení —** |
 
-Dva důsledky, které je dobré znát:
+Dva důsledky stojí za to vědět:
 
-- Import `errorResponse` neznamená plošnou důvěru. Soubor, který definuje vlastní `errorResponse`, bude v místě volání stále označen, protože kontrola vyhodnocuje důvěru podle symbolu, nikoli podle souboru. Totéž platí pro `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` následované `error: body.error.message` je **sanitizovaný** idiom používaný napříč executory `*-fetch.ts` a není označován.
+- Import `errorResponse` _není_ všeobecná důvěra. Soubor, který definuje svůj vlastní `errorResponse` je stále označen na místě volání, protože brána rozlišuje důvěru podle symbolu, nikoli podle souboru. Totéž platí pro `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` následované `error: body.error.message` je** dezinfikováno** idiom používaný napříč `*-fetch.ts` exekutory a není označen.
 
-Započítávají se oba schválené moduly builderů: `open-sse/utils/error.ts` a `src/lib/api/errorResponse.ts`. Druhý z nich používá přibližně 54 handlerů tras mimo `open-sse` a sanitizuje oba své exporty.
+Počítají se oba schválené moduly stavitelů: `open-sse/utils/error.ts` a `src/lib/api/errorResponse.ts`. Druhým je to, co používají obslužné jednotky ~ 54 mimo `open-sse`, a dezinfikuje oba své exporty.
 
-Dvě podoby, které **nejsou** porušením, přestože je kontrola dříve hlásila jako úniky:
+Dva tvary, které jsou** ne** porušení, která brána jednou nahlásila jako úniky:
 
-- nezpracovaná chyba uvnitř **auditního záznamu** — `saveCallLog({ error: err.message })`, `logToolCall(...)` nebo logger, který přijímá zprávu jako první (`log.error("BATCHES", "sweep failed", { error: err.message })`). Odpověď určená klientovi na následujících řádcích může být statický `buildErrorBody`.
-- **víceřádkové** volání schváleného builderu, kde pole `message:` vůbec neuvádí žádný builder:
+- hrubá chyba uvnitř** řádek auditu** — `saveCallLog({ error: err.message })`, `logToolCall(...)` nebo logger, který přijímá zprávu jako první (`log.error("BATCHES", "sweep failed", { error: err.message })`). Odpověď na dalších řádcích může být statická `buildErrorBody`.
+- A** víceřádkový** schválené volání stavitele, kde pole `message:` neuvádí žádného stavitele:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -175,7 +176,7 @@ Dvě podoby, které **nejsou** porušením, přestože je kontrola dříve hlás
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` zmrazí již existující porušení, takže kontrola blokuje pouze _nová_. `assertNoStale` automaticky odstraní položku, jakmile je její porušení opraveno, takže seznam výjimek nemůže zkamenět. Ochrany proti regresím: `tests/unit/check-error-helper.test.ts` a `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` zmrazí již existující porušení, takže brána blokuje pouze _nová_. `assertNoStale` zahodí záznam automaticky, jakmile je jeho porušení opraveno, takže zmrazení nemůže zkostnařit. Regresní stráže: `tests/unit/check-error-helper.test.ts` a `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Související bezpečnostní mechanismy
 

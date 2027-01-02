@@ -6,11 +6,13 @@
 
 > **TL;DR** — tatlong utos, isang lokal na endpoint, zero buwanang bayad. Walang SaaS billing, walang multi-tenant isolation, walang naka-host na prompt-processing hop. Ang iyong mga prompt ay dumiretso sa provider na iyong pipiliin.
 
+<!-- -->
+
 > **Tala ng bersyon:** nalalapat ang daloy na ito mula sa** v3.8.51** sa. Ang dalawang file na ginagamit nito (`docker-compose.selfhost.yml` at `.env.selfhost.example`) ay wala sa v3.8.50 o anumang naunang tag. Sa v3.8.50, gamitin na lang ang single-container [`docker run` flow sa Docker Guide](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -39,7 +41,7 @@ Nagpapadala OmniRoute ng isang sopistikadong `docker-compose.yml` na may mga pro
 
 - Docker Engine 24 + (o Docker Desktop 4.30 +) gamit ang Compose v2 plugin.
 - ~ 2 GB RAM libre (tingnan [ang Sizing](#sizing-the-container) ).
-- Isang provider API key mula sa anumang suportadong provider (OpenAI, Anthropic, Google, o isa sa [79 provider na may libreng access](./FREE-TIERS-GUIDE.md) ).
+- Isang provider API key mula sa anumang sinusuportahang provider (OpenAI, Anthropic, Google, o isa sa [79 provider na may libreng access](./FREE-TIERS-GUIDE.md) ).
 
 Walang build toolchain, walang Node, walang git clone na kinakailangan: magda-download ka ng dalawang file (ang compose file at ang env template, Step 1) at ang imahe ay nakuha.
 
@@ -47,11 +49,11 @@ Walang build toolchain, walang Node, walang git clone na kinakailangan: magda-do
 
 ## Hakbang 1 — I-configure (1 min)
 
-I-download ang dalawang self-host na file sa isang walang laman na direktoryo, na naka-pin sa release tag, at gawin ang iyong `.env` mula sa template:
+I-download ang dalawang self-host na file sa isang walang laman na direktoryo at gawin ang iyong `.env` mula sa template. Ang `main` branch ang may hawak ng pinakabagong release:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` ay gumagawa ng mga kahilingan `/v1` na nangangailangan ng API key (ang isang naka-log-in na sesyon ng dashboard ay gumagana rin), at ang dashboard ay nangangailangan ng pag-login kapag may isang password. Sa unang pagbisita, gagawa ka ng password sa pag-log in sa onboarding wizard ng dashboard; Ang paglaktaw sa hakbang na iyon ay pinapatay ang pag-login sa dashboard, kahit na may `REQUIRE_API_KEY=true`. Ginagawa ng Docker port-forwarding na hindi lokal ang iyong browser sa container, kaya pagkatapos mong isumite ang password ang wizard ay humihingi ng isang beses na bootstrap token, na ipi-print ng container sa log nito sa sandaling iyon:
+`REQUIRE_API_KEY=true` ay gumagawa ng mga kahilingan `/v1` na nangangailangan ng isang API key (ang isang naka-log-in na sesyon ng dashboard ay gumagana rin), at ang dashboard ay nangangailangan ng pag-login kapag mayroong isang password. Sa unang pagbisita, gagawa ka ng password sa pag-log in sa onboarding wizard ng dashboard; Ang paglaktaw sa hakbang na iyon ay magpapasara sa pag-log in sa dashboard, kahit na may `REQUIRE_API_KEY=true`. Ginagawa ng Docker port-forwarding na hindi lokal ang iyong browser sa container, kaya pagkatapos mong isumite ang password ang wizard ay humihingi ng isang beses na bootstrap token, na ipi-print ng container sa log nito sa sandaling iyon:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ Ang iba pang mga variable (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIRO
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Hilahin ang `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) at `redis:8.8.5-alpine`, magsisimula pareho, at hintaying maging malusog Redis bago mag-boot ang app.
+Hilahin ang `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) at `redis:8.8.6-alpine`, magsisimula pareho, at hintaying maging malusog Redis bago mag-boot ang app.
 
 ### Hakbang 3 — I-verify (30 s)
 
@@ -120,7 +122,7 @@ Ang tatlo ay nagbubuklod sa** loopback lang** bilang default. Redis ay** hindi**
 
 ## Pagkonekta sa isang provider
 
-1. Buksan ang dashboard →** Mga tagapagbigay** .
+1. Buksan ang dashboard →** Mga provider** .
 2. Magdagdag ng provider at i-paste API key nito. Ang mga susi ay naka-encrypt nang walang tigil gamit ang AES-256-GCM; hindi umaalis ang cleartext sa iyong makina.
 3. Ituro ang iyong IDE / ahente sa pinag-isang entry:
 
@@ -148,10 +150,10 @@ Ang memorya ay isang V8 heap ceiling; ang mga katutubong buffer (SQLite, ONNX, b
 
 ## Lokal na binary build (opsyonal)
 
-Mas gusto ang isang binary kaysa sa Docker? Ang npm package ay ang parehong code:
+Mas gusto ang isang binary kaysa sa Docker? Ang npm package ay parehong code:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -168,11 +170,11 @@ npm run build && npm start
 
 ---
 
-## Ang paglalantad sa labas ng localhost
+## Paglalantad nang higit sa localhost
 
-**huwag** i-flip `APP_BIND_HOST=0.0.0.0` habang `REQUIRE_API_KEY=false`. Nagpa-publish iyon ng bukas na `/v1` proxy sa bawat LAN/WAN interface — maaaring masunog ng sinuman sa network ang mga quota ng iyong provider. Ang order ay naayos:
+**huwag** i-flip `APP_BIND_HOST=0.0.0.0` habang `REQUIRE_API_KEY=false`. Nagpa-publish iyon ng bukas na `/v1` proxy sa bawat LAN/WAN interface — maaaring masunog ng sinuman sa network ang mga quota ng iyong provider. Naayos ang order:
 
-1. Itakda `REQUIRE_API_KEY=true` sa `.env`.
+1. Itakda ang `REQUIRE_API_KEY=true` sa `.env`, pagkatapos ay i-restart OmniRoute: binabasa lang nito ang file na iyon kapag nagsimula na ito. Gamit ang Docker Compose, patakbuhin muli `docker compose -f docker-compose.selfhost.yml up -d`, dahil pinapanatili `docker restart` ang lumang halaga.
 2. Lumikha ng password sa pag-log in sa onboarding wizard (tingnan sa itaas) at mag-log in.
 3. _Only then_ set `APP_BIND_HOST=0.0.0.0` (o maglagay ng auth-enforcing reverse proxy sa harap at panatilihin ang loopback).
 
@@ -183,19 +185,43 @@ Para sa TLS / isang domain, patakbuhin ang Caddy o Traefik sa harap at iwanan `A
 ## Data, pag-backup, at pag-reset
 
 - **Data dir** : `./data` (bind-mount sa `/app/data`). Dito nakatira ang lahat SQLite DBs, migration, audit trail, at naka-encrypt na provider key.
-- **Mga backup** : SQLite auto-backup ay naka-on bilang default (`DISABLE_SQLITE_AUTO_BACKUP` ay hindi nakatakda → pinagana). Para sa manu-manong snapshot:
+- **Mga backup** : SQLite auto-backup ay naka-on bilang default (`DISABLE_SQLITE_AUTO_BACKUP` ay hindi nakatakda → pinagana). Para sa isang manu-manong backup, buksan** Mga setting** →** Heneral** →** Imbakan** sa dashboard at i-click** I-backup Ngayon** .** Tingnan ang Mga Backup** sa parehong card ay nagbabalik ng isa, at** I-export ang Database** nagda-download ng kopya para manatili sa isa pang makina.** Mag-import ng Database** naglo-load ng kopyang iyon pabalik.
+
+  Ang kopya lamang ay hindi nakakabawi ng iyong mga kredensyal ng provider. Naka-encrypt ang mga ito, at ang susi ay nasa `./data/server.env`, na nilikha ng OmniRoute sa unang pagsisimula. Panatilihin ang file na iyon kasama ang kopya, sa isang pribadong lugar, dahil ina-unlock nito ang mga kredensyal. Kung itinakda mo `STORAGE_ENCRYPTION_KEY` sa `.env`, panatilihin ang halagang iyon sa halip.
+
+  Kung magpapatakbo ka ng Compose mula sa isang clone ng repository, dalawang script ang magba-back up at mag-restore mula sa host. Ihinto ang OmniRoute bago mo patakbuhin ang alinman sa isa:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Ibalik gamit ang `./bin/restore-data.sh`.
-- **I-reset ang password ng dashboard** :
+
+  Upang i-back up:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Upang ibalik:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Pagkatapos ay simulan muli OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Kung kailangan mo `sudo` para sa mga script, patakbuhin `sudo chown -R 1000:1000 ./data` bago mo ito simulan (tingnan ang `EACCES` entry sa [Mga Karaniwang isyu](#common-issues) ).
+
+- **I-reset ang password ng dashboard** (v3.8.57 o mas bago):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **I-reset ang mga patakaran** (routing/failover/quota sa mga factory default):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Makalipas ang ilang segundo maaari kang mag-sign in gamit ang bagong password. Para sa mas lumang mga larawan, npm at ang desktop app, tingnan ang [Nakalimutan ang Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Para sa TLS / isang domain, patakbuhin ang Caddy o Traefik sa harap at iwanan `A
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Ang mga self-host na file ay wala sa iyong kasalukuyang direktoryo. I-download muna ang mga ito (tingnan [ang Hakbang 1](#step-1--configure-1-min) ); nagpapadala sila mula sa v3.8.51 sa, kaya ang tag-pin URLs ay hindi umiiral para sa v3.8.50 o mas maaga. Sa v3.8.50 gamitin ang [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+Ang mga self-host na file ay wala sa iyong kasalukuyang direktoryo. I-download muna ang mga ito (tingnan [ang Hakbang 1](#step-1--configure-1-min) ). Ang mga ito ay para sa v3.8.51 at mas bago. Sa v3.8.50 gamitin ang [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Dalawang paraan upang ayusin ito, nang hindi binabago ang nakadokumentong defaul
 - **`chown` ang host dir** sa gumagamit ng lalagyan upang maisulat ang bind mount. Ang imahe ay tumatakbo bilang `node` user (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Mag-opt in sa isang pinangalanang volume na pinamamahalaan ng Docker** sa halip na ang bind mount: sa `docker-compose.selfhost.yml`, magkomento sa linya `- ./data:/app/data` at alisin sa komento ang alternatibong `- omniroute-data:/app/data` sa ibaba nito, kasama ang `omniroute-data:` entry sa ilalim ng pinakamataas na antas `volumes:`. Tandaan na nagbabago ito kung saan nakatira ang iyong data:
   - magsisimula ang bagong pinangalanang volume** walang laman** — sa isang umiiral nang pag-install, kopyahin muna `./data` dito, o mag-boot ang OmniRoute bilang bagong instance;
-  - `bin/snapshot-data.sh` at `bin/restore-data.sh` read/write `./data` sa host nang direkta, kaya hindi nila makikita ang mga nilalaman ng pinangalanang volume maliban kung iba-back up mo ito nang hiwalay, halimbawa:
+  - Gumagana `bin/snapshot-data.sh` at `bin/restore-data.sh` sa isang direktoryo ng host, kaya hindi nila nakikita ang pinangalanang volume. I-back up ito nang hiwalay, halimbawa:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,7 +328,7 @@ Bago mo ilantad ang lampas sa loopback:
 - [ ] Umalis `APP_BIND_HOST` sa `127.0.0.1` _unless_ sa likod ng isang proxy na nagpapatupad ng auth
 - [ ] winakasan TLS ng Caddy/Traefik/Cloudflare sa harap (never plain HTTP on WAN)
 - [ ] Redis ay hindi na-publish sa host (ang self-host compose ay nagpapatupad na nito)
-- [ ] regular na naka-back up ang volume `./data` (`bin/snapshot-data.sh`)
+- [ ] `./data` ay regular na naka-back up, kasama ang encryption key nito (tingnan [ang Data, pag-backup, at pag-reset](#data-backups-and-resets) )
 - [ ] Pinaikot ang mga key ng provider ayon sa sariling patakaran ng provider
 
 Para sa buong supply-chain / image / dependency audit dimension, tingnan [SECURITY.md](../../SECURITY.md) at [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

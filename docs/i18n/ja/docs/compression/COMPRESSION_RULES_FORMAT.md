@@ -9,15 +9,15 @@
 > **正規スキーマ（信頼できる唯一の情報源）：** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json)（JSON Schema draft 2020-12）。
 > 以下の例は説明用です。不明な点がある場合は、パックを `_schema.json` に対して検証してください。
 
-## Caveman ルールパック
+## 穴居人ルールパック
 
-Caveman ルールパックは、以下に配置されます。
+Caveman ルール パックは以下に存在します。
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-各パックには、保護対象領域を分離した後、通常の文章に適用される置換ルールが含まれます。
+各パックには、保護領域が分離された後に通常の散文に適用される置換が含まれています。
 
 ```json
 {
@@ -42,24 +42,26 @@ open-sse/services/compression/rules/<language>/<pack>.json
 }
 ```
 
-### Caveman のフィールド
+### 穴居人フィールド
 
-| フィールド               | 必須   | 説明                                                                 |
-| ------------------------ | ------ | -------------------------------------------------------------------- |
-| `language`               | はい   | `en`、`pt-BR`、`es` などの BCP-47 形式に準じた言語キー               |
-| `category`               | はい   | パックのカテゴリーファイル名／カテゴリー（例：`filler`、`dedup`）    |
-| `rules`                  | はい   | 正規表現による置換ルールの配列                                       |
-| `rules[].name`           | はい   | 安定したルール名                                                     |
-| `rules[].pattern`        | はい   | JavaScript 正規表現のソース                                          |
-| `rules[].flags`          | いいえ | JavaScript 正規表現のフラグ。デフォルトは `gi`                       |
-| `rules[].replacement`    | いいえ | 置換文字列、または `replacementMap` に一致がない場合のフォールバック |
-| `rules[].replacementMap` | いいえ | 正規化された一致テキストをキーとする、一致ごとの置換                 |
-| `rules[].context`        | いいえ | `all`、`user`、`assistant`、`system`。デフォルトは `all`             |
-| `rules[].category`       | いいえ | `filler`、`context`、`structural`、`dedup`、`terse`、`ultra`         |
-| `rules[].minIntensity`   | いいえ | `lite`、`full`、`ultra`。デフォルトは `lite`                         |
-| `rules[].description`    | いいえ | 人間が読めるルールの概要                                             |
+| 分野                     | 必須   | 説明                                                                   |
+| ------------------------ | ------ | ---------------------------------------------------------------------- |
+| `language`               | はい   | BCP-47-like言語キー ( `en`、 `pt-BR`、 `es`など)                       |
+| `category`               | はい   | パック カテゴリfilename/category、たとえば`filler`または`dedup`        |
+| `rules`                  | はい   | 正規表現置換ルールの配列                                               |
+| `rules[].name`           | はい   | 安定したルール名                                                       |
+| `rules[].pattern`        | はい   | JavaScript正規表現ソース                                               |
+| `rules[].flags`          | いいえ | JavaScript正規表現フラグ。デフォルトの`gi`                             |
+| `rules[].replacement`    | いいえ | `replacementMap`が見つからなかった場合の置換文字列またはフォールバック |
+| `rules[].replacementMap` | いいえ | 正規化された一致テキストをキーとした一致固有の置換                     |
+| `rules[].context`        | いいえ | `all`、 `user`、 `assistant`、または`system`;デフォルトの`all`         |
+| `rules[].category`       | いいえ | `filler`、 `context`、 `structural`、 `dedup`、 `terse`、または`ultra` |
+| `rules[].minIntensity`   | いいえ | `lite`、 `full`、または`ultra`;デフォルトの`lite`                      |
+| `rules[].description`    | いいえ | 人間が読めるルールの概要                                               |
 
-大文字と小文字を区別したマッチングが重要な場合は、`flags` を使用してください。たとえば、`the OpenAI API` の `the` は削除せず、小文字の文章の前にある冠詞のみを削除する場合です。1 つの正規表現に複数の選択肢があり、それぞれ異なる出力が必要な場合は、`replacementMap` を使用してください。これにより、より高機能な組み込み TypeScript 置換関数の動作を維持しながら、JSON ルールパックをデータのみで構成できます。
+大文字と小文字を区別する一致が重要な場合、たとえば`the OpenAI API`を削除せずに小文字の散文の前に記事を削除する場合は、 `flags`使用します。 1 つの正規表現に異なる出力を必要とする複数の代替がある場合は、 `replacementMap`使用します。これにより、より豊富な組み込みTypeScript置換関数の動作を維持しながら、 JSONルール パックはデータのみに保たれます。
+
+エンジンは`not`、 `não`、 `nicht`などの否定の直後にある一致をスキップします。一致しない場合は、否定が次の単語に適用され、「マージできません」は「マージしません」になります。カテゴリ`terse`または`ultra`のルールは除外され、 `replacement`に`$`が含まれるルールも同様です。
 
 ## RTK フィルターパック
 

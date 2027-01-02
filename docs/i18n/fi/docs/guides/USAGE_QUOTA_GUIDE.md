@@ -173,7 +173,7 @@ Analytiikkataso laskee mille tahansa ajanjaksolle:
 | ------------------------------ | -------------------------------------------------------------------------------------- |
 | **Yhteenveto kortit**          | Pyyntöjen kokonaismäärä, kokonaiskustannukset, tunnukset yhteensä, onnistumisprosentti |
 | **Päivittäinen trendikaavio**  | Hinta + rahakkeita päivässä, pinottu mallin mukaan                                     |
-| **Toiminnan lämpökartta**      | Päivätuntien × viikonpäivän ruudukko, väri = -pyyntöjen määrä                          |
+| **Toiminnan lämpökartta**      | Päivätuntien × viikonpäivän ruudukko, väri =-pyyntöjen määrä                           |
 | **Mallin erittely**            | Ympyräkaavio kustannuksista malleittain                                                |
 | **Palveluntarjoajan erittely** | Pylväskaavio pyynnöistä palveluntarjoajan mukaan                                       |
 | **Parhaat API avaimet**        | Taulukko 10 suosituimmista avaimista hinnan mukaan                                     |
@@ -251,7 +251,7 @@ Otetaan tilannekuvia** jokaisesta pyynnöstä** joka käyttää > 0 -hintaa ja k
 
 ## SenseNova Token Plan -kiintiö
 
-SenseNova Token Plan -saldo näkyy vain SenseNova konsolissa, joka hylkää päättelynäppäimen API. Lukeakseen sen OmniRoute tarvitsee yhteyteen tallennetun konsolin kirjautumistunnuksen (`signin.sensecore.cn`) päivitystunnuksen. Ilman sitä yhteydelle ei näytetä kiintiötä.
+SenseNova Token Plan -saldo näkyy vain SenseNova konsolissa, joka hylkää päättelyavaimen API. Lukeakseen sen OmniRoute tarvitsee yhteyteen tallennetun konsolin kirjautumistunnuksen (`signin.sensecore.cn`) päivitystunnuksen. Ilman sitä yhteydelle ei näytetä kiintiötä.
 
 **Mitkä liitännät:** sisäänrakennettu `sensenova` palveluntarjoaja ja OpenAI- tai Anthropic-yhteensopivat mukautetut yhteydet, joiden `providerSpecificData.baseUrl` isäntä on `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
@@ -260,11 +260,11 @@ SenseNova Token Plan -saldo näkyy vain SenseNova konsolissa, joka hylkää pä�
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` ja `sensenovaAccessToken` on lueteltu `PROVIDER_SPECIFIC_SECRET_FIELDS` :ssä (`src/lib/db/providers/providerSpecificDataSecrets.ts`), joten ne salataan lepotilassa ja poistetaan palveluntarjoajan API -vastauksista.
+`sensenovaRefreshToken` ja `sensenovaAccessToken` on lueteltu `PROVIDER_SPECIFIC_SECRET_FIELDS` :ssä (`src/lib/db/providers/providerSpecificDataSecrets.ts`), joten ne salataan lepotilassa ja poistetaan palveluntarjoajan API-vastauksista.
 
 **Mitä tapahtuu seuraavaksi** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter suunnitelman kiintiö
 
-OpenAdapter -yhteydet näyttävät suunnitelman kiintiönsä** Käyttö → Provider Limits** , lue `https://api.openadapter.in/v1/usage` stä samalla API näppäimellä kuin chatissa (`open-sse/services/usage/openadapter.ts`). OpenAdapter raportoi prosentit, ei pyyntöjen määrää, neljälle ikkunalle: 5 tunnin, päivittäin, viikoittain ja kuukausittain. Päivittäinen ikkuna on vain näyttö, eikä se koskaan ota huomioon reititystä. Yhteys mukautetun URL -pohjan kanssa toisessa isännässä ei näytä kiintiötä, koska sen avainta ei koskaan lähetetä OpenAdapter lle.
+OpenAdapter-yhteydet näyttävät suunnitelman kiintiönsä** Käyttö → Provider Limits** , lue `https://api.openadapter.in/v1/usage` stä samalla API näppäimellä kuin chatissa (`open-sse/services/usage/openadapter.ts`). OpenAdapter raportoi prosentit, ei pyyntöjen määrää, neljälle ikkunalle: 5 tunnin, päivittäin, viikoittain ja kuukausittain. Päivittäinen ikkuna on vain näyttö, eikä se koskaan ota huomioon reititystä. Yhteys mukautetun URL-pohjan kanssa toisessa isännässä ei näytä kiintiötä, koska sen avainta ei koskaan lähetetä OpenAdapter lle.
 
 ---
 
@@ -346,7 +346,7 @@ Vastaus:
 
 Käyttötietoja käytetään kojelaudan tai MCP työkalujen kautta, ei suorien REST vientipäätepisteiden kautta. Käytettävissä oleva analytiikka:
 
-- **`/api/usage/analytics`** — kootut käyttötiedot (ryhmittele mallin, palveluntarjoajan, avaimen mukaan)
+- **`/api/usage/analytics`** — kootut käyttötiedot (ryhmä mallin, palveluntarjoajan, avaimen mukaan)
 - **`/api/usage/quota`** — nykyinen kiintiön tila API avainta kohti
 - **`/api/usage/history`** — pyyntöhistorian lokit
 
@@ -354,7 +354,7 @@ Käyttötietoja käytetään kojelaudan tai MCP työkalujen kautta, ei suorien R
 
 ## MCP työkalut
 
-Kaksi MCP -työkalua paljastaa käyttötiedot agenteille (katso `open-sse/mcp-server/tools/`):
+Kaksi MCP-työkalua paljastaa käyttötiedot agenteille (katso `open-sse/mcp-server/tools/`):
 
 | Työkalu                 | Kuvaus                                                     |
 | ----------------------- | ---------------------------------------------------------- |
@@ -382,7 +382,7 @@ Käyttöhistorian säilyttäminen konfiguroidaan UI tai `/api/settings/database`
 
 Oletusarvoisesti käyttöhistoria säilytetään** 90 päivää** .
 
-Palveluntarjoajan kiintiön tilannevedokset pyyhkäistään erikseen, ja sisäänrakennettu 90 päivän katkaisuaika. Tallennettu arvo korvaa sen:** Kiintiön tilannekuvat (päiviä)** Tietokanta-asetuksissa hyväksyy arvot 1 - 365 ja `retention.quotaSnapshots` API ssä 1 - 3650. Kaikki kyseisellä kojelautasivulla tehdyt tallennukset tallentavat myös kentässä näkyvän arvon.
+Palveluntarjoajan kiintiön tilannevedokset pyyhkäistään erikseen, ja sisäänrakennettu 90 päivän katkaisuaika. Tallennettu arvo korvaa sen:** Kiintiön tilannekuvat (päiviä)** Tietokanta-asetuksissa hyväksyy arvot 1 - 365 ja `retention.quotaSnapshots` API ssä 1 - 3650. Tietokanta-asetusten tallentaminen kojelautaan tallentaa myös kyseisessä kentässä näkyvän arvon.
 
 ### Puhdistus
 
@@ -390,7 +390,7 @@ Palveluntarjoajan kiintiön tilannevedokset pyyhkäistään erikseen, ja sisää
 
 - Tausta cron -prosessin käynnistämä
 - Poistaa tietueet `usage_history` sta, jotka ovat vanhempia kuin määritetty `usageHistory` säilytysasetus
-- Pitää rivit käynnissä avainkohtaisena viikoittaisen USD rajan tai input/output -tunnuksen rajana, vaikka säilytysasetus on lyhyempi kuin kyseisen rajan ikkuna
+- Pitää rivit käynnissä avainkohtaisena viikoittaisen USD rajan tai input/output-tunnuksen rajana, vaikka säilytysasetus on lyhyempi kuin kyseisen rajan ikkuna
 
 ### Varastoinnin arvio
 
@@ -456,7 +456,7 @@ await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 
 ### 5. Tarkasta huippukuluttajat
 
-Käytä kojelautaa tai**`/api/usage/analytics`** ryhmitellä API -avaimen mukaan ja lajitella hinnan mukaan:
+Käytä kojelautaa tai**`/api/usage/analytics`** ryhmitellä API-avaimen mukaan ja lajitella hinnan mukaan:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -475,14 +475,14 @@ GET /api/usage/analytics?groupBy=apiKey
 ### "Tietoja puuttuu"
 
 - Tarkista DB säilytysasetukset kohdasta Dashboard → Database → Cleanup — vanhat tietueet poistetaan säännöllisen puhdistustehtävän (`src/lib/db/cleanup.ts`) toimesta.
-- Tarkista `src/lib/db/usage*.ts` — -virheiden varalta DB -kirjoitusvirheet kirjataan lokiin, mutta niitä ei näytetä
+- Tarkista `src/lib/db/usage*.ts` —-virheiden varalta DB-kirjoitusvirheet kirjataan lokiin, mutta niitä ei näytetä
 - Varmista, että pyyntö todella saavutti `chatCore` — check -yhdistelmäreitityksen
 
 ### "Kiintiötä ei panna täytäntöön"
 
 - Tarkista avaimen `quotaLimit` asetus
 - Tarkista, että `quotaWindow` on asetettu oikein
-- Etsi `quotaSnapshots` -tietueita — ne tulisi luoda jokaisesta pyynnöstä
+- Etsi `quotaSnapshots`-tietueita — ne tulisi luoda jokaisesta pyynnöstä
 
 ---
 
@@ -491,5 +491,5 @@ GET /api/usage/analytics?groupBy=apiKey
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Kaavio käyttötaulukoille
 - [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
 - [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kuinka `auto/fast`, `auto/cheap` vähentää kustannuksia
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Täysi `/api/usage/*` -viite
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Täysi `/api/usage/*`-viite
 - Lähde: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

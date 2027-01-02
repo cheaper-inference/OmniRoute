@@ -38,7 +38,16 @@ npm run test:e2e           # không bắt buộc nhưng được khuyến nghị
 
 **Thiết lập một lần (chủ sở hữu):** npmjs.com gói → `omniroute` → Cài đặt → _Nhà xuất bản đáng tin cậy_ → GitHub: chủ sở hữu `diegosouzapw`, repo `OmniRoute`, quy trình làm việc `npm-publish.yml` (môi trường: không có). Cho đến khi điều đó tồn tại, bước tự động không thành công với `ENEEDAUTH`: gửi lại với `publish_mode=staged` (bên dưới) hoặc `direct`.
 
-Gửi `npm-publish.yml` trên giới thiệu ứng viên bằng `dry_run=true` để xác thực tarball của nó và ma trận cài đặt mà không xuất bản. Bản tóm tắt lần chạy ghi lại SHA-256.
+**Bắt buộc trước mỗi thẻ:** gửi `npm-publish.yml` với `dry_run=true` trong lần xác nhận cuối cùng. Nó xây dựng, đóng gói, khởi động và cài đặt tarball theo cách xuất bản mà không cần xuất bản; bản tóm tắt lần chạy ghi lại SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Màu xanh lá** có nghĩa là `publish` và mọi chặng `validate-npm-install` đều thành công và công việc xuất bản bị bỏ qua.
+- **Màu đỏ** có nghĩa là không có thẻ: sửa nhánh phát hành và luyện tập phần đầu mới.
+- Diễn tập lại khi tệp được gửi đã thay đổi kể từ khi diễn tập hoặc khi tệp đã quá 24 giờ: `npm install` giải quyết phạm vi phụ thuộc vào ngày tệp chạy.
+- Thẻ tiếp tục cam kết `main`. Chạy `git fetch origin main`. Nếu `git diff --name-only <rehearsed commit> origin/main` liệt kê một tệp được gửi, hãy luyện tập `main` (`--ref main`).
 
 ### Xuất bản theo giai đoạn (theo yêu cầu — `publish_mode=staged`)
 
@@ -59,7 +68,7 @@ Quy trình công việc npm-publish không còn xuất bản trực tiếp nữa
 
 **Docker Hub `latest` (bắt buộc trên mỗi lần xuất bản SemVer ổn định):** quy trình làm việc `docker-publish` phải gắn thẻ** cả hai** `X.Y.Z` và khi `should-promote-latest.sh` đồng ý thì đây là SemVer ổn định cao nhất, `:latest` với** cùng một thông báo** . Sau công việc: Thông báo Hub `latest` bằng thông báo SemVer mới và `last_updated` đã được di chuyển. Đừng để `:latest` trên bản dựng cũ hơn trong khi ghi chú phát hành nói về các bản sửa lỗi chỉ tồn tại trên git. Soạn khởi động nhanh sử dụng `:latest`; GitOps nên tiếp tục ghim `X.Y.Z`. Xem [các kênh phát hành Docker](../guides/DOCKER_GUIDE.md#release-channels) và #10317.
 
-**Kho lưu trữ tổ chức Docker Hub (`cheaperinference/omniroute`):** Docker Hub không thể di chuyển kho lưu trữ giữa các không gian tên, vì vậy `diegosouzapw/omniroute` giữ lịch sử kéo và mọi bản phát hành, đồng thời công việc `mirror-org-dockerhub` của `docker-publish` sao chép từng phiên bản đã phát hành (và `:latest` khi được quảng bá) từ `ghcr.io/cheaper-inference/omniroute` sang kho lưu trữ của tổ chức. Nó cần những bí mật `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; không có chúng, công việc vẫn xanh với cảnh báo "Docker Hub org mirror bị bỏ qua" và các cơ quan đăng ký khác xuất bản bình thường. Để xuất bản phiên bản đã phát hành sau đó, hãy chạy** Hành động → Phản chiếu hình ảnh Docker tới Docker Hub org → Run quy trình làm việc** với `version=X.Y.Z` (và `promote_latest` cho phiên bản ổn định cao nhất): nó sao chép các hình ảnh hiện có, không xây dựng lại. Tổng quan về Docker Hub của kho lưu trữ đó được thiết lập bằng tay: API chỉnh sửa nó sẽ từ chối Mã thông báo truy cập của tổ chức. Dán nội dung của `deploy/dockerhub/README.md`, cùng một tệp mà quy trình xuất bản gửi tới `diegosouzapw/omniroute`.
+**Kho lưu trữ tổ chức Docker Hub (`cheaperinference/omniroute`):** Docker Hub không thể di chuyển kho lưu trữ giữa các không gian tên, vì vậy `diegosouzapw/omniroute` giữ lịch sử kéo và mọi bản phát hành, đồng thời công việc `mirror-org-dockerhub` của `docker-publish` sao chép từng phiên bản đã phát hành (và `:latest` khi được quảng bá) từ `ghcr.io/cheaper-inference/omniroute` sang kho lưu trữ của tổ chức. Nó cần các bí mật `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; không có chúng, công việc vẫn xanh với cảnh báo "Docker Hub org mirror bị bỏ qua" và các cơ quan đăng ký khác xuất bản bình thường. Để xuất bản phiên bản đã phát hành sau đó, hãy chạy** Hành động → Phản chiếu hình ảnh Docker tới Docker Hub org → Run quy trình làm việc** với `version=X.Y.Z` (và `promote_latest` cho phiên bản ổn định cao nhất): nó sao chép các hình ảnh hiện có, không xây dựng lại. Tổng quan về Docker Hub của kho lưu trữ đó được thiết lập bằng tay: API chỉnh sửa nó sẽ từ chối Mã thông báo truy cập của tổ chức. Dán nội dung của `deploy/dockerhub/README.md`, cùng một tệp mà quy trình xuất bản gửi tới `diegosouzapw/omniroute`.
 
 Quy trình làm việc tương tự cũng sao chép mọi bản phát hành vào gói GHCR cũ `ghcr.io/diegosouzapw/omniroute` cho đến ngày 30 tháng 6 năm 2027, do đó, các lượt cài đặt vẫn được ghim vào gói đó sẽ tiếp tục cập nhật; chỉ mục của nó mang mô tả "đã chuyển đến `ghcr.io/cheaper-inference/omniroute`". Nó cần bí mật `GHCR_LEGACY_TOKEN` (mã thông báo truy cập cá nhân cổ điển của `diegosouzapw` với `write:packages`); không có nó thì công việc đó sẽ bị bỏ qua với cảnh báo "Đã bỏ qua gương GHCR kế thừa".
 
@@ -107,7 +116,7 @@ mà không cần bất kỳ nhãn nào.
 
 ### Phiên bản & Nhật ký thay đổi
 
-- [ ] Chạy `/version-bump-cc <patch|minor|major>` (kỹ năng mã Claude )
+- [ ] Chạy `/version-bump-cc <patch|minor|major>` (kỹ năng Claude Code )
   - Va chạm `package.json`, `electron/package.json`
   - Tạo lại `CHANGELOG.md` từ các cam kết git kể từ thẻ cuối cùng
   - Cập nhật huy hiệu README.md
@@ -243,19 +252,38 @@ Do NOT chạy `npm run build` theo sau là một `npm run build:cli` riêng đ�
 - [ ] `dist/server.js` tồn tại sau khi xây dựng
 - [ ] Khói thời gian chạy đóng gói cục bộ tùy chọn: `npm run dev:candidate -- validate` sau `npm run dev:candidate -- build` khởi động tarball được đóng gói trên `DATA_DIR` bị cô lập và kiểm tra `/api/health` + `/v1/models` (xem [Con đường vàng đóng góp](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Gắn thẻ và phát hành
 
-- [ ] Chạy `/generate-release-cc` (kỹ năng Mã Claude ):
+- [ ] Trước khi hợp nhất phát hành PR: mỗi chặng của** xác thực cài đặt Docker** đã thành công trên đầu của nó. Đóng PR sẽ hủy các lần chạy mà nó vẫn đang xếp hàng đợi hoặc đang diễn ra
+- [ ] Trước thẻ: buổi diễn tập `npm-publish.yml` (`dry_run=true`) có màu xanh lục cho thẻ cam kết ( [chi tiết](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Khi phát hành phần đầu của PR, các công việc `Lint`, `Build` và `Unit Tests` đã hoàn thành dưới dạng `success`. `Gate / CI` cũng vượt qua khi chúng bị bỏ qua
+- [ ] Sau khi hợp nhất, hãy chạy `git fetch origin main` và so sánh các tệp: `git diff --name-only <release PR head> origin/main`. Không có đầu ra có nghĩa là `main` có cùng tệp với PR. Trước thẻ, hãy đợi mọi công việc của `main` chạy, vì một số công việc chỉ chạy ở đó, chẳng hạn như `Ecosystem E2E` và `Electron Package Smoke`. Các trường hợp ngoại lệ là `Unit Tests`, đã được chuyển qua PR và các công việc cần chúng: `Coverage`, `SonarQube`, `Gate / CI` và `CI Dashboard`. Đọc chúng khi quá trình chạy kết thúc. Công việc màu đỏ sẽ dừng thẻ cho đến khi có ai đó đọc nó. Bất kỳ đầu ra nào cũng có nghĩa là phải chờ toàn bộ quá trình chạy. Dù bằng cách nào, việc diễn tập npm và cài đặt Docker ở trên vẫn cần thiết
+- [ ] Chạy `/generate-release-cc` (kỹ năng Claude Code ):
   - Tạo thẻ `vX.Y.Z`
   - Đẩy thẻ và nhánh
   - Mở bản phát hành GitHub với nội dung thay đổi
   - Đính kèm trình cài đặt Electron (nếu được xây dựng)
+
+Số liệu thống kê phát hành đến từ `CHANGELOG.md` của thẻ, vì vậy hãy kiểm tra tổng số trước khi gắn thẻ. Cơ quan soạn thảo trước lần hòa giải cuối cùng có thể có các tội danh khác. Kết xuất cả hai tệp cùng nhau** sau khi gắn thẻ** và dừng nếu kết xuất không thành công. Sổ cái đầy đủ có thể vượt quá giới hạn nội dung 125.000 ký tự của GitHub, do đó, nó sẽ nằm trong tệp đính kèm và nội dung sẽ giữ bản nháp được quản lý với số liệu thống kê được gắn thẻ.
+
 - [ ] Hoặc bằng tay:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Đối số thứ ba là bản dự thảo Markdown được tuyển chọn: ghi chú nâng cấp, điểm nổi bật và phần ghi công. Không có nó, nội dung chỉ có số liệu thống kê được gắn thẻ và một con trỏ tới tệp đính kèm.
+
+Sử dụng một thư mục đầu ra mới. Bản nháp phải bao gồm một phần `Release by the numbers` với cả hai hàng đóng góp. Nếu có nhãn `Entries by type` liền kề của nó thì nó phải được theo sau bởi bảng của nó. Trình kết xuất thay thế các bảng được tạo bằng phiên bản được gắn thẻ và giữ các điểm nổi bật xung quanh; nó không bao giờ đọc nhật ký thay đổi của cây làm việc hoặc tính toán lại tổng số người đóng góp. Kiểm tra nội dung và nội dung được hiển thị trước khi xuất bản hoặc cập nhật Bản phát hành GitHub. Không xuất bản bản dự thảo trước đó.
 
 ### Triển khai
 
@@ -275,7 +303,8 @@ Triển khai các kỹ năng sử dụng luồng rsync nhẹ — no `npm pack`, 
 
 ### Sau phát hành
 
-- [ ] Chạy `/capture-release-evidences-cc` (kỹ năng mã Claude )
+- [ ] Trước khi mở PR đưa `main` trở lại nhánh phát hành tiếp theo, hãy chạy quy tắc danh mục mà PR sẽ gặp phải. Chạy nó trên nhánh riêng của PR(trên nhánh phát hành nó in `SKIP`), với `BASE_SHA` được đặt ở đầu nhánh phát hành: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, sau đó lại với `--catalog=cli`. Mở PR sẵn sàng để xem xét, không phải dưới dạng bản nháp
+- [ ] Chạy `/capture-release-evidences-cc` (kỹ năng Claude Code )
   - Ghi lại WebP screenshots/recordings các tính năng mới
   - Đính kèm ghi chú phát hành/bài viết blog
 - [ ] Cập nhật GitHub Thảo luận / Discord với thông báo phát hành
@@ -335,34 +364,25 @@ Trước khi phát hành bất kỳ bản phát hành nào có thay đổi đố
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` trả về `403 LOCAL_ONLY`
 - [ ] Các phản hồi lỗi từ `/api/services/*` không chứa `err.stack` hoặc đường dẫn tệp tuyệt đối
 
-## Các bước kiểm tra cho v3.8.0+
+## kiểm tra + v3.8.0
 
-Trước khi phát hành bất kỳ bản phát hành v3.8.x nào, hãy xác minh thêm các mục sau:
+Trước khi gửi bất kỳ bản phát hành v3.8.x nào, hãy xác minh các mục bổ sung sau:
 
-- [ ] `omniroute --tray` khởi động trên macOS (systray2 được cài đặt vào `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` khởi động trên Linux (yêu cầu DISPLAY; báo lỗi hợp lý nếu chưa được đặt)
+- [ ] khởi động `omniroute --tray` trên macOS (systray2 được cài đặt vào `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` khởi động trên Linux (yêu cầu DISPLAY; lỗi duyên dáng nếu không được đặt)
 - [ ] `omniroute --tray` khởi động trên Windows (PowerShell NotifyIcon, không có tệp nhị phân bổ sung)
-- [ ] `omniroute config tray enable` tạo mục tự động khởi động; thao tác vô hiệu hóa sẽ xóa mục đó
-- [ ] `npm install -g omniroute@<this-version>` chạy postinstall mà không thoát do lỗi nghiêm trọng
-- [ ] Quá trình cập nhật giữ lại các dependency tùy chọn: `omniroute update --apply` và trình tự động cập nhật
-      chạy `npm install -g … --include=optional` để `optionalDependencies` (better-sqlite3,
-      keytar, tls-client và ngăn xếp SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) vẫn tồn tại sau khi cập nhật. Tầng SLM ultra `modelPath` cũng cần mô hình
-      tinybert, được tự động tải xuống `${DATA_DIR}/models/llmlingua` trong lần sử dụng đầu tiên. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) sau đó đặt closure tùy chọn của SLM vào cùng vị trí trong
-      `dist/node_modules` để worker phân giải MỘT instance `@huggingface/transformers` ^4.2.0
-      DUY NHẤT — trace độc lập chỉ đóng gói transformers, không đóng gói các dependency tùy chọn được import động,
-      vì vậy nếu không có bước này, worker sẽ tải llmlingua-2 với transformers ở root
-      và tầng SLM sẽ âm thầm chuyển sang chế độ fail-open.
-- [ ] `omniroute status` hoạt động khi không có `.env` (đường dẫn token CLI, chỉ loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` trả về 401 (route luôn được bảo vệ)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` trả về 401 (bộ bảo vệ loopback)
-- [ ] Runtime SQLite phân giải thành `bundled` trong lần chạy đầu tiên (tệp nhị phân đi kèm hợp lệ cho nền tảng)
-- [ ] Runtime SQLite chuyển sang `runtime` khi `node_modules/better-sqlite3` bị xóa
-- [ ] Bộ lọc MCP thông minh nén đầu ra thực tế của `playwright-mcp browser_snapshot` (mức giảm ≥50%)
-- [ ] Tất cả 10 tệp `skills/omniroute*/SKILL.md` đều có thể được truy xuất công khai qua URL GitHub raw
-- [ ] Trình hướng dẫn làm quen hiển thị bước giới thiệu các tầng "Cách thức hoạt động" khi thiết lập mới
-- [ ] Tiện ích phạm vi tầng trên bảng điều khiển chính hiển thị số lượng đã cấu hình/đang hoạt động
+- [ ] `omniroute config tray enable` tạo mục tự khởi động; vô hiệu hóa loại bỏ nó
+- [ ] `npm install -g omniroute@<this-version>` chạy sau khi cài đặt mà không có lối thoát nguy hiểm
+- [ ] Đường dẫn cập nhật giữ các deps tùy chọn: `omniroute update --apply` và trình cập nhật tự động chạy `npm install -g … --include=optional` để `optionalDependencies` (better-sqlite3, keytar và ngăn xếp lllmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) tồn tại trong bản cập nhật. Cấp siêu `modelPath` SLM cũng cần mô hình tinybert, được tự động tải xuống `${DATA_DIR}/models/llmlingua` trong lần sử dụng đầu tiên. Sau khi cài đặt (`scripts/build/colocateOptionals.mjs`) sau đó đặt vị trí đóng tùy chọn SLM vào `dist/node_modules` để nhân viên giải quyết một phiên bản SINGLE `@huggingface/transformers` ^4.3.2 — dấu vết độc lập chỉ gói các máy biến áp, không phải các tùy chọn được nhập động, vì vậy nếu không có điều này, nhân viên sẽ tải llmlingua-2 vào các máy biến áp của thư mục gốc và tầng SLM sẽ âm thầm không mở được.
+- [ ] `omniroute status` hoạt động không có `.env` (đường dẫn mã thông báo CLI, chỉ lặp lại)
+- [ ] `curl http://localhost:20128/api/shutdown` trả về 401 (tuyến luôn được bảo vệ)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` trả về 401 (bảo vệ loopback)
+- [ ] thời gian chạy SQLite phân giải thành `bundled` trong lần chạy đầu tiên (gói nhị phân hợp lệ cho nền tảng)
+- [ ] thời gian chạy SQLite quay trở lại `runtime` khi `node_modules/better-sqlite3` bị xóa
+- [ ] Bộ lọc MCP thông minh nén đầu ra `playwright-mcp browser_snapshot` thực (giảm ≥ 50%)
+- [ ] Tất cả 10 tệp `skills/omniroute*/SKILL.md` đều có thể tìm nạp công khai qua GitHub URL thô
+- [ ] Trình hướng dẫn giới thiệu hiển thị bước tham quan cấp độ "Cách thức hoạt động" khi thiết lập mới
+- [ ] Tiện ích bao phủ cấp trang tổng quan chính hiển thị số lượng configured/active
 
 ---
 
@@ -377,7 +397,7 @@ npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` không thực hiện gì: nó đọc git và `gh` và in toàn bộ chuỗi các điều kiện tiên quyết — (nguồn giải quyết, kho lưu trữ nguồn có lịch sử đầy đủ — một bản sao nông không thể đẩy `stable/v3`, bên nhận từ chối gói ở cha mẹ được ghép đầu tiên, vì vậy hãy cắt từ một bản sao đầy đủ hoặc `git fetch --unshallow origin` trước đó. Thẻ — trước đó tồn tại, `package.json` là phiên bản đích, vấn đề `release-freeze` đang mở, không có vấn đề `Release branch not green` mở nào trên nhánh phát hành hiện tại — một nhánh không tồn tại báo cáo `?` không xác định, không bao giờ hàng đợi — màu xanh lá cây đưa ra bản phát hành PRs (G11: `config/merge-queue/config.json` hợp lệ, `bases` của nó quản lý nhánh phát hành, `mode` `live`, nhãn của nó tồn tại), bộ quy tắc `release/*` vẫn chặn việc xóa và ép buộc, và `stable/v3` và `develop` chưa tồn tại), hai bước nhánh mà trình kích hoạt quy trình làm việc không hoạt động và các điều kiện `if:` trở thành đúng (và được kiểm soát bởi một biến kho lưu trữ hoặc được ghim vào kho lưu trữ chuẩn), các thẻ phân phối dự kiến (`latest` → 3.9.0, `next` và `nightly` trống) và khôi phục. Thoát `0` = `RESULT: READY`, `1` = điều kiện tiên quyết chặn không thành công (`✗`), lỗi sử dụng `2` =. `--advisory <id,...>` hạ cấp kiểm tra xuống cảnh báo (`!`) mà không ẩn nó.
+`scripts/release/dry-run-lts-cut.mjs` không thực hiện gì: nó đọc git và `gh` và in toàn bộ chuỗi các điều kiện tiên quyết — (nguồn giải quyết, kho lưu trữ nguồn có lịch sử đầy đủ — một bản sao nông không thể đẩy `stable/v3`, bên nhận từ chối gói ở cha mẹ được ghép đầu tiên, vì vậy hãy cắt từ một bản sao đầy đủ hoặc `git fetch --unshallow origin` trước đó thẻ — trước đó tồn tại, `package.json` là phiên bản đích, vấn đề `release-freeze` đang mở, không có vấn đề `Release branch not green` mở nào trên nhánh phát hành hiện có — một nhánh không tồn tại báo cáo `?` không xác định, không bao giờ hàng đợi — màu xanh lá cây đưa ra bản phát hành PRs (G11: `config/merge-queue/config.json` hợp lệ, `bases` của nó quản lý nhánh phát hành, `mode` `live`, nhãn của nó tồn tại), bộ quy tắc `release/*` vẫn chặn việc xóa và đẩy mạnh, và `stable/v3` và `develop` chưa tồn tại), hai bước nhánh mà trình kích hoạt quy trình làm việc không hoạt động và các điều kiện `if:` trở thành đúng (và được kiểm soát bởi một biến kho lưu trữ hoặc được ghim vào kho lưu trữ chuẩn), các thẻ phân phối dự kiến (`latest` → 3.9.0, `next` và `nightly` trống) và khôi phục. Thoát `0` = `RESULT: READY`, `1` = điều kiện tiên quyết chặn không thành công (`✗`), lỗi sử dụng `2` =. `--advisory <id,...>` hạ cấp kiểm tra xuống cảnh báo (`!`) mà không ẩn nó.
 
 Chạy thử phần cắt thực trong khi bản đóng băng của bản phát hành 3.9.0 vẫn mở — các nhánh được tạo sau thẻ và trước khi Giai đoạn 12c gỡ bỏ phần đóng băng.
 
@@ -402,7 +422,7 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
 
 Cam kết phát triển được xây dựng bằng hệ thống ống nước git (không có cây làm việc nào được chạm vào) và va chạm năm tệp giống như một cam kết mở chu kỳ: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` và `docs/openapi.yaml`. Phần `[4.0.0]` CHANGELOG và các gương i18n của nó được mở vào `develop` sau đó, trước PR đầu tiên của nó. Tập lệnh không bao giờ thay đổi npm dist-tags — diễn tập những tập lệnh đó trên gói đầu.
 
-### tạo phẩm xem trước PR (xây dựng một lần, quảng bá cùng một byte)
+### tạo phẩm xem trước PR (xây dựng một lần, quảng bá các byte giống nhau)
 
 `.github/workflows/preview-artifact.yml` xây dựng một tarball sản xuất từ đầu PR và xác thực bản dựng chính xác đó (#8084 slice (a)). Chỉ PRs cùng một kho lưu trữ; không có gì được công bố
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Quá trình chạy thực hiện `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, đóng gói tarball, chạy `npm run check:pack-boot` (bí mật giả, thư mục dữ liệu phù du), đóng gói lại và thất bại trừ khi thông báo giống hệt nhau, sau đó ghi lại `artifact-identity.json` (đầu SHA, SHA cơ sở, hàm băm lockfile, nền tảng, Arch, nút ABI, bộ đóng gói, chính sách xây dựng — `scripts/release/artifact-identity.mjs`) và chứng thực tarball trong một công việc riêng biệt. Quảng bá bản xem trước có nghĩa là cài đặt tarball đó: không bao giờ xây dựng lại từ nguồn.
+Quá trình chạy thực hiện `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, đóng gói tarball, chạy `npm run check:pack-boot` (bí mật giả, thư mục dữ liệu phù du), đóng gói lại và thất bại trừ khi bản tóm tắt giống hệt nhau, sau đó ghi `artifact-identity.json` (đầu SHA, SHA cơ sở, hàm băm lockfile, nền tảng, vòm, nút ABI, bộ đóng gói, chính sách xây dựng — `scripts/release/artifact-identity.mjs`) và chứng thực tarball trong một công việc riêng biệt. Quảng bá bản xem trước có nghĩa là cài đặt tarball đó: không bao giờ xây dựng lại từ nguồn.
 
 ### Phần cắt (3.9.0, sau GO)
 

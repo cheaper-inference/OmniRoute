@@ -12,18 +12,18 @@ OmniRoute شامل یک سیستم مدیریت پراکسی با امکانات
 
 ## فهرست مطالب
 
-- [چرا از پراکسیها استفاده کنیم؟](#why-use-proxies)
+- [چرا از پروکسی ها استفاده کنیم؟](#why-use-proxies)
 - [نمای کلی معماری](#architecture-overview)
-- [سیستم پراکسی ۴سطحی](#4-level-proxy-system)
-- [رجیستری پراکسی (CRUD)](#proxy-registry-crud)
-- [بازار رایگان 1proxy](#1proxy-free-proxy-marketplace)
-- [چرخش پراکسی](#proxy-rotation)
-- [ضدشناسایی و حالت مخفی](#anti-detection--stealth)
-- [حالتهای پراکسی بالادستی](#upstream-proxy-modes)
-- [رابط کاربری داشبورد](#dashboard-ui)
+- [سیستم پروکسی 4 سطحی](#4-level-proxy-system)
+- [رجیستری پروکسی (CRUD)](#proxy-registry-crud)
+- [1پروکسی بازار آزاد](#1proxy-free-proxy-marketplace)
+- [چرخش پروکسی](#rotation-strategies)
+- [ضد تشخیص و پنهان کاری](#anti-detection--stealth)
+- [حالت های پروکسی بالادست](#upstream-proxy-modes)
+- [داشبورد UI](#dashboard-ui)
 - [مرجع API](#api-reference)
 - [متغیرهای محیطی](#environment-variables)
-- [عیبیابی](#troubleshooting)
+- [عیب یابی](#troubleshooting)
 
 ---
 
@@ -427,7 +427,7 @@ IP شما (مسدودشده) → IP پروکسی (US) → API ارائهدهند
 
 | حالت          | توضیحات                                                                 |
 | ------------- | ----------------------------------------------------------------------- |
-| `native`      | OmniRoute مسیریابی پروکسی را مستقیماً مدیریت میکند (پیشفرض)             |
+| `native`      | OmniRoute مسیریابی پروکسی را مستقیماً مدیریت میکند (پیشفرض)              |
 | `cliproxyapi` | مدیریت را به یک نمونه خارجی CLIProxyAPI واگذار میکند                    |
 | `fallback`    | ابتدا حالت بومی را امتحان میکند و در صورت شکست به CLIProxyAPI بازمیگردد |
 

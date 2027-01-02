@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth-omleidings-URI
+## 4. OAuth Omleiding URI
 
 ### Het probleem
 
-Google OAuth vereist een geldige omleidings-URI. OmniRoute gebruikt standaard `http://127.0.0.1:20128/callback` (loopback). Dit werkt voor lokale builds, maar **werkt niet voor externe implementaties** (bijvoorbeeld een server die via een LAN-IP wordt benaderd).
+Google OAuth vereist een geldige omleiding URI. OmniRoute's standaard gebruikt `http://127.0.0.1:20128/callback` (loopback). Dit werkt voor lokale builds, maar** mislukt voor implementaties op afstand** (bijvoorbeeld een server waartoe toegang wordt verkregen via LAN IP).
 
-Google weigert omleidings-URI's die:
+Google verwerpt de omleiding URIs die:
 
-- IP-adressen gebruiken (het moet een domein zijn dat eindigt op `.com`, `.org`, enz.)
-- Niet overeenkomen met de geregistreerde omleidings-URI's in de configuratie van de OAuth-client
+- Gebruik IP-adressen (moet een domein zijn dat eindigt op `.com`, `.org`, etc.)
+- Kom niet overeen met de geregistreerde omleiding URIs in de OAuth clientconfiguratie
 
 ### De oplossing
 
-**Optie A: De ingebouwde OAuth-flow gebruiken (standaard)**
+**Optie A: Gebruik de ingebouwde OAuth-stroom (standaard)**
 
-- Werkt wanneer u OmniRoute benadert via `localhost` of `127.0.0.1`
+- Werkt wanneer u OmniRoute opent vanuit `localhost` of `127.0.0.1`
 - Geen configuratie nodig
 
 **Optie B: Aangepaste OAuth-inloggegevens**
 
-- Stel `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` in uw omgeving in
-- Geef uw eigen Google OAuth-inloggegevens op:
+- Stel `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` in in uw omgeving
+- Geef uw eigen Google OAuth inloggegevens op:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Registreer `https://your-domain.com/callback` als een geautoriseerde omleidings-URI in Google Cloud Console
 
-**Optie C: De agy-CLI gebruiken voor de eerste aanmelding**
+- Registreer `https://your-domain.com/callback` als een geautoriseerde omleiding URI in Google Cloud Console
 
-- Voer `agy login` uit op de machine die toegang zal krijgen tot OmniRoute
-- De OAuth-flow wordt lokaal voltooid en de tokens worden opgeslagen
-- Importeer de verbinding via het Dashboard in OmniRoute
+**Optie C: Gebruik agy CLI voor de eerste aanmelding**
+
+- Voer `agy login` uit op de machine die toegang krijgt tot OmniRoute
+- De OAuth stroom wordt lokaal voltooid, tokens worden opgeslagen
+- Importeer de verbinding in OmniRoute via Dashboard
 
 ### Beperkingen
 
-- Aangepaste OAuth-inloggegevens vereisen een domeinnaam (Google accepteert geen IP-adressen als omleidings-URI's)
-- Als u geen domein hebt, gebruikt u in plaats daarvan optie A of C
+- Aangepaste OAuth referenties vereisen een domeinnaam (Google accepteert geen IP-adressen als omleiding URIs)
+- Als u geen domein heeft, gebruik dan Optie A of C
 
 ---
 

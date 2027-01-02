@@ -64,7 +64,7 @@ przedstawiciel na wydarzeniu online lub offline.
 
 Przypadki obelżywego, nękania lub innego niedopuszczalnego zachowania można zgłaszać liderom społeczności odpowiedzialnym za egzekwowanie prawa, otwierając prywatną poradnię bezpieczeństwa pod adresem
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-lub wysyłając e-mail do opiekuna na adres diegosouza.pw@outlook.com. W przypadku incydentów wrażliwych na bezpieczeństwo zobacz [`SECURITY.md`](SECURITY.md). Wszystkie skargi zostaną rozpatrzone i rozpatrzone niezwłocznie i uczciwie.
+lub wysyłając e-mail do opiekuna na <diegosouza.pw@outlook.com>. W przypadku incydentów wrażliwych na bezpieczeństwo zobacz [`SECURITY.md`](SECURITY.md). Wszystkie skargi zostaną rozpatrzone i rozpatrzone niezwłocznie i uczciwie.
 
 Wszyscy liderzy społeczności mają obowiązek szanować prywatność i bezpieczeństwo osoby zgłaszającej każde zdarzenie.
 
@@ -116,15 +116,13 @@ społeczności.
 
 ## Atrybucja
 
-Niniejszy Kodeks postępowania jest adaptacją [Contributor Covenant][homepage],
-wersja 2.1, dostępnej pod adresem
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Niniejszy Kodeks Postępowania jest adaptacją [Contributor Covenant][homepage], wersja 2.1, dostępną pod adresem
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Wytyczne dotyczące wpływu na społeczność zostały zainspirowane przez [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Wytyczne dotyczące wpływu na społeczność zostały zainspirowane [drabiną egzekwowania kodeksu postępowania Mozilli](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[strona główna]: https://www.contributor-covenant.org
 
-Odpowiedzi na często zadawane pytania dotyczące tego kodeksu postępowania znajdują się w FAQ pod adresem
-https://www.contributor-covenant.org/faq. Tłumaczenia są dostępne pod adresem
-https://www.contributor-covenant.org/translations.
+Odpowiedzi na często zadawane pytania dotyczące niniejszego kodeksu postępowania można znaleźć w FAQ pod adresem
+<https://www.contributor-covenant.org/faq>. Tłumaczenia są dostępne pod adresem
+<https://www.contributor-covenant.org/translations>.

@@ -45,8 +45,8 @@ OmniRoute **sujungia** sukonfigūruotus ryšius į vieną galinį tašką. Vis t
 
 Šie teikėjai turi** nemokamos pakopos** su konkrečiomis ribomis:
 
-| Teikėjas                         | Nemokamas limitas                                                                                | Modeliai                          | Geriausias skirtas |
-| -------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- | ------------------ |
+| Teikėjas                         | Nemokamas limitas                                                                                | Geriausias skirtas                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- |
 | **GitHub modeliai**              | Audituota bendro telkinio sąmata ~ 18M tokens/month                                              | Platus modelio įvertinimas        |
 | **Apkabinantis Veidas**          | Mažas pasikartojantis mėnesinis baseinas                                                         | Eksperimentai ir modelių įvairovė |
 | **OpenRouter nemokami modeliai** | Bendras užklausų baseinas; pasirenkamas vienkartinis papildymas padidina pasikartojančią pašalpą | Platus atsarginis katalogas       |

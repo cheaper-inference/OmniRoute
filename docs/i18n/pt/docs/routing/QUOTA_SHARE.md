@@ -393,7 +393,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` é um instante ISO 8601 em UTC. A recusa carrega então `Retry-After`: os segundos inteiros até esse instante, mais um. Um cliente que espera tanto tempo tenta novamente no máximo um segundo após o instante. Quando o instante não é conhecido, a recusa não traz sentença nem cabeçalho. Uma recusa absoluta do limite não acarreta nenhuma das duas coisas. O código público mantém-se `quota_share_blocked`.
 
-Uma recusa de partilha não afeta a ligação partilhada. Não define nenhum arrefecimento, nenhum bloqueio de modelo e nenhuma falha no disjuntor do fornecedor, e as outras chaves da pool continuam a ser atendidas. Quando cada alvo de um combo recusa a chave da sua partilha, o combo responde 429 sem esperar. A sua resposta traz a dica `Retry-After`. O caminho embeddings termina a sua recusa com a mesma frase e não envia `Retry-After`.
+Uma recusa de partilha não afeta a ligação partilhada. Não define nenhum arrefecimento, nenhum bloqueio de modelo e nenhuma falha no disjuntor do fornecedor, e as outras chaves da pool continuam a ser atendidas. Quando cada alvo de um combo recusa a chave da sua partilha, o combo responde 429 sem esperar. A sua resposta traz a dica `Retry-After`. Uma recusa não é contabilizada em `maxGlobalAttempts` quando nenhum prestador foi chamado antes da mesma. O combo ignora então os outros alvos fixados na mesma ligação durante o resto do pedido, com duas exceções: um limite de modelo recusa apenas um modelo, e um alvo com `fallbackOnlyOnQuotaExhaustion` é ainda solicitado, porque a sua própria recusa pode interromper o combo. O caminho embeddings termina a sua recusa com a mesma frase e não envia `Retry-After`.
 
 ### gancho POST (consumo recorde)
 
@@ -428,17 +428,16 @@ A penalização é aplicada após todos os outros fatores de pontuação. Reduz 
 
 Componentes (todos em `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Componente             | Finalidade                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Cartão introdutório que explica a partilha de quotas para novos usuários       |
-| `CreatePoolModal`      | Crie um novo pool de quotas (ligação + nome + alocações iniciais)              |
-| `PoolCard`             | Resumo por pool: nome, ligação, contagem de alocações                          |
-| `DimensionBar`         | Barra empilhada por dimensão: a participação de cada chave + utilização global |
-| `AllocationTable`      | Tabela com consumo, fair share, deficit/surplus, sinalizador de empréstimo     |
-| `BurnRateChart`        | gráfico de linhas de taxa de queima EMA (recharts preguiçosos via `dynamic()`) |
-| `EditAllocationsModal` | Editar pesos, limites e políticas de alocação para um pool                     |
-| `BorrowModeField`      | Seletor de modo de empréstimo (`saturation` ou `consent`) no assistente        |
-| `LendingBadge`         | Selo de leitura apenas numa chave que empresta, apenas em pools `consent`      |
+| Componente         | Finalidade                                                                     |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Cartão introdutório que explica a partilha de quotas para novos usuários       |
+| `PoolWizard`       | Crie ou edite um pool: conta, limites do plano, chaves e alocações             |
+| `PoolCard`         | Resumo por pool: nome, ligação, contagem de alocações                          |
+| `DimensionBar`     | Barra empilhada por dimensão: a participação de cada chave + utilização global |
+| `AllocationTable`  | Tabela com consumo, fair share, deficit/surplus, sinalizador de empréstimo     |
+| `BurnRateChart`    | gráfico de linhas de taxa de queima EMA (recharts preguiçosos via `dynamic()`) |
+| `BorrowModeField`  | Seletor de modo de empréstimo (`saturation` ou `consent`) no assistente        |
+| `LendingBadge`     | Selo de leitura apenas numa chave que empresta, apenas em pools `consent`      |
 
 O crachá de empréstimo mostra a percentagem e, quando definido, o prazo em UTC com a zona nomeada. Julga o prazo no momento do instantâneo de utilização. Um prazo expirado ou ilegível é apresentado como `lending expired`.
 
@@ -450,11 +449,11 @@ Os ganchos da página:
 
 A etapa de chaves do assistente de pool possui uma caixa `Show usage by member to key holders`. Define a opção `memberBreakdown` do pool (consulte [Utilização de membros](#member-usage) ). Abaixo dele, o assistente avisa que alguém que saiba qual a chave utilizada pode combinar uma barra com essa chave. Com a caixa marcada, isto ocorre quando o passo lista menos de três ou mais de 20 teclas, uma vez que as barras permanecem ocultas. Conta as chaves na etapa e não consegue dizer quais delas podem fazer pedidos.
 
-### Configuração do plano do fornecedor `/dashboard/costs/quota-share/plans` —
+### Configuração do plano do prestador
 
-- `ProviderPlanConfigClient.tsx`: menu suspenso para selecionar um fornecedor, visualizar o plano resolvido (automático do catálogo ou substituição manual) e editar dimensões.
+- A segunda etapa do assistente de pool edita as dimensões do plano da primeira ligação de pool.
 - As alterações são gravadas em `PUT /api/quota/plans/[connectionId]`.
-- A eliminação reverte para catálogo ou plano vazio.
+- `DELETE` no mesmo caminho reverte para o catálogo ou para um plano vazio.
 
 ---
 
@@ -727,32 +726,23 @@ As definições DB (`quotaStore.*`) substituem as env vars.
 
 ---
 
-## Resolução de Problemas
+## Solução de problemas
 
-### Redis configurado, mas sem estabelecer ligação
+### Redis configurado mas não está a ligar
 
-Verifique se `ioredis` está instalado (`npm ls ioredis`) e se `QUOTA_STORE_REDIS_URL`
-está acessível. Em caso de falha de ligação, a fábrica recorre ao SQLite (registado
-ao nível `warn`).
+Verifique se o `ioredis` está instalado (`npm ls ioredis`) e se `QUOTA_STORE_REDIS_URL` está acessível. Em caso de falha de ligação, a fábrica volta a SQLite (registado em `warn`).
 
-### `peek` devolve dados desatualizados / modo de falha aberta
+### `peek` retorna obsoleto/falha aberta
 
-Se `peek` lançar uma exceção, `enforceQuotaShare` interpreta o resultado como "permitir" (falha aberta).
-Consulte os registos do `pino` para as entradas `quota:enforce` e `quota:factory`, a fim de identificar
-a causa raiz.
+Se `peek` for lançado, `enforceQuotaShare` tratará o resultado como "permitir" (falha ao abrir). Verifique os registos `pino` para as entradas `quota:enforce` e `quota:factory` para identificar a causa raiz.
 
 ### Desvio do contador de consumo
 
-Se a utilização real do fornecedor diferir dos contadores, isso é esperado — a
-janela deslizante de 2 buckets apresenta um erro de ~1% nos limites da janela, e `consume` é
-executado sem aguardar resposta após a resposta. O sinal de saturação (`saturationSignals.ts`)
-lê a utilização real do fornecedor com um TTL de 30 s e ajusta `globalUsedPercent`
-em conformidade.
+Se a utilização real do fornecedor for diferente dos contadores, espera-se — a janela deslizante de 2 intervalos tenha ~ erro de 1% nos limites da janela e `consume` seja pós-resposta do tipo disparar e esquecer. O sinal de saturação (`saturationSignals.ts`) lê a utilização real do fornecedor com um TTL de 30s e ajusta `globalUsedPercent` em conformidade.
 
-### O grupo apresenta "sem dados" para a taxa de consumo
+### Pool mostra "sem dados" para taxa de queima
 
-`computeBurnRate` requer, pelo menos, 2 amostras históricas. Os novos grupos sem chamadas
-`consume` anteriores apresentam `tokensPerSecond: 0` e `timeToExhaustionMs: null`.
+A taxa de escrita é o consumo de tokens da janela deslizante dividido pelo comprimento dessa janela (`computeBurnRateFromWindow` em `src/lib/quota/burnRate.ts`). Necessita de uma dimensão `tokens` no plano e de uma chamada `consume` na última janela. Até que um pool esteja em utilização por uma janela completa, a taxa é inferior à real.
 
 ---
 

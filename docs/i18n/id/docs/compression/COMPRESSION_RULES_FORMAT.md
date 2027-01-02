@@ -9,15 +9,15 @@ Aturan kompresi adalah file JSON yang dimuat saat runtime. Aturan tersebut senga
 > **Skema kanonis (sumber kebenaran):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draf 2020-12).
 > Contoh di bawah hanya bersifat ilustratif — jika ragu, validasi paket Anda terhadap `_schema.json`.
 
-## Paket Aturan Caveman
+## Paket Aturan Manusia Gua
 
-Paket aturan Caveman berada di:
+Paket aturan manusia gua ada di bawah:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Setiap paket berisi penggantian yang diterapkan pada prosa normal setelah bagian yang dilindungi diisolasi.
+Setiap paket berisi pengganti yang berlaku untuk prosa normal setelah kawasan lindung diisolasi.
 
 ```json
 {
@@ -42,24 +42,26 @@ Setiap paket berisi penggantian yang diterapkan pada prosa normal setelah bagian
 }
 ```
 
-### Kolom Caveman
+### Ladang Manusia Gua
 
-| Kolom                    | Wajib | Deskripsi                                                                     |
-| ------------------------ | ----- | ----------------------------------------------------------------------------- |
-| `language`               | ya    | Kunci bahasa mirip BCP-47 seperti `en`, `pt-BR`, `es`                         |
-| `category`               | ya    | Nama file/kategori paket, misalnya `filler` atau `dedup`                      |
-| `rules`                  | ya    | Larik aturan penggantian regex                                                |
-| `rules[].name`           | ya    | Nama aturan yang stabil                                                       |
-| `rules[].pattern`        | ya    | Sumber regex JavaScript                                                       |
-| `rules[].flags`          | tidak | Flag regex JavaScript; default `gi`                                           |
-| `rules[].replacement`    | tidak | String pengganti atau fallback saat `replacementMap` tidak cocok              |
-| `rules[].replacementMap` | tidak | Penggantian spesifik kecocokan dengan teks cocok ternormalisasi sebagai kunci |
-| `rules[].context`        | tidak | `all`, `user`, `assistant`, atau `system`; default `all`                      |
-| `rules[].category`       | tidak | `filler`, `context`, `structural`, `dedup`, `terse`, atau `ultra`             |
-| `rules[].minIntensity`   | tidak | `lite`, `full`, atau `ultra`; default `lite`                                  |
-| `rules[].description`    | tidak | Ringkasan aturan yang mudah dibaca manusia                                    |
+| Bidang                   | Diperlukan | Keterangan                                                                           |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------ |
+| `language`               | Ya         | kunci bahasa BCP-47-like seperti `en`, `pt-BR`, `es`                                 |
+| `category`               | Ya         | Kategori paket filename/category, misalnya `filler` atau `dedup`                     |
+| `rules`                  | Ya         | Berbagai aturan penggantian regex                                                    |
+| `rules[].name`           | Ya         | Nama aturan stabil                                                                   |
+| `rules[].pattern`        | Ya         | sumber regex JavaScript                                                              |
+| `rules[].flags`          | TIDAK      | bendera regex JavaScript ; `gi` bawaan                                               |
+| `rules[].replacement`    | TIDAK      | String pengganti atau fallback ketika `replacementMap` meleset                       |
+| `rules[].replacementMap` | TIDAK      | Penggantian khusus pencocokan yang dikunci dengan teks pencocokan yang dinormalisasi |
+| `rules[].context`        | TIDAK      | `all`, `user`, `assistant`, atau `system`; `all` default                             |
+| `rules[].category`       | TIDAK      | `filler`, `context`, `structural`, `dedup`, `terse`, atau `ultra`                    |
+| `rules[].minIntensity`   | TIDAK      | `lite`, `full`, atau `ultra`; `lite` bawaan                                          |
+| `rules[].description`    | TIDAK      | Ringkasan aturan yang dapat dibaca manusia                                           |
 
-Gunakan `flags` ketika pencocokan peka huruf besar-kecil diperlukan, misalnya untuk menghapus artikel sebelum prosa berhuruf kecil tanpa menghapus `the OpenAI API`. Gunakan `replacementMap` ketika satu regex memiliki beberapa alternatif yang memerlukan keluaran berbeda; ini menjaga agar paket aturan JSON hanya berisi data sekaligus mempertahankan perilaku fungsi penggantian bawaan TypeScript yang lebih kaya.
+Gunakan `flags` ketika pencocokan peka huruf besar-kecil penting, misalnya penghapusan artikel sebelum prosa huruf kecil tanpa menghilangkan `the OpenAI API`. Gunakan `replacementMap` ketika satu regex memiliki beberapa alternatif yang memerlukan keluaran berbeda; ini membuat paket aturan JSON hanya berisi data sambil mempertahankan perilaku fungsi pengganti TypeScript bawaan yang lebih kaya.
+
+Mesin melewatkan kecocokan yang muncul tepat setelah negasi seperti `not`, `não` atau `nicht`. Tanpa kecocokan, negasi akan diterapkan pada kata berikutnya, dan "tidak senang bergabung" akan menjadi "tidak bergabung". Aturan dengan kategori `terse` atau `ultra` dikecualikan, begitu pula aturan yang `replacement` berisi `$`.
 
 ## Paket Filter RTK
 

@@ -18,16 +18,16 @@ open-sse/services/compression/rules/<language>/
 
 हाल उपलब्ध प्याकहरू (`rules/` डाइरेक्टरीका सामग्रीहरूसँग प्रमाणीकरण गरिएका):
 
-| भाषा                | डाइरेक्टरी     | उपलब्ध नियमका श्रेणीहरू                             |
-| ------------------- | -------------- | --------------------------------------------------- |
+| भाषा             | डाइरेक्टरी       | उपलब्ध नियमका श्रेणीहरू                                 |
+| ---------------- | -------------- | --------------------------------------------------- |
 | अंग्रेजी            | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| स्पेनी              | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| स्पेनी             | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | पोर्चुगिज (ब्राजिल) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| इन्डोनेसियाली       | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| इटालियन             | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| जर्मन               | `rules/de/`    | `context`, `filler`, `structural`                   |
+| इन्डोनेसियाली      | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| इटालियन          | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| जर्मन             | `rules/de/`    | `context`, `filler`, `structural`                   |
 | फ्रान्सेली          | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| जापानी              | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| जापानी           | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
 > **समानतासम्बन्धी टिप्पणी:** `en`, `es`, `pt-BR`, `id`, र `it` प्याकहरूमा सबै ५ वटा श्रेणी छन्; `de`, `fr`, `ja` मा ३ वटा श्रेणी उपलब्ध छन्। अनुपस्थित `dedup` र `ultra` श्रेणीहरू स्वतः अन्तर्निर्मित अंग्रेजी नियमहरूमा फर्कन्छन्। साना प्याकहरूमा `dedup.json` र `ultra.json` थप्न योगदानहरू स्वागतयोग्य छन्।
 >
@@ -106,13 +106,13 @@ curl -X POST http://localhost:20128/api/compression/preview \
 Caveman तीव्रता (LITE, FULL, ULTRA) मा लागू हुन्छ। यसले वरपरका अनावश्यक शब्दहरू हटाइए पनि
 यी ढाँचाहरूलाई जस्ताको तस्तै सुरक्षित राख्न इन्जिनलाई निर्देशन दिन्छ:
 
-| ढाँचाको प्रकार                   | उदाहरण                                 |
-| -------------------------------- | -------------------------------------- |
-| फेन्स गरिएका कोड ब्लकहरू         | ` ```python\n...\n``` `                |
-| इनलाइन कोड                       | `` `my_var` ``                         |
-| URLs                             | `https://example.com/path`             |
+| ढाँचाको प्रकार                | उदाहरण                                 |
+| --------------------------- | -------------------------------------- |
+| फेन्स गरिएका कोड ब्लकहरू        | ` ```python\n...\n``` `                |
+| इनलाइन कोड                  | `` `my_var` ``                         |
+| URLs                        | `https://example.com/path`             |
 | फाइल पाथहरू (निरपेक्ष + सापेक्ष) | `/etc/hosts`, `./src/index.ts`         |
-| त्रुटि हेडरहरू                   | `Error:`, `TypeError:`, `SyntaxError:` |
+| त्रुटि हेडरहरू                  | `Error:`, `TypeError:`, `SyntaxError:` |
 | स्ट्याक ट्रेस लाइनहरू            | `  at functionName (file.ts:12:3)`     |
 
 यी ढाँचाहरू `DEFAULT_CAVEMAN_CONFIG.preservePatterns` मा राखिएका छन् (यसअघि `[]`)। यो

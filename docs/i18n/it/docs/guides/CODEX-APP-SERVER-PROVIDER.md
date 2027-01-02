@@ -50,7 +50,7 @@ manualmente il token.
 ## 3. Connetti + accedi
 
 1. Nella dashboard, aggiungi una connessione per**OpenAI Codex (server app)** . Non è richiesta alcuna chiave o token API (è un provider senza autenticazione — il sidecar possiede l'autenticazione).
-2. Se lo Codex CLI del sidecar lo è** non ancora registrato** , il controllo dello stato della connessione segnala _"in esecuzione ma non connesso"_ (non un errore di autenticazione rosso). Utilizzo** Accedi con ChatGPT** : esegue il dispositivo Codex -OAuth standard nel browser e quindi scrive `~/.codex/auth.json` nel volume condiviso tramite** Applica autenticazione** (lo stesso login serve sia i provider `codex` che `codex-app-server` ).
+2. Se lo Codex CLI del sidecar lo è** non ancora registrato** , il controllo dello stato della connessione segnala _"in esecuzione ma non connesso"_ (non un errore di autenticazione rosso). Utilizzo** Accedi con ChatGPT** : esegue il dispositivo Codex-OAuth standard nel browser e quindi scrive `~/.codex/auth.json` nel volume condiviso tramite** Applica autenticazione** (lo stesso login serve sia i provider `codex` che `codex-app-server` ).
 3. Esegui il test di connessione dopo aver effettuato l'accesso. È necessario che `/readyz` restituisca HTTP 200 e che il trasporto WebSocket di OmniRoute sia disponibile. Esamina `account/read` e segnala un requisito di accesso se è noto che CLI è disconnesso. Un'indagine di account inconcludente può comunque lasciare il test verde.
 
 La dashboard non blocca mai uno `~/.codex/auth.json` — esistente integro, scrive solo quando il file è assente o il suo token è obsoleto (viene sempre eseguito un backup).
@@ -61,11 +61,27 @@ Aprire** Limiti di utilizzo del fornitore →** per visualizzare le finestre di 
 
 Per impostazione predefinita, un ripristino confermato non cancella il tempo di recupero della quota locale di OmniRoute per la connessione: il tempo di recupero arriva fino alla fine. Attiva il flag della funzionalità `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` per cancellarlo e il blocco del modello quota-family Codex della connessione, non appena una nuova lettura dallo stesso daemon e account segnala che l'utilizzo ordinario è nuovamente consentito.
 
+### Comandi eseguiti da Codex stesso
+
+Per impostazione predefinita Codex non esegue comandi sull'host del server app: OmniRoute avvia ogni thread senza un ambiente di esecuzione, quindi Codex non può eseguire i propri comandi, modificare file o aprire immagini lì. Gli strumenti del tuo cliente funzionano come al solito. Ciò richiede Codex CLI 0.125.0 o versione successiva sul server delle applicazioni. Un vecchio CLI ignora l'impostazione e mantiene i propri strumenti disponibili. L'impostazione non controlla i server MCP aggiunti allo `config.toml` dell'app-server.
+
+Per consentire Codex di eseguire comandi lì, impostare `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` o `codexAppServerAllowCommands: "true"` nel `providerSpecificData` della connessione. Ogni client che può utilizzare questo provider può quindi eseguire i comandi, quindi esegui l'app server come utente che può leggere solo ciò di cui hanno bisogno tali comandi.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (o `codexAppServerSandbox`) imposta i limiti di tali comandi. Non li accende né spegne:
+
+| Valore                            | Cosa possono fare i comandi                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `read-only`                       | Leggere tutti i file che l'utente del server delle applicazioni può leggere. Non scrivere nulla.                   |
+| `workspace-write` _(predefinito)_ | Lo stesso legge e scrive nella directory di lavoro (`OMNIROUTE_CODEX_APPSERVER_CWD`) e nelle directory temporanee. |
+| `danger-full-access`              | Nessuna sandbox.                                                                                                   |
+
+I thread sono effimeri: Codex non li salva sul disco dell'app-server, quindi `codex resume` non li trova. I thread salvati da una versione precedente OmniRoute rimangono su quel disco.
+
 ### Modalità persistente
 
 Invia `persistent_mode: true` (o `reasoning.effort: "persistent"`) a `POST /v1/responses` per far durare un turno fino a 24 ore. Il server delle applicazioni deve eseguire Codex CLI 0.178.0 o versione successiva, avere effettuato l'accesso ed elencare `persistent` tra le attività supportate dal modello. Altrimenti la richiesta fallisce con un codice di errore `persistent_*` prima dell'inizio del turno.
 
-Su una richiesta non in streaming, aggiungi `background: true` per ottenere un ID di risposta mentre il turno continua a essere eseguito. Usa quell'ID per leggere lo stato, annullare la svolta o sterzarla. Vedere [Risposte di base e persistenti](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Invia la richiesta con `stream: true`. Una richiesta non in streaming con `background: true` fallisce con 502 mentre il turno continua a essere eseguito e un turno in corso non può ancora essere letto, annullato o gestito da id. Vedere [Risposte di base e persistenti](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scenari di distribuzione
 

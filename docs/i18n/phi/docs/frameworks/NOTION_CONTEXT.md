@@ -30,37 +30,29 @@ Ang integration ay isang manipis at pinatibay na wrapper sa opisyal na Notion RE
   `NotionTimeoutError`.
 - **Paglilinis ng mensahe** na nag-aalis ng mga fragment na kahawig ng stack trace bago ipakita.
 
-## Pag-setup
+## Setup
 
-Walang **environment variable** para sa Notion token — iniimbak ito sa
-SQLite `key_value` table (namespace `notion`, key `integration_token`) sa pamamagitan ng
-`src/lib/db/notion.ts`. I-configure ito mula sa tab na **Context Sources** ng Endpoint
-dashboard (`NotionSourceCard`, na kapatid ng `ObsidianSourceCard`), o sa pamamagitan ng settings REST API.
+meron** walang environment variable** para sa Notion token — ito ay nakaimbak sa SQLite `key_value` table (namespace `notion`, key `integration_token`) sa pamamagitan ng `src/lib/db/notion.ts`. I-configure ito mula sa** Mga Pinagmumulan ng Konteksto** tab ng Endpoint dashboard (ang kapatid ni `ObsidianSourceCard` na si `NotionSourceCard`), o sa pamamagitan ng mga setting REST API.
 
 > [!NOTE]
-> Ang token ay isang **Notion internal integration token**. Gumawa ng integration sa
-> <https://www.notion.com/my-integrations>, pagkatapos ay ibahagi sa integration na iyon ang mga page/database na nais mong
-> ma-access ng OmniRoute (nakabatay sa pagbabahagi ang modelo ng pahintulot ng Notion,
-> hindi ito para sa buong workspace).
+> Ang token ay a**Notion internal integration token** . Gumawa ng integration sa <https://www.notion.com/my-integrations>, pagkatapos ay ibahagi ang pages/databases na gusto mong i-access ng OmniRoute sa integration na iyon ( ang modelo ng pahintulot ni Notion ay nakabatay sa pagbabahagi, hindi workspace-wide).
 
 ### I-configure sa pamamagitan ng REST
 
 ```bash
-# I-save at i-validate ang integration token (nagva-validate ang POST sa pamamagitan ng test search)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Suriin ang status ng koneksyon
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Idiskonekta (binubura ang nakaimbak na token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Nangangailangan ang lahat ng tatlong method ng authentication sa dashboard (`isAuthenticated`). Sa `POST`,
-sine-save ng OmniRoute ang token at agad na nagpapatakbo ng test search na may 1 resulta; kung
-magbalik ang Notion ng error object, buburahin ang token at mabibigo ang call na may `400`.
+Ang lahat ng tatlong paraan ay nangangailangan ng pagpapatunay ng dashboard (`isAuthenticated`). Sa `POST`, OmniRoute ay unang nagpapatakbo ng isang 1-resultang pagsubok na paghahanap gamit ang bagong token. Kung tinanggihan ito ng Notion, o hindi maabot, mabibigo ang tawag sa `400` at mananatili sa lugar ang token na na-save na. Ang isang wastong token pagkatapos ay papalitan ang na-save; kung hindi ito maiimbak, ang tawag ay nabigo sa `500`.
 
 ## MCP tools (6)
 

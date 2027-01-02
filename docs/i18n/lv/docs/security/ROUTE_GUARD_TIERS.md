@@ -14,15 +14,15 @@ Izdevumā Microsoft Store pārvaldības politika vispirms piemēro `LOCAL_ONLY`,
 
 ### 1. līmenis — LOCAL_ONLY
 
-**Ieviesa:** `isLocalOnlyPath(path)` → loopback saimniekdatora pārbaude** Apvedceļš:** Pēc noklusējuma neviena. Narrow carve-out for paths in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` when the request carries a valid API key with the `manage` scope (see [Manage-scope carve-out](#manage-scope-carve-out) ).
+**Ieviesa:** `isLocalOnlyPath(path)` → loopback saimniekdatora pārbaude** Apvedceļš:** Pēc noklusējuma neviena. Šaurs izcirtums ceļiem `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, ja pieprasījumam ir derīga API atslēga ar `manage` tvērumu (skatiet [sadaļu Pārvaldīt tvēruma izņemšanu](#manage-scope-carve-out) ).
 
-These routes spawn child processes or execute runtime code. Pakļaujot tos trafikai bez cilpas, uzbrucējs, kurš ir ieguvis derīgu JWT (piemēram, caur Cloudflared/Ngrok tuneli), varētu aktivizēt procesu, kas rada — zināmu CVE klasi ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
+Šie maršruti rada bērnu procesus vai izpilda izpildlaika kodu. Pakļaujot tos trafikai bez cilpas, uzbrucējs, kurš ir ieguvis derīgu JWT (piemēram, caur Cloudflared/Ngrok tuneli), varētu aktivizēt procesu, kas rada — zināmu CVE klasi ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Kas ir GHSA-fhh6-4qxv-rpqj (uzbrukuma klase):** a management/agent server exposes an endpoint that launches a subprocess (`npm install`, `node`, a browser, a proxy, `git`, `tar`, …). Ja šis galapunkts ir sasniedzams no ārpus resursdatora —, jo operators ievietoja OmniRoute aiz nginx/Cloudflare/Tailscale tuneļa un JWT noplūda vai autentifikācija ir nepareizi konfigurēta — uzbrucējs pārvērš "izsaukt API" par "palaist komandu resursdatorā" (attālā koda izpilde). OmniRoute to aizver, piespiežot a** loopback host check unconditionally, before any auth check** , on every spawn-capable route: a leaked token over a tunnel still can't reach the spawn.
+**Kas ir GHSA-fhh6-4qxv-rpqj (uzbrukuma klase):** management/agent serveris atklāj galapunktu, kas palaiž apakšprocesu (`npm install`, `node`, pārlūkprogramma, starpniekserveris, `git`, `tar`, …). Ja šis galapunkts ir sasniedzams no ārpus resursdatora —, jo operators ievietoja OmniRoute aiz nginx/Cloudflare/Tailscale tuneļa un JWT noplūda vai autentifikācija ir nepareizi konfigurēta — uzbrucējs pārvērš "izsaukt API" par "palaist komandu resursdatorā" (attālā koda izpilde). OmniRoute to aizver, piespiežot a** cilpas resursdatora pārbaude bez nosacījumiem, pirms jebkādas autentifikācijas pārbaudes** , katrā nārsta spējīgā maršrutā: noplūdis marķieris virs tuneļa joprojām nevar sasniegt nārsta vietu.
 
-**Pilns LOCAL_ONLY komplekts.** Autoritatīvs avots ir `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` `src/server/authz/routeGuard.ts`; zemāk esošā tabula atspoguļo pašreizējo stāvokli. The `check-route-guard-membership` gate enumerates every `route.ts` under the spawn-capable prefixes and fails CI if any is not classified local-only.
+**Pilns LOCAL_ONLY komplekts.** Autoritatīvs avots ir `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` `src/server/authz/routeGuard.ts`; zemāk esošā tabula atspoguļo pašreizējo stāvokli. `check-route-guard-membership` vārti uzskaita katru `route.ts` zem prefiksiem, kas spēj radīt izplatīšanos, un neizdodas CI, ja kāds nav klasificēts tikai lokāli.
 
-| Prefikss / raksts                                                                                        | Kāpēc tas ir paredzēts tikai vietējiem                                                                                             |
+| Prefikss / raksts                                                                                        | Kāpēc tas ir tikai vietējais                                                                                                       |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/mcp/`                                                                                              | MCP serveris — rada stdio tiltus + SSE apstrādātājus                                                                               |
 | `/api/cli-tools/runtime/`                                                                                | CLI rīka izpildlaiks — izpilda patvaļīgu spraudņa kodu                                                                             |
@@ -131,6 +131,7 @@ Jauns lasīšanas maršruts, kas pārbauda saimniekdatoru, atbilst tam pašam mo
 | `/api/providers/health-autopilot/actions` | Veic autopilota sanācijas darbības                             |
 | `/api/settings/obsidian`                  | Mints atkārtoti lietojamas WebDAV creds jebkurai velves saknei |
 | `/api/relay/tokens`                       | Minē, uzskaita, rediģē un atsauc releju marķierus              |
+| `/api/cli/tokens`                         | Izveido, uzskaita un atsauc CLI piekļuves pilnvaras            |
 | `/api/agent-skills/generate`              | Uzraksta un apgriež prasmju mapes resursdatorā                 |
 | `/api/skills/marketplace/install`         | Katrai atslēgai instalē globālas prasmes                       |
 | `/api/skills/skillssh/install`            | Katrai atslēgai instalē globālas prasmes                       |
@@ -152,6 +153,16 @@ Iepriekš minētais līmenis nosaka tikai to, vai ir nepieciešami _daži_ akred
 ### Jaunas instalēšanas sāknēšanas programma ir tikai cilpas — no reāla līdzinieka, nevis `Host`
 
 Ja pārvaldības parole nav konfigurēta (un nav `INITIAL_PASSWORD`), `isAuthRequired()` programmā `src/shared/utils/apiAuth.ts` saglabā anonīmo sāknēšanas programmu atvērtu** tikai loopback vienaudžiem** . Atgriezeniskā cilpa tiek noteikta, pamatojoties uz uzticamajiem vienādranga signāliem šādā secībā: ar pilnvaru apzīmogots īsts TCP vienādrangs (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ko redz politika), paša cauruļvada `AUTHZ_HEADER_PEER_LOCALITY` spriedums (ko redz maršruta apstrādātāji, uzticams tikai tad, kad ir iestatīts `OMNIROUTE_PEER_STAMP_TOKEN` ) vai īsts ligzdas vienādrangs tiešajiem zvanītājiem. `Host` / `nextUrl.hostname` nekad netiek apspriesti, un pirmās paroles rakstīšana (`POST /api/settings/require-login`) ir pakļauta tiem pašiem ierobežojumiem, nevis atvērta katram tīkla vienādrangam (GHSA-7pq4-8pvv-rx7r). `managementPolicy` skaidri nodod savu `peerContext` spriedumu, tāpēc ORIGINAL (pirmsjoslas) pieprasījuma galvenes to nekad neizšķir.
+
+### Pieprasījumi, ko serveris nosūta sev
+
+Zvanam no servera uz kādu no saviem pārvaldības maršrutiem ir nepieciešama iekšējā atzīme, ko lietotne pievieno pati. Bez atzīmes katrs līmenis, izņemot klienta API zvanu uzskata par attālo:
+
+- `scripts/dev/peer-stamp.mjs` atpazīst šī procesa atvērtos savienojumus un apzīmogo pieprasījumu ar `OWN_PROCESS_HEADER`, ko aizsargā tas pats procesa marķieris kā `PEER_IP_HEADER`. `peerContext.ts` pēc tam atbild "not loopback, nevis LAN".
+- Programmas kods, kas izsauc kādu no saviem pārvaldības maršrutiem, pievieno `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), kas ir zīme, un saglabā vietējo spriedumu. Nekad nepievienojiet to pieprasījumam, kura adresi zvanītājs var iestatīt. To pievieno arī API Explorer: tā pieprasījums tiek nosūtīts uz šo serveri un satur zvanītāja adresi. Atzīme ir paredzēta cilpai un šīs iekārtas IP adresēm: ja `OMNIROUTE_BASE_URL` ir resursdatora nosaukums, zvans tiek uzskatīts par attālo.
+- Klienta API maršruts, kas var sākt lokālo procesu, nolasa `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Tas pats ieejas punkts noņem galvenes, kuras raksta tikai autentifikācijas konveijeris, un atbild 400 uz ceļu ar `.` vai `..` segmentu, burtiski vai procentiem kodētu. Pārrakstīšanai `next.config.mjs` `/anthropic`, `/openai`, `/metrics`, `/debug` un `/.env` tiek izmantots fiksēts galamērķis.
 
 ### 3. līmenis — MANAGEMENT (noklusējums)
 
@@ -204,12 +215,13 @@ managementPolicy.evaluate(ctx)
 
 ## Faili
 
-| Fails                                        | Nolūks                           |
-| -------------------------------------------- | -------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Konstantes un palīgfunkcijas     |
-| `src/server/authz/policies/management.ts`    | Izvērtēšanas loģika              |
-| `tests/unit/authz/routeGuard.test.ts`        | Līmeņu palīgfunkciju vienībtesti |
-| `tests/unit/authz/management-policy.test.ts` | Funkcijas evaluate() vienībtesti |
+| Fails                                        | Mērķis                         |
+| -------------------------------------------- | ------------------------------ |
+| `src/server/authz/routeGuard.ts`             | Konstantes un palīgfunkcijas   |
+| `src/server/authz/policies/management.ts`    | Vērtēšanas loģika              |
+| `scripts/dev/peer-stamp.mjs`                 | Uzticami zīmogi pie ieejas     |
+| `tests/unit/authz/routeGuard.test.ts`        | Vienības testi līmeņu palīgiem |
+| `tests/unit/authz/management-policy.test.ts` | Vienību testi novērtēšanai()   |
 
 ## Drošības līmeņu dokumentēšana OpenAPI
 

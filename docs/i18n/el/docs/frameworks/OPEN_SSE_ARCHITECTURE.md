@@ -407,15 +407,17 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## Διακομιστής MCP
 
-Το `open-sse/mcp-server/` υλοποιεί τον διακομιστή **Model Context Protocol**:
+`open-sse/mcp-server/` υλοποιεί το** Πρωτόκολλο πλαισίου μοντέλου** υπηρέτης:
 
-- **110 εργαλεία** (διαχείριση παρόχων, συνδυασμοί, μνήμη, κρυφή μνήμη, συμπίεση, διακομιστής μεσολάβησης, δεξιότητες, παιχνιδοποίηση, πρόσθετα, Notion, Obsidian, τοπικό σώμα κειμένων)
-- **3 τρόποι μεταφοράς**: stdio, SSE, Streamable HTTP
-- **33 πεδία δικαιωμάτων** για λεπτομερή εξουσιοδότηση
+- **Εργαλεία** (διαχείριση παρόχου, συνδυασμοί, μνήμη, προσωρινή μνήμη, συμπίεση, διακομιστής μεσολάβησης, δεξιότητες, gamification, πρόσθετα, Notion, Obsidian, τοπικό σώμα)
+- **3 μεταφορες** : stdio, SSE, Streamable HTTP
+- **Πεδίο εφαρμογής** για λεπτομερή εξουσιοδότηση
 
-### Καταχώριση εργαλείων
+[MCP-SERVER.md](MCP-SERVER.md) έχει τον τρέχοντα αριθμό εργαλείων.
 
-Τα εργαλεία καταχωρίζονται ως αυτόνομα αρχεία στο `open-sse/mcp-server/tools/`, καθένα από τα οποία εξάγει ένα όνομα, ένα σχήμα, έναν χειριστή και ένα πεδίο δικαιωμάτων:
+### Εγγραφή εργαλείου
+
+Τα εργαλεία καταχωρούνται ως αυτόνομα αρχεία στο `open-sse/mcp-server/tools/`, καθένα από τα οποία εξάγει ένα όνομα, σχήμα, πρόγραμμα χειρισμού και εύρος:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Τρόποι μεταφοράς
+### Μεταφορές
 
 ```ts
-// stdio (χρήση μέσω CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (ροή μέσω HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (σύγχρονο MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Εξουσιοδότηση
 
-Κάθε κλήση εργαλείου υποβάλλεται σε ελέγχους πεδίων δικαιωμάτων (`open-sse/mcp-server/auth/`):
+Κάθε κλήση εργαλείου περνά από ελέγχους εύρους (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

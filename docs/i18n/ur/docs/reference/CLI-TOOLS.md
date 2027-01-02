@@ -8,8 +8,8 @@ OmniRoute تین سرشار ڈیش بورڈ صفحات پر پھیلے ہوئے 
 
 | صفحہ           | راستہ                   | تصور                                                                                      | شمار          |
 | -------------- | ----------------------- | ----------------------------------------------------------------------------------------- | ------------- |
-| **CLI کوڈ کا** | `/dashboard/cli-code`   | کوڈنگ ٹولز جو آپ OmniRoute کی طرف اشارہ کرتے ہیں (کلائنٹ → CLI → OmniRoute → فراہم کنندہ) | 26            |
-| **CLI ایجنٹس** | `/dashboard/cli-agents` | خودمختار ایجنٹس جن کی آپ OmniRoute کی طرف اشارہ کرتے ہیں (ایک ہی بہاؤ، وسیع دائرہ کار)    | 11            |
+| **CLI کوڈ کا** | `/dashboard/cli-code`   | کوڈنگ ٹولز جو آپ OmniRoute کی طرف اشارہ کرتے ہیں (کلائنٹ → CLI → OmniRoute → فراہم کنندہ) | 25            |
+| **CLI ایجنٹس** | `/dashboard/cli-agents` | خود مختار ایجنٹ جن کی آپ OmniRoute کی طرف اشارہ کرتے ہیں (ایک ہی بہاؤ، وسیع دائرہ کار)    | 11            |
 | **ACP ایجنٹس** | `/dashboard/acp-agents` | CLIs جو OmniRoute stdio/ACP کے ذریعے بیک اینڈ کے طور پر پیدا ہوتا ہے (ریورس فلو)          | رجسٹری دیکھیں |
 
 میراثی راستے 308 کے ذریعے ری ڈائریکٹ ہوتے ہیں: `/dashboard/cli-tools` → `/dashboard/cli-code`، `/dashboard/agents` → `/dashboard/acp-agents`۔
@@ -72,14 +72,14 @@ omniroute setup-omp
 
 ہر اندراج میں یہ فیلڈز شامل ہیں (جن کی تعریف `src/shared/schemas/cliCatalog.ts` میں کی گئی ہے):
 
-| فیلڈ                                            | قسم                                                          | وضاحت                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `category`                                      | `"code" \| "agent"`                                          | ٹول کس صفحے پر ظاہر ہوتا ہے                                      |
-| `vendor`                                        | `string`                                                     | ٹول کا ماخذ ("Anthropic"، "OSS (P. Gauthier)")                   |
+| فیلڈ                                            | قسم                                                          | وضاحت                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| `category`                                      | `"code" \| "agent"`                                          | ٹول کس صفحے پر ظاہر ہوتا ہے                                     |
+| `vendor`                                        | `string`                                                     | ٹول کا ماخذ ("Anthropic"، "OSS (P. Gauthier)")                  |
 | `acpSpawnable`                                  | `boolean`                                                    | بطور ACP Agent بھی قابلِ استعمال ہے (بیج دکھایا جاتا ہے)         |
 | `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | حسبِ ضرورت اینڈ پوائنٹ کی معاونت کی سطح۔ `"none"` = MITM بیک لاگ |
-| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | کنفیگریشن کا طریقۂ کار                                           |
-| `id`, `name`, `color`, `description`, `docsUrl` | معیاری                                                       | بنیادی ڈسپلے فیلڈز                                               |
+| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | کنفیگریشن کا طریقۂ کار                                          |
+| `id`, `name`, `color`, `description`, `docsUrl` | معیاری                                                       | بنیادی ڈسپلے فیلڈز                                              |
 
 `baseUrlSupport: "none"` والے اندراجات ڈیش بورڈ صفحات میں **نہیں دکھائے جاتے** — انہیں منصوبہ 11 کے لیے MITM بیک لاگ میں رجسٹر کیا گیا ہے (دیکھیے `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`)۔
 
@@ -88,9 +88,9 @@ omniroute setup-omp
 ہر کیٹلاگ شدہ ٹول قابلِ شناخت، قابلِ کنفیگریشن یا قابلِ اجرا نہیں ہوتا۔ ہر سطح کا ایک
 اعلانیہ ماخذ ہے، اور ایک ڈرفٹ ٹیسٹ انہیں ہم آہنگ رکھتا ہے:
 
-| سطح                 | مفہوم                                                                              | یہاں اعلان کیا گیا                                               |
-| ------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **کیٹلاگ شدہ**      | ڈیش بورڈ کیٹلاگ میں ظاہر ہوتا ہے (نام، وینڈر، دستاویزات، کنفیگریشن کی قسم)         | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                 |
+| سطح                | مفہوم                                                                              | یہاں اعلان کیا گیا                                               |
+| ------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **کیٹلاگ شدہ**     | ڈیش بورڈ کیٹلاگ میں ظاہر ہوتا ہے (نام، وینڈر، دستاویزات، کنفیگریشن کی قسم)         | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                 |
 | **قابلِ شناخت**     | بائنری/کنفیگریشن کی شناخت، صحت کی جانچ، کنفیگریشن کے راستے                         | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` رن ٹائم کیٹلاگ) |
 | **قابلِ کنفیگریشن** | `omniroute configure <cli>` کے ذریعے معاونت یافتہ (سیٹ اپ ترکیب موجود ہے)          | `bin/cli/cli-manifest.mjs` (`configure: true`)                   |
 | **قابلِ اجرا**      | `omniroute run <target>` کے ذریعے معاونت یافتہ (ماحول/آرگیومنٹس کا ادخال متعین ہے) | `bin/cli/cli-manifest.mjs` (`run: true`)                         |
@@ -105,42 +105,45 @@ omniroute setup-omp
 
 ---
 
-## 1. CLI کوڈ کا کیٹلاگ (28 ٹولز)
+## 1. CLI کوڈ کا کیٹلاگ (30 ٹولز)
 
 تمام ٹولز جو `/dashboard/cli-code` میں ظاہر ہوتے ہیں۔ `baseUrlSupport: none` کے ساتھ MITM یا کسٹم بیس URL کے بجائے دستی گائیڈ کے ذریعے وائرڈ کیا جاتا ہے:
 
 | آئی ڈی             | نام                    | فروش                  | baseUrlSupport | configType         | acpSpawnable |
 | ------------------ | ---------------------- | --------------------- | -------------- | ------------------ | ------------ |
-| کلاڈ               | Claude کوڈ             | Anthropic             | مکمل           | env                | سچ           |
-| کوڈیکس             | OpenAI Codex CLI       | OpenAI                | مکمل           | اپنی مرضی کے مطابق | سچ           |
+| کلاڈ               | Claude Code            | Anthropic             | مکمل           | env                | سچ ہے        |
+| کوڈیکس             | OpenAI Codex CLI       | OpenAI                | مکمل           | اپنی مرضی کے مطابق | سچ ہے        |
 | zcode              | ZCode (GLM کوڈنگ پلان) | Z.ai                  | کوئی نہیں      | اپنی مرضی کے مطابق | جھوٹا        |
-| cline              | Cline                  | OSS (سابق کلاڈ دیو)   | مکمل           | اپنی مرضی کے مطابق | سچ           |
+| cline              | Cline                  | OSS (سابق کلاڈ دیو)   | مکمل           | اپنی مرضی کے مطابق | سچ ہے        |
 | کلو                | کلو کوڈ                | کلو-آرگ               | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
-| roo                | رو کوڈ                 | رو (OSS)              | مکمل           | گائیڈ              | جھوٹا        |
-| جاری رکھیں         | جاری رکھیں             | جاری رکھیں            | مکمل           | گائیڈ              | جھوٹا        |
-| مدد کرنے والا      | معاون                  | OSS (P. Gauthier)     | مکمل           | گائیڈ              | سچ           |
-| جعلی               | ForgeCode              | اینٹینومی HQ          | مکمل           | اپنی مرضی کے مطابق | سچ           |
+| roo                | رو کوڈ                 | رو (OSS)              | مکمل           | رہنما              | جھوٹا        |
+| جاری رکھیں         | جاری رکھیں             | جاری رکھیں            | مکمل           | رہنما              | جھوٹا        |
+| مدد کرنے والا      | معاون                  | OSS (P. Gauthier)     | مکمل           | رہنما              | سچ ہے        |
+| جعلی               | ForgeCode              | اینٹینومی HQ          | مکمل           | اپنی مرضی کے مطابق | سچ ہے        |
 | jcode              | jcode                  | 1jehuang (OSS)        | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
 | deepseek-tui       | DeepSeek TUI           | ہنٹر باؤن (OSS)       | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
 | کوڈ وہیل           | CodeWhale              | Hmbown (OSS)          | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
-| اوپن کوڈ           | OpenCode               | بے ضابطگی (سابقہ SST) | مکمل           | گائیڈ              | سچ           |
-| droid              | فیکٹری Droid           | فیکٹری AI             | جزوی           | گائیڈ              | جھوٹا        |
+| اوپن کوڈ           | OpenCode               | بے ضابطگی (سابقہ SST) | مکمل           | رہنما              | سچ ہے        |
+| droid              | Factory Droid          | فیکٹری AI             | جزوی           | رہنما              | جھوٹا        |
 | copilot            | GitHub Copilot CLI     | GitHub/MS             | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
-| cursor-cli         | Cursor CLI             | Anysphere             | جزوی           | گائیڈ              | سچ           |
+| cursor-cli         | Cursor CLI             | Anysphere             | جزوی           | رہنما              | سچ ہے        |
 | پگھلنا             | سملٹ                   | لیونارڈ سیسر (OSS)    | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
 | pi                 | Pi (pi-coding-agent)   | M. Zechner (OSS)      | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
 | grok-تعمیر         | Grok تعمیر             | xAI                   | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
-| کچلنا              | کچلنا                  | OSS (دلکش)            | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
-| کیوین              | Qwen کوڈ               | Alibaba               | مکمل           | گائیڈ              | سچ           |
-| اوپن کلاڈ          | OpenClaude             | Gitlawb (OSS)         | مکمل           | گائیڈ              | جھوٹا        |
-| زیڈ                | Zed                    | Zed انڈسٹریز          | مکمل           | گائیڈ              | جھوٹا        |
-| کرسر               | Cursor                 | Anysphere             | کوئی نہیں      | گائیڈ              | جھوٹا        |
+| کچلنا              | Crush                  | OSS (دلکش)            | مکمل           | اپنی مرضی کے مطابق | جھوٹا        |
+| کیوین              | Qwen کوڈ               | Alibaba               | مکمل           | رہنما              | سچ ہے        |
+| اوپن کلاڈ          | OpenClaude             | Gitlawb (OSS)         | مکمل           | رہنما              | جھوٹا        |
+| ایٹم کوڈ           | AtomCode               | AtomGit (OSS)         | مکمل           | رہنما              | جھوٹا        |
+| mistral-vibe       | Mistral Vibe CLI       | Mistral AI            | مکمل           | اپنی مرضی کے مطابق | سچ ہے        |
+| زیڈ                | Zed                    | Zed انڈسٹریز          | مکمل           | رہنما              | جھوٹا        |
+| کرسر               | Cursor                 | Anysphere             | کوئی نہیں      | رہنما              | جھوٹا        |
 | کشش ثقل            | Antigravity            | Google                | کوئی نہیں      | mitm               | جھوٹا        |
-| ہرمیس              | ہرمیس                  | نوس ریسرچ             | کوئی نہیں      | گائیڈ              | جھوٹا        |
+| ہرمیس              | Hermes                 | نوس ریسرچ             | کوئی نہیں      | رہنما              | جھوٹا        |
 | کیرو               | Kiro AI                | Amazon                | کوئی نہیں      | mitm               | جھوٹا        |
-| اپنی مرضی کے مطابق | اپنی مرضی کے مطابق CLI | —                     | مکمل           | کسٹم بلڈر          | جھوٹا        |
+| اپنی مرضی کے مطابق | اپنی مرضی کے مطابق CLI | —                     | مکمل           | اپنی مرضی کے بلڈر  | جھوٹا        |
 
 `baseUrlSupport: "partial"` والے ٹولز ڈیش بورڈ کارڈ میں ایک بیج "⚠ Base URL parcial" دکھاتے ہیں۔
+
 ---
 
 ## 2. CLI ایجنٹس کیٹلاگ (11 ٹولز)
@@ -177,8 +180,8 @@ omniroute setup-omp
 | ------------------- | ------------------------------------------------------------ |
 | windsurf            | BYOK صرف منتخب Claude ماڈلز + کارپوریٹ URL/token تک محدود ہے |
 | amp                 | بند ایکوسسٹم (Sourcegraph)                                   |
-| amazon-q / kiro-cli | AWS SSO تصدیق، حسبِ ضرورت URL دستیاب نہیں                    |
-| cowork              | Anthropic Desktop، قابلِ ترتیب endpoint دستیاب نہیں          |
+| amazon-q / kiro-cli | AWS SSO تصدیق، حسبِ ضرورت URL دستیاب نہیں                     |
+| cowork              | Anthropic Desktop، قابلِ ترتیب endpoint دستیاب نہیں           |
 
 مکمل کراس ریفرنس کے لیے `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` دیکھیں۔
 
@@ -263,9 +266,9 @@ interface ToolBatchStatus {
 | `CliToolCard.tsx`       | اسمارٹ اسٹیٹس کارڈ (شناخت + کنفیگریشن + اینڈ پوائنٹ) |
 | `CliConceptCard.tsx`    | ہر صفحے کے تصور کی وضاحت کا کارڈ                     |
 | `CliComparisonCard.tsx` | CLI اقسام میں تین کالمی موازنہ                       |
-| `BaseUrlSelect.tsx`     | اینڈ پوائنٹ ڈراپ ڈاؤن (مقامی/کلاؤڈ/حسبِ ضرورت)       |
+| `BaseUrlSelect.tsx`     | اینڈ پوائنٹ ڈراپ ڈاؤن (مقامی/کلاؤڈ/حسبِ ضرورت)        |
 | `ApiKeySelect.tsx`      | API کلید سلیکٹر                                      |
-| `ManualConfigModal.tsx` | قابلِ نقل کنفیگ اسنیپٹ موڈل                          |
+| `ManualConfigModal.tsx` | قابلِ نقل کنفیگ اسنیپٹ موڈل                           |
 
 ### مشترکہ ہُک (`src/shared/hooks/cli/`)
 
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` پہلے API ہیں اور اس لیے فعال مقامی یا دور دراز سیاق و سباق کے خلاف کام کرتے ہیں۔ اسناد کے ان پٹ میں `--credential-stdin` یا `--credential-env` استعمال کرنا چاہیے؛ `--dry-run --json` رپورٹس صرف redacted presence/shape. `providers available` OmniRoute کیٹلاگ کو پڑھتا ہے؛ `providers list/test/test-all/validate` اپنے مقامی SQLite رویے کو برقرار رکھتا ہے اور سرور کو چلانے کی ضرورت نہیں ہے۔
+`providers add/import/auth/edit/remove` پہلے API ہیں اور اس لیے فعال مقامی یا دور دراز سیاق و سباق کے خلاف کام کرتے ہیں۔ اسناد کے ان پٹ میں `--credential-stdin` یا `--credential-env` استعمال کرنا چاہیے؛ `--dry-run --json` رپورٹس صرف redacted presence/shape. `providers available` OmniRoute کیٹلاگ کو پڑھتا ہے؛ `providers list/test/test-all/validate` اس مشین کا ڈیٹا بیس پڑھیں اور سرور کو چلانے کی ضرورت نہیں ہے۔ ریموٹ سرور کے لیے، [وہ کمانڈز دیکھیں جو آپ کی مشین پر رہتی ہیں](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) ۔
 
 اپنی مرضی کے مطابق OpenAI-compatible یا Anthropic-compatible نوڈ کے لیے، `omniroute keys add "$NODE_ID" --stdin` کا استعمال کرتے ہوئے `omniroute nodes add` کے ذریعے واپس کیے گئے نوڈ ID کے ساتھ اسناد منسلک کریں۔ اس کے لیے فعال سیاق و سباق کے لیے چلانے والے سرور اور انتظامی تصدیق کی ضرورت ہے۔ CLI استعمال کرتا ہے `POST /api/providers`، جو نوڈ کی توثیق کرتا ہے اور اس کے اختتامی نقطہ کی ترتیبات کو کنکشن میں کاپی کرتا ہے۔ ایک گم شدہ نوڈ، اجازت کی ناکامی، یا غیر دستیاب سرور مقامی فال بیک اسناد بنائے بغیر ایک خرابی لوٹاتا ہے۔
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ہے** صرف مقامی** (براہ راست SQLite پڑھیں، کوئی HTTP روٹ نہیں) اور جان بوجھ کر prints/writes** سادہ متن** `apiKey`/`accessToken`/`refreshToken`/`idToken` اقدار — جو خصوصیت ہے، کوئی بگ نہیں۔ ڈیٹا بیس سے کچھ بھی نہیں پڑھا جاتا ہے، اور `--force` کے بغیر کچھ بھی ڈکرپٹ نہیں ہوتا ہے۔ کسی بھی سادہ متن کے اخراج سے پہلے ایک stderr وارننگ بینر ہمیشہ پرنٹ کرتا ہے۔ `STORAGE_ENCRYPTION_KEY` کو سیٹ کرنے کی ضرورت ہے۔ ایک فیلڈ جو ڈکرپٹ کرنے میں ناکام ہو جاتی ہے (باسی کلید، کرپٹ سائفر ٹیکسٹ) پوری برآمد کو ختم کرنے یا بنیادی غلطی کو لیک کرنے کے بجائے `<field>DecryptFailed: true` کے طور پر رپورٹ کیا جاتا ہے۔
+`auth export` ہے** صرف مقامی** (براہ راست SQLite پڑھیں، کوئی HTTP روٹ نہیں) اور جان بوجھ کر prints/writes** سادہ متن** `apiKey`/`accessToken`/`refreshToken`/`idToken` قدریں — یہ خصوصیت ہے، کوئی بگ نہیں۔ ڈیٹا بیس سے کچھ بھی نہیں پڑھا جاتا ہے، اور `--force` کے بغیر کچھ بھی ڈکرپٹ نہیں ہوتا ہے۔ کسی بھی سادہ متن کے اخراج سے پہلے ایک stderr وارننگ بینر ہمیشہ پرنٹ کرتا ہے۔ `STORAGE_ENCRYPTION_KEY` کو سیٹ کرنے کی ضرورت ہے۔ ایک فیلڈ جو ڈکرپٹ کرنے میں ناکام ہو جاتی ہے (باسی کلید، کرپٹ سائفر ٹیکسٹ) پوری برآمد کو ختم کرنے یا بنیادی غلطی کو لیک کرنے کے بجائے `<field>DecryptFailed: true` کے طور پر رپورٹ کیا جاتا ہے۔
 
 ### دیگر ذیلی کمانڈز
 
@@ -838,8 +841,8 @@ Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/
 | `No combo configured`                                       | کوئی فعال روٹنگ کومبو نہیں | `/dashboard/combos` میں ترتیب دیں                                 |
 | CLI میں "not installed" دکھائی دیتا ہے                      | بائنری PATH میں نہیں       | `which <command>` چیک کریں                                        |
 | انسٹالیشن کے بعد ڈیش بورڈ میں "not detected" دکھائی دیتا ہے | کیش پرانا ہے               | ڈیش بورڈ میں "⟳ Refresh detection" پر کلک کریں                    |
-| پرانا لنک `/dashboard/cli-tools`                            | v3.8.6 سے پہلے کا بُک مارک | خودکار طور پر `/dashboard/cli-code` پر ری ڈائریکٹ ہوتا ہے (308)   |
-| پرانا لنک `/dashboard/agents`                               | v3.8.6 سے پہلے کا بُک مارک | خودکار طور پر `/dashboard/acp-agents` پر ری ڈائریکٹ ہوتا ہے (308) |
+| پرانا لنک `/dashboard/cli-tools`                            | v3.8.6 سے پہلے کا بُک مارک  | خودکار طور پر `/dashboard/cli-code` پر ری ڈائریکٹ ہوتا ہے (308)   |
+| پرانا لنک `/dashboard/agents`                               | v3.8.6 سے پہلے کا بُک مارک  | خودکار طور پر `/dashboard/acp-agents` پر ری ڈائریکٹ ہوتا ہے (308) |
 
 ## OmniRoute CLI کے ذریعے inference-key پالیسی کا نظم کریں
 

@@ -6,11 +6,11 @@
 
 OmniRoute kan worden geïntegreerd met drie categorieën CLI tools, verspreid over drie speciale dashboardpagina's:
 
-| Pagina           | Route                   | Concept                                                                         | Graaf        |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------------- | ------------ |
-| **CLI -codes**   | `/dashboard/cli-code`   | Codeertools die u naar OmniRoute verwijst (Client → CLI → OmniRoute → Provider) | 26           |
-| **CLI -agenten** | `/dashboard/cli-agents` | Autonome agenten die u op OmniRoute richt (dezelfde stroom, bredere reikwijdte) | 11           |
-| **ACP -agenten** | `/dashboard/acp-agents` | CLIs dat OmniRoute als backend spawnt via stdio/ACP (reverse flow)              | zie register |
+| Pagina          | Route                   | Concept                                                                         | Graaf        |
+| --------------- | ----------------------- | ------------------------------------------------------------------------------- | ------------ |
+| **CLI-codes**   | `/dashboard/cli-code`   | Codeertools die u naar OmniRoute verwijst (Client → CLI → OmniRoute → Provider) | 25           |
+| **CLI-agenten** | `/dashboard/cli-agents` | Autonome agenten die u op OmniRoute richt (dezelfde stroom, bredere reikwijdte) | 11           |
+| **ACP-agenten** | `/dashboard/acp-agents` | CLIs dat OmniRoute als backend spawnt via stdio/ACP (reverse flow)              | zie register |
 
 Verouderde routes worden omgeleid via 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
@@ -106,42 +106,45 @@ er ongemerkt drift ontstaat.
 
 ---
 
-## 1. CLI Code's Catalogus (28 tools)
+## 1. CLI Code's Catalogus (30 tools)
 
-Alle tools die in `/dashboard/cli-code` voorkomen. Degenen met `baseUrlSupport: none` zijn aangesloten via MITM of een handmatige handleiding in plaats van een aangepaste basis URL:
+Alle tools die in `/dashboard/cli-code` verschijnen. Degenen met `baseUrlSupport: none` zijn aangesloten via MITM of een handmatige handleiding in plaats van een aangepaste basis URL:
 
-| Identiteitskaart   | naam                       | leverancier         | baseUrlSupport | configType              | acpSpawnable |
-| ------------------ | -------------------------- | ------------------- | -------------- | ----------------------- | ------------ |
-| claude             | Claude -code               | Anthropic           | vol            | omg                     | WAAR         |
-| codex              | OpenAI Codex CLI           | OpenAI              | vol            | aangepast               | WAAR         |
-| zcode              | ZCode (GLM -coderingsplan) | Z.ai                | geen           | aangepast               | vals         |
-| lijn               | Cline                      | OSS (ex-Claude Dev) | vol            | aangepast               | WAAR         |
-| kilo               | Kilo-code                  | Kilo-Org            | vol            | aangepast               | vals         |
-| ro                 | Roo-code                   | Roe (OSS)           | vol            | gids                    | vals         |
-| doorgaan           | Doorgaan                   | doorgaan.dev        | vol            | gids                    | vals         |
-| hulp               | Hulp                       | OSS (P. Gauthier)   | vol            | gids                    | WAAR         |
-| smederij           | ForgeCode                  | Antinomie HQ        | vol            | aangepast               | WAAR         |
-| jcode              | jcode                      | 1jehuang (OSS)      | vol            | aangepast               | vals         |
-| diepzoek-tui       | DeepSeek TUI               | Hunter Bown (OSS)   | vol            | aangepast               | vals         |
-| codewal            | CodeWhale                  | Hmbown (OSS)        | vol            | aangepast               | vals         |
-| opencode           | OpenCode                   | Anomalie (ex-SST)   | vol            | gids                    | WAAR         |
-| droid              | Fabrieksdroid              | Fabriek AI          | gedeeltelijk   | gids                    | vals         |
-| tweede piloot      | GitHub Copilot CLI         | GitHub/MS           | vol            | aangepast               | vals         |
-| cursor-cli         | Cursor CLI                 | Elke sfeer          | gedeeltelijk   | gids                    | WAAR         |
-| spiering           | Spiering                   | Leonardcser (OSS)   | vol            | aangepast               | vals         |
-| pi                 | Pi (pi-codeermiddel)       | M. Zechner (OSS)    | vol            | aangepast               | vals         |
-| grok-build         | Grok Bouw                  | xAI                 | vol            | aangepast               | vals         |
-| verbrijzeling      | Verbrijzeling              | OSS (charme)        | vol            | aangepast               | vals         |
-| qwen               | Qwen -code                 | Alibaba             | vol            | gids                    | WAAR         |
-| openklappen        | OpenClaude                 | Gitlawb (OSS)       | vol            | gids                    | vals         |
-| zed                | Zed                        | Zed Industries      | vol            | gids                    | vals         |
-| cursor             | Cursor                     | Elke sfeer          | geen           | gids                    | vals         |
-| anti-zwaartekracht | Antigravity                | Google              | geen           | Mitm                    | vals         |
-| Hermes             | Hermes                     | Nous Onderzoek      | geen           | gids                    | vals         |
-| kiro               | Kiro AI                    | Amazon              | geen           | Mitm                    | vals         |
-| aangepast          | Aangepaste CLI             | —                   | vol            | op maat gemaakte bouwer | vals         |
+| Identiteitskaart   | naam                      | leverancier         | baseUrlSupport | configType              | acpSpawnable |
+| ------------------ | ------------------------- | ------------------- | -------------- | ----------------------- | ------------ |
+| claude             | Claude Code               | Anthropic           | vol            | omg                     | WAAR         |
+| codex              | OpenAI Codex CLI          | OpenAI              | vol            | aangepast               | WAAR         |
+| zcode              | ZCode (GLM-coderingsplan) | Z.ai                | geen           | aangepast               | vals         |
+| lijn               | Cline                     | OSS (ex-Claude Dev) | vol            | aangepast               | WAAR         |
+| kilo               | Kilo-code                 | Kilo-Org            | vol            | aangepast               | vals         |
+| ro                 | Roo-code                  | Roe (OSS)           | vol            | gids                    | vals         |
+| doorgaan           | Doorgaan                  | doorgaan.dev        | vol            | gids                    | vals         |
+| hulp               | Hulp                      | OSS (P. Gauthier)   | vol            | gids                    | WAAR         |
+| smederij           | ForgeCode                 | Antinomie HQ        | vol            | aangepast               | WAAR         |
+| jcode              | jcode                     | 1jehuang (OSS)      | vol            | aangepast               | vals         |
+| diepzoek-tui       | DeepSeek TUI              | Hunter Bown (OSS)   | vol            | aangepast               | vals         |
+| codewal            | CodeWhale                 | Hmbown (OSS)        | vol            | aangepast               | vals         |
+| opencode           | OpenCode                  | Anomalie (ex-SST)   | vol            | gids                    | WAAR         |
+| droid              | Factory Droid             | Fabriek AI          | gedeeltelijk   | gids                    | vals         |
+| tweede piloot      | GitHub Copilot CLI        | GitHub/MS           | vol            | aangepast               | vals         |
+| cursor-cli         | Cursor CLI                | Elke sfeer          | gedeeltelijk   | gids                    | WAAR         |
+| spiering           | Spiering                  | Leonardcser (OSS)   | vol            | aangepast               | vals         |
+| pi                 | Pi (pi-codeermiddel)      | M. Zechner (OSS)    | vol            | aangepast               | vals         |
+| grok-build         | Grok Bouw                 | xAI                 | vol            | aangepast               | vals         |
+| verbrijzeling      | Crush                     | OSS (charme)        | vol            | aangepast               | vals         |
+| qwen               | Qwen-code                 | Alibaba             | vol            | gids                    | WAAR         |
+| openklappen        | OpenClaude                | Gitlawb (OSS)       | vol            | gids                    | vals         |
+| atoomcode          | AtomCode                  | AtomGit (OSS)       | vol            | gids                    | vals         |
+| mistral-sfeer      | Mistral Vibe CLI          | Mistral AI          | vol            | aangepast               | WAAR         |
+| zed                | Zed                       | Zed Industries      | vol            | gids                    | vals         |
+| cursor             | Cursor                    | Elke sfeer          | geen           | gids                    | vals         |
+| anti-zwaartekracht | Antigravity               | Google              | geen           | Mitm                    | vals         |
+| Hermes             | Hermes                    | Nous Onderzoek      | geen           | gids                    | vals         |
+| kiro               | Kiro AI                   | Amazon              | geen           | Mitm                    | vals         |
+| aangepast          | Aangepaste CLI            | —                   | vol            | op maat gemaakte bouwer | vals         |
 
 Tools met `baseUrlSupport: "partial"` tonen een badge "⚠ Base URL parcial" op de dashboardkaart.
+
 ---
 
 ## 2. CLI Agentencatalogus (11 tools)
@@ -688,7 +691,7 @@ Herkende omgevingsvariabelen voor niet-interactieve installatie:
 | Var                 | Doel                                                                   |
 | ------------------- | ---------------------------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | Provider API sleutel (gebonden aan `--api-key` via Commander `.env()`) |
-| `DATA_DIR`          | Overschrijf de OmniRoute -gegevensmap                                  |
+| `DATA_DIR`          | Overschrijf de OmniRoute-gegevensmap                                   |
 
 Alle andere niet-interactieve invoer wordt doorgegeven als vlaggen, niet als omgevingsvariabelen: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (zie de `omniroute setup` opties hierboven).
 
@@ -725,11 +728,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` zijn API-first en werken daarom tegen de actieve lokale of externe context. Inloggegevens moeten `--credential-stdin` of `--credential-env` gebruiken; `--dry-run --json` rapporteert alleen geredigeerd presence/shape. `providers available` leest de OmniRoute catalogus; `providers list/test/test-all/validate` behouden hun lokale SQLite gedrag en vereisen niet dat de server actief is.
+`providers add/import/auth/edit/remove` zijn API-first en werken daarom tegen de actieve lokale of externe context. Inloggegevens moeten `--credential-stdin` of `--credential-env` gebruiken; `--dry-run --json` rapporteert alleen geredigeerd presence/shape. `providers available` leest de OmniRoute catalogus; `providers list/test/test-all/validate` leest de database van deze machine en vereist niet dat de server draait. Voor een externe server raadpleegt u [Commando's die op uw computer blijven staan](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Voor een aangepast OpenAI-compatibel of Anthropic-compatibel knooppunt koppelt u referenties aan het knooppunt ID dat wordt geretourneerd door `omniroute nodes add`, met behulp van `omniroute keys add "$NODE_ID" --stdin`. Hiervoor is een actieve server- en beheerauthenticatie voor de actieve context vereist. De CLI gebruikt `POST /api/providers`, dat het knooppunt valideert en de eindpuntinstellingen naar de verbinding kopieert. Een ontbrekend knooppunt, een autorisatiefout of een niet-beschikbare server retourneert een fout zonder dat er een lokale reservereferentie wordt gemaakt.
 
-`nodes add --base-url` stelt het knooppunteindpunt in; het verschilt van het serveradres in `OMNIROUTE_BASE_URL`. Gebruik `omniroute openapi dump --format json --out ./openapi.json` voor OpenAPI bestanden; de globale `--output` selecteert CLI -weergaveopmaak, niet een doelbestandsnaam.
+`nodes add --base-url` stelt het knooppunteindpunt in; het verschilt van het serveradres in `OMNIROUTE_BASE_URL`. Gebruik `omniroute openapi dump --format json --out ./openapi.json` voor OpenAPI bestanden; de globale `--output` selecteert CLI-weergaveopmaak, niet een doelbestandsnaam.
 
 ### Herstel en reset
 
@@ -749,7 +752,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` is** alleen lokaal** (direct SQLite lezen, geen HTTP -route) en opzettelijk prints/writes** leesbare tekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` waarden — dat is de functie, geen bug. Er wordt niets uit de database gelezen en er wordt niets gedecodeerd, zonder `--force`. Er wordt altijd een stderr-waarschuwingsbanner afgedrukt voordat er platte tekst wordt uitgezonden. Vereist dat `STORAGE_ENCRYPTION_KEY` is ingesteld. Een veld dat niet kan worden gedecodeerd (verouderde sleutel, corrupte cijfertekst) wordt gerapporteerd als `<field>DecryptFailed: true` in plaats van de hele export af te breken of de onderliggende fout te lekken.
+`auth export` is** alleen lokaal** (direct SQLite lezen, geen HTTP-route) en opzettelijk prints/writes** leesbare tekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` waarden — dat is de functie, geen bug. Er wordt niets uit de database gelezen en er wordt niets gedecodeerd, zonder `--force`. Er wordt altijd een stderr-waarschuwingsbanner afgedrukt voordat er platte tekst wordt uitgezonden. Vereist dat `STORAGE_ENCRYPTION_KEY` is ingesteld. Een veld dat niet kan worden gedecodeerd (verouderde sleutel, corrupte cijfertekst) wordt gerapporteerd als `<field>DecryptFailed: true` in plaats van de hele export af te breken of de onderliggende fout te lekken.
 
 ### Andere subopdrachten
 
@@ -791,15 +794,15 @@ omniroute completion                   # Generate shell completion
 
 ### Gemeenschappelijke vlaggen
 
-| Vlag                | Beschrijving                                              |
-| ------------------- | --------------------------------------------------------- |
-| `--no-open`         | Open de browser niet automatisch bij het opstarten        |
-| `--port <n>`        | De API poort overschrijven (standaard 20128)              |
-| `--mcp`             | Uitvoeren als MCP server via stdio (voor IDEs)            |
-| `--non-interactive` | CI modus (geen aanwijzingen; leest van env/flags)         |
-| `--json`            | Machineleesbare JSON -uitvoer (arts, zorgverleners, etc.) |
-| `--help`, `-h`      | Opdrachtspecifieke hulp weergeven                         |
-| `--version`, `-v`   | Druk de geïnstalleerde versie af                          |
+| Vlag                | Beschrijving                                             |
+| ------------------- | -------------------------------------------------------- |
+| `--no-open`         | Open de browser niet automatisch bij het opstarten       |
+| `--port <n>`        | De API poort overschrijven (standaard 20128)             |
+| `--mcp`             | Uitvoeren als MCP server via stdio (voor IDEs)           |
+| `--non-interactive` | CI modus (geen aanwijzingen; leest van env/flags)        |
+| `--json`            | Machineleesbare JSON-uitvoer (arts, zorgverleners, etc.) |
+| `--help`, `-h`      | Opdrachtspecifieke hulp weergeven                        |
+| `--version`, `-v`   | Druk de geïnstalleerde versie af                         |
 
 ---
 

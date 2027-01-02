@@ -407,15 +407,17 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## خادم MCP
 
-ينفّذ `open-sse/mcp-server/` خادم **Model Context Protocol**:
+`open-sse/mcp-server/` تنفذ** بروتوكول السياق النموذجي** الخادم:
 
-- **110 أدوات** (إدارة موفّري الخدمات، والتركيبات، والذاكرة، وذاكرة التخزين المؤقت، والضغط، والوكيل، والمهارات، والتلعيب، والمكوّنات الإضافية، وNotion، وObsidian، والمجموعة المحلية)
-- **3 وسائل نقل**: stdio وSSE وStreamable HTTP
-- **33 نطاقاً** للتخويل الدقيق
+- **أدوات** (إدارة الموفر، المجموعات، الذاكرة، ذاكرة التخزين المؤقت، الضغط، الوكيل، المهارات، التلعيب، المكونات الإضافية، Notion، Obsidian، المجموعة المحلية)
+- **3 وسائل النقل** : stdio، SSE، HTTP قابل للتدفق
+- **النطاقات** للحصول على إذن دقيق
 
-### تسجيل الأدوات
+يحتوي [MCP-SERVER.md](MCP-SERVER.md) على عدد الأدوات الحالي.
 
-تُسجَّل الأدوات كملفات مستقلة في `open-sse/mcp-server/tools/`، ويُصدّر كل منها اسماً ومخططاً ومعالجاً ونطاقاً:
+### تسجيل الأداة
+
+يتم تسجيل الأدوات كملفات مستقلة في `open-sse/mcp-server/tools/`، كل منها يصدر اسمًا ومخططًا ومعالجًا ونطاقًا:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -434,19 +436,19 @@ export default {
 ### وسائل النقل
 
 ```ts
-// stdio (استخدام CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (بث قائم على HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP حديث)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### التخويل
+### إذن
 
-تمر كل عملية استدعاء لأداة عبر عمليات التحقق من النطاق (`open-sse/mcp-server/auth/`):
+يمر كل استدعاء للأداة عبر عمليات فحص النطاق (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -494,7 +496,7 @@ createResponsesApiTransformStream(): TransformStream
 | `providerModels.ts`           | الأسماء المستعارة للنموذج، ورسم الخرائط الشكل |
 | `constants.ts`                | المهلات والحدود ورموز الحالة                  |
 | `defaultThinkingSignature.ts` | توقيع التفكير Claude الافتراضي                |
-| `modelStrip.ts` (في الخدمات)  | تجريد الحقول لكل مزود                         |
+| `modelStrip.ts` (في الخدمات)  | تجريد الحقل لكل مزود                          |
 
 ### مخطط تسجيل الموفر
 

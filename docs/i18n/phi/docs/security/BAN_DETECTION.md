@@ -4,23 +4,11 @@
 
 ---
 
-Sinusuri ng OmniRoute ang mga upstream error response para sa mga senyas na nagpapahiwatig na ang isang provider
-**account ay permanenteng hindi na magagamit** (suspended / deactivated / na-ban dahil sa ToS) at, kapag
-may tumugma, inililipat ang koneksiyong iyon sa isang **terminal na `banned` state** upang hindi na ito
-mapili para sa mga request. Ito ang kino-configure ng settings card na **Security → Banned Keywords**
-("Mga karagdagang keyword na nagti-trigger ng pagtukoy sa permanenteng pag-ban ng account.
-Palaging inilalapat ang mga built-in na keyword.").
+Ini-scan OmniRoute ang mga upstream na tugon ng error para sa mga signal na nagpapahiwatig ng isang provider** permanenteng patay ang account** (nasuspinde / na-deactivate / ToS-banned) at, kapag itinugma, inililipat ang koneksyon na iyon sa a** terminal `banned` estado** kaya hindi na ito pinipili para sa mga kahilingan. Ito ay kung ano ang** Mga Setting → Resilience → Mga Banned na Keyword** mga setting ng card configures ("Mga karagdagang keyword na nagpapalitaw ng permanenteng pagtukoy sa pagbabawal ng account. Palaging nalalapat ang mga built-in na keyword.").
 
-Idinodokumento ng pahinang ito ang built-in na listahan, ang daloy ng pagtukoy, saklaw nito, kung paano ligtas na
-magdagdag ng mga custom na keyword, at kung paano i-recover ang isang na-flag na koneksiyon. Ang terminal
-state mismo ay bahagi ng resilience model — tingnan ang
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Mga terminal state").
+Ang pahinang ito ay nagdodokumento ng built-in na listahan, ang daloy ng pagtuklas, ang saklaw nito, kung paano magdagdag ng mga custom na keyword nang ligtas, at kung paano mabawi ang na-flag na koneksyon. Ang terminal state mismo ay bahagi ng resilience model — see [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Terminal states").
 
-**Pinagmulan ng katotohanan:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-kasama ang `open-sse/services/errorClassifier.ts` para sa non-terminal na verification class
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) at para sa
-403 branch na gumagamit nito.
+**Pinagmulan ng katotohanan:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), plus `open-sse/services/errorClassifier.ts` para sa klase ng hindi terminal na pag-verify (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) at para sa 403 branch na kumokonsumo nito.
 
 ## Mga built-in na keyword
 
@@ -59,7 +47,9 @@ Tandaan: karaniwang lumilipas na mga parirala tulad ng**`rate limit`** / `429` a
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,76 +60,40 @@ upstream error response
 ```
 
 - Ang laban ay a** case-insensitive na substring** hanapin ang sagot** katawan** (`isAccountDeactivated`, `accountFallback.ts`).
-- Ang permanenteng `banned` terminalization ay gumagana sa isang banned-signal body sa anumang HTTP status** maliban sa 408, 429 at 5xx** (isang pansamantalang katayuan na sumipi lamang ng isang ban na parirala ay hindi isang pagbabawal), sa pamamagitan ng `markAccountUnavailable` → `checkFallbackError`. Ang makitid**`deactivated`** ang label (`isActive=false` kapag ang koneksyon ay walang ekstrang API key) ay isinulat ng inline `chatCore.ts` path sa**HTTP 401 / 403** (naiuri sa pamamagitan ng `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Tandaan na ang `markAccountUnavailable()` path ay nagsusulat ng _different_ terminal status —**`expired`** — para sa parehong `ACCOUNT_DEACTIVATED` signal (sa pamamagitan ng `resolveTerminalConnectionStatus`), kaya ang parehong pagbabawal ay maaaring lumabas bilang alinman `deactivated` o `expired` depende sa kung aling landas ang humawak sa tugon. (Ang mas lumang komento ng code ay nagsasabing "kapag ang isang 401 na katawan ay naglalaman ng mga string na ito" — na nagpapaliit sa kasalukuyang pag-uugali.)
-- Ang koneksyong `banned` ay hindi kasama sa pagpili sa lahat ng lugar na sinasala ang mga katayuan ng terminal (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- A** built-in** ang keyword ay binibilang lamang sa sariling mga salita ng provider. Ang isang HTML page ay nagmumula sa isang proxy o isang CDN sa harap ng provider, kaya hindi ito isang hatol. Ang isang keyword na umuulit lamang ang error sa pagitan ng mga quote (`Unknown value: '...'`) ay hindi rin isa.** Custom** ang mga keyword ay walang pagbubukod.
+- Ang permanenteng `banned` terminalization ay gumagana sa isang banned-signal body sa anumang HTTP status** maliban sa 408, 429 at 5xx** (isang pansamantalang katayuan na sumipi lamang ng isang ban na parirala ay hindi isang pagbabawal), sa pamamagitan ng `markAccountUnavailable` → `checkFallbackError`. Ang makitid**`deactivated`** ang label ay isinulat ng inline `chatCore.ts` path sa**HTTP 401 / 403** (na-classified sa pamamagitan ng `classifyProviderError` → `ACCOUNT_DEACTIVATED`) kapag ang koneksyon ay walang mga ekstrang API key at ini-off ito ng setting sa itaas. Sa pag-set off, o sa labas ng saklaw nito, ang landas na iyon ay nagsusulat `banned` at nag-iiwan `isActive` kung ano ito. Tandaan na ang `markAccountUnavailable()` path ay nagsusulat ng _different_ terminal status —**`expired`** — para sa parehong `ACCOUNT_DEACTIVATED` signal (sa pamamagitan ng `resolveTerminalConnectionStatus`), kaya ang parehong pagbabawal ay maaaring lumabas bilang alinman `deactivated` o `expired` depende sa kung aling landas ang humawak sa tugon. (Ang mas lumang komento ng code ay nagsasabing "kapag ang isang 401 na katawan ay naglalaman ng mga string na ito" — na nagpapaliit sa kasalukuyang pag-uugali.)
+- Ang isang `banned` na koneksyon ay hindi kasama sa pagpili sa lahat ng lugar kung saan sinasala ang mga katayuan ng terminal (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Saklaw — aling mga provider ang ini-scan
+## Saklaw ng — kung aling mga provider ang na-scan
 
-**Lahat ng provider.** Tumatakbo ang pagsusuri sa generic na pipeline ng paghawak
-ng error na dinaraanan ng bawat nabigong upstream request — **hindi** ito
-nakalaan lamang sa mga OAuth/subscription scraper. Ang nagreresultang terminal
-state ay para sa bawat **connection**, hindi sa bawat provider.
+**Lahat ng provider.** Ang tseke ay tumatakbo sa generic na error-handling pipeline na ang bawat nabigong upstream na kahilingan ay dumadaloy sa — ito ay** hindi** gated sa OAuth/subscription scrapers. Ang resultang terminal state ay per** koneksyon** , hindi bawat provider.
 
-Gayunpaman, ang mga built-in na _string_ ay nakatuon sa mga
-subscription/OAuth provider na may tunay na panganib na ma-ban (ChatGPT Web
-Codex, Claude Web, Codex, Muse Spark, Antigravity). Mati-trigger lamang ng isang
-API-key provider ang detector kung literal na naglalaman ang error body nito ng
-isa sa mga substring.
+Sabi nga, ang built-in na _strings_ ay nakatuon sa mga nagbibigay ng subscription/OAuth na may tunay na panganib sa pagbabawal (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Bi-trip lang ng API-key provider ang detector kung literal na naglalaman ang error body nito ng isa sa mga substring.
 
-Kinokontrol ng `autoDisableBannedScope` (`all` | `subscription`, default na `all`)
-kung ang isang match ay magtatakda rin sa `isActive=false`. Ang `subscription`
-ay tumutukoy sa mga seat na gumagamit ng login (mga bayad na subscription at
-libreng account, kabilang ang mga web-cookie session). Itinatala pa rin nito ang
-`testStatus=banned` para sa mga prepaid API key ngunit iniiwan ang mga ito sa
-routing pool. Ang pangmatagalang disenyo ay isang override para sa bawat
-provider at bawat account; ang global enum ang unang bersyon.
+Kinokontrol ng `autoDisableBannedScope` (`all` | `subscription`, default `all`) kung ang isang tugma ay mag-flip din `isActive=false`. Ang ibig sabihin ng `subscription` ay mga upuan sa istilo ng pag-log in (mga bayad na subscription at libreng account, kasama ang mga web-cookie session). Nagre-record pa rin ito ng `testStatus=banned` para sa mga prepaid API key ngunit iniiwan ang mga ito sa routing pool. Ang matibay na disenyo ay isang per-provider at per-account override; ang global enum ay ang unang hiwa.
 
-## Mga custom na banned keyword
+Kapag naka-off `autoDisableBannedAccounts` (ang default), o sa labas ng saklaw, pinapanatili ng isang tinanggihang account `isActive=true`. Hindi pa rin ito nakakakuha ng trapiko, dahil ang status `banned` lamang ang nagbubukod dito sa pagpili, at ang pana-panahong pagsusuri sa kredensyal-pangkalusugan ay nilalaktawan ito: ang isang pumasa na pagsusulit ng kredensyal ay hindi nagpapatunay na inalis ng upstream ang pagtanggi. Ang mga background na trabaho na tumatawag sa upstream sa kanilang sarili (model sync, modelo ng pagsusuri sa kalusugan, quota ping at wakeups, pag-reset ng mga credit, araw-araw na check-in) ay lumalaktaw din ng `banned` account. Ang isang pag-refresh ng token, isang nabigong pagsubok sa koneksyon o isang bagong cooldown ay hindi papalitan ang `banned` status ng isang account na naiwan.
 
-Magdagdag o mag-alis ng mga keyword sa **Security → Banned Keywords** (pine-persist
-bilang global na setting na `customBannedSignals` sa pamamagitan ng
-`PATCH /api/settings`). **Idinaragdag ang mga ito sa** built-in na listahan —
-hindi kailanman pamalit — at nagho-hot-reload kapag sine-save (at sa startup) sa
-pamamagitan ng `setCustomBannedSignals()`. Nililimitahan ang bawat keyword sa 200
-character; walang limitasyon sa haba ng array.
+## Custom na pinagbawalan na mga keyword
 
-**⚠ Panganib ng false positive — pumili ng mga partikular na parirala.** Ang
-detection ay isang raw substring match sa buong response body, at ang isang
-match ay **permanente** (1-taong cooldown, manu-manong pagbawi). Maaaring ma-ban
-ng isang masyadong malawak na keyword ang isang ganap na maayos na connection:
+Magdagdag o mag-alis ng mga keyword sa** Mga Setting → Resilience → Mga Banned na Keyword** (nagpatuloy bilang global na setting `customBannedSignals` sa pamamagitan ng `PATCH /api/settings`). Sila ay** idinagdag sa** ang built-in na listahan — ay hindi kailanman isang kapalit na — at hot-reload sa save (at sa startup) sa pamamagitan ng `setCustomBannedSignals()`. Ang bawat keyword ay nililimitahan sa 200 character; walang limitasyon sa haba ng array.
 
-- **Masama:** `quota`, `limit`, `error`, `denied` — lumalabas sa maraming
-  pansamantalang error.
-- **Mabuti:** mga kumpletong pangungusap tungkol sa ban, hal.
-  `your account has been suspended for`, `account permanently banned`,
-  `violation of our terms`.
+**⚠ Maling positibong panganib — pumili ng mga partikular na parirala.** Ang pagtuklas ay isang raw substring na tugma sa buong katawan ng tugon, at ang isang tugma ay** permanente** (1-taong cooldown, manu-manong pagbawi). Maaaring ipagbawal ng isang malawak na keyword ang isang perpektong malusog na koneksyon:
 
-Piliin ang pinakamahabang pariralang hindi malabo na ibinabalik ng provider sa
-isang tunay na ban. Kapag hindi sigurado, obserbahan muna ang `lastError` ng
-connection, pagkatapos ay idagdag ang eksaktong pagkakasulat.
+- **Masama:** `quota`, `limit`, `error`, `denied` — ay lumilitaw sa maraming lumilipas na mga error.
+- **mabuti:** buong ban sentences, hal `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Pagbawi ng na-flag na connection
+Mas gusto ang pinakamahabang hindi malabo na pariralang ibinabalik ng provider sa isang tunay na pagbabawal. Kapag may pagdududa, panoorin muna ang `lastError` ng koneksyon, pagkatapos ay idagdag ang eksaktong salita.
 
-Ang mga terminal state na `banned` / `deactivated` ay **hindi kailanman
-awtomatikong nare-recover** (hindi sila kasama sa proactive-recovery tick —
-tanging mga `unavailable` cooldown ang kusang nare-recover). Dapat tahasang
-i-clear ng isang operator ang mga ito:
+## Pagbawi ng na-flag na koneksyon
 
-1. **Subukang muli ang connection** — ang aksyong **Test** sa dashboard
-   (`POST /api/providers/{id}/test`); nire-reset ng matagumpay na probe ang
-   `testStatus` sa `active` at kini-clear ang mga field ng error.
-2. **Muling mag-authenticate / i-edit ang mga credential** — para sa mga OAuth
-   provider, patakbuhing muli ang login / refresh flow; itinatakda ng mga route
-   para sa paggawa/pag-import ng provider ang `isActive = true`.
-3. **Muling i-enable ang connection** — kung itinakda ng auto-disable ang
-   `isActive = false` (saklaw na `all`, o `subscription` para sa isang
-   OAuth/cookie/session connection), i-toggle itong muli pagkatapos ayusin ang
-   account.
+Mga estado ng terminal `banned` / `deactivated`** hindi kailanman auto-recover** (sila ay hindi kasama sa proactive-recovery tick — only `unavailable` cooldowns recover on their own). Dapat na malinaw na i-clear ng operator ang mga ito:
 
-Walang hiwalay na button na "clear ban flag" — ang pagbawi ay sa pamamagitan ng
-muling pagsubok, muling pag-authenticate, o muling pag-enable, alinsunod sa
-pangkalahatang panuntunan sa terminal state sa
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Subukan muli ang koneksyon** — ang dashboard** Pagsubok** aksyon (`POST /api/providers/{id}/test`); ang isang matagumpay na pagsisiyasat ay nagre-reset ng `testStatus` sa `active` at nililimas ang mga field ng error.
+2. **Muling i-authenticate / i-edit ang mga kredensyal** — para sa mga provider OAuth, mag-sign in muli; para sa mga provider ng API-key, mag-save ng bagong key. Nagtakda ng mga ruta create/import ng provider `isActive = true`. Ang pag-refresh ng token lamang ay hindi nakakapag-clear ng account na naiwan.
+3. **Muling paganahin ang koneksyon** — kung awtomatikong i-disable ang set `isActive = false` (saklaw ng `all`, o `subscription` para sa isang OAuth/cookie/session na koneksyon), i-toggle ito muli pagkatapos ayusin ang account. Kung ang account ay naiwang naka-on, i-toggle ito at muling i-on. Sa alinmang paraan, maaaring i-clear ng susunod na periodic credential test ang status, maliban sa mga Kimi Coding account, na ang mga pagtanggi ay walang koneksyon na pagsubok na na-clear.
+
+Walang hiwalay na button na "clear ban flag" — recovery ay muling pagsubok, muling pagpapatunay, o muling paganahin, na tumutugma sa pangkalahatang tuntunin ng terminal-state sa [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Paghihiwalay ng probe (model test-all)
 

@@ -121,12 +121,9 @@ berfungsi tanpanya.
 
 ## Komposisi
 
-`subscription` dan `thrifty` merupakan nilai `AutoTier`, sehingga keduanya dapat dikomposisikan dengan setiap kategori:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, dan seterusnya. Kedua ID datar
-(`auto/subscription`, `auto/thrifty`) ditampilkan di `/v1/models` dan dasbor.
+`subscription` dan `thrifty` adalah nilai `AutoTier`, jadi keduanya disusun dengan setiap kategori dan setiap [keluarga model](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, dan seterusnya. Dua id datar (`auto/subscription`, `auto/thrifty`) diiklankan di `/v1/models` dan dasbor.
 
-Kedua ID tersebut bukan tier berbayar, sehingga `isPaidTierAutoId()` mengembalikan `false` untuk keduanya dan
-`auto/subscription` tetap tersedia saat `hidePaidModels` diterapkan.
+Tidak ada id yang merupakan tingkat berbayar, jadi `isPaidTierAutoId()` mengembalikan `false` untuk keduanya dan `auto/subscription` bertahan `hidePaidModels`.
 
 ## Lokasi kode
 

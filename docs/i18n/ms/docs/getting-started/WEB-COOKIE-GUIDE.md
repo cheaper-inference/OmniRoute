@@ -4,184 +4,184 @@
 
 ---
 
-Penyedia Kuki Web membolehkan OmniRoute menggunakan perkhidmatan AI melalui sesi pelayar sedia ada anda dan bukannya kunci API. Penyedia ini berguna apabila anda sudah mempunyai akses kepada sesuatu perkhidmatan melalui laman webnya dan mahu OmniRoute menggunakan sesi disahkan yang sama.
+Pembekal Kuki Web membenarkan OmniRoute menggunakan perkhidmatan AI melalui sesi penyemak imbas sedia ada anda dan bukannya kunci API. Ia berguna apabila anda sudah mempunyai akses kepada perkhidmatan melalui tapak webnya dan mahu OmniRoute menggunakan sesi yang disahkan yang sama.
 
-Tidak seperti penyedia kunci API, penyedia Kuki Web membuat pengesahan menggunakan bukti kelayakan yang dihantar oleh pelayar anda kepada laman web.
+Tidak seperti pembekal kunci API, penyedia Kuki Web mengesahkan menggunakan bukti kelayakan yang dihantar oleh penyemak imbas anda ke tapak web.
 
 ---
 
-# Sebelum Anda Bermula
+## Sebelum Anda Bermula
 
-> **Penting:** Sentiasa salin bukti kelayakan daripada **permintaan rangkaian langsung**, **bukan** daripada storan kuki pelayar anda.
+> **Penting:** Sentiasa salin bukti kelayakan daripada a** permintaan rangkaian langsung** ,** bukan** daripada storan kuki penyemak imbas anda.
 
-Banyak isu pengesahan berpunca daripada penyalinan kuki dari tempat yang salah.
+Banyak isu pengesahan disebabkan oleh menyalin kuki dari tempat yang salah.
 
-## JANGAN salin daripada Storan Kuki
+### Salin NOT daripada Storan Kuki
 
-Kebanyakan pelayar memaparkan kuki yang disimpan melalui:
+Kebanyakan penyemak imbas mendedahkan kuki yang disimpan melalui:
 
 ```
-Alat Pembangun
-→ Aplikasi (atau Storan)
-→ Kuki
+DevTools
+→ Application (or Storage)
+→ Cookies
 ```
 
-Walaupun kuki ini kelihatan betul, kuki tersebut mungkin:
+Walaupun kuki ini kelihatan betul, ia mungkin:
 
-- lapuk
+- basi
 - tidak lengkap
-- tidak mengandungi kuki yang hanya dihantar dalam permintaan yang disahkan
+- kuki hilang hanya dihantar atas permintaan yang disahkan
 
-Penggunaan nilai ini boleh menyebabkan kegagalan pengesahan walaupun nilai tersebut kelihatan sah.
+Menggunakan nilai ini boleh menyebabkan kegagalan pengesahan walaupun ia kelihatan sah.
 
-## Salin daripada Permintaan Langsung
+### Salin daripada Permintaan Langsung
 
 Sebaliknya, gunakan kuki daripada permintaan yang berjaya:
 
 ```
-Alat Pembangun
-→ Rangkaian
-→ Muat semula halaman
-→ Buka permintaan sembang atau perbualan
-→ Pengepala Permintaan
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-Pengepala permintaan `Cookie` mengandungi maklumat pengesahan tepat yang berjaya digunakan oleh pelayar anda.
+Pengepala permintaan `Cookie` mengandungi maklumat pengesahan tepat yang berjaya digunakan oleh penyemak imbas anda.
 
-Bagi kebanyakan penyedia Kuki Web, inilah nilai yang perlu ditampalkan ke dalam OmniRoute.
+Bagi kebanyakan penyedia Kuki Web, ini ialah nilai yang harus ditampal ke dalam OmniRoute.
 
 ---
 
-# Persediaan Umum
+## Persediaan Umum
 
-Proses persediaan adalah sama bagi kebanyakan penyedia Kuki Web.
+Proses persediaan adalah sama untuk kebanyakan penyedia Kuki Web.
 
-1. Log masuk ke laman web penyedia.
-2. Buka Alat Pembangun pelayar.
-3. Buka tab **Rangkaian**.
+1. Log masuk ke tapak web pembekal.
+2. Buka Alat Pembangun penyemak imbas.
+3. Buka** Rangkaian** tab.
 4. Muat semula halaman.
 5. Buka permintaan sembang atau perbualan yang disahkan.
 6. Salin bukti kelayakan pengesahan yang diperlukan.
 7. Buka OmniRoute.
-8. Pergi ke **Penyedia → Tambah Penyedia**.
-9. Pilih penyedia Kuki Web anda.
+8. Pergi ke** Pembekal → Tambah Pembekal** .
+9. Pilih pembekal Kuki Web anda.
 10. Tampalkan bukti kelayakan.
-11. Klik **Uji Sambungan**.
-12. Simpan penyedia.
+11. klik** Sambungan Ujian** .
+12. Simpan pembekal.
 
-Bukti kelayakan tepat yang diperlukan bergantung pada penyedia.
+Bukti kelayakan tepat yang diperlukan bergantung pada pembekal.
 
 ---
 
-# Format Bukti Kelayakan Penyedia
+## Format Tauliah Pembekal
 
-Laman web yang berbeza menyimpan maklumat pengesahan dengan cara yang berbeza. Sesetengahnya hanya memerlukan kuki, manakala yang lain mungkin memerlukan pengepala atau token tambahan.
+Laman web yang berbeza menyimpan pengesahan secara berbeza. Sesetengahnya hanya memerlukan kuki, manakala yang lain mungkin memerlukan pengepala atau token tambahan.
 
-| Penyedia                        | Format Bukti Kelayakan            | Panduan Penyedia                 |
-| ------------------------------- | --------------------------------- | -------------------------------- |
-| Claude Web                      | Pengepala permintaan Cookie penuh | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Pengepala Cookie penuh            | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(sahkan)_                        |                                  |
-| Copilot Web                     | _(sahkan)_                        | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath     | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(sahkan)_                        |                                  |
-| ...                             | ...                               | ...                              |
+| Pembekal                        | Format Tauliah                  | Panduan Pembekal                 |
+| ------------------------------- | ------------------------------- | -------------------------------- |
+| Claude Web                      | Pengepala permintaan Kuki Penuh | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Pengepala Kuki Penuh            | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(sahkan)_                      |                                  |
+| Copilot Web                     | _(sahkan)_                      | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath   | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(sahkan)_                      |                                  |
+| ...                             | ...                             | ...                              |
 
-> Kemas kini jadual ini apabila penyedia Kuki Web baharu ditambahkan atau penyedia sedia ada mengubah keperluan pengesahannya.
+> Kemas kini jadual ini apabila pembekal Kuki Web baharu ditambah atau pembekal sedia ada menukar keperluan pengesahan mereka.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) ialah platform sembang pengguna percuma yang tidak memerlukan pendaftaran — sesi dicipta secara tanpa nama pada lawatan pertama dan dikekalkan melalui tiga kuki: `uid`, `si_usr_id`, dan `si_ses_id`. OmniRoute memproksikan titik akhir `/api/dispatch` yang sama melalui satu id model (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) ialah platform sembang pengguna percuma tanpa perlu mendaftar — sesi dibuat tanpa nama pada lawatan pertama dan berterusan melalui tiga kuki: `uid`, `si_usr_id` dan `si_ses_id`. OmniRoute proksi titik akhir `/api/dispatch` yang sama melalui id model tunggal (`notrack-c`, alias `ntw`).
 
-### Langkah untuk menyambung
+#### Langkah-langkah untuk menyambung
 
-1. Buka [notrack.ai](https://notrack.ai) dalam pelayar anda dan biarkan kuki sesi tanpa nama ditetapkan.
-2. Buka **DevTools → Network**, muat semula halaman dan klik mana-mana permintaan `/api`.
-3. Dalam **Request Headers**, salin nilai penuh pengepala `Cookie`.
-4. Dalam OmniRoute, pergi ke **Providers → Add Provider → NoTrack Web (Free)**.
-5. Tampalkan rentetan kuki ke dalam medan `apiKey` dan klik **Save**.
+1. Buka [notrack.ai](https://notrack.ai) dalam penyemak imbas anda dan biarkan kuki sesi tanpa nama ditetapkan.
+2. Buka**DevTools → Rangkaian** , muat semula halaman dan klik mana-mana permintaan `/api`.
+3. Dalam** Tajuk Permintaan** , salin nilai pengepala `Cookie` penuh.
+4. Dalam OmniRoute, pergi ke** Pembekal → Tambah Pembekal → NoTrack Web (Percuma)** .
+5. Tampalkan rentetan kuki ke dalam medan `apiKey` dan** Jimat** .
 
-OmniRoute mengekstrak `uid`, `si_usr_id`, dan `si_ses_id` daripada rentetan yang ditampal dan membina semula pengepala `Cookie` yang bersih dengan hanya pasangan tersebut — serta `nt_session` (token `ntk_…` yang ditetapkan untuk akaun yang telah log masuk) apabila tersedia. Jika mana-mana daripada ketiga-tiganya tiada, rentetan mentah yang ditampal akan dimajukan tanpa perubahan supaya pengendali boleh mencuba bentuk alternatif.
+OmniRoute mengekstrak `uid`, `si_usr_id` dan `si_ses_id` daripada rentetan yang ditampal dan membina semula pengepala `Cookie` yang bersih dengan hanya pasangan — tambah `nt_session` (set token `ntk_…` untuk akaun log masuk) apabila hadir. Jika mana-mana daripada tiga tiada, rentetan yang ditampal dimajukan tidak berubah. Semakan sambungan kemudian memberi amaran yang mana yang hilang, dan begitu juga ralat apabila NoTrack menolak permintaan. Teks tanpa satu pun daripada empat kuki tidak dihantar.
 
-### Id model
+#### ID model
 
-| Id model    | Nama paparan | Catatan                                                   |
-| ----------- | ------------ | --------------------------------------------------------- |
-| `notrack-c` | NoTrack C    | Lalai — model penghantaran huluan `C`.                    |
-| `C`         | NoTrack C    | Alias untuk `notrack-c` (kod penghantaran huluan mentah). |
-| `notrack`   | NoTrack C    | Alias untuk `notrack-c`.                                  |
-| `ntw`       | NoTrack C    | Alias pendek untuk `notrack-c`.                           |
+| id model    | Nama paparan | Nota                                                    |
+| ----------- | ------------ | ------------------------------------------------------- |
+| `notrack-c` | NoTrack C    | Lalai — model penghantaran hulu `C`.                    |
+| `C`         | NoTrack C    | Alias untuk `notrack-c` (kod penghantaran hulu mentah). |
+| `notrack`   | NoTrack C    | Alias untuk `notrack-c`.                                |
+| `ntw`       | NoTrack C    | Alias pendek untuk `notrack-c`.                         |
 
 Keempat-empat id model dipetakan kepada model penghantaran huluan yang sama (`C`).
 
-### Pilihan permintaan
+#### Pilihan permintaan
 
-Pelaksana menerima medan pilihan berikut dalam isi permintaan:
+Pelaksana menerima medan pilihan ini pada badan permintaan:
 
-| Medan isi             | Lalai   | Tujuan                                                                                   |
-| --------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual` | Mod penghantaran (rentetan bentuk bebas; huluan menerima `usual`, …)                     |
-| `notrack_max_turns`   | `6`     | Bilangan giliran dalaman yang boleh diambil oleh huluan sebelum menjawab.                |
-| `notrack_chat_id`     | `null`  | Sambung semula sembang huluan sedia ada (abaikan untuk sembang baharu).                  |
-| `notrack_attachments` | `[]`    | Tatasusunan laluan terus bagi pemerihal lampiran huluan.                                 |
-| `notrack_regenerate`  | `false` | Tetapkan kepada `true` untuk meminta jawapan yang dijana semula bagi giliran sebelumnya. |
+| Medan badan           | Lalai   | Tujuan                                                                             |
+| --------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual` | Mod penghantaran (rentetan bentuk bebas; huluan menerima `usual`, …)               |
+| `notrack_max_turns`   | `6`     | Bilangan pusingan dalaman yang mungkin diambil oleh huluan sebelum menjawab.       |
+| `notrack_chat_id`     | `null`  | Sambung semula sembang huluan sedia ada (tinggalkan untuk sembang baharu).         |
+| `notrack_attachments` | `[]`    | Tatasusunan lulus deskriptor lampiran huluan.                                      |
+| `notrack_regenerate`  | `false` | Tetapkan `true` untuk meminta jawapan yang dijana semula untuk giliran sebelumnya. |
 
-### Keupayaan
+#### Keupayaan
 
-- Pelengkapan sembang **penstriman dan bukan penstriman**.
-- **Panggilan alat** — tetapkan `tools: [...]` pada permintaan; pelaksana menjadikannya bersiri ke dalam kontrak sampul panggilan alat dan menghurai respons model kembali kepada `tool_calls` OpenAI.
-- **`response_format`** — `json_object` dan `json_schema` disokong. Pelaksana mengekstrak objek JSON pertama daripada balasan model dan menukarkannya kepada rentetan sebelum dikembalikan.
-- **Petunjuk penaakulan** — pelaksana memancarkan delta `reasoning` apabila huluan menghantar peristiwa `thinking`.
+- **Penstriman dan bukan penstriman** selesai sembang.
+- **Alat panggilan** — tetapkan `tools: [...]` atas permintaan; pelaksana menyerikannya ke dalam kontrak sampul surat panggilan alat dan menghuraikan respons model kembali ke OpenAI `tool_calls`.
+- **`response_format`** — `json_object` dan `json_schema` disokong. Pelaksana mengekstrak objek JSON pertama daripada balasan model dan menetapkannya sebelum kembali.
+- **Petunjuk penaakulan** — pelaksana mengeluarkan delta `reasoning` apabila huluan menghantar acara `thinking`.
 
-### Batasan
+#### Had
 
-- Huluan menguatkuasakan kuota penggunaan tanpa nama — apabila had dicapai, pelaksana memaparkan ralat 429 dengan mesej yang mesra.
-- Semua id model diselesaikan kepada model penghantaran huluan yang sama; tiada penukaran mengikut model.
-- Pelaksana tidak memanggil titik akhir `/api/chats` huluan, jadi sejarah sembang / sesi tidak diurus secara automatik. Gunakan `notrack_chat_id` untuk menyambung semula sembang huluan sedia ada.
-
----
-
-# Perkara yang Boleh dan Tidak Boleh Dilakukan oleh Penyedia Kuki Web
-
-Penyedia Kuki Web menggunakan semula antara muka sembang sesebuah laman web. Ia **tidak** menyediakan keupayaan yang sama seperti API rasmi.
-
-## Disokong
-
-- Mengesahkan identiti menggunakan sesi pelayar sedia ada anda
-- Mengakses model yang tersedia melalui akaun anda
-- Menstrim respons sembang
-- Tidak memerlukan kunci API
-
-## Tidak Disokong
-
-- Pemanggilan fungsi
-- Pemanggilan alat
-- Penyuntingan fail automatik
-- Aliran kerja IDE berasaskan ejen
-- Ciri khusus API
-
-Ini ialah tingkah laku yang dijangkakan dan **bukan** pepijat.
-
-Jika anda memerlukan pelaksanaan alat, penyuntingan fail automatik atau aliran kerja ejen lain, gunakan **penyedia kunci API** dan bukannya penyedia Kuki Web.
+- Hulu menguatkuasakan kuota penggunaan tanpa nama — apabila tersandung, pelaksana memaparkan 429 dengan mesej mesra.
+- Semua id model diselesaikan kepada model penghantaran huluan yang sama; tiada suis setiap model.
+- Pelaksana tidak memanggil titik akhir `/api/chats` huluan, jadi sejarah / sesi sembang tidak diurus secara automatik. Gunakan `notrack_chat_id` untuk menyambung semula sembang huluan sedia ada.
 
 ---
 
-# Catatan Validasi
+## Perkara yang Penyedia Kuki Web Boleh dan Tidak Boleh Lakukan
 
-**Uji Sambungan** atau pengesahan kuki yang berjaya hanya mengesahkan bahawa bukti kelayakan yang diberikan kelihatan dalam format yang dijangkakan.
+Pembekal Kuki Web menggunakan semula antara muka sembang tapak web. Mereka lakukan** bukan** menyediakan keupayaan yang sama seperti APIs rasmi.
 
-Sehingga Isu #7857 diselesaikan, pengesahan yang berjaya **tidak menjamin** bahawa penyedia akan berjaya mengesahkan identiti.
+### Disokong
 
-Jika pengesahan identiti masih gagal, pastikan anda menyalin bukti kelayakan daripada permintaan rangkaian aktif dan bukannya daripada storan kuki pelayar.
+- Sahkan menggunakan sesi pelayar sedia ada anda
+- Akses model yang tersedia melalui akaun anda
+- Strim respons sembang
+- Tiada kunci API diperlukan
+
+### Tidak Disokong
+
+- Panggilan fungsi
+- Alat panggilan
+- Pengeditan fail automatik
+- Aliran kerja IDE yang ejen
+- Ciri API sahaja
+
+Ini adalah tingkah laku yang dijangka dan adalah** bukan** pepijat.
+
+Jika anda memerlukan pelaksanaan alat, pengeditan fail automatik atau aliran kerja ejen lain, gunakan a** Pembekal kunci API** bukannya pembekal Kuki Web.
 
 ---
 
-# Penyelesaian Masalah
+## Kaveat Pengesahan
 
-## Pengesahan Identiti Gagal
+A berjaya** Sambungan Ujian** atau pengesahan kuki hanya mengesahkan bahawa bukti kelayakan yang dibekalkan kelihatan dalam format yang dijangkakan.
 
-Pastikan bukti kelayakan disalin daripada:
+Sehingga Isu #7857 diselesaikan, pengesahan berjaya** tidak menjamin** bahawa pembekal akan mengesahkan dengan jayanya.
+
+Jika pengesahan masih gagal, sahkan bahawa anda menyalin bukti kelayakan daripada permintaan rangkaian langsung dan bukannya storan kuki penyemak imbas.
+
+---
+
+## Menyelesaikan masalah
+
+### Pengesahan Gagal
+
+Sahkan bahawa bukti kelayakan telah disalin daripada:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-dan **bukan** daripada:
+dan** bukan** daripada:
 
 ```
 Application
@@ -198,46 +198,46 @@ Application
 
 ---
 
-## Kuki Berfungsi dalam Pelayar tetapi Tidak dalam OmniRoute
+### Kuki Berfungsi dalam Pelayar tetapi Tidak dalam OmniRoute
 
-Sesetengah penyedia menyertakan kuki yang hanya dihantar semasa permintaan yang telah disahkan.
+Sesetengah pembekal menyertakan kuki yang hanya dihantar semasa permintaan yang disahkan.
 
 Salin semula bukti kelayakan daripada permintaan rangkaian baharu selepas berjaya membuka perbualan.
 
 ---
 
-## Sesi Tamat Tempoh
+### Sesi Tamat
 
-Penyedia Kuki Web menggunakan sesi pelayar sedia ada anda.
+Pembekal Kuki Web menggunakan sesi pelayar sedia ada anda.
 
-Jika sesi pelayar anda tamat tempoh atau anda log keluar, anda mesti menyalin set bukti kelayakan yang baharu. Untuk mengautomasikan pembaharuan kuki bagi penyedia web yang disokong, lihat alat pendamping [Sambungan Penyegerakan Sesi Pelayar](../guides/SESSION-SYNC-EXTENSION.md).
-
----
-
-## Uji Sambungan Berjaya tetapi Permintaan Gagal
-
-Sehingga Isu #7857 diselesaikan, kelulusan pengesahan tidak menjamin bahawa permintaan pengesahan identiti akan berjaya.
-
-Salin semula bukti kelayakan anda daripada permintaan baharu yang telah disahkan sebelum meneruskan penyelesaian masalah.
+Jika sesi penyemak imbas anda tamat tempoh atau anda log keluar, anda mesti menyalin set bukti kelayakan baharu. Untuk mengautomasikan pembaharuan kuki bagi penyedia web yang disokong, lihat alat pengiring [Sambungan Penyegerakan Sesi Penyemak Imbas](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web Gagal Dengan "Unsupported ChatGPT integrity dependency"
+### Sambungan Ujian Lulus tetapi Permintaan Gagal
+
+Sehingga Isu #7857 diselesaikan, lulus pengesahan tidak menjamin bahawa permintaan pengesahan akan berjaya.
+
+Salin semula bukti kelayakan anda daripada permintaan baru yang disahkan sebelum menyelesaikan masalah dengan lebih lanjut.
+
+---
+
+### ChatGPT Web Gagal Dengan "Pergantungan integriti ChatGPT yang tidak disokong"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Bukti kelayakan tersebut tidak bermasalah — ralat itu berpunca daripada jambatan, bukan daripada sesi. chatgpt.com menetapkan ID modulnya bagi setiap pelaksanaan, dan sebelum ini jambatan menetapkan secara kekal ID pembantu Sentinel yang diwujudkannya, maka pembinaan semula chatgpt.com yang menamakan semula pembantu tersebut menyebabkan setiap giliran gagal walaupun kuki masih sah. Memberi kebenaran semula kepada sambungan tidak dapat membetulkannya.
+Kelayakan adalah baik — bahawa kesilapan datang dari jambatan, bukan dari sesi. chatgpt.com memperuntukkan id modulnya bagi setiap penempatan, dan jambatan yang digunakan untuk menyematkan id pembantu Sentinel yang dibuatnya, jadi binaan semula chatgpt.com yang menamakan semula pembantu itu rosak setiap kali sementara kuki kekal sah. Membenarkan semula sambungan tidak boleh membetulkannya.
 
-Binaan yang menyelesaikan modul melalui masa jalan halaman itu sendiri tidak menetapkan sebarang ID secara kekal dan tidak mengalami masalah ini. Jika anda melihat ralat tersebut, naik taraf OmniRoute dan jalankan semula semakan sambungan.
+Binaan yang menyelesaikan modul melalui no id pin masa jalan halaman sendiri dan jangan tekan ini. Jika anda melihat ralat, tingkatkan OmniRoute dan jalankan semula pemeriksaan sambungan.
 
 ---
 
-# Contoh Penyedia
+## Contoh Pembekal
 
-Untuk panduan lengkap khusus bagi penyedia, lihat:
+Untuk panduan lengkap khusus pembekal, lihat:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
@@ -245,10 +245,10 @@ Panduan Claude Web menunjukkan proses persediaan lengkap untuk penyedia Kuki Web
 
 ---
 
-# Amalan Terbaik
+## Amalan Terbaik
 
-- Salin bukti kelayakan daripada permintaan baharu yang telah disahkan.
+- Salin bukti kelayakan daripada permintaan baru yang disahkan.
 - Elakkan menggunakan semula kuki lama.
-- Pastikan sesi pelayar anda kekal aktif semasa menggunakan penyedia Kuki Web.
-- Anggap kuki yang disalin sebagai bukti kelayakan sensitif.
-- Gunakan penyedia kunci API apabila anda memerlukan pemanggilan fungsi atau aliran kerja ejen.
+- Pastikan sesi penyemak imbas anda aktif semasa menggunakan penyedia Kuki Web.
+- Anggap kuki yang disalin sebagai bukti kelayakan yang sensitif.
+- Gunakan pembekal kunci API apabila anda memerlukan panggilan fungsi atau aliran kerja ejen.

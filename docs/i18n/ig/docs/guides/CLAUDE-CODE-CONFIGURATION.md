@@ -4,48 +4,48 @@
 
 ---
 
-Tụnye **Claude Code** CLI (`claude`) aka na OmniRoute — nke mpaghara ma ọ bụ VPS dị anya —
-site na profaịlụ nke ụdịdị ọ bụla, dịka nhazi Codex.
+Tụtụ aka na**Claude Code** CLI (`claude`) na OmniRoute — mpaghara ma ọ bụ VPS — dịpụrụ adịpụ nwere profaịlụ ụdị ọ bụla, na-egosipụta ntọlite Codex. Hụ [ndụdụ nkata ma ọ bụ malite Git worktree dị iche](./CLAUDE-WORKTREES.md) maka nlele mpaghara, mgbanwe ahọpụtara na mgbake.
 
 ---
 
 ## Mmalite ngwa ngwa
 
 ```bash
-# Mepụta Claude Code ka ọ jiri OmniRoute mpaghara (ọ na-achọpụta ọnọdụ na-arụ ọrụ na-akpaghị aka)
+# Launch Claude Code against a local OmniRoute (auto-detects the active context)
 omniroute launch
 
-# Ka ọ jiri OmniRoute dị anya (mgbe `omniroute connect <host>` gasịrị, nke a na-eme na-akpaghị aka)
-omniroute launch --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Against a remote OmniRoute (after `omniroute connect <host>`, this is automatic)
+omniroute launch --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# Mepụta profaịlụ nke ụdịdị ọ bụla, wee malite otu n'ime ha
-omniroute setup-claude            # na-ede ~/.claude/profiles/<name>/settings.json
-omniroute launch --profile glm52  # Claude Code na-eji glm/glm-5.2 site na OmniRoute
+# Generate per-model profiles, then launch one
+omniroute setup-claude            # writes ~/.claude/profiles/<name>/settings.json
+omniroute launch --profile glm52  # Claude Code using glm/glm-5.2 via OmniRoute
 ```
 
 ---
 
-## Kedu ka koodu Claude si ejikọta na ọnụ ụzọ ámá
+## Kedu ka Claude Code si ejikọta na ọnụ ụzọ ámá
 
-Claude Code na-ekwu na**Anthropic Ozi API** ma tụọ aka na njedebe omenala nwere mgbanwe gburugburu ebe obibi (o nweghị ọkọlọtọ `--base-url` ):
+Claude Code na-ekwu okwu**Anthropic Messages API** ma tụọ aka na njedebe omenala nwere mgbanwe gburugburu ebe obibi (o nweghị ọkọlọtọ `--base-url` ):
 
-| Na-agbanwe agbanwe                           | Ebumnuche                                                                                       |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_BASE_URL`                         | Mgbọrọgwụ URL Gateway ( Koodu Claude gbakwunyere `/v1/messages`).** Enweghị mgbakwunye `/v1`.** |
-| `ANTHROPIC_AUTH_TOKEN`                       | Ezitere dị ka `Authorization: Bearer …` — jiri akara ohere OmniRoute / API igodo gị             |
-| `ANTHROPIC_API_KEY`                          | Nhọrọ: ezitere ka `x-api-key`. Ọ bụrụ na ha abụọ atọrọ, `ANTHROPIC_AUTH_TOKEN` na-emeri         |
-| `ANTHROPIC_MODEL`                            | Manye otu ụdịdị (na-ewepụ ndabara `/model` picker)                                              |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → nwa afọ `/model` picker depụtara `claude*`/`anthropic*` ụdị si `/v1/models`               |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Token mmepụta okpu kwa nzaghachi (dịka `65536`)                                                 |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Ọnụ ụzọ akara maka mgbakọ akpaaka                                                               |
+| Na-agbanwe agbanwe                           | Ebumnuche                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_BASE_URL`                         | Mgbọrọgwụ ụzọ URL (Claude Code na-agbakwunye `/v1/messages`).** Enweghị mgbakwunye `/v1`.** |
+| `ANTHROPIC_AUTH_TOKEN`                       | Ezitere dị ka `Authorization: Bearer …` — jiri akara ohere OmniRoute / API igodo gị         |
+| `ANTHROPIC_API_KEY`                          | Nhọrọ: ezitere ka `x-api-key`. Ọ bụrụ na ha abụọ atọrọ, `ANTHROPIC_AUTH_TOKEN` na-emeri     |
+| `ANTHROPIC_MODEL`                            | Manye otu ụdịdị (na-ewepụ ndabara `/model` picker)                                          |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → nwa afọ `/model` picker depụtara `claude*`/`anthropic*` ụdị si `/v1/models`           |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Token mmepụta okpu kwa nzaghachi (dịka `65536`)                                             |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Ọnụ ụzọ akara maka mgbakọ akpaaka                                                           |
+| `CLAUDE_CODE_MAX_CONTEXT_TOKENS`             | Window gbara okirikiri n'ezie, na akara ngosi, nke ụdị nke Claude Code na-amataghị          |
 
-> A na-agụ env vars** otu ugboro na mmalite** — malitegharịa koodu Claude mgbe ị gbanwee ha.
+> A na-agụ env vars** otu ugboro na mmalite** — malitegharịa Claude Code mgbe ịgbanwere ha.
 
-Maka nzere nke na-atụgharị kama iji eriri edoziri, tọọ `apiKeyHelper` na `~/.claude/settings.json` na iwu nke na-ebipụta nzere dị ugbu a ka stdout. Koodu Claude na-echekwa mmepụta ya maka nkeji ise na ndabara (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` na-ewepụ nke ahụ) wee zipu uru na ma `Authorization: Bearer` na `x-api-key`. Edemede ahụ ga-ebipụta nzere na ọ nweghị ihe ọzọ — ọkọlọtọ n'akụkụ ya na-ada onye inyeaka na v2.1.227 +.
+Maka nzere nke na-atụgharị kama iji eriri edoziri, tọọ `apiKeyHelper` na `~/.claude/settings.json` na iwu nke na-ebipụta nzere dị ugbu a ka stdout. Claude Code na-echekwa mmepụta ya maka nkeji ise na ndabara (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` wepụrụ nke ahụ) wee zipu uru na ma `Authorization: Bearer` na `x-api-key`. Edemede ahụ ga-ebipụta nzere na ọ nweghị ihe ọzọ — ọkọlọtọ n'akụkụ ya na-ada onye inyeaka na v2.1.227 +.
 
 Otu a ka Entra ID SSO si arụ ọrụ: `scripts/cli/omniroute-sso.mjs token` na-ebipụta akara ohere Entra dị mkpụmkpụ nke OmniRoute na-enyocha kama igodo API. Lee [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
 
-`omniroute launch` na-edobere gị ihe ndị a niile: ọ na-edozi akara URL + isi site na ọnọdụ nọ n'ọrụ (ya mere `omniroute connect <vps>` wee `omniroute launch` na-arụ ọrụ), ahụike-enyocha ihe nkesa, yana execs `claude`.
+`omniroute launch` na-edobere gị ihe ndị a niile: ọ na-edozi akara URL + isi site na ọnọdụ nọ n'ọrụ (ya mere `omniroute connect <vps>` wee `omniroute launch` na-arụ ọrụ), ahụike-enyocha ihe nkesa, na execs `claude`.
 
 ---
 
@@ -55,18 +55,18 @@ OmniRoute na-achịkọta arịrịọ igodo API ọ bụla n'ime** nnọkọ nd
 
 Ihe edere na-enweghị nhazi onye ahịa ọ bụla:
 
-| Ubi         | Isi mmalite                                                                                                                                                 |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Oge         | nkụnye eji isi `x-claude-code-session-id` (otu uru dị ka `metadata.user_id.session_id`), kwụsiri ike kwa nnọkọ                                              |
-| Ihe oru ngo | Usoro `Primary working directory:` ahịrị Claude na-eziga na ozi gburugburu ya; folda worktree n'okpuru `.claude/worktrees/` kpebisie ike na aha ebe nchekwa |
-| Alaka       | `Current branch:` sitere na ọnọdụ git Claude Koodu na-eziga na ozi mbụ                                                                                      |
-| Onye ahịa   | `user-agent` (`claude-cli/<version>`)                                                                                                                       |
+| Ubi         | Isi mmalite                                                                                                                                                |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Oge         | nkụnye eji isi `x-claude-code-session-id` (otu uru dị ka `metadata.user_id.session_id`), kwụsiri ike kwa nnọkọ                                             |
+| Ihe oru ngo | Ahịrị `Primary working directory:` Claude Code na-eziga na ozi gburugburu ya; folda worktree n'okpuru `.claude/worktrees/` kpebisie ike na aha ebe nchekwa |
+| Alaka       | `Current branch:` sitere na ọnọdụ git Claude Code na-eziga na ozi mbụ                                                                                      |
+| Onye ahịa   | `user-agent` (`claude-cli/<version>`)                                                                                                                      |
 
 Codex (`<environment_context><cwd>`) na OpenCode (`x-opencode-session`) ka a na-amata otu ụzọ ahụ. Igodo nwere** enweghị ndekọ** enyere aka idowe naanị id nnọkọ yana ubi ọrụ enyere nkụnye eji isi mee; ọ dịghị ihe a na-agụ site na ngwa ngwa (ụzọ, alaka ụlọ ọrụ) echekwara.
 
 ### Ịkpọ aha ọrụ ahụ n'ụzọ doro anya (atụ aro)
 
-Akwụkwọ ndekọ na-arụ ọrụ dị iche n'etiti igwe, ya mere otu ebe nchekwa ahụ nwere ike igosi n'okpuru ụzọ dị iche iche. Zipu oru ngo a nke oma kama: koodu Claude na-agbakwunye nkụnye eji isi mee ọ bụla edepụtara na `ANTHROPIC_CUSTOM_HEADERS` na arịrịọ ụdị ọ bụla, OmniRoute wee gụọ abụọ n'ime ha:
+Akwụkwọ ndekọ na-arụ ọrụ dị iche n'etiti igwe, ya mere otu ebe nchekwa ahụ nwere ike igosi n'okpuru ụzọ dị iche iche. Zipu oru ngo a nke oma kama: Claude Code na-agbakwunye nkụnye eji isi mee ọ bụla edepụtara na `ANTHROPIC_CUSTOM_HEADERS` na arịrịọ ụdị ọ bụla, OmniRoute wee gụọ abụọ n'ime ha:
 
 | nkụnye eji isi mee         | Uru                                                                     |
 | -------------------------- | ----------------------------------------------------------------------- |
@@ -75,7 +75,7 @@ Akwụkwọ ndekọ na-arụ ọrụ dị iche n'etiti igwe, ya mere otu ebe nch
 
 A na-agụ ha abụọ naanị maka njirimara; A naghị ebugharị ha na ndị na-eweta elu.
 
-A na-agụ `ANTHROPIC_CUSTOM_HEADERS` otu ugboro na mmalite, faịlụ ntọala na-echekwa ụkpụrụ nkịtị, yabụ gbakọọ ya mgbe koodu Claude malitere. Tinye nke a na `~/.zshrc` ma ọ bụ `~/.bashrc` wee malite `claude` site na folda ọrụ:
+A na-agụ `ANTHROPIC_CUSTOM_HEADERS` otu ugboro na mmalite, faịlụ ntọala na-echekwa ụkpụrụ nkịtị, yabụ gbakọọ ya mgbe Claude Code malitere. Tinye nke a na `~/.zshrc` ma ọ bụ `~/.bashrc` wee malite `claude` site na folda ọrụ:
 
 ```bash
 claude() {
@@ -96,19 +96,25 @@ x-omniroute-project-repo: ${repo}}" command claude "$@"
 }
 ```
 
-Okwu `sed` na-ewepụ nzere ọ bụla, eriri ajụjụ na iberibe agbakwunyere na URL dịpụrụ adịpụ, na nkụnye eji isi mee ugbua na `ANTHROPIC_CUSTOM_HEADERS` ka edobere. IDE ndọtị na-ewepụta koodu Claude na-enweghị shei gị, yabụ nnọkọ ha daa azụ na ndekọ ọrụ.
+Okwu `sed` na-ewepụ nzere ọ bụla, eriri ajụjụ na iberibe agbakwunyere na URL dịpụrụ adịpụ, na nkụnye eji isi mee ugbua na `ANTHROPIC_CUSTOM_HEADERS` ka edobere. IDE ndọtị na-ebupụta Claude Code na-enweghị shei gị, yabụ nnọkọ ha daa azụ na ndekọ ọrụ.
+
+<a id="team-reports"></a>
+
+### Akụkọ otu
+
+**Akụkọ nchịkọta → otu** (`/dashboard/analytics/team-reports`) na-atụgharị nnọkọ ndị a maka onye ọ bụla na-ejikwa igodo API otu: ọnụ ahịa, akara ngosi, arịrịọ na njehie kwa otu (igodo API ), oru ngo, onye ahịa, onye na-eweta, ihe nlereanya, akaụntụ na ụbọchị, gbakwunyere ndepụta nnọkọ na arịrịọ ọhụrụ ya. Ihe nzacha na-ekpuchi windo oge from/to, onye otu, oru ngo, onye ahịa, onye na-eweta na akaụntụ, na enwere ike ịhazi ma bupụ tebụl ọ bụla dị ka CSV.
+
+Akụkọ otu chọrọ nbanye, dịka Otu.
+
+Ọnụọgụ ahụ na-abịa site na arịrịọ nke onye ọ bụla, ya mere nnọkọ nke dara azụ site n'otu onye na-eweta ya na-ekewa n'ofe abụọ ahụ, windo na-agụta naanị arịrịọ dị n'ime ya. A na-eji tebụl ọnụahịa dị ugbu a na-akwụ ụgwọ ọnụ site na ọnụ ọgụgụ token. Otu data dị maka ndị na-akpọ njikwa na `GET /api/reports/summary`, `GET /api/reports/sessions`, `GET /api/reports/sessions/{id}` na `GET /api/reports/export?type=…`.
 
 ---
 
-## Aha nnọchi nchọpụta — ịme ka models ndị na-abụghị nke Claude pụta na `/model` picker
+## Nchọpụta aliases — elu ụdị na-abụghị Claude na `/model` picker
 
-Nchọpụta model gateway nke Claude Code na-edepụta naanị ids ndị na-amalite na `claude`
-ma ọ bụ `anthropic`, ya mere, na `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`,
-picker `/model` nke eke na-egosikarị **naanị** models Claude/Anthropic nke OmniRoute —
-`kimi/kimi-k2.6` ma ọ bụ `glm/glm-5.2` anaghị apụtara, ọbụlagodi na a na-eduzi ya nke ọma.
+Nchọpụta ụdị gateway Claude Code na-edepụta naanị ids na-amalite na `claude` ma ọ bụ `anthropic`, yabụ na `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` onye na-ahọrọ `/model` na-egosikarị.** naanị** OmniRoute's Claude/Anthropic ụdị — a `kimi/kimi-k2.6` ma ọ bụ `glm/glm-5.2` anaghị apụta, n'agbanyeghị na ọ na-aga nke ọma.
 
-OmniRoute nwere ike ịmeghari (mirror) model ọ bụla arụnyere ọrụ (na combo) n'okpuru id
-`claude/…` ka ọ wee gafere nzacha ahụ wee pụta na picker:
+OmniRoute nwere ike enyo ụdị ọ bụla enyere aka (na combo) n'okpuru `claude/…` id ka ọ gafere nzacha ahụ wee gosipụta na onye na-ahọrọ:
 
 ```
 kimi/kimi-k2.6            →  claude/kimi/kimi-k2.6      "Kimi K2.6 (OmniRoute)"
@@ -116,40 +122,21 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 <combo "custo-otimizado"> →  claude/combo/custo-otimizado
 ```
 
-Mgbe ị họọrọ otu n'ime ndị a na Claude Code, OmniRoute na-ewepụ mkpuchi `claude/`
-ahụ ka ọ laghachi na id nke eke tupu ọ dọtụzie — id `claude/<real-claude-model>`
-nke eke (provider Claude OAuth nke eke) ka a na-ahapụ ka ọ dị mgbe niile.
+Mgbe ịhọrọ otu n'ime ndị a na Claude Code, OmniRoute na-ewepụ ihe mkpuchi `claude/` ahụ na ezigbo id tupu ị na-ebugharị — ezi `claude/<real-claude-model>` id (onye na-eweta Claude OAuth n'ezie) na-ahapụ ya mgbe niile.
 
-Na ndabara, naanị ids ntọala ka a na-emeghari. Mgbe a gbadoro feature flag
-`CATALOG_MIRROR_REFINEMENTS_ENABLED` nke bụ opt-in, a na-emeghari variants nke mbọ
-ncheghari (reasoning-effort) ndị catalog edeputala (dịka `codex/gpt-6-sol-high`) dị ka
-id ọ bụla ọzọ, ka Claude Code wee nwee ike ịhọrọ ọkwa mbọ doro anya, ma a naghị emeghari
-`auto/*` ids e wuru n'ime ndị request path na-enweghị ike ịmepụta. Ma a na-edepụtara
-variants mbọ ndị ahụ ọ bụla ka `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ka na-achịkwa —
-nmeghari a anaghị etinye variant ọ bụla nke catalog ntọala na-enweghị.
+Site na ndabara naanị ids base ka a na-enyo enyo. N'iji ọkọlọtọ njirimara Nwepu-na `CATALOG_MIRROR_REFINEMENTS_ENABLED` agbanwuru, iche echiche-mgbalị nke katalọgụ depụtaralarị (dịka `codex/gpt-6-sol-high`) na-egosipụta dị ka id ọ bụla ọzọ, yabụ Claude Code nwere ike họrọ ọkwa mbọ doro anya, yana `auto/*` ids wuru n'ime ụzọ arịrịọ enweghị ike ime adịghị egosipụta. Ọ bụrụ na edepụtara ụdị mbọ ọ bụla ka ọ bụ `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — na-achịkwa ya, enyo anaghị agbakwunye ụdịdị katalọgụ ntọala enweghị.
 
-**Nke a gbanyụrụ na ndabara** ma ọnụ ụzọ n'ọkwa atọ na-achịkwa ya (nke kacha kpọmkwem
-na-emeri), ka OmniRoute nkịtị wee ghara ịme ka catalog ya gbaa ugboro abụọ maka clients
-ndị na-adịghị eji Claude Code:
+**Nke a agbanyụrụ na ndabara** yana ọnụ ụzọ ámá ọkwa atọ na-achịkwa ya (nmeri kacha emeri), yabụ OmniRoute dị larịị anaghị eme katalọgụ ya okpukpu abụọ maka ndị ahịa na-adịghị eji Claude Code:
 
-| Ọkwa     | Ebe                                                                          |
-| -------- | ---------------------------------------------------------------------------- |
-| Model    | Peeji nkọwa provider → toggle "Expose in Claude Code" maka model ọ bụla      |
-| Provider | Peeji nkọwa provider → toggle n'ọkwa provider (na-ekpuchi models ya niile)   |
-| Izugbe   | Ntọala → Feature Flags → `EXPOSE_CC_DISCOVERY_ALIASES` (gbanyụrụ na ndabara) |
+| Ọkwa           | Ebee                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------- |
+| Nlereanya      | Peeji nkọwa nke onye na-eweta → kwa ihe nlere anya "Gosipụta na Claude Code" tụgharịa |
+| Onye na-enye   | Ntụgharị ọkwa ọkwa onye na-eweta → (na-ekpuchi ụdị ya niile)                          |
+| Gburugburu ụwa | Ntọala → Ọkọlọtọ atụmatụ → `EXPOSE_CC_DISCOVERY_ALIASES` (agbanyụrịrị)                |
 
-Variable gburugburu `EXPOSE_CC_DISCOVERY_ALIASES` na-amanye ọkwa izugbe ka ọ gbado
-ma na-akaria mwakpochi (override) nke dashboard n'isi (ihe nleta Feature Flags na-egosi
-ndetu "arụnyere ọrụ site na variable gburugburu" mgbe nke ahụ mere). Toggles nke
-provider ọ bụla na nke model ọ bụla na-akpachapụ ya anya site ebe ahụ — dịka ọmụmaatụ,
-izugbe gbanyụrụ + provider Kimi gbadoro na-egosipụta naanị models nke Kimi.
+Mgbanwe gburugburu ebe obibi `EXPOSE_CC_DISCOVERY_ALIASES` na-amanye ọkwa zuru ụwa ọnụ ma na-ebute ụzọ karịa dashboard override (ihuenyo ọkọlọtọ njirimara na-egosi ndetu "arụ ọrụ site na mgbanwe gburugburu ebe obibi" mgbe ọ na-eme ya). Onye na-eweta ihe na ihe nlere anya na-emezigharị site n'ebe ahụ — dịka onye na-eweta + Kimi zuru ụwa ọnụ na-ekpughe naanị ụdị Kimi.
 
-> ⚠️ **Adabaghị nke window na models ndị na-abụghị nke Claude.** Claude Code na-ewere
-> dịka o nwere window context 200K maka id ọ bụla ọ na-amaghị (ọ nweghị ike ịgụ window
-> nke eke site na `/v1/models`). Maka model nwere window karịrị nke ahụ n'ibu (dịka
-> 256K nke Kimi K2), debe `CLAUDE_CODE_AUTO_COMPACT_WINDOW` na uru dị n'okpuru window
-> nke eke nke model ahụ ka auto-compaction ghara ịmalite tupu oge eruo. Profiles e
-> mepụtara n'elu emeela nke a maka model ọ bụla.
+> ⚠️** Nkwekọrịta mpio na ụdị na-abụghị Claude.** Kemgbe v2.1.323, Claude Code na-ewere mpio ihe dị 1M maka id ọ bụla ọ na-amaghị. Ụdị ochie chere 200K. Ọ bụrụ na mpio nke ihe nlereanya ahụ pere mpe, mkparịta ụka ahụ nwere ike itolite ya tupu nchikota akpaaka amalite. Tọọ `CLAUDE_CODE_MAX_CONTEXT_TOKENS` na mpio n'ezie (dịka `128000`) na ngọngọ `env` nke `settings.json`: `omniroute launch` tụda uru ebupụrụ na shei. Mgbe OmniRoute mara windo, `/v1/models` depụtara ya dị ka `context_length`. Maka ids na-amalite na `claude-`, nke a chọrọ v2.1.324 ma ọ bụ karịa. Maka ids nwere `[1m]`, mgbanwe a naanị ezughi oke: lee [nke ids ọ metụtara](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to). Profaịlụ nke `omniroute setup-claude` na-ede na-ewepụ windo site na katalọgụ ma ọ bụ, ọ bụrụ na ọ depụtara ọ dịghị, site na ndepụta arụnyere n'ime ụdị ole na ole. Ha na-edobe mgbanwe a mgbe windo ahụ dị n'okpuru 200K. N'ọnọdụ ọ bụla, ha na-ejikọta na 190,000 tokens wee hapụ ya na-edozighị ya, ya mere debe ya n'onwe gị ma ọ bụrụ na windo ihe nlereanya ahụ dị ntakịrị karịa nke ahụ. Ịmepụta profaịlụ ọzọ, site na iwu ma ọ bụ site na-mmekọrịta akpaaka, na-edegharị faịlụ ahụ wee tufuo uru ị gbakwunyere.
 
 ---
 
@@ -169,13 +156,13 @@ Kaadị ngwá ọrụ Claude (** Dashboard → CLI Koodu** ) na-atụgharị ak�
 
 Isi URL bụ nke kaadị ahụ edoziri (gụnyere nbibi omenala ị denyere), ahaziri — no `/v1` suffix, enweghị slash trailing.** A naghị ewepụta igodo ahụ** : mgbochi ahụ na-ebupụ onye na-edebe ebe, yabụ nseta ihuenyo ma ọ bụ snippet mado enweghị ike ịwụpụ otu. Mado igodo gị n'elu ya.
 
-Tinye `CLAUDE_CODE_AUTO_COMPACT_WINDOW` n'okpuru otu ngọngọ `env` maka ụdị ọ bụla nke ezigbo mpio ya abụghị 200K — Claude Code na-ewere 200K maka id ọ bụla ọ naghị amata, ya mere nchịkọta akpaaka ma ọ bụghị ọkụ n'ebe na-ezighị ezi (lee ịdọ aka ná ntị na ngalaba gara aga). Iji mee ka ngọngọ deere gị ya, dejupụta** Window kọmpat akpaaka (token, nhọrọ)** na ọnụ ọgụgụ zuru ezu n'elu 0; snippet e depụtaghachiri wee gụnye mgbanwe. Ogige ahụ na-amalite efu na-ewe naanị nkeji; 0 ka etinyere ma hapụ ya na snippet.
+Ọ bụrụ n'ezie mpio onodu ihe nlereanya dị obere karịa 1M, tinye `CLAUDE_CODE_MAX_CONTEXT_TOKENS` na windo ahụ n'okpuru otu ngọngọ `env`. Claude Code na-ewere 1M maka id ọ bụla ọ na-amaghị (lee ịdọ aka ná ntị na ngalaba gara aga). Ka ịhọrọ mgbe nchikota akpaaka malitere, tọọ `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Iji mee ka ngọngọ deere gị nke ahụ, dejupụta ya** Window kọmpat akpaaka (token, nhọrọ)** na ọnụ ọgụgụ zuru ezu n'elu 0; snippet e depụtaghachiri wee gụnye mgbanwe. Ogige ahụ na-amalite efu na-ewe naanị nkeji; 0 ka etinyere ma hapụ ya na snippet.
 
 Isi mmalite: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (onye na-ewu ụlọ dị ọcha, otu nwalere) nke `ClaudeGatewayOnboardingBlock` mere.
 
 ### Pin otu akaụntụ (nhọrọ)
 
-Iji zipu arịrịọ koodu Claude ọ bụla site na otu akaụntụ onye na-eweta, gbakwunye nkụnye eji isi mee `x-omniroute-connection` site na `ANTHROPIC_CUSTOM_HEADERS` n'otu ngọngọ `env` :
+Iji zipu arịrịọ Claude Code ọ bụla site na otu akaụntụ onye na-eweta, gbakwunye nkụnye eji isi mee `x-omniroute-connection` site na `ANTHROPIC_CUSTOM_HEADERS` n'otu ngọngọ `env` :
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
@@ -187,13 +174,9 @@ Detuo id ahụ site na mgbawa `xxxxxxxx…` na ahịrị njikọ nke ibe ndị n
 
 ## Profaịlụ (`CLAUDE_CONFIG_DIR`)
 
-Claude Code enweghị **faịlụ profaịlụ nke ya** (n'adịghị ka `~/.codex/<name>.config.toml` nke Codex).
-Usoro a na-ejikarị eme nke a bụ `CLAUDE_CONFIG_DIR` — ndekọ nhazi dị iche maka
-profaịlụ ọ bụla, nke ọ bụla nwere `settings.json`, ozi njirimara, akụkọ ihe mere eme na cache nke ya.
+Claude Code nwere** enweghị faịlụ profaịlụ nke ala** (n'adịghị ka Codex's `~/.codex/<name>.config.toml`). Usoro akpaalaokwu bụ `CLAUDE_CONFIG_DIR` — akwụkwọ ndekọ aha nhazi dị iche na profaịlụ ọ bụla, nke ọ bụla nwere `settings.json` nke ya, nzere, akụkọ ihe mere eme na cache.
 
-`omniroute setup-claude` na-eweta katalọgụ `/v1/models` dị ugbu a ma na-ede otu
-profaịlụ maka model ọ bụla na `~/.claude/profiles/<name>/settings.json`, na-ejikwa
-**otu aha ndị ahụ `setup-codex` na-eji** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
+`omniroute setup-claude` wetara katalọgụ `/v1/models` dị ndụ wee dee otu profaịlụ kwa ụdị na `~/.claude/profiles/<name>/settings.json`, na-ejigharị ya** otu aha dị ka `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
 
 ```jsonc
 // ~/.claude/profiles/glm52/settings.json
@@ -210,39 +193,30 @@ profaịlụ maka model ọ bụla na `~/.claude/profiles/<name>/settings.json`,
 }
 ```
 
-> **A naghị ede token njirimara n'ime profaịlụ ma ọlị.** Jiri
-> `omniroute launch --profile <name>` malite ya (ọ na-etinye `ANTHROPIC_AUTH_TOKEN` sitere na
-> context na-arụ ọrụ), ma ọ bụ jiri aka gị bupụ `ANTHROPIC_AUTH_TOKEN` wee mee
-> `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
+> **Agaghị ede akara ngosi na profaịlụ.** Malite na `omniroute launch --profile <name>` (ọ na-agbanye `ANTHROPIC_AUTH_TOKEN` site na ọnọdụ nọ n'ọrụ), ma ọ bụ bupụ `ANTHROPIC_AUTH_TOKEN` n'onwe gị wee mee `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
 
-**Mmekọrịta akpaka mgbe achọpụtachara model (ị ga-ahọrọ ịgbanye ya).** OmniRoute nwere ike iwepụtaghachi otu
-faịlụ `~/.claude/profiles/<name>/settings.json` ndị a na-akpaghị aka mgbe ọ bụla mmekọrịta model nke provider
-gbanwere katalọgụ dị ugbu a — ya mere model ọhụrụ ma ọ bụ ndị a gbanwere aha ga-enweta profaịlụ na-enweghị ịmegharị
-command ahụ. Ọ **gbanyụrụ na ndabara**: gbanye ya site na **dashboard CLI Code** ("Mmekọrịta akpaka nke profaịlụ
-CLI" → Claude Code), ma ọ bụ tọọ `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (ọ na-asọpụrụkwa
-`CLI_ALLOW_CONFIG_WRITES`, nke a na-agbanye na ndabara). Mgbe agbanyere ya, ọ na-ede naanị faịlụ profaịlụ; ọ dịghị mgbe ọ
-na-agbanwe nhazi Claude gị na-arụ ọrụ/nke ndabara, njirimara, ma ọ bụ `~/.claude/settings.json`.
+**Mekọrịta akpaaka ka achọpụtara ụdịdị (nbanye).** OmniRoute nwere ike megharia otu faịlụ `~/.claude/profiles/<name>/settings.json` ndị a na-akpaghị aka mgbe ọ bụla ụdị mmekọrịta onye na-eweta na-agbanwe ndụ katalọgụ — ka ụdị new/renamed nweta profaịlụ na-enweghị ịmalitegharị iwu ahụ. Ọ bụ** gbanyụọ na ndabara** : tụgharịa ya na** dashboard CLI** ("CLI profaịlụ auto-sync" → Claude Code), ma ọ bụ tọọ `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (ọ na-asọpụrụ `CLI_ALLOW_CONFIG_WRITES`, na ndabara). Mgbe enyere ya aka, ọ na-ede naanị faịlụ profaịlụ; ọ dịghị agbanwe agbanwe active/default Claude config, auth, ma ọ bụ `~/.claude/settings.json` gị.
 
-### Ịmepụta + iji profaịlụ
+### Ịmepụta + na iji profaịlụ
 
 ```bash
-# OmniRoute nke mpaghara
+# The active context, or this machine when there is none
 omniroute setup-claude
 
-# VPS dị anya (na-etinye URL VPS n'ime profaịlụ ọ bụla)
-omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Remote VPS (bakes the VPS URL into every profile)
+omniroute setup-claude --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# Naanị ụfọdụ provider
+# Only some providers
 omniroute setup-claude --only glm,kimi
 
-# Deekwa profaịlụ maka provider CLI mpaghara (zcode, auggie, devin-cli-agentic,
-# codex-app-server) ndị a na-achọpụtaghị na host a (a na-amafe ha na ndabara maka target mpaghara)
+# Also write profiles for local-CLI providers (zcode, auggie, devin-cli-agentic,
+# codex-app-server) not detected on this host (skipped by default for a local target)
 omniroute setup-claude --include-local
 
-# Lelee tupu ide ihe
+# Preview without writing
 omniroute setup-claude --dry-run
 
-# Malite profaịlụ
+# Launch a profile
 omniroute launch --profile kimi-k27
 ```
 
@@ -276,23 +250,25 @@ flags ndị ọzọ achọrọ. Jiri `--remote` / `--api-key` dochie ya maka otu
 
 ### Anthropic jụrụ nkọwapụta ngwa ọrụ ewegharịrị
 
-Mkparịta ụka etiti `tool_addition` nke na-ebu nkọwa ngwa ọrụ zuru ezu chọrọ beta Anthropic's `inline-tools-2026-09-15`. Mgbe OmniRoute zigara ngọngọ ahụ na njedebe ozi Anthropic gọọmentị, ọ na-edobe beta achọrọ na arịrịọ ikpeazụ ọbụlagodi mgbe onye ọrụ na-ahazi akara beta ndị ọzọ. Nke a metụtakwara njikọ dakọtara na-arụtụ aka kpọmkwem na njedebe ọrụ Anthropic. Ntụtụ aka na ngwá ọrụ ekwuputalarị na arịrịọ ahụ nwere ike idowe `mid-conversation-tool-changes-2026-07-01` beta nke ndị ahịa kparịtara ụka, nke OmniRoute na-ebuga naanị na njedebe ozi Anthropic gọọmentị.
+Mkparịta ụka etiti `tool_addition` nke na-ebu nkọwa ngwa ọrụ zuru ezu chọrọ beta Anthropic's `inline-tools-2026-09-15`. Mgbe OmniRoute zigara ngọngọ ahụ na njedebe Anthropic Messages gọọmentị, ọ na-edobe beta achọrọ na arịrịọ ikpeazụ ọbụlagodi mgbe onye ọrụ na-ahazi akara beta ndị ọzọ. Nke a metụtakwara njikọ dakọtara na-arụtụ aka kpọmkwem na njedebe ọrụ Anthropic. Ntụtụ aka na ngwaọrụ ekwuputalarị na arịrịọ ahụ nwere ike idowe `mid-conversation-tool-changes-2026-07-01` beta nke onye ahịa kparịtara ụka, nke OmniRoute na-aga n'ihu naanị na njedebe Anthropic Messages gọọmentị.
 
 Maka njedebe njedebe Anthropic dakọtara nke ndị ọzọ, OmniRoute na-ebuga betas ndị ahịa kparịtara ụka ma ewezuga `mid-conversation-tool-changes-2026-07-01`, na anaghị enye nkwado ngwa inline site na arịrịọ ahụ. Hụ [ntuziaka mgbanwe ngwaọrụ etiti mkparịta ụka nke Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) maka nnweta na ụdị akwadoro.
 
 **Claude Code na-eleghara ọnụ ụzọ ámá anya** — kwadoro `ANTHROPIC_BASE_URL` nwere** enweghị `/v1`** ma malitegharịa `claude` (a na-agụ env otu ugboro na mmalite). `omniroute launch` na-edozi nke a maka gị.
 
-**`/model` picker bụ ihe efu / efu ụdị ọnụ ụzọ ámá** — chọrọ Claude Koodu v2.1.219 + na `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Naanị `claude*` / `anthropic*` ụdị IDs pụtara na onye nhọpụta; ịmanye ụdị ọ bụla ọzọ na `ANTHROPIC_MODEL=<id>` (nke a bụ ihe profaịlụ na-eme).
+**`/model` picker bụ ihe efu / efu ụdị ọnụ ụzọ ámá** — chọrọ Claude Code v2.1.219 + na `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Naanị `claude*` / `anthropic*` ụdị IDs pụtara na onye nhọpụta; ịmanye ụdị ọ bụla ọzọ na `ANTHROPIC_MODEL=<id>` (nke a bụ ihe profaịlụ na-eme).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Koodu na-eziga mgbe niile** enweghị prefix** ụdị IDs (dịka `claude-opus-4-8`), yabụ mgbe ejiri koodu Claude (`cc/…`) na Claude (`claude/…`) ndị na-enye ya jikọọ, id iferi dabara n'ụzọ abụọ ma OmniRoute jụrụ ịkọ nkọ. Dozie ya n'ụzọ ọ bụla: tinye `ANTHROPIC_MODEL=cc/claude-opus-4-8` akara prefixed, ma ọ bụ gbanye**Claude Koodu ndabara** — ntụgharị na ibe Claude Code na-eweta, ma ọ bụ `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ndabere; lee [Environment](../reference/ENVIRONMENT.md) ) — nke na-aga n'efu `claude-*` IDs gaa na koodu Claude kama. Ihe nrịbama ndị na-eweta ihe na-emeri mgbe niile. Enweghị njikọ ọ bụla, id mechiri emechi dị ka `claude-sonnet-4-6` dabara na ụdị nwere ntụpọ ndepụta ndị ọzọ na-enye ya (`claude-sonnet-4.6`): otu onye na-arụ ọrụ na-enye ya na-enweta arịrịọ ahụ. Mgbe ọtụtụ na-eme, Anthropic na-enweta ya ma ọ bụrụ na ọ bụ otu n'ime ha, ma ọ bụghị ya, onye na-eweta ndị ị jikọtara na-ebu ụzọ nweta ya, yana ndị ọzọ dị ka ihe mgbaru ọsọ ọdịda ( [ka otu ụdị id na-ahọrọ onye na-eweta ya](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Njikọ ndị emepụtara n'otu millisecond na-edobe usoro katalọgụ.
+**`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — ọkwa sitere na Claude Code, ọ bụghị njehie sitere na OmniRoute. Ọ pụtara maka combos na ids ndị ọzọ Claude Code amaghị, a ka na-eziga arịrịọ ahụ na id ahụ. Ọ bụrụ na ezigbo windo ihe nlereanya ahụ pere mpe karịa 1M, tinye `CLAUDE_CODE_MAX_CONTEXT_TOKENS` na ya na ngọngọ `env` nke `settings.json`, ọkwa ahụ ga-apụ. ID na-amalite na `claude-` ma ọ bụ nwere `[1m]` nwere agbakwunyere ọnọdụ: hụ na** Mmekọghị nke windo** ịdọ aka ná ntị n'elu.
 
-**"Ụdị akpaaka… nnọkọ a erughị eru" (a na-arịọ arịrịọ classifier)** — n'ụdị akpaaka Claude Koodu na-arịọ ihe nkesa ka ọ nyochaa omume n'ime arịrịọ ụdị nke ya ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Nke ahụ chọrọ uru `anthropic-beta` `dangerous-tool-use-2026-09-03` na ogige ahụ `safeguards` iru Anthropic dị ka ụzọ abụọ, yana `safeguard_results` gbakwunyere ngwá ọrụ elu-eji IDs ka ọ bịaghachi na-agbanweghị agbanwe. OmniRoute na-eme nke a mgbe a na-ebugharị arịrịọ ahụ n'aka onye na-eweta `claude` nwa afọ ma ọ bụ n'ọnụ `anthropic-compatible-*`, na-asọgharị ma ọ bụ na-adịghị (nchebe regression: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Ebumnuche ndị ọzọ enweghị ike iweghachi nyocha ahụ, yabụ koodu Claude daa azụ na arịrịọ nkewa nke ya wee gosi ọkwa ahụ:
+**`400 Ambiguous model 'claude-…'`** — Claude Code na-eziga mgbe niile** enweghị prefix** ụdị IDs (dịka `claude-opus-4-8`), yabụ mgbe ejikọtara ma Claude Code (`cc/…`) na Claude (`claude/…`) ndị na-enye ya, id efu na-adabara ụzọ abụọ ma OmniRoute jụrụ ịkọ nkọ. Dozie ya n'ụzọ ọ bụla: tinye `ANTHROPIC_MODEL=cc/claude-opus-4-8` akara prefixed, ma ọ bụ gbanye**Claude Code ndabara** — ngbanwe na ibe Claude Code onye na-eweta, ma ọ bụ `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ndabere; lee [Environment](../reference/ENVIRONMENT.md) ) — nke na-aga `claude-*` IDs gaa Claude Code kama. Ihe nrịbama ndị na-eweta ihe na-emeri mgbe niile. Enweghị njikọ ọ bụla, id mechiri emechi dị ka `claude-sonnet-4-6` dabara na ụdị nwere ntụpọ ndepụta ndị ọzọ na-enye ya (`claude-sonnet-4.6`): otu onye na-arụ ọrụ na-enye ya na-enweta arịrịọ ahụ. Mgbe ọtụtụ na-eme, Anthropic na-enweta ya ma ọ bụrụ na ọ bụ otu n'ime ha, ma ọ bụghị ya, onye na-eweta ndị ị jikọtara na-ebu ụzọ nweta ya, yana ndị ọzọ dị ka ihe mgbaru ọsọ ọdịda ( [ka otu ụdị id na-ahọrọ onye na-eweta ya](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Njikọ ndị emepụtara n'otu millisecond na-edobe usoro katalọgụ.
+
+**"Ụdị akpaaka… nnọkọ a erughị eru" (a na-arịọ arịrịọ classifier)** — n'ụdị akpaaka Claude Code na-arịọ sava ahụ ka ọ nyochaa omume n'ime arịrịọ ụdị nke ya ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Nke ahụ chọrọ uru `anthropic-beta` `dangerous-tool-use-2026-09-03` na ogige ahụ `safeguards` iru Anthropic dị ka ụzọ abụọ, yana `safeguard_results` gbakwunyere ngwá ọrụ elu-eji IDs ka ọ bịaghachi na-agbanweghị agbanwe. OmniRoute na-eme nke a mgbe a na-ebugharị arịrịọ ahụ n'aka onye na-eweta `claude` nwa afọ ma ọ bụ n'ọnụ `anthropic-compatible-*`, na-asọgharị ma ọ bụ na-adịghị (eche nche: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Ebumnuche ndị ọzọ enweghị ike iweghachi nyocha ahụ, yabụ Claude Code daa azụ na arịrịọ nkewa nke ya wee gosi ọkwa ahụ:
 
 - ihe nlereanya na onye na-enye ndị na-abụghị Anthropic, ma ọ bụ ngwakọta nke na-adakwasị n'otu;
 - a Claude-Code-dakọtara ọnụ relay node (`anthropic-compatible-cc-*`), nke na-ewughachi ahụ arịrịọ na-adịghị ebu `safeguards`;
-- OmniRoute ochie nke bu ụzọ betas ekwenyere, ma ọ bụ ụdị koodu Claude n'okpuru nke ibe Anthropic depụtara maka oge ọnụ ụzọ.
+- OmniRoute ochie nke bu ụzọ betas akwadoro, ma ọ bụ ụdị Claude Code n'okpuru nke ibe Anthropic depụtara maka nnọkọ ọnụ ụzọ.
 
-Gbaa `/status` na Claude Koodu: na** Ihe nkesa ọnọdụ akpaaka** Ahịrị na-agụ `Enabled` mgbe nyocha nke ihe nkesa na-arụ ọrụ. Ọ bụ Anthropic na-ekpebi ma a na-akwụ ụgwọ arịrịọ ndị ahụ, ọ bụghị site na OmniRoute.
+Gbaa `/status` na Claude Code: na** Ihe nkesa ọnọdụ akpaaka** Ahịrị na-agụ `Enabled` mgbe nyocha nke ihe nkesa na-arụ ọrụ. Ọ bụ Anthropic na-ekpebi ma a na-akwụ ụgwọ arịrịọ ndị ahụ, ọ bụghị site na OmniRoute.
 
 **Njehie nyocha** — profaịlụ enweghị akara ọ bụla. Jiri `omniroute launch --profile` (gbanye ya) ma ọ bụ bupu `ANTHROPIC_AUTH_TOKEN`.
 

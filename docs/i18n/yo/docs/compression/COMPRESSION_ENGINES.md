@@ -7,35 +7,35 @@
 Ìfúnpọ̀ OmniRoute dá lórí àwọn àdéhùn engine. Mode kan lè ṣiṣẹ́ engine kan ní tààràtà
 (`caveman` tàbí `rtk`) tàbí pipeline aláìyípadà tí a tò ní ìpele, èyí tí ń ṣiṣẹ́ ọ̀pọ̀ engine ní tẹ̀lé-tẹ̀lé.
 
-## Àwọn Ọ̀nà
+## Awọn ọna
 
-| Ọ̀nà          | Ọ̀nà Ẹ́ńjìnnì                                                                           | Ìfọkànsí Ìfúnni                                           |
-| ------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `off`        | none                                                                                  | Ìtọ́jú àṣẹ gẹ́gẹ́ bí ó ti rí                                 |
-| `lite`       | Caveman lite helpers                                                                  | Ìfọ̀sọ́-mímọ́ tí kò léwu, tí ó máa ń wà nígbà gbogbo         |
-| `standard`   | Caveman                                                                               | Ìdínkù àṣẹ èdè àdánidá                                    |
-| `aggressive` | Caveman + history/tool summarizers                                                    | Àwọn ìjíròrò gígùn                                        |
-| `ultra`      | Caveman + pruning helpers                                                             | Ìgbàpadà ààlà àyíká                                       |
-| `rtk`        | RTK                                                                                   | Àbájáde ebute, ìkarahun, ìkọ́lé, ìdánwò, àti git           |
-| `omniglyph`  | OmniGlyph                                                                             | Àyíká gẹ́gẹ́ bí àwòrán lórí okun olùpèsè ìbílẹ̀              |
-| `stacked`    | Pipeline. The request default is `session-dedup -> lite`. `rtk -> caveman` is opt-in. | Àwọn àkọsílẹ̀ irinṣẹ́ àti àlàyé tí a pòpọ̀, ìfipamọ́ tó pọ̀ jù |
+| Ipo          | Ọna ẹrọ                                                                                           | Iṣawọle ti a pinnu                                           |
+| ------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `off`        | ko si                                                                                             | Itọju kiakia                                                 |
+| `lite`       | Caveman Lite awọn oluranlọwọ                                                                      | Ewu kekere nigbagbogbo-lori afọmọ                            |
+| `standard`   | Caveman                                                                                           | Idami-ara-ẹni kiakia                                         |
+| `aggressive` | Caveman + history/tool summarizers                                                                | Awọn akoko iwiregbe gigun                                    |
+| `ultra`      | Caveman + pruning awọn oluranlọwọ                                                                 | Imularada aropin-ọrọ                                         |
+| `rtk`        | RTK                                                                                               | Terminal, ikarahun, kọ, idanwo, ati iṣelọpọ git              |
+| `omniglyph`  | OmniGlyph                                                                                         | O tọ-bi-aworan lori abinibi olupese onirin                   |
+| `stacked`    | Opo gigun ti a tunto. Profaili Awọn Ifowopamọ Standard ti irugbin ti nlo `session-dedup -> lite`. | Awọn igbasilẹ irinṣẹ ti o dapọ ati prose, awọn ifowopamọ max |
 
-### Àwọn Àtòjọ Ìfúnpọ̀ OmniGlyph
+### OmniGlyph funmorawon profaili
 
-Ẹ́ńjìnnì `omniglyph` (pátákì `omniglyph`, 1.4.0+) gba àtòjọ ìtumọ̀ tí a dárúkọ, tí a ṣètò ní gbogbo àgbáyé nípasẹ̀ `omniglyph.profile` nínú àwọn ètò ìfúnpọ̀ tàbí nípasẹ̀ ìgbésẹ̀ kọ̀ọ̀kan nípasẹ̀ ìṣètò ìgbésẹ̀ àtòpọ̀:
+Ẹrọ `omniglyph` (package `omniglyph`, 1.4.0 +) gba profaili atunmọ ti a darukọ, ti a ṣeto ni agbaye nipasẹ `omniglyph.profile` ninu awọn eto funmorawon tabi fun igbesẹ nipasẹ atunto igbese opo gigun ti epo:
 
-| Àtòjọ         | Ààlà                                                                                                                             |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Àṣàyàn. Ìlànà tí àwọn ìwé-ìdánilójú tí a tẹ̀jáde fi wọ̀n — ètò àwòrán, àwọn ìwé irinṣẹ́ àti ìtàn pípọ̀                               |
-| `balanced`    | Ó ń pa ipò àìsí-ìyípadà mọ́ gẹ́gẹ́ bí ó ti wà, ó ń dáàbò bo àwọn ìyípadà mẹ́jọ tí ó kẹ́yìn, ó sì ń pa àwọn ìtàn àtijọ́ tí a ti pa mọ́   |
-| `coding-safe` | Ó ń pa àṣẹ, àwọn àtòjọ irinṣẹ́ àti àbájáde irinṣẹ́ àìsí-ìyípadà mọ́ gẹ́gẹ́ bí ó ti wà, ó sì ń dáàbò bo àwọn ìyípadà méjìlá tí ó kẹ́yìn |
-| `passthrough` | Ó ń ṣamọ̀nà láìsí ìyípadà; a fò ẹ́ńjìnnì náà                                                                                       |
+| Profaili      | Ààlà                                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Aiyipada. Ilana ti awọn owo ti a tẹjade ṣe iwọn eto awọn aworan —, awọn iwe aṣẹ irinṣẹ ati itan-itan ipon |
+| `balanced`    | Ṣe itọju ilu abinibi laaye, ṣe aabo awọn iyipada 8 ti o kẹhin, ṣubu itan-akọọlẹ pipade agbalagba          |
+| `coding-safe` | Ṣetọju aṣẹ, awọn eto irinṣẹ ati iṣelọpọ irinṣẹ laaye, ṣe aabo awọn iyipada 12 to kẹhin                    |
+| `passthrough` | Awọn ọna laisi iyipada; engine ti wa ni skipped                                                           |
 
-Àtòjọ náà jẹ́ **òrùlé, kì í ṣe ilẹ̀**: `mergeCompressionProfileOptions` nínú pátákì kọ̀ láti jẹ́ kí olùpè kan tún ṣí ọ̀nà tí ó ti sọnù tí àtòjọ náà ti pa, nítorí náà `preserveSystemPrompt: false` fún ìgbésẹ̀ kọ̀ọ̀kan kò lè tún mú ìfúnpọ̀ ètò ṣiṣẹ́ lábẹ́ `coding-safe`.
+Profaili jẹ a** aja, ko kan pakà** : `mergeCompressionProfileOptions` ninu package kọ lati jẹ ki olupe kan bori tun ọna ipadanu ti profaili naa ti wa ni pipade, nitorinaa `preserveSystemPrompt: false`-igbesẹ kan ko le tun mu funmorawon eto ṣiṣẹ labẹ `coding-safe`.
 
-Tí a wọ̀n lórí àkójọ koodu yìí: `coding-safe` àti `balanced` mú `minCompressChars` lọ sí òkè jù lọ, wọ́n sì ń pa ètò, àwọn àtòjọ irinṣẹ́ àti àbájáde irinṣẹ́ mọ́ gẹ́gẹ́ bí ó ti wà, nítorí náà ìjíròrò tí kò tíì kó ìtàn jọ dúró ní `below_min_chars` àti pé ẹ́ńjìnnì náà kò yí ohunkóhun padà. Ìdí nìyẹn tí àṣàyàn fi jẹ́ `aggressive` dípò àtòjọ tí ó dára jù lọ.
+Ti wiwọn lori koodu koodu yii: `coding-safe` ati `balanced` gbe `minCompressChars` soke si iwọn rẹ ati tọju eto, awọn eto irinṣẹ ati awọn abajade ohun elo abinibi, nitorinaa igba ti ko ti ṣajọpọ itan sibẹsibẹ duro ni `below_min_chars` ati pe ẹrọ naa yipada ohunkohun. Ti o ni idi ti aiyipada jẹ `aggressive` kuku ju profaili to ni aabo julọ.
 
-Pátákì náà ń yanjú àyíká àwòrán àti àtòjọ tirẹ̀ láti inú ìṣètò àyíká rẹ̀. OmniRoute kì í fi ìpinnu lé ẹlòmíràn lọ́wọ́: olùyípadà náà ń so ẹnu-ọ̀nà àwòrán mọ́ àyíká tí ó múnádòjú jù lọ ti pátákì náà, nítorí náà àwọn ètò àyíká agbalejo lè dín àtòjọ àyè kù nìkan, kì í lè fẹ̀ ẹ́ kọjá àwọn ìwé-ìdánilójú tí OmniRoute ti wọ̀n.
+Package naa pinnu iwọn awoṣe tirẹ ati profaili lati iṣeto ni ayika rẹ. OmniRoute ko ṣe aṣoju ipinnu naa rara: ohun ti nmu badọgba naa pin ẹnu-ọna awoṣe si opin ihamọ julọ ti package, nitorinaa awọn eto agbegbe ti o gbalejo le dín atokọ laaye nikan, ma ṣe faagun rẹ kọja awọn owo idiyele OmniRoute.
 
 ## Iforukọsilẹ ẹrọ
 
@@ -67,7 +67,7 @@ Ni ikọja Caveman, RTK, ati LLMLingua-2, iforukọsilẹ n gbe ọpọlọpọ 
 | igba-deup | `session-dedup`  | Yiyọkuro iyipada-agbelebu ti a koju akoonu (TokenMizer-atilẹyin): npa ọrọ ti a ti rii tẹlẹ ni awọn iyipada iṣaaju ti igba kanna.                                                                 |
 | kika-aye  | `read-lifecycle` | Jade, aiyipada ni pipa. Collapses a Ka ọpa-esi to a kukuru stub ni kete ti a muna nigbamii Read/Write fọwọkan kanna ona. Pipadanu ati atunmọ: o tun kọwe ifiranṣẹ kan ti a ti firanṣẹ tẹlẹ tẹlẹ. |
 
-**CCR gbigba-ilana ilana (#8033):** ni igba akọkọ CCR rọpo ≥ 1 bulọọki ni ibeere kan, ẹrọ naa ṣe ipinnu ẹyọkan, idempotent `system` ifiranṣẹ (asiwaju pẹlu sentinel `[CCR protocol]` ) nkọ olupe naa ami ami → ọpa adehun: kini ami ami `[CCR retrieve hash=<24hex> chars=N]` tumọ si, pe hash gbọdọ jẹ dakọ verbatim (gbogbo awọn ohun kikọ hex 24 — mis-daakọ ti awọn hashes) ti o ṣeeṣe ki a daakọ ti awọn hashes “ `[dedup:ref sha=...]` asami tumo si "wo pada ninu itan", kii ṣe "ipe ọpa". Akọsilẹ ti wa ni itasi** nikan nigbati `tools[]` ti olupe ti kede pe o le de ọdọ `omniroute_ccr_retrieve` gangan** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olupe ti o ni ibaramu ti OpenAI lai si ohun elo yẹn ko gba ilana kan lati pe nkan ti ko le de ọdọ. Idempotency ti wa ni imudara nipasẹ ṣiṣe ayẹwo itan-akọọlẹ ifiranṣẹ fun sentinel ṣaaju ki o to abẹrẹ, nitorinaa awọn ibeere titan-pupọ (eyiti o tun ṣe awọn ifiranṣẹ iṣaaju) ma ṣe akopọ akọsilẹ lẹẹkan ni titan.
+**CCR gbigba-ilana ilana (#8033):** nigbati titẹkuro ba fi ami silẹ ni ibeere kan, ninu ifiranṣẹ tabi inu Claude `tool_result` kan, opo gigun ti epo n ṣafikun ẹyọkan, akọsilẹ eto idempotent (asiwaju pẹlu sentinel `[CCR protocol]` ). Ara Claude Messages kan gba ni opin aaye `system` ipele oke; awọn ara miiran gba ifiranṣẹ `system` asiwaju. Aṣamisi akọkọ ninu ibaraẹnisọrọ nitorinaa yi ibẹrẹ ibere naa pada ati pe o ni idiyele kaṣe-kiaki kan padanu. Akọsilẹ naa kọ olupe naa ami ami → ohun elo adehun: kini ami ami `[CCR retrieve hash=<24hex> chars=N]` tumọ si, pe hash gbọdọ jẹ daakọ ni ọrọ-ọrọ (gbogbo awọn ohun kikọ hex 24 — mis-daakọ hashes jẹ eyiti o ṣee ṣe idi ti “a ko rii” padanu), ati pe ami ami `[dedup:ref sha=...]` tumọ si “wo pada sinu itan” kii ṣe “pe ọpa naa”. Akọsilẹ ti wa ni itasi** nikan nigbati `tools[]` ti olupe ti kede fi idi rẹ mulẹ pe o le de ọdọ `omniroute_ccr_retrieve` gangan** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olupe ti o ni ibaramu OpenAI lai si ohun elo yẹn ko gba ilana kan lati pe nkan ti ko le de ọdọ. Idempotency ti wa ni imudara nipasẹ ṣiṣe ayẹwo itan-akọọlẹ ifiranṣẹ fun sentinel ṣaaju ki o to abẹrẹ, nitorinaa awọn ibeere titan-pupọ (eyiti o tun ṣe awọn ifiranṣẹ iṣaaju) ma ṣe akopọ akọsilẹ lẹẹkan ni titan.
 
 ### Ibamu
 
@@ -78,13 +78,14 @@ Eto igbesẹ `compressToolResults` wa ni pipa nipasẹ aiyipada. Ijade-iwọle t
 Ipo Caveman dojukọ condensation atunmọ ti prose deede:
 
 - ṣe itọju awọn bulọọki koodu olodi, URLs, JSON, awọn ọna, ati data ti a ṣeto; koodu laini olona ti ko ni aabo jẹ aabo nikan nigbati ọpọlọpọ to lagbara ti awọn laini rẹ dabi koodu (`caveman.ts:241`)
-- yọ awọn kikun, hedging, tun ọrọ, ati verbose asopo ọrọ
+- yọ kikun kuro, didimu towotowo, ọrọ-ọrọ atunwi, ati ọrọ-ọrọ asopo ọrọ-ọrọ
+- ntọju awọn ọrọ iyemeji ("boya", "Mo ro pe") ati fi awọn ọrọ silẹ ni kete lẹhin atako nikan, ayafi fun awọn nkan ati awọn kuru.
 - ṣe atilẹyin awọn akopọ ofin faili ti o mọ ede ni `open-sse/services/compression/rules/`
-- si maa wa nipasẹ awọn julọ `standard`, `aggressive`, ati awọn ipo `ultra`
+- wa nipasẹ `standard` julọ, `aggressive`, ati awọn ipo `ultra`
 
 Ilẹ dasibodu jẹ `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman upstream ṣe ijabọ `~75%` awọn ami abajade diẹ, awọn ifowopamọ apapọ `65%` ni awọn ami aṣepari pẹlu iwọn `22-87%` kan, ati ohun elo titẹ sii `~46%`. OmniRoute nlo nọmba igbewọle Caveman nigbati o ba n ṣe akosile awọn ifowopamọ prompt/context tolera; Ipo igbejade Caveman si maa wa ẹya ti o yatọ idahun-iwa ihuwasi.
+Caveman upstream ṣe ijabọ `~75%` awọn ami itẹjade diẹ, awọn ifowopamọ apapọ `65%` ni awọn ami aṣepari pẹlu iwọn `22-87%` kan, ati ohun elo titẹ-funmorawon `~46%` kan. OmniRoute nlo nọmba igbewọle Caveman nigbati o ba n ṣe akosile awọn ifowopamọ prompt/context tolera; Ipo igbejade Caveman maa wa ẹya idahun-iwa ihuwasi lọtọ.
 
 ## RTK
 
@@ -124,20 +125,23 @@ Awoṣe aiyipada jẹ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, 
 
 ### Awọn igbẹkẹle iyan & fi sori ẹrọ lori ibeere
 
-Awọn prunable LLMLingua asiko isise akopọ ẹlẹgbẹ jẹ** iyan** . Awọn idii meji ni a kede bi `optionalDependencies` ni `package.json` ati tọju** ita** nipasẹ iṣelọpọ iṣelọpọ (`scripts/build/prepublish.ts` ko ṣe akopọ wọn):
+Akopọ akoko asiko LLMLingua jẹ** iyan** . Awọn idii mẹta jẹ ikede bi `optionalDependencies` ni `package.json` ati tọju** ita** nipasẹ iṣelọpọ iṣelọpọ (`scripts/build/prepublish.ts` ko ṣe akopọ wọn):
 
-| Package              | Ẹya (pin) | Awọn akọsilẹ                           |
-| -------------------- | --------- | -------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | Apoti titẹsi; sọ awọn miiran bi ẹlẹgbẹ |
-| `js-tiktoken`        | `^1.0.20` | Tokenizer                              |
+| Package                     | Ẹya       | Awọn akọsilẹ                           |
+| --------------------------- | --------- | -------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Apoti titẹsi; sọ awọn miiran bi ẹlẹgbẹ |
+| `@huggingface/transformers` | `^4.3.2`  | Awọn ẹru ati nṣiṣẹ awoṣe ONNX          |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                              |
 
-`@huggingface/transformers` ti wa ni pinni ni `^4.2.0` (pín pẹlu awọn ọna ifibọ agbegbe ati ki o tun itopase sinu standalone lapapo); awọn ẹlẹgbẹ `@atjsh/llmlingua-2@2.0.5` lori rẹ pẹlu `"^3.5.2 || ^4.0.0"`, nitorinaa mejeeji Transformers.js v3 ati v4 ni atilẹyin. Lati 2.0.4, `@atjsh/llmlingua-2` ko nilo `@tensorflow/tfjs` mọ, eyiti o yọ oluranlọwọ ẹyọkan ti o tobi julọ (TensorFlow.js) kuro ninu akopọ SLM. Awọn idii meji ti o wa loke nikan ni awọn ẹlẹgbẹ SLM prunable. A boṣewa `npm install` (dev) fi sori ẹrọ ni iyan akopọ laifọwọyi ayafi ti iyan dependance ti wa ni ti own.
+`@huggingface/transformers` ti pin pẹlu ọna awọn ifibọ agbegbe ati tun tọpa wọn sinu lapapo adaduro. awọn ẹlẹgbẹ `@atjsh/llmlingua-2@3.0.0` lori rẹ pẹlu `^4.2.0`, nitorinaa ko ṣe atilẹyin Transformers.js v3 mọ. Lati 2.0.4, `@atjsh/llmlingua-2` ko nilo `@tensorflow/tfjs` mọ, eyiti o yọ oluranlọwọ ẹyọkan ti o tobi julọ (TensorFlow.js) kuro ninu akopọ SLM. Apewọn `npm install` (dev) nfi akopọ iyan sori ẹrọ laifọwọyi ayafi ti awọn igbẹkẹle iyan ti yọkuro.
 
-**Kini idi ti o beere:** apopọ ti npm ti a tẹjade, idii adaduro, ati ọkọ oju-omi aworan Docker** laisi** wọnyi deps lati duro tẹẹrẹ. Nigbati wọn ko ba si, ẹnu-ọna igbẹkẹle oṣiṣẹ (iwadii ipinnu `@atjsh/llmlingua-2` ni `worker.ts`) kuna ati ẹrọ** kuna-ṣi si ipalọlọ** — yiyan LLMLingua di no-op (ọrọ pada ko yipada, ko si aṣiṣe wọle). Lati muu ṣiṣẹ ni agbegbe gige kan, fi sori ẹrọ akopọ aṣayan:
+**Nibo ni wọn ti wa:** aworan Docker ti a tẹjade pẹlu awọn idii wọnyi. Npm package ko ni gbe wọn sinu: npm fi wọn sii lẹgbẹẹ OmniRoute, ayafi ti awọn igbẹkẹle iyan ti yọkuro. A standalone Kọ idaako wọn lati root `node_modules` nigba ti won ti wa ni ti fi sori ẹrọ nibẹ.
+
+Nigbati wọn ko ba si, ẹnu-ọna igbẹkẹle oṣiṣẹ (iwadii ipinnu `@atjsh/llmlingua-2` ni `worker.ts`) kuna ati ẹrọ naa** kuna-ṣi si ipalọlọ** — yiyan LLMLingua di no-op (ọrọ pada ko yipada, ko si aṣiṣe wọle). Lati muu ṣiṣẹ ni agbegbe gige kan, fi sori ẹrọ akopọ aṣayan:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Yiyọkuro `@tensorflow/tfjs` (2.0.4 +) yọkuro ~ 800 MB oluranlọwọ ti o jẹ gaba tẹlẹ — ifẹsẹtẹ ti o ku ni awọn akoko asiko transformers.js + onnxruntime-node, pẹlu awoṣe TinyBERT (~ 57 MB) ti a ṣe igbasilẹ ni lilo akọkọ (kii ṣe nipasẹ npm).
@@ -145,26 +149,26 @@ Yiyọkuro `@tensorflow/tfjs` (2.0.4 +) yọkuro ~ 800 MB oluranlọwọ ti o j�
 Fun ayika:
 
 - **Dev / `npm install`** — fi sori ẹrọ laifọwọyi ayafi ti o ba kọja `--omit=optional` (tabi `--no-optional`). Ko si igbese ti o nilo.
-- **Npm agbaye (`npm i -g omniroute`) / adashe** — ṣiṣe aṣẹ fifi sori ẹrọ loke inu iwe ilana package ti a fi sii, tabi tun fi sii laisi yiyọ awọn deps yiyan.
-- **Docker** — ṣafikun aṣẹ fifi sori ẹrọ ni ipele aworan ti ari; awọn ọkọ aworan ti a tẹjade tẹẹrẹ nipasẹ apẹrẹ.
-- **VPS (PM2)** — fi sori ẹrọ sinu `node_modules` app naa, lẹhinna tun bẹrẹ ilana naa ki oṣiṣẹ naa tun ṣe iwadii ẹnu-bode naa.
+- **npm install agbaye / adashe** — ṣiṣe aṣẹ fifi sori ẹrọ loke inu iwe ilana package ti a fi sii, tabi tun fi sii laisi yiyọ awọn deps yiyan.
+- **Docker** — aworan ti a tẹjade pẹlu awọn idii, nitorinaa ko si nkankan lati fi sii. Awoṣe naa tun ṣe igbasilẹ lati ibudo HuggingFace ni lilo akọkọ, ayafi ti awọn aaye `modelPath` ni ẹda agbegbe kan.
+- **VPS (PM2)** — fi sori ẹrọ sinu `node_modules` app, lẹhinna tun bẹrẹ ilana naa ki oṣiṣẹ naa tun ṣe iwadii ẹnu-bode naa.
 - **Next.js adaduro (`npm run build` → `.build/next/standalone/server.js`)** . Aṣẹ naa n ṣayẹwo awọn igbẹkẹle abinibi, kọ Next.js, lẹhinna ṣiṣe `scripts/build/colocate-standalone.mjs` lẹhin kikọ naa ṣaṣeyọri. Iwe afọwọkọ colocation ṣe akopọ oṣiṣẹ pẹlu esbuild ati daakọ awọn igbẹkẹle iyan rẹ sinu igi adaduro nitori itọpa Next.js fi wọn silẹ. Awọ jẹ agbara, ati pe ẹrọ naa kuna ṣiṣi nigbati awọn igbẹkẹle rẹ ko si.
 
-**Jẹrisi pe o nṣiṣẹ:** pẹlu LLMLingua ti a ti yan, prose gidi n dinku (engine naa duro kuna-ṣisii), ati ibeere akọkọ nfa igbasilẹ awoṣe sinu `${DATA_DIR}/models/llmlingua`. Ẹnu naa mọọmọ ṣe iwadii `@atjsh/llmlingua-2` — nikan awọn ẹlẹgbẹ miiran jẹ ESM-nikan ati `require.resolve` ju wọn sori wọn paapaa nigba ti o wa — nitorinaa oṣiṣẹ ṣi kuna-ṣii ti ẹlẹgbẹ eyikeyi ba padanu nitootọ ni akoko `import()`.
+**Jẹrisi pe o nṣiṣẹ:** pẹlu LLMLingua ti a ti yan, prose gidi n dinku (engine naa duro kuna-ṣii), ati ibeere akọkọ nfa igbasilẹ awoṣe sinu `${DATA_DIR}/models/llmlingua`. Ẹnu naa mọọmọ ṣe iwadii `@atjsh/llmlingua-2` — nikan awọn ẹlẹgbẹ miiran jẹ ESM-nikan ati `require.resolve` ju wọn sori wọn paapaa nigba ti o wa — nitorinaa oṣiṣẹ ṣi kuna-ṣii ti ẹlẹgbẹ eyikeyi ba padanu nitootọ ni akoko `import()`.
 
-## Àwọn Pipeline Tí A Tò Léra
+## Tolera Pipelines
 
-Ipo stacked ń ṣiṣẹ́ àwọn ìgbésẹ̀ pipeline ní tẹ̀lé-tẹ̀lé. Èyí ni àtòjọ àìyípadà:
+Ipo tolera nṣiṣẹ awọn igbesẹ ti o yẹ ni ilana opo gigun ti epo. Awọn irugbin** Standard ifowopamọ** profaili nlo `session-dedup -> lite`. Awọn igbesẹ ti o padanu nilo boya [ibeere ifagile tabi ijade dasibodu naa](COMPRESSION_GUIDE.md#per-request-override). Fun awọn akọọlẹ alariwo ti o dapọ pẹlu prose verbose, akopọ apẹẹrẹ jẹ:
 
 ```txt
 rtk -> caveman
 ```
 
-Lo èyí fún àwọn session coding-agent níbi tí prompt kan ti darapọ̀ àbájáde command mọ́ ọ̀rọ̀ àlàyé ènìyàn tàbí assistant. RTK kọ́kọ́ dín ariwo inú àwọn log irinṣẹ́ kù, lẹ́yìn náà Caveman á ṣùpọ̀ èdè àdánidá tó kù.
+Lo eyi fun awọn akoko ifaminsi-aṣoju nibiti itọka kan ṣajọpọ iṣẹjade aṣẹ pẹlu eniyan tabi oluranlọwọ prose. RTK dinku awọn igbasilẹ irinṣẹ alariwo ni akọkọ, lẹhinna Caveman rọpọ ede abinibi ti o ku.
 
-A ń ṣètò àwọn ìgbésẹ̀ pipeline pẹ̀lú `stackedPipeline` nínú àwọn ètò compression tàbí nípasẹ̀ àwọn combo compression.
+Awọn igbesẹ paipu ti wa ni tunto pẹlu `stackedPipeline` ni awọn eto funmorawon tabi nipasẹ funmorawon combos.
 
-Nígbà tí engine méjèèjì bá dín payload kan náà tó yẹ kù, àwọn ìfipamọ́ náà ń pọ̀ sí i:
+Nigbati awọn ẹrọ mejeeji ba dinku fifuye isanwo ti o yẹ kanna, agbo ifowopamọ:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

@@ -4,13 +4,15 @@
 
 ---
 
-> **Tetapkan trafik keluar kepada satu keluarga IP — `auto`, `ipv4`, atau `ipv6` — bagi setiap proksi, supaya laluan keluar IPv6 sahaja tidak sekali-kali bocor kembali ke IPv4 secara senyap.**
+> **Sematkan trafik keluar ke satu keluarga IP — `auto`, `ipv4` atau `ipv6` — setiap proksi, jadi jalan keluar IPv6-only tidak pernah bocor kembali ke IPv4.**
 
-> **Sumber rujukan utama:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute membolehkan setiap proksi mempunyai **arahan keluarga alamat untuk trafik keluar**. Secara lalai, OS memilih IPv4 atau IPv6 (dwitindan, "Happy Eyeballs"). Apabila anda menetapkan arahan kepada `ipv4` atau `ipv6`, OmniRoute menetapkan setiap sambungan melalui proksi tersebut kepada keluarga yang dipilih dan **gagal secara tertutup** dan bukannya beralih kembali kepada keluarga yang lain.
+> **Sumber kebenaran:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Halaman ini mendokumentasikan maksud arahan tersebut, sebab ia diwujudkan, tempat untuk mengkonfigurasikannya dan cara masa jalan menyelesaikannya.
+OmniRoute membenarkan setiap proksi membawa** arahan keluar alamat-keluarga** . Secara lalai OS memilih IPv4 atau IPv6 (tindan dwi, "Bola Mata Bahagia"). Apabila anda menetapkan arahan kepada `ipv4` atau `ipv6`, OmniRoute menyematkan setiap sambungan melalui proksi itu kepada keluarga yang dipilih dan** gagal ditutup** daripada kembali kepada keluarga yang lain.
+
+Halaman ini mendokumenkan apakah arahan itu, sebab ia wujud, tempat anda mengkonfigurasinya dan cara masa jalan menyelesaikannya.
 
 ---
 

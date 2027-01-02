@@ -48,22 +48,22 @@ npm run test:integration
 
 ବିକାଶ ପାଇଁ ମୁଖ୍ୟ ଭେରିଏବଲ୍:
 
-| ଭେରିଏବଲ୍               | ବିକାଶ ଡିଫଲ୍ଟ।            | ବର୍ଣ୍ଣନା                                                                                                                    |
-| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                 | `20128`                  | ସର୍ଭର ପୋର୍ଟ।                                                                                                                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ଫ୍ରଣ୍ଟେଣ୍ଡ ପାଇଁ ଆଧାର URL                                                                                                    |
-| `JWT_SECRET`           | (ପ୍ରାରମ୍ଭରେ ସୃଷ୍ଟି)      | JWT ଦସ୍ତଖତ ରହସ୍ୟ।                                                                                                           |
-| `INITIAL_PASSWORD`     | _ (ସେଟ୍) _               | ଇଚ୍ଛାଧୀନ ପ୍ରଥମ-ବୁଟ ପାସୱାର୍ଡ; ଅନ୍ବୋର୍ଡିଂ ୱିଜାର୍ଡ ପାଇଁ ଅନ୍ସେଟ୍ ଛାଡିଦିଅନ୍ତୁ (ଲଗ୍ ଅଫ୍ ଲୁପ୍ ବ୍ୟାକ୍ରେ ଏକ ଥର ବୁଟ୍ ଷ୍ଟ୍ରାପ୍ ଟୋକେନ୍) |
-| `APP_LOG_LEVEL`        | `info`                   | ଲଗ୍ ଭର୍ବୋସିଟି ସ୍ତର।                                                                                                         |
+| ଭେରିଏବଲ୍                 | ବିକାଶ ଡିଫଲ୍ଟ।               | ବର୍ଣ୍ଣନା                                                                                          |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | ସର୍ଭର ପୋର୍ଟ।                                                                                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ଫ୍ରଣ୍ଟେଣ୍ଡ ପାଇଁ ଆଧାର URL                                                                            |
+| `JWT_SECRET`           | (ପ୍ରାରମ୍ଭରେ ସୃଷ୍ଟି)           | JWT ଦସ୍ତଖତ ରହସ୍ୟ।                                                                                 |
+| `INITIAL_PASSWORD`     | _ (ସେଟ୍) _                | ଇଚ୍ଛାଧୀନ ପ୍ରଥମ-ବୁଟ ପାସୱାର୍ଡ; ଅନ୍ବୋର୍ଡିଂ ୱିଜାର୍ଡ ପାଇଁ ଅନ୍ସେଟ୍ ଛାଡିଦିଅନ୍ତୁ (ଲଗ୍ ଅଫ୍ ଲୁପ୍ ବ୍ୟାକ୍ରେ ଏକ ଥର ବୁଟ୍ ଷ୍ଟ୍ରାପ୍ ଟୋକେନ୍) |
+| `APP_LOG_LEVEL`        | `info`                   | ଲଗ୍ ଭର୍ବୋସିଟି ସ୍ତର।                                                                                  |
 
 ### ଡ୍ୟାସବୋର୍ଡ ସେଟିଂସମୂହ।
 
 ବ features ଶିଷ୍ଟ୍ୟଗୁଡିକ ପାଇଁ ଡ୍ୟାସବୋର୍ଡ UI ଟୋଗଲ୍ ପ୍ରଦାନ କରେ ଯାହା ପରିବେଶ ଭେରିଏବଲ୍ ମାଧ୍ୟମରେ ବିନ୍ୟାସ ହୋଇପାରିବ:
 
-| ଅବସ୍ଥାନ ସେଟିଂ         | ଟୋଗଲ୍ କରନ୍ତୁ।           | ବର୍ଣ୍ଣନା                                          |
-| --------------------- | ----------------------- | ------------------------------------------------- |
-| ସେଟିଂସମୂହ → ଉନ୍ନତ।    | ତ୍ରୁଟି ନିବାରଣ ଧାରା      | ତ୍ରୁଟି ନିବାରଣ ଅନୁରୋଧ ଲଗଗୁଡ଼ିକୁ ସକ୍ରିୟ କରନ୍ତୁ (UI) |
-| ସେଟିଂସମୂହ → ଜେନେରାଲ୍। | ପାର୍ଶ୍ୱ ପଟି ଦୃଶ୍ୟମାନତା। | Show/hide ପାର୍ଶ୍ୱ ପଟି ବିଭାଗଗୁଡିକ।                 |
+| ଅବସ୍ଥାନ ସେଟିଂ        | ଟୋଗଲ୍ କରନ୍ତୁ।         | ବର୍ଣ୍ଣନା                               |
+| ------------------ | ------------------ | ------------------------------------ |
+| ସେଟିଂସମୂହ → ଉନ୍ନତ।    | ତ୍ରୁଟି ନିବାରଣ ଧାରା     | ତ୍ରୁଟି ନିବାରଣ ଅନୁରୋଧ ଲଗଗୁଡ଼ିକୁ ସକ୍ରିୟ କରନ୍ତୁ (UI) |
+| ସେଟିଂସମୂହ → ଜେନେରାଲ୍। | ପାର୍ଶ୍ୱ ପଟି ଦୃଶ୍ୟମାନତା। | Show/hide ପାର୍ଶ୍ୱ ପଟି ବିଭାଗଗୁଡିକ।          |
 
 ଏହି ସେଟିଂସମୂହ ଡାଟାବେସରେ ଗଚ୍ଛିତ ଅଛି ଏବଂ ପୁନ rest ଆରମ୍ଭରେ ରହିଥାଏ, ସେଟ୍ ହେବା ସମୟରେ env var ଡିଫଲ୍ଟକୁ ନବଲିଖନ କରିଥାଏ।
 
@@ -91,11 +91,11 @@ PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 
 ### ଆଉଟପୁଟ୍ ଲେଆଉଟ୍ ନିର୍ମାଣ କରନ୍ତୁ।
 
-| ଡିରେକ୍ଟୋରୀ | ବିଷୟବସ୍ତୁ                                                                | ଟ୍ରାକ୍ ହୋଇଛି। |
-| ---------- | ------------------------------------------------------------------------ | ------------- |
-| `src/`     | ପ୍ରୟୋଗ ଉତ୍ସ (TypeScript / TSX)                                           | ହଁ            |
-| `.build/`  | ମଧ୍ୟବର୍ତ୍ତୀ — `next build` ଆଉଟପୁଟ୍ (gitignored, `distDir = .build/next`) | ନା            |
-| `dist/`    | `assembleStandalone` (gitignored) ଦ୍ୱାରା ଏକତ୍ରିତ ଶିପପେବଲ୍ ବଣ୍ଡଲ୍ —       | ନା            |
+| ଡିରେକ୍ଟୋରୀ  | ବିଷୟବସ୍ତୁ                                                              | ଟ୍ରାକ୍ ହୋଇଛି। |
+| --------- | ------------------------------------------------------------------- | ---------- |
+| `src/`    | ପ୍ରୟୋଗ ଉତ୍ସ (TypeScript / TSX)                                        | ହଁ          |
+| `.build/` | ମଧ୍ୟବର୍ତ୍ତୀ — `next build` ଆଉଟପୁଟ୍ (gitignored, `distDir = .build/next`) | ନା         |
+| `dist/`   | `assembleStandalone` (gitignored) ଦ୍ୱାରା ଏକତ୍ରିତ ଶିପପେବଲ୍ ବଣ୍ଡଲ୍ —         | ନା         |
 
 ବିଲ୍ଡ ପାଇପଲାଇନ ହେଉଛି ଗୋଟିଏ ପାସ୍:
 
@@ -138,14 +138,14 @@ git push -u origin feat/your-feature-name
 
 ### Branch ନାମକରଣ
 
-| Prefix      | ଉଦ୍ଦେଶ୍ୟ                 |
-| ----------- | ------------------------ |
+| Prefix      | ଉଦ୍ଦେଶ୍ୟ                  |
+| ----------- | ----------------------- |
 | `feat/`     | ନୂତନ feature             |
-| `fix/`      | Bug ସମାଧାନ               |
-| `refactor/` | Code ପୁନର୍ଗଠନ            |
-| `docs/`     | Documentation ପରିବର୍ତ୍ତନ |
-| `test/`     | Test ଯୋଗ/ସମାଧାନ          |
-| `chore/`    | Tooling, CI, dependency  |
+| `fix/`      | Bug ସମାଧାନ              |
+| `refactor/` | Code ପୁନର୍ଗଠନ             |
+| `docs/`     | Documentation ପରିବର୍ତ୍ତନ   |
+| `test/`     | Test ଯୋଗ/ସମାଧାନ         |
+| `chore/`    | Tooling, CI, dependency |
 
 ### Commit ବାର୍ତ୍ତା
 
@@ -170,7 +170,7 @@ Scopeଗୁଡ଼ିକ (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -218,7 +218,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - ଏହାର `--check-coverage` ପତାକା 60% statements/lines/functions/branches. ବାଧ୍ୟତାମୂଳକ କରେ ତାହା ହେଉଛି [`AGENTS.md`](../../../AGENTS.md) ରେ ହାର୍ଡ ନିୟମ 9 ର ସମ୍ପୂର୍ଣ୍ଣ ଚଟାଣ, ଏକ ଟାଣ ଅନୁରୋଧ ସ୍ଥିର କରୁଥିବା ଦଣ୍ଡିକା ନୁହେଁ।
 - ବ୍ଲକିଂ ବାର୍ ହେଉଛି କଭରେଜ୍ ରାଞ୍ଚେଟ୍: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ରେ `coverage.*` ମେଟ୍ରିକ୍, CI ଦ୍ୱାରା ବିଚାର କରାଯାଏ।** କଭରେଜ୍।** ଯାଞ୍ଚ କରନ୍ତୁ। ସେହି ଫାଇଲରୁ ସାମ୍ପ୍ରତିକ ମୂଲ୍ୟ ପ Read ଼ନ୍ତୁ, ଏକ ଡକରୁ ନୁହେଁ: ପ୍ରକାଶନ ସେମାନଙ୍କୁ `npm run quality:ratchet -- --update` ସହିତ କଡ଼ାକଡ଼ି କରେ। % ୦% ଚଟାଣ ଅତିକ୍ରମ କରୁଥିବା ଏକ ରନ୍ ତଥାପି ରାଚେଟ୍ ବିଫଳ ହୋଇପାରେ।
 - ଏକ ସାଧାରଣ ବିକାଶ ଯନ୍ତ୍ରରେ ମୋନୋଲିଥିକ୍ `npm run test:coverage` ଶେଷ ହୋଇନପାରେ। ପୁରା ସୁଟ୍ ଦଶ ଗିଗାବାଇଟ୍ କଞ୍ଚା V8 କଭରେଜ୍ ଲେଖେ, ଏବଂ `c8` ରନ୍ ଶେଷରେ ଏହାକୁ ଫୋଲ୍ଡ୍ କରେ। CI ଏହାକୁ ସେପରି କରେ ନାହିଁ। ପ୍ରତ୍ୟେକ ୟୁନିଟ୍ ଶାର୍ଡ ନିଜସ୍ୱ କଭରେଜ୍କୁ ଫୋଲ୍ଡ୍ କରେ, ଏବଂ କଭରେଜ୍ କାର୍ଯ୍ୟ ଶାର୍ଡ ଫଳାଫଳକୁ ଏକ ରିପୋର୍ଟରେ ମିଶ୍ରଣ କରିଥାଏ ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ବିଭାଗଗୁଡିକ "ୟୁନିଟ୍ କଭରେଜ୍: ପ୍ରତି ଶାର୍ଡରେ ମିଶ୍ରିତ" ଏବଂ "କଭରେଜ୍ ରେଚେଟ୍ `test-coverage` ରେ ଚାଲିଥାଏ")।
-- ଫଳାଫଳ ପ read ିବାକୁ ଯାହା ଏକ ଟାଣ ଅନୁରୋଧ ସ୍ଥିର କରେ, ଏହାକୁ ଖୋଲ।** କଭରେଜ୍।** ଯାଞ୍ଚ କରନ୍ତୁ। କାର୍ଯ୍ୟ ସାରାଂଶ କଭରେଜ୍ ରିପୋର୍ଟ ଏବଂ ରାଚେଟ୍ ଫଳାଫଳ ବହନ କରେ, ଏବଂ `coverage-report` କଳାକୃତି `coverage-summary.json` ଏବଂ `coverage-report.md` ଧାରଣ କରେ। ଯେତେବେଳେ ପ୍ରତ୍ୟେକ ୟୁନିଟ୍ ଶାର୍ଡ ଦ ran ଡ଼ି ଯାଇ ପାସ୍ କଲା ସେତେବେଳେ କାର୍ଯ୍ୟ ଚାଲିଥାଏ। ଏକ ଡ୍ରାଫ୍ଟ ଟାଣ ଅନୁରୋଧ ଉପରେ, ଏକ ଟାଣ ଅନୁରୋଧରେ CI କ code ଣସି କୋଡ୍ ପରିବର୍ତ୍ତନ ନହେବା କିମ୍ବା ଏକ ଲାଲ୍ ଶାର୍ଡ ପରେ ଶ୍ରେଣୀଭୁକ୍ତ କରେ,** କଭରେଜ୍।** କ summary ଣସି ସାରାଂଶ କିମ୍ବା କଳାକୃତି ସହିତ ସ୍କିପ୍ ପରି ଦେଖାଏ। ଏକ ଅଣ-ଡ୍ରାଫ୍ଟ ଟାଣ ଅନୁରୋଧ ଉପରେ ଯାହା କୋଡ୍ ପରିବର୍ତ୍ତନ କରେ ଏବଂ ଏହି ସଂଗ୍ରହାଳୟର ଏକ ଶାଖାରୁ ଖୋଲା ଯାଇଥିଲା ,।**PR କଭରେଜ୍ ମନ୍ତବ୍ୟ।** ଚାକିରି ଏକ ମନ୍ତବ୍ୟ ଭାବରେ ରିପୋର୍ଟ ପୋଷ୍ଟ କରେ। ଯେତେବେଳେ କଭରେଜ୍ ଚାଲିଲା ନାହିଁ, ସେହି ମନ୍ତବ୍ୟରେ କଭରେଜ୍ କଳାକୃତି ଉପଲବ୍ଧ ନଥିଲା।
+- ଫଳାଫଳ ପ read ିବାକୁ ଯାହା ଏକ ଟାଣ ଅନୁରୋଧ ସ୍ଥିର କରେ, ଏହାକୁ ଖୋଲ।** କଭରେଜ୍।** ଯାଞ୍ଚ କରନ୍ତୁ। ଚାକିରି ସାରାଂଶ କଭରେଜ୍ ରିପୋର୍ଟ ଏବଂ ରାଚେଟ୍ ଫଳାଫଳ ବହନ କରେ, ଏବଂ `coverage-report` କଳାକୃତି `coverage-summary.json` ଏବଂ `coverage-report.md` ଧାରଣ କରେ। ଯେତେବେଳେ ପ୍ରତ୍ୟେକ ୟୁନିଟ୍ ଶାର୍ଡ ଦ ran ଡ଼ି ଯାଇ ପାସ୍ କଲା ସେତେବେଳେ କାର୍ଯ୍ୟ ଚାଲିଥାଏ। ଏକ ଡ୍ରାଫ୍ଟ ଟାଣ ଅନୁରୋଧ ଉପରେ, ଏକ ଟାଣ ଅନୁରୋଧରେ CI କ code ଣସି କୋଡ୍ ପରିବର୍ତ୍ତନ ନହେବା କିମ୍ବା ଏକ ଲାଲ୍ ଶାର୍ଡ ପରେ ଶ୍ରେଣୀଭୁକ୍ତ କରେ,** କଭରେଜ୍।** କ summary ଣସି ସାରାଂଶ କିମ୍ବା କଳାକୃତି ସହିତ ସ୍କିପ୍ ପରି ଦେଖାଏ। ଏକ ଅଣ-ଡ୍ରାଫ୍ଟ ଟାଣ ଅନୁରୋଧ ଉପରେ ଯାହା କୋଡ୍ ପରିବର୍ତ୍ତନ କରେ ଏବଂ ଏହି ସଂଗ୍ରହାଳୟର ଏକ ଶାଖାରୁ ଖୋଲା ଯାଇଥିଲା ,।**PR କଭରେଜ୍ ମନ୍ତବ୍ୟ।** ଚାକିରି ଏକ ମନ୍ତବ୍ୟ ଭାବରେ ରିପୋର୍ଟ ପୋଷ୍ଟ କରେ। ଯେତେବେଳେ କଭରେଜ୍ ଚାଲିଲା ନାହିଁ, ସେହି ମନ୍ତବ୍ୟରେ କଭରେଜ୍ କଳାକୃତି ଉପଲବ୍ଧ ନଥିଲା।
 - ଯଦି ଏକ PR `src/`, `open-sse/`, `electron/`, କିମ୍ବା `bin/` ରେ ଉତ୍ପାଦନ ସଂକେତ ପରିବର୍ତ୍ତନ କରେ, ତେବେ ସମାନ PR ରେ ସ୍ୱୟଂଚାଳିତ ପରୀକ୍ଷଣକୁ ଯୋଡିବା କିମ୍ବା ଅଦ୍ୟତନ କରିବା ଜରୁରୀ।
 - `npm run coverage:report` ସର୍ବଶେଷ କଭରେଜ୍ ରନ୍ ଠାରୁ ବିସ୍ତୃତ ଫାଇଲ୍-ଫାଇଲ୍ ରିପୋର୍ଟ ମୁଦ୍ରଣ କରେ।
 - `npm run test:coverage:legacy` historical ତିହାସିକ ତୁଳନା ପାଇଁ ପୁରାତନ ମେଟ୍ରିକ୍ ସଂରକ୍ଷଣ କରେ।
@@ -228,19 +228,19 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ଏକ PR ଖୋଲିବା ପୂର୍ବରୁ, ଆପଣ ଯାହା ପରିବର୍ତ୍ତନ କରିଛନ୍ତି ସେଥିପାଇଁ ଫୋକସ୍ ହୋଇଥିବା ଲୁପ୍ ଚଲାଇବା ପାଇଁ [ଅବଦାନ ଗୋଲଡେନ୍ ପଥ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ବ୍ୟବହାର କରନ୍ତୁ। ପୂର୍ଣ୍ଣ ୟୁନିଟ୍ ସୁଟ୍ ( CI ରେ ଶାର୍ଡେଡ୍, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ଦେଖନ୍ତୁ), Vitest, କଭରେଜ୍ ଫ୍ଲୋର୍ ଏବଂ ରାଚେଟ୍ (ଉପରେ “କଭରେଜ୍ ନୋଟ୍” ଦେଖନ୍ତୁ), ଏବଂ ଉତ୍ପାଦନ ବିଲ୍ଡ ହେଉଛି CI ର ଦାୟିତ୍ — ସେମାନଙ୍କୁ ସ୍ଥାନୀୟ ଭାବରେ ଚଳାଇବା କ signal ଣସି ସଙ୍କେତ ଯୋଗାଏ ନାହିଁ ଯେ PR ଯାଞ୍ଚ ଆପଣଙ୍କୁ ପ୍ରଦାନ କରିବ ନାହିଁ, ଏବଂ ଛୋଟ ଯନ୍ତ୍ରରେ ଏହା ହୋଷ୍ଟ (#8084) କୁ ପରିପୂର୍ଣ୍ଣ କରିପାରିବ:
 
-- ପରୀକ୍ଷା ଫାଇଲଗୁଡିକ ଚଲାନ୍ତୁ ଯାହା ଆପଣଙ୍କର ପରିବର୍ତ୍ତନକୁ ଆବୃତ କରେ: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- ପରୀକ୍ଷା ଫାଇଲଗୁଡିକ ଚଲାନ୍ତୁ ଯାହା ଆପଣଙ୍କର ପରିବର୍ତ୍ତନକୁ ଆବୃତ କରେ: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` ଚଲାନ୍ତୁ।
 - ଯେତେବେଳେ ଉତ୍ପାଦନ କୋଡ୍ ପରିବର୍ତ୍ତନ ହୁଏ ସେହି ସମାନ PR ରେ ସ୍ୱୟଂଚାଳିତ ପରୀକ୍ଷଣ ଅନ୍ତର୍ଭୂକ୍ତ କରନ୍ତୁ କିମ୍ବା ଅଦ୍ୟତନ କରନ୍ତୁ।
 - `node:test` ଫାଇଲଗୁଡ଼ିକରେ, ପ୍ରତ୍ୟେକ `test()` / `describe()` ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ଶୀର୍ଷ ସ୍ତରୀୟ `await` (ଯେପରିକି `await import(...)`) ରଖନ୍ତୁ: `--test-force-exit` ଅଧୀନରେ, ପରୀକ୍ଷଣ ପରେ ଏହା ଚୁପଚାପ୍ ଚାଲିବ ନାହିଁ (#18045; `npm run check:test-tla-order` ଦ୍ୱାରା ବାଧ୍ୟତାମୂଳକ)।
 - ଉତ୍ପାଦନ କୋଡ୍ ପରିବର୍ତ୍ତନ ହେଲେ PR ବର୍ଣ୍ଣନାରେ ପରିବର୍ତ୍ତିତ କିମ୍ବା ଯୋଡା ଯାଇଥିବା ପରୀକ୍ଷା ଫାଇଲଗୁଡ଼ିକୁ ଅନ୍ତର୍ଭୂକ୍ତ କରନ୍ତୁ।
-- PR ରେ SonarQube ଫଳାଫଳ ଯାଞ୍ଚ କରନ୍ତୁ ଯେତେବେଳେ CI ରେ ପ୍ରକଳ୍ପ ରହସ୍ୟ ବିନ୍ୟାସିତ ହୁଏ।
+- ଯେତେବେଳେ CI ରେ ପ୍ରକଳ୍ପ ରହସ୍ୟ ବିନ୍ୟାସିତ ହୁଏ PR ରେ SonarQube ଫଳାଫଳ ଯାଞ୍ଚ କରନ୍ତୁ।
 
 ସାମ୍ପ୍ରତିକ ପରୀକ୍ଷା ସ୍ଥିତି:** 122 ୟୁନିଟ୍ ପରୀକ୍ଷା ଫାଇଲ୍।** ଆବରଣ:
 
 - ପ୍ରଦାନକାରୀ ଅନୁବାଦକ ଏବଂ ଫର୍ମାଟ୍ ରୂପାନ୍ତର।
 - ହାର ସୀମିତତା, ସର୍କିଟ ବ୍ରେକର, ଏବଂ ସ୍ଥିରତା।
 - ସେମାଣ୍ଟିକ୍ କ୍ୟାଚ୍, ଅପାରଗତା, ପ୍ରଗତି ଟ୍ରାକିଂ।
-- ଡାଟାବେସ୍ ଅପରେସନ୍ ଏବଂ ସ୍କିମା (21 DB ମଡ୍ୟୁଲ୍)
+- ଡାଟାବେସ୍ ଅପରେସନ୍ ଏବଂ ସ୍କିମା।
 - OAuth ପ୍ରବାହ ଏବଂ ପ୍ରାମାଣିକିକରଣ।
 - API ଶେଷ ପଏଣ୍ଟ ବ ation ଧତା (Zod v4)
 - MCP ସର୍ଭର ଉପକରଣ ଏବଂ ପରିସର କାର୍ଯ୍ୟକାରିତା।
@@ -297,7 +297,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -315,7 +315,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -407,7 +407,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR ଖୋଲ ଏବଂ ଏହାର ବର୍ଣ୍ଣନାରେ `Closes #<issue>` ଯୋଗ କର।

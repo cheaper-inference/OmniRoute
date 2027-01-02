@@ -85,23 +85,25 @@ Pinananatili ng generator ang content sa pagitan ng `<!-- skill:custom-start -->
 
 ---
 
-## Pagtuklas sa REST API
+## REST API Pagtuklas
 
-| Endpoint                     | Pamamaraan | Paglalarawan                                                              | Awtorisasyon |
-| :--------------------------- | :--------- | :------------------------------------------------------------------------ | :----------- |
-| `/api/agent-skills`          | GET        | Ilista ang catalog (opsyonal na `?category=api\|cli\|config&area=<area>`) | wala         |
-| `/api/agent-skills/{id}`     | GET        | Kunin ang metadata ng isang skill                                         | wala         |
-| `/api/agent-skills/{id}/raw` | GET        | Kunin ang SKILL.md bilang `text/markdown`                                 | wala         |
-| `/api/agent-skills/coverage` | GET        | Mga estadistika ng coverage (kung ilang SKILL.md file ang umiiral)        | wala         |
-| `/api/agent-skills/generate` | POST       | I-trigger ang generator (dryRun/prune/onlyIds)                            | pamamahala   |
+| Endpoint                     | Pamamaraan | Paglalarawan                                                                  | Awth       |
+| :--------------------------- | :--------- | :---------------------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET        | Catalog ng listahan (opsyonal `?category=api\|cli\|config&area=<area>`)       | pamamahala |
+| `/api/agent-skills/{id}`     | GET        | Kumuha ng isang metadata ng kasanayan                                         | pamamahala |
+| `/api/agent-skills/{id}/raw` | GET        | Kunin SKILL.md bilang `text/markdown`                                         | pamamahala |
+| `/api/agent-skills/coverage` | GET        | Mga istatistika ng saklaw (kung gaano karaming mga SKILL.md file ang umiiral) | pamamahala |
+| `/api/agent-skills/generate` | POST       | Trigger generator (dryRun/prune/onlyIds)                                      | pamamahala |
 
-Halimbawa — ilista ang lahat ng API skill:
+Kapag naka-off ang pag-log in sa dashboard, bukas ang apat na ruta GET at nangangailangan pa rin ng authentication `generate`. Kapag naka-on ang login, idagdag ang `-H "Authorization: Bearer YOUR_KEY"` sa mga halimbawa `GET /api/agent-skills` sa gabay na ito, na may API key na may saklaw na `manage`. Ang halimbawa GitHub ay hindi nangangailangan ng susi. Ipadala ang susi sa isa pang makina sa paglipas lamang ng HTTPS.
+
+Halimbawang ilista — ang lahat ng kasanayan API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Halimbawa — kunin ang isang SKILL.md:
+Halimbawa — kumuha ng isang solong SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -149,7 +151,7 @@ Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa mga detalye ng protocol.
 
 | ID                     | Lugar                   | Entry Point                            |
 | :--------------------- | :---------------------- | :------------------------------------- |
-| `omni-auth`            | auth                    | Pamamahala ng session ng auth +        |
+| `omni-auth`            | auth                    | Awth + session management              |
 | `omni-providers`       | provider                | Pamamahala ng koneksyon ng provider    |
 | `omni-models`          | mga modelo              | Katalogo ng modelo at mga kakayahan    |
 | `omni-combos-routing`  | combos-routing          | Mga diskarte sa pagruruta ng combo     |
@@ -167,7 +169,7 @@ Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa mga detalye ng protocol.
 | `omni-sync-cloud`      | sync-cloud              | Cloud sync                             |
 | `omni-db-backups`      | db-backup               | Mga backup ng database                 |
 | `omni-webhooks`        | mga webhook             | Dispatcher ng kaganapan sa Webhook     |
-| `omni-mcp`             | mcp                     | MCP server (110 tool, 3 transports)    |
+| `omni-mcp`             | mcp                     | MCP server (stdio, SSE, HTTP stream)   |
 | `omni-agents-a2a`      | agents-a2a              | protocol ng ahente A2A                 |
 | `omni-version-manager` | tagapamahala ng bersyon | Pamamahala ng bersyon at pag-update    |
 | `omni-inference`       | hinuha                  | Direktang hinuha / pagkumpleto         |
@@ -212,10 +214,10 @@ Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa mga detalye ng protocol.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Pagtuklas sa pamamagitan ng MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

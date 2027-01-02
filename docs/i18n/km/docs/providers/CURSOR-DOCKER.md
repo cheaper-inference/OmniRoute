@@ -115,6 +115,6 @@ script ដំឡើង Cursor ដែលបាន cache នៅលើ disk ហើ�
 
 ## ពាក់ព័ន្ធ
 
-- ការណែនាំអំពី Zed Docker៖ [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- ឯកសារយោងអំពីការចូល Cursor របស់ OpenCodex (ខាងក្រៅ)៖
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker ការណែនាំ៖ [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor ឯកសារយោងចូល (ខាងក្រៅ)៖
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

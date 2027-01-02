@@ -47,7 +47,7 @@ OmniRoute 在启动时通过一个 5 步回退链解析其 SQLite 驱动：
 
 魔数不匹配 → 忽略该文件，继续执行回退链中的下一步。
 
-## 检查当前使用的驱动
+## 检查活动驱动程序
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -99,15 +99,11 @@ omniroute config db-info  #（如果该 CLI 命令存在）
 - `scripts/postinstall.mjs` — npm 安装后钩子（非致命预热）
 - `src/lib/db/core.ts` — `ensureDbInitialized()` / `getDriverInfo()` 导出
 
-## 单写入器拓扑（不支持 HA）
+## 单写入器拓扑（不支持HA ）
 
-上述驱动回退链仍然在**一个进程**中运行。默认使用 SQLite 的
-OmniRoute 是**单写入器**：
+上面的驱动程序后备链仍然运行**一个过程**。默认SQLite OmniRoute是 a**单身作家**:
 
-- 不要将两个 OmniRoute 副本连接到同一个 `storage.sqlite` 文件。
-- 容器重启、Recreate 部署、OOM 终止或 HEALTHCHECK 重启都会中断
-  所有正在进行的 SSE 会话。默认路径不提供会话排空机制。
-- 如果编排器的存活性检查将响应缓慢的 `/healthz` 视为已失效，它会终止唯一的
-  副本。建议使用 TCP 存活性检查 + HTTP `/healthz` 就绪性检查。请参阅
-  [Docker 指南 — 可用性](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  和 [Kubernetes 探针建议](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)。
+- 不要将两个OmniRoute副本附加到同一个`storage.sqlite`文件。
+- 在新安装和升级后，打开数据库的第一个进程会创建或迁移它。同时打开它的同一台计算机上的任何其他OmniRoute进程（例如运行`omniroute --mcp`编辑器）都会记录它正在等待，并在第一个进程结束时继续。如果第一个进程死亡，下一个进程会立即接管。如果它处于活动状态但未在 10 分钟内完成，则等待过程会因错误而停止。等待使用数据库旁边的空文件`storage.sqlite.migration-lock`。将该文件保留在原处。
+- 容器重新启动、重新创建部署、 OOM终止或HEALTHCHECK重新启动会删除每个正在进行的SSE会话。库存路径上没有会话消耗。
+- 将缓慢的`/healthz`视为死亡的 Orchestrator 活跃度将杀死唯一的副本。更喜欢TCP活跃度+ HTTP `/healthz`就绪度。请参阅[Docker指南—可用性](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)和[Kubernetes 探针建议](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)。

@@ -234,7 +234,7 @@ Visi maršrutai pagal `/api/services/` yra**LOCAL_ONLY** (tik kilpa, griežta ta
 | `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`  |
 | `400`  | Neteisingas užklausos turinys (Zod patvirtinimo klaida) |
 | `409`  | Jau įdiegta (užraktas laikomas)                         |
-| `500`  | npm įdiegti nepavyko — žr. `message` draugišką klaidą   |
+| `500`  | npm install nepavyko — žr. `message` draugišką klaidą   |
 
 **Pastabos:** Naudoja `execFile('npm', [...])` — be apvalkalo, be interpoliacijos (kieta taisyklė #13). EACCES klaidos pateikiamos kaip draugiški pranešimai.
 
@@ -297,7 +297,7 @@ Atitinka `stop()` tada `start()` po operacijos užraktu.
 
 #### `POST /api/services/9router/update`
 
-Atnaujina 9Router į naujesnę npm versiją. Jei paslauga veikia, ji pirmiausia sustabdoma, vykdomas npm diegimas (naujesnės versijos įdiegimas vietoje), o tada paslauga paleidžiama iš naujo.
+Atnaujina 9Router į naujesnę npm versiją. Jei paslauga veikia, ji pirmiausia sustabdoma, paleidžiama npm install (naujesnės versijos įdiegimas vietoje), o tada paslauga paleidžiama iš naujo.
 
 **Prašymo įstaiga** (visa neprivaloma):
 
@@ -469,6 +469,16 @@ Mux galinio taško forma yra tokia pati kaip CLIProxyAPI — API paviršiuje nė
 | `GET`   | `/api/services/bifrost/logs`       | SSE log tail (per bendrinamą `[name]/logs` dinaminį maršrutą) |
 
 **Maršrutizavimo laidai:** Kai `BIFROST_BASE_URL` nenustatytas ir prižiūrimas Bifrost egzempliorius veikia, `getBifrostRoutingConfig()` (in `routingBackend.ts`) automatiškai naudoja `http://127.0.0.1:{port}` kaip relės bazę URL. Aiškus `BIFROST_BASE_URL` env visada turi pirmenybę.
+
+**Užklausos, kurios lieka savajame dujotiekyje:** Bifrost pasirenka savo teikėjo paskyrą. Užklausas, kurioms reikia paskyros ar OmniRoute įrašų, aptarnauja pati OmniRoute. `/v1/chat/completions` ir `/v1/messages` jie turi antraštę `X-Routing-Fallback: bifrost-ineligible`, taip pat kai `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- redagavimo jungiklis įjungtas (prašyti PII, atsakyti PII arba kredencialus);
+- aktyvus visuotinis išankstinės užklausos kabliukas arba įskiepis;
+- raktas atsijungė arba užklausa neša `x-omniroute-no-log`;
+- modelis yra kombinuotas arba `auto` maršrutas, arba raktas arba užklausa nustato kitą modelį;
+- API raktas turi leistinas arba pageidaujamas paskyras, siunčiamą tarpinį serverį, kvotų telkinius, vienu metu vykstančių seansų apribojimą, biudžetą (savo, grupės ar komandos), prieigos rakto limitą arba minutės ar mėnesio rakto kvotą.
+
+Tokiai užklausai reikalinga teikėjo paskyra OmniRoute; paskyra, kuri egzistuoja tik „Bifrost“ konfigūracijoje, jos neaptarnauja. Modeliai, galiniai taškai, tvarkaraštis ir rakto užklausų ribos yra tikrinami prieš iškviečiant šoninę priekabą.
 
 ---
 

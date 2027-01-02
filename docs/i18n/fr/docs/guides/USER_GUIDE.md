@@ -12,22 +12,22 @@ Guide complet pour configurer les fournisseurs, créer des combinaisons, intégr
 
 ## Table des matières
 
-- [Aperçu des tarifs](#-pricing-at-a-glance)
-- [Cas d’utilisation](#-use-cases)
-- [Configuration des fournisseurs](#-provider-setup)
+- [Aperçu des prix](#-pricing-at-a-glance)
+- [Cas d'utilisation](#-use-cases)
+- [Configuration du fournisseur](#-provider-setup)
 - [Intégration CLI](#-cli-integration)
 - [Déploiement](#-deployment)
 - [Modèles disponibles](#-available-models)
 - [Fonctionnalités avancées](#-advanced-features)
-- [Routage automatique (sans configuration)](#-auto-routing-zero-config)
+- [Routage automatique (zéro-config)](#-auto-routing-zero-config)
 - [Intégration MCP et A2A](#-mcp--a2a-integration)
 - [Système de compétences](#-skills-system)
 - [Système de mémoire](#-memory-system)
 - [Webhooks](#-webhooks)
-- [Agents cloud](#-cloud-agents)
-- [Gestion programmatique](#-programmatic-management)
+- [Agents cloud](#️-cloud-agents)
+- [Gestion programmatique](#️-programmatic-management)
 - [CLI interne](#-internal-cli)
-- [Application de bureau (Electron)](#-desktop-application-electron)
+- [Application de bureau (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -249,6 +249,8 @@ Modèles : kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 Vous pouvez réorganiser les cartes combo directement dans** Tableau de bord → Combos** en faisant glisser la poignée sur chaque carte. La commande est stockée dans SQLite et restaurée au rechargement.
 
+Pour un combo sans cibles Chat, sa carte affiche le nombre de cibles configurées pour chaque route de capacité non vide. Modifier s'ouvre sur Chat s'il a des cibles, ou sur la première fonctionnalité configurée dans le cas contraire. En mode guidé, l'étape Étapes affiche les cibles de l'itinéraire sélectionné ; le changement de capacités de Steps maintient cette étape ouverte.
+
 ### Trouver un fournisseur, un modèle ou un compte
 
 Dans Créer ou Modifier un combo, les sélecteurs étape par étape de fournisseur, de modèle, de compte et de référence de combo incluent un champ de recherche locale. Recherchez par nom affiché, identifiant, alias de fournisseur ou source de modèle, puis cliquez sur un résultat ou utilisez les touches fléchées et Entrée. Plusieurs termes de recherche doivent tous correspondre. Effacer la recherche ou appuyer sur Échap laisse la valeur sélectionnée inchangée.
@@ -363,10 +365,10 @@ Modèle : cc/claude-opus-4-7
 
 ## Déploiement 🚀
 
-### Installation globale de npm (recommandé)
+### npm install global (recommandé)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -533,60 +535,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -594,11 +596,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -643,7 +645,7 @@ Pour la référence complète des variables d'environnement, consultez le [READM
 >
 > Si la liste intégrée d'un fournisseur a dérivé, utilisez** Importer depuis /models** sur cette page (ou activer** Synchronisation automatique** ) pour extraire le catalogue en amont en direct. Cela a été vérifié dans la v3.8.50 pour LLM7.io (`gemini-3.1-flash-lite`) et UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ; L'accès anonyme aux pollinisations est resté limité en amont au cours de la même passe de test.
 
-**Code Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -667,7 +669,7 @@ Pour la référence complète des variables d'environnement, consultez le [READM
 
 **Mistral (`mistral/`)** — hébergé dans l'UE : `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (retraite le 30/04/2027 ; utilisez `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retire Codestral le 31/12/2026 ; OmniRoute le rejette avec 410 à partir de cette date)
 
-**Perplexité (`pplx/`)** — Recherche augmentée : `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — Recherche augmentée : `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Open source : `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (gratuit), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -685,7 +687,7 @@ Pour la référence complète des variables d'environnement, consultez le [READM
 
 **Gemini (Google Cloud `gemini/`)** : Synchronisé en direct par clé API à partir de Google — sans liste statique. Connectez une clé dans** Fournisseurs de tableaux de bord →** puis utilise** Modèles disponibles** pour importer le catalogue actuel (par exemple `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI avec les informations d'identification par défaut de l'application
+### Vertex AI avec les informations d'identification par défaut de l'application
 
 ADC est désactivé par défaut. Définissez d'abord `OMNIROUTE_VERTEX_ADC=true` sur le serveur : cela permet à une connexion Vertex sans clé d'utiliser la propre identité Google Cloud de l'hôte OmniRoute.
 
@@ -696,7 +698,7 @@ gcloud auth application-default login
 export GOOGLE_CLOUD_PROJECT=my-vertex-project
 ```
 
-Démarrez OmniRoute avec cet environnement. Dans** Fournisseurs de tableaux de bord →** , ajoutez un** Sommet AI** ou** Partenaires Vertex AI** connexion. Laissez le champ d'informations d'identification vide, entrez un projet Google Cloud ID si vous souhaitez remplacer le projet du serveur et choisissez une région. La région par défaut est `us-central1`. Utiliser** Vérifier** pour confirmer que le serveur peut obtenir un jeton avant de sauvegarder.
+Démarrez OmniRoute avec cet environnement. Dans** Fournisseurs de tableaux de bord →** , ajoutez un** Sommet AI** ou** Partenaires Vertex AI** connexion. Laissez le champ d'informations d'identification vide, saisissez un projet Google Cloud ID si vous souhaitez remplacer le projet du serveur et choisissez une région. La région par défaut est `us-central1`. Utiliser** Vérifier** pour confirmer que le serveur peut obtenir un jeton avant de sauvegarder.
 
 Une clé API fournie ou un identifiant de compte de service est prioritaire. Lorsque le champ est vide, OmniRoute recherche dans `GOOGLE_APPLICATION_CREDENTIALS` un compte de service ou un fichier JSON d'utilisateur autorisé, puis le fichier ADC local créé par gcloud, puis le compte de service associé sur Google Cloud. Exécutez gcloud où le processus OmniRoute peut lire son fichier ADC. Pour un serveur ou un conteneur distant, fournissez les informations d'identification dans cet environnement.
 
@@ -737,7 +739,17 @@ Remarques :
 
 Pour envoyer un message intégré**Anthropic** Connexion clé API via une passerelle, modifiez la connexion, choisissez** Avancé : remplacer la base URL** , puis entrez le point de terminaison Messages complet de la passerelle, par exemple `https://gateway.example/v1/messages?deployment=blue`. OmniRoute utilise ce URL pour les requêtes et pour la vérification de la connexion. Il ajoute `beta=true` uniquement lorsque la requête n'a pas de paramètre `beta` et laisse le reste de la requête tel qu'écrit, donc un URL signé continue de fonctionner. Un URL qui n'analyse pas, ou qui n'est pas `http` ou `https`, échoue la requête au lieu de revenir à `api.anthropic.com`.
 
-Le point de terminaison s'applique uniquement aux clés API. Un jeton OAuth Claude (`sk-ant-oat…`) sur cette connexion conserve le propre point de terminaison de Anthropic. Les jetons de configuration appartiennent au fournisseur de code Claude, voir [Claude Code avec un jeton `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Le point de terminaison s'applique uniquement aux clés API. Un jeton OAuth Claude (`sk-ant-oat…`) sur cette connexion conserve le propre point de terminaison de Anthropic. Les jetons de configuration appartiennent au fournisseur Claude Code, voir [Claude Code avec un jeton `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Garde-corps Amazon Bedrock
+
+Pour appliquer un garde-corps Bedrock à chaque demande de chat d'une connexion, mettez ces clés dans son `providerSpecificData` (par exemple via `PUT /api/providers/{id}`). Le tableau de bord n'a aucun champ pour eux :
+
+- `guardrailIdentifier`: le garde-corps ID ou ARN. Sans cela, aucun garde-corps n'est envoyé.
+- `guardrailVersion`: la version à utiliser. La valeur par défaut est `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` ou `enabled_full`. C'est facultatif.
+
+Le garde-fou couvre le chat, avec ou sans streaming. Il ne couvre pas les intégrations.
 
 ### Fournisseurs personnalisés compatibles OpenAI
 
@@ -768,7 +780,7 @@ Ces clés vont dans le `providerSpecificData` d'une connexion (par exemple via `
 
 - `toolNameMaxLength` (entier, 1-1024) — pour les connexions compatibles au format de chat OpenAI dont la passerelle rejette les noms d'outils longs. Les noms plus longs sont envoyés sous forme d'alias courts et restaurés dans la réponse. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go et Muse Code ont déjà des noms d'alias de plus de 64 caractères sans paramètre. Une valeur de connexion remplace la valeur par défaut d'Azure OpenAI / Azure AI Foundry (une connexion Azure derrière une passerelle plus stricte) et définit la limite pour un nœud compatible personnalisé ; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go et Muse Code conservent leur limite de registre et l'ignorent.
 - `quotaEndpoint` — le point de terminaison quota/credits de la passerelle, à lire pour la bande de quota du tableau de bord et le routage prenant en compte les quotas. Fonctionne sur les connexions compatibles OpenAI et Anthropic ; la forme complète est documentée dans `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: définissez-le sur `"openai-format"` pour conserver les marqueurs `cache_control` clients dans les requêtes au format OpenAI, pour les amonts qui les acceptent comme les proxys compatibles LiteLLM ou Anthropic. Il est désactivé par défaut. Les connexions compatibles OpenAI l'ont également dans le tableau de bord, comme** Passage du contrôle du cache** dans les boîtes de dialogue Ajouter et Modifier une connexion. Cette option ne suffit pas à elle seule. Avec** Contrôle du cache client** en mode automatique (valeur par défaut), les marqueurs sont conservés uniquement pour les requêtes Claude Code, et uniquement lorsque la connexion définit également `cache.supportsPromptCaching` sur `true`, comme dans l'exemple ci-dessous. Pour les conserver pour chaque client, choisissez** Préservez toujours** plutôt. `PUT` remplace tout l'objet `cache`, envoyez donc les deux clés.
+- `cache.cacheControlPassthrough`: définissez-le sur `"openai-format"` pour conserver les marqueurs `cache_control` clients dans les requêtes au format OpenAI, pour les amonts qui les acceptent comme les proxys compatibles LiteLLM ou Anthropic. Il est désactivé par défaut. Les connexions compatibles OpenAI l'ont également dans le tableau de bord, comme** Passage du contrôle du cache** dans les boîtes de dialogue Ajouter et Modifier une connexion. Cette option ne suffit pas à elle seule. Avec** Contrôle du cache client** en mode automatique (valeur par défaut), les marqueurs ne sont conservés que lorsque la connexion définit également `cache.supportsPromptCaching` sur `true`, comme dans l'exemple ci-dessous. Pour les conserver sans cette clé, laissez le relais activé et définissez** Contrôle du cache client** à** Préservez toujours** . `PUT` remplace tout l'objet `cache`, envoyez donc les deux clés.
 
 ```json
 {
@@ -788,7 +800,7 @@ Ces clés vont dans le `providerSpecificData` d'une connexion (par exemple via `
 
 Une autre passerelle OmniRoute peut être ajoutée en tant que** Compatible OpenAI personnalisé** fournisseur. Utilisez la base `/v1` URL du homologue et une clé API dédiée de moindre privilège émise par cet homologue.
 
-Pour les chaînes réciproques ou multi-sauts, activez la protection contre les boucles opt-in sur chaque passerelle :
+Pour les chaînes réciproques ou à sauts multiples, activez la protection contre les boucles opt-in sur chaque passerelle :
 
 ```bash
 # gateway-a
@@ -876,12 +888,12 @@ Renvoie des modèles regroupés par fournisseur avec des types (`chat`, `embeddi
 
 Accès via** Tableau de bord → Traducteur** . Déboguez et visualisez comment OmniRoute traduit les requêtes API entre les fournisseurs.
 
-| Mode                   | But                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Aire de jeux**       | Sélectionnez les formats source/target, collez une demande et voyez instantanément le résultat traduit        |
-| **Testeur de chat**    | Envoyez des messages de chat en direct via le proxy et inspectez le cycle complet request/response            |
-| **Banc d'essai**       | Exécutez des tests par lots sur plusieurs combinaisons de formats pour vérifier l'exactitude de la traduction |
-| **Moniteur en direct** | Regardez les traductions en temps réel à mesure que les demandes transitent par le proxy                      |
+| Mode                      | But                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Aire de jeux**          | Sélectionnez les formats source/target, collez une demande et voyez instantanément le résultat traduit        |
+| **Testeur de discussion** | Envoyez des messages de chat en direct via le proxy et inspectez le cycle complet request/response            |
+| **Banc d'essai**          | Exécutez des tests par lots sur plusieurs combinaisons de formats pour vérifier l'exactitude de la traduction |
+| **Moniteur en direct**    | Regardez les traductions en temps réel à mesure que les demandes transitent par le proxy                      |
 
 **Cas d'utilisation :**
 
@@ -1033,6 +1045,7 @@ OmniRoute met en œuvre la résilience au niveau du fournisseur avec cinq compos
    - **Temps de recharge de base** — Fenêtre de refroidissement par défaut pour les échecs en amont réessayables
    - **Utiliser les conseils de nouvelle tentative en amont** — honore les conseils faisant autorité en matière `Retry-After` ou de réinitialisation lorsqu'ils sont fournis
    - **Étapes d'attente maximales** — Niveau d'attente exponentiel maximum pour les échecs répétés
+
 3. **Disjoncteur du fournisseur** — suit les défaillances du fournisseur de bout en bout, marque un fournisseur dégradé au seuil d'avertissement configuré et ouvre le disjoncteur lorsque le seuil de défaillance configuré est atteint :
    - **Seuil de dégradation** — Échecs consécutifs du fournisseur avant d'entrer dans `DEGRADED`
    - **Seuil de défaillance** — Échecs consécutifs du fournisseur avant d'entrer dans `OPEN`
@@ -1142,10 +1155,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` est la route native de Deepgram et nécessite une clé Deepgram API. Si seul OpenRouter est configuré, utilisez `openrouter/deepgram/nova-3`.
+Le préfixe sélectionne le fournisseur. Lorsque ce fournisseur n'a pas de clé, la requête est adressée au premier fournisseur connecté qui répertorie le même modèle, donc `deepgram/nova-3` passe par OpenRouter si seul OpenRouter a une clé.
 
 **Parole-texte (transcription)** prestataires :
 
@@ -1156,6 +1169,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (perruche des Canaries)
 - `huggingface/` (variantes chuchotées)
 - `qwen/`
+- `lemonfox/` (chuchotement large-v3)
+- `speechflow/` (lit l'audio en anglais sauf si la demande nomme une langue)
+- `voicegain/` (jusqu'à 60 secondes d'audio)
+- `google-cloud-speech/` (environ une minute d'audio, et pas MP3)
 
 **Synthèse vocale (`POST /v1/audio/speech`)** prestataires :
 
@@ -1167,12 +1184,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (chaque modèle sauf `tts-ai/kokoro` a besoin d'un `voice` dans la requête)
 
 Formats audio pris en charge pour la transcription : `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Les formats de sortie TTS dépendent du fournisseur (mp3, wav, opus, pcm, mulaw).
 
@@ -1193,7 +1212,7 @@ Configurer l'équilibrage par combo dans** Tableau de bord → Combos → Create
 
 Les valeurs par défaut des combos globaux peuvent être définies dans** Tableau de bord Paramètres → Routage → Paramètres par défaut du combo →** . Les délais d'expiration des cibles combinées héritent par défaut du délai d'expiration de la demande actuelle. Utiliser** Délai d'expiration cible (secondes)** sur les valeurs par défaut des combos ou sur un combo individuel uniquement lorsqu'une limite plus courte par cible devrait déclencher un repli plus rapide.
 
-Les optimisations combo sans latence sont facultatives. Partir** Optimisations sans latence** désactivé pour empêcher ces fonctionnalités de latence de courser aux cibles de secours, d'ignorer les cibles en fonction de l'historique TTFT ou de compresser les demandes de secours ; son activation permet une couverture configurée, des sauts TTFT prédictifs et une compression de repli proactive pour échanger la fidélité routing/request contre une latence de queue plus faible.
+Les optimisations combo sans latence sont facultatives. Partir** Optimisations sans latence** désactivé pour empêcher ces fonctionnalités de latence de courir vers des cibles de secours, d'ignorer des cibles en fonction de l'historique TTFT ou de compresser les demandes de secours ; son activation permet une couverture configurée, des sauts TTFT prédictifs et une compression de repli proactive pour échanger la fidélité routing/request contre une latence de queue plus faible.
 
 Désactiver** Tampon de jeton de raisonnement** lorsque les fournisseurs en amont exigent des limites `max_tokens` / `maxOutputTokens` strictes. Lorsqu'il est activé, le routage combiné ajoute uniquement une marge de modèle de raisonnement pour les modèles avec un plafond de sortie connu et laisse la limite de jetons client inchangée lorsque la valeur tampon sécurisée dépasse ce plafond. Si la limite du client est déjà supérieure à un plafond connu, OmniRoute la limite à ce plafond avant d'envoyer la requête en amont.
 
@@ -1247,19 +1266,19 @@ Le routeur automatique est entièrement décrit dans [AUTO-COMBO.md](../routing/
 
 ---
 
-## 🔌 Intégration MCP et A2A
+## Intégration 🔌 MCP et A2A
 
-OmniRoute est à la fois un **serveur MCP** (Model Context Protocol) et un **serveur A2A** (Agent-to-Agent JSON-RPC 2.0). Tout IDE ou hôte d’agent compatible MCP peut appeler directement les outils OmniRoute — aucune couche intermédiaire supplémentaire n’est requise.
+OmniRoute est à la fois un** serveur MCP** (Model Context Protocol) et un** serveur A2A** (Agent à agent JSON-RPC 2.0). Tout hôte IDE ou agent compatible MCP peut appeler les outils OmniRoute directement — aucun wrapper supplémentaire n'est requis.
 
-### Transports MCP
+### MCP transports
 
-- **SSE** : `http://localhost:20128/api/mcp/sse`
-- **HTTP avec diffusion en continu** : `http://localhost:20128/api/mcp/stream`
-- **stdio** : `omniroute --mcp` (pour les extensions d’IDE qui préfèrent stdio)
+- **SSE**: `http://localhost:20128/api/mcp/sse`
+- **HTTP en streaming** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (pour les plugins IDE qui préfèrent stdio)
 
 ### Connecter Claude Desktop
 
-Modifiez `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) ou le fichier équivalent sous Windows/Linux :
+Editez `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) ou l'équivalent sur Windows/Linux:
 
 ```json
 {
@@ -1272,13 +1291,13 @@ Modifiez `~/Library/Application Support/Claude/claude_desktop_config.json` (macO
 }
 ```
 
-### Connecter Cursor / Continue / VS Code MCP
+### Connectez Cursor / Continuer / VS Code MCP
 
-Utilisez l’URL SSE `http://localhost:20128/api/mcp/sse` ainsi qu’une clé API Bearer générée dans **Tableau de bord → Clés API**.
+Utilisez le SSE URL `http://localhost:20128/api/mcp/sse` et une clé Bearer API générée dans** Clés du tableau de bord → API** .
 
 ### Portées
 
-MCP définit actuellement 32 portées nommées. Chaque clé Bearer peut être limitée à des portées spécifiques — consultez [MCP-SERVER.md](../frameworks/MCP-SERVER.md) pour la liste de référence des portées et des outils, ainsi que [A2A-SERVER.md](../frameworks/A2A-SERVER.md) pour le schéma JSON-RPC.
+MCP définit des étendues nommées. Chaque clé Bearer peut être limitée à des étendues spécifiques — voir [MCP-SERVER.md](../frameworks/MCP-SERVER.md) pour la portée faisant autorité et l'inventaire des outils et [A2A-SERVER.md](../frameworks/A2A-SERVER.md) pour le schéma JSON-RPC.
 
 ---
 

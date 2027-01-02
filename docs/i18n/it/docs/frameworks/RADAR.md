@@ -297,6 +297,8 @@ Una volta avviata l'applicazione, gli aggiornamenti del catalogo in tempo reale,
 2. Inserisci il codice visualizzato su [github.com/login/device](https://github.com/login/device) e autorizza il dispositivo. Il flusso del dispositivo GitHub non richiede ambiti OAuth.
 3. OmniRoute invia il token al server del feed Radar. Il radar controlla la tua stella e restituisce un passaggio firmato. Il dashboard ritenta la sincronizzazione quando il controllo ha esito positivo e la sincronizzazione è abilitata. Se Radar non riesce a trovare la stella, contrassegna il repository come stella e seleziona** Ricontrollare** oppure utilizzare `--recheck` per riutilizzare il token archiviato.
 
+Quando l'ultimo `GET /health` riporta `mode` come `off`, non è necessaria alcuna stella. `omniroute radar star` e `--recheck` lo dicono ed escono con il codice 0, senza un login GitHub o una richiesta a Radar.
+
 OmniRoute chiama `POST https://github.com/login/device/code` per richiedere il codice e `POST https://github.com/login/oauth/access_token` per eseguire il polling per il token. Radar gestisce il controllo repository-star sul proprio server di feed. Durante la sincronizzazione, OmniRoute tenta di rinnovare un pass vicino alla scadenza o dopo che il feed ne segnala la scadenza.
 
 ### Conservazione e rimozione
@@ -326,6 +328,8 @@ Questi percorsi richiedono l'autenticazione e un flag `RADAR_ENABLED` abilitato.
 | `POST`   | `/api/radar/star/poll`    | Effettua un sondaggio per l'autorizzazione e verifica la stella.       |
 | `POST`   | `/api/radar/star/recheck` | Verifica la stella utilizzando il token salvato.                       |
 | `DELETE` | `/api/radar/star`         | Cancella l'autorizzazione salvata.                                     |
+
+`start` e `recheck` rispondono `409` con il codice `star_not_required` quando l'ultimo `mode` riportato è `off`.
 
 ---
 

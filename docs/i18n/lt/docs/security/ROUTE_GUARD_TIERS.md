@@ -131,6 +131,7 @@ Naujas skaitymo maršrutas, tiriantis pagrindinį kompiuterį, atitinka tą pat�
 | `/api/providers/health-autopilot/actions` | Vykdo autopiloto ištaisymo veiksmus                                     |
 | `/api/settings/obsidian`                  | Surenka daugkartinio naudojimo WebDAV creds bet kokiai saugyklos šaknei |
 | `/api/relay/tokens`                       | Kaldina, išvardija, redaguoja ir atšaukia perdavimo žetonus             |
+| `/api/cli/tokens`                         | Sukuria, išvardija ir atšaukia CLI prieigos žetonus                     |
 | `/api/agent-skills/generate`              | Rašo ir apkarpo įgūdžių aplankus pagrindiniame kompiuteryje             |
 | `/api/skills/marketplace/install`         | Kiekvienam raktui įdiegia visuotinius įgūdžius                          |
 | `/api/skills/skillssh/install`            | Kiekvienam raktui įdiegia visuotinius įgūdžius                          |
@@ -152,6 +153,16 @@ Aukščiau nurodyta pakopa tik nusprendžia, ar reikia _kai kurių_ kredencialų
 ### Naujai įdiegtas bootstrap yra tik grįžtamojo ryšio — sukurtas tikro partnerio, o ne `Host`
 
 Nesukonfigūravus valdymo slaptažodžio (ir nesukonfigūravus `INITIAL_PASSWORD`), `isAuthRequired()` `src/shared/utils/apiAuth.ts` išlaiko anoniminį įkrovos failą atidarytą** tik kilpos kolegoms** . Atgalinis ciklas sprendžiamas pagal patikimus partnerio signalus eilės tvarka: žetonu pažymėtas tikrasis TCP lygiavertis partneris (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ką mato politika), paties dujotiekio `AUTHZ_HEADER_PEER_LOCALITY` verdiktas (ką mato maršruto tvarkytojai, pasitikima tik tada, kai nustatytas `OMNIROUTE_PEER_STAMP_TOKEN` ) arba tikrojo lizdo lygiavertis ryšys tiesioginiams skambintojams. `Host` / `nextUrl.hostname` niekada nesikonsultuoja, o pirmojo slaptažodžio įrašymas (`POST /api/settings/require-login`) yra ribojamas, o ne atviras kiekvienam tinklo partneriui (GHSA-7pq4-8pvv-rx7r). `managementPolicy` aiškiai perduoda savo `peerContext` verdiktą, todėl ORIGINAL (prieš juostelės) užklausos antraštės niekada to neapsprendžia.
+
+### Prašymai, kuriuos serveris siunčia sau
+
+Skambučiui iš serverio į vieną iš savo valdymo maršrutų reikalingas vidinis ženklas, kurį programa prideda pati. Be ženklo kiekviena pakopa, išskyrus klientą API skaičiuoja skambutį kaip nuotolinį:
+
+- `scripts/dev/peer-stamp.mjs` atpažįsta šio proceso atidarytus ryšius ir užklausą pažymi `OWN_PROCESS_HEADER`, apsaugotą tuo pačiu proceso prieigos raktu kaip ir `PEER_IP_HEADER`. `peerContext.ts` tada atsako "ne loopback, not LAN".
+- Programos, kuri iškviečia vieną iš savo valdymo maršrutų, kodas prideda `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), kuris yra ženklas, ir išlaiko vietinį sprendimą. Niekada nepridėkite jo prie užklausos, kurios adresą gali nustatyti skambinantis asmuo. API explorer jį taip pat prideda: jo užklausa siunčiama į šį serverį ir perduoda skambinančiojo adresą. Ženklas skirtas atgaliniam ryšiui ir šio įrenginio IP adresams: kai `OMNIROUTE_BASE_URL` turi pagrindinio kompiuterio pavadinimą, skambutis skaičiuojamas kaip nuotolinis.
+- Kliento API maršrutas, kuris gali pradėti vietinį procesą, nuskaito `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Tas pats įvesties taškas pašalina antraštes, kurias rašo tik autentifikavimo konvejeris, ir atsako 400 į kelią su `.` arba `..` segmentu, užkoduotu pažodžiui arba procentais. Perrašant `next.config.mjs` `/anthropic`, `/openai`, `/metrics`, `/debug` ir `/.env`, naudojama fiksuota paskirties vieta.
 
 ### 3 pakopa — MANAGEMENT (numatytasis)
 
@@ -204,12 +215,13 @@ nebegaliojanti DB nepastebimai nesumažintų apsaugos iki „atmesti“.
 
 ## Failai
 
-| Failas                                       | Paskirtis                                |
-| -------------------------------------------- | ---------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Konstantos ir pagalbinės funkcijos       |
-| `src/server/authz/policies/management.ts`    | Vertinimo logika                         |
-| `tests/unit/authz/routeGuard.test.ts`        | Lygių pagalbinių funkcijų vienetų testai |
-| `tests/unit/authz/management-policy.test.ts` | evaluate() vienetų testai                |
+| Failas                                       | Tikslas                                |
+| -------------------------------------------- | -------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konstantos ir pagalbinės funkcijos     |
+| `src/server/authz/policies/management.ts`    | Vertinimo logika                       |
+| `scripts/dev/peer-stamp.mjs`                 | Patikimi antspaudai prie įėjimo        |
+| `tests/unit/authz/routeGuard.test.ts`        | Pakopų pagalbininkų vienetiniai testai |
+| `tests/unit/authz/management-policy.test.ts` | Vieneto testai vertinimui()            |
 
 ## Saugos lygių dokumentavimas OpenAPI
 

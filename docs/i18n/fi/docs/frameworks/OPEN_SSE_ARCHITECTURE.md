@@ -405,17 +405,19 @@ Yleisiä muunnoksia:
 
 ---
 
-## MCP-palvelin
+## MCP palvelin
 
-`open-sse/mcp-server/` toteuttaa **Model Context Protocol** -palvelimen:
+`open-sse/mcp-server/` toteuttaa** Mallin kontekstiprotokolla** palvelin:
 
-- **110 työkalua** (palveluntarjoajien hallinta, yhdistelmät, muisti, välimuisti, pakkaus, välityspalvelin, taidot, pelillistäminen, liitännäiset, Notion, Obsidian, paikallinen aineisto)
-- **3 siirtotapaa**: stdio, SSE, Streamable HTTP
-- **33 käyttöoikeusaluetta** tarkkarajaiseen valtuutukseen
+- **Työkalut** (palveluntarjoajan hallinta, yhdistelmät, muisti, välimuisti, pakkaus, välityspalvelin, taidot, pelillistäminen, laajennukset, Notion, Obsidian, paikallinen korpus)
+- **3 kuljetusta** : stdio, SSE, suoratoisto HTTP
+- **Soveltamisalat** hienojakoista lupaa varten
 
-### Työkalujen rekisteröinti
+[MCP-SERVER.md](MCP-SERVER.md) on nykyinen työkalumäärä.
 
-Työkalut rekisteröidään erillisinä tiedostoina hakemistossa `open-sse/mcp-server/tools/`. Kukin niistä vie nimen, skeeman, käsittelijän ja käyttöoikeusalueen:
+### Työkalun rekisteröinti
+
+Työkalut rekisteröidään erillisinä tiedostoina `open-sse/mcp-server/tools/` ssa, joista jokainen vie nimen, skeeman, käsittelijän ja laajuuden:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Siirtotavat
+### Kuljetukset
 
 ```ts
-// stdio (CLI-käyttö)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-pohjainen suoratoisto)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (nykyaikainen MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Valtuutus
 
-Jokainen työkalukutsu käy läpi käyttöoikeusalueiden tarkistukset (`open-sse/mcp-server/auth/`):
+Jokainen työkalukutsu käy läpi laajuuden tarkistukset (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -486,7 +488,7 @@ Se käsittelee seuraavat:
 
 ## Kokoonpano
 
-`open-sse/config/` sisältää määrityskerroksen:
+`open-sse/config/` pitää kokoonpanokerroksen:
 
 | Tiedosto                      | Tarkoitus                                             |
 | ----------------------------- | ----------------------------------------------------- |

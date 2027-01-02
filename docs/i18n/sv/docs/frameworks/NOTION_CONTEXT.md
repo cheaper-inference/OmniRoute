@@ -30,37 +30,29 @@ Integrationen är ett tunt, förstärkt omslag runt Notions officiella REST-API
   `NotionTimeoutError`.
 - **Meddelandesanering** som tar bort stackspårningsliknande fragment innan de visas.
 
-## Konfiguration
+## Inställning
 
-Det finns **ingen miljövariabel** för Notion-token – den lagras i SQLite-tabellen
-`key_value` (namnrymd `notion`, nyckel `integration_token`) via
-`src/lib/db/notion.ts`. Konfigurera den från fliken **Kontextkällor** på slutpunktens
-instrumentpanel (`ObsidianSourceCard`:s syskonkomponent `NotionSourceCard`) eller via REST-API:t för inställningar.
+Det finns** ingen miljövariabel** för Notion token — lagras den i SQLite `key_value` tabellen (namnutrymme `notion`, nyckel `integration_token`) via `src/lib/db/notion.ts`. Konfigurera det från** Kontextkällor** fliken på Endpoint-instrumentpanelen (`ObsidianSourceCard` syskon `NotionSourceCard`), eller via inställningarna REST API.
 
 > [!NOTE]
-> Token är en **intern integrationstoken för Notion**. Skapa en integration på
-> <https://www.notion.com/my-integrations> och dela sedan de sidor/databaser som du vill
-> att OmniRoute ska få åtkomst till med den integrationen (Notions behörighetsmodell är delningsbaserad,
-> inte arbetsyteomfattande).
+> Poletten är en**Notion intern integrationstoken** . Skapa en integration på <https://www.notion.com/my-integrations> och dela sedan den pages/databases som du vill att OmniRoute ska komma åt med den integrationen (Notion behörighetsmodell är delningsbaserad, inte hela arbetsytan).
 
 ### Konfigurera via REST
 
 ```bash
-# Spara och validera integrationstoken (POST validerar genom att utföra en testsökning)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Kontrollera anslutningsstatus
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Koppla från (rensar den lagrade token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Alla tre metoder kräver autentisering för instrumentpanelen (`isAuthenticated`). Vid `POST`
-sparar OmniRoute token och kör omedelbart en testsökning med 1 resultat. Om Notion
-returnerar ett felobjekt rensas token och anropet misslyckas med `400`.
+Alla tre metoderna kräver instrumentpanelsautentisering (`isAuthenticated`). På `POST` kör OmniRoute först en testsökning med 1 resultat med den nya token. Om Notion vägrar det, eller inte kan nås, misslyckas samtalet med `400` och den redan sparade token förblir på plats. En giltig token ersätter sedan den sparade; om det inte kan lagras misslyckas samtalet med `500`.
 
 ## MCP verktyg (6)
 

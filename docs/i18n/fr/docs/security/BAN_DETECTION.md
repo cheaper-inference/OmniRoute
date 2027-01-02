@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute analyse les réponses d’erreur en amont afin d’y détecter des signaux indiquant qu’un
-**compte fournisseur est définitivement inutilisable** (suspendu / désactivé / banni pour violation des conditions d’utilisation) et, lorsqu’une
-correspondance est trouvée, place cette connexion dans un **état terminal `banned`** afin qu’elle ne soit
-plus sélectionnée pour les requêtes. C’est ce que configure la carte de paramètres **Sécurité → Mots-clés de bannissement**
-(« Mots-clés supplémentaires déclenchant la détection d’un bannissement permanent du
-compte. Les mots-clés intégrés s’appliquent toujours. »).
+OmniRoute analyse les réponses d'erreur en amont à la recherche de signaux indiquant un fournisseur** le compte est définitivement mort** (suspendu / désactivé / ToS-banned) et, lorsqu'il correspond, déplace cette connexion dans un** état du terminal `banned`** il n'est donc plus sélectionné pour les demandes. C'est ce que le** Paramètres → Résilience Mots-clés interdits →** la carte de paramètres configure (« Mots-clés supplémentaires qui déclenchent la détection permanente d’interdiction de compte. Les mots-clés intégrés s’appliquent toujours. »).
 
-Cette page documente la liste intégrée, le processus de détection, sa portée, la manière d’ajouter
-des mots-clés personnalisés en toute sécurité et de restaurer une connexion signalée. L’état terminal
-lui-même fait partie du modèle de résilience — consultez
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) (« États terminaux »).
+Cette page documente la liste intégrée, le flux de détection, sa portée, comment ajouter des mots-clés personnalisés en toute sécurité et comment récupérer une connexion signalée. L'état terminal lui-même fait partie du modèle de résilience — voir [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) (« États terminaux »).
 
-**Source de référence :** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-ainsi que `open-sse/services/errorClassifier.ts` pour la classe de vérification non terminale
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) et pour
-la branche 403 qui l’utilise.
+**Source de vérité :** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), plus `open-sse/services/errorClassifier.ts` pour la classe de vérification non terminale (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) et pour la branche 403 qui la consomme.
 
 ## Mots-clés intégrés
 
@@ -59,7 +47,9 @@ Remarque : expressions transitoires courantes telles que**`rate limit`** / `42
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,74 +60,40 @@ upstream error response
 ```
 
 - Le match est un** sous-chaîne insensible à la casse** recherche sur la réponse** corps** (`isAccountDeactivated`, `accountFallback.ts`).
-- La terminalisation permanente `banned` se déclenche sur un corps de signal interdit à n'importe quel statut HTTP** sauf 408, 429 et 5xx** (un statut transitoire qui cite uniquement une phrase d'interdiction n'est pas une interdiction), via `markAccountUnavailable` → `checkFallbackError`. Le plus étroit**`deactivated`** l'étiquette (`isActive=false` lorsque la connexion n'a pas de clés API de rechange) est écrite par le chemin `chatCore.ts` en ligne sur**HTTP 401/403** (classé via `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Notez que le chemin `markAccountUnavailable()` écrit un statut de terminal _différent_ —**`expired`** — pour le même signal `ACCOUNT_DEACTIVATED` (via `resolveTerminalConnectionStatus`), de sorte que la même interdiction peut apparaître sous la forme `deactivated` ou `expired` selon le chemin qui a traité la réponse. (L'ancien commentaire de code dit "quand un corps 401 contient ces chaînes" — qui sous-estime le comportement actuel.)
+- UN** intégré** le mot-clé ne compte que dans les propres mots du fournisseur. Une page HTML provient d'un proxy ou d'un CDN devant le fournisseur, ce n'est donc pas un verdict. Un mot-clé que l'erreur ne répète qu'entre guillemets (`Unknown value: '...'`) n'en est pas un non plus.** Coutume** les mots-clés n’ont aucune exception.
+- La terminalisation permanente `banned` se déclenche sur un corps de signal interdit à n'importe quel statut HTTP** sauf 408, 429 et 5xx** (un statut transitoire qui cite uniquement une phrase d'interdiction n'est pas une interdiction), via `markAccountUnavailable` → `checkFallbackError`. Le plus étroit**`deactivated`** l'étiquette est écrite par le chemin `chatCore.ts` en ligne sur**HTTP 401 / 403** (classé via `classifyProviderError` → `ACCOUNT_DEACTIVATED`) lorsque la connexion n'a pas de clés API de rechange et que le paramètre ci-dessus la désactive. Avec le paramètre désactivé ou en dehors de sa portée, ce chemin écrit `banned` et laisse `isActive` tel quel. Notez que le chemin `markAccountUnavailable()` écrit un statut de terminal _différent_ —**`expired`** — pour le même signal `ACCOUNT_DEACTIVATED` (via `resolveTerminalConnectionStatus`), de sorte que la même interdiction peut apparaître sous la forme `deactivated` ou `expired` selon le chemin qui a traité la réponse. (L'ancien commentaire de code dit "quand un corps 401 contient ces chaînes" — ce qui sous-estime le comportement actuel.)
 - Une connexion `banned` est exclue de la sélection partout où les statuts des terminaux sont filtrés (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Périmètre — quels fournisseurs sont analysés
+## Portée — quels fournisseurs sont analysés
 
-**Tous les fournisseurs.** La vérification s’exécute dans le pipeline générique de
-gestion des erreurs par lequel transite chaque requête en amont ayant échoué — elle
-n’est **pas** limitée aux scrapers OAuth/d’abonnement. L’état terminal qui en résulte
-s’applique à chaque **connexion**, et non à chaque fournisseur.
+**Tous les fournisseurs.** La vérification s'exécute dans le pipeline générique de gestion des erreurs et indique que chaque requête en amont ayant échoué passe par —** pas** fermé aux grattoirs OAuth/subscription. L'état terminal résultant est par** connexion** , pas par fournisseur.
 
-Cela dit, les _chaînes_ intégrées sont orientées vers les fournisseurs
-d’abonnement/OAuth présentant un risque réel de bannissement (ChatGPT Web Codex,
-Claude Web, Codex, Muse Spark, Antigravity). Un fournisseur utilisant une clé API
-ne déclenchera le détecteur que si le corps de son erreur contient littéralement
-l’une des sous-chaînes.
+Cela dit, les _strings_ intégrées sont orientées vers les fournisseurs subscription/OAuth présentant un réel risque d'interdiction (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Un fournisseur de clé API ne déclenchera le détecteur que si son corps d'erreur contient littéralement l'une des sous-chaînes.
 
-`autoDisableBannedScope` (`all` | `subscription`, valeur par défaut `all`) détermine
-si une correspondance définit également `isActive=false`. `subscription` désigne
-les accès de type connexion (abonnements payants et comptes gratuits, y compris
-les sessions utilisant des cookies Web). Le système enregistre toujours
-`testStatus=banned` pour les clés API prépayées, mais les laisse dans le pool de
-routage. La conception pérenne prévoit une substitution par fournisseur et par
-compte ; l’énumération globale constitue la première version.
+`autoDisableBannedScope` (`all` | `subscription`, `all` par défaut ) contrôle si une correspondance retourne également `isActive=false`. `subscription` signifie sièges de type connexion (abonnements payants et comptes gratuits, y compris les sessions de cookies Web). Il enregistre toujours `testStatus=banned` pour les clés API prépayées mais les laisse dans le pool de routage. La conception durable est un remplacement par fournisseur et par compte ; l'énumération globale est la première coupe.
 
-## Mots-clés de bannissement personnalisés
+Avec `autoDisableBannedAccounts` off (valeur par défaut), ou hors du périmètre, un compte refusé conserve `isActive=true`. Il ne reçoit toujours aucun trafic, car le statut `banned` à lui seul l'exclut de la sélection, et le test périodique de santé des informations d'identification l'ignore : une réussite au test d'informations d'identification ne prouve pas que l'amont a levé le refus. Les tâches en arrière-plan qui appellent l'amont par elles-mêmes (synchronisation du modèle, vérification de l'état du modèle, pings et réveils de quota, réinitialisation des crédits, enregistrement quotidien) ignorent également un compte `banned`. Une actualisation du jeton, un test de connexion échoué ou un nouveau temps de recharge ne remplace pas le statut `banned` d'un compte qui est resté activé.
 
-Ajoutez ou supprimez des mots-clés dans **Sécurité → Mots-clés de bannissement**
-(enregistrés dans le paramètre global `customBannedSignals` via
-`PATCH /api/settings`). Ils sont **ajoutés à** la liste intégrée — ils ne la
-remplacent jamais — et sont rechargés à chaud lors de l’enregistrement (ainsi
-qu’au démarrage) via `setCustomBannedSignals()`. Chaque mot-clé est limité à
-200 caractères ; la longueur du tableau n’est pas limitée.
+## Mots clés interdits personnalisés
 
-**⚠ Risque de faux positifs — choisissez des phrases précises.** La détection
-repose sur une correspondance brute de sous-chaîne dans l’intégralité du corps de
-la réponse, et une correspondance est **permanente** (délai de récupération d’un
-an, rétablissement manuel). Un mot-clé trop général peut bannir une connexion
-parfaitement saine :
+Ajouter ou supprimer des mots-clés dans** Paramètres → Résilience Mots-clés interdits →** (a persisté comme paramètre `customBannedSignals` global via `PATCH /api/settings`). Ils sont** ajouté à** la liste intégrée — ne remplace jamais — et recharge à chaud lors de la sauvegarde (et au démarrage) via `setCustomBannedSignals()`. Chaque mot-clé est limité à 200 caractères ; il n'y a pas de limite de longueur de tableau.
 
-- **Mauvais :** `quota`, `limit`, `error`, `denied` — apparaissent dans de nombreuses erreurs transitoires.
-- **Bon :** des phrases complètes de bannissement, par ex. `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Risque de faux positif — choisir des expressions spécifiques.** La détection est une correspondance brute de sous-chaîne sur l'ensemble du corps de la réponse, et une correspondance est** permanent** (temps de recharge d'un an, récupération manuelle). Un mot-clé large peut interdire une connexion parfaitement saine :
 
-Privilégiez la phrase non ambiguë la plus longue renvoyée par le fournisseur lors
-d’un bannissement réel. En cas de doute, observez d’abord le champ `lastError` de
-la connexion, puis ajoutez la formulation exacte.
+- **Mauvais:** `quota`, `limit`, `error`, `denied` — apparaissent dans de nombreuses erreurs transitoires.
+- **Bien:** phrases d'interdiction complète, par exemple `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Rétablissement d’une connexion signalée
+Préférez la phrase la plus longue et sans ambiguïté que le fournisseur renvoie sur une véritable interdiction. En cas de doute, regardez d'abord le `lastError` de la connexion, puis ajoutez le libellé exact.
 
-Les états terminaux `banned` / `deactivated` ne sont **jamais rétablis
-automatiquement** (ils sont exclus du cycle de récupération proactive — seuls les
-délais de récupération `unavailable` se résolvent d’eux-mêmes). Un opérateur doit
-les effacer explicitement :
+## Récupérer une connexion signalée
 
-1. **Tester à nouveau la connexion** — l’action **Tester** du tableau de bord
-   (`POST /api/providers/{id}/test`) ; une sonde réussie réinitialise `testStatus`
-   sur `active` et efface les champs d’erreur.
-2. **Se réauthentifier / modifier les identifiants** — pour les fournisseurs OAuth,
-   relancez le flux de connexion / d’actualisation ; les routes de création/importation
-   de fournisseur définissent `isActive = true`.
-3. **Réactiver la connexion** — si la désactivation automatique a défini
-   `isActive = false` (périmètre `all`, ou `subscription` pour une connexion
-   OAuth/cookie/session), réactivez-la après avoir corrigé le compte.
+États du terminal `banned` / `deactivated`** jamais de récupération automatique** (ils sont exclus de la coche de récupération proactive — seuls les temps de recharge `unavailable` sont récupérés d'eux-mêmes). Un opérateur doit les effacer explicitement :
 
-Il n’existe aucun bouton distinct « effacer l’indicateur de bannissement » — le
-rétablissement passe par un nouveau test, une nouvelle authentification ou une
-réactivation, conformément à la règle générale relative aux états terminaux dans
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Re-tester la connexion** — le tableau de bord** Test** action (`POST /api/providers/{id}/test`); une sonde réussie réinitialise `testStatus` à `active` et efface les champs d'erreur.
+2. **Réauthentifier/modifier les informations d'identification** — pour les fournisseurs OAuth, reconnectez-vous ; pour les fournisseurs de clés API, enregistrez une nouvelle clé. Les routes create/import du fournisseur sont définies `isActive = true`. Une actualisation de jeton à elle seule ne supprime pas un compte resté actif.
+3. **Réactiver la connexion** — si vous désactivez automatiquement l'ensemble `isActive = false` (portée `all` ou `subscription` pour une connexion OAuth/cookie/session ), réactivez-le après avoir corrigé le compte. Si le compte est resté activé, désactivez-le, puis réactivez-le. Dans tous les cas, le prochain test périodique d'identification peut effacer le statut, sauf sur les comptes Kimi Coding, dont les refus ne sont effacés par aucun test de connexion.
+
+Il n'y a pas de bouton distinct « effacer le drapeau d'interdiction » : la récupération — consiste à re-tester, ré-authentifier ou réactiver, ce qui correspond à la règle générale de l'état du terminal dans [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Isolation des sondes (test de tous les modèles)
 

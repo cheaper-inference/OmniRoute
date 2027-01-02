@@ -84,11 +84,11 @@ const redis = new Redis(REDIS_URL, {
 
 **Wichtige Kompromisse:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — wird für die Produktion bevorzugt, damit vorübergehende Redis -Neustarts nicht sofort bei jeder Anfrage fehlschlagen. Der In-Memory-Fallback in `checkRateLimit()` absorbiert den Fehlerpfad.
+- `maxRetriesPerRequest: null` + `retryStrategy` — wird für die Produktion bevorzugt, damit vorübergehende Redis-Neustarts nicht sofort bei jeder Anfrage fehlschlagen. Der In-Memory-Fallback in `checkRateLimit()` absorbiert den Fehlerpfad.
 - `lazyConnect: true` — vermeidet eine Startabhängigkeit davon, dass Redis aktiv ist, bevor der Server mit der Annahme von Verbindungen beginnt.
 - `enableAutoPipelining: true` — reduziert Roundtrips für gleichzeitige Ratenlimitprüfungen; vorteilhaft bei > 50 RPS für eine einzelne Verbindung.
 
-### 2. Redis -Serverkonfiguration (`redis.conf`)
+### 2. Redis-Serverkonfiguration (`redis.conf`)
 
 ```
 # Memory
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose-Einstellungen
 
-Das Produkt compose (`docker-compose.prod.yml`) verwendet `redis:8.8.5-alpine`. Hinzufügen:
+Das Produkt compose (`docker-compose.prod.yml`) verwendet `redis:8.8.6-alpine`. Hinzufügen:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -143,7 +143,7 @@ redis:
 
 **Einzelnes Redis für alle Replikate** — das Ratenbegrenzer-Lua-Skript, hängt von einem einzigen autorisierenden Schlüsselraum ab. Mehrere Redis Instanzen hinter Replikaten würden die Atomizität verlieren und das Budget verdoppeln. Verwenden Sie einen einzelnen Redis (oder Redis Sentinel-Cluster mit Failover) für alle Anwendungsreplikate.
 
-**Anzahl der Verbindungen:** Jedes Anwendungsreplikat wird geöffnet** 2 TCP -Anschlüsse** zu Redis (Rate Limiter Client + Quote Store Client). Bei 10 Replikaten → 20 Verbindungen, deutlich innerhalb der 10.000-Verbindungsobergrenze einer Standard Redis Instanz.
+**Anzahl der Verbindungen:** Jedes Anwendungsreplikat wird geöffnet** 2 TCP-Anschlüsse** zu Redis (Rate Limiter Client + Quote Store Client). Bei 10 Replikaten → 20 Verbindungen, deutlich innerhalb der 10.000-Verbindungsobergrenze einer Standard Redis Instanz.
 
 ### 5. Überwachung
 
@@ -162,11 +162,11 @@ Wichtige Kennzahlen, die Sie im Auge behalten sollten:
 
 - **Entfernte Schlüssel/Sek** — wenn dauerhaft ungleich Null, `maxmemory` erhöhen
 - **Blockierte Clients** — ungleich Null deutet auf langsame Lua-Skripte oder starke Konflikte hin
-- **Abgelehnte Verbindungen** — -Verbindungslimit erreicht; selten bei 20 Verbindungen
+- **Abgelehnte Verbindungen** —-Verbindungslimit erreicht; selten bei 20 Verbindungen
 
 ### 6. Redis-kompatible Server
 
-Jeder hier verwendete Server muss Lua-Skripte ausführen: Der Ratenbegrenzer ist ein `EVAL`. Auf einem Server ohne Lua protokolliert `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` und zählt pro Prozess, sodass jedes Replikat das Limit selbst durchsetzt. Der Opt-in Shared Session-Affinity Store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) liest und aktualisiert auch Pins mit `EVAL`; Ohne Lua protokolliert es `[SESSION_AFFINITY] Redis error; falling back to SQLite.` und jedes Replikat behält seine eigenen Pins. Die anderen Workloads verwenden einfache Befehle (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, Hashes und Sets), und das Redis Backend des semantischen Caches sendet keine `FT.*` -Befehle.
+Jeder hier verwendete Server muss Lua-Skripte ausführen: Der Ratenbegrenzer ist ein `EVAL`. Auf einem Server ohne Lua protokolliert `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` und zählt pro Prozess, sodass jedes Replikat das Limit selbst durchsetzt. Der Opt-in Shared Session-Affinity Store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) liest und aktualisiert auch Pins mit `EVAL`; Ohne Lua protokolliert es `[SESSION_AFFINITY] Redis error; falling back to SQLite.` und jedes Replikat behält seine eigenen Pins. Die anderen Workloads verwenden einfache Befehle (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, Hashes und Sets), und das Redis Backend des semantischen Caches sendet keine `FT.*`-Befehle.
 
 Getestet mit OmniRoute 3.8.52: KiviDB 1.2.0 mit seinem Lua-Image (`kividb/kividb:v1.2.0-lua`). Der Ratenbegrenzer (einschließlich eines zweiten Prozesses, der die Zähler gemeinsam nutzt), der Authentifizierungscache, der Quotenspeicher, der Aufwärmschutzschalter, der semantische Cachespeicher und eine `/v1/chat/completions` Anfrage über den Chat-Handler haben 18 der 19 Prüfungen bestanden, die bei Redis 8.10.3 durchgeführt werden. Der Unterschied besteht darin, dass `INCRBYFLOAT` `0.1 + 0.2` als `0.30000000000000004` speichert, während Redis `0.3` speichert ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Der Quotenspeicher analysiert beide mit `parseFloat`, aber die beiden Zahlen unterscheiden sich in den letzten Ziffern, sodass ein Vergleich, der genau auf eine Quotengrenze fällt, unterschiedlich ausfallen kann. Der Sitzungsaffinitätsspeicher war nicht Teil dieses Laufs. ( [Setup](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [Ergebnisse](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -196,8 +196,8 @@ flowchart LR
 | `src/shared/utils/rateLimiter.ts`  | Primärer Redis Client, Lua-Rate-Limit-Skript, In-Memory-Fallback |
 | `src/lib/db/apiKeys.ts`            | Auth-Cache — Redis→SQLite Fallback                               |
 | `src/lib/quota/redisQuotaStore.ts` | Separater Redis Client für optionalen Kontingentspeicher         |
-| `src/lib/quota/storeFactory.ts`    | Wechselt zwischen `sqlite` und `redis` -Kontingenttreibern       |
-| `docker-compose.prod.yml`          | Prod Redis Container (Bild `redis:8.8.5-alpine`)                 |
+| `src/lib/quota/storeFactory.ts`    | Wechselt zwischen `sqlite` und `redis`-Kontingenttreibern        |
+| `docker-compose.prod.yml`          | Prod Redis Container (Bild `redis:8.8.6-alpine`)                 |
 | `.env.example`                     | Redis env vars-Dokumentation                                     |
 | `src/app/api/local/redis/`         | API Routen für die Dev-Container-Orchestrierung                  |
-| `bin/cli/commands/redis.mjs`       | CLI -Befehle für die Dev-Container-Orchestrierung                |
+| `bin/cli/commands/redis.mjs`       | CLI-Befehle für die Dev-Container-Orchestrierung                 |

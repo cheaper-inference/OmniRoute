@@ -54,7 +54,7 @@ Lokacin da aka kunna `includeBodies`, fi son matakin matakin minti ɗaya kamar `
 
 ### Abubuwan da aka biya (sarrafa da kammalawa)
 
-Ta tsohuwa fitarwa tana ɗaukar filayen taƙaice kawai Logs** jeri** nuna. Kunnawa** Fitar da tsokaci da martani** (`includeBodies`) kuma suna jigilar abin da logs** daki-daki** Rubutun yana nuna kowane kira:
+Ta tsohuwa fitarwa tana ɗaukar filayen taƙaice kawai Logs** jeri** nuna. Kunnawa** Fitar da tsokaci da martani** (`includeBodies`) kuma suna jigilar abin da Lokulan** daki-daki** Rubutun yana nuna kowane kira:
 
 | Filin                            | Abin da ya rike                                                                   |
 | -------------------------------- | --------------------------------------------------------------------------------- |
@@ -68,7 +68,11 @@ Ta tsohuwa fitarwa tana ɗaukar filayen taƙaice kawai Logs** jeri** nuna. Kunna
 | `pipeline_error`                 | Dalla-dalla kuskuren matakin bututu don kiran da bai yi nasara ba                 |
 | `bodies_truncated`               | Gaskiya ne lokacin da kowane filin da ke sama ya buga `maxBodyBytes`              |
 
-Wannan abun cikin gaggawa ne, haka yake** kashe ta tsohuwa** kuma da gangan zaɓin makoma. Abin da jirgin ruwa shi ne abin da dashboard ya nuna, saboda fitarwa da `getCallLogById` suna raba ƙuduri dalla-dalla: an riga an cire kayan aikin PII kuma an cire su a asirce lokacin da aka rubuta su, kuma kiran da aka yi tare da maɓalli na `noLog` API ba a adana kaya ba kwata-kwata, don haka babu wani abu don fitarwa.
+Wannan abun cikin gaggawa ne, haka yake** kashe ta tsohuwa** kuma da gangan zabin makoma. Abin da jirgi shine abin da dashboard ya nuna, saboda fitarwa da `getCallLogById` suna raba ƙuduri dalla-dalla. Sakewa yana faruwa lokacin da aka shigar da kira, ba lokacin da aka fitar dashi ba:
+
+- **Takaddun shaida:** filayen kamar `api_key`, `authorization` da `password` ana adana su azaman `[REDACTED]`. Maɓalli da aka liƙa a cikin gaggawa rubutu ne, ba fili ba, don haka ana adana shi kamar yadda aka buga.
+- **Bayanan sirri:** adana kamar yadda aka karɓa ta tsohuwa. Tare da kunna `PII_RESPONSE_SANITIZATION`, a cikin `redact` (yanayin tsoho) ko yanayin `block`, nau'ikan da aka zaɓa a ciki** Dashboard → Saituna → Tsaro → PII rufe fuska** an rufe su a cikin buƙatun da martani. `PII_REDACTION_ENABLED` kadai bai isa ba: yana rufe buƙatun da aka aika zuwa ga mai bayarwa, yayin da buƙatun kamar yadda abokin ciniki ya aika kuma ana adana amsoshin kamar yadda aka karɓa. Kunna tuta baya canza kiran da aka riga aka shigar.
+- **Maɓallai marasa rajista:** kiran da aka yi da maɓalli na `noLog` API babu kaya kwata-kwata, don haka babu abin da za a iya fitarwa.
 
 Ana karanta abubuwan biyan kuɗi a jere daga kayan aikin tsarin fayil, don haka ruwa yana gudana ne kawai don wuraren da ya nemi sa. Wani ɓoyayyen kayan tarihi da ya ɓace ko ɓarna yana fitar da taƙaitaccen bayanin sa tare da kayan aikin da ba shi da amfani maimakon gazawar tsari da kuma ɗaure siginan kwamfuta.
 

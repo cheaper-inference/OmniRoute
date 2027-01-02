@@ -24,7 +24,7 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **Schema** — one `JobRegistry` cron job, `log_export`, som standard är `0 * * * *` (timme, UTC). Registrerad i `src/lib/initCloudSync.ts`; överstyrbar med `OMNIROUTE_LOG_EXPORT_CRON`. Varje fästing dräneras varje** aktiverat** destination, sekventiellt.
+- **Schema** — one `JobRegistry` cron job, `log_export`, som standard är `0 * * * *` (timme, UTC). Registrerad i `src/lib/initCloudSync.ts`; överstyrbar med `OMNIROUTE_LOG_EXPORT_CRON`. Varje fästing töms varje** aktiverat** destination, sekventiellt.
 - **Cursor** — SQLite implicita `call_logs.rowid`, kvarstod per destination i `log_export_destinations.cursor_row_id`. `timestamp` är medvetet inte markören: anropare kan ange sitt eget värde, så en långsam begäran kan skrivas efter en snabbare som startade senare, och en tidsstämpelmarkör skulle hoppa över den.
 - **Batchning** — `batch_size` rader per förfrågan (standard 500), `max_rows_per_run` rader per körning (standard 10000) så en stor eftersläpning dräneras över flera bockar istället för att blockera en.
 - **Leverans** — flyttas markören först efter att `send()` har löst sig. En misslyckad batch lämnar markören där den var, så samma rader försöks igen vid nästa körning. Garantin är åtminstone en gång plus de-duplicering på destinationssidan, inte sant exakt-en gång: BigQuery nycklar varje rad med anropslogg-id, som den respekterar på bästa sätt inom sitt eget dedup-fönster.
@@ -35,18 +35,18 @@ server (decrypt + validate config, reconcile cursor)
 
 Varje destination som körs på Node startar en separat, kortlivad OS underordnad process (`child_process` med IPC, inte `worker_threads`). Kroppsläsningar, nyttolast JSON parsing/serialization, destination `prepare()` och destinationsnätverk I/O körs alla där, inte på serverns händelseslinga. Endast konfigurations- och små förloppsmeddelanden korsar IPC; exporterade poster kommer aldrig tillbaka till servern. Cron-jobbet och Run now-rutten behåller samma offentliga resultat och överlappningsskydd.
 
-Barnet öppnar serverns lösta `DATA_DIR/storage.sqlite` -skrivskyddade med `node:sqlite`, med `busy_timeout=5000` och `query_only=ON`. Den importerar ingen DB singleton och utför inga migreringar, säkerhetskopieringar eller SQLite -uppdateringar. Missing/corrupt artefaktbokföring (inklusive den korrupta artefakten UPDATE) finns endast kvar i instrumentpanelens detaljsökväg. Båda vägarna delar en ren detaljlösare; export använder asynkrona filsystemläsningar och samma artefakt → legacy inline → legacy disk → ingen upplösningsordning. En körning tar ögonblicksbilder av den maximala infogningsraden när barnet öppnar sin läsare; senare insatser väntar på nästa körning. Detta är en insättningsgräns, inte en långlivad SQLite transaktion: WAL skrivare och kontrollpunkter förblir lediga under nätverksväntningar. Updates/deletions av befintliga rader fryses inte av denna gräns.
+Barnet öppnar serverns lösta `DATA_DIR/storage.sqlite`-skrivskyddade med `node:sqlite`, med `busy_timeout=5000` och `query_only=ON`. Den importerar ingen DB singleton och utför inga migreringar, säkerhetskopieringar eller SQLite-uppdateringar. Missing/corrupt artefaktbokföring (inklusive den korrupta artefakten UPDATE) finns endast kvar i instrumentpanelens detaljsökväg. Båda vägarna delar en ren detaljlösare; export använder asynkrona filsystemläsningar och samma artefakt → legacy inline → legacy disk → ingen upplösningsordning. En körning tar ögonblicksbilder av den maximala infogningsraden när barnet öppnar sin läsare; senare insatser väntar på nästa körning. Detta är en insättningsgräns, inte en långlivad SQLite transaktion: WAL skrivare och kontrollpunkter förblir lediga under nätverksväntningar. Updates/deletions av befintliga rader fryses inte av denna gräns.
 
-Efter varje godkänd batch väntar barnet på en bekräftelse. Servern fortsätter först med markören med `advanceLogExportCursor` och skickar sedan `ack`; ingen nästa batch börjar före den. Ett sändningsfel, krasch eller timeout registrerar misslyckande utan att den batchen flyttas fram. Tidigare erkända partier förblir engagerade; som mest kan den obekräftade batchen skickas på nytt. Framgång registreras först efter `done` och en ren barnutgång. Fel avslutar barnet med SIGTERM, eskalerar till SIGKILL efter 500 ms, och löparen väntar på att processen stängs.
+Efter varje godkänd batch väntar barnet på en bekräftelse. Servern fortsätter först med markören med `advanceLogExportCursor` och skickar sedan `ack`; ingen nästa batch börjar före den. Ett sändningsfel, krasch eller timeout registrerar misslyckande utan att den batchen flyttas fram. Tidigare erkända partier förblir engagerade; högst en obekräftad batch kan skickas på nytt. Framgång registreras först efter `done` och en ren barnutgång. Fel avslutar barnet med SIGTERM, eskalerar till SIGKILL efter 500 ms, och löparen väntar på att processen stängs.
 
 | Miljövariabel                                 | Standard | Ändamål                              |
 | --------------------------------------------- | -------- | ------------------------------------ |
 | `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000   | Gräns för väggklocka per destination |
 | `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024     | Child V8 old-space limit i MB        |
 
-Invalid/non-positive/non-integer värden använder standardvärdena. Heap-inställningen är inte en total RSS gräns; mycket stora partier kan fortfarande tömma barnminnet och misslyckas med körningen på ett säkert sätt. 1024 MB standarden lämnar utrymme för standard 500-rads batch av 512 KiB artefakter med kroppar aktiverade, inklusive BigQuery byte-chunked JSON serialisering. Det gör inte en 10 000-rads kaross batchsäker. V8-högutmattning registrerar ett åtgärdbart misslyckande: minska batchstorleken eller höj `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; markören stannar vid den senast bekräftade batchen. Historiska inline/disk kroppar täcks inte av den moderna artefakthöljet. Operatörer måste budgetera RSS separat, särskilt i minnesbegränsade behållare.
+Invalid/non-positive/non-integer värden använder standardvärdena. Heap-inställningen är inte en total RSS gräns; mycket stora partier kan fortfarande tömma barnminnet och misslyckas med körningen på ett säkert sätt. 1024 MB standarden lämnar utrymme för standard 500-rads batch av 512 KiB artefakter med kroppar aktiverade, inklusive BigQuery byte-chunked JSON serialisering. Det gör inte en 10000-rads kaross batchsäker. V8-högutmattning registrerar ett åtgärdbart misslyckande: minska batchstorleken eller höj `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; markören stannar vid den senast bekräftade batchen. Historiska inline/disk kroppar täcks inte av den moderna artefakthöljet. Operatörer måste budgetera RSS separat, särskilt i minnesbegränsade behållare.
 
-Barnet ärver endast upplösta `DATA_DIR`, `NODE_ENV`, explicita `TZ` (äldre filnamn lokaltidsupplösning), `ELECTRON_RUN_AS_NODE` när de finns och följande utgående indata: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (och deras gemener), `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`. En global Undici-avsändare delar serverns rena miljö-proxyupplösning och lokala värdbypass-regler, inklusive `NO_PROXY`; den importerar inte `proxyFetch.ts` eller dess DB/feature flaggor. Fullmaktsuppgifter redigeras från vidarebefordrad utdata och registrerade fel. Destinationsuppgifterna färdas endast i ett start- IPC -meddelande, aldrig argv eller miljö; output/error -vidarebefordran har prefix och saneras. Endast `ExperimentalWarning` är inaktiverat i underordnade exec-argument för att undvika att Nodes SQLite varnar för varje cron-körning. andra varningstyper förblir synliga.
+Barnet ärver endast upplösta `DATA_DIR`, `NODE_ENV`, explicita `TZ` (äldre filnamn lokaltidsupplösning), `ELECTRON_RUN_AS_NODE` när de finns och följande utgående indata: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (och deras gemener), `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`. En global Undici-avsändare delar serverns rena miljö-proxy-upplösning och lokala värdbypass-regler, inklusive `NO_PROXY`; den importerar inte `proxyFetch.ts` eller dess DB/feature flaggor. Fullmaktsuppgifter redigeras från vidarebefordrad utdata och registrerade fel. Destinationsuppgifterna går bara i ett start- IPC-meddelande, aldrig argv eller miljö; output/error vidarebefordran har prefix och saneras. Endast `ExperimentalWarning` är inaktiverat i underordnade exec-argument för att undvika att Nodes SQLite varnar för varje cronkörning; andra varningstyper förblir synliga.
 
 Destinationsmoduler måste kunna importeras utan Next.js/server-only beroenden. Den befintliga BigQuery implementeringen uppfyller redan det kontraktet. Cacher med åtkomsttoken räcker endast för barnkörningen, inte över löpningarna. Node är den stödda körtiden (`package.json` motorer). En bästa möjliga, ostödda Bun kompatibilitetssökväg finns (`bun:sqlite` i `src/lib/db/core.ts` / adaptrar och `Dockerfile.bun`), så export får inte bryta under den. Under Bun behåller export den tidigare pågående sökvägen och avger en engångsvarning: underordnad heap/timeout isolering är inte tillgänglig. Använd Node för event-loop och OOM isolering.
 
@@ -56,19 +56,23 @@ När `includeBodies` är aktiverat, föredrar du en kadens på minutnivå som `O
 
 Som standard innehåller exporten endast sammanfattningsfälten Loggarna** lista** visar. Slår på** Exportera uppmaningar och svar** (`includeBodies`) skickar dessutom vad loggarna** detalj** rutan visar för varje samtal:
 
-| Fält                             | Vad den rymmer                                        |
-| -------------------------------- | ----------------------------------------------------- |
-| `request_body` / `response_body` | Samtalet laddas när instrumentpanelen renderar dem    |
-| `pipeline_route_decision`        | Vilket mål och vilken modell routern valde            |
-| `pipeline_client_request`        | Den råa begäran exakt som kunden skickade den         |
-| `pipeline_openai_request`        | Efter översättning till den inre OpenAI formen        |
-| `pipeline_provider_request`      | Som faktiskt skickas uppströms, på provider-dialekten |
-| `pipeline_provider_response`     | Det råa uppströmssvaret                               |
-| `pipeline_client_response`       | Det som lämnades tillbaka till den som ringde         |
-| `pipeline_error`                 | Feldetaljer på pipelinenivå för ett misslyckat samtal |
-| `bodies_truncated`               | Sant när något fält ovan träffar `maxBodyBytes`       |
+| Fält                             | Vad den rymmer                                           |
+| -------------------------------- | -------------------------------------------------------- |
+| `request_body` / `response_body` | Samtalet laddas när instrumentpanelen renderar dem       |
+| `pipeline_route_decision`        | Vilket mål och vilken modell routern valde               |
+| `pipeline_client_request`        | Den råa begäran exakt som kunden skickade den            |
+| `pipeline_openai_request`        | Efter översättning till den inre OpenAI formen           |
+| `pipeline_provider_request`      | Som faktiskt skickas uppströms, på leverantörens dialekt |
+| `pipeline_provider_response`     | Det råa uppströmssvaret                                  |
+| `pipeline_client_response`       | Det som lämnades tillbaka till den som ringde            |
+| `pipeline_error`                 | Feldetaljer på pipelinenivå för ett misslyckat samtal    |
+| `bodies_truncated`               | Sant när något fält ovan träffar `maxBodyBytes`          |
 
-Detta är snabbt innehåll, så det är** av som standard** och medvetet ett val per destination. Det som skickas är vad instrumentpanelen visar, eftersom export och `getCallLogById` delar detaljupplösning: nyttolaster är redan PII-sanerade och hemliga redigerade när de skrivs, och ett anrop som görs med en `noLog` API nyckel lagrar ingen nyttolast alls, så det finns inget att exportera.
+Detta är snabbt innehåll, så det är** av som standard** och medvetet ett val per destination. Det som skickas är vad instrumentpanelen visar, eftersom export och `getCallLogById` delar detaljupplösning. Redigering sker när ett samtal loggas, inte när det exporteras:
+
+- **Referenser:** fält som `api_key`, `authorization` och `password` lagras som `[REDACTED]`. En nyckel som klistras in i en prompt är text, inte ett fält, så den lagras som inskriven.
+- **Personuppgifter:** lagras som mottaget som standard. Med `PII_RESPONSE_SANITIZATION` på, i `redact` (standardläge) eller `block` läge, de typer som valts i** Dashboard → Inställningar → Säkerhet → PII maskering** är maskerade i förfrågningar och svar. Enbart `PII_REDACTION_ENABLED` räcker inte: det maskerar förfrågan som skickas till leverantören, medan förfrågan som klienten skickade den och svaren lagras som mottagen. Att slå på en flagga ändrar inte samtal som redan är loggade.
+- **Inga loggnycklar:** ett samtal som görs med en `noLog` API nyckel lagrar ingen nyttolast alls, så det finns inget att exportera.
 
 Nyttolaster läses per rad från filsystemartefakten, så hydrering körs bara för destinationer som bad om det. En saknad eller korrupt artefakt exporterar sin sammanfattning med nollnyttolaster istället för att misslyckas med batchen och strandar markören.
 

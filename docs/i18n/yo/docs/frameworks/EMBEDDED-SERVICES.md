@@ -234,7 +234,7 @@ Fi sori ẹrọ 9Router lati npm. Ṣẹda `DATA_DIR/services/9router/` pẹlu `
 | `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
 | `400` | Ara ibeere ti ko wulo ( ikuna afọwọsi Zod )            |
 | `409` | Ti nfi sori ẹrọ tẹlẹ (titiipa tiipa)                   |
-| `500` | npm fi sori ẹrọ kuna — wo `message` fun aṣiṣe ọrẹ      |
+| `500` | npm install kuna — wo `message` fun asise ore          |
 
 **Awọn akọsilẹ:** `execFile('npm', [...])` — ko si ikarahun, ko si interpolation (ofin lile #13). awọn aṣiṣe EACCES ti farahan bi awọn ifiranṣẹ ọrẹ.
 
@@ -297,7 +297,7 @@ Ni deede si `stop()` lẹhinna `start()` labẹ titiipa iṣẹ.
 
 #### `POST /api/services/9router/update`
 
-Awọn imudojuiwọn 9Router si ẹya tuntun npm. Ti iṣẹ naa ba n ṣiṣẹ, o ti duro ni akọkọ, npm fi sori ẹrọ ti ṣiṣẹ (fifi ẹya tuntun sori aaye), lẹhinna iṣẹ naa ti tun bẹrẹ.
+Awọn imudojuiwọn 9Router si ẹya tuntun npm. Ti iṣẹ naa ba n ṣiṣẹ, o ti duro ni akọkọ, npm install ti ṣiṣẹ (fifi ẹya tuntun sori aaye), lẹhinna iṣẹ naa ti tun bẹrẹ.
 
 **Beere ara** (gbogbo iyan):
 
@@ -367,7 +367,7 @@ Pada ipo + DB laaye laaye pẹlu ẹya metadata ati awotẹlẹ bọtini API.
 
 #### `POST /api/services/9router/auto-start`
 
-Yi asia ibere-laifọwọyi pada. Nigbati `enabled: true`, iṣẹ naa yoo bẹrẹ laifọwọyi nigbamii ti bata bata OmniRoute (ti o ba ti fi iṣẹ naa sori ẹrọ).
+Yipada asia ibere-laifọwọyi. Nigbati `enabled: true`, iṣẹ naa yoo bẹrẹ laifọwọyi nigbamii ti bata bata OmniRoute (ti o ba ti fi iṣẹ naa sori ẹrọ).
 
 **Beere ara:**
 
@@ -421,7 +421,7 @@ Yi asia ibere-laifọwọyi pada. Nigbati `enabled: true`, iṣẹ naa yoo bẹr
 
 ### 4.2 CLIProxyAPI awọn aaye ipari (awọn ipa-ọna 10)
 
-CLIProxyAPI ni apẹrẹ ipari ipari kanna bi 9Router iyokuro `rotate-key`, pẹlu `accounts`, `provider-expose` ati `auto-restart-adopted`. Bayi o gba bọtini data-ọkọ ofurufu API iyasọtọ ti a fi itasi ni spawn (`needsApiKey: true` in `bootstrap.ts`, ti a lo fun imuṣiṣẹpọ awoṣe); `status` pẹlu diẹ ninu awọn aaye.
+CLIProxyAPI ni apẹrẹ ipari ipari kanna bi 9Router iyokuro `rotate-key`, pẹlu `accounts`, `provider-expose` ati `auto-restart-adopted`. Bayi o gba bọtini iyasọtọ data-ọkọ ofurufu API ti a fi itasi ni spawn (`needsApiKey: true` in `bootstrap.ts`, ti a lo fun imuṣiṣẹpọ awoṣe); `status` pẹlu diẹ ninu awọn aaye.
 
 | Ọna    | Ona                                 | Apejuwe                               |
 | ------ | ----------------------------------- | ------------------------------------- |
@@ -455,7 +455,7 @@ Mux ni apẹrẹ ipari kanna bi CLIProxyAPI — ko si ọna `rotate-key` ni dada
 
 ### 4.4 Awọn aaye ipari Bifrost (awọn ipa-ọna 8)
 
-Bifrost ni a Go AI-ẹnu-ọna relay backend (`@maximhq/bifrost`). O nlo apẹrẹ ipari kanna bi CLIProxyAPI (ko si `rotate-key` — Bifrost ṣakoso awọn bọtini olupese tirẹ ni `config.json` labẹ `-app-dir` rẹ).
+Bifrost ni a Go AI-ẹnu ọna rele backend (`@maximhq/bifrost`). O nlo apẹrẹ ipari kanna bi CLIProxyAPI (ko si `rotate-key` — Bifrost ṣakoso awọn bọtini olupese tirẹ ni `config.json` labẹ `-app-dir` rẹ).
 
 | Ọna    | Ona                                | Apejuwe                                              |
 | ------ | ---------------------------------- | ---------------------------------------------------- |
@@ -469,6 +469,16 @@ Bifrost ni a Go AI-ẹnu-ọna relay backend (`@maximhq/bifrost`). O nlo apẹr�
 | `GET`  | `/api/services/bifrost/logs`       | SSE log iru (nipasẹ ọna gbigbe `[name]/logs` pinpin) |
 
 **Asopọmọra onirin:** Nigbati `BIFROST_BASE_URL` ko ba ṣeto ati pe apẹẹrẹ Bifrost ti a nṣe abojuto n ṣiṣẹ, `getBifrostRoutingConfig()` (ninu `routingBackend.ts`) nlo `http://127.0.0.1:{port}` ni aaṣe gẹgẹbi ipilẹ iṣipopada URL. Ti o fojuhan `BIFROST_BASE_URL` env nigbagbogbo gba iṣaaju.
+
+**Awọn ibeere ti o duro lori opo gigun ti epo abinibi:** Bifrost yan akọọlẹ olupese tirẹ. Awọn ibeere ti o nilo akọọlẹ tabi awọn igbasilẹ OmniRoute jẹ iranṣẹ nipasẹ OmniRoute funrararẹ. Lori `/v1/chat/completions` ati `/v1/messages` wọn gbe akọsori `X-Routing-Fallback: bifrost-ineligible`, bakanna nigbati `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- iyipada isọdọtun wa ni titan (ìbéèrè PII, esi PII tabi awọn iwe-ẹri);
+- kio ibere-ṣaaju agbaye tabi ohun itanna kan n ṣiṣẹ;
+- bọtini ti gedu pa, tabi ìbéèrè gbe `x-omniroute-no-log`;
+- awoṣe jẹ konbo tabi ọna `auto`, tabi bọtini tabi ibeere ṣe atunṣe awoṣe miiran;
+- Bọtini API ti gba laaye tabi awọn akọọlẹ ti o fẹran, aṣoju ti njade, awọn adagun omi ipin, opin lori awọn akoko igbakana, isuna (tira rẹ, ti ẹgbẹ rẹ tabi ti ẹgbẹ rẹ), opin ami ami, tabi ipin-iṣẹju kan tabi ipin bọtini oṣooṣu.
+
+Iru ibeere bẹ nilo akọọlẹ olupese ni OmniRoute; akọọlẹ kan ti o wa nikan ni iṣeto Bifrost ko ṣe iranṣẹ rẹ. Awọn awoṣe, awọn aaye ipari, iṣeto ati awọn opin ibeere ti bọtini ni a ṣayẹwo ṣaaju ki a to pe ọkọ ẹgbẹ.
 
 ---
 
@@ -505,7 +515,7 @@ LLMLingua jẹ itọka-kiakia sidecar wiwu `@atjsh/llmlingua-2` (awoṣe ikasi a
 | ------ | ---------------------------------------------- | --------------------------------------------------------------------------------- |
 | `POST` | `/api/services/llmlingua/install`              | npm-fi sori ẹrọ awọn ẹlẹgbẹ `@atjsh/llmlingua-2` +, kọ iwe afọwọkọ olupin sidecar |
 | `POST` | `/api/services/llmlingua/start`                | Bẹrẹ ọkọ ayọkẹlẹ ẹgbẹ lori ibudo 20135 (aiyipada)                                 |
-| `POST` | `/api/services/llmlingua/stop`                 | Duro ọkọ ayọkẹlẹ naa                                                              |
+| `POST` | `/api/services/llmlingua/stop`                 | Duro ọkọ ayọkẹlẹ                                                                  |
 | `POST` | `/api/services/llmlingua/restart`              | Tun ọkọ ayọkẹlẹ naa bẹrẹ                                                          |
 | `POST` | `/api/services/llmlingua/update`               | Ṣe imudojuiwọn si ẹya tuntun ti package                                           |
 | `GET`  | `/api/services/llmlingua/status`               | Live + DB ipo                                                                     |

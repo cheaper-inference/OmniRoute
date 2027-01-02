@@ -219,49 +219,49 @@ I-toggle para sa bawat provider sa pamamagitan ng env (tingnan sa ibaba). Kapag 
 
 ## MITM Proxy (Antigravity, Linux/macOS/Windows)
 
-Para sa mga CLI na hindi maaaring i-redirect ang mga binary sa pamamagitan ng `OPENAI_BASE_URL`, nagpapatakbo ang OmniRoute ng lokal na proxy na nagwawakas ng TLS. Matatagpuan ang mga endpoint sa ilalim ng `src/app/api/cli-tools/antigravity-mitm/`.
+Para sa CLIs na ang mga binary ay hindi ma-redirect sa pamamagitan ng `OPENAI_BASE_URL`, OmniRoute ay nagpapatakbo ng lokal na TLS-terminating proxy. Ang mga endpoint ay nakatira sa ilalim ng `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Pamamaraan | Endpoint                                | Layunin                                                         |
-| ---------- | --------------------------------------- | --------------------------------------------------------------- |
-| GET        | `/api/cli-tools/antigravity-mitm`       | Katayuan — tumatakbo, pid, dnsConfigured, certExists            |
-| POST       | `/api/cli-tools/antigravity-mitm`       | Simulan ang MITM (nangangailangan ng `apiKey` + `sudoPassword`) |
-| DELETE     | `/api/cli-tools/antigravity-mitm`       | Ihinto ang MITM                                                 |
-| GET        | `/api/cli-tools/antigravity-mitm/alias` | Ilista ang mga alias ng modelo                                  |
-| PUT        | `/api/cli-tools/antigravity-mitm/alias` | I-save ang mga alias ng modelo para sa isang tool               |
+| Pamamaraan | Endpoint                                | Layunin                                                     |
+| ---------- | --------------------------------------- | ----------------------------------------------------------- |
+| GET        | `/api/cli-tools/antigravity-mitm`       | Status — tumatakbo, pid, dnsConfigured, certExists          |
+| POST       | `/api/cli-tools/antigravity-mitm`       | Simulan MITM (nangangailangan ng `apiKey` + `sudoPassword`) |
+| DELETE     | `/api/cli-tools/antigravity-mitm`       | Tumigil ka MITM                                             |
+| GET        | `/api/cli-tools/antigravity-mitm/alias` | Maglista ng mga alias ng modelo                             |
+| PUT        | `/api/cli-tools/antigravity-mitm/alias` | I-save ang mga alias ng modelo para sa isang tool           |
 
-Target na naharang na host: **`daily-cloudcode-pa.googleapis.com`** (upstream ng Antigravity).
+Target na naharang na host:**`daily-cloudcode-pa.googleapis.com`** ( sa itaas ng agos ng Antigravity).
 
-### Pagkakasunod-sunod ng pagsisimula (`src/mitm/manager.ts::startMitm`)
+### Start sequence (`src/mitm/manager.ts::startMitm`)
 
 1. Bumuo ng self-signed cert sa pamamagitan ng `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. I-install ang cert sa system trust store — `cert/install.ts`
-3. Idagdag ang hosts entry na `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. I-spawn ang `src/mitm/server.cjs` gamit ang `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (default na `443`)
-5. I-persist ang PID sa `<DATA_DIR>/mitm/.mitm.pid`
+2. Mag-install ng cert sa system trust store — `cert/install.ts`
+3. Magdagdag ng mga host entry `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Ipanganak `src/mitm/server.cjs` na may `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (laging `443`)
+5. Ipagpatuloy PID hanggang `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dynamic na pagtukoy ng trust store sa Linux — `cert/install.ts`
+### Linux dynamic na trust-store detection — `cert/install.ts`
 
-Sinusuri ng `getLinuxCertConfig()` ang isang listahan ayon sa priyoridad at pinipili ang unang umiiral na directory:
+Naglalakad `getLinuxCertConfig()` sa isang listahan ng priyoridad at pinipili ang unang umiiral na direktoryo:
 
-| Pamilya ng distro        | Directory                                   | Command sa pag-update    |
+| Pamilya ng distro        | Direktoryo                                  | I-update ang command     |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Filename ng cert: `omniroute-mitm.crt`. Pagtutugma ng fingerprint sa pamamagitan ng `getCertFingerprint()` (SHA-1 ng DER).
+Cert filename: `omniroute-mitm.crt`. Fingerprint match sa pamamagitan ng `getCertFingerprint()` (SHA-1 ng DER).
 
-Bukod pa rito, nag-i-install ang `updateNssDatabases()` sa mga NSS DB ng bawat user kapag available ang `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, lahat ng profile ng Firefox (kabilang ang snap), sa ilalim ng palayaw na **`OmniRoute MITM Root CA`**.
+Bukod pa rito, nag-i-install ang `updateNssDatabases()` sa bawat user NSS DBs kapag available ang `certutil` : `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, lahat ng profile sa Firefox (kabilang ang snap), sa ilalim ng palayaw**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell na may elevated privileges → `certutil -addstore Root`
+- **Windows:** nakataas PowerShell → `certutil -addstore Root`
 
-### Auth
+### Awth
 
-Nangangailangan ang lahat ng MITM endpoint ng management auth (`requireCliToolsAuth`). Naka-cache ang sudo password sa module scope (hindi kailanman sa `globalThis`) at nililinis kapag tinawag ang `stopMitm()`.
+Lahat MITM endpoints ay nangangailangan ng management auth (`requireCliToolsAuth`). Ang sudo password ay naka-cache sa module scope (never `globalThis`) at na-clear sa `stopMitm()`.
 
 ---
 

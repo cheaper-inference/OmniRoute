@@ -33,9 +33,9 @@ OmniRoute-இன் தற்போதைய நிறுவல் அமைப�
 
 **இது என்ன சேர்க்கிறது:**
 
-| சேவை     | படம்                    | துறைமுகங்கள் | குறிப்புகள்                                            |
-| -------- | ----------------------- | ------------ | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP  | HNSW இன்டெக்ஸ்; நிலையான தொகுதி `omniroute_qdrant_data` |
+| சேவை     | படம்                     | துறைமுகங்கள்  | குறிப்புகள்                                           |
+| -------- | ----------------------- | ----------- | --------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW இன்டெக்ஸ்; நிலையான தொகுதி `omniroute-qdrant-data` |
 
 **செயல்படுத்தல்:** அமைப்புகள் UI இல் `qdrantEnabled = true` புரட்டவும்** அல்லது** `QDRANT_HOST=qdrant` env அமைக்கவும். முன்னுரிமை விதிகளுக்கு [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) பார்க்கவும் (அமைப்புகள் அட்டவணை → env var → இயல்புநிலை).
 
@@ -45,17 +45,17 @@ OmniRoute-இன் தற்போதைய நிறுவல் அமைப�
 
 **எப்போது புரட்ட வேண்டும்:**
 
-- நீங்கள் ≥ 3 `omniroute` பிரதிகளை இயக்குகிறீர்கள், மேலும் வழங்குநர் சுழற்சியை ஒரு ஒற்றை Go செயல்பாட்டில் மையப்படுத்த வேண்டும்.
-- எல்லா பிரதிகளிலும் அப்ஸ்ட்ரீம் வழங்குனர் கோரிக்கைகளுக்கு ஒரு audit/logging மேற்பரப்பு வேண்டும்.
+- நீங்கள் ≥ 3 `omniroute` பிரதிகளை இயக்குகிறீர்கள் மற்றும் வழங்குநர் சுழற்சியை ஒரு ஒற்றை Go செயல்முறையில் மையப்படுத்த வேண்டும்.
+- எல்லாப் பிரதிகளிலும் அப்ஸ்ட்ரீம் வழங்குனர் கோரிக்கைகளுக்கு ஒற்றை audit/logging மேற்பரப்பு வேண்டும்.
 - OmniRoute பிரதிகளிலிருந்து சுயாதீனமான Tier-1 ரூட்டிங் லேயரின் கிடைமட்ட அளவிடுதல் வேண்டும்.
 
 **இது என்ன சேர்க்கிறது:**
 
-| சேவை      | படம்                              | துறைமுகங்கள் | குறிப்புகள்                                                                      |
-| --------- | --------------------------------- | ------------ | -------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`       | கோ அடிப்படையிலான Tier-1 திசைவி; நிலையான பதிவுகள் தொகுதி `omniroute_bifrost_logs` |
+| சேவை      | படம்                               | துறைமுகங்கள் | குறிப்புகள்                                                                      |
+| --------- | --------------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`     | கோ அடிப்படையிலான Tier-1 திசைவி; நிலையான பதிவுகள் தொகுதி `omniroute_bifrost_logs` |
 
-**செயல்படுத்தல்:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` இல் அமைக்கவும். [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) இல் இருக்கும் சைட்கார் ப்ராக்ஸி வழி ( PR #4381 இல் சேர்க்கப்பட்டது) இது தானாகவே எடுக்கப்படும்.
+**செயல்படுத்தல்:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` இல் அமைக்கவும். [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) இல் இருக்கும் சைட்கார் ப்ராக்ஸி வழி ( PR #4381 இல் சேர்க்கப்பட்டது) இதை தானாகவே எடுக்கும்.
 
 **Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` வரிகள் 1685-1695 ஐப் பார்க்கவும்).
 
@@ -63,15 +63,15 @@ OmniRoute-இன் தற்போதைய நிறுவல் அமைப�
 
 மூல issue thread-இல் பெரிய அளவிலான cluster மறுகட்டமைப்பு முன்வைக்கப்பட்டது. உண்மையான workload வடிவத்தைத் தணிக்கை செய்த பிறகு, கீழ்க்கண்டவை குறிப்பிடப்பட்ட காரணங்களுக்காக **நிராகரிக்கப்பட்டுள்ளன**:
 
-| கூறு                                 | தீர்ப்பு   | காரணம்                                                                                                                          |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **நீக்கு** | production அளவிலான rate-limit workload-க்கு `redis:7-alpine` ஏற்கனவே போதுமானது; கடக்க வேண்டிய உச்சவரம்பு எதுவுமில்லை.           |
-| **NATS**                             | **நீக்கு** | ஒவ்வொரு `omniroute` replica-வும் ஒரு தனி Node.js process; multi-process pub/sub workload எதுவும் இல்லை.                         |
+| கூறு                                 | தீர்ப்பு    | காரணம்                                                                                                                   |
+| ------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Dragonfly**                        | **நீக்கு** | production அளவிலான rate-limit workload-க்கு `redis:7-alpine` ஏற்கனவே போதுமானது; கடக்க வேண்டிய உச்சவரம்பு எதுவுமில்லை.          |
+| **NATS**                             | **நீக்கு** | ஒவ்வொரு `omniroute` replica-வும் ஒரு தனி Node.js process; multi-process pub/sub workload எதுவும் இல்லை.                     |
 | **PostgreSQL**                       | **நீக்கு** | SQLite + sqlite-vec + FTS5 ஆகியவை 3 பயன்பாடுகளையும் கையாளுகின்றன; 97 migrations + Electron packaging இடமாற்றத்தைத் தடுக்கின்றன. |
-| **Neo4j**                            | **நீக்கு** | Routing என்பது 5-table join; SQLite-இல் recursive CTE போதுமானது.                                                                |
-| **MinIO**                            | **நீக்கு** | multi-MB blob workload எதுவுமில்லை; படங்கள்/audio ஆகியவை passthrough proxies ஆகும்.                                             |
+| **Neo4j**                            | **நீக்கு** | Routing என்பது 5-table join; SQLite-இல் recursive CTE போதுமானது.                                                          |
+| **MinIO**                            | **நீக்கு** | multi-MB blob workload எதுவுமில்லை; படங்கள்/audio ஆகியவை passthrough proxies ஆகும்.                                         |
 | **pgvector / pg_ai / pg_textsearch** | **நீக்கு** | PostgreSQL-ஐப் போன்ற அதே SQLite உச்சவரம்புக் காரணம்; pgvector சூழலமைப்பு சிதறியுள்ளது.                                          |
-| **HAProxy / Envoy**                  | **நீக்கு** | Caddy ஏற்கனவே LB + TLS செய்கிறது; இரண்டுமே Tier-1 routers ஆக வெளிப்படையாக நிராகரிக்கப்பட்டன (`AGENTS.md`-ஐப் பார்க்கவும்).      |
+| **HAProxy / Envoy**                  | **நீக்கு** | Caddy ஏற்கனவே LB + TLS செய்கிறது; இரண்டுமே Tier-1 routers ஆக வெளிப்படையாக நிராகரிக்கப்பட்டன (`AGENTS.md`-ஐப் பார்க்கவும்).         |
 
 எதிர்காலப் பயன்பாடு இவற்றில் ஏதேனும் ஒன்றின் தேவையை நிரூபித்தால், திருத்துவதற்கான இடம் இந்த ஆவணமே.
 
@@ -84,14 +84,14 @@ OmniRoute-இன் தற்போதைய நிறுவல் அமைப�
 
 ## இந்த PR-இல் மாற்றப்பட்ட கோப்புகள்
 
-| கோப்பு                                                   | மாற்றம்                                                                                                                                                                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`                                     | +30 வரிகள்: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks.                                                                                                          |
-| `.env.example`                                           | +24 வரிகள்: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars).                                                                                                                                                         |
-| `docs/reference/ENVIRONMENT.md`                          | `QDRANT_*` env vars-க்காகப் பிரிவு 25-இல் +6 வரிசைகள்.                                                                                                                                                         |
-| `src/lib/memory/qdrant.ts`                               | +33 வரிகள்: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL`-க்கான env-var fallback chain (settings → env → default). |
-| `src/lib/memory/__tests__/qdrant-wiring.test.ts`         | +88 வரிகள்: env-var fallback முன்னுரிமையை உறுதிசெய்யும் 9 புதிய test cases.                                                                                                                                    |
+| கோப்பு                                                 | மாற்றம்                                                                                                                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docker-compose.yml`                                  | +30 வரிகள்: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks.                                                                                                         |
+| `.env.example`                                        | +24 வரிகள்: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars).                                                                                                                                                        |
+| `docs/reference/ENVIRONMENT.md`                       | `QDRANT_*` env vars-க்காகப் பிரிவு 25-இல் +6 வரிசைகள்.                                                                                                                                                           |
+| `src/lib/memory/qdrant.ts`                            | +33 வரிகள்: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL`-க்கான env-var fallback chain (settings → env → default). |
+| `src/lib/memory/__tests__/qdrant-wiring.test.ts`      | +88 வரிகள்: env-var fallback முன்னுரிமையை உறுதிசெய்யும் 9 புதிய test cases.                                                                                                                                      |
 | `docs/architecture/cluster-decisions.md` (இந்தக் கோப்பு) | புதியது — opt-in profiles-க்கான முடிவுப் பதிவு.                                                                                                                                                                |
-| `AGENTS.md`                                              | +1 வரி: reference documentation table-இல் இந்த ஆவணத்திற்கான சுட்டி.                                                                                                                                            |
+| `AGENTS.md`                                           | +1 வரி: reference documentation table-இல் இந்த ஆவணத்திற்கான சுட்டி.                                                                                                                                               |
 
 **மொத்தமாகத் தொடப்பட்ட code:** 4 production கோப்புகள் (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), 1 test கோப்பு (`qdrant-wiring.test.ts`), 2 doc கோப்புகள் (`cluster-decisions.md`, `AGENTS.md`).

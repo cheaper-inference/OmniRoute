@@ -35,7 +35,7 @@ Die beiden Profile sind **Skalierungsoptionen für Bereitstellungen, die an die 
 
 | Service  | Bild                    | Häfen       | Notizen                                                 |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW Index; Persistentes Volume `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW Index; Persistentes Volume `omniroute-qdrant-data` |
 
 **Aktivierung:** Flip `qdrantEnabled = true` in den Einstellungen UI** oder** set `QDRANT_HOST=qdrant` env. Siehe [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) für die Vorrangregeln (Einstellungstabelle → env var → default).
 
@@ -47,7 +47,7 @@ Die beiden Profile sind **Skalierungsoptionen für Bereitstellungen, die an die 
 
 - Sie führen ≥ 3- `omniroute` Repliken aus und möchten, dass die Anbieterrotation in einem einzigen Go-Prozess zentralisiert wird.
 - Sie möchten eine einzige audit/logging Oberfläche für Upstream-Provider-Anfragen für alle Replikate.
-- Sie möchten eine horizontale Skalierung der Tier-1 -Routing-Ebene unabhängig von den OmniRoute Replikaten.
+- Sie möchten eine horizontale Skalierung der Tier-1-Routing-Ebene unabhängig von den OmniRoute Replikaten.
 
 **Was es hinzufügt:**
 

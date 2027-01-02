@@ -85,23 +85,25 @@ description: "پرووائیڈر کنکشنز کا نظم کریں: اسناد �
 
 ---
 
-## REST API دریافت کاری
+## REST API دریافت
 
-| اینڈ پوائنٹ                  | طریقہ | وضاحت                                                              | توثیق     |
-| :--------------------------- | :---- | :----------------------------------------------------------------- | :-------- |
-| `/api/agent-skills`          | GET   | کیٹلاگ کی فہرست (اختیاری `?category=api\|cli\|config&area=<area>`) | کوئی نہیں |
-| `/api/agent-skills/{id}`     | GET   | کسی ایک اسکل کا میٹا ڈیٹا حاصل کریں                                | کوئی نہیں |
-| `/api/agent-skills/{id}/raw` | GET   | SKILL.md کو `text/markdown` کے طور پر حاصل کریں                    | کوئی نہیں |
-| `/api/agent-skills/coverage` | GET   | کوریج کے اعداد و شمار (کتنی SKILL.md فائلیں موجود ہیں)             | کوئی نہیں |
-| `/api/agent-skills/generate` | POST  | جنریٹر متحرک کریں (dryRun/prune/onlyIds)                           | انتظامی   |
+| اختتامی نقطہ                 | طریقہ | تفصیل                                                           | تصنیف  |
+| :--------------------------- | :---- | :-------------------------------------------------------------- | :----- |
+| `/api/agent-skills`          | GET   | فہرست کیٹلاگ (اختیاری `?category=api\|cli\|config&area=<area>`) | انتظام |
+| `/api/agent-skills/{id}`     | GET   | واحد مہارت کا میٹا ڈیٹا حاصل کریں۔                              | انتظام |
+| `/api/agent-skills/{id}/raw` | GET   | SKILL.md `text/markdown` کے طور پر حاصل کریں۔                   | انتظام |
+| `/api/agent-skills/coverage` | GET   | کوریج کے اعدادوشمار (کتنی SKILL.md فائلیں موجود ہیں)            | انتظام |
+| `/api/agent-skills/generate` | POST  | ٹرگر جنریٹر (dryRun/prune/onlyIds)                              | انتظام |
 
-مثال — تمام API اسکلز کی فہرست:
+جب ڈیش بورڈ لاگ ان آف ہوتا ہے، چار GET راستے کھلے ہوتے ہیں اور `generate` ابھی بھی تصدیق کی ضرورت ہوتی ہے۔ لاگ ان آن ہونے پر، اس گائیڈ میں `GET /api/agent-skills` مثالوں میں `-H "Authorization: Bearer YOUR_KEY"` شامل کریں، ایک API کلید کے ساتھ جس میں `manage` دائرہ کار ہو۔ GitHub مثال کو کسی کلید کی ضرورت نہیں ہے۔ کسی دوسری مشین کو چابی صرف HTTPS پر بھیجیں۔
+
+مثال — تمام API مہارتوں کی فہرست:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-مثال — ایک SKILL.md حاصل کریں:
+مثال کے طور پر — ایک SKILL.md حاصل کریں:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ A2A اسکل `list-capabilities` تمام 45 اسکلز کا کیٹلاگ ایک
 
 ### API ہنر (23)
 
-| ID                     | علاقہ                | انٹری پوائنٹ                     |
-| :--------------------- | :------------------- | :------------------------------- |
-| `omni-auth`            | تصنیف                | سیشن مینجمنٹ کی + کریں۔          |
-| `omni-providers`       | فراہم کرنے والے      | فراہم کنندہ کنکشن کا انتظام      |
-| `omni-models`          | ماڈلز                | ماڈل کیٹلاگ اور صلاحیتیں۔        |
-| `omni-combos-routing`  | combos-routing       | کومبو روٹنگ کی حکمت عملی         |
-| `omni-api-keys`        | api-کیز              | API کلیدی انتظام                 |
-| `omni-usage-logs`      | استعمال کے نوشتہ جات | استعمال اور لاگت کے نوشتہ جات    |
-| `omni-budget`          | بجٹ                  | بجٹ گارڈز                        |
-| `omni-settings`        | ترتیبات              | عالمی ترتیبات                    |
-| `omni-proxies`         | پراکسی               | پراکسی پول کا انتظام             |
-| `omni-cache`           | کیشے                 | سیمنٹک + پرامپٹ کیشے             |
-| `omni-compression`     | کمپریشن              | سیاق و سباق کے کمپریشن انجن      |
-| `omni-context-rtk`     | context-rtk          | RTK کمپریشن                      |
-| `omni-resilience`      | لچک                  | سرکٹ بریکرز + کولڈاؤنز           |
-| `omni-cli-tools`       | cli-آلات             | CLI ٹولز REST پراکسی             |
-| `omni-tunnels`         | سرنگیں               | ٹنل مینجمنٹ                      |
-| `omni-sync-cloud`      | مطابقت پذیری کلاؤڈ   | کلاؤڈ مطابقت پذیری               |
-| `omni-db-backups`      | ڈی بی بیک اپ         | ڈیٹا بیس بیک اپ                  |
-| `omni-webhooks`        | ویب ہکس              | ویب ہک ایونٹ ڈسپیچر              |
-| `omni-mcp`             | ایم سی پی            | MCP سرور (110 ٹولز، 3 ٹرانسپورٹ) |
-| `omni-agents-a2a`      | agents-a2a           | A2A ایجنٹ پروٹوکول               |
-| `omni-version-manager` | ورژن مینیجر          | ورژن اور اپ ڈیٹ مینجمنٹ          |
-| `omni-inference`       | اندازہ               | براہ راست اندازہ / تکمیلات       |
+| ID                     | علاقہ                | انٹری پوائنٹ                      |
+| :--------------------- | :------------------- | :-------------------------------- |
+| `omni-auth`            | تصنیف                | سیشن مینجمنٹ کی + کریں۔           |
+| `omni-providers`       | فراہم کرنے والے      | فراہم کنندہ کنکشن کا انتظام       |
+| `omni-models`          | ماڈلز                | ماڈل کیٹلاگ اور صلاحیتیں۔         |
+| `omni-combos-routing`  | combos-routing       | کومبو روٹنگ کی حکمت عملی          |
+| `omni-api-keys`        | api-کیز              | API کلیدی انتظام                  |
+| `omni-usage-logs`      | استعمال کے نوشتہ جات | استعمال اور لاگت کے نوشتہ جات     |
+| `omni-budget`          | بجٹ                  | بجٹ گارڈز                         |
+| `omni-settings`        | ترتیبات              | عالمی ترتیبات                     |
+| `omni-proxies`         | پراکسی               | پراکسی پول کا انتظام              |
+| `omni-cache`           | کیشے                 | سیمنٹک + پرامپٹ کیشے              |
+| `omni-compression`     | کمپریشن              | سیاق و سباق کے کمپریشن انجن       |
+| `omni-context-rtk`     | context-rtk          | RTK کمپریشن                       |
+| `omni-resilience`      | لچک                  | سرکٹ بریکرز + کولڈاؤنز            |
+| `omni-cli-tools`       | cli-آلات             | CLI ٹولز REST پراکسی              |
+| `omni-tunnels`         | سرنگیں               | ٹنل مینجمنٹ                       |
+| `omni-sync-cloud`      | مطابقت پذیری کلاؤڈ   | کلاؤڈ مطابقت پذیری                |
+| `omni-db-backups`      | ڈی بی بیک اپ         | ڈیٹا بیس بیک اپ                   |
+| `omni-webhooks`        | ویب ہکس              | ویب ہک ایونٹ ڈسپیچر               |
+| `omni-mcp`             | ایم سی پی            | MCP سرور (stdio، SSE، HTTP سلسلہ) |
+| `omni-agents-a2a`      | agents-a2a           | A2A ایجنٹ پروٹوکول                |
+| `omni-version-manager` | ورژن مینیجر          | ورژن اور اپ ڈیٹ مینجمنٹ           |
+| `omni-inference`       | اندازہ               | براہ راست اندازہ / تکمیلات        |
 
 ### CLI ہنر (21)
 
@@ -212,10 +214,10 @@ A2A اسکل `list-capabilities` تمام 45 اسکلز کا کیٹلاگ ایک
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP کے ذریعے دریافت
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

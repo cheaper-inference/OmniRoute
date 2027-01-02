@@ -50,22 +50,38 @@ wymagana żadna ręczna konfiguracja tokenu.
 ## 3. Połącz się + i zaloguj się
 
 1. W panelu kontrolnym dodaj połączenie dla**OpenAI Codex (serwer aplikacji)** . Nie jest wymagany żaden klucz ani token API (jest to dostawca bez uwierzytelnienia, — autoryzację posiada wózek boczny).
-2. Jeśli Codex CLI wózka bocznego to** jeszcze się nie zalogowałem** , kontrola stanu połączenia zgłasza _„działa, ale nie jest zalogowany”_ (nie jest to czerwony błąd autoryzacji). Używać** Zaloguj się za pomocą ChatGPT** : uruchamia to standardowe urządzenie Codex -OAuth w przeglądarce, a następnie zapisuje `~/.codex/auth.json` na woluminie współdzielonym poprzez** Zastosuj autoryzację** (ten sam login obsługuje zarówno dostawców `codex` jak i `codex-app-server` ).
-3. Uruchom test połączenia po zalogowaniu. Wymaga `/readyz` zwrócenia HTTP 200 i transportu OmniRouteWebSocket, aby był dostępny. Sprawdza `account/read` i zgłasza wymóg logowania, jeśli wiadomo, że CLI jest wylogowany. Niejednoznaczna sonda dotycząca konta może nadal pozostawić test zielony.
+2. Jeśli Codex CLI wózka bocznego to** jeszcze się nie zalogowałem** , kontrola stanu połączenia zgłasza _„działa, ale nie jest zalogowany”_ (nie jest to czerwony błąd autoryzacji). Używać** Zaloguj się za pomocą ChatGPT** : uruchamia to standardowe urządzenie Codex-OAuth w przeglądarce, a następnie zapisuje `~/.codex/auth.json` na woluminie współdzielonym poprzez** Zastosuj autoryzację** (ten sam login obsługuje zarówno dostawców `codex` jak i `codex-app-server` ).
+3. Uruchom test połączenia po zalogowaniu. Wymaga `/readyz` zwrócenia HTTP 200 i transportu OmniRoute WebSocket, aby był dostępny. Sprawdza `account/read` i zgłasza wymóg logowania, jeśli wiadomo, że CLI jest wylogowany. Niejednoznaczna sonda dotycząca konta może nadal pozostawić test zielony.
 
 Panel kontrolny nigdy nie blokuje zdrowego istniejącego `~/.codex/auth.json` — który zapisuje tylko wtedy, gdy pliku nie ma lub jego token jest nieaktualny (zawsze wykonywana jest kopia zapasowa).
 
 ### Wykorzystanie konta i kredyty
 
-Otwarte** Limity dostawcy →** aby zobaczyć okna użytkowania zalogowanego konta Codex App Server, saldo spłaconego kredytu i kredyty resetowane w banku, jeśli zostały dostarczone przez Codex. Działa to również w przypadku połączeń Codex jawnie skonfigurowanych do korzystania z transportu serwera aplikacji. Zaloguj się do panelu, a następnie wybierz i potwierdź kredyt bankowy w selektorze kredytów, aby zresetować limity użytkowania konta App Server. Klienci API potrzebują uprawnień zarządczych, aby wystawiać lub realizować kredyty bankowe. Wersje serwera aplikacji lub konta, które pomijają szczegóły dotyczące resetowania środków, mogą wyświetlać liczbę bez oferowania resetu.
+Otwarte** Limity dostawcy →** aby zobaczyć okna użytkowania zalogowanego konta Codex App Server, saldo spłaconego kredytu i kredyty resetowane w banku, jeśli są dostarczane przez Codex. Działa to również w przypadku połączeń Codex jawnie skonfigurowanych do korzystania z transportu serwera aplikacji. Zaloguj się do panelu, a następnie wybierz i potwierdź kredyt bankowy w selektorze kredytów, aby zresetować limity użytkowania konta App Server. Klienci API potrzebują uprawnień zarządczych, aby wystawiać lub realizować kredyty bankowe. Wersje serwera aplikacji lub konta, które pomijają szczegóły dotyczące resetowania środków, mogą wyświetlać liczbę bez oferowania resetu.
 
 Potwierdzony reset domyślnie nie usuwa lokalnego limitu przydziału OmniRoute dla połączenia: czas odnowienia trwa do końca. Włącz flagę funkcji `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`, aby ją wyczyścić, oraz blokadę modelu rodziny kwot Codex połączenia, gdy tylko nowy odczyt z tego samego demona i konta zgłosi, że zwykłe użycie jest ponownie dozwolone.
+
+### Polecenia uruchamiane przez samo Codex
+
+Domyślnie Codex nie uruchamia poleceń na hoście serwera aplikacji: OmniRoute uruchamia każdy wątek bez środowiska wykonawczego, więc Codex nie może uruchamiać własnych poleceń, edytować plików ani otwierać tam obrazów. Narzędzia Twojego klienta działają normalnie. Wymaga to Codex CLI 0.125.0 lub nowszego na serwerze aplikacji. Starszy CLI ignoruje to ustawienie i utrzymuje dostępne własne narzędzia. To ustawienie nie kontroluje serwerów MCP dodawanych do własnego `config.toml` serwera aplikacji.
+
+Aby pozwolić Codex na uruchamianie tam poleceń, ustaw `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` lub `codexAppServerAllowCommands: "true"` w `providerSpecificData` połączenia. Każdy klient, który może korzystać z tego dostawcy, może następnie uruchamiać polecenia, dlatego uruchom serwer aplikacji jako użytkownik, który może czytać tylko to, czego potrzebują te polecenia.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (lub `codexAppServerSandbox`) ustawia ograniczenia tych poleceń. Nie włącza ich ani nie wyłącza:
+
+| Wartość                         | Jakie polecenia mogą zrobić                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `read-only`                     | Przeczytaj każdy plik, który może odczytać użytkownik serwera aplikacji. Nic nie pisz.                    |
+| `workspace-write` _(domyślnie)_ | To samo czyta i zapisuje w katalogu roboczym (`OMNIROUTE_CODEX_APPSERVER_CWD`) i katalogach tymczasowych. |
+| `danger-full-access`            | Brak piaskownicy.                                                                                         |
+
+Wątki są efemeryczne: Codex nie zapisuje ich na dysku serwera aplikacji, więc `codex resume` ich nie znajduje. Wątki zapisane we wcześniejszej wersji OmniRoute pozostają na tym dysku.
 
 ### Tryb trwały
 
 Wyślij `persistent_mode: true` (lub `reasoning.effort: "persistent"`) do `POST /v1/responses`, aby tura trwała do 24 godzin. Serwer aplikacji musi działać Codex CLI 0.178.0 lub nowszy, być zalogowany i wyświetlać `persistent` wśród obsługiwanych wysiłków modelu. W przeciwnym razie żądanie zakończy się niepowodzeniem i wyświetli się kod błędu `persistent_*` przed rozpoczęciem tury.
 
-W przypadku żądania innego niż przesyłanie strumieniowe dodaj `background: true`, aby uzyskać identyfikator odpowiedzi podczas trwania tury. Użyj tego identyfikatora, aby odczytać status, anulować skręt lub sterować nim. Zobacz [Odpowiedzi podstawowe i trwałe](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Wyślij żądanie za pomocą `stream: true`. Żądanie bez przesyłania strumieniowego za pomocą `background: true` kończy się niepowodzeniem z kodem 502, podczas gdy zakręt nadal trwa, a trwającego zakrętu nie można jeszcze odczytać, anulować ani sterować za pomocą identyfikatora. Zobacz [Odpowiedzi kontekstowe i trwałe](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scenariusze wdrożeń
 

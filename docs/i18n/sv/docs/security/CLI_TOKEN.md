@@ -14,33 +14,22 @@ Detta gör att CLI-underkommandon (`omniroute status`, `omniroute providers` osv
 kan anropa hanteringsändpunkter utan att användaren behöver ange en JWT eller
 ett lösenord vid varje körning.
 
-## Så fungerar det
+## Hur det fungerar
 
-1. `getMachineTokenSync()` läser maskinens hårdvaru-ID via `node-machine-id`
-   (återgår till en tom sträng vid fel, vilket inaktiverar CLI-autentisering).
-2. Den beräknar `HMAC-SHA256(machine_id, salt)` och returnerar hela det 64 tecken
-   långa hexadecimala sammandraget — en deterministisk, icke-reversibel token
-   som är knuten till den här maskinen.
-3. CLI:t skickar token som `x-omniroute-cli-token` endast när den matchade
-   destinationen är en explicit loopback-URL (`localhost`, `127.0.0.0/8` eller
-   loopback-IPv6). Begäranden som innehåller token använder `redirect: error`,
-   så en lokal omdirigering kan inte vidarebefordra den till ett annat ursprung.
-   Fjärrkontexter använder i stället åtkomsttoken med begränsad omfattning. Om
-   härledning inte är tillgänglig utelämnar CLI:t huvudet, och `omniroute doctor`
-   rapporterar felet i stället för att behandla en tom token som giltig.
-4. Servern (`src/server/authz/policies/management.ts`) beräknar om den
-   förväntade token med samma salt och jämför med `timingSafeEqual` för att
-   förhindra tidsbaserad extrahering.
+1. `getMachineTokenSync()` läser hårdvarumaskinen ID via `node-machine-id` (faller tillbaka till en tom sträng vid fel, inaktiverar CLI auth).
+2. Den beräknar `HMAC-SHA256(machine_id, salt)` och returnerar hela 64-char hex digest — en deterministisk, icke-reversibel token kopplad till denna maskin.
+3. CLI skickar token som `x-omniroute-cli-token` endast till servern på den här maskinen: en loopback URL (`localhost`, `127.0.0.0/8` eller loopback IPv6) på en port på den servern. Det är portarna i `PORT` (20128 när det inte är inställt), `DASHBOARD_PORT` och `API_PORT`, och de som den körande servern skrev i `<DATA_DIR>/server/.ports/`. Ett annat program kan svara på vilken annan port som helst, så använd en API nyckel eller ett sammanhang där. En token som du ställer in i `OMNIROUTE_CLI_TOKEN` går till valfri loopback URL. Förfrågningar som bär token använder `redirect: error`, så en lokal omdirigering kan inte vidarebefordra den till ett annat ursprung. Fjärrsammanhang använder scoped access tokens istället. Om härledning inte är tillgänglig utelämnar CLI rubriken och `omniroute doctor` rapporterar felet istället för att behandla en tom token som giltig.
+4. Servern (`src/server/authz/policies/management.ts`) beräknar om den förväntade token med samma salt och jämför via `timingSafeEqual` för att förhindra timing-baserad extraktion.
 
 ## Säkerhetsegenskaper
 
-| Egenskap                                  | Detalj                                                                                                                                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Endast loopback**                       | Accepteras endast när serverns betrodda stämpel för peer-lokalitet (härledd från den verkliga TCP-peeradressen) anger loopback. Det klientstyrda `Host`-huvudet betros aldrig för lokalitet. |
-| **Jämförelse i konstant tid**             | `crypto.timingSafeEqual` förhindrar tidsattacker.                                                                                                                                            |
-| **Icke-reversibel**                       | Maskin-ID:t kan inte återvinnas från HMAC-utdata.                                                                                                                                            |
-| **Ingen förbikoppling av `always`-skydd** | `isAlwaysProtectedPath()` utvärderas före kontrollen av CLI-token. `/api/shutdown` och `/api/settings/database` kräver alltid JWT.                                                           |
-| **Kan inte exporteras**                   | Token skrivs aldrig till disk eller loggas.                                                                                                                                                  |
+| Egendom                           | Detalj                                                                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Endast loopback**               | Accepteras endast när serverns betrodda peer-locality-stämpel (härledd från den verkliga TCP peer-adressen) säger loopback. Den klientstyrda `Host` huvudet är aldrig pålitligt för lokalitet. |
+| **Konstant-tid jämföra**          | `crypto.timingSafeEqual` förhindrar tajmingsattacker.                                                                                                                                          |
+| **Ej reversibel**                 | HMAC utgången kan inte återställa maskin-id.                                                                                                                                                   |
+| **På `always` -protected rutter** | Accepterat, som på de andra hanteringsvägarna: token kontrolleras före `isAlwaysProtectedPath()`, vilket endast håller dessa rutter låsta när inloggning är inaktiverad.                       |
+| **Ej exportbar**                  | Token skrivs aldrig till disk eller loggas.                                                                                                                                                    |
 
 ## Standardsalt (slumpmässigt per installation)
 
@@ -83,14 +72,16 @@ användare på samma värd skulle kunna beräkna samma token.
 
 ## Filer
 
-| Fil                                       | Syfte                                               |
-| ----------------------------------------- | --------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Tokenhärledning (`getMachineTokenSync`)             |
-| `bin/cli/utils/cliToken.mjs`              | CLI-motsvarighet till samma härledning              |
-| `<DATA_DIR>/cli-token-salt.json`          | Beständigt slumpmässigt installationsspecifikt salt |
-| `src/server/authz/headers.ts`             | Konstanten `CLI_TOKEN_HEADER`                       |
-| `src/server/authz/policies/management.ts` | Verifiering på serversidan                          |
-| `src/server/authz/routeGuard.ts`          | Kontroll av loopback-värd (`isLoopbackHost`)        |
+| Fil                                       | Ändamål                                     |
+| ----------------------------------------- | ------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Token härledning (`getMachineTokenSync`)    |
+| `bin/cli/utils/cliToken.mjs`              | CLI-sidospegel av samma härledning          |
+| `<DATA_DIR>/cli-token-salt.json`          | Fortsatt slumpmässigt salt per installation |
+| `<DATA_DIR>/server/.ports/`               | Pid och portar för de körande servrarna     |
+| `src/lib/runtime/serverPortsFile.ts`      | Skriver filerna i `server/.ports/`          |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` konstant                 |
+| `src/server/authz/policies/management.ts` | Verifiering på serversidan                  |
+| `src/server/authz/routeGuard.ts`          | Loopback värdkontroll (`isLoopbackHost`)    |
 
 ## Se även
 

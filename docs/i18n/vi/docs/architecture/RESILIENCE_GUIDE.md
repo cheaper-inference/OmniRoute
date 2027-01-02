@@ -4,23 +4,15 @@
 
 ---
 
-OmniRoute có ba cơ chế phục hồi riêng biệt nhưng có liên quan với nhau. Mỗi cơ chế có phạm vi và mục đích khác nhau. Hãy tách biệt chúng khi gỡ lỗi hành vi định tuyến.
+OmniRoute có ba cơ chế phục hồi riêng biệt nhưng có liên quan với nhau. Mỗi cái có phạm vi và mục đích khác nhau. Giữ chúng riêng biệt khi gỡ lỗi hành vi định tuyến.
 
-![mô hình phục hồi 3 lớp](../diagrams/exported/resilience-3layers.svg)
+![3-layer resilience model](../diagrams/exported/resilience-3layers.svg)
 
 > Nguồn: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
-> **Thứ tự ưu tiên giữa env và dashboard đối với các công tắc phục hồi.** Các công tắc phục hồi opt-in được khởi tạo từ môi trường — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`,
-> `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`,
-> `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` —
-> chỉ cung cấp _giá trị mặc định_ (`DEFAULT_RESILIENCE_SETTINGS`,
-> `src/lib/resilience/settings.ts`). Một giá trị boolean được lưu trong
-> `resilienceSettings` (Dashboard → **Cài đặt → Khả năng phục hồi** / `PATCH /api/resilience`, lưu trong
-> `key_value`) sẽ được ưu tiên hơn giá trị env: quá trình chuẩn hóa (`toBoolean`,
-> `src/lib/resilience/settings/normalize.ts`) giữ nguyên boolean đã lưu bất cứ khi nào
-> giá trị đó tồn tại. Do đó, đặt biến môi trường như vậy thành `true` trong một deployment mà
-> dashboard đã lưu `false` sẽ không thay đổi gì — hãy bật công tắc trong **Cài đặt → Khả năng phục hồi**
-> (hoặc xóa trường đã lưu) thay thế.
+<!-- -->
+
+> **Ưu tiên Env-vs-dashboard cho các chuyển đổi khả năng phục hồi.** Các nút chuyển đổi khả năng phục hồi chọn tham gia được chọn từ môi trường — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — chỉ cung cấp _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Một boolean vẫn tồn tại trong `resilienceSettings` (Bảng điều khiển →** Cài đặt khả năng phục hồi →** / `PATCH /api/resilience`, được lưu trữ trong `key_value`) thắng giá trị env: chuẩn hóa (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) giữ boolean được lưu trữ bất cứ khi nào nó tồn tại. Việc đặt một var env như vậy thành `true` khi triển khai trong đó bảng thông tin đã lưu `false` do đó không có gì thay đổi — lật nút chuyển đổi trong** Cài đặt → Khả năng phục hồi** (hoặc xóa trường được lưu trữ).
 
 ## 1. Bộ ngắt mạch của nhà cung cấp
 
@@ -72,7 +64,7 @@ Dưới ngưỡng mà nhà cung cấp** không** được coi là làm mát; m�
 
 ## 2. Thời gian hồi kết nối
 
-**phạm vi:** nhà cung cấp duy nhất connection/account/key.
+**Phạm vi:** nhà cung cấp duy nhất connection/account/key.
 
 **Mục đích:** bỏ qua một khóa không hợp lệ trong khi các kết nối khác của cùng một nhà cung cấp vẫn tiếp tục phục vụ.
 
@@ -94,7 +86,7 @@ Dưới ngưỡng mà nhà cung cấp** không** được coi là làm mát; m�
 
 - cơ sở OAuth : 5s
 - Cơ sở khóa API: 3 giây
-- Khóa API 429: ưu tiên văn bản đặt lại `Retry-After`/reset headers/parseable ngược dòng
+- Khóa API 429: ưu tiên văn bản đặt lại `Retry-After` /reset headers/parseable ngược dòng
 - Rút lui: `baseCooldownMs * 2 ** failureIndex`
 
 **Độ trễ thử lại của mỗi nhà cung cấp.** Trang chi tiết nhà cung cấp có** Trì hoãn thử lại** chọn (Tự động, 15 giây đến 1 giờ). Nó lưu `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, đến `PATCH /api/resilience`). Khi lỗi giới hạn tốc độ không có gợi ý thử lại ngược dòng, giá trị đó sẽ thay thế thời gian chờ theo tỷ lệ cho nhà cung cấp và đặt lại `backoffLevel` về 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Mức độ ưu tiên cho lỗi có giới hạn tốc độ, cao nhất trước tiên: gợi ý thử lại ngược dòng, sau đó là `providerSpecificData.rotationOverrides.rateLimitResetSeconds` trên mỗi kết nối, sau đó là độ trễ thử lại của mỗi nhà cung cấp, sau đó là env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, sau đó là thời gian chờ theo tỷ lệ. Tự động xóa trường. Nó chỉ ảnh hưởng đến lý do giới hạn tỷ lệ, không bao giờ ảnh hưởng đến trạng thái cuối.
@@ -113,9 +105,9 @@ Dưới ngưỡng mà nhà cung cấp** không** được coi là làm mát; m�
 
 **Nội dung phát trực tuyến không làm mát tài khoản.** Khi cơ quan giám sát gian hàng nội dung (`open-sse/utils/streamHandler.ts`) từ bỏ một luồng không gửi đầu ra mô hình kịp thời, `markAccountUnavailable()` ghi lại lỗi trên kết nối nhưng không đặt thời gian hồi chiêu: gian hàng thuộc về yêu cầu đó, thường là một lượt lý luận dài chưa có đầu ra. Người vận hành có thể chọn tham gia lại bằng `resilienceSettings.streamStallCooldown.enabled` ( `false` mặc định).
 
-**Tín hiệu độ trễ chọn tham gia để chọn tài khoản `p2c`.** Mỗi lần thử được gửi đi sẽ ghi lại thời gian đến byte đầu tiên và kết quả trên mỗi kết nối (và trên mỗi mô hình + kết nối) trong một cửa sổ cuộn trong bộ nhớ: 20 mẫu cuối cùng trong vòng 15 phút (`open-sse/services/connectionLatencyTracker.ts`, được ghi từ `safeLogEvents()` trong `src/sse/handlers/chatHelpers.ts`). Khi `resilienceSettings.p2cLatency.weight` ở trên `0` (phạm vi 0-20, `0` = mặc định tắt), `compareP2CConnections()` trong `src/sse/services/auth.ts` sẽ cộng tổng điểm `weight` cho mỗi ứng cử viên của cặp. Một nửa trong số đó đến từ độ trễ so với ứng cử viên nhanh hơn (chậm gấp đôi chiếm toàn bộ một nửa) và một nửa đến từ tỷ lệ lỗi cuộn. Thuật ngữ này chỉ áp dụng khi cả hai ứng viên có ít nhất 3 mẫu, do đó, các tài khoản mới không bị phạt và mức trần của nó vẫn nằm dưới mức phạt bị chặn và hết hạn ngạch. Quy tắc đó có nghĩa là tài khoản chậm sẽ giành chiến thắng trước tài khoản chưa bao giờ được thử, vì vậy tài khoản chưa được thử sẽ không bao giờ nhận được mẫu đầu tiên. `p2cLatency.oneSidedFloorMs` (phạm vi 0-600000, `0` = mặc định tắt) chọn tham gia so sánh một chiều: khi chỉ một ứng viên có 3 mẫu, sẽ bị phạt độ trễ nếu TTFB trung bình của nó cao hơn sàn, được đo so với sàn (gấp đôi sàn chiếm toàn bộ một nửa), cộng với một nửa tỷ lệ lỗi. Ứng viên chưa được xét xử không bao giờ bị phạt. Nó không bổ sung mạch điện riêng: các tài khoản bị lỗi vẫn được xử lý bởi các lớp thời gian hồi chiêu, khóa và ngắt. Đặt nó bằng `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` hoặc `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` để thêm sàn một mặt.
+**Tín hiệu độ trễ chọn tham gia để chọn tài khoản `p2c`.** Mỗi lần thử được gửi đi sẽ ghi lại thời gian đến byte đầu tiên và kết quả trên mỗi kết nối (và trên mỗi mô hình + kết nối) trong một cửa sổ cuộn trong bộ nhớ: 20 mẫu cuối cùng trong vòng 15 phút (`open-sse/services/connectionLatencyTracker.ts`, được ghi từ `safeLogEvents()` trong `src/sse/handlers/chatHelpers.ts`). Khi `resilienceSettings.p2cLatency.weight` ở trên `0` (phạm vi 0-20, `0` = mặc định tắt), `compareP2CConnections()` trong `src/sse/services/auth.ts` sẽ cộng tổng điểm `weight` cho mỗi ứng cử viên của cặp. Một nửa trong số đó đến từ độ trễ so với ứng cử viên nhanh hơn (chậm gấp đôi chiếm toàn bộ một nửa) và một nửa đến từ tỷ lệ lỗi cuộn. Thuật ngữ này chỉ áp dụng khi cả hai ứng viên có ít nhất 3 mẫu, do đó, các tài khoản mới không bị phạt và mức trần của nó vẫn nằm dưới mức phạt bị chặn và hết hạn ngạch. Quy tắc đó có nghĩa là tài khoản chậm sẽ tiếp tục giành chiến thắng trước tài khoản chưa bao giờ được thử, vì vậy tài khoản chưa được thử sẽ không bao giờ nhận được mẫu đầu tiên. `p2cLatency.oneSidedFloorMs` (phạm vi 0-600000, `0` = mặc định tắt) chọn tham gia so sánh một chiều: khi chỉ một ứng viên có 3 mẫu, sẽ bị phạt độ trễ nếu TTFB trung bình của nó cao hơn sàn, được đo so với sàn (gấp đôi sàn chiếm toàn bộ một nửa), cộng với một nửa tỷ lệ lỗi. Ứng viên chưa được xét xử không bao giờ bị phạt. Nó không bổ sung mạch điện riêng: các tài khoản bị lỗi vẫn được xử lý bởi các lớp thời gian hồi chiêu, khóa và ngắt. Đặt nó bằng `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` hoặc `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` để thêm sàn một mặt.
 
-**Khung lý luận khởi động lại ngân sách dành cho nội dung.** Một mô hình lý luận có thể suy nghĩ trong vài phút trước mã thông báo hiển thị đầu tiên của nó: Claude truyền phát các khung `thinking_delta` có văn bản suy nghĩ có thể trống và API Phản hồi truyền phát hết mục lý luận này đến mục lý luận khác. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) nhận ra các khung này và cơ quan giám sát khởi động lại ngân sách của mình trên mỗi khung thay vì hủy lượt. Chúng vẫn không phải là đầu ra của mô hình, do đó, một lượt chỉ kết thúc bằng lý luận vẫn được báo cáo là trống và một lượt dừng lý luận và chỉ gửi nhịp tim vẫn khiến cơ quan giám sát vấp ngã.
+**Khung lý luận khởi động lại ngân sách dành cho nội dung.** Một mô hình lý luận có thể suy nghĩ trong vài phút trước mã thông báo hiển thị đầu tiên của nó: Claude truyền phát các khung `thinking_delta` có văn bản suy nghĩ có thể trống và Responses API truyền phát hết mục lý luận này đến mục lý luận khác. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) nhận ra các khung này và cơ quan giám sát khởi động lại ngân sách của mình trên mỗi khung thay vì hủy lượt. Chúng vẫn không phải là đầu ra của mô hình, do đó, một lượt chỉ kết thúc bằng lý luận vẫn được báo cáo là trống và một lượt dừng lý luận và chỉ gửi nhịp tim vẫn khiến cơ quan giám sát vấp ngã.
 
 Các khung `reasoningContentEvent` nhị phân của Kiro có chữ ký không trống duy trì hoạt động suy luận này thông qua bộ thực thi dưới dạng một `reasoning_content` delta trống. Chữ ký không được chuyển tiếp. Siêu dữ liệu, khung không đầy đủ và chữ ký trống không khởi động lại ngân sách nội dung; thời gian chờ của luồng hoạt động độc lập và việc hủy ứng dụng khách vẫn được áp dụng (`open-sse/executors/kiro/reasoning.ts`).
 
@@ -141,7 +133,7 @@ Các trạng thái đầu cuối (`banned`, `expired`, `credits_exhausted`, `dea
 
 ### tường sử dụng Claude OAuth : đặt lại giới hạn phiên + làn đường có mức độ ưu tiên thấp hơn
 
-**phạm vi:** một kết nối đăng ký Claude (OAuth). Cả hai tính năng đều** chọn tham gia cho mỗi kết nối** (Chỉnh sửa kết nối → Claude phần → `lowPriorityMode` / `autoLimitReset` trong `providerSpecificData`, cả hai mặc định tắt) và phản chiếu các lệnh `/low-priority` và `/limit-reset` của Mã Claude (hợp đồng dây được lấy từ mã Claude 2.1.263).
+**Phạm vi:** một kết nối đăng ký Claude (OAuth). Cả hai tính năng đều** chọn tham gia cho mỗi kết nối** (Chỉnh sửa kết nối → Claude phần → `lowPriorityMode` / `autoLimitReset` trong `providerSpecificData`, cả hai mặc định tắt) và phản chiếu các lệnh `/low-priority` và `/limit-reset` của Claude Code(hợp đồng dây được lấy từ Claude Code 2.1.263).
 
 **Thực hiện:**
 
@@ -154,10 +146,10 @@ Các trạng thái đầu cuối (`banned`, `expired`, `credits_exhausted`, `dea
 
 **Làn đường có mức độ ưu tiên thấp hơn** (`lowPriorityMode`):
 
-- Trên bức tường 429, người thực thi chấp nhận lời đề nghị và ngay lập tức thử lại** như nhau** tài khoản với `anthropic-usage-limit: slow`; làn đường vẫn hoạt động cho đến khi `anthropic-ratelimit-unified-reset` được thông báo ( ân sủng + 60s) và mọi yêu cầu trong cửa sổ đó đều mang tiêu đề. 429 bị chặn không bao giờ đạt tới `handleChatCore`, vì vậy kết nối là** không** đưa vào thời gian hồi chiêu và không bị xoay đi.
-- `anthropic-ratelimit-unified-slow-status` ở các phản hồi sau: `active` / `not_needed` giữ làn đường; `slot_busy` (429) hoặc `529` đợi `anthropic-ratelimit-unified-slow-retry-after` của máy chủ (mặc định là 20 giây, kẹp 5–600 giây, ± 30% jitter) và thử lại, giới hạn bởi `anthropic-ratelimit-unified-slow-max-wait` (mặc định là 20 phút, kẹp 1 phút–6 giờ) — qua khi làn đường kết thúc và thời gian chờ 10 phút sẽ chặn việc chấp nhận lại. Thời gian chờ cũng bị giới hạn bởi khoảng thời gian còn lại của thời gian chờ bắt đầu ngược dòng của yêu cầu (`resolveFetchStartTimeout`, 10 phút theo mặc định) trừ đi biên độ 5 giây: nếu không có giới hạn đó, thời gian chờ tối đa mặc định là 20 phút sẽ tồn tại lâu hơn yêu cầu và chế độ ngủ sẽ bị hủy bỏ giữa chừng, hiển thị `TimeoutError` thay vì quá trình làm mát `max_wait` kết thúc + duyên dáng.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, cuộn qua cửa sổ 5h hoặc `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (kết thúc dưới dạng `extra_usage` ở bất kỳ trạng thái nào, vì số tiền trả quá mức hiện đã bao phủ bức tường) kết thúc làn đường; phản hồi sau đó sẽ chuyển sang đường dẫn thời gian hồi chiêu thông thường. `budget_exhausted` được ghi nhớ cho đến khi thiết lập lại ngân sách được công bố (≤ 8 ngày).
-- Quá trình kiểm tra tường diễn ra sau 400 lần thử lại theo hướng của chính người thực thi (chỉnh sửa ngữ cảnh, kẹp thinking/effort, tự động tìm hiểu thông số), do đó, bức tường 429 chỉ xuất hiện trên một trong những lần thử đó vẫn bị chặn thay vì tiếp cận đường dẫn thời gian hồi chiêu.
+- Trên bức tường 429, người thực thi chấp nhận lời đề nghị và ngay lập tức thử lại** như nhau** tài khoản với `anthropic-usage-limit: slow`; làn đường vẫn hoạt động cho đến khi `anthropic-ratelimit-unified-reset` được thông báo (+ 60s ân sủng) và mọi yêu cầu trong cửa sổ đó đều mang tiêu đề. 429 bị chặn không bao giờ đạt tới `handleChatCore`, vì vậy kết nối là** không** đưa vào thời gian hồi chiêu và không bị xoay đi.
+- `anthropic-ratelimit-unified-slow-status` ở các phản hồi sau: `active` / `not_needed` giữ làn đường; `slot_busy` (429) hoặc `529` đợi `anthropic-ratelimit-unified-slow-retry-after` của máy chủ (20 giây mặc định, kẹp 5–600 giây, ± 30% jitter) và thử lại, giới hạn bởi `anthropic-ratelimit-unified-slow-max-wait` (mặc định 20 phút, kẹp 1 phút–6 giờ) — qua khi làn đường kết thúc và thời gian chờ 10 phút sẽ chặn việc chấp nhận lại. Thời gian chờ cũng bị giới hạn bởi khoảng thời gian còn lại của thời gian chờ bắt đầu ngược dòng của yêu cầu (`resolveFetchStartTimeout`, 10 phút theo mặc định) trừ đi biên độ 5 giây: nếu không có giới hạn đó, thời gian chờ tối đa mặc định là 20 phút sẽ tồn tại lâu hơn yêu cầu và chế độ ngủ sẽ bị hủy bỏ giữa chừng, hiển thị `TimeoutError` thay vì quá trình làm mát `max_wait` kết thúc + duyên dáng.
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, cuộn qua cửa sổ 5h hoặc `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (kết thúc dưới dạng `extra_usage` ở bất kỳ trạng thái nào, vì số tiền trả quá mức hiện đã bao phủ bức tường) kết thúc làn đường; phản hồi sau đó sẽ chuyển sang đường dẫn thời gian hồi chiêu bình thường. `budget_exhausted` được ghi nhớ cho đến khi thiết lập lại ngân sách được công bố (≤ 8 ngày).
+- Quá trình kiểm tra tường diễn ra sau 400 lần thử lại theo hướng của người thực thi (chỉnh sửa ngữ cảnh, kẹp thinking/effort, tự động tìm hiểu thông số), do đó, bức tường 429 chỉ xuất hiện trên một trong những lần thử đó vẫn bị chặn thay vì tiếp cận đường dẫn thời gian hồi chiêu.
 - Trạng thái nằm trong bộ nhớ cho mỗi kết nối (việc khởi động lại sẽ tốn thêm một bức tường 429 để chấp nhận lại).
 
 **Đặt lại giới hạn phiên** (`autoLimitReset`, đã thử trước làn đường khi cả hai đều bật):
@@ -169,7 +161,7 @@ Bộ bảo vệ hồi quy: `tests/unit/claude-low-priority-mode.test.ts`, `tests
 
 ### Tự động áp dụng đặt lại ngân hàng
 
-**phạm vi:** kết nối đăng ký Codex và Claude (OAuth).** Chọn tham gia** : cài đặt `bankedResetAutoApply` bị tắt và ở chế độ `dry-run` theo mặc định (Cài đặt → AI → Tự động áp dụng đặt lại ngân hàng).
+**Phạm vi:** kết nối đăng ký Codex và Claude (OAuth).** Chọn tham gia** : cài đặt `bankedResetAutoApply` bị tắt và ở chế độ `dry-run` theo mặc định (Cài đặt → AI → Tự động áp dụng đặt lại ngân hàng).
 
 **Mục đích:** chi tiêu sẽ tự đặt lại trong ngân hàng khi tài khoản gặp giới hạn sử dụng, thay vì đợi nhà điều hành nhấn "Đổi" trên trang Giới hạn nhà cung cấp.
 
@@ -208,15 +200,15 @@ Bộ bảo vệ hồi quy: `tests/unit/banked-reset-policy.test.ts`, `tests/unit
 
 ### Mối quan hệ phiên (#7274)
 
-**phạm vi:** một phiên khách (tiêu đề `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) được ghim vào một kết nối, dành cho** bất kì** nhà cung cấp.
+**Phạm vi:** một phiên khách (tiêu đề `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) được ghim vào một kết nối, dành cho** bất kì** nhà cung cấp.
 
-**Mục đích:** giữ một tác nhân nhiều lượt (mã Claude, trợ giúp, tác nhân tùy chỉnh) trên cùng một tài khoản theo yêu cầu, giảm mất ngữ cảnh giữa các tài khoản và lỗi 429 khởi động nguội lặp đi lặp lại trên các nhà cung cấp có trạng thái phiên trên mỗi tài khoản.
+**Mục đích:** giữ một tác nhân nhiều lượt (Claude Code, aider, tác nhân tùy chỉnh) trên cùng một tài khoản theo yêu cầu, giảm mất ngữ cảnh giữa các tài khoản và lỗi 429 khởi động nguội lặp đi lặp lại trên các nhà cung cấp có trạng thái phiên trên mỗi tài khoản.
 
 **Thực hiện:**
 
 - độ phân giải TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Các ghim mới: `fill-first`, `priority` và `cost-optimized` ghim phiên mới vào tài khoản đủ điều kiện đầu tiên theo thứ tự ưu tiên (bỏ qua các tài khoản ở giới hạn đồng thời của chúng), do đó, mức độ ưu tiên thấp hơn chỉ ở trạng thái chuyển đổi dự phòng. Các chiến lược tài khoản khác ghim nó vào tài khoản ít được sử dụng gần đây nhất (`startsNewSessionsOnLru()`).
+- Các ghim mới: `fill-first`, `priority` và `cost-optimized` ghim phiên mới vào tài khoản đủ điều kiện đầu tiên theo thứ tự ưu tiên (bỏ qua các tài khoản ở giới hạn đồng thời của chúng), do đó, mức độ ưu tiên thấp hơn chỉ ở trạng thái chuyển đổi dự phòng. `expiry-first` với `expiryFirstOrder: "deadline"` sẽ ghim nó vào tài khoản có hạn ngạch được đặt lại trước. Các chiến lược tài khoản khác và `expiry-first` theo thứ tự `rate` mặc định, ghim nó vào tài khoản ít được sử dụng gần đây nhất (`startsNewSessionsOnLru()`).
 - Trích xuất tiêu đề (chung, bất kỳ nhà cung cấp nào): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Bảng pin liên tục: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Cài đặt: `sessionAffinityTtlMs` ( TTL chung tính bằng ms, `0` tắt) — `src/lib/db/settings.ts`. Được đổi tên từ `codexSessionAffinityTtlMs` chỉ dành cho Codex bằng cách di chuyển `124_generic_session_affinity_ttl.sql`, mang theo mọi Codex TTL được định cấu hình trước đó làm mặc định mới.
@@ -239,7 +231,7 @@ Bảo vệ hồi quy: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Cho thuê kết nối phiên được quản lý độc quyền
 
-**phạm vi:** một HTTP client/session được quản lý đang hoạt động sở hữu một kết nối OmniRoute đủ điều kiện.
+**Phạm vi:** một HTTP client/session được quản lý đang hoạt động sở hữu một kết nối OmniRoute đủ điều kiện.
 
 **Mục đích:** cung cấp quyền sở hữu kết nối độc quyền lâu dài cho những khách hàng cần hàng rào định tuyến cứng theo yêu cầu. Điều này khác với mối quan hệ phiên, là một ưu tiên liên tục mềm: hợp đồng thuê độc quyền duy trì trạng thái vòng đời trong SQLite, thực thi tính duy nhất của chủ sở hữu hoạt động và kết nối hoạt động toàn cầu, đồng thời từ chối thế hệ cũ trước khi nhà cung cấp gửi đi.
 
@@ -393,15 +385,17 @@ DB — chúng sẽ bị mất khi khởi động lại. _Cài đặt_ được l
 
 ## 4. Kiểm soát đồng thời chia sẻ hạn ngạch (v3.8.36)
 
-Tài khoản đăng ký (GLM, MiniMax, v.v.) thường chỉ chấp nhận ~ 1–3 yêu cầu đồng thời; vượt quá mức đó sẽ kích hoạt 429 giây và thời gian hồi chiêu. Đây là tình trạng cấp tính dưới** chia sẻ hạn ngạch** (`qtSd/…`), trong đó một số khóa API chia sẻ một tài khoản ngược dòng. Ba lớp giữ cho tài khoản dùng chung không bị ngập.
+Tài khoản đăng ký (GLM, MiniMax, v.v.) thường chỉ chấp nhận ~ 1–3 yêu cầu đồng thời; vượt quá mức đó sẽ kích hoạt 429 giây và thời gian hồi chiêu. Đây là vấn đề cấp tính dưới** chia sẻ hạn ngạch** (`qtSd/…`), trong đó một số khóa API chia sẻ một tài khoản ngược dòng. Ba lớp giữ cho tài khoản dùng chung không bị ngập.
 
 ### Giới hạn đồng thời trên mỗi kết nối (`max_concurrent`)
 
 Mỗi kết nối nhà cung cấp có thể khai báo mức trần `max_concurrent` (`provider_connections.max_concurrent`, được đặt trong phương thức kết nối / API / DB). Để trống không có giới hạn. Đây là núm duy nhất điều khiển lớp tuần tự hóa bên dưới — đặt nó thành đồng thời thực sự của tài khoản (ví dụ GLM ~ 1, MiniMax ~ 2).
 
+Trong một sự kết hợp với chiến lược được sắp xếp, một mục tiêu có tất cả các kết nối đều ở giới hạn sẽ được chuyển qua trong khi một mục tiêu khác có thể phục vụ yêu cầu. Khi một bước gọi không có kết nối, chiến lược tài khoản của nhà cung cấp sẽ chọn trong số các kết nối vẫn còn chỗ. Khi không có mục tiêu nào có thể hoặc khi tổ hợp có một mục tiêu duy nhất, một bước không có kết nối sẽ chờ một vị trí. Một bước đặt tên cho kết nối của nó hoặc chiến lược mở rộng thành một mục tiêu cho mỗi kết nối, sẽ không chờ đợi trừ khi nhà cung cấp của nó có hàng đợi tài khoản riêng: khi mỗi bước bị bỏ qua theo cách này, câu trả lời là `429 concurrency_limited`. Với `queueDepth` trên `0` trong combo, cả hai loại bước đều đợi đến `queueTimeoutMs` để có một vị trí trước khi combo tiếp tục.
+
 ### Giới hạn đồng thời cho mỗi mô hình (`modelConcurrency`)
 
-Ngoài ra, một kết nối có thể khai báo mức trần đồng thời chính xác cho mỗi mô hình bên trong bản đồ `rateLimitOverrides` của nó:
+Ngoài ra, một kết nối có thể khai báo mức trần đồng thời chính xác cho mỗi mô hình trong bản đồ `rateLimitOverrides` của nó:
 
 ```json
 {
@@ -415,7 +409,7 @@ Ngoài ra, một kết nối có thể khai báo mức trần đồng thời ch�
 Đặt nó ở chế độ kết nối (** Giới hạn tốc độ ghi đè → Giới hạn đồng thời trên mỗi mô hình** , một `model=cap` trên mỗi dòng) hoặc qua `PATCH /api/providers/[id]` có cùng hình dạng JSON. Ngữ nghĩa chính:
 
 - **Kết nối trên toàn bộ so với mô hình cụ thể:** `maxConcurrent` vẫn là trần kết nối chung. Khi áp dụng cả hai, cả hai cổng đều được thu nhận nguyên tử trong cùng một cổng tổng hợp (`global → provider → account → model`); hành vi hiệu quả là giới hạn áp dụng chặt chẽ hơn.
-- **Kết hợp khóa mô hình chính xác:** khóa là chuỗi mô hình được chuyển cho người thực thi sau khi định tuyến độ phân giải — thông thường là id mô hình ngược dòng trần (`glm-5`), không phải bí danh `provider/model` phía máy khách (`zai/glm-5` không khớp với `glm-5`). Giá trị là mức trần yêu cầu đồng thời số nguyên dương.
+- **Kết hợp khóa mô hình chính xác:** khóa là chuỗi mô hình được chuyển đến người thực thi sau khi định tuyến độ phân giải — thông thường là id mô hình ngược dòng trần (`glm-5`), không phải bí danh `provider/model` phía máy khách (`zai/glm-5` không khớp với `glm-5`). Giá trị là mức trần yêu cầu đồng thời số nguyên dương.
 - **Xếp hàng cục bộ, không có khám phá:** các yêu cầu vượt quá xếp hàng cục bộ với ngữ nghĩa queue/timeout hiện có (lỗi nhập `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` đã nhập). OmniRoute không phát hiện hoặc suy ra chính sách ngược dòng — nó thực thi các mức trần chính xác mà nhà điều hành đã định cấu hình. Cổng mô hình bão hòa không bao giờ vô hiệu hóa nhà cung cấp và không bao giờ tạo ra khóa mô hình vĩnh viễn; hành vi 429/cooldown/fallback ngược dòng vẫn là lỗi dừng lại.
 - **Phạm vi mỗi kết nối, mỗi quy trình:** giới hạn dành cho mỗi kết nối cơ sở dữ liệu và được giữ trong bộ nhớ, do đó, hai kết nối sử dụng lại cùng một khóa API ngược dòng không phối hợp với nhau.
 - **Chưa được định cấu hình có nghĩa là không thay đổi:** bỏ qua bản đồ (hoặc để trống trường bảng thông tin) sẽ không thêm cổng mô hình. Cấu hình ví dụ mà không xác nhận bất kỳ giới hạn nào của nhà cung cấp phổ quát:
@@ -425,17 +419,38 @@ glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Giới hạn yêu cầu hàng ngày trên mỗi kết nối (`rpd`)
+
+`rateLimitOverrides.rpd` giới hạn số lượng yêu cầu trò chuyện mà một kết nối gửi mỗi ngày. Đặt nó ở chế độ kết nối (** Giới hạn tỷ lệ ghi đè → RPD** ) hoặc thông qua API; `0` hoặc trường trống có nghĩa là không có giới hạn:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Cài lại:** `rolling` (mặc định) đếm 24 giờ qua; `fixed` bắt đầu một ngày mới tại `rpdResetTime` (UTC, `00:00` mặc định ).
+- **Cửa sổ:** `rpdWindowHours` (1–24, mặc định 24) rút ngắn thời gian áp dụng giới hạn. Lăn đếm mà nhiều giờ trở lại. Đã sửa lỗi đếm các cửa sổ có độ dài đó từ `rpdResetTime` và bắt đầu từ đó mỗi ngày: `5` từ `00:00` đặt lại vào lúc 05, 10, 15, 20 và 00 giờ.
+- **Những gì được tính:** mọi nỗ lực trò chuyện được giao cho nhà cung cấp, bao gồm cả những lần thử nghiệm thất bại và thử nghiệm mô hình bảng điều khiển. Một yêu cầu mà hàng đợi cục bộ từ chối sẽ trả lại vị trí của nó.
+- **Ở nắp:** kết nối được `rate_limited_until` = thiết lập lại tiếp theo và yêu cầu sẽ chuyển đến một tài khoản hoặc mục tiêu kết hợp khác. Không còn gì, khách hàng sẽ gặp lỗi giới hạn tỷ lệ. Đó là sự từ chối cục bộ: không có cầu dao bị hỏng, không có khóa mô hình.
+- **Thay đổi nắp** bỏ tạm dừng cái cũ đã viết và giữ số đếm. Thời gian hồi chiêu dài hơn do nhà cung cấp đặt ra sẽ không bao giờ được rút ngắn hoặc nâng lên.
+- **Khởi động lại:** số lượng được lưu giữ trong `key_value` (không gian tên `rpdCounters`), được viết trong vòng 15 giây và khi tắt máy.
+
 ### Tuần tự hóa yêu cầu chia sẻ hạn ngạch
 
-Khi công văn chia sẻ hạn ngạch nhắm mục tiêu kết nối khai báo `max_concurrent` dương, các yêu cầu đồng thời tới kết nối đó** tài khoản** được tuần tự hóa thông qua một semaphore trên mỗi kết nối (khóa `qsconn:<connectionId>`): yêu cầu vượt quá** chờ trong hàng đợi** thay vì làm ngập tài khoản. Đó là** mở không thành công** — hàng đợi bão hòa hoặc hết thời gian chờ sẽ tiếp tục mà không có thời điểm thay vì từ chối yêu cầu có thể gửi đi. Chuyển đổi trong** Cài đặt → Khả năng phục hồi → Hạn ngạch chia sẻ đồng thời trên mỗi kết nối** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, bật mặc định). Nếu không có giới hạn `max_concurrent` thì hành vi sẽ không thay đổi.
+Khi công văn chia sẻ hạn ngạch nhắm mục tiêu kết nối khai báo `max_concurrent` dương, các yêu cầu đồng thời tới kết nối đó** tài khoản** được tuần tự hóa thông qua một semaphore trên mỗi kết nối (khóa `qsconn:<connectionId>`): yêu cầu vượt mức** chờ trong hàng đợi** thay vì làm ngập tài khoản. Đó là** mở không thành công** — hàng đợi bão hòa hoặc hết thời gian chờ sẽ tiếp tục mà không có thời điểm thay vì từ chối yêu cầu có thể gửi đi. Chuyển đổi trong** Cài đặt → Khả năng phục hồi → Hạn ngạch chia sẻ đồng thời trên mỗi kết nối** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, bật mặc định). Nếu không có giới hạn `max_concurrent` thì hành vi sẽ không thay đổi.
 
 > Cổng định tuyến chia sẻ hạn ngạch (`selectQuotaShareTarget`, DRR + P2C) tự mở không thành công và chỉ _deprioritizes_ một kết nối giới hạn — với một nhóm kết nối duy nhất mà nó không thể giới hạn cứng, vì vậy semaphore này thực sự chứa lũ.
 
 ### Thử lại nhận biết thời gian hồi chiêu của combo
 
-Đối với mọi chiến lược kết hợp (khi được bật), một yêu cầu sẽ kết tinh 429 cho thời gian hồi chiêu tạm thời SHORT sẽ chờ nó và gửi lại thay vì trả lại 429 — điều này bao gồm các cửa sổ TPM/RPM cấp Gemini (~ 60s thử lại sau) trên các kết hợp nhiều mô hình, ví dụ: cả hai mục tiêu của tổ hợp 2 mô hình đều đạt giới hạn tốc độ cho mỗi mô hình. Giới hạn bởi `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) trong** Cài đặt → Khả năng phục hồi** . Nó không bao giờ đợi vì lý do `quota_exhausted` (bị khóa đến nửa đêm) hoặc auth/not-found. Với `comboTimeoutMs` được đặt, thời gian chờ không thể kết thúc trước thời hạn đó sẽ không bắt đầu (#18998): kết hợp trả lời ngay lập tức bằng phản hồi đầu cuối thay vì `COMBO_TIMEOUT` 504.
+Đối với mọi chiến lược kết hợp ngoại trừ xoay vòng, kết hợp và đường ống (khi được bật), một yêu cầu sẽ kết tinh 429 cho thời gian hồi chiêu tạm thời SHORT sẽ chờ nó và gửi lại thay vì trả lại 429 — điều này bao gồm các cửa sổ TPM/RPM cấp Gemini (~ 60s thử lại sau) trên các kết hợp nhiều mô hình, ví dụ: cả hai mục tiêu của tổ hợp 2 mô hình đều đạt giới hạn tốc độ cho mỗi mô hình. Giới hạn bởi `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) trong** Cài đặt → Khả năng phục hồi** ; `COMBO_COOLDOWN_WAIT_*` env vars đặt giá trị mặc định cho đến khi giá trị được lưu ở đó. Nó không bao giờ đợi vì lý do `quota_exhausted` (bị khóa đến nửa đêm) hoặc auth/not-found. Với `comboTimeoutMs` được đặt, thời gian chờ không thể kết thúc trước thời hạn đó sẽ không bắt đầu (#18998): kết hợp trả lời ngay lập tức với phản hồi đầu cuối thay vì `COMBO_TIMEOUT` 504.
 
-Một sự kết hợp có thể chọn không tham gia với `config.comboCooldownWaitEnabled: false`. Chỉ `false` theo nghĩa đen mới vô hiệu hóa các thời gian chờ kết hợp được chia sẻ này (thời gian hồi chiêu sau khi gửi và thời gian chờ circuit-open/model-lock trước khi gửi) và phần mở rộng thời gian chờ theo ngân sách chờ của chúng. Thiếu hoặc `true` duy trì chính sách toàn cầu; `true` không thể kích hoạt tính năng chờ bị vô hiệu hóa trên toàn cầu. Một `targetTimeoutMs` rõ ràng vẫn thắng. Việc chọn không tham gia này không làm thay đổi thời gian chờ gửi trước mã pin riêng biệt của Codex.
+Mục tiêu bị khóa hết trong khi mục tiêu chậm hơn vẫn từ chối đã được miễn phí, do đó, combo sẽ bắt đầu một hiệp phụ ngay lập tức thay vì đợi hiệp chậm hơn. Vòng bổ sung không được tính vào `maxAttempts`, nhưng các cuộc gọi của nó được tính vào `maxGlobalAttempts`. Nếu thất bại, lần chờ tiếp theo sẽ dành cho các mục tiêu vẫn bị khóa khi nó bắt đầu và lần chờ đó sẽ được tính. Không có vòng bổ sung khi không được phép chờ đợi hoặc khi `comboTimeoutMs` rời đi ít thời gian hơn vòng trước.
+
+Tính năng quay vòng vẫn sử dụng tính năng chờ này cho một lượt Codex gốc được ghim vào một kết nối.
+
+Một sự kết hợp có thể chọn không tham gia với `config.comboCooldownWaitEnabled: false`. Chỉ `false` theo nghĩa đen mới vô hiệu hóa các thời gian chờ kết hợp được chia sẻ này (thời gian hồi chiêu sau khi gửi và thời gian chờ circuit-open/model-lock trước khi gửi) và phần mở rộng thời gian chờ theo ngân sách chờ của chúng. Thiếu hoặc `true` duy trì chính sách toàn cầu; `true` không thể kích hoạt tính năng chờ bị vô hiệu hóa trên toàn cầu. Một `targetTimeoutMs` rõ ràng vẫn thắng. Việc chọn không tham gia này không thay đổi thời gian chờ gửi trước khi gửi mã pin riêng biệt của Codex.
 
 Cổng tương tự bao gồm trường hợp trước khi gửi đi (#16319): khi mọi mục tiêu của một tổ hợp đều bị bỏ qua trước khi thực hiện bất kỳ nỗ lực nào vì mô hình của nó nằm trong tình trạng khóa tạm thời trong thời gian ngắn, đường dẫn không thử sẽ đợi khóa trong cùng một mức trần và gửi lại, thay vì trả lời `503 ALL_TARGETS_SKIPPED` không có gợi ý. Khi không được phép chờ đợi (hết trần, nỗ lực hoặc hết ngân sách hoặc tắt tính năng), phản hồi của thiết bị đầu cuối sẽ nâng cấp lên `429 rate_limit_error` mang `retry_after` / `reset_at` kể từ thời điểm hết hạn khóa tạm thời sớm nhất; hạn ngạch, khóa xác thực và khóa không tìm thấy giữ nguyên 503 không có gợi ý.
 
@@ -799,7 +814,7 @@ Các nhà cung cấp trong `EGRESS_BUCKETED_LOCK_PROVIDERS` (họ mã mở) đư
 
 - **22 chiến lược định tuyến** (ưu tiên, có trọng số, quay vòng, chuyển tiếp ngữ cảnh, điền trước, p2c, ngẫu nhiên, ít được sử dụng nhất, tối ưu hóa chi phí, nhận biết lại, cửa sổ đặt lại, hết hạn trước, khoảng trống, trọng số hạn ngạch, ngẫu nhiên nghiêm ngặt, tự động, lkgp, tối ưu hóa theo ngữ cảnh, tối ưu hóa bộ đệm, tổng hợp, đường ống, jev) — xem [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
 - **Định tuyến nhận biết lại** (v3.8.0) — ưu tiên các kết nối theo thời gian đặt lại hạn ngạch.
-- **Suy thoái chế độ nền** — Phản hồi API `background: true` bị xuống cấp để đồng bộ hóa với cảnh báo.
+- **Suy thoái chế độ nền** — một yêu cầu Responses API đi qua phần Hoàn thành trò chuyện sẽ mất `background: true` và hoàn thành một cách đồng bộ, kèm theo cảnh báo trong nhật ký. Các nhà cung cấp sử dụng Responses API trực tiếp chưa hỗ trợ nó: xem [Khắc phục sự cố](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Phát hiện giới hạn công cụ động** — hỗ trợ các nhà cung cấp khi đạt đến giới hạn số lượng công cụ.
 - **Dự phòng khẩn cấp** — được điều khiển bởi `OMNIROUTE_EMERGENCY_FALLBACK`; người vận hành có thể ghi đè nó từ trang Cờ tính năng mà không cần khởi động lại. Mục tiêu kết hợp và thăm dò tự động (kiểm tra tài khoản trên trang tổng quan, kiểm tra trực tiếp kết hợp, đánh giá) không bao giờ thực hiện, do đó, kiểm tra sẽ báo cáo lỗi của chính tài khoản được kiểm tra.
 

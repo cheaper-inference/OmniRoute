@@ -85,23 +85,25 @@ Podczas ponownego generowania generator zachowuje zawartość między `<!-- skil
 
 ---
 
-## Wykrywanie REST API
+## REST API Odkrycie
 
-| Punkt końcowy                | Metoda | Opis                                                                  | Uwierzytelnianie |
-| :--------------------------- | :----- | :-------------------------------------------------------------------- | :--------------- |
-| `/api/agent-skills`          | GET    | Lista katalogu (opcjonalnie `?category=api\|cli\|config&area=<area>`) | brak             |
-| `/api/agent-skills/{id}`     | GET    | Pobiera metadane pojedynczej umiejętności                             | brak             |
-| `/api/agent-skills/{id}/raw` | GET    | Pobiera SKILL.md jako `text/markdown`                                 | brak             |
-| `/api/agent-skills/coverage` | GET    | Statystyki pokrycia (liczba istniejących plików SKILL.md)             | brak             |
-| `/api/agent-skills/generate` | POST   | Uruchamia generator (dryRun/prune/onlyIds)                            | zarządzanie      |
+| Punkt końcowy                | Metoda | Opis                                                                   | Autoryt      |
+| :--------------------------- | :----- | :--------------------------------------------------------------------- | :----------- |
+| `/api/agent-skills`          | GET    | Lista katalogów (opcjonalnie `?category=api\|cli\|config&area=<area>`) | kierownictwo |
+| `/api/agent-skills/{id}`     | GET    | Uzyskaj metadane dotyczące pojedynczej umiejętności                    | kierownictwo |
+| `/api/agent-skills/{id}/raw` | GET    | Pobierz SKILL.md jako `text/markdown`                                  | kierownictwo |
+| `/api/agent-skills/coverage` | GET    | Statystyki zasięgu (ile istnieje plików SKILL.md )                     | kierownictwo |
+| `/api/agent-skills/generate` | POST   | Generator wyzwalacza (dryRun/prune/onlyIds)                            | kierownictwo |
 
-Przykład — wyświetlenie wszystkich umiejętności API:
+Gdy logowanie do panelu kontrolnego jest wyłączone, cztery trasy GET są otwarte i `generate` w dalszym ciągu wymaga uwierzytelnienia. Gdy logowanie jest włączone, dodaj `-H "Authorization: Bearer YOUR_KEY"` do przykładów `GET /api/agent-skills` w tym przewodniku, za pomocą klucza API, który ma zakres `manage`. Przykład GitHub nie wymaga klucza. Wyślij klucz do innej maszyny tylko przez HTTPS.
+
+Przykładowa lista — wszystkich umiejętności API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Przykład — pobranie pojedynczego pliku SKILL.md:
+Przykład — pobierający pojedynczy SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -163,11 +165,11 @@ Szczegóły protokołu znajdują się w pliku [A2A-SERVER.md](./A2A-SERVER.md).
 | `omni-context-rtk`     | kontekst-rtk             | kompresja RTK                              |
 | `omni-resilience`      | odporność                | Wyłączniki automatyczne + cooldowns        |
 | `omni-cli-tools`       | narzędzia cli            | narzędzia CLI REST proxy                   |
-| `omni-tunnels`         | tunele                   | Zarządzanie tunelami                       |
+| `omni-tunnels`         | tunele                   | Zarządzanie tunelem                        |
 | `omni-sync-cloud`      | synchronizacja w chmurze | Synchronizacja w chmurze                   |
 | `omni-db-backups`      | kopie zapasowe db        | Kopie zapasowe baz danych                  |
 | `omni-webhooks`        | webhooki                 | Dyspozytor zdarzeń webhooka                |
-| `omni-mcp`             | mcp                      | serwer MCP (110 narzędzi, 3 transporty)    |
+| `omni-mcp`             | mcp                      | serwer MCP (stdio, SSE, strumień HTTP )    |
 | `omni-agents-a2a`      | agents-a2a               | protokół agenta A2A                        |
 | `omni-version-manager` | menedżer wersji          | Zarządzanie wersjami i aktualizacjami      |
 | `omni-inference`       | wnioskowanie             | Bezpośrednie wnioskowanie/uzupełnienia     |
@@ -212,10 +214,10 @@ Szczegóły protokołu znajdują się w pliku [A2A-SERVER.md](./A2A-SERVER.md).
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Odkrycie poprzez MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

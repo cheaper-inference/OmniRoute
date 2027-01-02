@@ -59,13 +59,29 @@ Dashboardet lukker aldrig en sund eksisterende `~/.codex/auth.json` — det skri
 
 Åben** Brug → udbydergrænser** for at se den indloggede Codex App Server-kontos brugsvinduer, betalt kreditsaldo og banked reset-kreditter, når de leveres af Codex. Dette virker også for Codex forbindelser, der er eksplicit konfigureret til at bruge App Server-transporten. Log ind på betjeningspanelet, vælg og bekræft derefter en bankkredit i kreditvælgeren for at nulstille App Server-kontoens brugsgrænser. API klienter har brug for en ledelseslegitimation for at liste eller indløse bankkreditter. App Server-versioner eller konti, der udelader nulstilling-kreditoplysninger, kan vise en optælling uden at tilbyde en nulstilling.
 
-En bekræftet nulstilling rydder ikke OmniRoute lokale kvoteafkøling for forbindelsen som standard: Nedkølingen løber til sin ende. Slå `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -funktionsflaget til for at rydde det, og forbindelsens Codex -kvotefamiliemodel låses, så snart en ny læsning fra den samme dæmon og konto rapporterer, at almindelig brug er tilladt igen.
+En bekræftet nulstilling rydder ikke OmniRoute lokale kvoteafkøling for forbindelsen som standard: Nedkølingen løber til sin ende. Slå `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`-funktionsflaget til for at rydde det, og forbindelsens Codex-kvotefamiliemodel låses, så snart en ny læsning fra den samme dæmon og konto rapporterer, at almindelig brug er tilladt igen.
+
+### Kommandoer køres af Codex selv
+
+Som standard kører Codex ikke kommandoer på app-serverværten: OmniRoute starter hver tråd uden et eksekveringsmiljø, så Codex kan ikke køre sine egne kommandoer, redigere filer eller åbne billeder der. Din klients værktøjer fungerer som normalt. Dette kræver Codex CLI 0.125.0 eller nyere på app-serveren. En ældre CLI ignorerer indstillingen og holder sine egne værktøjer tilgængelige. Indstillingen styrer ikke MCP-servere, som du tilføjer til app-serverens egen `config.toml`.
+
+For at lade Codex køre kommandoer der, skal du indstille `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` eller `codexAppServerAllowCommands: "true"` i forbindelsens `providerSpecificData`. Hver klient, der kan bruge denne udbyder, kan derefter køre kommandoer, så kør app-serveren som en bruger, der kun kan læse, hvad disse kommandoer har brug for.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (eller `codexAppServerSandbox`) sætter grænserne for disse kommandoer. Det tænder eller slukker dem ikke:
+
+| Værdi                          | Hvad kommandoer kan                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `read-only`                    | Læs hver fil, som app-serverbrugeren kan læse. Skriv intet.                                               |
+| `workspace-write` _(standard)_ | Det samme læser og skriver i arbejdsbiblioteket (`OMNIROUTE_CODEX_APPSERVER_CWD`) og midlertidige mapper. |
+| `danger-full-access`           | Ingen sandkasse.                                                                                          |
+
+Tråde er flygtige: Codex gemmer dem ikke på app-serverens disk, så `codex resume` finder dem ikke. Tråde gemt af en tidligere OmniRoute version forbliver på den disk.
 
 ### Vedvarende tilstand
 
 Send `persistent_mode: true` (eller `reasoning.effort: "persistent"`) til `POST /v1/responses` for at lade en tur køre i op til 24 timer. App-serveren skal køre Codex CLI 0.178.0 eller nyere, være logget ind og angive `persistent` blandt modellens understøttede indsats. Ellers mislykkes anmodningen med en `persistent_*` fejlkode, før turen starter.
 
-På en ikke-streaming-anmodning skal du tilføje `background: true` for at få et svar-id tilbage, mens turen fortsætter. Brug det id til at læse status, annullere svinget eller styre det. Se [Baggrund og vedvarende svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Send anmodningen med `stream: true`. En ikke-streaming-anmodning med `background: true` mislykkes med 502, mens svinget bliver ved med at køre, og et kørende sving kan ikke læses, annulleres eller styres af id endnu. Se [Baggrund og vedvarende svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Implementeringsscenarier
 

@@ -20,7 +20,7 @@ pkg install nodejs python build-essential git
 
 Pokud se kompilace nativního balíčku nezdaří, spusťte znovu výše uvedený příkaz `pkg install` a poté instalaci OmniRoute zopakujte.
 
-## Instalace
+## Instalovat
 
 Spusťte přímo nejnovější publikovaný balíček:
 
@@ -34,6 +34,8 @@ Můžete jej také nainstalovat globálně:
 npm install -g omniroute
 omniroute
 ```
+
+Tento příkaz vynechává příznak `--ignore-scripts`, který používají ostatní průvodci. Některé balíčky nemají žádný předem sestavený soubor pro Android a jejich instalační skripty nastavují náhradu. `@swc/core` se například vrátí ke svému sestavení WebAssembly.
 
 ## Spuštění
 

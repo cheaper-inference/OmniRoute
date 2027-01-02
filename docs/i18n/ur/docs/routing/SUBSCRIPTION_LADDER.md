@@ -119,14 +119,11 @@ quota نہیں — paid connection ہمیشہ serve کرتا رہتا ہے — �
 اسکیما قبول کرتا ہے، لیکن ابھی تک اس کا نفاذ **نہیں** کیا گیا — اسے فعال اخراجات کی حد کے بجائے محفوظ شدہ کنفیگریشن سمجھیں۔ زینوں کی ترتیب، کوٹے کی بنیاد پر ختم ہونا، اور ری سیٹ کے بعد دوبارہ داخلہ، سب
 اس کے بغیر کام کرتے ہیں۔
 
-## امتزاج
+## ترکیب
 
-`subscription` اور `thrifty`، `AutoTier` ویلیوز ہیں، اس لیے وہ ہر زمرے کے ساتھ امتزاج بناتے ہیں:
-`auto/coding:thrifty`، `auto/reasoning:subscription`، وغیرہ۔ دونوں سادہ ids
-(`auto/subscription`، `auto/thrifty`) کی تشہیر `/v1/models` اور ڈیش بورڈ میں کی جاتی ہے۔
+`subscription` اور `thrifty` `AutoTier` اقدار ہیں، لہذا وہ ہر زمرے اور ہر [ماڈل فیملی](./AUTO-COMBO.md#model-families-and-tiers) کے ساتھ کمپوز کرتے ہیں: `auto/coding:thrifty`، `auto/reasoning:subscription`، `auto/gpt-sol:subscription`، وغیرہ۔ دو فلیٹ آئی ڈیز (`auto/subscription`, `auto/thrifty`) کی تشہیر `/v1/models` اور ڈیش بورڈ میں کی جاتی ہے۔
 
-دونوں میں سے کوئی id بامعاوضہ ٹیئر نہیں ہے، اس لیے `isPaidTierAutoId()` دونوں کے لیے `false` واپس کرتا ہے اور
-`auto/subscription`، `hidePaidModels` کے باوجود برقرار رہتا ہے۔
+کوئی بھی id ادا شدہ درجے کی نہیں ہے، لہذا `isPaidTierAutoId()` دونوں کے لیے `false` واپس کرتا ہے اور `auto/subscription` زندہ رہتا ہے `hidePaidModels`۔
 
 ## کوڈ کہاں موجود ہے
 

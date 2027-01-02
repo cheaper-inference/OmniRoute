@@ -12,14 +12,14 @@
 
 ## តម្រូវការជាមុន
 
-| ធាតុ       | អប្បបរមា                   | បានណែនាំ         |
-| ---------- | -------------------------- | ---------------- |
-| **CPU**    | 1 vCPU                     | 2 vCPU           |
-| **RAM**    | 1 GB                       | 2 GB             |
-| **ថាស**    | 10 GB SSD                  | 25 GB SSD        |
-| **OS**     | Ubuntu 22.04 LTS           | Ubuntu 24.04 LTS |
-| **ដូមែន**  | បានចុះឈ្មោះនៅលើ Cloudflare | —                |
-| **Docker** | Docker Engine 24+          | Docker 27+       |
+| ធាតុ        | អប្បបរមា                  | បានណែនាំ          |
+| ---------- | ------------------------ | ---------------- |
+| **CPU**    | 1 vCPU                   | 2 vCPU           |
+| **RAM**    | 1 GB                     | 2 GB             |
+| **ថាស**    | 10 GB SSD                | 25 GB SSD        |
+| **OS**     | Ubuntu 22.04 LTS         | Ubuntu 24.04 LTS |
+| **ដូមែន**   | បានចុះឈ្មោះនៅលើ Cloudflare | —                |
+| **Docker** | Docker Engine 24+        | Docker 27+       |
 
 **អ្នកផ្តល់សេវាដែលបានសាកល្បង**: Akamai (Linode), DigitalOcean, Vultr, Hetzner, AWS Lightsail។
 
@@ -27,16 +27,16 @@
 
 ## 1. កំណត់រចនាសម្ព័ន្ធ VM
 
-### 1.1 បង្កើត instance
+### 1.1 បង្កើតឧទាហរណ៍
 
 នៅលើអ្នកផ្តល់សេវា VPS ដែលអ្នកពេញចិត្ត៖
 
 - ជ្រើសរើស Ubuntu 24.04 LTS
-- ជ្រើសរើសគម្រោងអប្បបរមា (1 vCPU / 1 GB RAM)
-- កំណត់ពាក្យសម្ងាត់ root ដែលរឹងមាំ ឬកំណត់រចនាសម្ព័ន្ធ SSH key
-- កត់ត្រា **IP សាធារណៈ** (ឧ. `203.0.113.10`)
+- ជ្រើសរើសផែនការអប្បបរមា (1 vCPU / 1 GB RAM)
+- កំណត់ពាក្យសម្ងាត់ឫសខ្លាំង ឬកំណត់រចនាសម្ព័ន្ធគ្រាប់ចុច SSH
+- ចំណាំ** IP សាធារណៈ** (ឧទាហរណ៍ `203.0.113.10`)
 
-### 1.2 តភ្ជាប់តាមរយៈ SSH
+### 1.2 ភ្ជាប់តាមរយៈ SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 ដំឡើង Docker
 
 ```bash
-# ដំឡើង dependencies
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# បន្ថែម repository ផ្លូវការរបស់ Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 កំណត់រចនាសម្ព័ន្ធ Firewall (UFW)
+### 1.6 កំណត់រចនាសម្ព័ន្ធជញ្ជាំងភ្លើង (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (បញ្ជូនបន្ត)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **គន្លឹះ**: ដើម្បីទទួលបានសុវត្ថិភាពអតិបរមា សូមដាក់កំហិតច្រក 80 និង 443 ឱ្យប្រើបានតែជាមួយ IP របស់ Cloudflare ប៉ុណ្ណោះ។ សូមមើលផ្នែក [សុវត្ថិភាពកម្រិតខ្ពស់](#advanced-security)។
+> **ព័ត៌មានជំនួយ** ៖ សម្រាប់សុវត្ថិភាពអតិបរមា ដាក់កម្រិតច្រក 80 និង 443 ទៅ Cloudflare IPs ប៉ុណ្ណោះ។ ផ្នែក [សុវត្ថិភាពកម្រិតខ្ពស់](#6-advanced-security) កំណត់រចនាសម្ព័ន្ធអាសយដ្ឋានប្រូកស៊ីដែលជឿទុកចិត្តនៅក្នុង nginx ប៉ុន្តែមិនដាក់កម្រិតការចូលប្រើច្រកទាំងនេះទេ។ អនុវត្តការរឹតបន្តឹងជញ្ជាំងភ្លើងនោះដោយឡែកពីគ្នា។
 
 ---
 
@@ -270,9 +270,9 @@ nginx -t && systemctl reload nginx
 
 នៅក្នុងផ្ទាំងគ្រប់គ្រង Cloudflare → DNS:
 
-| ប្រភេទ | ឈ្មោះ  | ខ្លឹមសារ                    | ប្រូកស៊ី                  |
-| ------ | ------ | --------------------------- | ------------------------- |
-| A      | `llms` | `203.0.113.10` (IP របស់ VM) | ✅ បានដំណើរការតាមប្រូកស៊ី |
+| ប្រភេទ | ឈ្មោះ   | ខ្លឹមសារ                     | ប្រូកស៊ី                 |
+| ----- | ------ | -------------------------- | -------------------- |
+| A     | `llms` | `203.0.113.10` (IP របស់ VM) | ✅ បានដំណើរការតាមប្រូកស៊ី |
 
 ### 4.2 កំណត់រចនាសម្ព័ន្ធ SSL
 
@@ -415,10 +415,10 @@ npx wrangler deploy
 ## ចំណុចសង្ខេបអំពី Port
 
 | Port  | សេវា        | ការចូលប្រើ                         |
-| ----- | ----------- | ---------------------------------- |
-| 22    | SSH         | សាធារណៈ (ជាមួយ fail2ban)           |
-| 80    | nginx HTTP  | បញ្ជូនបន្ត → HTTPS                 |
-| 443   | nginx HTTPS | តាមរយៈ Cloudflare Proxy            |
+| ----- | ----------- | -------------------------------- |
+| 22    | SSH         | សាធារណៈ (ជាមួយ fail2ban)          |
+| 80    | nginx HTTP  | បញ្ជូនបន្ត → HTTPS                  |
+| 443   | nginx HTTPS | តាមរយៈ Cloudflare Proxy          |
 | 20128 | OmniRoute   | សម្រាប់តែ localhost (តាមរយៈ nginx) |
 
 ## ការបង្កើនប្រសិទ្ធភាពសម្រាប់ VPS ដែលមានអង្គចងចាំតិច / ទំហំតូច

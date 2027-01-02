@@ -58,7 +58,7 @@ působení ve funkci jmenovaného zástupce na online či prezenční akci.
 
 Případy hrubého, obtěžujícího nebo jinak nepřijatelného chování lze nahlásit vedoucím komunit odpovědným za vymáhání prostřednictvím otevření soukromé bezpečnostní poradny na adrese
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-nebo zasláním e-mailu správci na adresu diegosouza.pw@outlook.com. Informace o incidentech citlivých na zabezpečení naleznete v [`SECURITY.md`](SECURITY.md). Všechny stížnosti budou rychle a spravedlivě přezkoumány a prošetřeny.
+nebo zasláním e-mailu správci na <diegosouza.pw@outlook.com>. Informace o incidentech citlivých na zabezpečení naleznete v [`SECURITY.md`](SECURITY.md). Všechny stížnosti budou rychle a spravedlivě přezkoumány a prošetřeny.
 
 Všichni vedoucí komunity jsou povinni respektovat soukromí a bezpečnost oznamovatele jakéhokoli incidentu.
 
@@ -90,17 +90,15 @@ Vedoucí představitelé komunity se budou při určování důsledků jakéhoko
 
 **Důsledek**: Trvalý zákaz jakékoli veřejné interakce v rámci komunity.
 
-## Attribution
+## Atribuce
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Tento kodex chování je převzat z [Contributor Covenant][homepage] verze 2.1, která je k dispozici na adrese
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Pokyny pro dopad na komunitu byly inspirovány [žebříčkem prosazování kodexu chování Mozilly](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[domovská stránka]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Odpovědi na běžné otázky týkající se tohoto kodexu chování naleznete v FAQ na adrese
+<https://www.contributor-covenant.org/faq>. Překlady jsou k dispozici na
+<https://www.contributor-covenant.org/translations>.

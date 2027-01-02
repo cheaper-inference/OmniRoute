@@ -142,7 +142,7 @@ Alle otte følger den samme tilsynsmodel:
 | `src/lib/services/ServiceSupervisor.ts`     | Kerneklasse: livscyklus, lås, sundhed, ringbuffer |
 | `src/lib/services/bootstrap.ts`             | Registrering på procesniveau og autostart         |
 | `src/lib/services/registry.ts`              | Singleton kort `tool → supervisor`                |
-| `src/lib/services/apiKey.ts`                | Nøglegenerering, AES-256-GCM -kryptering i hvile  |
+| `src/lib/services/apiKey.ts`                | Nøglegenerering, AES-256-GCM-kryptering i hvile   |
 | `src/lib/services/modelSync.ts`             | Periodisk modelsynkronisering (5 min) + on-demand |
 | `src/lib/services/ringBuffer.ts`            | 5 MB cirkulær log buffer med SSE subscribe        |
 | `src/lib/services/healthCheck.ts`           | HTTP sundhedssonde (konfigurerbart interval)      |
@@ -229,12 +229,12 @@ Installer 9Router fra npm. Opretter `DATA_DIR/services/9router/` med sin egen `p
 
 **Svar:**
 
-| Status | Beskrivelse                                                 |
-| ------ | ----------------------------------------------------------- |
-| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`      |
-| `400`  | Ugyldig anmodningstekst (Zod -valideringsfejl)              |
-| `409`  | Installerer allerede (lås holdt)                            |
-| `500`  | npm installation mislykkedes — se `message` for venlig fejl |
+| Status | Beskrivelse                                            |
+| ------ | ------------------------------------------------------ |
+| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
+| `400`  | Ugyldig anmodningstekst (Zod-valideringsfejl)          |
+| `409`  | Installerer allerede (lås holdt)                       |
+| `500`  | npm install mislykkedes — se `message` for venlig fejl |
 
 **Bemærkninger:** Bruger `execFile('npm', [...])` — ingen skal, ingen interpolation (hård regel #13). EACCES fejl vises som venlige beskeder.
 
@@ -297,7 +297,7 @@ Svarer til `stop()` derefter `start()` under operationslåsen.
 
 #### `POST /api/services/9router/update`
 
-Opdaterer 9Router til en nyere npm-version. Hvis tjenesten kører, stoppes den først, npm installation køres (installation af den nyere version på stedet), og derefter genstartes tjenesten.
+Opdaterer 9Router til en nyere npm-version. Hvis tjenesten kører, stoppes den først, npm install køres (installation af den nyere version på stedet), og derefter genstartes tjenesten.
 
 **Anmodningsorgan** (alle valgfri):
 
@@ -386,7 +386,7 @@ Skift autostart-flaget. Når `enabled: true`, starter tjenesten automatisk næst
 
 #### `GET /api/services/9router/logs`
 
-SSE stream af live-logfiler fra 9Routers stdout/stderr -ringbuffer.
+SSE stream af live-logfiler fra 9Routers stdout/stderr-ringbuffer.
 
 **Forespørgselsparametre:**
 
@@ -419,7 +419,7 @@ SSE stream af live-logfiler fra 9Routers stdout/stderr -ringbuffer.
 
 ---
 
-### 4,2 CLIProxyAPI -endepunkter (10 ruter)
+### 4,2 CLIProxyAPI-endepunkter (10 ruter)
 
 CLIProxyAPI har samme endepunktsform som 9Router minus `rotate-key`, plus `accounts`, `provider-expose` og `auto-restart-adopted`. Den modtager nu en dedikeret dataplan API nøgle injiceret ved spawn (`needsApiKey: true` in `bootstrap.ts`, brugt til modelsynkronisering); `status` indeholder færre felter.
 
@@ -470,11 +470,21 @@ Bifrost er en Go AI-gateway relay backend (`@maximhq/bifrost`). Den bruger den s
 
 **Ledningsføring:** Når `BIFROST_BASE_URL` er deaktiveret, og den overvågede Bifrost-instans kører, bruger `getBifrostRoutingConfig()` (i `routingBackend.ts`) automatisk `http://127.0.0.1:{port}` som relæbasen URL. Eksplicit `BIFROST_BASE_URL` env har altid forrang.
 
+**Anmodninger, der forbliver på den oprindelige pipeline:** Bifrost vælger sin egen udbyderkonto. De anmodninger, der har brug for kontoen eller registreringerne af OmniRoute betjenes af OmniRoute selv. På `/v1/chat/completions` og `/v1/messages` bærer de overskriften `X-Routing-Fallback: bifrost-ineligible`, også når `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- en redigeringskontakt er tændt (anmodning PII, svar PII eller legitimationsoplysninger);
+- en global pre-request hook eller et plugin er aktivt;
+- nøglen har logget af, eller anmodningen bærer `x-omniroute-no-log`;
+- modellen er en combo eller en `auto`-rute, eller nøglen eller anmodningen løser en anden model;
+- API-nøglen har tilladte eller foretrukne konti, en udgående proxy, kvotepuljer, en grænse for samtidige sessioner, et budget (dets eget, dets gruppe eller dets team), en token-grænse eller en per minut eller månedlig nøglekvote.
+
+En sådan anmodning kræver en udbyderkonto i OmniRoute; en konto, der kun findes i Bifrost-konfigurationen, tjener den ikke. Modeller, endepunkter, tidsplan og anmodningsgrænser for en nøgle kontrolleres, før sidevognen kaldes.
+
 ---
 
 ### 4.5 Dario-endepunkter (12 ruter)
 
-Samme livscyklusform som de andre tjenester (`install`, `start`, `stop`, `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) plus et token-gated OAuth -kontrolplan under `admin/`: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`, `admin/login-complete` (alt bag `DARIO_ADMIN_TOKEN`).
+Samme livscyklusform som de andre tjenester (`install`, `start`, `stop`, `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) plus et token-gated OAuth-kontrolplan under `admin/`: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`, `admin/login-complete` (alt bag `DARIO_ADMIN_TOKEN`).
 
 ### 4.6 åbne endepunkter (7 ruter)
 
@@ -497,9 +507,9 @@ open-wa (`@open-wa/wa-automate`) driver en hovedløs Chromium-instans (via Puppe
 
 ---
 
-### 4,7 LLMLingua -endepunkter (8 ruter)
+### 4,7 LLMLingua-endepunkter (8 ruter)
 
-LLMLingua er en prompt-kompression sidevognsindpakning `@atjsh/llmlingua-2` (rigtig ONNX token-klassificeringsmodel, downloadet fra Hugging Face ved første `/compress` opkald). Den bruger den samme endepunktsform som Bifrost (ingen API -nøgle — `needsApiKey: false`, den håndterer aldrig legitimationsoplysninger).
+LLMLingua er en prompt-kompression sidevognsindpakning `@atjsh/llmlingua-2` (rigtig ONNX token-klassificeringsmodel, downloadet fra Hugging Face ved første `/compress` opkald). Den bruger den samme endepunktsform som Bifrost (ingen API-nøgle — `needsApiKey: false`, den håndterer aldrig legitimationsoplysninger).
 
 | Metode | Sti                                            | Beskrivelse                                                               |
 | ------ | ---------------------------------------------- | ------------------------------------------------------------------------- |
@@ -521,13 +531,13 @@ LLMLingua er en prompt-kompression sidevognsindpakning `@atjsh/llmlingua-2` (rig
 
 ### 4.8 sing-box-endepunkter (8 ruter)
 
-sing-box har samme endepunktsform som Mux — ingen `rotate-key` rute, ingen API -nøgleindsprøjtning (`needsApiKey: false` i `bootstrap.ts`). Det er kun livscyklusstyret: aldrig en routing/LLM udbyder. `install()` downloader den officielle GitHub -udgivelsesbinære (`SagerNet/sing-box`) for den fastgjorte version (`SINGBOX_PINNED_VERSION` i `src/lib/services/installers/singbox.ts`) og verificerer dens SHA256 mod en kontrolsum, der er indbygget i den samme fil, før den nogensinde skrives til disk — enhver anden anmodet version afvises.
+sing-box har samme endepunktsform som Mux — ingen `rotate-key` rute, ingen API-nøgleindsprøjtning (`needsApiKey: false` i `bootstrap.ts`). Det er kun livscyklusstyret: aldrig en routing/LLM udbyder. `install()` downloader den officielle GitHub-udgivelsesbinære (`SagerNet/sing-box`) for den fastgjorte version (`SINGBOX_PINNED_VERSION` i `src/lib/services/installers/singbox.ts`) og verificerer dens SHA256 mod en kontrolsum, der er indbygget i den samme fil, før den nogensinde skrives til disk — enhver anden anmodet version afvises.
 
 | Metode | Sti                                          | Beskrivelse                                                               |
 | ------ | -------------------------------------------- | ------------------------------------------------------------------------- |
 | `POST` | `/api/services/singbox/install`              | Download + bekræft den fastgjorte sing-box-udgivelse                      |
 | `POST` | `/api/services/singbox/start`                | Start sing-box (`sing-box run -c config.json`)                            |
-| `POST` | `/api/services/singbox/stop`                 | Stop synge-boks                                                           |
+| `POST` | `/api/services/singbox/stop`                 | Stop sing-box                                                             |
 | `POST` | `/api/services/singbox/restart`              | Genstart sing-box                                                         |
 | `POST` | `/api/services/singbox/update`               | Re-verify/reinstall den fastgjorte udgivelse                              |
 | `GET`  | `/api/services/singbox/status`               | Live + DB status                                                          |
@@ -555,9 +565,7 @@ Denne proxy:
 - Fjerner `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` fra svaret
 - Omskriver HTML svar for at injicere `<base href>` og normalisere absolutte stier (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket opgraderinger til det indlejrede dashboard håndteres af en ledsagerserver på en dedikeret port (se `src/lib/services/embedWsProxy.ts`).
-
-Hver opgradering er autoriseret, før tunnelen åbner, med de samme regler som HTTP indlejringsruten: peeren skal være loopback uden omvendt proxy-videresendelsesheader, en browser- `Origin` skal være en dashboard-oprindelse (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` udvider loopback-standarderne), og den, der ringer, har brug for en dashboard-session eller en API -logon-nøgle med administrationsomfang, medmindre dashboardet er disabled.
+WebSocket opgraderinger til det indlejrede dashboard håndteres af en ledsagerserver på en dedikeret port (se `src/lib/services/embedWsProxy.ts`). Hver opgradering er autoriseret, før tunnelen åbner, med de samme regler som HTTP indlejringsruten: peeren skal være loopback uden omvendt proxy-videresendelsesheader, en browser `Origin` skal være en dashboard-oprindelse (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` udvider loopback-standarderne), og den, der ringer, har brug for en dashboard-session eller en API-nøgle med administrationsomfang, medmindre dashboardet er disabled.
 
 **Sikkerhed:** Embed proxy-ruterne er klassificeret under `LOCAL_ONLY_API_PREFIXES` og kan kun nås fra loopback. En angriber, der får en JWT via en Cloudflare/Ngrok tunnel, kan ikke proxy ind i indlejrede tjenester.
 

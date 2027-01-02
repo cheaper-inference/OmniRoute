@@ -9,15 +9,15 @@ Pravila kompresije su JSON datoteke koje se učitavaju tijekom izvođenja. Namje
 > **Kanonska shema (izvor istine):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema, nacrt 2020-12).
 > Primjeri u nastavku služe kao ilustracija — ako niste sigurni, provjerite svoj paket prema `_schema.json`.
 
-## Paketi Caveman pravila
+## Paketi pravila pećinskog čovjeka
 
-Paketi Caveman pravila nalaze se u:
+Paketi pravila Cavemana žive pod:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Svaki paket sadrži zamjene koje se primjenjuju na običnu prozu nakon izdvajanja zaštićenih područja.
+Svaki paket sadrži zamjene koje se odnose na normalnu prozu nakon što su zaštićena područja izolirana.
 
 ```json
 {
@@ -42,24 +42,26 @@ Svaki paket sadrži zamjene koje se primjenjuju na običnu prozu nakon izdvajanj
 }
 ```
 
-### Polja Caveman pravila
+### Caveman Fields
 
-| Polje                    | Obavezno | Opis                                                                             |
-| ------------------------ | -------- | -------------------------------------------------------------------------------- |
-| `language`               | da       | Jezični ključ nalik BCP-47, kao što je `en`, `pt-BR` ili `es`                    |
-| `category`               | da       | Naziv datoteke/kategorija paketa, primjerice `filler` ili `dedup`                |
-| `rules`                  | da       | Polje pravila za zamjenu regularnim izrazima                                     |
-| `rules[].name`           | da       | Stabilan naziv pravila                                                           |
-| `rules[].pattern`        | da       | Izvor JavaScript regularnog izraza                                               |
-| `rules[].flags`          | ne       | Oznake JavaScript regularnog izraza; zadano `gi`                                 |
-| `rules[].replacement`    | ne       | Zamjenski niz ili pričuvna vrijednost kada `replacementMap` nema podudaranje     |
-| `rules[].replacementMap` | ne       | Zamjene specifične za podudaranje, indeksirane normaliziranim podudarnim tekstom |
-| `rules[].context`        | ne       | `all`, `user`, `assistant` ili `system`; zadano `all`                            |
-| `rules[].category`       | ne       | `filler`, `context`, `structural`, `dedup`, `terse` ili `ultra`                  |
-| `rules[].minIntensity`   | ne       | `lite`, `full` ili `ultra`; zadano `lite`                                        |
-| `rules[].description`    | ne       | Ljudima čitljiv sažetak pravila                                                  |
+| Polje                    | Potreban | Opis                                                                          |
+| ------------------------ | -------- | ----------------------------------------------------------------------------- |
+| `language`               | Da       | BCP-47-like jezični ključ kao što su `en`, `pt-BR`, `es`                      |
+| `category`               | Da       | Kategorija paketa filename/category, na primjer `filler` ili `dedup`          |
+| `rules`                  | Da       | Niz pravila zamjene regularnih izraza                                         |
+| `rules[].name`           | Da       | Ime stabilnog pravila                                                         |
+| `rules[].pattern`        | Da       | JavaScript regex izvor                                                        |
+| `rules[].flags`          | Ne       | JavaScript regex oznake; zadani `gi`                                          |
+| `rules[].replacement`    | Ne       | Zamjenski niz ili zamjena kada `replacementMap` promaši                       |
+| `rules[].replacementMap` | Ne       | Zamjene specifične za podudaranje označene normaliziranim podudaranim tekstom |
+| `rules[].context`        | Ne       | `all`, `user`, `assistant` ili `system`; zadani `all`                         |
+| `rules[].category`       | Ne       | `filler`, `context`, `structural`, `dedup`, `terse` ili `ultra`               |
+| `rules[].minIntensity`   | Ne       | `lite`, `full` ili `ultra`; zadani `lite`                                     |
+| `rules[].description`    | Ne       | Čovjek čitljiv sažetak pravila                                                |
 
-Upotrijebite `flags` kada je važna osjetljivost na velika i mala slova, primjerice pri uklanjanju članova ispred proze pisane malim slovima, bez uklanjanja člana iz izraza `the OpenAI API`. Upotrijebite `replacementMap` kada jedan regularni izraz ima više alternativa koje zahtijevaju različite izlaze; time JSON paketi pravila ostaju ograničeni samo na podatke, uz očuvanje ponašanja bogatijih ugrađenih TypeScript funkcija za zamjenu.
+Upotrijebite `flags` kada je bitno slaganje koje razlikuje velika i mala slova, na primjer uklanjanje članka prije proze malim slovima bez skidanja `the OpenAI API`. Koristite `replacementMap` kada jedan regularni izraz ima više alternativa koje trebaju različite izlaze; ovo čuva pakete JSON pravila samo za podatke dok čuva ponašanje bogatijih ugrađenih funkcija zamjene TypeScript.
+
+Motor preskače podudaranje koje dolazi odmah nakon negacije kao što je `not`, `não` ili `nicht`. Bez podudaranja, negacija bi se primijenila na sljedeću riječ, a "nije sretan za spajanje" postalo bi "nije spojeno". Pravila s kategorijom `terse` ili `ultra` su izuzeta, kao i pravila čiji `replacement` sadrži `$`.
 
 ## Paketi RTK filtara
 

@@ -27,7 +27,7 @@ Awọn olupese wọnyi ni loorekoore, aisi bọtini, tabi ọna iwọle ọfẹ 
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, ati awọn miiran                            | Katalogi ti a ṣe ayẹwo ṣe iṣiro adagun omi-oṣooṣu ti o pin 25K                                                              | sisan OAuth/account ; ToS ṣe asia `avoid` ninu katalogi        |
 | **Pollinations**  | Eto awoṣe keyless lọwọlọwọ; diẹ ninu awọn awoṣe iṣaaju ti dawọ tabi bọtini-ti beere fun | Kokoro; ko si atejade àmi fila                                                                                              | Ko si ijẹrisi olupese fun awọn awoṣe ti ko ni bọtini           |
 | **Cloudflare AI** | Osise AI katalogi                                                                       | Awọn iṣiro adagun omi ti a ṣe ayẹwo ~ 23M tokens/month lati awọn ẹya lilo ti a tẹjade (ti a ṣe ayẹwo iwe-akọọlẹ 2026-11-23) | Cloudflare iroyin ati API ẹrí                                  |
-| **Gemini**        | Gemini Flash ebi                                                                        | Awọn ifilelẹ oṣuwọn project/model iyipada; ko si ti o wa titi oṣooṣu àmi eleyinju ti wa ni o wa ninu awọn akọle             | Google AI Studio API bọtini; ṣayẹwo ise agbese ká lọwọ ifilelẹ |
+| **Gemini**        | Gemini Flash                                                                            | Awọn ifilelẹ oṣuwọn project/model iyipada; ko si ti o wa titi oṣooṣu àmi eleyinju ti wa ni o wa ninu awọn akọle             | Google AI Studio API bọtini; ṣayẹwo ise agbese ká lọwọ ifilelẹ |
 | **Groq**          | Llama, GPT-OSS, ati awọn awoṣe Qwen                                                     | Awọn iṣiro adagun-odo ti a ṣe ayẹwo ~ 24M tokens/month (awọn fila awoṣe 4, iwe kika ti a ṣe ayẹwo 2026-11-23)               | Groq API bọtini; oṣuwọn ifilelẹ lọ waye                        |
 
 ### Awọn ifunni Iforukọsilẹ ati Awọn Kirẹditi-Pato Olupese
@@ -45,8 +45,8 @@ Awọn olupese wọnyi nfunni awọn ifunni iforukọsilẹ tabi awọn kirẹdi
 
 Awọn olupese wọnyi ni** free tiers** pẹlu awọn ifilelẹ kan pato:
 
-| Olupese                     | Ifilelẹ ọfẹ                                                               | Awọn awoṣe                 | Ti o dara ju Fun |
-| --------------------------- | ------------------------------------------------------------------------- | -------------------------- | ---------------- |
+| Olupese                     | Ifilelẹ ọfẹ                                                               | Ti o dara ju Fun           |
+| --------------------------- | ------------------------------------------------------------------------- | -------------------------- |
 | **GitHub Awọn awoṣe**       | Audited pín pool nkan ~ 18M tokens/month                                  | Gbooro awoṣe igbelewọn     |
 | **Oju famọra**              | Kekere loorekoore oṣooṣu pool                                             | Adanwo ati awoṣe orisirisi |
 | **OpenRouter free si dede** | Pínpín ìbéèrè-lopin pool; iyan ọkan-akoko oke-soke mu loorekoore alawansi | Broad fallback katalogi    |

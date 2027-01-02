@@ -25,36 +25,36 @@ Cloudflareで管理されているドメインを使用して、VM（VPS）上�
 
 ---
 
-## 1. VMを構成する
+## 1. VMを設定する
 
-### 1.1 インスタンスを作成する
+### 1.1 インスタンスの作成
 
-任意のVPSプロバイダーで、以下を実行します。
+優先するVPSプロバイダー:
 
-- Ubuntu 24.04 LTSを選択する
-- 最小プラン（1 vCPU / 1 GB RAM）を選択する
-- 強力なrootパスワードを設定するか、SSHキーを構成する
-- **パブリックIP**（例: `203.0.113.10`）を控える
+- Ubuntu 24.04 LTSを選択します
+- 最小プラン (1 vCPU / 1 GB RAM) を選択します
+- 強力な root パスワードを設定するか、 SSHキーを構成します
+- 注意してください**パブリックIP** (例: `203.0.113.10`)
 
-### 1.2 SSHで接続する
+### 1.2 SSH経由で接続する
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 システムを更新する
+### 1.3 システムをアップデートする
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Dockerをインストールする
+### 1.4 Dockerのインストール
 
 ```bash
-# 依存関係をインストール
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Docker公式リポジトリを追加
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginxをインストールする
+### 1.5 nginxのインストール
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 ファイアウォール（UFW）を構成する
+### 1.6 ファイアウォールの構成 (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP（リダイレクト）
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **ヒント**: セキュリティを最大限に高めるには、ポート80と443へのアクセスをCloudflareのIPのみに制限してください。[高度なセキュリティ](#advanced-security)セクションを参照してください。
+> **ヒント**: セキュリティを最大限に高めるには、ポート 80 と 443 をCloudflare IPsのみに制限します。 [[高度なセキュリティ]](#6-advanced-security)セクションでは、nginx の信頼されたプロキシ アドレスを構成しますが、これらのポートへのアクセスは制限されません。ファイアウォール制限を個別に適用します。
 
 ---
 
@@ -287,9 +287,9 @@ curl -sI https://llms.seudominio.com/health
 
 ---
 
-## 5. 運用とメンテナンス
+## 5. 運用と保守
 
-### 新しいバージョンへのアップグレード
+### 新しいバージョンにアップグレードする
 
 ```bash
 docker pull cheaperinference/omniroute:latest
@@ -301,25 +301,25 @@ docker run -d --name omniroute --restart unless-stopped \
   cheaperinference/omniroute:latest
 ```
 
-### ログの表示
+### ログを表示する
 
 ```bash
-docker logs -f omniroute          # リアルタイムストリーム
-docker logs omniroute --tail 50   # 最後の50行
+docker logs -f omniroute          # Real-time stream
+docker logs omniroute --tail 50   # Last 50 lines
 ```
 
 ### データベースの手動バックアップ
 
 ```bash
-# ボリュームからホストへデータをコピー
+# Copy data from the volume to the host
 docker cp omniroute:/app/data ./backup-$(date +%F)
 
-# または、ボリューム全体を圧縮
+# Or compress the entire volume
 docker run --rm -v omniroute-data:/data -v $(pwd):/backup \
   alpine tar czf /backup/omniroute-data-$(date +%F).tar.gz /data
 ```
 
-### バックアップからの復元
+### バックアップから復元する
 
 ```bash
 docker stop omniroute
@@ -332,11 +332,11 @@ docker start omniroute
 
 ## 6. 高度なセキュリティ
 
-### nginx へのアクセスを Cloudflare IP に制限
+### nginx をCloudflare IPsに制限する
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# Cloudflare の IPv4 範囲 — 定期的に更新してください
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -357,31 +357,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-`nginx.conf` の `http {}` ブロック内に以下を追加します。
+`http {}`ブロック内の`nginx.conf`に以下を追加します。
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### fail2ban のインストール
+### フェイル2バンをインストールする
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# ステータスを確認
+# Check status
 fail2ban-client status sshd
 ```
 
-### Docker ポートへの直接アクセスをブロック
+### Dockerポートへの直接アクセスをブロックする
 
 ```bash
-# ポート20128への外部からの直接アクセスを防止
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# ルールを永続化
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

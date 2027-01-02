@@ -208,13 +208,13 @@
 
 ## API參考
 
-`/api/services/`下的所有路線都是**LOCAL_ONLY** （僅環回，硬性規則#17）。無論身分驗證令牌為何，非環回請求都會接收`403 LOCAL_ONLY` 。
+`/api/services/`下的所有路線都是**LOCAL_ONLY** （僅環回，硬規則#17）。無論身分驗證令牌為何，非環回請求都會接收`403 LOCAL_ONLY`。
 
 ### 4.1 9個路由器端點（11條路由）
 
 #### `POST /api/services/9router/install`
 
-從 npm 安裝 9Router。使用自己的`package.json`和`node_modules/`創建`DATA_DIR/services/9router/` 。與OmniRoute自己的部門不衝突。
+從 npm 安裝 9Router。使用自己的`package.json`和`node_modules/`創建`DATA_DIR/services/9router/`。與OmniRoute自己的部門不衝突。
 
 **請求正文**（全部可選）：
 
@@ -224,7 +224,7 @@
 
 | 場地      | 類型     | 預設       | 描述                           |
 | --------- | -------- | ---------- | ------------------------------ |
-| `version` | `string` | `"latest"` | 要安裝的 npm 版本標籤或 semver |
+| `version` | `string` | `"latest"` | 要安裝的 npm 版本標記或 semver |
 
 **回應：**
 
@@ -233,9 +233,9 @@
 | `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
 | `400` | 請求正文無效（Zod驗證失敗）                            |
 | `409` | 已安裝（已鎖定）                                       |
-| `500` | npm 安裝失敗—查看`message`是否有友善錯誤               |
+| `500` | npm install失敗—請參閱`message`以了解友善錯誤          |
 
-**筆記：**使用`execFile('npm', [...])` —無 shell，無內插（硬規則#13）。 EACCES錯誤以友善訊息的形式出現。
+**筆記：**使用`execFile('npm', [...])` —無外殼，無插值（硬規則#13）。 EACCES錯誤以友善訊息的形式出現。
 
 ---
 
@@ -271,7 +271,7 @@
 
 #### `POST /api/services/9router/stop`
 
-優雅地停止 9Router。發送SIGTERM，等待 15 秒，如果還活著，則發送SIGKILL 。已經停止時冪等。
+優雅地停止 9Router。發送SIGTERM，等待 15 秒，如果還活著，則發送SIGKILL。已經停止時冪等。
 
 **請求正文：**沒有任何
 
@@ -286,7 +286,7 @@
 
 #### `POST /api/services/9router/restart`
 
-相當於操作鎖下的`stop()`然後`start()` 。
+相當於操作鎖下的`stop()`然後`start()`。
 
 **請求正文：**沒有任何
 
@@ -296,7 +296,7 @@
 
 #### `POST /api/services/9router/update`
 
-將 9Router 更新到較新的 npm 版本。如果服務正在運行，則首先停止它，運行 npm install （就地安裝較新的版本），然後重新啟動服務。
+將 9Router 更新到較新的 npm 版本。如果服務正在運行，則首先停止它，運行npm install （就地安裝較新的版本），然後重新啟動服務。
 
 **請求正文**（全部可選）：
 
@@ -316,7 +316,7 @@
 
 #### `POST /api/services/9router/rotate-key`
 
-為 9Router 產生新的API鑰，對其進行靜態加密，然後重新啟動服務（如果正在執行），以便它可以從其環境中取得新金鑰。舊密鑰立即失效。
+為 9Router 產生新的API鑰，對其進行靜態加密，然後重新啟動服務（如果正在運行），以便它從其環境中取得新金鑰。舊密鑰立即失效。
 
 **請求正文：**沒有任何
 
@@ -420,7 +420,7 @@
 
 ### 4.2 CLIProxyAPI端點（10條路由）
 
-CLIProxyAPI與 9Router 有相同的端點形狀，減去`rotate-key`，加上`accounts`、 `provider-expose`和`auto-restart-adopted`。它現在接收在生成時注入的專用資料平面API密鑰（ `bootstrap.ts`中的`needsApiKey: true` ，用於模型同步）； `status`包含的字段較少。
+CLIProxyAPI與 9Router 有相同的端點形狀，減去`rotate-key`，加上`accounts`、 `provider-expose`和`auto-restart-adopted`。它現在接收在生成時注入的專用資料平面API密鑰（ `bootstrap.ts`中的`needsApiKey: true`，用於模型同步）； `status`包含的字段較少。
 
 | 方法   | 小路                                | 描述                             |
 | ------ | ----------------------------------- | -------------------------------- |
@@ -469,6 +469,16 @@ Bifrost 是一個 Go AI 閘道中繼後端 (`@maximhq/bifrost`)。它使用與CL
 
 **路由佈線：**當`BIFROST_BASE_URL`未設定且受監督的 Bifrost 實例正在執行時， `getBifrostRoutingConfig()` （在`routingBackend.ts`中）會自動使用`http://127.0.0.1:{port}`作為中繼基礎URL。顯式`BIFROST_BASE_URL` env 始終優先。
 
+**保留在本機管道上的請求：** Bifrost 選擇自己的提供者帳戶。需要OmniRoute帳戶或記錄的請求由OmniRoute本身提供服務。在`/v1/chat/completions`和`/v1/messages`它們帶有標頭`X-Routing-Fallback: bifrost-ineligible`，當`OMNIROUTE_RELAY_BACKEND=bifrost`時也是如此：
+
+- 密文開關已開啟（請求PII、回應PII或憑證）；
+- 全域預請求掛鉤或外掛程式處於活動狀態；
+- 密鑰已經下線，或請求攜帶`x-omniroute-no-log`；
+- 該模型是組合或`auto`路線，或密鑰或請求修復了另一個模型；
+- API金鑰具有允許或首選帳戶、出站代理、配額池、同時會話限制、預算（其自己、其群組或團隊的預算）、令牌限製或每分鐘或每月金鑰配額。
+
+此類請求需要OmniRoute中的提供者帳戶；僅存在於 Bifrost 配置中的帳戶不提供服務。在呼叫 sidecar 之前，會檢查模型、端點、時間表和金鑰的請求限制。
+
 ---
 
 ### 4.5 Dario端點（12條路線）
@@ -477,7 +487,7 @@ Bifrost 是一個 Go AI 閘道中繼後端 (`@maximhq/bifrost`)。它使用與CL
 
 ### 4.6 open-wa端點（7條路由）
 
-open-wa (`@open-wa/wa-automate`) 驅動無頭 Chromium 實例（透過 Puppeteer）來自動化WhatsApp Web。它使用與 Mux 相同的端點形狀（還沒有`rotate-key`路由）。它只是生命週期管理的— ，不是路由目標，沒有第 4 層executor/provider條目。
+open-wa (`@open-wa/wa-automate`) 驅動無頭 Chromium 實例（透過 Puppeteer）來自動化WhatsApp Web。它使用與 Mux 相同的端點形狀（還沒有`rotate-key`路由）。它只是生命週期管理的—，不是路由目標，沒有第 4 層executor/provider條目。
 
 | 方法   | 小路                              | 描述                                          |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -490,7 +500,7 @@ open-wa (`@open-wa/wa-automate`) 驅動無頭 Chromium 實例（透過 Puppeteer
 | `POST` | `/api/services/openwa/auto-start` | 切換自動啟動                                  |
 | `GET`  | `/api/services/openwa/logs`       | SSE log tail（透過共享`[name]/logs`動態路由） |
 
-**API鍵：**作為`WA_KEY` — open-wa 的通用`WA_*` -prefixed env 覆蓋注入將其映射到`--key`/`-k` CLI選項（`dist/cli/setup.js::envArgs()`，針對已安裝的 4.76.0 軟體包進行驗證）。由`generateServiceApiKey()`產生時帶有前綴`ow_` 。 open-wa 從`key`/`api_key` HTTP標頭（不是`Authorization: Bearer`）讀回密鑰； `/api-docs*`明確免除檢查（ `dist/cli/server.js`中的`setupAuthenticationLayer` ），因此運行狀況探測不需要 auth 標頭。
+**API鍵：**作為`WA_KEY` — open-wa 的通用`WA_*` -prefixed env 覆蓋注入將其映射到`--key`/`-k` CLI選項（`dist/cli/setup.js::envArgs()`，針對已安裝的 4.76.0 軟體包進行驗證）。由`generateServiceApiKey()`產生時帶有前綴`ow_`。 open-wa 從`key`/`api_key` HTTP標頭（不是`Authorization: Bearer`）讀回密鑰； `/api-docs*`明確免除檢查（ `dist/cli/server.js`中的`setupAuthenticationLayer` ），因此運行狀況探測不需要 auth 標頭。
 
 **配對：** open-wa 是非官方的，與WhatsApp —無關，連接的號碼存在WhatsApp自身自動化檢測的封鎖風險。首次啟動時，配對QR程式碼會列印到 stdout 並透過現有日誌panel/SSE流—顯示，此整合中尚無專用的 QR 影像端點。
 
@@ -554,11 +564,9 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 - 從回應中刪除`set-cookie`、 `content-security-policy`、 `x-frame-options`、 `cross-origin-*`
 - 重寫HTML回應以注入`<base href>`並規範化絕對路徑 (`/foo` → `/dashboard/.../embed/foo`)
 
-嵌入式儀表板的WebSocket升級由專用連接埠上的配套伺服器處理（請參閱`src/lib/services/embedWsProxy.ts`）。
+嵌入式儀表板的WebSocket升級由專用連接埠上的配套伺服器處理（請參閱`src/lib/services/embedWsProxy.ts`）。每次升級都會在隧道開啟之前獲得授權，規則與HTTP嵌入路由相同：對等點必須是環回且沒有反向代理轉發標頭，瀏覽器`Origin`必須是儀表板來源（`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`擴充環回預設值），且呼叫者需要儀表板會話或管理範圍停用API，除非儀表板登入。
 
-每次 WebSocket 升級都會在隧道開啟前完成授權，並遵循與 HTTP 嵌入路由相同的規則：連線對端必須是回送位址，不得帶有反向代理轉送標頭；瀏覽器的 `Origin` 必須是儀表板來源（`LIVE_WS_ALLOWED_ORIGINS` 和 `LIVE_WS_ALLOWED_HOSTS` 可擴充回送預設值）；除非停用儀表板登入，呼叫端必須持有儀表板工作階段或管理範圍的 API 金鑰。
-
-**安全：**嵌入代理路由屬於`LOCAL_ONLY_API_PREFIXES` ，只能從環回到達。透過Cloudflare/Ngrok隧道取得JWT的攻擊者無法代理到嵌入式服務。
+**安全：**嵌入代理路由屬於`LOCAL_ONLY_API_PREFIXES`，只能從環回到達。透過Cloudflare/Ngrok隧道取得JWT的攻擊者無法代理到嵌入式服務。
 
 ---
 

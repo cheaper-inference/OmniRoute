@@ -47,25 +47,41 @@ genutzten Volume `codex-appserver-token`), und die App liest dasselbe Token übe
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Eine manuelle Token-Konfiguration ist
 nicht erforderlich.
 
-## 3. Verbinden Sie sich mit + -Anmeldung
+## 3. Verbinden Sie sich mit +-Anmeldung
 
 1. Fügen Sie im Dashboard eine Verbindung für hinzu**OpenAI Codex (App-Server)** . Es ist kein API Schlüssel oder Token erforderlich (es handelt sich um einen Anbieter ohne Authentifizierung, — der Sidecar besitzt die Authentifizierung).
-2. Wenn der Beiwagen Codex CLI ist** noch nicht angemeldet** , meldet die Verbindungszustandsprüfung _„wird ausgeführt, ist aber nicht angemeldet“_ (kein roter Authentifizierungsfehler). Verwenden** Melden Sie sich mit ChatGPT an** : Dies führt das standardmäßige Codex -Gerät-OAuth in Ihrem Browser aus und schreibt dann `~/.codex/auth.json` über in das freigegebene Volume** Authentifizierung anwenden** (Derselbe Login bedient sowohl die `codex` als auch die `codex-app-server` Anbieter).
+2. Wenn der Beiwagen Codex CLI ist** noch nicht angemeldet** , meldet die Verbindungszustandsprüfung _„wird ausgeführt, ist aber nicht angemeldet“_ (kein roter Authentifizierungsfehler). Verwenden** Melden Sie sich mit ChatGPT an** : Dies führt das standardmäßige Codex-Gerät-OAuth in Ihrem Browser aus und schreibt dann `~/.codex/auth.json` über in das freigegebene Volume** Authentifizierung anwenden** (Derselbe Login bedient sowohl die `codex` als auch die `codex-app-server` Anbieter).
 3. Führen Sie nach der Anmeldung den Verbindungstest aus. Dazu muss `/readyz` HTTP 200 zurückgeben und der WebSocket Transport von OmniRoute verfügbar sein. Es prüft `account/read` und meldet eine Anmeldeanforderung, wenn bekannt ist, dass CLI abgemeldet ist. Eine nicht schlüssige Kontoprüfung kann dennoch dazu führen, dass der Test grün bleibt.
 
 Das Dashboard überlastet niemals ein fehlerfreies vorhandenes `~/.codex/auth.json` — das es nur dann schreibt, wenn die Datei fehlt oder ihr Token veraltet ist (es wird immer eine Sicherung erstellt).
 
 ### Kontonutzung und Guthaben
 
-Offen** Nutzungsbeschränkungen → Anbieters** um die Nutzungsfenster, das bezahlte Guthaben und die zurückgesetzten Bankguthaben des angemeldeten Codex App Server-Kontos anzuzeigen, sofern diese von Codex bereitgestellt werden. Dies funktioniert auch für Codex -Verbindungen, die explizit für die Verwendung des App Server-Transports konfiguriert sind. Melden Sie sich beim Dashboard an, wählen Sie dann in der Kreditauswahl ein Bankguthaben aus und bestätigen Sie es, um die Nutzungsbeschränkungen des App Server-Kontos zurückzusetzen. API -Kunden benötigen einen Verwaltungsausweis, um Bankguthaben aufzulisten oder einzulösen. App-Server-Versionen oder Konten, die keine Details zum Zurücksetzen des Guthabens enthalten, zeigen möglicherweise eine Zählung an, ohne dass ein Zurücksetzen angeboten wird.
+Offen** Nutzungsbeschränkungen →-Anbieters** um die Nutzungsfenster, das bezahlte Guthaben und die zurückgesetzten Bankguthaben des angemeldeten Codex App Server-Kontos anzuzeigen, sofern diese von Codex bereitgestellt werden. Dies funktioniert auch für Codex-Verbindungen, die explizit für die Verwendung des App Server-Transports konfiguriert sind. Melden Sie sich beim Dashboard an, wählen Sie dann in der Kreditauswahl ein Bankguthaben aus und bestätigen Sie es, um die Nutzungsbeschränkungen des App Server-Kontos zurückzusetzen. API-Kunden benötigen einen Verwaltungsausweis, um Bankguthaben aufzulisten oder einzulösen. App-Server-Versionen oder Konten, die keine Details zum Zurücksetzen des Guthabens enthalten, zeigen möglicherweise eine Zählung an, ohne dass ein Zurücksetzen angeboten wird.
 
-Ein bestätigter Reset löscht standardmäßig nicht die Abklingzeit des lokalen Kontingents von OmniRoute für die Verbindung: Die Abklingzeit läuft bis zum Ende. Aktivieren Sie das `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -Feature-Flag, um es zu löschen, und die Codex Quota-Family-Modellsperre der Verbindung, sobald eine neue Lesung vom gleichen Daemon und Konto meldet, dass die normale Nutzung wieder zulässig ist.
+Ein bestätigter Reset löscht standardmäßig nicht die Abklingzeit des lokalen Kontingents von OmniRoute für die Verbindung: Die Abklingzeit läuft bis zum Ende. Aktivieren Sie das `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`-Feature-Flag, um es zu löschen, und die Codex Quota-Family-Modellsperre der Verbindung, sobald eine neue Lesung vom gleichen Daemon und Konto meldet, dass die normale Nutzung wieder zulässig ist.
+
+### Befehle, die von Codex selbst ausgeführt werden
+
+Standardmäßig führt Codex keine Befehle auf dem App-Server-Host aus: OmniRoute startet jeden Thread ohne Ausführungsumgebung, sodass Codex dort keine eigenen Befehle ausführen, Dateien bearbeiten oder Bilder öffnen kann. Die Tools Ihres Kunden funktionieren wie gewohnt. Dies erfordert Codex CLI 0.125.0 oder neuer auf dem App-Server. Ein älteres CLI ignoriert die Einstellung und hält seine eigenen Tools verfügbar. Die Einstellung steuert keine MCP-Server, die Sie zum eigenen `config.toml` des App-Servers hinzufügen.
+
+Damit Codex dort Befehle ausführen kann, legen Sie `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` oder `codexAppServerAllowCommands: "true"` im `providerSpecificData` der Verbindung fest. Auf jedem Client, der diesen Anbieter verwenden kann, können dann Befehle ausgeführt werden. Führen Sie den App-Server daher als Benutzer aus, der nur lesen kann, was diese Befehle benötigen.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (oder `codexAppServerSandbox`) legt die Grenzen dieser Befehle fest. Es schaltet sie nicht ein oder aus:
+
+| Wert                           | Welche Befehle können?                                                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `read-only`                    | Lesen Sie jede Datei, die der App-Server-Benutzer lesen kann. Schreiben Sie nichts.                                                 |
+| `workspace-write` _(Standard)_ | Dasselbe gilt für das Lesen und Schreiben im Arbeitsverzeichnis (`OMNIROUTE_CODEX_APPSERVER_CWD`) und in temporären Verzeichnissen. |
+| `danger-full-access`           | Kein Sandkasten.                                                                                                                    |
+
+Threads sind kurzlebig: Codex speichert sie nicht auf der Festplatte des App-Servers, sodass `codex resume` sie nicht findet. Von einer früheren OmniRoute Version gespeicherte Threads bleiben auf dieser Festplatte.
 
 ### Persistenter Modus
 
 Senden Sie `persistent_mode: true` (oder `reasoning.effort: "persistent"`) an `POST /v1/responses`, um eine Runde bis zu 24 Stunden lang laufen zu lassen. Der App-Server muss Codex CLI 0.178.0 oder höher ausführen, angemeldet sein und `persistent` unter den unterstützten Bemühungen des Modells auflisten. Andernfalls schlägt die Anfrage mit einem `persistent_*` Fehlercode fehl, bevor die Runde beginnt.
 
-Fügen Sie bei einer Nicht-Streaming-Anfrage `background: true` hinzu, um eine Antwort-ID zurückzuerhalten, während der Zug weiter ausgeführt wird. Verwenden Sie diese ID, um den Status abzulesen, den Abbiegevorgang abzubrechen oder ihn zu steuern. Siehe [Hintergrund und dauerhafte Antworten](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Senden Sie die Anfrage mit `stream: true`. Eine Nicht-Streaming-Anfrage mit `background: true` schlägt mit 502 fehl, während die Runde weiterläuft, und eine laufende Runde kann noch nicht von der ID gelesen, abgebrochen oder gesteuert werden. Siehe [Hintergrund und dauerhafte Antworten](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Bereitstellungsszenarien
 

@@ -9,33 +9,33 @@ OmniRoute の圧縮は、エンジンコントラクトを中心に構築され�
 
 ## モード
 
-| モード       | エンジンパス                                                                                             | 想定される入力                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `off`        | なし                                                                                                     | プロンプトの正確な保持                                   |
-| `lite`       | Caveman liteヘルパー                                                                                     | 低リスクの常時クリーンアップ                             |
-| `standard`   | Caveman                                                                                                  | 自然言語プロンプトの要約                                 |
-| `aggressive` | Caveman + 履歴/ツール要約機能                                                                            | 長いチャットセッション                                   |
-| `ultra`      | Caveman + プルーニングヘルパー                                                                           | コンテキスト制限からの回復                               |
-| `rtk`        | RTK                                                                                                      | ターミナル、シェル、ビルド、テスト、およびgit出力        |
-| `omniglyph`  | OmniGlyph                                                                                                | ネイティブプロバイダーワイヤ上の画像としてのコンテキスト |
-| `stacked`    | パイプライン。リクエストのデフォルトは `session-dedup -> lite` です。`rtk -> caveman` はオプトインです。 | 混合ツールログと散文、最大節約                           |
+| モード       | エンジンの経路                                                                                          | 意図した入力                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `off`        | なし                                                                                                    | 正確な即時保存                                      |
+| `lite`       | 穴居人のライトヘルパー                                                                                  | 低リスクの常時クリーンアップ                        |
+| `standard`   | 穴居人                                                                                                  | 自然言語の即時要約                                  |
+| `aggressive` | 穴居人+ history/toolサマライザー                                                                        | 長時間のチャットセッション                          |
+| `ultra`      | Caveman +剪定ヘルパー                                                                                   | コンテキスト制限の回復                              |
+| `rtk`        | RTK                                                                                                     | ターミナル、シェル、ビルド、テスト、および git 出力 |
+| `omniglyph`  | OmniGlyph                                                                                               | ネイティブプロバイダーワイヤー上のContext-as-image  |
+| `stacked`    | 構成されたパイプライン。シードされたStandard Savingsプロファイルは`session-dedup -> lite`を使用します。 | ツールのログと散文が混在し、最大限の節約が可能      |
 
 ### OmniGlyph圧縮プロファイル
 
-`omniglyph`エンジン（パッケージ `omniglyph`、1.4.0以降）は、圧縮設定の `omniglyph.profile` を介してグローバルに、またはスタックされたパイプラインのステップ設定を介してステップごとに設定される、名前付きセマンティックプロファイルを受け入れます。
+`omniglyph`エンジン (パッケージ`omniglyph`、 1.4.0 +) は、圧縮設定の`omniglyph.profile`を介してグローバルに設定されるか、スタックされたパイプラインのステップ構成を介してステップごとに設定される名前付きセマンティック プロファイルを受け入れます。
 
-| プロファイル  | 境界                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------- |
-| `aggressive`  | デフォルト。公開されたレシートが測定したポリシー — 画像システム、ツールドキュメント、および密な履歴 |
-| `balanced`    | ライブ状態をネイティブに保ち、最後の8ターンを保護し、古いクローズされた履歴を折りたたみます         |
-| `coding-safe` | 権限、ツールスキーマ、およびライブツール出力をネイティブに保ち、最後の12ターンを保護します          |
-| `passthrough` | 変換せずにルーティングします。エンジンはスキップされます。                                          |
+| プロフィール  | 境界                                                                                                              |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | デフォルト。公開されたレシートで測定されたポリシーは、 —画像システム、ツール ドキュメント、および緻密な履歴です。 |
+| `balanced`    | ライブ状態をネイティブに維持し、最後の 8 ターンを保護し、古い閉じられた履歴を折りたたみます                       |
+| `coding-safe` | 権限、ツール スキーマ、ライブ ツール出力をネイティブに維持し、最後の 12 ターンを保護します                        |
+| `passthrough` | 変換せずにルートします。エンジンがスキップされる                                                                  |
 
-プロファイルは**上限であり、下限ではありません**。パッケージ内の `mergeCompressionProfileOptions` は、プロファイルが閉じた損失のあるレーンを呼び出し元がオーバーライドして再度開くことを拒否するため、`coding-safe` の下ではステップごとの `preserveSystemPrompt: false` でシステム圧縮を再度有効にすることはできません。
+プロフィールは、**床ではなく天井**: パッケージ内の`mergeCompressionProfileOptions`呼び出し元がプロファイルによって閉じられた損失のあるレーンを再度オーバーライドすることを拒否するため、ステップごとの`preserveSystemPrompt: false` `coding-safe`の下でシステム圧縮を再度有効にすることができません。
 
-このコードベースで測定された結果：`coding-safe` と `balanced` は `minCompressChars` を最大値まで引き上げ、システム、ツールスキーマ、およびツール結果をネイティブに保ちます。そのため、まだ履歴が蓄積されていないセッションは `below_min_chars` で停止し、エンジンは何も変換しません。これが、デフォルトが最も安全なプロファイルではなく `aggressive` である理由です。
+このコードベースで測定: `coding-safe`と`balanced` `minCompressChars`最大まで引き上げ、システム、ツール スキーマ、ツール結果をネイティブに維持するため、履歴がまだ蓄積されていないセッションは`below_min_chars`で停止し、エンジンは何も変換しません。そのため、デフォルトは最も安全なプロファイルではなく`aggressive`です。
 
-パッケージは、その環境設定から自身のモデルスコープとプロファイルを解決します。OmniRouteは決して決定を委譲しません。アダプターはモデルゲートをパッケージの最も制限的なスコープに固定するため、ホスト環境設定は許可リストを狭めることしかできず、OmniRouteが測定したレシートを超えて広げることはできません。
+パッケージは、環境構成から独自のモデル スコープとプロファイルを解決します。 OmniRoute決定を委任することはありません。アダプターはモデル ゲートをパッケージの最も制限されたスコープに固定するため、ホスト環境の設定はホワイトリストを狭めることしかできず、 OmniRouteの測定された受信を超えて広げることはできません。
 
 ## エンジンレジストリ
 
@@ -67,19 +67,20 @@ Caveman、 RTK、およびLLMLingua-2以外にも、レジストリにはいく�
 | セッション重複除去     | `session-dedup`  | コンテンツに対応したクロスターン重複排除 (TokenMizer からインスピレーションを得た): 同じセッションの以前のターンですでに表示されていたテキストを省略します。                                             |
 | 読み取りライフサイクル | `read-lifecycle` | オプトイン、デフォルトはオフ。厳密に後のRead/Write同じパスに触れると、読み取りツールの結果を短いスタブに折りたたみます。非可逆性とセマンティック: 前のターンにすでに送信されたメッセージを書き換えます。 |
 
-**CCRプロトコル取得命令 (#8033):**初めてCCRリクエスト内の≥ 1 ブロックを置き換えるとき、エンジンは呼び出し元にマーカーを教える単一の冪等`system`メッセージ ( `[CCR protocol]`センチネルで始まる) を先頭に追加します。 →ツール規約: `[CCR retrieve hash=<24hex> chars=N]`マーカーの意味、ハッシュをそのままコピーする必要があること ( — 24 個の 16 進文字すべてが間違ってコピーされたハッシュは、「ブロックが見つからない」ミスの原因である可能性があります)、そして、 `[dedup:ref sha=...]`マーカーは「ツールを呼び出す」のではなく、「歴史を振り返る」ことを意味します。メモが挿入されます**呼び出し側がアドバタイズした`tools[]`が実際に`omniroute_ccr_retrieve`に到達できることが証明された場合のみ**(`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) —そのツールを持たない単純な OpenAI 互換の呼び出し元は、到達できないものを呼び出す命令を受け取ることはありません。冪等性は、注入前にセンチネルのメッセージ履歴をスキャンすることによって強制されるため、マルチターン リクエスト (前のメッセージを再生する) では、ターンごとに 1 回メモがスタックされません。
+**CCR retrieve-protocol instruction (#8033):** when compression leaves a marker in a request, in a message or inside a Claude `tool_result`, the pipeline adds a single, idempotent system note (leading with the `[CCR protocol]` sentinel). A Claude Messages body gets it at the end of the top-level `system` field; other bodies get a leading `system` message. The first marker in a conversation therefore changes the start of the prompt and costs one prompt-cache miss. The note teaches the caller the marker → tool contract: what a `[CCR retrieve hash=<24hex> chars=N]` marker means, that the hash must be copied verbatim (all 24 hex characters — mis-copied hashes are the likely cause of "block not found" misses), and that a `[dedup:ref sha=...]` marker means "look back in history", not "call the tool". The note is injected **only when the caller's advertised `tools[]` proves it can actually reach `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — a plain OpenAI-compatible caller without that tool never receives an instruction to call something it cannot reach. Idempotency is enforced by scanning the message history for the sentinel before injecting, so multi-turn requests (which replay prior messages) do not stack the note once per turn.
 
 ### 関連性
 
-`compressToolResults`ステップ設定はデフォルトではオフです。この非可逆オプトインでは、テキストを含む最新のユーザー ターンに対して、テキストのみのOpenAIチャットとAnthropicツールの少なくとも 1,000 文字の結果がスコア付けされます。エラーとしてマークされた結果と、ソース コードのように見える出力はそのまま維持されます。空白行、Markdown 見出し、インライン コード、フェンスで囲まれたコード ブロック、および数字、パス、 URLs、エラー プレフィックス、スタック フレーム、または`key=value`ペアを含む行は、文字バジェットの範囲外に保持されます。
+`compressToolResults`ステップ設定はデフォルトではオフです。この非可逆オプトインでは、テキストのみのOpenAIチャットとAnthropicツールの結果を、テキストを含む最新のユーザー ターンに対して少なくとも 1,000 文字スコア付けします。エラーとしてマークされた結果と、ソース コードのように見える出力はそのまま維持されます。空白行、Markdown 見出し、インライン コード、フェンスで囲まれたコード ブロック、および数字、パス、 URLs、エラー プレフィックス、スタック フレーム、または`key=value`ペアを含む行は、文字バジェットの範囲外に保持されます。
 
 ## 穴居人
 
 Caveman モードは、通常の散文の意味上の凝縮に重点を置いています。
 
 - フェンスで囲まれたコード ブロック、 URLs、 JSON、パス、および構造化データを保持します。フェンスのない複数行のコードは、その行の大部分がコード (`caveman.ts:241`) のように見える場合にのみ保護されます。
-- フィラー、ヘッジ、繰り返される文脈、および冗長な接続句を削除します。
-- `open-sse/services/compression/rules/`で言語対応ファイル ルール パックをサポートします
+- フィラー、丁寧なフレーミング、繰り返される文脈、冗長な接続表現を削除します。
+- 冠詞と略語を除き、疑問の言葉 (「おそらく」、「私はそう思う」) を保持し、否定の直後の言葉だけを残します。
+- `open-sse/services/compression/rules/`で言語対応ファイル ルール パックをサポート
 - 従来の`standard`、 `aggressive`、および`ultra`モードを通じて引き続き利用可能
 
 ダッシュボード表面は`Dashboard -> Context & Cache -> Caveman`です。
@@ -109,7 +110,7 @@ RTKアップストリームは、コマンド出力圧縮のための`60-90%`節
 
 ## LLMLingua-2 (セマンティックプルーニング)
 
-LLMLingua-2モードの実行**セマンティックトークンプルーニング**ルールベースの Caveman エンジンとRTKエンジンを補完する、小さなONNXトークン分類子を使用した散文:
+LLMLingua-2モードの実行**セマンティックトークンプルーニング**散文では、ルールベースの Caveman エンジンとRTKエンジンを補完する、小さなONNXトークン分類子を使用します。
 
 - 非システム メッセージの散文のみを圧縮します。フェンスで囲まれたコード ブロックとその他の保存された構造は決して変更されません
 - `@atjsh/llmlingua-2`バックエンド ( `@huggingface/transformers`経由のONNX ) をワーカー スレッドで実行するため、モデル推論がリクエスト イベント ループをブロックすることはありません
@@ -120,24 +121,27 @@ LLMLingua-2モードの実行**セマンティックトークンプルーニン�
 
 ### モデル
 
-デフォルトのモデルは**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`、 ~ 57 MB、高速)。より高い精度**BERTベース**モデル (`Arcoldd/llmlingua4j-bert-base-onnx`、 ~ 710 MB) は、エンジン設定`model`フィールドから入手できます。 `@huggingface/transformers` 、最初の呼び出し (`modelStore.ts`) で、選択されたモデルをHuggingFaceハブから`${DATA_DIR}/models/llmlingua`に遅延ダウンロードします。 `modelPath`設定オーバーライドは、代わりにローカル コピーをポイントします (オフライン/エアギャップ インストール)。
+デフォルトのモデルは**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`、 ~ 57 MB、高速)。より高い精度**BERTベース**モデル (`Arcoldd/llmlingua4j-bert-base-onnx`、 ~ 710 MB) は、エンジン設定`model`フィールドから入手できます。 `@huggingface/transformers`、最初の呼び出し (`modelStore.ts`) で、選択されたモデルをHuggingFaceハブから`${DATA_DIR}/models/llmlingua`に遅延ダウンロードします。 `modelPath`設定オーバーライドは、代わりにローカル コピーをポイントします (オフライン/エアギャップ インストール)。
 
 ### オプションの依存関係とオンデマンドのインストール
 
-プルーナブルなLLMLinguaランタイム ピア スタックは次のとおりです。**オプション**。 2 つのパッケージが`package.json`で`optionalDependencies`として宣言され、保持されます。**外部の**実稼働ビルドによる (`scripts/build/prepublish.ts`はそれらをバンドルしません):
+LLMLinguaランタイム スタックは次のとおりです。**オプション**。 3 つのパッケージが`package.json`で`optionalDependencies`として宣言され、保持されます。**外部の**実稼働ビルドによる (`scripts/build/prepublish.ts`はそれらをバンドルしません):
 
-| パッケージ           | バージョン (ピン) | 注意事項                                           |
-| -------------------- | ----------------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`           | エントリーパッケージ。他の人をピアとして宣言します |
-| `js-tiktoken`        | `^1.0.20`         | トークナイザー                                     |
+| パッケージ                  | バージョン | 注意事項                                           |
+| --------------------------- | ---------- | -------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`    | エントリーパッケージ。他の人をピアとして宣言します |
+| `@huggingface/transformers` | `^4.3.2`   | ONNXモデルをロードして実行します                   |
+| `js-tiktoken`               | `^1.0.20`  | トークナイザー                                     |
 
-`@huggingface/transformers`は`^4.2.0`に固定されます (ローカル埋め込みパスと共有され、スタンドアロン バンドルにもトレースされます)。 `@atjsh/llmlingua-2@2.0.5` `"^3.5.2 || ^4.0.0"`とピアリングするため、 Transformers.js v3 と v4 の両方がサポートされます。 2.0.4 以降、 `@atjsh/llmlingua-2` `@tensorflow/tfjs`必要としなくなり、最大の単一貢献者 (TensorFlow.js) がSLMスタックから削除されました。上記の 2 つのパッケージのみがプルーニング可能なSLMピアです。標準の`npm install` (dev) は、オプションの依存関係が省略されない限り、オプションのスタックを自動的にインストールします。
+`@huggingface/transformers`はローカルの埋め込みパスと共有され、スタンドアロン バンドルにもトレースされます。 `@atjsh/llmlingua-2@3.0.0` `^4.2.0`とピアリングしているため、 Transformers.js v3 はサポートされなくなりました。 2.0.4 以降、 `@atjsh/llmlingua-2` `@tensorflow/tfjs`必要としなくなり、最大の単一貢献者 (TensorFlow.js) がSLMスタックから削除されました。標準の`npm install` (dev) は、オプションの依存関係が省略されない限り、オプションのスタックを自動的にインストールします。
 
-**オンデマンドの理由:** npm で公開されたパッケージ、スタンドアロン バンドル、およびDockerイメージ シップ**それなし**スリムを維持するためのこれらのデプス。これらが存在しない場合、ワーカーの依存関係ゲート ( `worker.ts`の`@atjsh/llmlingua-2`解決プローブ) が失敗し、エンジンが**サイレントにフェールオープンします**— LLMLinguaを選択すると、操作は行われなくなります (テキストは変更されずに返され、エラーはログに記録されません)。プルーニングされた環境でアクティブ化するには、オプションのスタックをインストールします。
+**Where they come from:** the published Docker image includes these packages. The npm package does not carry them inside: npm installs them next to OmniRoute, unless optional dependencies are omitted. A standalone build copies them from the root `node_modules` when they are installed there.
+
+これらが存在しない場合、ワーカーの依存関係ゲート ( `worker.ts`の`@atjsh/llmlingua-2`解決プローブ) が失敗し、エンジンが**サイレントにフェールオープンします**LLMLinguaを選択する—は no-op になります (テキストは変更されずに返され、エラーはログに記録されません)。プルーニングされた環境でアクティブ化するには、オプションのスタックをインストールします。
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs`削除 (2.0.4 +) により、以前の支配的な~ 800 MBコントリビュータ—が削除されます。残りのフットプリントは、 transformers.js + onnxruntime-node ランタイムに加え、最初の使用時に (npm 経由ではなく) ダウンロードされたTinyBERTモデル (~ 57 MB) です。
@@ -145,26 +149,26 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 環境ごと:
 
 - **開発 / `npm install`** `--omit=optional` (または`--no-optional`) を渡さない限り、 —自動的にインストールされます。アクションは必要ありません。
-- **グローバル npm (`npm i -g omniroute`) / スタンドアロン**—インストールされたパッケージ ディレクトリ内で上記の install コマンドを実行するか、オプションの deps を省略せずに再インストールします。
-- **Docker** —派生イメージ レイヤーに install コマンドを追加します。公開された画像は設計上スリムに出荷されます。
-- **VPS (PM2)** —アプリの`node_modules`にインストールし、プロセスを再起動して、ワーカーがゲートを再プローブするようにします。
+- **グローバルnpm install / スタンドアロン**—インストールされたパッケージ ディレクトリ内で上記の install コマンドを実行するか、オプションの deps を省略せずに再インストールします。
+- **Docker** —公開されたイメージにはパッケージが含まれているため、インストールするものは何もありません。 `modelPath`がローカル コピーを指さない限り、モデルは最初の使用時にHuggingFaceハブからダウンロードされます。
+- **VPS (PM2)** —アプリの`node_modules`にインストールし、ワーカーがゲートを再プローブするようにプロセスを再起動します。
 - **Next.jsスタンドアロン (`npm run build` → `.build/next/standalone/server.js`)** 。このコマンドはネイティブの依存関係をチェックし、 Next.jsをビルドし、ビルドが成功した後に`scripts/build/colocate-standalone.mjs`を実行します。コロケーション スクリプトはワーカーを esbuild にバンドルし、そのオプションの依存関係をスタンドアロン ツリーにコピーします。これは、 Next.jsトレースでは依存関係が省略されるためです。コロケーションはべき等であり、依存関係が存在しない場合、エンジンはフェールオープンします。
 
 **アクティブであることを確認します。** LLMLinguaを選択すると、実際の散文は実際に縮小し (エンジンはフェールオープンを停止します)、最初のリクエストによって`${DATA_DIR}/models/llmlingua`へのモデルのダウンロードがトリガーされます。ゲートは意図的に`@atjsh/llmlingua-2` —のみをプローブし、他のピアは ESM 専用であり、 —存在する場合でも`require.resolve`それらにスローされるため、 `import()`時点で本当にピアが欠落している場合でもワーカーはフェールオープンします。
 
-## スタックパイプライン
+## スタックされたパイプライン
 
-スタックモードでは、パイプラインの各ステップを順番に実行します。デフォルトは次のとおりです。
+スタックモードでは、対象となるステップをパイプラインの順序で実行します。シードされた**標準貯蓄**プロファイルは`session-dedup -> lite`を使用します。非可逆ステップでは、[リクエストのオーバーライドまたはダッシュボードのオプトインが](COMPRESSION_GUIDE.md#per-request-override)必要です。冗長な散文が混在するノイズの多いログの場合、スタックの例は次のとおりです。
 
 ```txt
 rtk -> caveman
 ```
 
-プロンプトにコマンド出力と人間またはアシスタントによる文章が混在する、コーディングエージェントのセッションで使用します。まず RTK がノイズの多いツールログを削減し、次に Caveman が残りの自然言語を圧縮します。
+これは、プロンプトがコマンド出力と人間またはアシスタントの文章を組み合わせるコーディング エージェント セッションに使用します。 RTK最初にノイズの多いツール ログを削減し、次に Caveman が残りの自然言語を圧縮します。
 
-パイプラインのステップは、圧縮設定の `stackedPipeline` または圧縮コンボを通じて設定します。
+パイプライン ステップは、圧縮設定で`stackedPipeline`を使用するか、圧縮コンボを通じて構成されます。
 
-両方のエンジンが同じ対象ペイロードを削減すると、削減効果が複合されます。
+両方のエンジンが同じ対象ペイロードを削減すると、節約はさらに増大します。
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

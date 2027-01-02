@@ -39,13 +39,13 @@ web-cookie பரிமாற்றங்களுக்கான பகிர�
 பயன்படுத்துகிறது; அதேசமயம் ஒவ்வொரு கோரிக்கையும் `cookieMode: "ephemeral"`-ஐப் பயன்படுத்துகிறது. எனவே கணக்குகளும்
 கோரிக்கைகளும் பரிமாற்ற-நிலை இணைப்புகளைப் பகிர்ந்துகொள்கின்றன, ஆனால் ஒரு wreq அமர்வையோ cookie jar-ஐயோ ஒருபோதும் பகிர்வதில்லை.
 
-| வழங்குநர்  | சுயவிவரம்     | பாவனை செய்யப்பட்ட OS | ஸ்ட்ரீம் EOF கொள்கை                      |
-| ---------- | ------------- | -------------------- | ---------------------------------------- |
-| Claude     | `chrome_146`  | Linux                | `[DONE]`-ஐச் சேர்க்கும்                  |
-| Perplexity | `firefox_151` | macOS                | `event: end_of_stream`-ஐச் சேர்க்கும்    |
-| Grok       | `chrome_146`  | Linux                | `[DONE]`-ஐ விலக்கும்                     |
-| Notion     | `chrome_146`  | Windows              | `[DONE]`-ஐச் சேர்க்கும்                  |
-| LMArena    | `chrome_146`  | Windows              | சென்டினல் இல்லை; நேட்டிவ் EOF-இல் மூடும் |
+| வழங்குநர்    | சுயவிவரம்      | பாவனை செய்யப்பட்ட OS | ஸ்ட்ரீம் EOF கொள்கை                    |
+| ---------- | ------------- | ----------------- | --------------------------------- |
+| Claude     | `chrome_146`  | Linux             | `[DONE]`-ஐச் சேர்க்கும்               |
+| Perplexity | `firefox_151` | macOS             | `event: end_of_stream`-ஐச் சேர்க்கும் |
+| Grok       | `chrome_146`  | Linux             | `[DONE]`-ஐ விலக்கும்                |
+| Notion     | `chrome_146`  | Windows           | `[DONE]`-ஐச் சேர்க்கும்               |
+| LMArena    | `chrome_146`  | Windows           | சென்டினல் இல்லை; நேட்டிவ் EOF-இல் மூடும் |
 
 - ஸ்ட்ரீமிங் நேட்டிவ் response `ReadableStream`-ஐ நேரடியாகப் பயன்படுத்துகிறது; தற்காலிகக் கோப்போ sidecar-ஓ
   உருவாக்கப்படுவதில்லை.
@@ -180,10 +180,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini மாதிரிகளுக்கான அங்கீகரிக்கப்பட்ட API இடைமுகங்கள்.** Google அதன் APIs மூலம் Gemini க்கு நிரல் அணுகலை வழங்குகிறது, இது OmniRoute சாதாரண API-விசை வழங்குநர்களாக ஆதரிக்கிறது:
 
-| வழங்குநர் ஐடி | டாஷ்போர்டு பெயர்          | நற்சான்றிதழ்                                                                          |
-| ------------- | ------------------------- | ------------------------------------------------------------------------------------- |
-| `gemini`      | Gemini (Google AI Studio) | Google AI Studio இலிருந்துGemini API விசை (இலவச அடுக்கு உள்ளது)                       |
-| `vertex`      | உச்சி AI                  | சேவை கணக்கு JSON, OAuth அணுகல் டோக்கன் அல்லது வெர்டெக்ஸ் எக்ஸ்பிரஸ் API விசை (Gemini) |
+| வழங்குநர் ஐடி | டாஷ்போர்டு பெயர்             | நற்சான்றிதழ்                                                                  |
+| ----------- | ------------------------- | -------------------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI Studio) | Google AI Studio இலிருந்துGemini API விசை (இலவச அடுக்கு உள்ளது)               |
+| `vertex`    | உச்சி AI                   | சேவை கணக்கு JSON, OAuth அணுகல் டோக்கன் அல்லது வெர்டெக்ஸ் எக்ஸ்பிரஸ் API விசை (Gemini) |
 
 இந்த வழங்குநர்கள் API அணுகலுக்கான நற்சான்றிதழ்கள் Google சிக்கல்களைப் பயன்படுத்துகின்றனர், Antigravity தயாரிப்பு அமர்வு போலல்லாமல். அவை ஒவ்வொரு பயன்பாட்டையும் இணக்கமாகச் செய்வதில்லை அல்லது அமலாக்கத்தின் ஆபத்தை அகற்றுவதில்லை: ஒவ்வொன்றும் அதன் சொந்த விதிமுறைகளால் நிர்வகிக்கப்படுகிறது, ஆபரேட்டர் அவற்றின் வரிசைப்படுத்தலைச் சரிபார்க்க வேண்டும். எடுத்துக்காட்டாக, [Gemini API கூடுதல் சேவை விதிமுறைகள்,](https://ai.google.dev/gemini-api/terms) API கிளையண்டுகள் ஐரோப்பிய பொருளாதாரப் பகுதி, சுவிட்சர்லாந்து அல்லது யுனைடெட் கிங்டம் ஆகியவற்றில் உள்ள பயனர்களுக்குக் கிடைக்கும்போது, கட்டணச் சேவைகளை மட்டுமே அனுமதிக்கும், மேலும் Google இன் தயாரிப்புகளை மேம்படுத்த, செலுத்தப்படாத சேவைகளுக்கு அனுப்பப்படும் உள்ளடக்கம் பயன்படுத்தப்படலாம். Vertex AI பதிலாக Google கிளவுட் விதிமுறைகளின் கீழ் வருகிறது ( [சேவை குறிப்பிட்ட விதிமுறைகள்](https://cloud.google.com/terms/service-terms) ). விலை மற்றும் ஒதுக்கீடுகள் Antigravity சந்தாவை விட அந்த API விதிமுறைகளைப் பின்பற்றுகின்றன.
 
@@ -238,42 +238,42 @@ interface CliFingerprint {
 
 ---
 
-## MITM பதிலாள் (Antigravity, Linux/macOS/Windows)
+## MITM ப்ராக்ஸி (Antigravity, Linux/macOS/Windows)
 
-`OPENAI_BASE_URL` வழியாகத் திருப்பிவிட முடியாத இருமக் கோப்புகளைக் கொண்ட CLI-களுக்காக, OmniRoute ஒரு உள்ளூர் TLS-முடிவுறுத்தும் பதிலாளை இயக்குகிறது. இறுதிப்புள்ளிகள் `src/app/api/cli-tools/antigravity-mitm/`-இன் கீழ் உள்ளன.
+பைனரிகளை `OPENAI_BASE_URL` வழியாக திருப்பிவிட முடியாத CLIs க்கு, OmniRoute உள்ளூர் TLS-டெர்மினேட்டிங் ப்ராக்ஸியை இயக்குகிறது. இறுதிப்புள்ளிகள் `src/app/api/cli-tools/antigravity-mitm/` கீழ் வாழ்கின்றன.
 
-| முறை   | இறுதிப்புள்ளி                           | நோக்கம்                                            |
-| ------ | --------------------------------------- | -------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | நிலை — இயங்குகிறது, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM-ஐத் தொடங்கு (`apiKey` + `sudoPassword` தேவை)  |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM-ஐ நிறுத்து                                    |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | மாதிரி மாற்றுப்பெயர்களைப் பட்டியலிடு               |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ஒரு கருவிக்கான மாதிரி மாற்றுப்பெயர்களைச் சேமி      |
+| முறை   | இறுதிப்புள்ளி                             | நோக்கம்                                         |
+| ------ | --------------------------------------- | --------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | நிலை — இயங்கும், pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM தொடங்கு ( `apiKey` + `sudoPassword` தேவை) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM நிறுத்து                                  |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | பட்டியல் மாதிரி மாற்றுப்பெயர்கள்                    |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ஒரு கருவிக்கான மாதிரி மாற்றுப்பெயர்களைச் சேமிக்கவும் |
 
-இடைமறிக்கப்படும் இலக்கு புரவலன்: **`daily-cloudcode-pa.googleapis.com`** (Antigravity-யின் மேல்நிலைச் சேவை).
+இலக்கு இடைமறித்த ஹோஸ்ட்:**`daily-cloudcode-pa.googleapis.com`** (Antigravity இன் அப்ஸ்ட்ரீம்).
 
 ### தொடக்க வரிசை (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned` வழியாக சுய-கையொப்பமிட்ட சான்றிதழை உருவாக்கு (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. கணினியின் நம்பிக்கைச் சேமிப்பகத்தில் சான்றிதழை நிறுவு — `cert/install.ts`
-3. `127.0.0.1 daily-cloudcode-pa.googleapis.com` புரவலர் பதிவைச் சேர் — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (இயல்புநிலை `443`) உடன் `src/mitm/server.cjs`-ஐ உருவாக்கி இயக்கு
-5. PID-ஐ `<DATA_DIR>/mitm/.mitm.pid`-இல் நிலையாகச் சேமி
+1. `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` வழியாக சுய கையொப்பமிடப்பட்ட சான்றிதழை உருவாக்கவும்
+2. சிஸ்டம் டிரஸ்ட் ஸ்டோருக்கு — `cert/install.ts` சான்றிதழை நிறுவவும்
+3. ஹோஸ்ட்கள் உள்ளீடு `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts` சேர்க்கவும்
+4. `src/mitm/server.cjs` `ROUTER_API_KEY` + உடன் ஸ்பான் `443` `MITM_LOCAL_PORT`
+5. PID முதல் `<DATA_DIR>/mitm/.mitm.pid` வரை தொடர்ந்து இருங்கள்
 
-### Linux இயக்கநேர நம்பிக்கைச் சேமிப்பகக் கண்டறிதல் — `cert/install.ts`
+### Linux டைனமிக் டிரஸ்ட்-ஸ்டோர் கண்டறிதல் — `cert/install.ts`
 
-`getLinuxCertConfig()` முன்னுரிமைப் பட்டியலில் சென்று, முதலில் இருக்கும் கோப்பகத்தைத் தேர்ந்தெடுக்கிறது:
+`getLinuxCertConfig()` ஒரு முன்னுரிமை பட்டியலில் நடந்து, ஏற்கனவே இருக்கும் முதல் கோப்பகத்தைத் தேர்ந்தெடுக்கிறது:
 
-| விநியோகக் குடும்பம்      | கோப்பகம்                                    | புதுப்பிப்புக் கட்டளை    |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| டிஸ்ட்ரோ குடும்பம்         | அடைவு                                       | கட்டளையைப் புதுப்பிக்கவும்    |
+| ---------------------- | ------------------------------------------- | ------------------------ |
+| டெபியன் / உபுண்டு        | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| ஆர்ச் / CachyOS / மஞ்சாரோ | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE               | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-சான்றிதழ் கோப்புப்பெயர்: `omniroute-mitm.crt`. `getCertFingerprint()` மூலம் கைரேகைப் பொருத்தம் (DER-இன் SHA-1).
+சான்றிதழ் கோப்பு பெயர்: `omniroute-mitm.crt`. `getCertFingerprint()` ( DER இன்SHA-1 ) வழியாக கைரேகை பொருத்தம்.
 
-கூடுதலாக, `certutil` கிடைக்கும்போது `updateNssDatabases()` ஒவ்வொரு பயனருக்குமான NSS தரவுத்தளங்களில் நிறுவுகிறது: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, அனைத்து Firefox சுயவிவரங்கள் (snap உட்பட); பயன்படுத்தப்படும் புனைப்பெயர் **`OmniRoute MITM Root CA`**.
+கூடுதலாக, `certutil` கிடைக்கும் போது `updateNssDatabases()` ஒவ்வொரு பயனருக்கும் NSS DBs இல் நிறுவுகிறது: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, அனைத்து பயர்பாக்ஸ் சுயவிவரங்கள் (ஸ்னாப் உட்பட), புனைப்பெயரில்**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
@@ -282,18 +282,20 @@ interface CliFingerprint {
 
 ### அங்கீகாரம்
 
-அனைத்து MITM இறுதிப்புள்ளிகளுக்கும் நிர்வாக அங்கீகாரம் (`requireCliToolsAuth`) தேவை. sudo கடவுச்சொல் தொகுதிப் பரப்பில் தற்காலிகமாகச் சேமிக்கப்படுகிறது (`globalThis`-இல் ஒருபோதும் இல்லை), மேலும் `stopMitm()` அழைக்கப்படும்போது அழிக்கப்படுகிறது.
+அனைத்து MITM இறுதிப்புள்ளிகளுக்கும் மேலாண்மை அங்கீகாரம் (`requireCliToolsAuth`) தேவை. சூடோ கடவுச்சொல் மாட்யூல் ஸ்கோப்பில் தேக்ககப்படுத்தப்பட்டு (ஒருபோதும் `globalThis` இல்லை) மற்றும் `stopMitm()` இல் அழிக்கப்பட்டது.
+
+---
 
 ## பயனர் முகவர் — env vars (`.env.example` பிரிவு 12)
 
-| மாறி                | இயல்புநிலை                                             |
-| ------------------- | ------------------------------------------------------ |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`                   |
-| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)`          |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                            |
-| `KIRO_USER_AGENT`   | _(அமைக்கப்படவில்லை; கீழே உள்ள குறிப்பைப் பார்க்கவும்)_ |
-| `QODER_USER_AGENT`  | `Qoder-Cli`                                            |
-| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                                       |
+| மாறி                | இயல்புநிலை                                     |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(அமைக்கப்படவில்லை; கீழே உள்ள குறிப்பைப் பார்க்கவும்)_  |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 டைனமிக் லுக்அப் மூலம் `open-sse/executors/base.ts::buildHeaders()` ஆல் உட்கொள்ளப்படுகிறது.** வழங்குநர்கள் புதிய CLI பதிப்புகளை வெளியிடும் போது இவற்றை பம்ப் செய்யவும்** — பழமையான UA சரங்கள் காலாவதியான வாடிக்கையாளர்களாக நிராகரிக்கத் தொடங்குகின்றன.
 
@@ -301,18 +303,18 @@ Kiro அதன் அடையாளத்தை `open-sse/shared/kiroIdentity.t
 
 ## CLI இணக்கத்தன்மைப் பயன்முறை மாற்றிகள் (`.env.example` பிரிவு 13)
 
-| மாறி                       | விளைவு                       |
-| -------------------------- | ---------------------------- |
-| `CLI_COMPAT_CODEX=1`       | Codex கைரேகை                 |
-| `CLI_COMPAT_CLAUDE=1`      | claude-cli கைரேகை            |
-| `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat கைரேகை   |
-| `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity கைரேகை           |
-| `CLI_COMPAT_KIRO=1`        | Kiro                         |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                       |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                  |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                     |
-| `CLI_COMPAT_CLINE=1`       | Cline                        |
-| `CLI_COMPAT_ALL=1`         | மேலே உள்ள அனைத்தையும் இயக்கு |
+| மாறி                       | விளைவு                     |
+| -------------------------- | -------------------------- |
+| `CLI_COMPAT_CODEX=1`       | Codex கைரேகை               |
+| `CLI_COMPAT_CLAUDE=1`      | claude-cli கைரேகை          |
+| `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat கைரேகை |
+| `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity கைரேகை         |
+| `CLI_COMPAT_KIRO=1`        | Kiro                       |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                     |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                   |
+| `CLI_COMPAT_CLINE=1`       | Cline                      |
+| `CLI_COMPAT_ALL=1`         | மேலே உள்ள அனைத்தையும் இயக்கு   |
 
 வழங்குநரின் IP **எப்போதும் பாதுகாக்கப்படுகிறது** — இந்த மாற்றி கோரிக்கையின் கம்பிவழி வடிவத்தை மட்டுமே மறுவடிவமைக்கிறது; இது வெளியேறும் IP-ஐ மாற்றாது.
 

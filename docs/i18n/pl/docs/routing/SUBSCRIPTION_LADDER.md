@@ -123,12 +123,9 @@ zresetowaniu działają bez niego.
 
 ## Kompozycja
 
-`subscription` i `thrifty` są wartościami `AutoTier`, więc można je łączyć z każdą kategorią:
-`auto/coding:thrifty`, `auto/reasoning:subscription` itd. Dwa płaskie identyfikatory
-(`auto/subscription`, `auto/thrifty`) są udostępniane w `/v1/models` oraz w panelu.
+`subscription` i `thrifty` są wartościami `AutoTier`, zatem łączą się z każdą kategorią i każdą [rodziną modeli](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` i tak dalej. Dwa płaskie identyfikatory (`auto/subscription`, `auto/thrifty`) są reklamowane w `/v1/models` i na pulpicie nawigacyjnym.
 
-Żaden z identyfikatorów nie należy do płatnej warstwy, dlatego `isPaidTierAutoId()` zwraca `false`
-dla obu, a `auto/subscription` pozostaje dostępny po zastosowaniu `hidePaidModels`.
+Żaden identyfikator nie jest płatny, więc `isPaidTierAutoId()` zwraca `false` dla obu, a `auto/subscription` przetrwa `hidePaidModels`.
 
 ## Lokalizacja kodu
 

@@ -10,38 +10,38 @@ Vizuálny sprievodca každou sekciou panela OmniRoute.
 
 ---
 
-## ✨ Hlavné novinky vo v3.8.0
+## ✨ v3.8.0 Hlavné body
 
-Cyklus v3.7.x → v3.8.0 priniesol automatické smerovanie bez potreby konfigurácie, nových poskytovateľov, postupy OAuth, vyššiu odolnosť a výrazne prepracovanejšie používateľské prostredie CLI. Hlavné funkcie nájdete nižšie — úplné podrobnosti sú uvedené ďalej v dokumente a v odkazovaných špecifikáciách.
+Cyklus v3.7.x → v3.8.0 pridal automatické smerovanie s nulovou konfiguráciou, nových poskytovateľov, toky OAuth, hlbšiu odolnosť a oveľa bohatšie skúsenosti CLI. Funkcie nadpisu pod úplnými podrobnosťami — ďalej v dokumente a v prepojených špecifikáciách.
 
-- 🤖 **Automatické kombinácie / automatické smerovanie bez konfigurácie** — používajte predpony `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Využíva 16-faktorový mechanizmus hodnotenia a 6 starostlivo zostavených **balíkov režimov** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Poskytovateľ Command Code** (#2199) — plnohodnotná registrácia s katalógom modelov a sledovaním kvót
-- 🆕 **Poskytovateľ Z.AI** — nový poskytovateľ bezplatnej úrovne s označeniami kvót
-- 🎬 **Rozšírenie médií KIE** — rozšírený katalóg vrátane modelov na generovanie videa
-- 🔐 **Overovanie Devin** — desktopová aplikácia importuje existujúci kľúč API služby Devin; CLI používa lokálne prihlasovacie údaje `devin auth login`
-- 🆓 **8 nových bezplatných poskytovateľov** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Smerovanie podľa úrovní W1–W4 s ohľadom na manifesty** — manifesty poskytovateľov riadia vážený výber úrovne
-- 🎨 **Úplná kompatibilita Cursor s OpenAI** — volania nástrojov, streamovanie a správa relácií od začiatku do konca
-- 📊 **Využitie plánu Cursor Pro** — údaje o kvótach a cykloch sú zobrazené na paneli limitov poskytovateľov
-- ⚡ **Rozpis úrovní služby / analytika rýchlej úrovne Codex** — prehľad o spotrebe podľa jednotlivých úrovní
-- 📌 **Stabilné smerovanie podľa relácie** — relácie Codex zostávajú medzi jednotlivými interakciami priradené k rovnakému účtu
-- 🔊 **Vylepšenia Inworld TTS** — katalógy hlasov, streamovanie a zníženie latencie
-- 🔑 **Bezobslužné overovanie Kiro** — prihlásenie prostredníctvom lokálneho úložiska SQLite nástroja `kiro-cli`, bez potreby prehliadača
-- 📉 **Monitorovanie kvót a limitov DeepSeek** — denné a mesačné využitie je dostupné na paneli
-- 🔄 **Stratégia smerovania zohľadňujúca obnovenie limitov** — kombinácie teraz uprednostňujú účty, ktorých obdobie kvóty sa obnoví najskôr
-- ⏱️ **`fallbackDelayMs`** a **dynamická detekcia limitu nástrojov** — presnejšie časovanie náhradného riešenia a limity počtu nástrojov pre jednotlivých poskytovateľov
-- 🔧 **Degradácia režimu na pozadí (Responses API)** — ak nadradená služba nepodporuje dopytovanie na pozadí, systém prejde do synchrónneho režimu a vydá štruktúrované upozornenie
-- 🚦 **Klasifikácia chýb 429 podľa poskytovateľa** + prepínač `useUpstream429BreakerHints` — presnejšie správanie prerušovača s využitím informácií nadradenej služby o obmedzení frekvencie požiadaviek
-- 🩺 **Panel období nedostupnosti modelov** — sledujte blokovania jednotlivých modelov a manuálne ich znova povoľte v používateľskom rozhraní
-- 🔒 **Dynamická detekcia certifikátov MITM v systéme Linux** — funguje v distribúciách Debian/Ubuntu, Fedora/RHEL, Arch a ďalších
-- 💻 **Súprava vylepšení CLI** — viac ako 20 príkazov vrátane `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Vyhľadávanie modelov vkladania Qdrant** — automatická kontrola modelu vektorového úložiska
-- 🔑 **Kľúče API / kľúče Bearer s rozsahom `manage`** — vykonávajte administratívne operácie programovo prostredníctvom API
-- 🏥 **Analytika stavu cieľov kombinácií** + **štruktúrovaný nástroj na tvorbu kombinácií** — stav jednotlivých cieľov a nástroj používateľského rozhrania na zostavovanie krokov `(provider, model, connection)`
-- 🤝 **Poskytovateľ GitLab Duo OAuth** — prihlásenie pomocou prihlasovacích údajov GitLab
-- 🧠 **Vyrovnávacia pamäť Reasoning Replay** — hybridné uchovávanie záznamov odôvodňovania v pamäti a databáze SQLite
+- 🤖** Auto Combo / Zero-config automatické smerovanie** — použite predpony `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Podporované 16-faktorovým vyhodnocovacím motorom a 6 kurátormi** balíčky režimov** (rýchle dodanie, úspora nákladov, prvoradá kvalita, režim offline, spoľahlivosť na prvom mieste, režim chaosu)
+- 🆕** Poskytovateľ príkazového kódu** (#2199) — prvotriedna registrácia s katalógom modelov a sledovaním kvót
+- 🆕** Z. poskytovateľ AI** — nový poskytovateľ voľnej úrovne so štítkami kvót
+- 🎬** rozšírenie médií KIE** — rozšírený katalóg vrátane modelov generovania videa
+- 🔐** overenie Devin** — Desktop importuje existujúci kľúč Devin API ; CLI používa miestne poverenia `devin auth login`
+- 🆓** 8 nových bezplatných poskytovateľov** — LLM7, Lepton, UncloseAI, BazaarLink, dokončenia, Enally, FreeTheAi, príkazový kód
+- 🎯** Zjavné smerovanie vrstiev W1–W4** Poskytovateľ — manifestuje výber váženej úrovne jednotky
+- 🎨**Cursor úplná parita OpenAI** volania nástroja —, streamovanie, komplexná správa relácií
+- 📊** Použitie plánu Cursor Pro** Údaje o kvóte a cykle — sa objavili na informačnom paneli limitov poskytovateľa
+- ⚡** Rozdelenie úrovne služieb / rýchla analýza Codex** viditeľnosť spotreby — na úroveň
+- 📌** Pevné smerovanie na reláciu** — Codex relácie pripnú na rovnaký účet medzi ťahmi
+- 🔊** Vylepšenia Inworld TTS** — hlasové katalógy, streamovanie a vylepšenia latencie
+- 🔑**Kiro bezhlavá auth** prihlásenie — cez lokálny obchod `kiro-cli` SQLite, nie je potrebný žiadny prehliadač
+- 📉** monitorovanie kvót a limitov DeepSeek** Použitie — daily/monthly vystavené prostredníctvom ovládacieho panela
+- 🔄** Resetujte stratégiu smerovania** — kombá teraz uprednostňujú účty, ktorých okno kvóty sa resetuje najskôr
+- ⏱️**`fallbackDelayMs`** a** dynamická detekcia limitu nástroja** — jemnejšie načasovanie núdzového + limity počtu nástrojov na poskytovateľa
+- 🔧** Zníženie režimu na pozadí (Responses API)** — zahodí `background: true` a odpovie synchrónne, keď požiadavka prejde cez chat Completions, a zaznamená varovanie
+- 🚦** Klasifikácia podľa poskytovateľa 429** + `useUpstream429BreakerHints` prepína — jemnejšie správanie ističa pomocou upstreamových tipov na obmedzenie rýchlosti
+- 🩺** Prístrojová doska modelových cooldownov** — sledujte uzamknutia jednotlivých modelov a manuálne znova povoľte z UI
+- 🔒**MITM dynamická detekcia certifikátu Linux** — funguje v rámci Debian/Ubuntu, Fedora/RHEL, Arch a ďalších distribúcií
+- 💻** balík vylepšení CLI** — 20 príkazov + vrátane `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** objav modelu vkladania Qdrant** — automatická vektorová modelová sonda
+- 🔑**API kľúče / nosné kľúče s rozsahom `manage`** — vykonáva administrátorské operácie programovo cez API
+- 🏥** Kombinovaná analýza zdravia cieľov** +** štruktúrovaný combo builder** — na stavanie zdravia a UI pre každý cieľ na zostavenie krokov `(provider, model, connection)`
+- 🤝** Poskytovateľ GitLab Duo OAuth** prihlásenie — pomocou poverení GitLab
+- 🧠** Reasoning Replay Cache** — hybrid v pamäti + SQLite pretrvávanie stôp uvažovania
 
-📚 **Súvisiaca dokumentácia:** [Framework Skills](../frameworks/SKILLS.md) · [Pamäťový systém](../frameworks/MEMORY.md) · [Cloudoví agenti](../frameworks/CLOUD_AGENT.md) · [Webhooky](../frameworks/WEBHOOKS.md) · [Vyrovnávacia pamäť Reasoning Replay](../routing/REASONING_REPLAY.md)
+📚** Súvisiace dokumenty:** [Rámec zručností](../frameworks/SKILLS.md) · [Pamäťový systém](../frameworks/MEMORY.md) · [Cloud Agenti](../frameworks/CLOUD_AGENT.md) · [Webhooky](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Monitorovanie v reálnom čase: dostupnosť, pamäť, verzia, percentily latenci
 
 ---
 
-## 🎮 Testovacie prostredie modelov _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Testujte ľubovoľný model priamo z ovládacieho panela. Vyberte poskytovateľa, model a koncový bod, píšte pokyny pomocou editora Monaco Editor, sledujte odpovede v reálnom čase, prerušte ich počas streamovania a zobrazte metriky časovania.
+Otestujte akýkoľvek model priamo z palubnej dosky. Vyberte poskytovateľa, model a koncový bod, píšte výzvy pomocou editora Monaco, streamujte odpovede v reálnom čase, prerušte uprostred streamu a zobrazujte metriky časovania.
+
+### Ukážka lokálneho súboru
+
+OTVORENÉ** Súbor ukážky Playground →** vo vydaní dashboardu obsahujúceho diváka. Prehliadač prečíta iba vybratý súbor. Zobrazenie ukážky ho nikdy neodošle poskytovateľovi ani ho nepripojí k žiadosti. Nie je potrebná žiadna ďalšia služba ani prístup k miestnemu adresáru.
+
+- Otvorte priečinok ZIP a vyberte člena, ktorého chcete skontrolovať. Divák akceptuje až 8 MiB na archív, 256 záznamov, 2 MiB na člena, celkovú deklarovanú expanziu 16 MiB a maximálny 100-násobný kompresný pomer. Je možné otvoriť jeden vnorený archív. Šifrované, rozdelené, ZIP64, poškodené alebo nebezpečné archívy nie sú podporované.
+- Prepínajte medzi nimi** Tabuľka** a** Zdroj** pre súbory CSV a TSV. Obe zobrazenia sú len na čítanie. Textové súbory musia používať UTF-8 alebo UTF-16 so značkou poradia bajtov pre UTF-16.
+- Pre Markdown použite** Upraviť** , potom** Uložte kópiu** . Kópia si zachová pôvodné kódovanie, značku poradia bajtov a existujúce zakončenia riadkov. Nové riadky používajú prvý riadok končiaci v súbore. Ukážka skontroluje kópiu pred výberom cieľa. Limit je 262 144 jednotiek kódu UTF-16, pričom CRLF sa počítajú ako dve. Ak prehliadač spustí sťahovanie, pred zahozením konceptu skontrolujte stiahnutú kópiu. Zrušené alebo neúspešné uloženie ponechá originál a vaše úpravy nedotknuté. Zachová sa iba predvoľba zobrazenia Markdown. Ak chcete túto predvoľbu resetovať, vymažte kľúč lokálneho úložiska `omniroute.playground.markdown-view` lokality.
+- PDF a HTML zobrazujú vyhľadávateľný a voliteľný text. Prehliadač preskočí aktívny obsah a vložené médiá. Ukážky PDF sú obmedzené na 80 strán a 500 000 znakov. Skenovanie iba obrázkov vyžaduje externý prehliadač. Ak chcete súbor uvoľniť, zatvorte náhľad.
+
+### Pozrite si odkazy na webové obrázky
+
+In** Ihrisko → API** , vyberte** Odpovede** , váš model a autorizované pripojenie. Vyhľadávanie obrázkov používajte len vtedy, keď to zvolená trasa podporuje. Editor nepovoľuje automatické vyhľadávanie. Poskytovateľ môže za vyhľadávanie účtovať poplatky. Pre podporovanú požiadavku si zachovajte svoj existujúci model a zadajte a použite tieto [zdokumentované polia](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Odkazy na obrázky, dostupné titulky a zdrojové stránky sa zobrazujú nad nespracovanou odpoveďou. Otvorenie odkazu kontaktuje túto lokalitu. Trasa obsahujúca iba text nemusí vrátiť žiadne obrázky. Odstráňte možnosti obrázkov a výsledky, aby ste ich prestali vyžadovať. Pre obrazové vstupy s explicitne požadovanými detailmi `original` tabuľka hlási iné podrobnosti, keď poskytovateľ identifikuje rovnaký vstup a nahlási zmenu. Bez týchto dôkazov zostávajú skutočné podrobnosti neznáme. Ani jedna funkcia neurčuje, čo konkrétne predplatné podporuje.
 
 ---
 

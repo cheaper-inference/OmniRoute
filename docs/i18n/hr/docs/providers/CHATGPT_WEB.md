@@ -1,27 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Hrvatski)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Hrvatski)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (alias `cgpt-codex`) povezuje Codex Responses interakcije putem
-autentificirane ChatGPT sesije preglednika. Neovisan je o povučenom zajedničkom
-pružatelju `chatgpt-web` i koristi implementaciju s MIT obavijesti u
-`open-sse/vendor/codex-chatgpt-web/`, ažuriranu na upstream v4.0.7 commit
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Povlačenje zajedničkog pružatelja
+Aktivni pružatelj usluga `chatgpt-web` neovisni je adapter za chat preglednika vraćen u [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Njegovi uobičajeni zahtjevi za chat mogu uključivati slike i datoteke. Pozivi klijentskog alata odvojeni su od ChatGPT-ovih izvornih aplikacija. Generiranje slika, uređivanje slika i izvorni rezultati Deep Researcha trebaju vlastite putove isporuke. Ovlaštenje računa i dopuštenje za automatizaciju držite odvojeno od podrške adaptera. [ChatGPT pojmovi](https://openai.com/policies/terms-of-use/)
 
-Prethodni ID-jevi zajedničkog pružatelja `chatgpt-web` i `cgpt-web` više se ne isporučuju
-jer nije bilo moguće razjasniti podrijetlo njihove implementacije pre-key/proof-of-work.
-Eksplicitni zahtjevi prema bilo kojem od tih ID-jeva, uključujući ID-jeve modela s
-početnom kosom crtom i trajno spremljene aliase, zatvoreno se odbijaju s HTTP `410` i
-kodom **PROVIDER_RETIRED** prije bilo kakvog upstream zahtjeva.
+Za prijenos datoteke nakon izvornog izvoza, prenesite datoteku koju ste odabrali u `POST /v1/files` i dohvatite njezine bajtove iz `GET /v1/files/{id}/content` koristeći isti API ključ. Prijenos je pohranjen pod tim ključem kao datoteka koju je donio korisnik.
 
-Migracija `168_retire_chatgpt_web.sql` označava odgovarajuće veze pružatelja kao
-uklonjene i poništava njihove aktivne zakupe sesija. Zadržava povijest veza i popise
-dopuštenih API ključeva; ne dodaje zamjenski pristup na popis dopuštenih. Ovo povlačenje
-ne obuhvaća pružatelja Codex ni njegove veze.
+### Ograničenja adaptera lokalnog preglednika
+
+Aktivne rute chata za `chatgpt-web` i `gemini-web` izlažu `adapter_limits` u `GET /v1/models` iu katalogu nadzorne ploče. Ove vrijednosti opisuju obradu zahtjeva od strane OmniRoute. Polja tokena i dalje opisuju kontekst modela i konfigurirana ograničenja. Zasebno polje `account_context_window` je `null` jer katalog ne može potvrditi kontekstni prozor prijavljenog računa.
+
+- ChatGPT Web prema zadanim postavkama priprema do 24 000 jedinica UTF-16 koda. Postavite `CHATGPT_WEB_MAX_PROMPT_CHARS` na vrijednost od 4.000 do 200.000 za promjenu ograničenja; polje `max_prepared_prompt_characters` javlja vrijednost u upotrebi. Usamljena prevelika korisnička poruka se odbija, a stariji redovi u većim povijestima mogu biti zbijeni. Adapter ispituje privitke u poslanoj povijesti. Prihvaća do 10 privitaka, 20 MiB po slici, 50 MiB po drugoj datoteci i ukupno 50 MiB.
+- Gemini Web (`gweb`) prihvaća privitke iz zadnje korisničke poruke. Adapter ograničava poruku na 10 privitaka, 100 MiB po datoteci koja nije video i 2 GiB po video zapisu. Polje `max_total_video_seconds` izvještava o lokalnoj postavci `GEMINI_WEB_MAX_VIDEO_SECONDS`, koja je prema zadanim postavkama 300 sekundi. Primjenjuje se na MP4, MOV (QuickTime) i 3GP (3GPP), formate navedene u `video_duration_limit_mime_types`. Adapter odbija datoteke u ovim formatima ako ne može pročitati njihovo trajanje. Ponovno pošaljite raniji privitak ako je za praćenje potreban njegov sadržaj.
+
+### Umirovljenje zajedničkog pružatelja usluga
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) je povukao bivšu uobičajenu implementaciju jer se nije moglo očistiti njezino porijeklo. Migracijski `168_retire_chatgpt_web.sql` poništava prethodne veze i poništava njihove aktivne sesije dok čuva povijest povezivanja i liste dopuštenih ključeva API-ja. Eksplicitni `cgpt-web` zahtjevi, uključujući model IDs s prefiksom kose crte i trajne pseudonime, i dalje ne uspijevaju sa HTTP `410` i kodom**PROVIDER_RETIRED** prije bilo kakvog uzvodnog zahtjeva.
+
+## ChatGPT web (Codex)
+
+`chatgpt-web-codex` (alias `cgpt-codex`) premošćuje Codex odgovore kroz autentificiranu sesiju preglednika ChatGPT. Neovisan je o uobičajenom `chatgpt-web` adapteru i koristi MIT-primjećenu implementaciju pod `open-sse/vendor/codex-chatgpt-web/`, osvježenu kroz upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Preduvjeti
 
@@ -123,7 +125,7 @@ povezivanja s uzvodnim sustavom zahtijeva HTTP/SSE rezervni način rada. Prijeno
 
 ## Provjera
 
-Pokrenite kontrole pružatelja bez pozivanja povučenog pružatelja:
+Pokrenite kontrole pružatelja usluga bez pozivanja povučenog pružatelja usluga:
 
 ```bash
 node --import tsx/esm --test \\
@@ -132,7 +134,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Zaštite od regresija povezanih s povlačenjem nalaze se u:
+Čuvari regresije u mirovini žive u:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

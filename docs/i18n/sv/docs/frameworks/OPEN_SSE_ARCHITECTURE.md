@@ -405,24 +405,26 @@ Vanliga översättningar:
 
 ---
 
-## MCP-server
+## MCP server
 
-`open-sse/mcp-server/` implementerar servern för **Model Context Protocol**:
+`open-sse/mcp-server/` implementerar** Modell Context Protocol** server:
 
-- **110 verktyg** (leverantörshantering, kombinationer, minne, cache, komprimering, proxy, färdigheter, spelifiering, insticksprogram, Notion, Obsidian, lokal korpus)
-- **3 transporter**: stdio, SSE, Streamable HTTP
-- **33 behörighetsomfattningar** för finkornig auktorisering
+- **Verktyg** (leverantörshantering, kombinationer, minne, cache, komprimering, proxy, färdigheter, gamification, plugins, Notion, Obsidian, lokal korpus)
+- **3 transporter** : stdio, SSE, Streamable HTTP
+- **Omfattningar** för finmaskig auktorisation
+
+[MCP-SERVER.md](MCP-SERVER.md) har det aktuella antalet verktyg.
 
 ### Verktygsregistrering
 
-Verktyg registreras som fristående filer i `open-sse/mcp-server/tools/`, där varje fil exporterar ett namn, schema, en hanterare och en behörighetsomfattning:
+Verktyg registreras som fristående filer i `open-sse/mcp-server/tools/`, var och en exporterar ett namn, schema, hanterare och omfattning:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Hämta en ögonblicksbild av systemets hälsa",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -434,23 +436,23 @@ export default {
 ### Transporter
 
 ```ts
-// stdio (CLI-användning)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-baserad strömning)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
 // Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Auktorisering
+### Tillstånd
 
-Varje verktygsanrop genomgår kontroller av behörighetsomfattning (`open-sse/mcp-server/auth/`):
+Varje verktygsanrop går igenom omfattningskontroller (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Otillräcklig behörighetsomfattning");
+  throw new Error("Insufficient scope");
 }
 ```
 

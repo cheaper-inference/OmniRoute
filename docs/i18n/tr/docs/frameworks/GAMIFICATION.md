@@ -768,21 +768,20 @@ Rota → CORS ön kontrolü → Gövde doğrulaması (Zod) → Kimlik doğrulama
 
 ---
 
-## MCP Araçları (8)
+## MCP Araçlar (8)
 
-Mevcut araçlarla birlikte `open-sse/mcp-server/` altında kayıtlıdır.
-`gamification` izin kapsamıyla sınırlandırılmıştır.
+[gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts) kayıtlı. Kayıt defteri, okuma araçları için `read:gamification` ve aktarım ve davet oluşturma için `write:gamification` bildirir. Bir `?` atlanabilecek bir girişi işaret eder.
 
-| Araç                       | Açıklama                                             | Girdi Şeması                 |           |
-| -------------------------- | ---------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Bir kapsam/dönem için liderlik tablosunu getirir     | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Çağrıyı yapanın sıralamasını ve komşularını getirir  | `{ scope }`                  |
-| `gamification_profile`     | XP, seviye, unvan ve seri özetini getirir            | `{}`                         |
-| `gamification_badges`      | Kazanılan rozetleri veya tüm tanımları listeler      | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Başka bir kullanıcıya jeton gönderir                 | `{ to, amount }`             |
-| `gamification_invite`      | Davet kodları oluşturur veya listeler                | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Topluluk sunucularını listeler veya bunlara bağlanır | `{ action, token? }`         |
-| `gamification_anomalies`   | Anomali raporlarını görüntüler (yönetici kapsamı)    | `{ limit?, since? }`         |
+| Alet                       | Tanım                                                                   | Giriş Şeması                                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Bir kapsam için skor tablosu sıralamalarını alın                        | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; varsayılan `global`), `limit?` (sayı, 1–100; varsayılan 50) |
+| `gamification_rank`        | Skor tablosu kapsamında bir API anahtarının sıralamasını alın           | `apiKeyId` (string), `scope?` (numaralandırma: `global`, `weekly`, `monthly`, `tokens_shared`; varsayılan `global`)         |
+| `gamification_profile`     | Bir API anahtarı için XP, seviye, unvan, seri ve rozetleri alın         | `apiKeyId` (dize)                                                                                                           |
+| `gamification_badges`      | API anahtarı için rozet tanımlarını veya kazanılan rozetleri listeleyin | `apiKeyId?` (dize), `category?` (dize)                                                                                      |
+| `gamification_transfer`    | API anahtarları arasında jeton aktarma                                  | `fromApiKeyId` (dize), `toApiKeyId` (dize), `amount` (pozitif sayı), `reason?` (dize)                                       |
+| `gamification_invite`      | Sunucu bağlantısı için davet belirteci oluşturma                        | `apiKeyId` (dize), `serverUrl?` (dize), `maxUses?` (pozitif sayı; varsayılan 1)                                             |
+| `gamification_servers`     | Bağlı topluluk sunucularını listele                                     | `{}`                                                                                                                        |
+| `gamification_anomalies`   | Anormal XP etkinliği olarak işaretlenmeyi alın (yalnızca yönetici)      | `{}`                                                                                                                        |
 
 ---
 

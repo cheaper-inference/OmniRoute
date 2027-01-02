@@ -167,37 +167,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-Déanann `src/lib/tailscaleTunnel.ts` CLI córais `tailscale` a chomhordú chun port áitiúil an API a nochtadh trí **Funnel** (éalú poiblí-idirlín Tailscale le haghaidh freastal). Tacaíonn sé leis an saolré iomlán: suiteáil, logáil isteach, tosú an deamhain, cumasú agus díchumasú.
+Déanann `src/lib/tailscaleTunnel.ts` an córas `tailscale` CLI a stiúradh chun an port API áitiúil a nochtadh trí** Tonnadóir** ( bealach amach idirlín poiblí Tailscale le haghaidh riar). Tacaíonn sé leis an saolré iomlán: suiteáil, logáil isteach, tús deamhan, cumasaigh, díchumasaigh.
 
-Glaonn an cur chun feidhme ar `tailscale funnel --bg <port>` (mód cúlra). Bíonn an cruth `https://<machine>.<tailnet>.ts.net/` ar an URL poiblí.
+Iarrann an cur i bhfeidhm `tailscale funnel --bg <port>` (modh cúlra). Tá an cruth `https://<machine>.<tailnet>.ts.net/` ag an URL poiblí.
 
 ### Réamhriachtanais
 
-1. Suiteáil Tailscale (nó lig do OmniRoute é a dhéanamh — féach an críochphointe `install` thíos).
-2. Logáil isteach (`tailscale login` nó trí chríochphointe `login` OmniRoute).
-3. Cumasaigh Funnel do do tailnet i gconsól riaracháin Tailscale:
+1. Suiteáil Tailscale (nó lig do OmniRoute é a dhéanamh — féach críochphointe `install` thíos).
+2. Sínigh isteach (`tailscale login` nó trí chríochphointe OmniRoute's `login` ).
+3. Cumasaigh Tonnadóir do do tailnet sa chonsól admin Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Ar Linux agus macOS, teastaíonn `sudo` ón deamhan (`tailscaled`) chun é a rialú. Glacann na críochphointí POST le réimse roghnach `sudoPassword`, a chuirtear ar aghaidh chuig taisce pasfhocail MITM OmniRoute (`getCachedPassword` / `setCachedPassword`) ar feadh ré an ghlao. Úsáideann Windows suiteáil réamhshocraithe na seirbhíse ag `C:\Program Files\Tailscale\tailscale.exe`.
+Ar Linux agus macOS teastaíonn `sudo` chun an deamhan (`tailscaled`) a rialú. Glacann críochphointí an POST le réimse roghnach `sudoPassword` a chuirtear ar aghaidh chuig taisce phasfhocal OmniRoute MITM (`getCachedPassword` / `setCachedPassword`) ar feadh ré an ghlao. Úsáideann Windows an tseirbhís réamhshocraithe suiteála ag `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Críochphointí REST
+### Cad Cumasaigh agus Stop Athrú
 
-Tá dromchla níos saibhre ag Tailscale ná mar atá ag na hinnill eile toisc gur ábhair ar leith iad an tsuiteáil, an logáil isteach, an deamhan agus an tollán.
+Bainistíonn OmniRoute iontráil amháin i Tailscale: `/` ar phort 443, ag díriú ar a phort API féin.
 
-| Críochphointe                         | Modh   | Cuspóir                                                                                     |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Stádas comhiomlán an tolláin (`phase`, `tunnelUrl`, `apiUrl`, srl.)                         |
-| `/api/tunnels/tailscale/check`        | `GET`  | Seiceáil ar leibhéal níos ísle: suiteáilte? logáilte isteach? deamhan ag rith?              |
-| `/api/tunnels/tailscale/install`      | `POST` | Suiteáil Tailscale (teagmhais dul chun cinn sruthaithe le SSE) — Linux/macOS                |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Tosaigh `tailscaled` ar Linux/macOS                                                         |
-| `/api/tunnels/tailscale/login`        | `POST` | Cuir tús leis an sreabhadh logála isteach; filleann sé `authUrl` lena oscailt i mbrabhsálaí |
-| `/api/tunnels/tailscale/enable`       | `POST` | Tosaigh Funnel do phort an API                                                              |
-| `/api/tunnels/tailscale/disable`      | `POST` | Stop Funnel                                                                                 |
+**Cumasaigh** osclaíonn an iontráil sin. Nuair atá port 443 in úsáid cheana féin ag iontráil Tailscale eile, nó nuair nach féidir na hiontrálacha reatha a léamh, freagraíonn sé `409` leis an gcúis agus ní athróidh sé aon rud.
 
-Teastaíonn fíordheimhniú bainistíochta ó gach críochphointe Tailscale (féach `routeUtils.ts ::
-requireTailscaleAuth`).
+**Stop** Dúnann an iontráil sin, ansin léann na hiontrálacha arís chun é a dhearbhú. Mura féidir é sin a dhearbhú, freagraíonn sé `500`, fanann an tollán marcáilte mar atá cumasaithe, agus is féidir leat an staid a sheiceáil le `tailscale funnel status`. Tá dhá réimse eile sa fhreagra:
 
-Sampla cumasaithe:
+| Réimse   | Luach            | Brí                                                                                 |
+| -------- | ---------------- | ----------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Tá an Tonnadóir dúnta                                                               |
+| `funnel` | `closed_port`    | Tá an Tonnadóir dúnta, agus tá Tonnadóir as anois don chalafort uile 443            |
+| `funnel` | `open_elsewhere` | Tá iontráil OmniRoute dúnta, ach coinníonn ceann eile port 443 ar oscailt           |
+| `daemon` | `stopped`        | thosaigh OmniRoute `tailscaled`, agus chríochnaigh sé                               |
+| `daemon` | `not_ours`       | níor thosaigh OmniRoute `tailscaled`, mar sin coinníonn sé ar siúl                  |
+| `daemon` | `needs_password` | Thosaigh OmniRoute `tailscaled`, ach tá `sudoPassword` ag teastáil chun é a stopadh |
+| `daemon` | `unverified`     | Níl sé cinnte ar thosaigh OmniRoute `tailscaled`, nó gur chríochnaigh sé            |
+| `daemon` | `kept_in_use`    | thosaigh OmniRoute `tailscaled`, ach déantar rud éigin eile a sheirbheáil tríd      |
+
+Ar Windows, is seirbhís an mheaisín iomláin é Tailscale agus ní stopann OmniRoute riamh é.
+
+### críochphointí REST
+
+Tá dromchla níos saibhre Tailscale ná na hinnill eile toisc gur ábhair imní ar leith iad suiteáil, logáil isteach, deamhan agus tollán.
+
+| Críochphointe                         | Modh   | Cuspóir                                                                      |
+| ------------------------------------- | ------ | ---------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Stádas tolláin comhiomlán (`phase`, `tunnelUrl`, `apiUrl`, etc.)             |
+| `/api/tunnels/tailscale/check`        | `GET`  | Seiceáil leibhéal níos ísle: suiteáilte? logáilte isteach? deamhan ag rith?  |
+| `/api/tunnels/tailscale/install`      | `POST` | Suiteáil Tailscale (imeachtaí dul chun cinn sruthaithe SSE) — Linux/macOS    |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Tosaigh `tailscaled` ar Linux/macOS                                          |
+| `/api/tunnels/tailscale/login`        | `POST` | Tosaigh sreabhadh logáil isteach; Filleann `authUrl` a oscailt i mbrabhsálaí |
+| `/api/tunnels/tailscale/enable`       | `POST` | Tosaigh an Tonnadóir don phort API                                           |
+| `/api/tunnels/tailscale/disable`      | `POST` | Stop an Tonnadóir                                                            |
+
+Tá údarás bainistíochta ag teastáil ó gach críochphointe Tailscale (féach `routeUtils.ts :: requireTailscaleAuth`).
+
+Cumasú sampla:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -206,13 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Mura bhfuil Funnel cumasaithe sa chonsól riaracháin, áirítear sa fhreagra `funnelNotEnabled: true` chomh maith le `enableUrl` lena oscailt i mbrabhsálaí.
+Mura bhfuil Tonnadóir cumasaithe sa chonsól riaracháin, cuimsíonn an freagra `funnelNotEnabled: true` agus `enableUrl` le hoscailt i mbrabhsálaí.
 
-### Athróga timpeallachta roghnacha
+### env vars roghnach
 
-| Athróg          | Cuspóir                                  |
-| --------------- | ---------------------------------------- |
-| `TAILSCALE_BIN` | Sáraigh cosán an dénárthaigh `tailscale` |
+| Athróg          | Cuspóir                               |
+| --------------- | ------------------------------------- |
+| `TAILSCALE_BIN` | Sáraigh an cosán dénártha `tailscale` |
 
 ## Achoimre críochphointe
 
@@ -274,7 +294,7 @@ go neamhspleách.
 
 ### "dénártha cloudflared gan aimsiú"
 
-Déanann OmniRoute iarracht uathshuiteáil a dhéanamh ar an gcéad úsáid. Má tá an suiteáil bactha (líonra srianta, gan rochtain GitHub ), íoslódáil `cloudflared` de láimh ó
+Déanann OmniRoute iarracht uathshuiteáil a dhéanamh ar an gcéad úsáid. Má tá an suiteáil bactha (líonra srianta, gan rochtain ar GitHub ), íoslódáil `cloudflared` de láimh ó
 <https://github.com/cloudflare/cloudflared/releases> agus a leagtar
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
@@ -286,9 +306,13 @@ Ciallaíonn `phase: "needs_auth"` nach bhfuarthas aon údar. Socraigh `NGROK_AUT
 
 Nuair a chuimsíonn an freagra cumasaithe `funnelNotEnabled: true`, tá Tonnadóir díchumasaithe do do tailnet. Oscail an `enableUrl` ar ais (nó leathanach gné an chonsóil riaracháin) agus scoránaigh Tonnadóir air.
 
+### "Tá port 443 in úsáid cheana féin ag iontráil Tailscale eile"
+
+Rith `tailscale serve status` féachaint cad a úsáideann port 443. Bog an iontráil sin go calafort eile nó cas as é, ansin cumasaigh an Tonnadóir arís.
+
 ### Briseadh URL athruithe tollán OAuth
 
-Úsáid ngrok le fearann forchoimeádta nó Tonnadóir Tailscale (an dá cheann cobhsaí in aghaidh an nód). Tá Tolláin Thapa Cloudflare gearrshaolach ó thaobh dearaidh agus ní mholtar iad le haghaidh aisghlaonna fadsaoil OAuth.
+Úsáid ngrok le fearann forchoimeádta nó Tailscale Funnel (an dá cheann cobhsaí in aghaidh an nód). Tá Tolláin Thapa Cloudflare gearrshaolach ó thaobh dearaidh agus ní mholtar iad le haghaidh aisghlaonna fadsaoil OAuth.
 
 ### Diúltaíodh cead ar Linux/macOS le haghaidh Tailscale
 

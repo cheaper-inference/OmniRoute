@@ -15,6 +15,7 @@
 - [ការឡើងរឹងនៃធុង](#container-hardening)
 - [កំណត់រចនាសម្ព័ន្ធឧបករណ៍ CLI ម៉ាស៊ីននៅពេល OmniRoute ដំណើរការក្នុង Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [សមាសភាពផលិតកម្ម](#production-compose)
 - [ដំណាក់កាល Dockerfile](#dockerfile-stages)
 - [អថេរបរិស្ថានសំខាន់](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 ម៉ោន `/app/data` ដែលមានស្រាប់នៅតែអាចសរសេរបាន។ សាកល្បងបន្ទុកការងាររបស់អ្នកមុននឹងប្រើការបដិសេធនេះនៅក្នុងផលិតកម្ម ព្រោះវាប្រហែលជាត្រូវសរសេរទៅកាន់ផ្លូវផ្សេងទៀត។
 
-## ការកំណត់រចនាសម្ព័ន្ធឧបករណ៍ CLI លើ host នៅពេល OmniRoute ដំណើរការក្នុង Docker
+## កំណត់រចនាសម្ព័ន្ធឧបករណ៍ CLI ម៉ាស៊ីននៅពេល OmniRoute ដំណើរការក្នុង Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` និងប៊ូតុង
-**រក្សាទុកការកំណត់រចនាសម្ព័ន្ធ** របស់ dashboard សុទ្ធតែសរសេរឯកសារដូចជា `~/.codex/*.config.toml`។ ផ្លូវទាំងនោះ
-មានន័យតែនៅលើម៉ាស៊ីនដែល CLI ដំណើរការពិតប្រាកដប៉ុណ្ណោះ។ ប្រសិនបើដំណើរការពួកវានៅក្នុង
-container ការសរសេរនោះនឹងធ្លាក់ទៅក្នុង home ផ្ទាល់របស់ container (`/home/node` —
-image ដំណើរការជា `USER node`) ដែល CLI ណាមួយនៅលើ host នឹងមិនអានវាឡើយ ហើយវានឹងត្រូវ
-លុបចោលភ្លាមៗនៅពេល container ត្រូវបានបង្កើតឡើងវិញ។
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` និងផ្ទាំងគ្រប់គ្រង** រក្សាទុកការកំណត់** ចុចប៊ូតុងទាំងអស់សរសេរឯកសារដូចជា `~/.codex/*.config.toml`. ផ្លូវទាំងនោះមានន័យតែអ្វីមួយនៅលើម៉ាស៊ីនដែល CLI ដំណើរការពិតប្រាកដ។ ដំណើរការពួកវានៅខាងក្នុងកុងតឺន័រ ហើយសរសេរដីនៅក្នុងផ្ទះរបស់កុងតឺន័រផ្ទាល់ (`/home/node` — រូបភាពដំណើរការ `USER node`) ដែលគ្មានម្ចាស់ CLI មិនដែលអានវា និងកន្លែងដែលវាត្រូវបានបោះចោលនៅពេលដែលកុងតឺន័រត្រូវបានបង្កើតឡើងវិញ។
 
-OmniRoute រកឃើញករណីនេះ ហើយបដិសេធការសរសេរ ដោយផ្តល់សេចក្តីណែនាំជំនួសឱ្យ
-ការរាយការណ៍ថាជោគជ័យដែលអ្នកមិនអាចប្រើបាន៖ CLI បញ្ចប់ដោយលេខកូដ `2` ហើយ API ឆ្លើយតប `422`
-ជាមួយ `containerEphemeralTarget: true`។
+OmniRoute រកឃើញវា ហើយបដិសេធការសរសេរជាមួយនឹងការណែនាំ ជំនួសឱ្យការរាយការណ៍ពីភាពជោគជ័យដែលអ្នកមិនអាចប្រើបាន៖ CLI ចេញពី `2` ហើយ API ឆ្លើយ `422` ជាមួយ `containerEphemeralTarget: true`។
 
-### បានណែនាំ៖ ដំណើរការ CLI នៅលើ host និង OmniRoute ក្នុង Docker
+### បានណែនាំ៖ ដំណើរការ CLI នៅលើម៉ាស៊ីន, OmniRoute ក្នុង Docker
 
-Container ផ្តល់សេវា API; CLI កំណត់រចនាសម្ព័ន្ធឧបករណ៍នៅលើ host របស់អ្នក។
+ធុងបម្រើ API; CLI កំណត់រចនាសម្ព័ន្ធឧបករណ៍ម៉ាស៊ីនរបស់អ្នក។
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # តម្រង់ CLI ទៅកាន់ container
-omniroute setup-codex                      # សរសេរទៅ ~/.codex ពិតប្រាកដនៅលើ host របស់អ្នក
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-នេះជាជម្រើសត្រឹមត្រូវ នៅពេល Codex, Claude Code, Cursor ឬឧបករណ៍ស្រដៀងគ្នា ដំណើរការលើ
-laptop របស់អ្នក — ដែលជាការរៀបចំប្រើប្រាស់ធម្មតា។
+នេះគឺជាជម្រើសដ៏ត្រឹមត្រូវនៅពេលដែល Codex, Claude Code, Cursor ឬដំណើរការស្រដៀងគ្នានៅលើ — កុំព្យូទ័រយួរដៃរបស់អ្នក ដែលជាការដំឡើងធម្មតា។
 
-### ជម្រើសផ្សេង៖ bind-mount ថត config របស់ host (profile `host`)
+### ជម្មើសជំនួស៖ bind-mount the host config dirs (`host` profile)
 
-ប្រសិនបើអ្នកចង់ឱ្យ container ខ្លួនឯងសរសេរ config របស់ host សូម mount
-ថតទាំងនោះចូល ហើយតម្រង់ `CLI_CONFIG_HOME` ទៅកាន់ root របស់ mount។ Profile `host`
-បានធ្វើដូច្នេះរួចហើយ៖
+ប្រសិនបើអ្នកចង់ឱ្យកុងតឺន័រខ្លួនឯងសរសេរការកំណត់រចនាសម្ព័ន្ធម៉ាស៊ីនរបស់អ្នក សូមម៉ោនថតចូល ហើយចង្អុល `CLI_CONFIG_HOME` នៅឫសម៉ោន។ ទម្រង់ `host` ធ្វើដូចនេះរួចហើយ៖
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Bind mount គឺជាអ្វីដែលធ្វើឱ្យ path អាចទុកចិត្តបាន៖ OmniRoute អាន
-`/proc/self/mountinfo` ហើយអនុញ្ញាតឱ្យសរសេរទៅកាន់ path ដែលបាន mount (និងថត
-ដែលថតកូនរបស់វាជា mount ដែលត្រូវគ្នាពិតប្រាកដនឹងទម្រង់ `/host-home` ខាងលើ) ខណៈដែល
-នៅតែបដិសេធ path ដែលមិនបាន mount។
+bind mount គឺជាអ្វីដែលធ្វើឱ្យផ្លូវគួរឱ្យទុកចិត្ត៖ OmniRoute អាន `/proc/self/mountinfo` និងអនុញ្ញាតឱ្យសរសេរទៅកាន់ផ្លូវដែលបានម៉ោន (និងទៅកាន់ថតដែលកូនរបស់ពួកគេត្រូវបានម៉ោន ដែលពិតជារូបរាង `/host-home` ខាងលើ) ខណៈពេលដែលនៅតែបដិសេធមិនភ្ជាប់។
 
-### ច្រកបន្ទាន់៖ កំណត់រចនាសម្ព័ន្ធ CLI ផ្ទាល់របស់ container (ប្រើដោយប្រុងប្រយ័ត្ន)
+### Escape hatch៖ កំណត់រចនាសម្ព័ន្ធ CLIs ផ្ទាល់ខ្លួនរបស់កុងតឺន័រ (ប្រើតិចតួច)
 
-នៅពេល CLI ពិតជាស្ថិតនៅក្នុង container (profile `cli`) ការសរសេរនោះ
-គឺជាចេតនា។ បញ្ជូន `--allow-container-write` ទៅកាន់ពាក្យបញ្ជា `setup-*` ណាមួយ ឬកំណត់
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` សម្រាប់ server។ ការសរសេរនឹងបន្ត
-ជាមួយការព្រមានថា វានឹងមិននៅសល់ក្រោយ container ត្រូវបានបង្កើតឡើងវិញទេ។
+នៅពេលដែល CLIs ពិតប្រាកដរស់នៅក្នុងធុង (ទម្រង់ `cli` ) ការសរសេរគឺមានចេតនា។ ឆ្លង `--allow-container-write` ទៅពាក្យបញ្ជា `setup-*` ណាមួយ ឬកំណត់ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` សម្រាប់ម៉ាស៊ីនមេ។ ការសរសេរបន្តជាមួយនឹងការព្រមានថាវានឹងមិនរួចជីវិតពីកុងតឺន័រនោះទេ។
 
-> **ការព្រមានសុវត្ថិភាព — profile `cli` + mount `docker.sock`។**
-> Profile `cli` ធ្វើ bind-mount `/var/run/docker.sock` ដើម្បីឱ្យ
-> auto-updater នៅក្នុង container អាចបង្កើត stack ឡើងវិញតាមរយៈ daemon របស់ host
-> (`src/lib/system/autoUpdate.ts` ពិនិត្យរក socket នោះ ហើយរំលង
-> ផ្លូវ Docker នៅពេលវាមិនមាន)។ Socket នោះគឺជា **ព្រំដែនទំនុកចិត្តកម្រិត root
-> របស់ host**៖ អ្វីក៏ដោយដែលអាចចូលប្រើវាបាន អាចបញ្ជា Docker daemon របស់ host ជា
-> root — វាអាចបង្កើត ពិនិត្យ បញ្ឈប់ និងលុប container ណាមួយនៅលើ host។
-> ផលប៉ះពាល់៖
+> **ការព្រមានសុវត្ថិភាព — `cli` ទម្រង់ + `docker.sock` ម៉ោន។** ទម្រង់ `cli` bind-mounts `/var/run/docker.sock` ដូច្នេះកម្មវិធីធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិនៅក្នុងកុងតឺន័រអាចបង្កើតជង់ឡើងវិញពីដេមិនម៉ាស៊ីន (`src/lib/system/autoUpdate.ts` probes សម្រាប់រន្ធនោះ ហើយរំលងផ្លូវ Docker នៅពេលដែលវាអវត្តមាន)។ រន្ធនោះគឺ** ព្រំដែននៃការទុកចិត្តរបស់ម៉ាស៊ីន-ឫស** ៖ អ្វីក៏ដោយដែលអាចទៅដល់វាបានជំរុញ host Docker daemon ជា root — វាអាចបង្កើត ត្រួតពិនិត្យ បញ្ឈប់ និងលុបកុងតឺន័រណាមួយនៅលើម៉ាស៊ីន។ ផលប៉ះពាល់៖
 >
-> 1. **កុំបើក port របស់ profile `cli` ទៅកាន់ network ដាច់ខាត។** Publish
->    វានៅលើ `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — profile `cli` ដែលអាចចូលដំណើរការបានពី LAN នឹងបម្លែង RCE កម្រិត dashboard ណាមួយទៅជា
->    ការកាន់កាប់ host ទាំងស្រុង។
-> 2. **កុំ bind ថតបន្ថែមណាមួយរបស់ host ចូលក្នុង profile `cli`។**
->    Docker socket រួមជាមួយ mount បន្ថែមណាមួយ នឹងផ្តល់ឱ្យ container នូវសិទ្ធិ
->    អាន/សរសេរពេញលេញទៅកាន់ filesystem និង config របស់ host។ ប្រសិនបើអ្នកត្រូវការឱ្យឧបករណ៍មួយ
->    មើលឃើញ project សូមដំណើរការវានៅ local ជាមួយ binary របស់ CLI — កុំ mount វា
->    ចូលក្នុង container `cli`។
+> 1. **កុំបង្ហាញច្រកទម្រង់ `cli` ទៅបណ្តាញ។** បោះផ្សាយវានៅលើ `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — ទម្រង់ `cli` ដែលអាចចូលទៅដល់ LAN ប្រែ RCE កម្រិត dashboard ណាមួយទៅជាការសម្របសម្រួលម៉ាស៊ីនពេញលេញ។ ២.** កុំចងថតម៉ាស៊ីនបន្ថែមណាមួយទៅក្នុងទម្រង់ `cli` ។** រន្ធ Docker បូកនឹងម៉ោនបន្ថែមណាមួយផ្តល់ឱ្យកុងតឺន័រ read/write ពេញលេញដល់ប្រព័ន្ធឯកសារ និងការកំណត់ម៉ាស៊ីនរបស់អ្នក។ ប្រសិនបើអ្នកត្រូវការឧបករណ៍ដើម្បីមើលគម្រោង ដំណើរការវាក្នុងមូលដ្ឋានជាមួយ CLI binary — កុំភ្ជាប់វាទៅក្នុងធុង `cli` ។
 >
-> ប្រសិនបើអ្នកមិនត្រូវការ auto-update នៅក្នុង container ទេ សូមទុក profile `cli` ឱ្យបិទ
-> (`COMPOSE_PROFILES=core,redis` ឬខ្លីជាងនេះ)។ Profile ផ្សេងទៀតមិន
-> mount Docker socket ទេ។
+> ប្រសិនបើអ្នកមិនត្រូវការការធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិនៅក្នុងកុងតឺន័រទេ សូមទុកទម្រង់ `cli` បិទ (`COMPOSE_PROFILES=core,redis` ឬខ្លីជាងនេះ)។ ទម្រង់ផ្សេងទៀតមិនភ្ជាប់រន្ធ Docker ទេ។
 >
-> សូមមើល `docs/security/MITM-TPROXY-DECRYPT.md` (git; មិនត្រូវបាន compile ចូលក្នុង `/docs`) សម្រាប់គំរូគំរាមកំហែងដែលពាក់ព័ន្ធ
-> ជុំវិញ MITM និង `docs/security/SUPPLY_CHAIN.md` សម្រាប់
-> ខ្សែសង្វាក់ប្រភពដើមនៃ binary `codex`/`claude-code`/`droid`/`openclaw`។
+> សូមមើល `docs/security/MITM-TPROXY-DECRYPT.md` (git; មិនត្រូវបានចងក្រងជា `/docs`) សម្រាប់គំរូការគំរាមកំហែងដែលពាក់ព័ន្ធជុំវិញ MITM និង `docs/security/SUPPLY_CHAIN.md` សម្រាប់ខ្សែសង្វាក់ភស្តុតាងប្រព័ន្ធគោលពីរ `codex`/`claude-code`/`droid`/`openclaw` ។
 
 ## Redis Sidecar
 
@@ -229,6 +195,49 @@ OmniRoute ពឹងផ្អែកលើ Redis ដើម្បីគាំទ្
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+ទម្រង់ `memory` ដំណើរការ Qdrant ជាហាងវ៉ិចទ័រស្រេចចិត្ត។ មើល [ប្រព័ន្ធ Memory](../frameworks/MEMORY.md) សម្រាប់ពេលណាត្រូវប្រើវា។
+
+ការដំឡើងថ្មីមិនត្រូវការជំហានបន្ថែមទេ៖ `docker compose --profile memory up -d` បង្កើតបរិមាណទទេ។
+
+### ធ្វើបច្ចុប្បន្នភាពកម្រិតសំឡេង Qdrant ដែលមានស្រាប់
+
+Qdrant មិនគាំទ្រការរំលងកំណែតូចនៅលើថ្នាំងតែមួយទេ៖ ការចាប់ផ្តើមនីមួយៗផ្លាស់ទីកន្លែងផ្ទុកពីអនីតិជនពីមុន។ ការចាប់ផ្ដើមរូបភាពបច្ចុប្បន្ននៅលើកម្រិតសំឡេងចាស់អាចបញ្ឈប់នៅពេលចាប់ផ្ដើមជាមួយ `Failed to read segment state`។ បោះជំហានកម្រិតសំឡេង `omniroute-qdrant-data` តាមរយៈបំណះចុងក្រោយបំផុតនៃអនីតិជននីមួយៗ មុនពេលអ្នកចាប់ផ្តើមឯកសារតែងថ្មី។
+
+1. បញ្ឈប់រថយន្តចំហៀង ហើយរក្សាទុកច្បាប់ចម្លងនៃបរិមាណនៅក្នុងថតបច្ចុប្បន្ន៖
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ចាប់ផ្តើមកំណែនីមួយៗម្តង តាមលំដាប់លំដោយ។ រង្វិលជុំឈប់នៅកំណែដំបូងដែលមិនចាប់ផ្តើម ឬមិនទាន់រួចរាល់៖
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. ចាប់ផ្តើមរថយន្តចំហៀងម្តងទៀត៖ `docker compose --profile memory up -d`។
+
+រំលងកំណែដែលកម្រិតសំឡេងរបស់អ្នកបានដំណើរការរួចហើយ។ OmniRoute v3.8.55 និងមុនបានដឹកជញ្ជូន Qdrant v1.12.4 និង v3.8.56 ដឹកជញ្ជូន v1.17.1; រង្វិលជុំចាប់ផ្តើមនៅ v1.17.1 ព្រោះវាបើកការផ្ទុកដែលសរសេរដោយ v1.12.4 ។
+
+ប្រសិនបើជំហានមួយបរាជ័យ សូមដកធុង `qdrant-upgrade` ហើយស្ដារ `qdrant-storage.tgz` ទៅក្នុងកម្រិតសំឡេង មុនពេលអ្នកព្យាយាមម្តងទៀត។ OmniRoute បន្តដំណើរការក្នុងពេលដំណាលគ្នា៖ ការទាញយកត្រឡប់ទៅហាងក្នុងស្រុកវិញ នៅពេលដែល Qdrant មិនអាចទៅដល់បាន។
+
 ## សមាសភាពផលិតកម្ម
 
 សម្រាប់រូបថតផលិតកម្មដាច់ដោយឡែកដែលដំណើរការជាមួយ dev សូមប្រើ `docker-compose.prod.yml`។
@@ -239,7 +248,7 @@ docker compose up -d --scale redis=0
 | ច្រកផ្ទាំងគ្រប់គ្រងលំនាំដើម | `PROD_DASHBOARD_PORT=20130` (គូសផែនទីទៅ `${DASHBOARD_PORT:-20128}` ខាងក្នុង)          |
 | ច្រក API លំនាំដើម      | `PROD_API_PORT=20131`                                                             |
 | រូបភាព               | `omniroute:prod` (សាងសង់ពីគោលដៅ `runner-cli` )                                      |
-| ធុង Redis            | `omniroute-redis-prod` (`redis:8.8.5`, បរិមាណ `redis-prod-data` ឧទ្ទិស)              |
+| ធុង Redis            | `omniroute-redis-prod` (`redis:8.8.6`, បរិមាណ `redis-prod-data` ឧទ្ទិស)              |
 | បរិមាណទិន្នន័យ          | `omniroute-prod-data` (ដាក់ឈ្មោះ បន្តសាងសង់ឡើងវិញ)                                     |
 | ការពិនិត្យសុខភាព        | `node healthcheck.mjs` + `redis-cli ping`, ជាមួយ `depends_on` gated លើ Redis សុខភាព |
 
@@ -256,7 +265,7 @@ docker compose -f docker-compose.prod.yml logs -f
 docker compose -f docker-compose.prod.yml down
 ```
 
-ជង់ផលិតផលដំណើរការស្របគ្នាជាមួយនឹងការតែងអ្នកអភិវឌ្ឍន៍ (ឈ្មោះកុងតឺន័រ ច្រក និងបរិមាណផ្សេងគ្នា) ដូច្នេះអ្នកអាចបន្តការវាយតម្លៃឡើងវិញក្នុងមូលដ្ឋាន ខណៈពេលដែលផលិតកម្មនៅតែបន្ត។
+ជង់ផលិតផលដំណើរការស្របគ្នាជាមួយនឹងការតែងអ្នកអភិវឌ្ឍន៍ (ឈ្មោះកុងតឺន័រ ច្រក និងភាគផ្សេងគ្នា) ដូច្នេះអ្នកអាចបន្តការវាយតម្លៃឡើងវិញក្នុងមូលដ្ឋានខណៈពេលដែលផលិតកម្មនៅតែបន្ត។
 
 ## ដំណាក់កាល Dockerfile
 
@@ -276,6 +285,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### វ៉ារ្យ៉ង់រឹង (DHI)
+
+`Dockerfile.hardened` គឺជារូបភាពជ្រើសរើសសម្រាប់ការដាក់ឱ្យប្រើប្រាស់តែប្រូកស៊ីប៉ុណ្ណោះ។ វាចម្លងកម្មវិធី OmniRoute ពីរូបភាព `runner-base` ទៅជារូបភាព Docker Hardened Images (DHI) Node runtime ហើយដំណើរការជា UID/GID `1000:1000`។ វ៉ារ្យ៉ង់មិនទាន់មានស្លាកបោះពុម្ពនៅឡើយទេ។ បង្កើតវានៅក្នុងមូលដ្ឋានបន្ទាប់ពីចូល `dhi.io`។
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+ពេលវេលាដំណើរការដឹកជញ្ជូនដោយគ្មានសែល npm libsecret ឬអ្នកផ្តល់សេវា CLIs បាច់។ លក្ខណៈពិសេសដែលបើកដំណើរការ CLIs ទាំងនោះ ដំឡើងសេវាកម្មបង្កប់តាមរយៈ npm អាន Linux keychain តាមរយៈ libsecret ឬដំណើរការពាក្យបញ្ជាតាមរយៈ `sh` គឺមិនអាចប្រើបានទេ។ បង្កើតឡើងវិញ និងប្រើប្រាស់ឡើងវិញពីម៉ាស៊ីន ដើម្បីធ្វើបច្ចុប្បន្នភាពរូបភាព។ ផ្ទាំងគ្រប់គ្រងមិនអាចធ្វើបច្ចុប្បន្នភាពវានៅនឹងកន្លែងបានទេ។ រូបភាពរំលង `check-permissions.sh` ដូច្នេះវាមិនព្រមានអំពីបរិមាណទិន្នន័យដែលមិនអាចសរសេរបាន ឬអនុវត្តការផ្លាស់ប្តូរផ្លូវមូលដ្ឋានពេលដំណើរការនោះទេ។
 
 ### ធនធានពេលវេលាសាងសង់
 
@@ -620,11 +642,11 @@ sudo systemctl enable --now omniroute-update.path
 
 ភាគហ៊ុន Docker / Kubernetes OmniRoute គឺ** ដំណើរការ Node មួយ + មួយ SQLite writer** . ភាពអាចរកបានខ្ពស់គឺ** មិនគាំទ្រ** នៅលើ topology នោះ។
 
-| ឧបសគ្គ                                        | ផលវិបាក                                                                                                                                                                                                                                                                       |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| អ្នកនិពន្ធទោល។                                  | ធ្វើ** ទេ។** ដំណើរការការចម្លងជាច្រើនប្រឆាំងនឹងឯកសារ SQLite ដូចគ្នា។ នោះធ្វើឱ្យខូច DB។                                                                                                                                                                                                    |
-| បង្កើតឡើងវិញ / ចាប់ផ្តើមឡើងវិញ / HEALTHCHECK kill | **ការដាច់ភ្លើងពេញលេញ** នៃ SSE ក្នុងជើងហោះហើរ វគ្គ dashboard និងស្ថានភាពនៅក្នុងអង្គចងចាំ។ រាល់អតិថិជនដែលបានតភ្ជាប់ធ្លាក់ចុះ។ សំណើថ្មីក្នុងអំឡុងពេលបង្អួចចំណុចបញ្ចប់ទទេទទួលបានប្រូកស៊ីបញ្ច្រាស**`502 Bad Gateway: Unknown error`** មិនមែន OmniRoute JSON — clients មិនអាចបែងចែកវាពីការបរាជ័យរបស់អ្នកផ្តល់សេវាបានទេ (#11015) ។ |
-| រង្វិលជុំព្រឹត្តិការណ៍ដូចគ្នានឹង `/healthz`              | កាតាឡុករវល់ ឬធីកបង្ហាប់អាចពន្យារការស៊ើបអង្កេត។ ការអស់ពេលដ៏ខ្លី បន្ទាប់មកចាប់ផ្តើមឡើងវិញ** តែប៉ុណ្ណោះ** ចម្លង។                                                                                                                                                                                     |
+| ឧបសគ្គ                           | ផលវិបាក                                                                                                                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ការចម្លងតែមួយ                     | ធ្វើ** ទេ។** ការដាក់ពង្រាយភាគហ៊ុនខ្នាតដោយចង្អុលការចម្លងនៅឯកសារ SQLite មួយ។ SQLite serializes សរសេរ ប៉ុន្តែដែនកំណត់ និងឃ្លាំងសម្ងាត់របស់ដំណើរការ-មូលដ្ឋានរបស់ OmniRoute មិនត្រូវបានសម្របសម្រួលទេ ហើយការស្ដារមូលដ្ឋានទិន្នន័យឡើងវិញអាចទុកឱ្យដំណើរការផ្សេងទៀតសរសេរទៅឯកសារចាស់។ នៅលើបរិមាណបណ្តាញដូចជា NFS ឬ CIFS ឯកសារនៅតែអាចខូច។ |
+| បង្កើតឡើងវិញ / ចាប់ផ្តើមឡើងវិញ       | **ការដាច់ភ្លើងពេញលេញ** នៃ SSE ក្នុងជើងហោះហើរ វគ្គ dashboard និងស្ថានភាពនៅក្នុងអង្គចងចាំ។ រាល់អតិថិជនដែលបានតភ្ជាប់ធ្លាក់ចុះ។ សំណើថ្មីក្នុងអំឡុងពេលបង្អួចចំណុចបញ្ចប់ទទេទទួលបានប្រូកស៊ីបញ្ច្រាស**`502 Bad Gateway: Unknown error`** មិនមែន OmniRoute JSON — clients មិនអាចបែងចែកវាពីការបរាជ័យរបស់អ្នកផ្តល់សេវាបានទេ (#11015) ។   |
+| រង្វិលជុំព្រឹត្តិការណ៍ដូចគ្នានឹង `/healthz` | កាតាឡុករវល់ ឬសញ្ញាធីកបង្ហាប់អាចពន្យារពេលការស៊ើបអង្កេត។ នៅក្នុង Kubernetes ការអស់ពេលនៃការរស់នៅខ្លីអាចបណ្តាលឱ្យ kubelet ចាប់ផ្តើមឡើងវិញ** តែប៉ុណ្ណោះ** ចម្លង។                                                                                                                                            |
 
 **ម៉ាទ្រីសស៊ើបអង្កេត** (សូមមើលផងដែរ [ការណែនាំអំពីការស៊ើបអង្កេត Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ sudo systemctl enable --now omniroute-update.path
 | ការត្រៀមខ្លួន | HTTP `GET /healthz`                                    | ការអស់ពេលតឹងតែងដែលចាត់ទុកព្រឹត្តិការណ៍-រង្វិលជុំរវល់ដូចស្លាប់ |
 | ជ្រៅ / មនុស្ស | `/api/monitoring/health`                               | ភាពរស់រវើក kubelet ស្វ័យប្រវត្តិ                   |
 
-**ធ្វើឱ្យប្រសើរឡើង៖** រំពឹងថារាល់វគ្គនឹងធ្លាក់ចុះ។ ដកអតិថិជនចេញប្រសិនបើអ្នកអាច; មិនមានការធ្វើបច្ចុប្បន្នភាពវិលជុំនៅលើ SQLite លំនាំដើមទេ។ តែង `restart: unless-stopped` បូក Docker `HEALTHCHECK` ក៏នឹងជំនួសដំណើរការតែមួយគត់នៅពេលដែលកុងតឺន័រមិនមានសុខភាពល្អ — ដូចគ្នានឹងកាំផ្ទុះ។
+**ធ្វើឱ្យប្រសើរឡើង៖** រំពឹងថារាល់វគ្គនឹងធ្លាក់ចុះ។ ដកអតិថិជនចេញប្រសិនបើអ្នកអាច; មិនមានការធ្វើបច្ចុប្បន្នភាពវិលជុំនៅលើ SQLite លំនាំដើមទេ។ Docker គោលការណ៍ចាប់ផ្តើមឡើងវិញ ចាប់ផ្តើមកុងតឺន័រដែលចេញ។ `HEALTHCHECK` រាយការណ៍ `unhealthy` មិនចាប់ផ្តើមកុងតឺន័រដែលកំពុងដំណើរការដោយខ្លួនឯងទេ។
 
 ការបង្ហាញដែលផលិតរួចរាល់ និងតារាង Helm រស់នៅក្នុង `deploy/kubernetes/` និង `deploy/helm/omniroute/` — សូមមើល [ការណែនាំអំពីការដាក់ឱ្យប្រើប្រាស់ Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) ។
 

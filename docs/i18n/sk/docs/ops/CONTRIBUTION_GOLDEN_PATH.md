@@ -47,8 +47,8 @@ Nižšie uvedené príkazy predstavujú minimálne cielené kontroly, nie povole
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Otestujte tiež každú dotknutú skupinu žiadostí: čet, odpovede, obrázky, 
 **Sústredená slučka**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Lokálne použite deterministické simulované upstream testy. Živé kombinovan
 **Sústredená slučka**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ Toto je návod pre existujúci systém, nie výzva na rozšírenie jeho nástroj
 **Sústredená slučka**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,12 +153,12 @@ Ak správanie závisí od analýzy, súborov alebo ukončenia, použite presný 
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-Pri pridávaní migrácie otestujte novú databázu aj inováciu z predchádzajúcej schémy. Testy databázy musia počas čistenia zatvoriť rukoväte a volať `resetDbInstance()`. Spustite `npm run test:bun:db` len vtedy, keď sa zmení cesta adaptéra Bun s najlepším úsilím; Uzol zostáva autoritatívny.
+Pri pridávaní migrácie otestujte novú databázu a inovujte z predchádzajúcej schémy. Databázové testy musia počas čistenia zatvoriť rukoväte a volať `resetDbInstance()`. Spustite `npm run test:bun:db` len vtedy, keď sa zmení cesta adaptéra Bun s najlepším úsilím; Uzol zostáva autoritatívny.
 
 ### Zostavte / nasaďte
 
@@ -171,14 +171,14 @@ Pri pridávaní migrácie otestujte novú databázu aj inováciu z predchádzaj�
 **Sústredená slučka**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Použite `npm run build` lokálne iba vtedy, keď zmena ovplyvní kompiláciu, samostatné zostavenie, aktíva alebo runtime balík. `npm run build:release` používajte iba na overenie release/deploy. zostava CI je posledným medziplatformovým signálom; Zmeny Electron špecifické pre platformu vyžadujú zodpovedajúce dôkazy o zostavení alebo dyme.
+Použite `npm run build` lokálne iba vtedy, keď zmena ovplyvní kompiláciu, samostatné zostavenie, aktíva alebo balíky za behu. `npm run build:release` používajte iba na overenie release/deploy. zostava CI je posledným medziplatformovým signálom; Zmeny Electron špecifické pre platformu vyžadujú zodpovedajúce dôkazy o zostavení alebo dyme.
 
 ## Vývojárske skripty pre zdieľaný počítač
 

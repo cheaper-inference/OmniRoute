@@ -108,44 +108,46 @@ Et koskaan tarvitse erillistä muunnosvälityspalvelinta käyttäessäsi OmniRou
 
 ---
 
-## Konteksti-ikkuna ja tiivistäminen
+## Kontekstiikkuna ja tiivistys
 
-### Tokenien määrityskentät
+### Token-määrityskentät
 
-| Kenttä                           | Kuvaus                                                                                                                                                                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Aktiivisen mallin tokenien kokonaisbudjetti. Aseta mallille ilmoitettuun enimmäismäärään.                                                                                                                                        |
-| `model_auto_compact_token_limit` | Kynnysarvo, joka käynnistää historian automaattisen tiivistämisen. **Enintään 90 % arvosta `model_context_window`** — yli 90 %:n arvot ohitetaan ilman ilmoitusta.                                                               |
-| `tool_output_token_limit`        | Historiaan tallennettavien tokenien enimmäismäärä työkalukutsun tulostetta kohden. Estää yksittäistä suurta työkaluvastausta täyttämästä ikkunaa. **Tämä ei ole tulosteen enimmäismäärä** — kyseessä on historian tallennusraja. |
-| `compact_prompt`                 | Tiivistämisen aikana käytettävän järjestelmäkehotteen sisäinen ohitus (v0.138+).                                                                                                                                                 |
+| Ala                              | Kuvaus                                                                                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Aktiivisen mallin kokonaisbudjetti. Aseta mallin mainostettu raja.                                                                                                                                      |
+| `model_auto_compact_token_limit` | Kynnys, joka käynnistää automaattisen historian pakkaamisen.** Enintään: 90 % `model_context_window`:sta** — arvot yli 90 % ohitetaan hiljaa.                                                           |
+| `tool_output_token_limit`        | Rajoita historiassa työkalukutsun tulostekohtaisesti tallennettuja tokeneita. Estää yhden suuren työkalun vastauksen täyttämästä ikkunaa.** Tämä ei ole maksimiteho** — se on historian säilytyskorkki. |
+| `compact_prompt`                 | Tiivistyksen aikana käytetyn järjestelmäkehotteen rivin ohitus (v0.138 +).                                                                                                                              |
 
-> **Huomautus kentästä `model_max_output_tokens`**: Tämä kenttä **ei kuulu Codex CLI:n määritysskeemaan** (se puuttuu Codexin Rust-koodikannasta). Jos se asetetaan, se ohitetaan ilman ilmoitusta. Älä luota siihen — käytä kenttää `tool_output_token_limit` hallitaksesi, kuinka paljon työkalun tulostetta tallennetaan historiaan.
+> **Huomautus `model_max_output_tokens`** : Tämä kenttä on** ei ole osa Codex CLI-asetuskaaviota** (poissa Codex Rust -koodikannasta). Se ohitetaan äänettömästi, jos se on asetettu. Älä luota siihen. — käytä `tool_output_token_limit` hallitaksesi kuinka paljon työkalutulosteita tallennetaan historiaan.
 
-### Konteksti-ikkunat malleittain
+### Kontekstiikkunat mallin mukaan
 
-| Malli                                | OmniRoute-tunnus                     | Konteksti-ikkuna              | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ----------------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k luotettava (enintään 1M) | 350,000        | 32,768              |
-| Kimi K2.7 (päättely)                 | `kmc/kimi-k2.7`                      | 131,072                       | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                       | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (päättely)         | `glm/glm-5.2`                        | 131,072                       | 112,000        | 32,768              |
-| MiMo V2.5 Pro (päättely)             | `opencode-go/mimo-v2.5-pro`          | 131,072                       | 112,000        | 32,768              |
-| Qwen 3.7 Plus (päättely)             | `opencode-go/qwen3.7-plus`           | 32,768                        | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                       | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                     | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                       | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                        | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                        | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                        | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                        | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                     | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                       | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                       | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                       | 220,000        | 16,384              |
+| Malli                                | OmniRoute ID                         | Konteksti-ikkuna         | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ------------------------ | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k luotettava (max 1M) | 350,000        | 32,768              |
+| Kimi K2.7 (ajatellen)                | `kmc/kimi-k2.7`                      | 131,072                  | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                  | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (ajattelu)         | `glm/glm-5.2`                        | 131,072                  | 112,000        | 32,768              |
+| MiMo V2.5 Pro (ajattelu)             | `opencode-go/mimo-v2.5-pro`          | 131,072                  | 112,000        | 32,768              |
+| Qwen 3.7 Plus (ajattelu)             | `opencode-go/qwen3.7-plus`           | 32,768                   | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                  | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                  | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                   | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                   | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                   | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                   | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                  | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                  | 112,000        | 16,384              |
+| Mistral Suuri Uusin                  | `mistral/mistral-large-latest`       | 262,144                  | 220,000        | 16,384              |
 
-> **Tiivistämiskaava:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Yli 20k:n arvot eivät muuta tiivistämisen käynnistyskynnystä.
+> **Tiivistyskaava:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Yli 20k arvot eivät muuta tiivistyslaukaisinta.
 
-> **Nyrkkisääntö:** aseta `model_auto_compact_token_limit` 85–88 prosenttiin arvosta `model_context_window`. Älä koskaan ylitä 90 prosenttia — suuremmat arvot ohitetaan ilman ilmoitusta.
+<!-- -->
+
+> **Nyrkkisääntö:** aseta `model_auto_compact_token_limit` arvoon 85–88 % `model_context_window`:stä. Älä koskaan mene yli 90 % — hiljaa huomiotta.
 
 ---
 
@@ -161,6 +163,22 @@ Kaikki OmniRouten Codex-mallit käyttävät `cx/`-etuliitettä:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Muut palveluntarjoajat käyttävät omia etuliitteitään (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — etuliite vastaa OmniRoute-palveluntarjoajan aliasta.
+
+---
+
+## Kooditila ja moniagentti muiden valmistajien malleille
+
+Malliluettelossa, jonka OmniRoute antaa Codex lle (`/v1/models?catalog=codex`, ja Codex kortilta kirjoitettu tiedosto), vain `codex/*` malleissa on kooditila ja moniagentti. Muut mallit saavat yksinkertaisia shell-työkaluja, koska osa niistä ei voi käyttää Code Mode -työkaluja.
+
+Jos malli käsittelee niitä hyvin, valitse se `code_mode` ohjauksella. Pyyntö vaatii hallintatunnuksen tai avaimen:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Käytä `auto/cheap` kohteena kyseiselle automaattiselle reitille ja `combo/<name>` yhdistelmälle tai tavalliselle `auto` lle. Kumoa se lähettämällä `DELETE` samoilla `target` ja `key` parametreilla kuin kyselyparametrit. Käytä Codex-korttia uudelleen, jos Codex lukee luettelon tiedostosta.
 
 ---
 
@@ -276,47 +294,36 @@ codex -p chat     # cx/gpt-5.5, vaativuustasoa ei asetettu (palvelimen oletus)
 
 ---
 
-## Profiilien automaattinen luominen komennolla `omniroute setup-codex`
+## Profiilien luominen automaattisesti `omniroute setup-codex`:lla
 
-Jos käytät OmniRoutea VPS-palvelimella, voit luoda profiilitiedostot automaattisesti käytössä olevan malliluettelon perusteella:
+Jos käytät OmniRoute VPS ssä, voit luoda automaattisesti profiilitiedostoja live-malliluettelosta:
 
 ```bash
-# VPS-palvelimelta (käyttää paikallista OmniRoutea portissa 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Miltä tahansa koneelta — osoita VPS-palvelimeesi
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Esikatsele kirjoittamatta tiedostoja
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Luo vain GLM- ja Kimi-profiilit
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Kirjoita mukautettuun hakemistoon
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Komento hakee `/v1/models`-resurssin, käyttää tunnetuille malleille optimoituja profiileja, käyttää muiden yhteensopivien tekstimallien osalta varavaihtoehtona luettelon metatietoja ja kirjoittaa kullekin mallille tiedoston `~/.codex/<name>.config.toml`. Komento on idempotentti, joten sen suorittaminen uudelleen on turvallista.
+Komento hakee `/v1/models`, käyttää viritettyjä profiileja tunnetuille malleille, palaa luettelon metatietoihin muille yhteensopiville tekstimalleille ja kirjoittaa `~/.codex/<name>.config.toml` jokaiselle. Idempotent — on turvallista ajaa uudelleen.
 
-Jos `config.toml`-perustiedostossa ei ole `model_providers.omniroute`-määritystä, eksplisiittinen
-`setup-codex` sisällyttää kyseisen määrityksen jokaiseen luotuun päällystiedostoon käyttäen valittua
-paikallista tai etäpäätepistettä. Perustiedosto säilyy muuttumattomana. Olemassa oleva palveluntarjoajan
-määritys periytyy päätepiste- ja todennusasetuksineen. Virheellinen
-perustiedoston TOML estää luonnin ennen profiilien kirjoittamista.
+Jos perus- `config.toml` ei ole `model_providers.omniroute` määritelmää, eksplisiittinen `setup-codex` sisältää tämän määritelmän jokaiseen luotuun peittokuvaan käyttämällä valittua paikallista tai etäpäätepistettä. Se jättää perustiedoston ennalleen. Olemassa oleva toimittajan määritelmä, mukaan lukien sen päätepiste ja todennusasetukset, peritään. Virheellinen perus- TOML lopettaa luomisen ennen profiilien kirjoittamista.
 
-Kun annat `--api-key`-valitsimen tai `OMNIROUTE_API_KEY`-ympäristömuuttujan, uusi palveluntarjoajan määritys viittaa
-asetukseen `env_key = "OMNIROUTE_API_KEY"`; itse avainta ei koskaan tallenneta eikä tulosteta
-esikatselussa. Aseta kyseinen muuttuja ympäristöön, jossa käynnistät Codexin. Jos avainta ei
-anneta, uusi määritys ei edellytä avainta, jolloin se sopii OmniRoute-instanssille,
-joka on määritetty hyväksymään todentamattomat pyynnöt.
+Kun toimitat `--api-key` tai `OMNIROUTE_API_KEY`, äskettäin määritelty toimittaja viittaa `env_key = "OMNIROUTE_API_KEY"`: hen ; itse avainta ei koskaan tallenneta tai tulosteta esikatselussa. Aseta kyseinen muuttuja ympäristössä, jossa käynnistät Codex. Ilman toimitettua avainta uudessa määritelmässä ei ole avainvaatimusta OmniRoute instanssille, joka on määritetty hyväksymään todentamattomat pyynnöt.
 
-Alla kuvattu erikseen käyttöön otettava luettelon automaattinen synkronointi säilyttää päällystiedostossa jo olevat
-palveluntarjoajamääritykset, mutta ei alusta uusia palveluntarjoaja-asetuksia. Määritä palveluntarjoaja
-ensin eksplisiittisellä asetuksella tai hallintapaneelin kautta. Olemassa olevat palveluntarjoaja-asetukset jätetään pois
-kuivien ajojen esikatseluista, koska ne saattavat sisältää ylläpitäjän hallinnoimia tunnistetietoja.
+Alla kuvattu valintaluettelon automaattinen synkronointi säilyttää palveluntarjoajan määritelmät jo peittokuvassa, mutta ei käynnistä uusia palveluntarjoajan asetuksia. määritä palveluntarjoaja ensin eksplisiittisillä asetuksilla tai kojelaudalla. Olemassa olevat palveluntarjoajan asetukset jätetään pois kuiva-ajon esikatseluista, koska ne voivat sisältää operaattorin hallinnoimia tunnistetietoja.
 
-OmniRoute voi myös **synkronoida automaattisesti** nämä samat profiilitiedostot, kun onnistunut palveluntarjoajan mallien etsintä tai tuonti muuttaa käytössä olevaa luetteloa. Tämä on **erikseen käyttöön otettava ominaisuus, joka on oletusarvoisesti poissa käytöstä**: ota se käyttöön **CLI Code -hallintapaneelissa** ("CLI-profiilien automaattinen synkronointi" → Codex) tai aseta `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (se huomioi myös `CLI_ALLOW_CONFIG_WRITES`-asetuksen, joka on oletusarvoisesti käytössä). Kun toiminto on käytössä, se kirjoittaa vain erillisiä `~/.codex/*.config.toml`-profiilitiedostoja. Se ei koskaan muuta aktiivista tai oletusarvoista `~/.codex/config.toml`-tiedostoa, Codex-lb-asetuksia, todennusta tai palveluntarjoajan valintaa.
+OmniRoute voi myös** automaattinen synkronointi** nämä samat profiilitiedostot sen jälkeen, kun onnistunut toimittajamalli discovery/import muuttaa live-luetteloa. Tämä on** ota käyttöön ja pois käytöstä oletuksena** : vaihda se kohdasta**CLI-koodin kojelauta** ("CLI profiilin automaattinen synkronointi" → Codex) tai aseta `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (se kunnioittaa myös `CLI_ALLOW_CONFIG_WRITES`:ta, oletuksena päällä). Kun se on käytössä, se kirjoittaa vain erillisiä `~/.codex/*.config.toml` profiilitiedostoja; se ei koskaan muuta active/default `~/.codex/config.toml`, Codex-lb-asetuksia, todennusta tai palveluntarjoajan valintaa.
 
 ---
 
@@ -475,31 +482,33 @@ Vuorovaikutteisen istunnon sisällä:
 
 ## Pitkäkestoisia tehtäviä
 
-Kaksi OmniRoute oletusasetusta voivat hiljaisesti sabotoida usean tunnin Codex CLI -istuntoja. Kumpikaan ei ole Codex CLI asetus — molemmat elävät OmniRoute puolella. Käyttäjät, jotka siirtävät asetuksia ylävirran välityspalvelimista, jotka kiinnittävät tilejä ja poistavat tyhjäkäynnin katkaisut, osuvat usein molempiin ja päättelevät, että OmniRoute "ei kestä pitkää istuntoa".
+Kaksi OmniRoute oletusasetusta voivat hiljaisesti sabotoida usean tunnin Codex CLI-istuntoja. Kumpikaan ei ole Codex CLI asetus — molemmat elävät OmniRoute puolella. Käyttäjät, jotka siirtävät asetuksia ylävirran välityspalvelimista, jotka kiinnittävät tilejä ja poistavat tyhjäkäynnin katkaisut, osuvat usein molempiin ja päättelevät, että OmniRoute "ei kestä pitkää istuntoa".
 
-| Oire                                                                                          | Todennäköinen syy                                                                 | Nuppi                    |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------ |
-| Istunto vaihtaa tiliä jatkuvasti / kehotteen välimuistin jatkuvuus katkeaa kierrosten välillä | Istunnon affiniteetti TTL on `0` (pois käytöstä)                                  | `sessionAffinityTtlMs`   |
-| Yhteys katkeaa kesken päättelyn ilman asiakaskohtaista kehotetta                              | Virran tyhjäkäynnillä vahtikoira ammuttiin 10 minuutin kuluttua ilman vastavirtaa | `STREAM_IDLE_TIMEOUT_MS` |
+| Oire                                                                                           | Todennäköinen syy                                                                     | Nuppi                    |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
+| Istunto vaihtaa tiliä jatkuvasti / kehotteen välimuistin jatkuvuus menetetään vuorojen välillä | Istunnon affiniteetti TTL on `0` (pois käytöstä)                                      | `sessionAffinityTtlMs`   |
+| Yhteys katkeaa kesken päättelyn ilman asiakaskohtaista kehotetta                               | Virtauksen tyhjäkäynnillä vahtikoira ammuttiin 10 minuutin kuluttua ilman vastavirtaa | `STREAM_IDLE_TIMEOUT_MS` |
 
-Aiheeseen liittyvät keskustelut: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (pitkien tehtävien pudotukset), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (miksi affiniteetti ei ole käytössä). Seuranta: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Aiheeseen liittyviä keskusteluja: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (pitkien tehtävien pudotukset), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (miksi affiniteetti ei ole käytössä). Seuranta: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
-### 1. Session affinity — kiinnitä yksi keskustelu yhdelle tilille
+### 1. Istunnon affinity — kiinnitä yksi keskustelu yhdelle tilille
 
 **Oletus:** `sessionAffinityTtlMs = 0` (vammainen).
 
 **Mihin se asetetaan**
 
 - Kojelauta →** Asetukset → Reititys** →** Istunnon affiniteetti** →** Affiniteetti TTL (sekuntia)** (`ComboDefaultsTab`)
-- Tai PATCH -asetukset `sessionAffinityTtlMs` in:llä** millisekuntia** (Zod alue `0`–`86_400_000`, eli jopa 24 tuntia)
+- Tai PATCH asetukset, joissa on `sessionAffinityTtlMs` in** millisekuntia** (Zod alue `0`–`86_400_000`, eli jopa 24 tuntia)
 
-> Nimetty uudelleen kielellä #7274 koodista vain Codex `codexSessionAffinityTtlMs`. Vanha avain hyväksytään edelleen vain luku -aliakseksi; uusien asetusten pitäisi käyttää `sessionAffinityTtlMs`. Affiniteetti koskee nyt** mikä tahansa** palveluntarjoaja, kun TTL on `0` yläpuolella, ei vain Codex — katso [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → -istunnon affiniteetti.
+> Nimetty uudelleen kielellä #7274 koodista vain Codex `codexSessionAffinityTtlMs`. Vanha avain hyväksytään edelleen vain luku -aliakseksi; uusien asetusten pitäisi käyttää `sessionAffinityTtlMs`. Affiniteetti koskee nyt** mikä tahansa** palveluntarjoaja, kun TTL on `0` yläpuolella, ei vain Codex — katso [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →-istunnon affiniteetti.
 
-> **Qoder ja muut palveluntarjoajat.** Asetus on globaali ja PIN-koodi säilytetään palveluntarjoajakohtaisesti, joten `0` yläpuolella oleva TTL säilyttää myös yhden Qoder -tilin yhden istunnon aikana. OmniRoute ottaa istuntoavaimen istunnon otsikosta (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), rungosta (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) tai muuten ensimmäisen käyttäjäviestin hashista. Kun TTL on `0` (oletus), yhdistelmä voi lähettää jokaisen käännöksen eri Qoder -tilille, ja käännös, joka siirtyy toiselle tilille, menettää ensimmäisen välimuistin. PAT -siirrossa OmniRoute aloittaa uuden `qodercli` -prosessin jokaiselle pyynnölle, joten affiniteetti säilyttää tilin, mutta ei Qoder -asiakasistuntoa. Katso [Qoder Providers Guide -oppaasta](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+<!-- -->
+
+> **Qoder ja muut palveluntarjoajat.** Asetus on maailmanlaajuinen ja PIN-koodi säilytetään tarjoajakohtaisesti, joten `0` yläpuolella oleva TTL säilyttää myös yhden Qoder-tilin yhden istunnon aikana. OmniRoute ottaa istuntoavaimen istunnon otsikosta (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), rungosta (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) tai muuten ensimmäisen käyttäjäviestin hashista. Kun TTL on `0` (oletus), yhdistelmä voi lähettää jokaisen käännöksen eri Qoder-tilille, ja käännös, joka siirtyy toiselle tilille, menettää ensimmäisen välimuistin. PAT-siirrossa OmniRoute aloittaa uuden `qodercli`-prosessin jokaiselle pyynnölle, joten affiniteetti säilyttää tilin, mutta ei Qoder-asiakasistuntoa. Katso [Qoder Providers Guide -oppaasta](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Mikä rikkoutuu, kun se pysyy 0:ssa**
 
-Monikäänteisen Codex keskustelun jokaisen käännöksen reitittää itsenäisesti aktiivinen yhdistelmästrategia ja se voi laskeutua** eri tili vuoroa kohden** . Tämä katkaisee ylävirran istunnon / kehotteen välimuistin jatkuvuuden. OmniRoute tarkastelee vain Codex -istunnon otsikoita (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) ja runkokenttiä, kuten `prompt_cache_key` / `session_id` kun TTL on suurempi kuin `0` (`extractSessionAffinityKey` in `src/sse/services/auth.ts`).
+Monikäänteisen Codex keskustelun jokaisen käännöksen reitittää itsenäisesti aktiivinen yhdistelmästrategia ja se voi laskeutua** eri tili vuoroa kohden** . Tämä katkaisee ylävirran istunnon / kehotteen välimuistin jatkuvuuden. OmniRoute tarkastelee vain Codex-istunnon otsikoita (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) ja runkokenttiä, kuten `prompt_cache_key` / `session_id` kun TTL on suurempi kuin `0` (`extractSessionAffinityKey` in `src/sse/services/auth.ts`).
 
 **Suositellaan usean tunnin yksittäiseen tehtävään**
 
@@ -511,7 +520,7 @@ Aseta TTL** tehtävän odotetun seinäkellon pituuden yli** (UI max on** 86400 s
 | Yöpyminen / ~ 12h        | `43200` (12h)                   | `43200000`             |
 | Koko päivä               | `86400` (24h, maksimi)          | `86400000`             |
 
-Osallistuminen on tarkoituksellista: suhdanteiden poistaminen käytöstä suosii tilien kuormitusta; sen mahdollistaminen suosii jatkuvuutta yhdelle pitkälle agenttiistunnolle. Tämä opas tekee** ei** muuttaa oletusarvoisia — operaattoreita pitkiä Codex -tehtäviä suorittavien operaattorien on valittava se.
+Osallistuminen on tarkoituksellista: suhdanteiden poistaminen käytöstä suosii tilien kuormitusta; sen mahdollistaminen suosii jatkuvuutta yhdelle pitkälle agenttiistunnolle. Tämä opas tekee** ei** muuttaa oletusarvoisia — operaattoreita pitkiä Codex-tehtäviä suorittavien operaattorien on valittava se.
 
 ### 2. Stream idle timeout — eivät tapa hiljaisia päättelykäänteitä
 
@@ -519,7 +528,7 @@ Osallistuminen on tarkoituksellista: suhdanteiden poistaminen käytöstä suosii
 
 **Mikä hajoaa oletuksena**
 
-Codex -päättely / työkalun käännös, joka pysyy äänettömänä yli 10 minuuttia** ei varsinaista ylävirran palaa** on pakko-suljettu SSE idle watchdog (`open-sse/utils/stream.ts`) toimesta. Asiakas näkee usein paljaan yhteyden katkeamisen — joka vastaa "pysähtynyt automaattisesti ilman ilmoitusta".
+Codex-päättely / työkalun käännös, joka pysyy äänettömänä yli 10 minuuttia** ei varsinaista ylävirran palaa** on pakko-suljettu SSE idle watchdog (`open-sse/utils/stream.ts`) toimesta. Asiakas näkee usein paljaan yhteyden katkeamisen — joka vastaa "pysähtynyt automaattisesti ilman ilmoitusta".
 
 Kriittinen yksityiskohta: OmniRoute synteettinen SSE** syke ei nollaudu** tyhjäkäyntikello. Vain todellinen ylävirran runkopala päivittää `lastChunkTime`. Hiljainen, edelleen "ajatteleva" malli näyttää vahtikoiran näkökulmasta identtiseltä vastavirtaan pysähtyneen mallin kanssa.
 
@@ -527,7 +536,7 @@ Aiheeseen liittyvä Undici-kappaleen passiivisuus: `FETCH_BODY_TIMEOUT_MS` (olet
 
 **Suositellaan usean tunnin yksittäiseen tehtävään**
 
-OmniRoute -prosessiympäristössä (`.env` / compose / systemd):
+OmniRoute-prosessiympäristössä (`.env` / compose / systemd):
 
 ```bash
 # Disable stream idle + body inactivity cutoffs for long reasoning turns

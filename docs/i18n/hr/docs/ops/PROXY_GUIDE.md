@@ -12,17 +12,17 @@ OmniRoute uključuje potpuno opremljen sustav za upravljanje proxy poslužitelji
 
 ## Sadržaj
 
-- [Zašto koristiti proxy poslužitelje?](#why-use-proxies)
+- [Zašto koristiti proxyje?](#why-use-proxies)
 - [Pregled arhitekture](#architecture-overview)
-- [Sustav proxy poslužitelja s 4 razine](#4-level-proxy-system)
-- [Registar proxy poslužitelja (CRUD)](#proxy-registry-crud)
-- [Besplatna platforma 1proxy](#1proxy-free-proxy-marketplace)
-- [Rotacija proxy poslužitelja](#proxy-rotation)
-- [Zaštita od otkrivanja i prikrivanje](#anti-detection--stealth)
-- [Načini rada izlaznog proxy poslužitelja](#upstream-proxy-modes)
-- [Korisničko sučelje nadzorne ploče](#dashboard-ui)
-- [API referenca](#api-reference)
-- [Varijable okruženja](#environment-variables)
+- [4-razinski proxy sustav](#4-level-proxy-system)
+- [Proxy registar (CRUD)](#proxy-registry-crud)
+- [1proxy besplatno tržište](#1proxy-free-proxy-marketplace)
+- [Proxy rotacija](#rotation-strategies)
+- [Anti-detekcija & Stealth](#anti-detection--stealth)
+- [Upstream proxy načini](#upstream-proxy-modes)
+- [Nadzorna ploča UI](#dashboard-ui)
+- [API Referenca](#api-reference)
+- [Varijable okoline](#environment-variables)
 - [Rješavanje problema](#troubleshooting)
 
 ---

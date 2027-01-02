@@ -4,16 +4,16 @@
 
 ---
 
-> **Tóm tắt**: OmniRoute sử dụng **SQLite với cơ chế ghi nhật ký WAL** làm kho lưu trữ chính, cùng mã hóa **AES-256-GCM** cho dữ liệu nhạy cảm khi lưu trữ. Hướng dẫn này đề cập đến lược đồ, quá trình di chuyển, sao lưu/khôi phục và các quy trình vận hành.
+> **TL;DR** : OmniRoute sử dụng**SQLite với ghi nhật ký WAL** là cửa hàng chính của nó, với**AES-256-GCM** mã hóa ở phần còn lại cho các trường nhạy cảm. Hướng dẫn này bao gồm lược đồ, di chuyển, backup/recovery và sổ tay hoạt động.
 
 **Nguồn:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (17 bảng cơ sở)
-- `src/lib/db/migrationRunner.ts` — các bản di chuyển được quản lý theo phiên bản
-- `src/lib/db/migrations/` — 167 tệp SQL được quản lý theo phiên bản
-- `src/lib/db/encryption.ts` — các hàm hỗ trợ mã hóa
-- `src/lib/db/backup.ts` — xuất/nhập bản sao lưu
-- `src/lib/db/healthCheck.ts` — chẩn đoán tình trạng hoạt động
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (bảng cơ sở)
+- di chuyển theo phiên bản `src/lib/db/migrationRunner.ts` —
+- tập tin SQL được phiên bản `src/lib/db/migrations/` —
+- người trợ giúp mã hóa `src/lib/db/encryption.ts` —
+- `src/lib/db/backup.ts` — sao lưu export/import
+- chẩn đoán sức khỏe `src/lib/db/healthCheck.ts` —
 
 ---
 
@@ -81,106 +81,107 @@ DATA_DIR=/custom/path omniroute
 
 ## Kiến trúc mô-đun miền
 
-Cơ sở dữ liệu của OmniRoute có **110 mô-đun TypeScript cấp cao nhất** trong `src/lib/db/`. Mỗi mô-đun miền:
+Mã cơ sở dữ liệu của OmniRoute nằm trong các mô-đun TypeScript cấp cao nhất trong `src/lib/db/`. Mỗi mô-đun miền:
 
 - Sở hữu một hoặc nhiều bảng cụ thể
-- Xuất các hàm CRUD có kiểu dữ liệu
-- Không bao giờ truy cập các bảng của mô-đun khác
+- Xuất các hàm CRUD đã gõ
+- Không bao giờ chạm vào bảng của mô-đun khác
 - Sử dụng `getDbInstance()` từ `core.ts` để truy cập DB
 
-### 110 mô-đun DB cấp cao nhất
+### Mô-đun DB cấp cao nhất
 
-OmniRoute có **110 tệp TypeScript cấp cao nhất** trong `src/lib/db/`. Dưới đây là một số mô-đun cốt lõi tiêu biểu; hãy xem danh sách thư mục để biết danh sách đầy đủ:
+Dưới đây là mẫu của các mô-đun cốt lõi; xem thư mục `src/lib/db/` để biết danh sách đầy đủ:
 
-| Mô-đun                  | Bảng                                                           | Trách nhiệm                                                                  |
-| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | Đăng ký nhà cung cấp bằng OAuth/khóa API và quản lý thông tin xác thực       |
-| `models.ts`             | `key_value` (dữ liệu mô hình)                                  | Định nghĩa mô hình, khả năng, giá cả                                         |
-| `combos.ts`             | `combos`                                                       | Cấu hình định tuyến combo và thứ tự                                          |
-| `apiKeys.ts`            | `api_keys`                                                     | Vòng đời khóa API, phạm vi quyền, theo dõi hạn ngạch                         |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Cấu hình hệ thống và kho KV dùng chung                                       |
-| `backup.ts`             | —                                                              | Các thao tác xuất/nhập bản sao lưu                                           |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Cấu hình proxy và quy tắc định tuyến                                         |
-| `prompts.ts`            | `prompt_templates`                                             | Mẫu prompt có thể tái sử dụng, quản lý phiên bản                             |
-| `webhooks.ts`           | `webhooks`                                                     | Đăng ký webhook hướng sự kiện và nhật ký                                     |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Ghi nhật ký kiểm tra theo từng yêu cầu (tùy chọn, khối lượng lớn)            |
-| `domainState.ts`        | `domain_*` (5 bảng)                                            | Ngân sách miền, bộ ngắt mạch, khóa truy cập, chuỗi dự phòng, lịch sử chi phí |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Các khóa API trong danh sách cho phép dành cho MCP/A2A                       |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Lịch sử sử dụng hạn ngạch                                                    |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Ánh xạ mô hình tới combo mặc định                                            |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Trạng thái bền vững dành riêng cho CLI                                       |
-| `encryption.ts`         | —                                                              | Các hàm hỗ trợ mã hóa/giải mã trường                                         |
-| `readCache.ts`          | —                                                              | Bộ nhớ đệm trong bộ nhớ dành cho các thao tác đọc nhiều                      |
-| `secrets.ts`            | `key_value` (các mục được mã hóa)                              | Lưu trữ bí mật được mã hóa                                                   |
-| `stateReset.ts`         | —                                                              | Xóa/đặt lại trạng thái DB để kiểm thử                                        |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Ngữ cảnh phiên để chuyển giao tác nhân                                       |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Theo dõi mức sử dụng                                                         |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Cấu hình nén                                                                 |
+| mô-đun                  | Bàn                                                            | Trách nhiệm                                                      |
+| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | đăng ký và thông tin xác thực của nhà cung cấp khóa OAuth/API    |
+| `models.ts`             | `key_value` (dữ liệu mô hình)                                  | Định nghĩa mô hình, khả năng, giá cả                             |
+| `combos.ts`             | `combos`                                                       | Combo cấu hình định tuyến và đặt hàng                            |
+| `apiKeys.ts`            | `api_keys`                                                     | vòng đời khóa API, phạm vi, theo dõi hạn ngạch                   |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Cấu hình hệ thống và cửa hàng KV chia sẻ                         |
+| `backup.ts`             | —                                                              | Sao lưu hoạt động export/import                                  |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Cấu hình proxy và quy tắc định tuyến                             |
+| `prompts.ts`            | `prompt_templates`                                             | Các mẫu nhắc nhở, phiên bản có thể tái sử dụng                   |
+| `webhooks.ts`           | `webhooks`                                                     | Đăng ký và nhật ký webhook theo sự kiện                          |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Ghi nhật ký kiểm tra theo yêu cầu (tùy chọn, khối lượng lớn)     |
+| `domainState.ts`        | `domain_*`                                                     | Ngân sách miền, ngắt mạch, khóa, chuỗi dự phòng, lịch sử chi phí |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Khóa API được đưa vào danh sách trắng cho MCP/A2A                |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Việc sử dụng hạn ngạch trước đây                                 |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Ánh xạ các mô hình thành mặc định kết hợp                        |
+| `cliToolState.ts`       | `cli_tool_state`                                               | Trạng thái liên tục dành riêng cho CLI                           |
+| `encryption.ts`         | —                                                              | Người trợ giúp cho các trường encrypting/decrypting              |
+| `readCache.ts`          | —                                                              | Bộ nhớ đệm trong bộ nhớ dành cho các hoạt động đọc nhiều         |
+| `secrets.ts`            | `key_value` (mục được mã hóa)                                  | Lưu trữ bí mật được mã hóa                                       |
+| `stateReset.ts`         | —                                                              | trạng thái Wipe/reset DB để thử nghiệm                           |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Bối cảnh phiên để chuyển giao tổng đài viên                      |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Theo dõi sử dụng                                                 |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Cấu hình nén                                                     |
 
 ### Ranh giới mô-đun
 
-Một quy tắc kiến trúc cốt lõi: **các mô-đun không truy cập trực tiếp vào bảng của nhau**. Để làm việc với dữ liệu của mô-đun khác, hãy nhập hàm từ mô-đun đó.
+Một quy tắc kiến trúc cốt lõi:** các mô-đun không truy cập trực tiếp vào các bảng của nhau** . Để làm việc với dữ liệu của mô-đun khác, hãy nhập hàm từ mô-đun đó.
 
 ```ts
-// ❌ SAI: SQL trực tiếp từ một mô-đun khác
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ ĐÚNG: sử dụng hàm của mô-đun providers
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Quy tắc này được thực thi thông qua quá trình đánh giá mã — không có cơ chế kiểm tra tĩnh, nhưng các vi phạm sẽ bị đánh dấu.
+Quy tắc này được thực thi bằng cách xem xét mã — không có kiểm tra tĩnh nhưng vi phạm sẽ bị gắn cờ.
 
 ---
 
-## Lược đồ cơ sở (17 bảng)
+## Lược đồ cơ sở
 
-`core.ts` định nghĩa 17 bảng cơ sở trong `SCHEMA_SQL`. Các bảng này được tạo bởi migration `001_initial_schema.sql` và cấu thành lược đồ cốt lõi.
+`core.ts` xác định các bảng cơ sở trong `SCHEMA_SQL` và tạo chúng khi mở cơ sở dữ liệu, trước khi quá trình di chuyển chạy. Do đó, việc di chuyển `001_initial_schema.sql` được ghi lại là đã áp dụng.
 
-### Các bảng cốt lõi (được tạo trong migration ban đầu)
+### Bảng lõi
 
-| Bảng                       | Mục đích                                    | Các cột chính                                                           |
-| -------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Thông tin xác thực nhà cung cấp (đã mã hóa) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Thông tin định tuyến nút của nhà cung cấp   | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Kho lưu trữ KV dùng chung                   | `namespace`, `key`, `value`                                             |
-| `combos`                   | Định nghĩa tổ hợp định tuyến                | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Khóa API cho gateway                        | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Siêu dữ liệu cơ sở dữ liệu                  | `key`, `value`                                                          |
-| `usage_history`            | Bản ghi mức sử dụng của yêu cầu             | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Payload yêu cầu và phản hồi                 | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Nhật ký yêu cầu proxy                       | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Chuỗi ánh xạ mô hình đến nhà cung cấp       | `model`, `chain`                                                        |
-| `domain_budgets`           | Ngân sách chi tiêu theo từng miền           | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Lịch sử đặt lại ngân sách                   | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Theo dõi chi phí theo từng miền             | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Trạng thái giới hạn tốc độ của miền         | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Trạng thái bộ ngắt mạch theo từng miền      | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Bộ nhớ đệm phản hồi LLM                     | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Ảnh chụp hạn ngạch lịch sử                  | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Bàn                        | Mục đích                                          | Cột chính                                                               |
+| -------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Thông tin xác thực của nhà cung cấp (được mã hóa) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Thông tin định tuyến nút nhà cung cấp             | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Cửa hàng KV tổng hợp                              | `namespace`, `key`, `value`                                             |
+| `combos`                   | Định nghĩa kết hợp định tuyến                     | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | phím API cho cổng                                 | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Siêu dữ liệu cơ sở dữ liệu                        | `key`, `value`                                                          |
+| `usage_history`            | Yêu cầu hồ sơ sử dụng                             | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Yêu cầu tải trọng và phản hồi                     | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Nhật ký yêu cầu proxy                             | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Chuỗi từ mô hình đến nhà cung cấp                 | `model`, `chain`                                                        |
+| `domain_budgets`           | Ngân sách chi tiêu cho mỗi tên miền               | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Lịch sử đặt lại ngân sách                         | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Theo dõi chi phí trên mỗi tên miền                | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Trạng thái giới hạn tỷ lệ tên miền                | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Trạng thái ngắt mạch trên mỗi miền                | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | bộ đệm phản hồi LLM                               | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Ảnh chụp nhanh hạn ngạch lịch sử                  | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | mẫu khóa API                                      | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Các bảng bổ sung (được thêm bởi các migration sau)
+### Các bảng bổ sung (được thêm vào bởi các lần di chuyển sau này)
 
-Các migration tiếp theo bổ sung những bảng như:
+Các lần di chuyển tiếp theo sẽ thêm các bảng như:
 
-- `cli_tool_state` (migration 011) — trạng thái công cụ CLI
-- Các bảng `mcp_*` — kiểm tra máy chủ MCP
-- Các bảng `a2a_*` — trạng thái tác vụ A2A
-- Các bảng `usage_*` — theo dõi mức sử dụng
-- Các bảng `plugin_*` — hệ thống plugin
-- `skill_executions` — lịch sử thực thi kỹ năng
-- Các bảng `memory_*` — hệ thống bộ nhớ
-- Các bảng `compression_*` — hệ thống nén
-- Các bảng `webhook_*` — nhật ký phân phối webhook
-- Các bảng `acp_*` — Agent Client Protocol
-- Các bảng `oneproxy_*` — chợ 1proxy
-- `proxy_assignments` — liên kết phạm vi proxy
-- `detailed_call_artifacts` — siêu dữ liệu artifact của nhật ký lệnh gọi
-- `quota_alert_history` — lịch sử kiểm tra cảnh báo hạn ngạch
-- `command_code_auth_sessions` — các phiên OAuth của Command Code
+- `cli_tool_state` (di chuyển 011) trạng thái công cụ CLI —
+- bảng `mcp_*` kiểm tra máy chủ — MCP
+- bảng `a2a_*` — A2A trạng thái nhiệm vụ
+- bảng `usage_*` theo dõi việc sử dụng —
+- bảng `plugin_*` hệ thống plugin —
+- lịch sử thực hiện kỹ năng `skill_executions` —
+- bảng `memory_*` hệ thống bộ nhớ —
+- bảng `compression_*` hệ thống nén —
+- bảng `webhook_*` ký phân phối webhook —
+- bảng `acp_*` Giao thức máy khách đại lý —
+- bảng `oneproxy_*` — 1proxy thị trường
+- ràng buộc phạm vi proxy `proxy_assignments` —
+- siêu dữ liệu tạo phẩm nhật ký cuộc gọi `detailed_call_artifacts` —
+- kiểm tra cảnh báo hạn ngạch `quota_alert_history` —
+- `command_code_auth_sessions` — Mã lệnh OAuth phiên
 
-Danh sách đầy đủ gồm hơn 30 bảng nằm trong `src/lib/db/migrations/`.
+Danh sách đầy đủ các bảng có trong `src/lib/db/migrations/`.
 
 ---
 
@@ -407,15 +408,15 @@ Bộ nhớ đệm bị vô hiệu hóa mỗi khi có thao tác ghi vào bảng t
 
 ---
 
-## Sao lưu và khôi phục
+## Sao lưu và phục hồi
 
 ### Sao lưu thủ công
 
 ```bash
-# Sử dụng CLI để tạo bản sao lưu cục bộ
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Hoặc thông qua API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
@@ -425,48 +426,49 @@ curl -X PUT http://localhost:20128/api/db-backups \
 Tệp sao lưu bao gồm:
 
 - Tất cả các bảng DB (được tuần tự hóa thành JSON)
-- Các thành phần nhật ký cuộc gọi (được mã hóa base64, không bắt buộc)
-- Cài đặt + thông tin bí mật (được mã hóa)
+- Tạo phẩm nhật ký cuộc gọi (base64-encoded, tùy chọn)
+- Cài đặt bí mật + (được mã hóa)
 - Cấu hình plugin
 
 ### Khôi phục
 
 ```bash
-# Thông qua CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Thông qua API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Cảnh báo**: Việc khôi phục sẽ ghi đè toàn bộ DB. Trước tiên, hãy dừng tất cả máy khách.
+> **Cảnh báo** : Khôi phục ghi đè toàn bộ DB. Dừng máy khách và mọi quy trình khác sử dụng thư mục dữ liệu này, bao gồm cả các phiên bản dự phòng, trước khi bắt đầu khôi phục hoặc nhập bản sao lưu SQLite. Giữ các quá trình đó dừng lại cho đến khi hoạt động hoàn tất.
+
+Khôi phục trực tuyến (`POST /api/db-backups`) và nhập SQLite (`POST /api/db-backups/import`) trả về HTTP 409 nếu chúng phát hiện một kết nối khác bằng cơ sở dữ liệu SQLite gốc ở chế độ WAL (nhật ký ghi trước). Đây là biện pháp kiểm tra nỗ lực tốt nhất chứ không phải khóa độc quyền trong quá trình thay thế tệp. Nó có thể bỏ lỡ một quá trình đã mở tệp nhưng chưa chạy câu lệnh SQL đầu tiên hoặc một quá trình mở tệp sau lần kiểm tra cuối cùng. Nó không có sẵn cho các tệp không phải WAL hoặc trình điều khiển `sql.js`. Việc khôi phục hoặc nhập thành công không phải là bằng chứng cho thấy các quá trình khác đã bị dừng.
 
 ### Sao lưu tự động
 
 ```bash
-# Bật sao lưu tự động hằng ngày thông qua CLI
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Lịch biểu được thực thi ở phía máy chủ bởi một tác vụ nền chạy mỗi 30 giây
-(mặc định) và đánh giá biểu thức cron theo giờ cục bộ của máy chủ.
+Lịch trình được thực thi phía máy chủ bởi một công việc nền cứ sau 30 giây (mặc định) và đánh giá biểu thức cron theo thời gian của máy chủ cục bộ.
 
-| Biến                                        | Mặc định | Mô tả                                                                                                                              |
-| ------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`  | Khoảng thời gian giữa các lần chạy tính bằng ms (tối thiểu `5000`). Phải ngắn hơn 60 giây để khớp đúng phút cron một cách ổn định. |
+| Biến                                        | Mặc định | Sự miêu tả                                                                                                                           |
+| ------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`  | Khoảng thời gian đánh dấu tính bằng ms (min `5000`). Phải ngắn hơn 60 giây để hạ cánh một cách đáng tin cậy trong phút cron phù hợp. |
 
 ### Sao lưu nóng SQLite
 
-Để sao lưu DB đang hoạt động mà không cần thời gian ngừng dịch vụ:
+Để sao lưu không có thời gian ngừng hoạt động của DB trực tiếp:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Lệnh này sử dụng API sao lưu trực tuyến của SQLite — có thể chạy an toàn trong khi OmniRoute đang hoạt động.
+Điều này sử dụng bản sao lưu trực tuyến API — an toàn của SQLite để chạy trong khi OmniRoute đang chạy.
 
 ---
 
@@ -480,7 +482,7 @@ WAL được bật theo mặc định. Đối với khối lượng công việc
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute không đặt `journal_size_limit`. Điểm kiểm tra di chuyển các khung WAL vào tệp chính, nhưng tệp WAL vẫn giữ kích thước được phân bổ lớn nhất. Người bảo vệ `OMNIROUTE_WAL_GUARD_MAX_MB` chỉ cảnh báo và chạy `wal_checkpoint(RESTART)`; nó không phải là giới hạn kích thước đĩa.
+OmniRoute không đặt `journal_size_limit`. Điểm kiểm tra di chuyển các khung WAL vào tệp chính, nhưng tệp WAL vẫn giữ kích thước được phân bổ lớn nhất. Trình bảo vệ `OMNIROUTE_WAL_GUARD_MAX_MB` chỉ cảnh báo và chạy `wal_checkpoint(RESTART)`, nó bỏ qua trong khi nhân viên kiểm tra tình trạng, `VACUUM` hoặc đọc mở tệp; nó không phải là giới hạn kích thước đĩa.
 
 ### Chỉ mục
 
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Chạy hàng tháng trong thời gian có lưu lượng truy cập thấp. (chế độ WAL làm giảm nhu cầu nhưng không loại bỏ nó.)
 
+Máy chủ cũng tự chạy `VACUUM`, trên lịch trình trang Lưu trữ hoặc từ nút của nó (`src/lib/db/vacuumScheduler.ts`). Một `VACUUM` đầy đủ chạy trong một tiến trình con, vì vậy các yêu cầu và `/healthz` tiếp tục hoạt động, nhưng SQLite giữ khóa ghi cho đến khi kết thúc:** viết thất bại trong khi chờ đợi** , bao gồm lịch sử sử dụng, nhật ký yêu cầu và cài đặt. Bởi vì điều đó:
+
+- Thông tin xác thực được làm mới, mức sử dụng giới hạn mã thông báo, chi tiêu ngân sách và thời gian hồi chiêu hoặc lỗi cuối cùng của tài khoản sẽ được lưu khi `VACUUM` kết thúc. Cho đến lúc đó, giới hạn sẽ không tính mức sử dụng đó và tài khoản đã từ chối một yêu cầu có thể được thử lại vào lần tiếp theo.
+- Giới hạn USD trên mỗi phím sẽ đọc lịch sử sử dụng. Việc ghi của nó được thử lại trong khoảng 30 giây rồi bị hủy, vì vậy hầu hết việc sử dụng từ `VACUUM` dài hơn không bao giờ được tính vào chúng.
+- Lần sử dụng cuối cùng của một tài khoản hoặc khóa API, mã mối quan hệ phiên và mô hình kết hợp được sử dụng trong một phiên sẽ không được lưu, do đó, vòng tròn có thể chọn lại cùng một tài khoản.
+- Sau `401`, một yêu cầu sẽ đợi tối đa 30 giây cho `VACUUM` trước khi thử tài khoản tiếp theo.
+- Yêu cầu giữ hợp đồng thuê kết nối độc quyền không thành công vì không thể kiểm tra hợp đồng thuê.
+- Việc làm mới OAuth bị giữ lại trong `VACUUM`, vì một số nhà cung cấp chỉ chấp nhận mỗi mã thông báo làm mới một lần và không thể lưu mã mới. Trong khi đó, tài khoản có mã thông báo truy cập hết hạn sẽ không thể được sử dụng cho đến khi `VACUUM` kết thúc.
+- Một `VACUUM` bị dừng sau 24 giờ. SQLite sau đó loại bỏ việc xây dựng lại một phần.
+- Trên cơ sở dữ liệu từ 128 MiB trở lên, lịch trình không bao giờ bắt đầu `VACUUM` đầy đủ. Nó ghi lại một cảnh báo và để lại yêu cầu đang chờ xử lý. Khởi động nó từ trang Lưu trữ trong một cửa sổ yên tĩnh hoặc chạy nó ngoại tuyến khi máy chủ đã dừng và không mất dữ liệu ghi. Trang yêu cầu xác nhận trước.
+- Cơ sở dữ liệu đã có `auto_vacuum = INCREMENTAL`, không có chế độ nào khác được lưu, không cần `VACUUM` đầy đủ; lịch trình lấy lại một loạt các trang được giới hạn ở bất kỳ kích thước nào.
+- Việc lưu chế độ `auto_vacuum` khác sẽ không xây dựng lại tệp. Thay đổi được ghi lại và áp dụng bởi `VACUUM` đầy đủ tiếp theo; cho đến lúc đó trang Lưu trữ hiển thị chế độ mà tệp vẫn sử dụng. Để chuyển đổi cơ sở dữ liệu lớn ngoại tuyến:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Kích thước trang mới chỉ được áp dụng khi lưu dưới 128 MiB.
+
+Cho phép dung lượng đĩa trống có kích thước gấp đôi cơ sở dữ liệu đối với bản sao tạm thời của SQLite và WAL.
+
 ---
 
-## Kiểm tra tình trạng
+## Kiểm tra sức khỏe
 
-`src/lib/db/healthCheck.ts` cung cấp **chẩn đoán tình trạng ở cấp độ CSDL**:
+`src/lib/db/healthCheck.ts` cung cấp** Chẩn đoán sức khỏe cấp DB** :
 
-Cả hai phương thức đều yêu cầu xác thực (nếu không sẽ trả về `401`). `GET` chỉ chẩn đoán; `POST` chạy cùng một
-quy trình kiểm tra với `autoRepair` được bật.
+Cả hai động từ đều yêu cầu xác thực (`401` nếu không). `GET` chỉ chẩn đoán; `POST` chạy kiểm tra tương tự khi bật `autoRepair`.
 
 ```bash
-GET  /api/db/health   # chẩn đoán
-POST /api/db/health   # chẩn đoán + sửa chữa
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Phản hồi là `DbHealthCheckResult` do `runDbHealthCheck()` tạo ra
-(`src/lib/db/healthCheck.ts`):
+Phản hồi là `DbHealthCheckResult` được tạo bởi `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Phản hồi là `DbHealthCheckResult` do `runDbHealthCheck()` tạo ra
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Ngân sách miền tham chiếu đến các khóa API không còn tồn tại.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,41 +575,43 @@ Phản hồi là `DbHealthCheckResult` do `runDbHealthCheck()` tạo ra
 }
 ```
 
-| Trường            | Ý nghĩa                                                                                                                                                              |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | Là `true` khi `issues` trống. `driver` không bao giờ ảnh hưởng đến giá trị này.                                                                                      |
-| `issues[].type`   | Một trong các giá trị `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                               |
-| `repairedCount`   | Số hàng được sửa chữa trong lần chạy này; luôn là `0` khi `autoRepair` là false.                                                                                     |
-| `backupCreated`   | Cho biết bản sao lưu có được tạo trước khi sửa chữa hay không.                                                                                                       |
-| `checkedAt`       | Dấu thời gian ISO được dùng chung cho lần chạy và mọi ghi chú sửa chữa mà lần chạy đó ghi lại.                                                                       |
-| `driver.name`     | Trình điều khiển SQLite phục vụ cơ sở dữ liệu được kiểm tra.                                                                                                         |
-| `driver.degraded` | Là `true` khi các thao tác ghi không được lưu bền vững trong tệp cơ sở dữ liệu — phương án dự phòng WASM `sql.js` (lưu toàn bộ tệp) hoặc cơ sở dữ liệu trong bộ nhớ. |
+| Cánh đồng         | Nghĩa                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` khi `issues` trống. `driver` không bao giờ ảnh hưởng đến nó.                                                                            |
+| `issues[].type`   | Một trong số `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                  |
+| `repairedCount`   | Các hàng được sửa chữa trong lần chạy này; luôn `0` khi `autoRepair` sai.                                                                      |
+| `backupCreated`   | Liệu bản sao lưu đã được thực hiện trước khi sửa chữa hay chưa.                                                                                |
+| `checkedAt`       | dấu thời gian ISO được chia sẻ trong quá trình chạy và bởi bất kỳ ghi chú sửa chữa nào được ghi.                                               |
+| `driver.name`     | trình điều khiển SQLite phục vụ cơ sở dữ liệu đã kiểm tra.                                                                                     |
+| `driver.degraded` | `true` khi ghi không được hỗ trợ lâu dài bởi tệp cơ sở dữ liệu — dự phòng `sql.js` WASM (lưu giữ toàn bộ tệp) hoặc cơ sở dữ liệu trong bộ nhớ. |
 
-Công cụ MCP `omniroute_db_health_check` cũng trả về cùng payload này.
+Tải trọng tương tự được trả về bởi công cụ `omniroute_db_health_check` MCP.
 
-Chạy `PRAGMA integrity_check` để phát hiện lỗi hỏng dữ liệu:
+Quá trình kiểm tra cũng chạy khi khởi động và theo mặc định là 6 giờ một lần. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` thay đổi khoảng thời gian; `0` tắt kiểm tra định kỳ. Ngoại trừ khi khởi động trên cơ sở dữ liệu dưới 128 MiB, nó chạy trong tiến trình con và dừng sau 30 phút. Cơ sở dữ liệu trong bộ nhớ và dự phòng `sql.js` không có tiến trình con: ở đó, kiểm tra sẽ chặn máy chủ và không có giới hạn thời gian. Cơ sở dữ liệu `sql.js` ở mọi kích thước đều được kiểm tra trước yêu cầu đầu tiên, trừ khi `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` được bật. Nhật ký hiển thị thời điểm bắt đầu, kích thước cơ sở dữ liệu, thời lượng và bất kỳ vấn đề nào được tìm thấy. Khôi phục bản sao lưu bị từ chối trong khi kiểm tra hoặc `VACUUM` đang chạy.
+
+Chạy `PRAGMA integrity_check` để phát hiện tham nhũng:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Kết quả nên là: ok
+# Should print: ok
 ```
 
-Nếu lệnh trả về bất kỳ nội dung nào khác `ok`, hãy **ngừng sử dụng cơ sở dữ liệu ngay lập tức** và khôi phục từ bản sao lưu.
+Nếu nó trả về bất cứ thứ gì ngoài `ok`,** ngừng sử dụng cơ sở dữ liệu ngay lập tức** và khôi phục từ bản sao lưu.
 
 ---
 
-## Khôi phục sau thảm họa
+## Khắc phục thảm họa
 
 ### Tình huống 1: Mất tệp WAL
 
-Tệp `-wal` bị thiếu nhưng `-shm` và DB chính vẫn còn nguyên vẹn:
+Tệp `-wal` bị thiếu nhưng `-shm` và DB chính vẫn còn nguyên:
 
 ```bash
-# Tự động khôi phục trong lần mở tiếp theo
+# Recovers automatically on next open
 omniroute
 ```
 
-Nếu SQLite không thể tự động khôi phục:
+Nếu SQLite không thể tự động phục hồi:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -598,33 +621,45 @@ mv recovered.db ~/.omniroute/storage.sqlite
 
 ### Tình huống 2: Tệp DB chính bị hỏng
 
-Khôi phục từ bản sao lưu:
+Khi OmniRoute không thể đọc `storage.sqlite`, nó sẽ đổi tên tệp thành `storage.sqlite.probe-failed-<timestamp>`, dừng mở cơ sở dữ liệu và đặt tên cho tệp đó khi xảy ra lỗi. Không có gì bị xóa và không có cơ sở dữ liệu trống nào thay thế.
+
+Nếu bạn có bản sao lưu được tạo bằng `omniroute backup create` hoặc `omniroute backup auto enable`, hãy dừng OmniRoute và khôi phục nó:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` chỉ tải xuống một kho lưu trữ `.tar.gz` đầy đủ từ máy chủ đang chạy
-(`GET /api/db-backups/exportAll`, yêu cầu thông tin xác thực của người vận hành); lệnh này không khôi phục bất kỳ dữ liệu nào.
+Nếu không, hãy sử dụng một trong các bản sao tự động mà máy chủ lưu giữ trong `db_backups/`. Lỗi đặt tên cho lỗi mới nhất mở ra và có dữ liệu. Với OmniRoute đã dừng:
+
+```bash
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Giữ tệp `storage.sqlite.probe-failed-*` cho đến khi bạn kiểm tra xong dữ liệu của mình. Thay vào đó, để bắt đầu với một cơ sở dữ liệu trống, hãy di chuyển tệp đó sang thư mục khác và bắt đầu OmniRoute.
+
+`omniroute sync pull [outPath]` chỉ tải xuống kho lưu trữ `.tar.gz` đầy đủ từ một máy chủ đang chạy (`GET /api/db-backups/exportAll`, yêu cầu thông tin xác thực của nhà điều hành); nó không khôi phục lại bất cứ điều gì.
 
 ### Tình huống 3: Mất khóa mã hóa
 
-**Không thể khôi phục** nếu không có khóa. Các trường đã mã hóa sẽ không thể đọc được. Hãy thêm lại tất cả nhà cung cấp theo cách thủ công bằng thông tin xác thực mới.
+**Không thể phục hồi được** không có chìa khóa. Các trường được mã hóa không thể đọc được. Thêm lại tất cả các nhà cung cấp theo cách thủ công với thông tin xác thực mới.
 
-> **Biện pháp giảm thiểu**: Luôn sao lưu riêng khóa mã hóa, lý tưởng nhất là trong trình quản lý mật khẩu hoặc KMS.
+> **Giảm nhẹ** : Luôn sao lưu khóa mã hóa riêng biệt, lý tưởng nhất là trong trình quản lý mật khẩu hoặc KMS.
 
-### Tình huống 4: Đĩa đầy
+### Kịch bản 4: Đĩa đầy
 
-SQLite sẽ trả về lỗi `SQLITE_FULL`. Hãy giải phóng dung lượng đĩa, sau đó:
+SQLite sẽ trả về lỗi `SQLITE_FULL`. Dung lượng đĩa trống sau đó:
 
 ```bash
-# Tạo checkpoint cho WAL để giải phóng dung lượng
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Các thao tác phổ biến
+## Hoạt động chung
 
 ### Kiểm tra một bảng
 
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Đặt lại (xóa sạch) toàn bộ dữ liệu
+### Đặt lại (Xóa) tất cả dữ liệu
 
 ```bash
-# Trước tiên, dừng OmniRoute
+# Stop OmniRoute first
 omniroute stop
 
-# Xóa tệp cơ sở dữ liệu
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Khởi động lại (sẽ tạo lại cơ sở dữ liệu trống)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Để đặt lại **có chọn lọc** (giữ lại các nhà cung cấp, xóa dữ liệu sử dụng):
+Đối với một** chọn lọc** đặt lại (giữ nhà cung cấp, xóa mức sử dụng):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Xuất một bảng
+### Xuất bảng đơn
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -722,7 +757,7 @@ Bản di chuyển được chạy trong một giao dịch, vì vậy lẽ ra nó
 
 ## Xem thêm
 
-- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — các bảng dữ liệu sử dụng
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — giám sát tình trạng hoạt động
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — quy trình phát hành
-- Mã nguồn: `src/lib/db/` (hơn 80 tệp, khoảng 25 nghìn dòng mã)
+- bảng sử dụng [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) —
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — theo dõi sức khỏe
+- luồng phát hành [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) —
+- Nguồn: `src/lib/db/`

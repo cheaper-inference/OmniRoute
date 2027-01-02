@@ -45,7 +45,7 @@ A2A በ**Endpoints → A2A** መቀያየሪያ የሚቆጣጠር ሲሆን በ
 
 ## JSON-RPC 2.0 ዘዴዎች
 
-### `message/send` — የተመሳሰለ አፈጻጸም
+### `message/send` — የተመሳሰለ አፈፃፀም
 
 ወደ ችሎታ መልእክት ይልካል እና የተሟላውን ምላሽ ይጠብቃል።
 
@@ -65,9 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-ለ `smart-routing`፣ `metadata.combo` ለበረንዳ ጥያቄ የ `metadata.model` ግልጽ መሻር ነው። የተላከው እንደ እውነተኛው `model` ነው እንጂ እንደ ተረሳ `x-combo` JSON መስክ አይደለም። የመተላለፊያ መንገዱ መደበኛ ኤፒአይ-ቁልፍ እና በየዒላማው ፈቃድ አሁንም ተፈጻሚ ነው። ልክ ያልሆነ ወይም ባዶ ጥምር ውድቅ ተደርጓል።
+ለ `smart-routing`፣ `metadata.combo` ለበረንዳ ጥያቄ የ `metadata.model` ግልጽ መሻር ነው። የተላከው እንደ እውነተኛው `model` ነው እንጂ እንደ ተረሳ `x-combo` JSON መስክ አይደለም። የመግቢያ መንገዱ መደበኛ ኤፒአይ-ቁልፍ እና በየዒላማው ፈቃድ አሁንም ተፈጻሚ ነው። ልክ ያልሆነ ወይም ባዶ ጥምር ውድቅ ተደርጓል።
 
-ውጤቱ `requested_combo` (የደዋይ ሐሳብ)፣ `dispatched_model` (ትክክለኛው የመግቢያ ጥያቄ)፣ `response_model` (የበረንዳ ምላሽ) እና `confirmed_combo` ያጋልጣል። የመግቢያ መንገዱ ጥምርን በግልፅ ካልለየ በስተቀር የመጨረሻው መስክ `null` ነው። A2A ውሳኔ የባህሪ አፈፃፀምን በተረጋገጠ ጥምር ላይ ብቻ ይመዘግባል፣ ያልተረጋገጠ ጥያቄን እንደ `requestedCombo` ይይዛል።
+ውጤቱ `requested_combo` (የደዋይ ሐሳብ)፣ `dispatched_model` (ትክክለኛው የመግቢያ ጥያቄ)፣ `response_model` (የበረንዳ ምላሽ) እና `confirmed_combo` ያጋልጣል። የመግቢያ መንገዱ ጥምርን በግልፅ ካልለየ በስተቀር የመጨረሻው መስክ `null` ነው። A2A ውሳኔ የባህሪ አፈፃፀምን በተረጋገጠ ጥምር ብቻ ይመዘግባል፣ ያልተረጋገጠ ጥያቄን እንደ `requestedCombo` ይይዛል።
 
 **ምላሽ፡-**
 
@@ -93,6 +93,40 @@ curl -X POST http://localhost:20128/a2a \
   }
 }
 ```
+
+#### የማያግድ ሁነታ — `configuration.returnImmediately`
+
+`message/send` በነባሪ ችሎታውን ይጠብቃል። በ `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`፣ የፕሮቶ ስም `return_immediately` እንዲሁ ተቀባይነት አለው)፣ ምላሹ ልክ ስራው እንደተፈጠረ ተመልሶ ይመጣል፣ ክህሎቱም መሮጡን ይቀጥላል። ግዛቱ እስከ `tasks/get` (ቅርሶቹ በስራው ላይ ናቸው) `completed` `failed` (አንድ ዝኪ `error` መልእክቱን እንዲሸከም ያልተሳካለት ችሎታ፣ TTL ያለፈ ተግባር ባዶ `artifacts` አደራደር አለው እና የመጨረሻው `events` መግባቱ መልእክቱን ፣ `Task expired` ወይም `TTL expired`) ወይም `cancelled` ይይዛል። የክህሎቱ ውጤት `metadata` (ለ `smart-routing`፡ የማዞሪያ ማብራሪያ፣ የወጪ ኤንቨሎፕ፣ የፖሊሲ ውሳኔ) በስራው ላይ አልተቀመጠም `tasks/get` ቅርሶቹን ይመልሳል፣ እና ያንን ሜታዳታ የሚዘጋው ምላሽ ወይም ዥረቱ ብቻ ነው።
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**ምላሽ፡-**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage` ተብሎ የሚጠራው ተመሳሳይ ጥያቄ `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` ይመልሳል። የ A2A 1.0 ደንበኛ ስራውን በ `GetTask` ይከተላል እና በ `CancelTask` ያቆመዋል።
+
+አንድ ተግባር 5 ደቂቃ ነው የሚኖረው፡ አሁንም የሚሮጠው TTL ሲያልቅ `failed` የሚል ምልክት ይደረግበታል። የ `smart-routing` ክህሎት ወደ ላይ ያለውን ጥሪ 30 ሴ በነባሪ ይገድባል። ረዘም ላለ ጥያቄዎች `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` ያዘጋጁ።
 
 ### `message/stream` — SSE ዥረት
 
@@ -132,6 +166,8 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
+A2A 1.0 ስም `GetTask` ነው፣ ተግባሩ በ `params.id`። ውጤቱም ስራው ራሱ ነው, ያለ `task` መጠቅለያ: ግዛቱ በ `status.state` (`"TASK_STATE_COMPLETED"`) ውስጥ ነው, የተጠናቀቀው ተግባር ጽሑፍ በ `artifacts` እና `status.message` ውስጥ ነው, እና ያልተሳካ ስራ ለምን በ `status.message` ይላል.
+
 ### `tasks/cancel` — አንድ ተግባር ሰርዝ
 
 ```bash
@@ -140,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+የ A2A 1.0 ስም `CancelTask` ነው። ተግባሩን ከግዛቱ `GetTask` ጋር ወደ `"TASK_STATE_CANCELED"` ይመልሳል።
 
 ---
 
@@ -156,7 +194,7 @@ OmniRoute የሚያጋልጥ 6 A2A ችሎታዎች በ `src/lib/a2a/taskExecutio
 | የጤና ሪፖርት    | `health-report`      | የወረዳ የሚላተም ድምር, cooldown, መቆለፊያ ሁኔታ በአንድ አቅራቢ                                                               | ጤና, የመቋቋም ችሎታ    | "የሁሉም አቅራቢዎች የጤና ሁኔታን አሳይ"   |
 | የዝርዝር ችሎታዎች | `list-capabilities`  | ሙሉውን ባለ 45-የግቤት ወኪል ችሎታ ካታሎግ (23 API + 21 CLI + 1 ውቅር) እንደ ማርክ ማድረጊያ ሠንጠረዥ ከጥሬ SKILL.md URLs ለአውድ መርፌ ይመልሳል | ካታሎግ, ግኝት, ክህሎቶች | "ሁሉንም OmniRoute ችሎታዎች ይዘርዝሩ" |
 
-> የኤጀንት ካርዱ ከቀጥታ 590 አቅራቢዎች ካታሎግ ጋር ተስተካክሎ መቀመጥ አለበት። የአቅራቢ ቆጠራዎች እና free/no-auth ሜታዳታ የሚመነጩት ከአሂድ ጊዜ መዝገብ ነው።
+> የኤጀንት ካርዱ ከቀጥታ 590 አቅራቢ ካታሎግ ጋር ተስተካክሎ መቀመጥ አለበት። የአቅራቢ ቆጠራዎች እና free/no-auth ሜታዳታ የሚመነጩት ከአሂድ ጊዜ መዝገብ ነው።
 
 ### `list-capabilities` የክህሎት ዝርዝር
 

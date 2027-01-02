@@ -25,36 +25,36 @@
 
 ---
 
-## 1. הגדרת המכונה הווירטואלית
+## 1. הגדר את ה- VM
 
-### 1.1 יצירת המופע
+### 1.1 צור את המופע
 
-אצל ספק ה-VPS המועדף עליכם:
+בספק VPS המועדף עליך:
 
-- בחרו ב-Ubuntu 24.04 LTS
-- בחרו בתוכנית המינימלית (1 vCPU / 1 GB RAM)
-- הגדירו סיסמת root חזקה או הגדירו מפתח SSH
-- רשמו את **כתובת ה-IP הציבורית** (לדוגמה, `203.0.113.10`)
+- בחר אובונטו 24.04 LTS
+- בחר את התוכנית המינימלית (1 vCPU / 1 GB RAM)
+- הגדר סיסמת שורש חזקה או הגדר את מפתח SSH
+- שימו לב ל** IP ציבורית** (למשל, `203.0.113.10`)
 
-### 1.2 התחברות באמצעות SSH
+### 1.2 התחבר דרך SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 עדכון המערכת
+### 1.3 עדכן את המערכת
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 התקנת Docker
+### 1.4 התקן Docker
 
 ```bash
-# התקנת תלויות
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# הוספת המאגר הרשמי של Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 התקנת nginx
+### 1.5 התקן את nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 הגדרת חומת האש (UFW)
+### 1.6 הגדר חומת אש (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (הפניה מחדש)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **טיפ**: לאבטחה מרבית, הגבילו את הגישה ליציאות 80 ו-443 לכתובות ה-IP של Cloudflare בלבד. עיינו בסעיף [אבטחה מתקדמת](#advanced-security).
+> **עֵצָה** : לאבטחה מרבית, הגבל את היציאות 80 ו-443 ל- Cloudflare IPs בלבד. סעיף [אבטחה מתקדמת](#6-advanced-security) מגדיר כתובות פרוקסי מהימנות ב-nginx, אך אינו מגביל את הגישה ליציאות אלו. החל את ההגבלה של חומת האש בנפרד.
 
 ---
 
@@ -340,11 +340,11 @@ docker start omniroute
 
 ## 6. אבטחה מתקדמת
 
-### הגבלת nginx לכתובות IP של Cloudflare
+### הגבל את nginx ל- Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# טווחי IPv4 של Cloudflare — יש לעדכן מעת לעת
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,31 +365,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-הוסיפו את השורה הבאה לקובץ `nginx.conf` בתוך הבלוק `http {}`:
+הוסף את הדברים הבאים ל- `nginx.conf` בתוך בלוק `http {}` :
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### התקנת fail2ban
+### התקן fail2ban
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# בדיקת המצב
+# Check status
 fail2ban-client status sshd
 ```
 
-### חסימת גישה ישירה ליציאת Docker
+### חסום גישה ישירה לנמל Docker
 
 ```bash
-# מניעת גישה חיצונית ישירה ליציאה 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# שמירת הכללים באופן קבוע
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

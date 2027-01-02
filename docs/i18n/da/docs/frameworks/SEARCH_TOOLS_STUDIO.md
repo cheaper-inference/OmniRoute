@@ -40,8 +40,8 @@ Studio med tre faner, der samler websøgning, webscraping og sideordnet sammenli
 
 Udvikler den eksisterende `SearchForm` + `ResultsPanel` + `RerankPanel` til en fane:
 
-- Forespørg → resultater (titel, URL, uddrag, relevansscore).
-- Udbydermetadata i konfigurationsruden (pris, kvote, status).
+- Forespørg på → resultater (titel, URL, uddrag, relevansscore).
+- Udbydermetadata i Konfigurationsruden (omkostninger, kvote, status).
 - Genranger sektion: vælg en omrangeringsmodel, omarranger resultater, vis `positionDelta`.
 - Tom tilstand med CTA når ingen søgeudbydere er konfigureret.
 - Søgehistorik via `SearchHistory.tsx`.
@@ -51,11 +51,11 @@ Udvikler den eksisterende `SearchForm` + `ResultsPanel` + `RerankPanel` til en f
 
 Ny fane til at udtrække indhold fra en URL via `POST /v1/web/fetch` (oprettet i plan 05):
 
-- Input: URL + helside til/fra + -formatvælger (markdown / text / HTML).
+- Input: URL + helside til/fra +-formatvælger (markdown / text / HTML).
 - Send → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` gengiver markdown preview + raw skifte.
 - Cap: if respons body >** 256 KB** , UI viser `(truncated, view raw)` og åbner rå i en Monaco-modal (D21).
-- Metadatapanel: udbyder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), ventetid, pris, svarstørrelse, antal links.
+- Metadatapanel: udbyder (en af `WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`), latency, pris, svarstørrelse, linksantal.
 - Bruger `useScrapeFetch.ts` krog.
 
 ### Sammenlign Tab
@@ -63,8 +63,8 @@ Ny fane til at udtrække indhold fra en URL via `POST /v1/web/fetch` (oprettet i
 Kører den samme query/URL over op til** 4 udbydere parallelt** (D22):
 
 - Side-by-side kolonner pr. udbyder.
-- Metrics: latenstid, omkostninger, resultatantal, svarstørrelse.
-- URL -overlapsberegning for søgning (antal delte URLs vs. startresultat).
+- Metrics: latenstid, pris, resultatantal, svarstørrelse.
+- URL-overlapsberegning for søgning (antal delte URLs vs. startresultat).
 - Kalder `POST /v1/search` (søgning) eller `POST /v1/web/fetch` (scrape) pr. udbyder.
 
 ---
@@ -100,15 +100,44 @@ Kører den samme query/URL over op til** 4 udbydere parallelt** (D22):
 
 ## Udbyderkatalog
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Søg og skrab
+
+Vælg `contextdev-search` for at finde referencer og læse en offentlig side gennem [Context.dev](https://docs.context.dev/keyless). Begge ruter kalder Context.dev direkte. De kører kun, når de er eksplicit valgt og bruger ikke AI/ML API Toolbox-forbindelsen. Brug kun offentlige forespørgsler og URLs. Upstream modtager søgetermer og filtre eller siden URL og gengivelsesmuligheder.
+
+Med OmniRoute kørende lokalt, prøv disse anmodninger. Hvis din gateway kræver godkendelse, skal du tilføje dens sædvanlige klientautorisationsheader til begge kommandoer.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Det første svar viser kilder under `results`. For at læse en af dem skal du erstatte URL i det andet eksempel med dens `url` og inspicere `content` og `metadata`.
+
+| Operation                                                            | Uden en Context.dev-nøgle                              | Med en Context.dev-tast                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| [Søge](https://docs.context.dev/api-reference/web-scraping/search)   | Satsbegrænset websøgning, op til 10 resultater         | Web eller nyheder, op til 100 resultater |
+| [Skrabe](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML eller links ekstraheret lokalt fra HTML | Også skærmbilleder og vælgeren venter    |
+
+For at bruge en nøgle skal du tilføje en Context.dev-forbindelse under** Søgeudbydere** `/dashboard/providers`. [Få en nøgle](https://www.context.dev/dashboard/api-keys) og behold den på gatewayen. Validering kører en søgning med ét resultat. Nøglede anmodninger kan forbruge kreditter, inklusive validering. For en nøglesøgning registrerer gatewayen de kreditter, Context.dev rapporterer til en pay-as-you-go-pris på $2 pr. 1.000, et estimat for andre planer. Sidelæsninger registreres uden pris.
+
+Uden en nøgle deler søgninger og sidelæsninger én daglig kvote, beregnet til at prøve tjenesten. Når den løber tør, besvarer OmniRoute nøglefri anmodninger med HTTP 429 og ringer ikke til Context.dev igen før kl. 00:00 UTC. Forespørgsler med nøgle tilbageholdes ikke.
+
+Søg accepterer også aliaset `contextdev`. Brug forespørgsler på op til 500 tegn, `language`, `time_range`, og `filters.include_domains` eller `filters.exclude_domains`. Nyheder accepterer kun ét af op til 3 inkluderede domæner, `country` eller `language`, og svarer HTTP 400 til en kombination. Det filtrerer ekskluderede værter lokalt. Numeriske forskydninger understøttes ikke. For at læse en hel side skal du bruge henteruten med dybde 0. Den begrænser tekst til 100.000 tegn og opstrømssvar ved 4 MiB. `links` formatet returnerer dedupliceret URLs i `links`. Et skærmbillede er en data URL i `screenshot_url`.
+
+**Før du ruller tilbage til en version uden Context.dev** , gennemgå gemte søgninger og hent-kombinationer, der bruger `contextdev-search` eller dets `contextdev` alias. En ældre version kan i det stille springe over dette mål og sende anmodningen til en anden udbyder i kombinationen. Hvis der ikke er noget kompatibelt mål tilbage, kan anmodningen mislykkes med HTTP 400. Før nedgradering skal du skifte berørte opkaldere til en kombination med godkendte udbydere eller sætte dem på pause. Efter tilbagerulningen skal du teste hver kombination med en ikke-følsom forespørgsel eller offentlig URL og kontrollere, hvilken udbyder der håndterede det, før du genoptager trafikken. Tjek gemte kombinationer igen ved opgradering, fordi et uændret Context.dev-mål kan blive aktivt igen.
 
 ### DeepSeek Søg og hent
 
-De**DeepSeek Søg** kort hører under** Søgeudbydere** på `/dashboard/providers`, med både søge- og hentefunktioner. Den bruger de selvstændige DeepSeek -værktøjer APIs, uafhængigt af DeepSeek chatmodellen. Tilføj en DeepSeek API nøgle til `deepseek-search`, eller lad søge- og henteruterne genbruge en aktiv `deepseek` chatforbindelse. API-nøgleforbindelsesbegrænsninger gælder stadig for denne reserve.
+De**DeepSeek Søg** kort hører under** Søgeudbydere** på `/dashboard/providers`, med både søge- og hentefunktioner. Den bruger de selvstændige DeepSeek-værktøjer APIs, uafhængigt af DeepSeek chatmodellen. Tilføj en DeepSeek API nøgle til `deepseek-search`, eller lad søge- og henteruterne genbruge en aktiv `deepseek` chatforbindelse. API-nøgleforbindelsesbegrænsninger gælder stadig for denne reserve.
 
 `POST /v1/search` bruger kun DeepSeek Search, når anmodningen navngiver den. En anmodning uden `provider` bliver ved med at vælge blandt de andre søgeudbydere, selv når en DeepSeek forbindelse er aktiv.
 
-Brug `provider: "deepseek-search"` med `POST /v1/search` eller `POST /v1/web/fetch` (også tilgængelig via de eksisterende MCP -webværktøjer). Søg accepterer desuden anmodningen alias `deepseek`. Søgning understøtter webresultater, 1-50 resultater og forespørgsler på 1-128 Unicode-tegn inklusive filtre. `domain_filter`, `language` og day/week/month/year `time_range` kortlægger forespørgselsoperatorer. Eksisterende forespørgselsoperatorer bevares. `provider_options` understøtter `need_content`, `ori_question` og IP-baseret `localization`; `content_options.full_page` aktiverer også `need_content`.
+Brug `provider: "deepseek-search"` med `POST /v1/search` eller `POST /v1/web/fetch` (også tilgængelig via de eksisterende MCP-webværktøjer). Søg accepterer desuden anmodningen alias `deepseek`. Søgning understøtter webresultater, 1-50 resultater og forespørgsler på 1-128 Unicode-tegn inklusive filtre. `domain_filter`, `language` og day/week/month/year `time_range` kortlægger forespørgselsoperatorer. Eksisterende forespørgselsoperatorer bevares. `provider_options` understøtter `need_content`, `ori_question` og IP-baseret `localization`; `content_options.full_page` aktiverer også `need_content`.
 
 Land, pagineringsforskydning, timeintervaller og `content_options.max_characters` afvises snarere end ignoreres stille. Fetch accepterer HTTP(S) URLs uden indlejrede legitimationsoplysninger, returnerer kun Markdown, begrænser returneret indhold til 100.000 tegn og understøtter ikke crawl-dybde eller ventetid på vælgere. Begge opstrøms endepunkter er faste, og omdirigeringer er deaktiveret for at beskytte API nøglen.
 
@@ -118,11 +147,11 @@ Hver vellykket ikke-tom upstream-anmodning koster** 0,00075 USD** , uafhængig a
 
 `ProviderCatalog.tsx` afslører den fulde udbyderliste fra `GET /api/search/providers` (udvidet i F4 til at omfatte henteudbydere):
 
-| `kind` | `"search"` (24 udbydere) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` i `open-sse/config/searchRegistry.ts`) eller `"fetch"` (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) |
 
 Status er** udledt på anmodningstidspunktet** ved at kontrollere, om der findes legitimationsoplysninger, og om alle nøgler i øjeblikket er i nedkøling.
 
-`codex-search` (Codex websøgning) har ingen egen nøgle: den genbruger en tilsluttet Codex (ChatGPT) konto, så hver søgning bruger ChatGPT abonnementskvote og tager omkring 10-40 s. Den kører, når en anmodning navngiver den; automatisk valg kræver `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -funktionsflaget (deaktiveret som standard).
+`codex-search` (Codex websøgning) har ingen egen nøgle: den genbruger en tilsluttet Codex (ChatGPT) konto, så hver søgning bruger ChatGPT abonnementskvote og tager omkring 10-40 s. Den kører, når en anmodning navngiver den; automatisk valg kræver `CODEX_SEARCH_AUTO_FALLBACK_ENABLED`-funktionsflaget (deaktiveret som standard).
 
 ---
 
@@ -142,7 +171,7 @@ Kun én backend-ændring var nødvendig for denne funktion:
 
 `src/app/api/search/providers/route.ts` blev udvidet til:
 
-- Inkluder hver henteudbyder (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) i arrayet.
+- Inkluder hver henteudbyder (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) i arrayet.
 - Tilføj `kind: "search" | "fetch"` til hvert element.
 - Tilføj `status: "configured" | "missing" | "rate_limited"` afledt af live legitimationsstatus.
 - Oprethold bagudkompatibilitet — eksisterende felter (`id`, `name`, etc.) uændret.

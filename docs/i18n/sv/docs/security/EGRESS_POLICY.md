@@ -4,13 +4,15 @@
 
 ---
 
-> **Lås utgående trafik till en enda IP-familj — `auto`, `ipv4` eller `ipv6` — per proxy, så att utgående trafik som endast ska använda IPv6 aldrig obemärkt läcker tillbaka till IPv4.**
+> **Fäst utgående trafik till en enda IP familj — `auto`, `ipv4`, eller `ipv6` — per proxy, så att en IPv6-only utgång aldrig tyst läcker tillbaka till IPv4.**
 
-> **Sanningskälla:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute låter varje proxy ha ett **direktiv för adressfamilj för utgående trafik**. Som standard väljer operativsystemet IPv4 eller IPv6 (dual-stack, ”Happy Eyeballs”). När du ställer in direktivet på `ipv4` eller `ipv6` låser OmniRoute varje anslutning via den proxyn till den valda familjen och **stoppar anslutningen vid fel** i stället för att falla tillbaka till den andra familjen.
+> **Sanningens källa:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Den här sidan dokumenterar vad direktivet är, varför det finns, var du konfigurerar det och hur det hanteras vid körning.
+OmniRoute låter varje proxy bära en** adressfamiljs utträdesdirektiv** . Som standard väljer OS IPv4 eller IPv6 (dual-stack, "Happy Eyeballs"). När du ställer in direktivet till `ipv4` eller `ipv6` stiftar OmniRoute varje anslutning via den proxyn till den valda familjen och** misslyckas stängd** snarare än att falla tillbaka till den andra familjen.
+
+Den här sidan dokumenterar vad direktivet är, varför det finns, var du konfigurerar det och hur körtiden löser det.
 
 ---
 

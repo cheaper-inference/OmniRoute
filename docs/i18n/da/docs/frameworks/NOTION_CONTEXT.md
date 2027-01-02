@@ -32,35 +32,27 @@ Integrationen er en enkel, robust wrapper omkring den officielle Notion REST API
 
 ## Opsætning
 
-Der er **ingen miljøvariabel** til Notion-tokenet — det gemmes i SQLite-tabellen
-`key_value` (namespace `notion`, nøgle `integration_token`) via
-`src/lib/db/notion.ts`. Konfigurer det fra fanen **Kontekstkilder** i endpointets
-dashboard (`ObsidianSourceCard`s søskende `NotionSourceCard`) eller via REST-API'en til indstillinger.
+Der er** ingen miljøvariabel** for Notion token — er det gemt i SQLite `key_value` tabellen (navneområde `notion`, nøgle `integration_token`) via `src/lib/db/notion.ts`. Konfigurer det fra** Kontekstkilder** fanen på Endpoint-dashboardet (`ObsidianSourceCard` søskende `NotionSourceCard`), eller via indstillingerne REST API.
 
 > [!NOTE]
-> Tokenet er et **internt Notion-integrationstoken**. Opret en integration på
-> <https://www.notion.com/my-integrations>, og del derefter de sider/databaser, som
-> OmniRoute skal have adgang til, med denne integration (Notions tilladelsesmodel er baseret på deling,
-> ikke på adgang til hele arbejdsområdet).
+> Tokenet er en**Notion intern integrationstoken** . Opret en integration på <https://www.notion.com/my-integrations>, og del derefter den pages/databases, du ønsker, at OmniRoute skal have adgang til med den integration (Notion tilladelsesmodel er share-baseret, ikke hele arbejdsområdet).
 
 ### Konfigurer via REST
 
 ```bash
-# Gem og valider integrationstokenet (POST validerer ved at udføre en testsøgning)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Kontrollér forbindelsesstatus
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Afbryd forbindelsen (rydder det gemte token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Alle tre metoder kræver dashboard-godkendelse (`isAuthenticated`). Ved `POST`
-gemmer OmniRoute tokenet og udfører straks en testsøgning med 1 resultat. Hvis Notion
-returnerer et fejlobjekt, ryddes tokenet, og kaldet mislykkes med `400`.
+Alle tre metoder kræver dashboard-godkendelse (`isAuthenticated`). På `POST` kører OmniRoute først en 1-resultats testsøgning med det nye token. Hvis Notion nægter det, eller ikke kan nås, mislykkes opkaldet med `400`, og det allerede gemte token forbliver på plads. Et gyldigt token erstatter derefter det gemte; hvis det ikke kan gemmes, mislykkes opkaldet med `500`.
 
 ## MCP værktøjer (6)
 

@@ -8,13 +8,14 @@
 
 ## Садржај
 
-- [Начини инсталације](#install-methods)
-- [Конфигурација CLI алата](#cli-tool-configuration)
+- [Методе инсталације](#install-methods)
+- [Конфигурација алата CLI](#cli-tool-configuration)
 - [Подешавање протокола (MCP + A2A)](#protocol-setup-mcp--a2a)
 - [Конфигурација временског ограничења](#timeout-configuration)
-- [Режим одвојених портова](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
-- [Деинсталација](#uninstalling)
+- [Сплит-Порт Моде](#split-port-mode)
+- [Воид Linux (кбпс-срц)](#void-linux-xbps-src-template)
+- [Ажурирање](#updating)
+- [Деинсталирање](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### нпм (препоручено)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Контролна табла се отвара на `http://localhost:20128` и API база URL је `http://localhost:20128/v1`.
 
-> **нпм корисници:** Ако нпм упозорава да су инсталационе скрипте блокиране (нпр. `omniroute`, `better-sqlite3`), погледајте [Решавање проблема — нпм инсталационе скрипте су блокиране](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **нпм корисници:** Команда намерно прескаче скрипте за инсталацију пакета. Пакети већ садрже унапред изграђене изворне датотеке. Како да их проверите, погледајте [нпм инсталл-сцриптс блоцкед](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### пнпм
 
@@ -59,6 +60,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 ```
 
 > **Windows напомена:** Подразумевано, OmniRoute користи `%APPDATA%\omniroute` када стари `%USERPROFILE%\.omniroute` директоријум није присутан. Подесите `DATA_DIR` да изабере другу локацију директоријума података.
+
+<!-- -->
 
 > **Напомена:** `npm install` аутоматски генерише `.env` из `.env.example` при првом покретању. Наредне инсталације неће преписати постојећи `.env`, тако да су прилагођавања сачувана. Да бисте поново започели, избришите `.env` пре поновног покретања.
 
@@ -94,21 +97,21 @@ omniroute providers test-batch
 
 ### CLI Опције
 
-| Цомманд                 | Опис                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `omniroute`             | Покрените сервер (`PORT=20128`, API и контролна табла на истом порту)                      |
-| `omniroute setup`       | Вођени CLI онбоардинг за лозинку и првог провајдера                                        |
-| `omniroute doctor`      | Покрените локалне здравствене провере без покретања сервера                                |
-| `omniroute providers`   | Откријте, наведите, потврдите и тестирајте добављаче из CLI                                |
-| `omniroute config`      | конфигурација CLI алата — листа, добијање, подешавање, провера конфигурација               |
-| `omniroute status`      | Контролна табла статуса ван мреже — верзија, DB, алати, конфигурација                      |
-| `omniroute logs`        | Стреам евиденције коришћења из API (подржава `--follow`)                                   |
-| `omniroute update`      | Проверите или примените OmniRoute ажурирања                                                |
-| `omniroute provider`    | Управљајте конекцијама провајдера — додајте, листајте, уклоните, тестирајте, подразумевано |
-| `omniroute --port 3000` | Поставите canonical/API порт на 3000                                                       |
-| `omniroute --mcp`       | Покрените MCP сервер (стдио транспорт)                                                     |
-| `omniroute --no-open`   | Немојте аутоматски отварати претраживач                                                    |
-| `omniroute --help`      | Покажи помоћ                                                                               |
+| Цомманд                 | Опис                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `omniroute`             | Покрените сервер (`PORT=20128`, API и контролна табла на истом порту)           |
+| `omniroute setup`       | Вођени CLI онбоардинг за лозинку и првог провајдера                             |
+| `omniroute doctor`      | Покрените локалне провере здравља без покретања сервера                         |
+| `omniroute providers`   | Откријте, наведите, потврдите и тестирајте добављаче из CLI                     |
+| `omniroute config`      | конфигурација CLI алата — листа, добијање, подешавање, провера конфигурација    |
+| `omniroute status`      | Контролна табла статуса ван мреже — верзија, DB, алати, конфигурација           |
+| `omniroute logs`        | Стреам евиденције коришћења из API (подржава `--follow`)                        |
+| `omniroute update`      | Проверите или примените OmniRoute ажурирања                                     |
+| `omniroute provider`    | Управљајте везама провајдера — додај, излистај, уклони, тестирај, подразумевано |
+| `omniroute --port 3000` | Поставите canonical/API порт на 3000                                            |
+| `omniroute --mcp`       | Покрените MCP сервер (стдио транспорт)                                          |
+| `omniroute --no-open`   | Немојте аутоматски отварати претраживач                                         |
+| `omniroute --help`      | Покажи помоћ                                                                    |
 
 Подешавање без главе може бити скриптовано са заставицама или променљивим окружења:
 
@@ -165,7 +168,9 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Ради са Claude Цоде, Codex CLI, Cursor, Cline, OpenClaw, OpenCode и SDKs компатибилним са ОпенАИ.
+Дневник захтева и историја коришћења чувају ове путање са `[redacted]` уместо кључа. Обрнути прокси или приступни дневник испред OmniRoute и даље види цео URL, па преферирајте `Authorization` заглавље кад год уређивач може да га пошаље.
+
+Ради са Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode и SDKs компатибилним са ОпенАИ.
 
 #### Аутоматско конфигурисање помоћу `setup-*`
 
@@ -187,11 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Сваки прихвата `--remote <url> --api-key <key>` да конфигурише локални алат против а** даљински** OmniRoute, плус `--dry-run` за преглед. Да бисте покренули CLI са убаченим правим енв-ом и без написане конфигурације, користите генерички покретач `omniroute run <target>` (цлауде, цодек, аидер, гоосе, опенцоде, квен, гемини); застарели покретачи по алату `omniroute launch` (Claude код) и `omniroute launch-codex` (Codex) остају доступни.
+Сваки прихвата `--remote <url> --api-key <key>` да конфигурише локални алат против а** даљински** OmniRoute, плус `--dry-run` за преглед. Да бисте покренули CLI са убаченим правим енв-ом и без написане конфигурације, користите генерички покретач `omniroute run <target>` (цлауде, цодек, аидер, гоосе, опенцоде, квен, гемини); застарели покретачи по алату `omniroute launch` (Claude Code) и `omniroute launch-codex` (Codex) остају доступни.
 
 За пуну табелу (шта свака команда пише, сваку заставицу, локалне против удаљене, `/v1` конвенције о основном УРЛ-у), погледајте** [CLI Интегратионс](./CLI-INTEGRATIONS.md)** .
 
-За детаљну конфигурацију по алату (Claude Цоде, Codex CLI, Cursor, Cline, OpenClaw, Кило Цоде, Copilot, и више), погледајте** [CLI Водич за алате](../reference/CLI-TOOLS.md)** .
+За детаљну конфигурацију по алату (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Кило Цоде, Copilot, и више), погледајте** [CLI Водич за алате](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### Конфигурација MCP клијента
 
-**Claude код:**
+**Claude Code:**
 
-Claude код се повезује преко HTTP, који `omniroute --mcp` (стдио) не покреће. HTTP транспорт је подразумевано искључен: прво га омогућите на покренутом серверу. Када је пријава на контролну таблу омогућена, захтев без акредитива добија `401`, па проследите API кључ који држи `mcp:connect` (или `manage`); кључу без `manage`/`admin` такође је потребан опсег сваке алатке (погледајте [MCP Сервер → MCP опсег алата](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code се повезује преко HTTP, који `omniroute --mcp` (стдио) не почиње. HTTP транспорт је подразумевано искључен: прво га омогућите на покренутом серверу. Када је пријава на контролну таблу омогућена, захтев без акредитива добија `401`, па проследите API кључ који држи `mcp:connect` (или `manage`); кључу без `manage`/`admin` такође је потребан опсег сваке алатке (погледајте [MCP Сервер → MCP опсег алата](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -254,7 +259,7 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 Кључ путује као `Authorization: Bearer <api-key>` (погледајте [MCP сервер → Даљински приступ](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) за удаљене хостове; удаљеном кључу је потребан `mcp:connect` плус његови read/write опсеги).
 
-**Комплетна MCP документација:** [MCP сервер README](../../open-sse/mcp-server/README.md) — 110 алати, IDE конфигурације, Python/TS/Go клијенти. Референца за оператера за алате за компресију CCR/dedup (маркери, предуслови, опсези по алату, пагинација за проналажење, дијагностика): [Мотори компресије → Предуслови / водич за оператера](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Комплетна MCP документација:** [MCP сервер README](../../open-sse/mcp-server/README.md) — алати, IDE конфигурације, Python/TS/Go клијенти. Референца за оператера за алате за компресију CCR/dedup (маркери, предуслови, опсези по алату, пагинација за проналажење, дијагностика): [Мотори компресије → Предуслови / водич за оператера](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### A2A подешавање (протокол агент-то-агент)
 
@@ -276,46 +281,61 @@ curl -X POST http://localhost:20128/a2a \
 
 ---
 
-## Конфигурација временских ограничења
+## Конфигурација временског ограничења
 
-### Основна временска ограничења
+### Басиц Тимеоутс
 
-За већину примена потребне су вам само ове две променљиве:
+За већину имплементација потребне су вам само ове две варијабле:
 
-| Променљива               | Подразумевано                  | Намена                                                                                                                                                                                               |
-| ------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                       | Заједничка основна вредност за временско ограничење почетка одговора узводног сервера, скривена Undici временска ограничења, захтеве за TLS отисак и временска ограничења захтева/проксија API моста |
-| `STREAM_IDLE_TIMEOUT_MS` | наслеђује `REQUEST_TIMEOUT_MS` | Највећи дозвољени размак између делова стрима пре него што OmniRoute прекине SSE стрим                                                                                                               |
+| Променљива               | Подразумевано                | сврха                                                                                                                                                                                           |
+| ------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                     | Заједничка основна линија за временско ограничење упстреам одговор-почетак, скривена Ундици временска ограничења, TLS захтеве за отиске прстију и API бридге request/proxy временска ограничења |
+| `STREAM_IDLE_TIMEOUT_MS` | наследи `REQUEST_TIMEOUT_MS` | Максимални размак између делова стримовања пре него OmniRoute прекине SSE ток                                                                                                                   |
 
-Компатибилност са претходним верзијама је очувана: постојеће променљиве `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` и друге променљиве временских ограничења по слојевима и даље функционишу и имају предност у односу на заједничку основну вредност.
+Компатибилност унатраг је очувана: постојеће `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` и друге варијабле временског ограничења по слоју и даље раде и замењују заједничку основну линију.
 
-### Напомене специфичне за добављаче
+### Напомене специфичне за провајдера
 
-За узводне сервисе компатибилне са Claude Code-ом (`anthropic-compatible-cc-*`), OmniRoute изводи одлазно заглавље `X-Stainless-Timeout` из разрешеног временског ограничења преузимања, тако да временска ограничења читања на страни добављача остану усклађена са вашом конфигурацијом окружења.
+За Claude Code-компатибилне упстреамове (`anthropic-compatible-cc-*`), OmniRoute изводи излазно `X-Stainless-Timeout` заглавље из решеног временског ограничења преузимања тако да временска ограничења читања на страни добављача остају усклађена са вашом конфигурацијом окружења.
 
-За независне обрнуте проксије компатибилне са Claude Code-ом, OmniRoute задржава конзервативан подразумевани скуп `anthropic-beta` и, када је `Client Cache Control` остављен на `Auto`, прослеђује само ознаке `cache_control` које је задао клијент. Омогућите прекидач „Enable redact-thinking beta“ за појединачну везу само када узводни сервис изричито захтева Claude стримове размишљања са редигованим садржајем.
+За реверзне проксије компатибилне Claude Code независних произвођача, OmniRoute држи подразумевани `anthropic-beta` сет конзервативним и, када је `Client Cache Control` остављен на `Auto`, прослеђује само `cache_control` маркере које обезбеђује клијент. Омогућите прекидач „Омогући бета-размишљање редиговања“ по вези само када узводни изричито захтева редиговане Claude токове размишљања.
 
-### Напредно замењивање временских ограничења
+### Адванцед Тимеоут Оверридес
 
-| Променљива                               | Подразумевано                               | Намена                                                                                                |
-| ---------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | наслеђује `REQUEST_TIMEOUT_MS`              | Временско ограничење почетка одговора узводног сервера које се примењује до пријема заглавља одговора |
-| `FETCH_HEADERS_TIMEOUT_MS`               | наслеђује `FETCH_TIMEOUT_MS`                | Undici временско ограничење за пријем заглавља одговора узводног сервера                              |
-| `FETCH_BODY_TIMEOUT_MS`                  | наслеђује `FETCH_TIMEOUT_MS`                | Undici временско ограничење између делова тела одговора узводног сервера (`0` га онемогућава)         |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                     | Undici временско ограничење за успостављање TCP везе                                                  |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                      | Undici временско ограничење неактивности keep-alive сокета                                            |
-| `TLS_CLIENT_TIMEOUT_MS`                  | наслеђује `FETCH_TIMEOUT_MS`                | Временско ограничење за захтеве за TLS отисак упућене преко `wreq-js`                                 |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | наслеђује `REQUEST_TIMEOUT_MS` или `600000` | Временско ограничење за прокси прослеђивање `/v1` са API порта на порт контролне табле                |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`  | Временско ограничење долазног захтева на серверу API моста                                            |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                     | Временско ограничење долазних заглавља на серверу API моста                                           |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                      | Keep-alive временско ограничење на серверу API моста                                                  |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                         | Временско ограничење неактивности сокета на серверу API моста (`0` га онемогућава)                    |
+| Променљива                               | Подразумевано                               | сврха                                                                                    |
+| ---------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | наследи `REQUEST_TIMEOUT_MS`                | Временско ограничење за почетак одговора се користи док не стигну заглавља одговора      |
+| `FETCH_HEADERS_TIMEOUT_MS`               | наследи `FETCH_TIMEOUT_MS`                  | Ундици временско ограничење за примање узводних заглавља одговора                        |
+| `FETCH_BODY_TIMEOUT_MS`                  | наследи `FETCH_TIMEOUT_MS`                  | Ундици временско ограничење између горњих делова тела (`0` га онемогућава)               |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                     | Ундици TCP Цоннецт тимеоут                                                               |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                      | Временско ограничење утичнице у стању мировања у стању мировања                          |
+| `TLS_CLIENT_TIMEOUT_MS`                  | наследи `FETCH_TIMEOUT_MS`                  | Временско ограничење за захтеве за TLS отиске прстију направљене преко `wreq-js`         |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | наслеђује `REQUEST_TIMEOUT_MS` или `600000` | Временско ограничење за прослеђивање `/v1` проксија са API порта на порт контролне табле |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`  | Временско ограничење долазног захтева на API бридге серверу                              |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                     | Временско ограничење долазног заглавља на API бридге серверу                             |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                      | Временско ограничење одржавања на API бридге серверу                                     |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                         | Временско ограничење неактивности утичнице на API бридге серверу (`0` га онемогућава)    |
 
-> **Напомена:** За захтеве са стримовањем, `FETCH_TIMEOUT_MS` покрива само успостављање везе / чекање на први одговор узводног сервера. Када стрим постане активан, OmniRoute ће га прекинути само у случају стварног застоја (`STREAM_IDLE_TIMEOUT_MS`) или неактивности Undici тела (`FETCH_BODY_TIMEOUT_MS`).
+> **Напомена:** За захтеве за стримовање, `FETCH_TIMEOUT_MS` покрива само подешавање везе / чекање на први одговор узводно. Једном када је ток активан, OmniRoute ће прекинути само при стварном застоју (`STREAM_IDLE_TIMEOUT_MS`) или неактивности тела Ундици (`FETCH_BODY_TIMEOUT_MS`).
 
-### Компатибилност са обрнутим проксијем
+### Компатибилност обрнутог проксија
 
-Ако OmniRoute покрећете иза Nginx-а, Caddy-ја, Cloudflare-а или другог обрнутог проксија, уверите се да су временска ограничења проксија такође већа од временских ограничења OmniRoute стрима/преузимања.
+Ако покрећете OmniRoute иза Нгинк-а, Цадди-ја, Cloudflare или другог обрнутог проксија, уверите се да су временска ограничења проксија такође већа од ваших OmniRoute stream/fetch временских ограничења.
+
+Прокси такође прекида везу која је нечујна предуго. Колико дуго ће одговор бити тих зависи од његове врсте:
+
+- А** поток** не ћути. OmniRoute шаље откуцај срца сваких 15 с (`SSE_HEARTBEAT_INTERVAL_MS`, `0` га искључује). То је Anthropic `ping`, OpenAI комад без избора (празан комад на Gemini рути) или `response.in_progress` догађај Респонсес. За друге формате стрима откуцај срца је `:` линија коментара и шаље се само када `OMNIROUTE_SSE_COMMENTS=on`.
+- А** нон-стреаминг** одговор ћути док није спреман. OmniRoute не шаље ништа за то време осим ако не поставите `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Односи се на `/v1/messages`, `/v1/responses` и `/v1/chat/completions`.
+
+Ови сигнали се не додају када Бифрост сидецар, или провајдер постављен у `OMNIROUTE_SELF_HOSTED_PROVIDERS`, одговори `/v1/chat/completions`, или када Бифрост емитује `/v1/messages`. Тамо подесите прокси ограничење изнад најдуже тишине узводног.
+
+| Лимит                                           | Шта сече                                           | шта да се ради                                                                                                                                                                                                                             |
+| ----------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Нгинк `proxy_read_timeout` (подразумевано 60 с) | Веза без бајта из OmniRoute толико дуго            | Потоци остају отворени због откуцаја срца. За одговоре који се не емитују, поставите га изнад најспоријег одговора или поставите `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. [Водич VM](../ops/VM_DEPLOYMENT_GUIDE.md) користи `600s`.             |
+| Cloudflare (грешка 524)                         | Веза без бајта од OmniRoute 125 секунди            | Сет `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. После тог времена OmniRoute прво шаље `200`. Касна грешка тада долази као тело грешке JSON испод тог `200`. Само Ентерприсе зоне могу повећати ограничење, до 6.000 секунди.                 |
+| `requestTimeout` главног сервера                | Захтев који клијент није завршио слање након 300 с | Ништа. То је подразумевана вредност чвора и OmniRoute га не поставља на главни сервер. Не сече захтев који је потпун и чека спор одговор. У режиму подељеног порта API порт користи `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (табела изнад). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` је подразумевано искључен. Погледајте [ENVIRONMENT.md](../reference/ENVIRONMENT.md) за цео текст.
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Ажурирање
+
+Ови кораци ажурирају глобални npm install (`npm install -g omniroute`). Команда `omniroute update` покреће `npm install -g`.
+
+1. **Направите резервну копију података.** Ажурирање прави копију само програмских датотека CLI. Не копира вашу базу података.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Проверите да ли постоји нова верзија.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Излазни код је `0` када сте у току. `1` је када постоји новија верзија или када се најновија верзија не може прочитати.
+
+3. **Примените ажурирање.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` не тражи потврду. Уместо тога додајте `--dry-run` да бисте видели команду за инсталацију без њеног покретања. Да бисте ручно ажурирали, покрените исту команду коју покреће програм за ажурирање:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Поново покрените сервер.** Покренути сервер задржава стару верзију док се поново не покрене.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Ако сте покренули сервер са `--port`, дајте исти `--port` овде. Ако системд или пм2 покреће сервер, поново га покрените помоћу тог алата.
+
+Да бисте добили аутоматски опоравак, додајте ознаку самом ажурирању: `omniroute update --apply --rollback-on-failure`. Ако се нова верзија не покрене, програм за ажурирање враћа претходну верзију и њене податке. Ознака не поправља ажурирање које већ није успело без њега. Ради за глобални npm install на Linux са даемон сервисом. Погледајте [Опоравак од неуспелог ажурирања](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+Да бисте вратили резервну копију података, прво зауставите сервер. `omniroute restore` одбија да се покрене док је сервер укључен.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

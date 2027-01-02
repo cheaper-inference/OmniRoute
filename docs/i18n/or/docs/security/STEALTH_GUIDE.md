@@ -43,13 +43,13 @@ OmniRoute ପ୍ରଦାନକାରୀଙ୍କ ସହିତ ଏକୀଭୂ�
 ପ୍ରୋଫାଇଲ୍ + OS + ସମାଧାନ ହୋଇଥିବା ପ୍ରକ୍ସି ଦ୍ୱାରା କି କରାଯାଏ, ଯେତେବେଳେ ପ୍ରତ୍ୟେକ ଅନୁରୋଧ `cookieMode: "ephemeral"` ବ୍ୟବହାର କରେ। ତେଣୁ ଆକାଉଣ୍ଟ ଏବଂ
 ଅନୁରୋଧଗୁଡ଼ିକ ପରିବହନ-ସ୍ତରୀୟ ସଂଯୋଗଗୁଡ଼ିକୁ ସେୟାର୍ କରନ୍ତି, କିନ୍ତୁ କେବେ ମଧ୍ୟ ଏକ wreq ସେସନ କିମ୍ବା କୁକି ଜାର୍କୁ ସେୟାର୍ କରନ୍ତି ନାହିଁ।
 
-| ପ୍ରଦାନକାରୀ | ପ୍ରୋଫାଇଲ୍     | ଅନୁକରଣ କରାଯାଇଥିବା OS | ଷ୍ଟ୍ରିମ୍ EOF ନୀତି                             |
-| ---------- | ------------- | -------------------- | --------------------------------------------- |
-| Claude     | `chrome_146`  | Linux                | `[DONE]` ଅନ୍ତର୍ଭୁକ୍ତ କରେ                      |
-| Perplexity | `firefox_151` | macOS                | `event: end_of_stream` ଅନ୍ତର୍ଭୁକ୍ତ କରେ        |
-| Grok       | `chrome_146`  | Linux                | `[DONE]` ବାଦ୍ ଦିଏ                             |
-| Notion     | `chrome_146`  | Windows              | `[DONE]` ଅନ୍ତର୍ଭୁକ୍ତ କରେ                      |
-| LMArena    | `chrome_146`  | Windows              | କୌଣସି ସେଣ୍ଟିନେଲ୍ ନାହିଁ; ନେଟିଭ୍ EOFରେ ବନ୍ଦ ହୁଏ |
+| ପ୍ରଦାନକାରୀ  | ପ୍ରୋଫାଇଲ୍       | ଅନୁକରଣ କରାଯାଇଥିବା OS | ଷ୍ଟ୍ରିମ୍ EOF ନୀତି                        |
+| ---------- | ------------- | ------------------ | ----------------------------------- |
+| Claude     | `chrome_146`  | Linux              | `[DONE]` ଅନ୍ତର୍ଭୁକ୍ତ କରେ                |
+| Perplexity | `firefox_151` | macOS              | `event: end_of_stream` ଅନ୍ତର୍ଭୁକ୍ତ କରେ  |
+| Grok       | `chrome_146`  | Linux              | `[DONE]` ବାଦ୍ ଦିଏ                     |
+| Notion     | `chrome_146`  | Windows            | `[DONE]` ଅନ୍ତର୍ଭୁକ୍ତ କରେ                |
+| LMArena    | `chrome_146`  | Windows            | କୌଣସି ସେଣ୍ଟିନେଲ୍ ନାହିଁ; ନେଟିଭ୍ EOFରେ ବନ୍ଦ ହୁଏ |
 
 - ଷ୍ଟ୍ରିମିଂ ନେଟିଭ୍ ପ୍ରତିକ୍ରିୟା `ReadableStream`କୁ ସିଧାସଳଖ ବ୍ୟବହାର କରେ; କୌଣସି ଅସ୍ଥାୟୀ ଫାଇଲ୍ କିମ୍ବା ସାଇଡ୍କାର୍
   ସୃଷ୍ଟି କରାଯାଏ ନାହିଁ।
@@ -183,10 +183,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini ମଡେଲଗୁଡିକ ପାଇଁ ପ୍ରାଧିକୃତ API ଇଣ୍ଟରଫେସଗୁଡ଼ିକ।** Google ଏହାର APIs ମାଧ୍ୟମରେ Gemini କୁ ପ୍ରୋଗ୍ରାମେଟିକ୍ ଆକ୍ସେସ୍ ପ୍ରଦାନ କରେ, ଯାହାକି OmniRoute ସାଧାରଣ API- କି ପ୍ରଦାନକାରୀ ଭାବରେ ସମର୍ଥନ କରେ:
 
-| ପ୍ରଦାନକାରୀ id | ଡ୍ୟାସବୋର୍ଡ ନାମ।            | ପରିଚୟପତ୍ର                                                                         |
-| ------------- | -------------------------- | --------------------------------------------------------------------------------- |
-| `gemini`      | Gemini (Google AI ଷ୍ଟୁଡିଓ) | Google AI ଷ୍ଟୁଡିଓରୁGemini API କି (ମାଗଣା ସ୍ତର ଉପଲବ୍ଧ)                              |
-| `vertex`      | ଭର୍ଟେକ୍ସ AI                | ସେବା ଆକାଉଣ୍ଟ୍ JSON, OAuth ଆକସେସ୍ ଟୋକେନ୍ କିମ୍ବା ଭର୍ଟେକ୍ସ ଏକ୍ସପ୍ରେସ API କି (Gemini) |
+| ପ୍ରଦାନକାରୀ id | ଡ୍ୟାସବୋର୍ଡ ନାମ।           | ପରିଚୟପତ୍ର                                                                |
+| ------------ | ----------------------- | ---------------------------------------------------------------------- |
+| `gemini`     | Gemini (Google AI ଷ୍ଟୁଡିଓ) | Google AI ଷ୍ଟୁଡିଓରୁGemini API କି (ମାଗଣା ସ୍ତର ଉପଲବ୍ଧ)                          |
+| `vertex`     | ଭର୍ଟେକ୍ସ AI               | ସେବା ଆକାଉଣ୍ଟ୍ JSON, OAuth ଆକସେସ୍ ଟୋକେନ୍ କିମ୍ବା ଭର୍ଟେକ୍ସ ଏକ୍ସପ୍ରେସ API କି (Gemini) |
 
 ଏହି ପ୍ରଦାନକାରୀମାନେ Antigravity ଉତ୍ପାଦ ଅଧିବେଶନ ପରି, API ପ୍ରବେଶ ପାଇଁ ପରିଚୟପତ୍ର Google ସମସ୍ୟା ବ୍ୟବହାର କରନ୍ତି। ସେମାନେ ପ୍ରତ୍ୟେକ ବ୍ୟବହାରକୁ ଅନୁକୂଳ କରନ୍ତି ନାହିଁ କିମ୍ବା କାର୍ଯ୍ୟକାରୀ ହେବାର ବିପଦକୁ ଅପସାରଣ କରନ୍ତି ନାହିଁ: ପ୍ରତ୍ୟେକ ନିଜ ନିଜ ସର୍ତ୍ତାବଳୀ ଦ୍ୱାରା ପରିଚାଳିତ, ଯାହାକୁ ଅପରେଟର ସେମାନଙ୍କ ନିୟୋଜନ ପାଇଁ ଯାଞ୍ଚ କରିବାକୁ ପଡିବ। ଉଦାହରଣ ସ୍ୱରୂପ, [Gemini API ଅତିରିକ୍ତ ସେବା ସର୍ତ୍ତାବଳୀ](https://ai.google.dev/gemini-api/terms) କେବଳ ଦେୟଯୁକ୍ତ ସେବାକୁ ଅନୁମତି ଦେଇଥାଏ ଯେତେବେଳେ API ଗ୍ରାହକମାନେ ୟୁରୋପୀୟ ଅର୍ଥନ Area ତିକ କ୍ଷେତ୍ର, ସ୍ୱିଜରଲ୍ୟାଣ୍ଡ କିମ୍ବା ଯୁକ୍ତରାଜ୍ୟରେ ଉପଭୋକ୍ତାମାନଙ୍କ ପାଇଁ ଉପଲବ୍ଧ ହୁଅନ୍ତି, ଏବଂ ଅନାଦେୟ ସେବାକୁ ପଠାଯାଇଥିବା ବିଷୟବସ୍ତୁ Google ର ଉତ୍ପାଦରେ ଉନ୍ନତି ପାଇଁ ବ୍ୟବହୃତ ହୋଇପାରେ। ଭର୍ଟେକ୍ସ AI ଏହା ପରିବର୍ତ୍ତେ Google କ୍ଲାଉଡ୍ ସର୍ତ୍ତାବଳୀରେ ପଡ଼େ ( [ସେବା ନିର୍ଦ୍ଦିଷ୍ଟ ସର୍ତ୍ତାବଳୀ](https://cloud.google.com/terms/service-terms) )। ମୂଲ୍ୟ ଏବଂ କୋଟା Antigravity ସଦସ୍ୟତା ପରିବର୍ତ୍ତେ ସେହି API ସର୍ତ୍ତାବଳୀ ଅନୁସରଣ କରେ।
 
@@ -243,60 +243,60 @@ interface CliFingerprint {
 
 ## MITM ପ୍ରକ୍ସି (Antigravity, Linux/macOS/Windows)
 
-ଯେଉଁ CLI-ଗୁଡ଼ିକର ବାଇନାରିକୁ `OPENAI_BASE_URL` ମାଧ୍ୟମରେ ପୁନଃନିର୍ଦ୍ଦେଶିତ କରାଯାଇପାରେ ନାହିଁ, ସେଗୁଡ଼ିକ ପାଇଁ OmniRoute ଏକ ସ୍ଥାନୀୟ TLS-ଟର୍ମିନେଟିଂ ପ୍ରକ୍ସି ଚଲାଏ। ଏଣ୍ଡପଏଣ୍ଟଗୁଡ଼ିକ `src/app/api/cli-tools/antigravity-mitm/` ଅଧୀନରେ ରହିଛି।
+CLIs ପାଇଁ ଯାହାର ବାଇନାରୀଗୁଡିକ `OPENAI_BASE_URL` ମାଧ୍ୟମରେ ପୁନ ir ନିର୍ଦ୍ଦେଶିତ ହୋଇପାରିବ ନାହିଁ, OmniRoute ଏକ ସ୍ଥାନୀୟ TLS- ସମାପ୍ତ ପ୍ରକ୍ସି ଚଲାଇଥାଏ। ଶେଷ ପଏଣ୍ଟଗୁଡିକ `src/app/api/cli-tools/antigravity-mitm/` ଅଧୀନରେ ବାସ କରେ।
 
-| ପଦ୍ଧତି | ଏଣ୍ଡପଏଣ୍ଟ                               | ଉଦ୍ଦେଶ୍ୟ                                                 |
-| ------ | --------------------------------------- | -------------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | ସ୍ଥିତି — ଚାଲୁଛି କି ନାହିଁ, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM ଆରମ୍ଭ କରନ୍ତୁ (`apiKey` + `sudoPassword` ଆବଶ୍ୟକ)     |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM ବନ୍ଦ କରନ୍ତୁ                                         |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | ମଡେଲ୍ ଉପନାମଗୁଡ଼ିକର ତାଲିକା ଦେଖାନ୍ତୁ                       |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ଏକ ଟୁଲ୍ ପାଇଁ ମଡେଲ୍ ଉପନାମଗୁଡ଼ିକ ସଞ୍ଚୟ କରନ୍ତୁ              |
+| ପଦ୍ଧତି   | ଶେଷ ପଏଣ୍ଟ।                               | ଉଦ୍ଦେଶ୍ୟ                                            |
+| ------ | --------------------------------------- | ------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | ସ୍ଥିତି — ଚାଲିବା, pid, dnsConfigured, certExists       |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM ଆରମ୍ଭ କରନ୍ତୁ ( `apiKey` + `sudoPassword` ଆବଶ୍ୟକ) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM ବନ୍ଦ କରନ୍ତୁ।                                    |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | ମଡେଲ୍ ଛଦ୍ମନାମ ତାଲିକା କର।                             |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ଏକ ଉପକରଣ ପାଇଁ ମଡେଲ୍ ଛଦ୍ମନାମ ସଞ୍ଚୟ କରନ୍ତୁ।               |
 
-ଅବରୋଧ କରାଯାଉଥିବା ଲକ୍ଷ୍ୟ ହୋଷ୍ଟ: **`daily-cloudcode-pa.googleapis.com`** (Antigravity-ର ଅପ୍ଷ୍ଟ୍ରିମ୍)।
+ଟାର୍ଗେଟ୍ ବାଧା ପ୍ରାପ୍ତ ହୋଷ୍ଟ:**`daily-cloudcode-pa.googleapis.com`** (Antigravity ର ଅପଷ୍ଟ୍ରିମ୍)।
 
-### ଆରମ୍ଭ କ୍ରମ (`src/mitm/manager.ts::startMitm`)
+### କ୍ରମ ଆରମ୍ଭ କରନ୍ତୁ (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned` ମାଧ୍ୟମରେ ସ୍ୱୟଂ-ସ୍ୱାକ୍ଷରିତ ସାର୍ଟିଫିକେଟ୍ ସୃଷ୍ଟି କରନ୍ତୁ (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. ସିଷ୍ଟମ୍ ଟ୍ରଷ୍ଟ ଷ୍ଟୋର୍ରେ ସାର୍ଟିଫିକେଟ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ — `cert/install.ts`
-3. ହୋଷ୍ଟ ଏଣ୍ଟ୍ରି `127.0.0.1 daily-cloudcode-pa.googleapis.com` ଯୋଡ଼ନ୍ତୁ — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ଡିଫଲ୍ଟ `443`) ସହିତ `src/mitm/server.cjs` ସ୍ପନ୍ କରନ୍ତୁ
-5. PID-କୁ `<DATA_DIR>/mitm/.mitm.pid` ରେ ସ୍ଥାୟୀ ଭାବେ ସଞ୍ଚୟ କରନ୍ତୁ
+1. `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` ମାଧ୍ୟମରେ ସ୍ signed ାକ୍ଷରିତ ପ୍ରମାଣପତ୍ର ସୃଷ୍ଟି କରନ୍ତୁ।
+2. ସିଷ୍ଟମ୍ ଟ୍ରଷ୍ଟ ଷ୍ଟୋର — `cert/install.ts` କୁ ସାର୍ଟିଫିକେଟ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ।
+3. ହୋଷ୍ଟ ଏଣ୍ଟ୍ରି `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts` ଯୋଡନ୍ତୁ।
+4. Zqb `src/mitm/server.cjs` `ROUTER_API_KEY` ସହିତ + `MITM_LOCAL_PORT` (ସର୍ବଦା `443`)
+5. `<DATA_DIR>/mitm/.mitm.pid` PID ସ୍ଥିର କରନ୍ତୁ।
 
-### Linux ଡାଇନାମିକ୍ ଟ୍ରଷ୍ଟ-ଷ୍ଟୋର୍ ଚିହ୍ନଟ — `cert/install.ts`
+### Linux ଗତିଶୀଳ ଟ୍ରଷ୍ଟ-ଷ୍ଟୋର ଚିହ୍ନଟ — `cert/install.ts`
 
-`getLinuxCertConfig()` ଏକ ପ୍ରାଥମିକତା ତାଲିକାକୁ କ୍ରମାନୁସାରେ ଯାଞ୍ଚ କରେ ଏବଂ ପ୍ରଥମେ ମିଳୁଥିବା ଡିରେକ୍ଟୋରୀକୁ ବାଛେ:
+`getLinuxCertConfig()` ଏକ ପ୍ରାଥମିକତା ତାଲିକା ଚଲାଇଥାଏ ଏବଂ ପ୍ରଥମ ବିଦ୍ୟମାନ ଡିରେକ୍ଟୋରୀକୁ ବାଛିଥାଏ:
 
-| ଡିଷ୍ଟ୍ରୋ ପରିବାର          | ଡିରେକ୍ଟୋରୀ                                  | ଅପଡେଟ୍ କମାଣ୍ଡ            |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| ଡିଷ୍ଟ୍ରୋ ପରିବାର।              | ଡିରେକ୍ଟୋରୀ                                    | ଅଦ୍ୟତନ ନିର୍ଦ୍ଦେଶ             |
+| ------------------------- | ------------------------------------------- | ------------------------ |
+| ଡେବିୟାନ୍ / ଉବୁଣ୍ଟୁ।            | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Arch / CachyOS / Manjaro। | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| ଫେଡ଼ୋରା / RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                  | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-ସାର୍ଟିଫିକେଟ୍ ଫାଇଲ୍ ନାମ: `omniroute-mitm.crt`। `getCertFingerprint()` ମାଧ୍ୟମରେ ଫିଙ୍ଗରପ୍ରିଣ୍ଟ ମେଳକରଣ (DER-ର SHA-1)।
+ସାର୍ଟ ଫାଇଲନାମ: `omniroute-mitm.crt` `getCertFingerprint()` ( DER ର SHA-1 ) ମାଧ୍ୟମରେ ଫିଙ୍ଗର ପ୍ରିଣ୍ଟ ମେଳ।
 
-ଏହା ସହିତ, `certutil` ଉପଲବ୍ଧ ଥିଲେ `updateNssDatabases()` ପ୍ରତ୍ୟେକ ବ୍ୟବହାରକାରୀଙ୍କ NSS DB-ଗୁଡ଼ିକରେ ସଂସ୍ଥାପନ କରେ: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, ସମସ୍ତ Firefox ପ୍ରୋଫାଇଲ୍ (snap ସମେତ), **`OmniRoute MITM Root CA`** ଉପନାମ ଅଧୀନରେ।
+ଅତିରିକ୍ତ ଭାବରେ, `certutil` ଉପଲବ୍ଧ ଥିବାବେଳେ `updateNssDatabases()` ପ୍ରତି ଉପଭୋକ୍ତା NSS DBs ରେ ସଂସ୍ଥାପନ କରେ: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, ସମସ୍ତ ଫାୟାରଫକ୍ସ ପ୍ରୋଫାଇଲ୍ (ସ୍ନାପ୍ ଅନ୍ତର୍ଭୂକ୍ତ କରି), ଡାକନାମ ତଳେ।**`OmniRoute MITM Root CA`** ।
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** ଉନ୍ନତ ଅଧିକାରପ୍ରାପ୍ତ PowerShell → `certutil -addstore Root`
+- **Windows:** ଉତ୍ତୋଳିତ PowerShell → `certutil -addstore Root`
 
-### ପ୍ରମାଣୀକରଣ
+### Auth
 
-ସମସ୍ତ MITM ଏଣ୍ଡପଏଣ୍ଟ ପାଇଁ ପରିଚାଳନା ପ୍ରମାଣୀକରଣ (`requireCliToolsAuth`) ଆବଶ୍ୟକ। sudo ପାସ୍ୱାର୍ଡକୁ ମଡ୍ୟୁଲ୍ ସ୍କୋପ୍ରେ କ୍ୟାଶ୍ କରାଯାଏ (`globalThis` ରେ କେବେ ନୁହେଁ) ଏବଂ `stopMitm()` ସମୟରେ ସଫା କରାଯାଏ।
+ସମସ୍ତ MITM ଶେଷ ପଏଣ୍ଟଗୁଡିକ ପରିଚାଳନା auth (`requireCliToolsAuth`) ଆବଶ୍ୟକ କରେ। ସୁଡୋ ପାସୱାର୍ଡ ମଡ୍ୟୁଲ୍ ପରିସରରେ କ୍ୟାଚ୍ ହୋଇଛି ( `globalThis` କେବେ ନୁହେଁ) ଏବଂ `stopMitm()` ରେ ସଫା ହୋଇଛି।
 
 ---
 
 ## ଉପଭୋକ୍ତା-ଏଜେଣ୍ଟ — env vars (`.env.example` ବିଭାଗ 12) କୁ ଅତିକ୍ରମ କରେ।
 
-| ଭେରିଏବଲ୍            | ଡିଫଲ୍ଟ।                                       |
+| ଭେରିଏବଲ୍              | ଡିଫଲ୍ଟ।                                         |
 | ------------------- | --------------------------------------------- |
 | `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
 | `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
 | `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
-| `KIRO_USER_AGENT`   | _ (ଅସନ୍ତୁଷ୍ଟ; ନିମ୍ନରେ ନୋଟ୍ ଦେଖନ୍ତୁ) _         |
+| `KIRO_USER_AGENT`   | _ (ଅସନ୍ତୁଷ୍ଟ; ନିମ୍ନରେ ନୋଟ୍ ଦେଖନ୍ତୁ) _                 |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
 | `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
@@ -306,18 +306,18 @@ Kiro `open-sse/shared/kiroIdentity.ts` `KiroIDE-<version>-<machineId>` machineId
 
 ## CLI ସୁସଙ୍ଗତତା ମୋଡ୍ ଟଗଲ୍ଗୁଡ଼ିକ (`.env.example` ଅନୁଚ୍ଛେଦ 13)
 
-| ଭେରିଏବଲ୍                   | ପ୍ରଭାବ                            |
-| -------------------------- | --------------------------------- |
+| ଭେରିଏବଲ୍                     | ପ୍ରଭାବ                        |
+| -------------------------- | ---------------------------- |
 | `CLI_COMPAT_CODEX=1`       | Codex ଫିଙ୍ଗରପ୍ରିଣ୍ଟ               |
 | `CLI_COMPAT_CLAUDE=1`      | claude-cli ଫିଙ୍ଗରପ୍ରିଣ୍ଟ          |
 | `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat ଫିଙ୍ଗରପ୍ରିଣ୍ଟ |
 | `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity ଫିଙ୍ଗରପ୍ରିଣ୍ଟ         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                              |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                            |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                       |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                          |
-| `CLI_COMPAT_CLINE=1`       | Cline                             |
-| `CLI_COMPAT_ALL=1`         | ଉପରୋକ୍ତ ସମସ୍ତକୁ ସକ୍ଷମ କରନ୍ତୁ      |
+| `CLI_COMPAT_KIRO=1`        | Kiro                         |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                       |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                  |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                     |
+| `CLI_COMPAT_CLINE=1`       | Cline                        |
+| `CLI_COMPAT_ALL=1`         | ଉପରୋକ୍ତ ସମସ୍ତକୁ ସକ୍ଷମ କରନ୍ତୁ       |
 
 ପ୍ରଦାନକାରୀ IP **ସର୍ବଦା ସଂରକ୍ଷିତ ରହେ** — ଟଗଲ୍ କେବଳ ଅନୁରୋଧର ୱାୟାର୍ ଇମେଜ୍କୁ ପୁନଃଆକୃତି ଦିଏ, ଏହା IP ଇଗ୍ରେସ୍କୁ ବଦଳାଏ ନାହିଁ।
 

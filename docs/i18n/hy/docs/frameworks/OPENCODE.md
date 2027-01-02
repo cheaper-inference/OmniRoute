@@ -12,12 +12,12 @@
 
 ---
 
-## Ճանապարհ 1 — CLI գեներատոր (npm տեղադրում չկա)
+## Ճանապարհ 1 — CLI գեներատոր (առանց npm install)
 
 Առաջարկվում է վերջնական օգտագործողների համար: Նավեր է OmniRoute ով: Տեղում գրում է `opencode.json`.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

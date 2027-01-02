@@ -103,8 +103,8 @@ auth/usage) після PKCE або імпорту токенів. Застарі
 дії завершиться — виконайте повторний імпорт, коли чат почне повертати помилки
 автентифікації.
 
-## Пов’язані матеріали
+## Пов'язані
 
-- Рекомендації щодо Zed у Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Довідка OpenCodex щодо входу через Cursor (зовнішнє посилання):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker керівництво: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor посилання на вхід (зовнішній):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

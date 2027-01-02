@@ -108,44 +108,46 @@ Bạn không bao giờ cần một proxy chuyển đổi riêng khi sử dụng 
 
 ---
 
-## Cửa sổ ngữ cảnh và quá trình nén
+## Cửa sổ ngữ cảnh và nén
 
-### Các trường cấu hình token
+### Các trường cấu hình mã thông báo
 
-| Trường                           | Mô tả                                                                                                                                                                                                         |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Tổng ngân sách token cho mô hình đang hoạt động. Đặt thành giới hạn được công bố của mô hình.                                                                                                                 |
-| `model_auto_compact_token_limit` | Ngưỡng kích hoạt tự động nén lịch sử. **Tối đa: 90% của `model_context_window`** — các giá trị trên 90% sẽ bị âm thầm bỏ qua.                                                                                 |
-| `tool_output_token_limit`        | Giới hạn số token được lưu trong lịch sử cho mỗi đầu ra của lệnh gọi công cụ. Ngăn một phản hồi lớn duy nhất từ công cụ làm đầy cửa sổ. **Đây không phải là đầu ra tối đa** — mà là giới hạn lưu trữ lịch sử. |
-| `compact_prompt`                 | Giá trị ghi đè nội tuyến cho lời nhắc hệ thống được sử dụng trong quá trình nén (v0.138+).                                                                                                                    |
+| Cánh đồng                        | Sự miêu tả                                                                                                                                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Tổng ngân sách mã thông báo cho mô hình đang hoạt động. Đặt theo giới hạn được quảng cáo của mô hình.                                                                                                                 |
+| `model_auto_compact_token_limit` | Ngưỡng kích hoạt việc nén lịch sử tự động.** Tối đa: 90% `model_context_window`** giá trị — trên 90% sẽ bị bỏ qua một cách âm thầm.                                                                                   |
+| `tool_output_token_limit`        | Giới hạn số mã thông báo được lưu trữ trên mỗi đầu ra lệnh gọi công cụ trong lịch sử. Ngăn chặn một phản ứng công cụ lớn duy nhất lấp đầy cửa sổ.** Đây không phải là sản lượng tối đa** — đó là nắp lưu trữ lịch sử. |
+| `compact_prompt`                 | Ghi đè nội tuyến cho lời nhắc hệ thống được sử dụng trong quá trình nén (v0.138 +).                                                                                                                                   |
 
-> **Lưu ý về `model_max_output_tokens`**: Trường này **không thuộc schema cấu hình của Codex CLI** (không có trong cơ sở mã Codex Rust). Nếu được đặt, nó sẽ bị âm thầm bỏ qua. Không nên phụ thuộc vào trường này — hãy dùng `tool_output_token_limit` để kiểm soát lượng đầu ra của công cụ được lưu trong lịch sử.
+> **Lưu ý về `model_max_output_tokens`** : Trường này là** không phải là một phần của lược đồ cấu hình Codex CLI** (vắng mặt trong cơ sở mã Codex Rust). Nó được âm thầm bỏ qua nếu được đặt. Đừng dựa vào nó — hãy sử dụng `tool_output_token_limit` để kiểm soát lượng đầu ra dao được lưu trữ trong lịch sử.
 
 ### Cửa sổ ngữ cảnh theo mô hình
 
-| Mô hình                              | ID OmniRoute                         | Cửa sổ ngữ cảnh          | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ------------------------ | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k ổn định (tối đa 1M) | 350,000        | 32,768              |
-| Kimi K2.7 (suy luận)                 | `kmc/kimi-k2.7`                      | 131,072                  | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                  | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (suy luận)         | `glm/glm-5.2`                        | 131,072                  | 112,000        | 32,768              |
-| MiMo V2.5 Pro (suy luận)             | `opencode-go/mimo-v2.5-pro`          | 131,072                  | 112,000        | 32,768              |
-| Qwen 3.7 Plus (suy luận)             | `opencode-go/qwen3.7-plus`           | 32,768                   | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                  | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                  | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                   | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                   | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                   | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                   | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                  | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                  | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                  | 220,000        | 16,384              |
+| Người mẫu                            | OmniRoute ID                         | Cửa sổ ngữ cảnh               | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ----------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | Đáng tin cậy 400k (tối đa 1M) | 350,000        | 32,768              |
+| Kimi K2.7 (suy nghĩ)                 | `kmc/kimi-k2.7`                      | 131,072                       | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                       | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (suy nghĩ)         | `glm/glm-5.2`                        | 131,072                       | 112,000        | 32,768              |
+| MiMo V2.5 Pro (suy nghĩ)             | `opencode-go/mimo-v2.5-pro`          | 131,072                       | 112,000        | 32,768              |
+| Qwen 3.7 Plus (suy nghĩ)             | `opencode-go/qwen3.7-plus`           | 32,768                        | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                       | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                     | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                       | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                        | 28,000         | 16,384              |
+| Nemotron 3 Siêu (OllamaCloud)        | `ollamacloud/nemotron-3-super`       | 32,768                        | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                        | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                        | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                     | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                       | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                       | 112,000        | 16,384              |
+| Mistral Lớn Mới nhất                 | `mistral/mistral-large-latest`       | 262,144                       | 220,000        | 16,384              |
 
-> **Công thức nén:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Các giá trị trên 20k không làm thay đổi ngưỡng kích hoạt nén.
+> **Công thức nén:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Giá trị trên 20k không thay đổi kích hoạt nén.
 
-> **Quy tắc kinh nghiệm:** đặt `model_auto_compact_token_limit` thành 85–88% của `model_context_window`. Không bao giờ đặt trên 90% — giá trị này sẽ bị âm thầm bỏ qua.
+<!-- -->
+
+> **Quy tắc ngón tay cái:** đặt `model_auto_compact_token_limit` thành 85–88% của `model_context_window`. Đừng bao giờ vượt quá 90% — mà âm thầm bỏ qua.
 
 ---
 
@@ -161,6 +163,22 @@ Tất cả các mô hình Codex trong OmniRoute đều sử dụng tiền tố `
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Các nhà cung cấp khác sử dụng tiền tố riêng (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — tiền tố khớp với bí danh nhà cung cấp OmniRoute.
+
+---
+
+## Chế độ mã và đa tác nhân cho mô hình của nhà cung cấp khác
+
+Trong danh mục mô hình mà OmniRoute cung cấp cho Codex (`/v1/models?catalog=codex` và tệp được ghi từ thẻ Codex ), chỉ các mô hình `codex/*` cung cấp Chế độ mã và đa tác nhân. Các mô hình khác có các công cụ shell đơn giản vì một số trong số chúng không thể sử dụng các công cụ Chế độ mã.
+
+Nếu một mô hình xử lý tốt chúng, hãy chọn tham gia mô hình đó bằng tính năng ghi đè `code_mode`. Yêu cầu cần thông tin đăng nhập quản lý hoặc khóa:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Sử dụng `auto/cheap` làm mục tiêu cho tuyến đường tự động đó và `combo/<name>` cho kết hợp hoặc cho `auto` đơn giản. Để hoàn tác, hãy gửi `DELETE` có cùng `target` và `key` làm tham số truy vấn. Áp dụng lại thẻ Codex nếu Codex đọc danh mục từ một tệp.
 
 ---
 
@@ -276,47 +294,36 @@ codex -p chat     # cx/gpt-5.5, không thiết lập mức độ (mặc định 
 
 ---
 
-## Tự động tạo profile bằng `omniroute setup-codex`
+## Tạo hồ sơ tự động với `omniroute setup-codex`
 
-Nếu chạy OmniRoute trên VPS, bạn có thể tự động tạo các tệp profile từ danh mục model đang hoạt động:
+Nếu bạn chạy OmniRoute trên VPS, bạn có thể tự động tạo tệp hồ sơ từ danh mục mô hình trực tiếp:
 
 ```bash
-# Từ VPS (sử dụng OmniRoute cục bộ trên cổng 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Từ máy bất kỳ — trỏ đến VPS của bạn
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Xem trước mà không ghi tệp
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Chỉ tạo profile GLM và Kimi
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Ghi vào thư mục tùy chỉnh
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Lệnh này truy xuất `/v1/models`, sử dụng các profile đã được tinh chỉnh cho những model đã biết, dùng siêu dữ liệu danh mục làm phương án dự phòng cho các model văn bản tương thích khác và ghi `~/.codex/<name>.config.toml` cho từng model. Có tính lũy đẳng — có thể chạy lại một cách an toàn.
+Lệnh tìm nạp `/v1/models`, sử dụng cấu hình đã điều chỉnh cho các mô hình đã biết, quay lại siêu dữ liệu danh mục cho các mô hình văn bản tương thích khác và ghi `~/.codex/<name>.config.toml` cho từng mô hình. Idempotent — an toàn để chạy lại.
 
-Nếu `config.toml` cơ sở không có định nghĩa `model_providers.omniroute`, thì thao tác
-`setup-codex` tường minh sẽ thêm định nghĩa đó vào từng overlay được tạo, sử dụng
-endpoint cục bộ hoặc từ xa đã chọn. Tệp cơ sở vẫn được giữ nguyên. Nếu đã có định nghĩa
-provider, định nghĩa đó sẽ được kế thừa, bao gồm endpoint và các cài đặt xác thực. TOML
-cơ sở không hợp lệ sẽ dừng quá trình tạo trước khi ghi các profile.
+Nếu `config.toml` cơ sở không có định nghĩa `model_providers.omniroute`, `setup-codex` rõ ràng sẽ bao gồm định nghĩa đó trong mỗi lớp phủ được tạo, sử dụng điểm cuối cục bộ hoặc từ xa đã chọn. Nó để lại tập tin cơ sở không thay đổi. Định nghĩa nhà cung cấp hiện tại được kế thừa, bao gồm cả cài đặt xác thực và điểm cuối của nó. TOML cơ sở không hợp lệ dừng tạo trước khi viết hồ sơ.
 
-Khi bạn cung cấp `--api-key` hoặc `OMNIROUTE_API_KEY`, provider mới được định nghĩa sẽ tham chiếu đến
-`env_key = "OMNIROUTE_API_KEY"`; bản thân khóa sẽ không bao giờ được lưu hoặc in trong
-bản xem trước. Hãy đặt biến đó trong môi trường nơi bạn khởi chạy Codex. Nếu không
-cung cấp khóa, định nghĩa mới sẽ không yêu cầu khóa, dành cho phiên bản OmniRoute
-được cấu hình để chấp nhận các yêu cầu không xác thực.
+Khi bạn cung cấp `--api-key` hoặc `OMNIROUTE_API_KEY`, nhà cung cấp mới được xác định sẽ đề cập đến `env_key = "OMNIROUTE_API_KEY"`; bản thân khóa không bao giờ được lưu hoặc in trong bản xem trước. Đặt biến đó trong môi trường nơi bạn khởi chạy Codex. Nếu không có khóa được cung cấp, định nghĩa mới sẽ không có yêu cầu về khóa đối với phiên bản OmniRoute được định cấu hình để chấp nhận các yêu cầu không được xác thực.
 
-Tính năng tự động đồng bộ danh mục theo cơ chế chọn tham gia được mô tả bên dưới sẽ giữ nguyên các định nghĩa provider đã có
-trong overlay nhưng không tự khởi tạo cài đặt provider mới; trước tiên hãy cấu hình provider
-bằng quy trình thiết lập tường minh hoặc dashboard. Các cài đặt provider hiện có sẽ bị lược bỏ
-khỏi bản xem trước chạy thử vì chúng có thể chứa thông tin xác thực do người vận hành quản lý.
+Tính năng tự động đồng bộ hóa danh mục chọn tham gia được mô tả bên dưới sẽ duy trì các định nghĩa về nhà cung cấp đã có trong lớp phủ nhưng không khởi động cài đặt nhà cung cấp mới; trước tiên hãy định cấu hình nhà cung cấp bằng thiết lập rõ ràng hoặc bảng điều khiển. Cài đặt nhà cung cấp hiện tại bị bỏ qua trong bản xem trước chạy thử vì chúng có thể chứa thông tin xác thực do nhà điều hành quản lý.
 
-OmniRoute cũng có thể **tự động đồng bộ** các tệp profile này sau khi quá trình khám phá/nhập model của provider thành công làm thay đổi danh mục đang hoạt động. Đây là tính năng **chỉ hoạt động khi được bật và mặc định bị tắt**: bật tính năng này từ **dashboard CLI Code** ("CLI profile auto-sync" → Codex), hoặc đặt `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (tính năng này cũng tuân theo `CLI_ALLOW_CONFIG_WRITES`, mặc định được bật). Khi được bật, tính năng này chỉ ghi các tệp profile `~/.codex/*.config.toml` riêng biệt; nó không bao giờ thay đổi `~/.codex/config.toml` đang hoạt động/mặc định, các cài đặt Codex-lb, thông tin xác thực hoặc lựa chọn provider.
+OmniRoute cũng có thể** tự động đồng bộ hóa** các tệp hồ sơ tương tự này sau khi mô hình nhà cung cấp thành công discovery/import thay đổi danh mục trực tiếp. Đây là** chọn tham gia và tắt theo mặc định** : chuyển đổi nó từ** Bảng điều khiển mã CLI** (" tự động đồng bộ hóa hồ sơ CLI " → Codex) hoặc đặt `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (theo mặc định, nó cũng tôn trọng `CLI_ALLOW_CONFIG_WRITES`). Khi được bật, nó chỉ ghi các tệp hồ sơ `~/.codex/*.config.toml` riêng biệt; nó không bao giờ thay đổi cài đặt active/default `~/.codex/config.toml`, Codex-lb, xác thực hoặc lựa chọn nhà cung cấp.
 
 ---
 
@@ -477,7 +484,7 @@ Bên trong một phiên tương tác:
 
 Hai giá trị mặc định của OmniRoute có thể âm thầm phá hoại các phiên Codex CLI kéo dài nhiều giờ. Cả cài đặt Codex CLI — đều không tồn tại ở phía OmniRoute. Người dùng di chuyển cấu hình từ proxy ngược dòng để ghim tài khoản và vô hiệu hóa các điểm cắt không hoạt động thường gặp phải cả hai và kết luận OmniRoute “không thể duy trì một phiên dài”.
 
-| Triệu chứng                                                                             | Có khả năng gây ra                                                                            | Nhô lên                  |
+| triệu chứng                                                                             | Có khả năng gây ra                                                                            | Nhô lên                  |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------ |
 | Phiên tiếp tục chuyển đổi tài khoản/mất tính liên tục của bộ đệm nhắc nhở giữa các lượt | Mối quan hệ của phiên TTL là `0` (bị vô hiệu hóa)                                             | `sessionAffinityTtlMs`   |
 | Kết nối bị ngắt giữa chừng mà không có lời nhắc nào từ phía máy khách                   | Cơ quan giám sát luồng không hoạt động được kích hoạt sau 10 phút mà không có đoạn ngược dòng | `STREAM_IDLE_TIMEOUT_MS` |
@@ -494,6 +501,8 @@ Các cuộc thảo luận liên quan: [#7126](https://github.com/cheaper-inferen
 - Hoặc cài đặt PATCH với `sessionAffinityTtlMs` trong** mili giây** ( phạm vi Zod `0`–`86_400_000`, tức là tối đa 24 giờ)
 
 > Được đổi tên thành #7274 từ `codexSessionAffinityTtlMs` chỉ có trong Codex. Khóa kế thừa vẫn được chấp nhận dưới dạng bí danh chỉ đọc; cấu hình mới nên sử dụng `sessionAffinityTtlMs`. Mối quan hệ bây giờ áp dụng cho** bất kì** nhà cung cấp khi TTL ở trên `0`, không chỉ Codex — mới thấy [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Mối quan hệ phiên.
+
+<!-- -->
 
 > **Qoder và các nhà cung cấp khác.** Cài đặt này mang tính chung và mã pin được giữ cho mỗi nhà cung cấp, do đó, TTL trên `0` cũng giữ một tài khoản Qoder cho một phiên. OmniRoute lấy khóa phiên từ tiêu đề phiên (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), từ nội dung (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) hoặc từ hàm băm của tin nhắn người dùng đầu tiên. Với TTL ở `0` (mặc định), một tổ hợp có thể gửi mỗi lượt đến một tài khoản Qoder khác nhau và một lượt chuyển sang tài khoản khác sẽ làm mất bộ đệm nhắc của tài khoản đầu tiên. Trên PAT Transport OmniRoute bắt đầu một quy trình `qodercli` mới cho mỗi yêu cầu, do đó mối quan hệ giữ tài khoản nhưng không giữ phiên khách hàng Qoder. Xem [Qoder trong Hướng dẫn Nhà cung cấp](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
@@ -513,7 +522,7 @@ Mỗi lượt của cuộc trò chuyện Codex nhiều lượt được định 
 
 Việc chọn tham gia là có chủ ý: việc vô hiệu hóa mối quan hệ sẽ ưu tiên cân bằng tải trên các tài khoản; cho phép nó hỗ trợ tính liên tục cho một phiên tác nhân dài. Hướng dẫn này làm** không** thay đổi toán tử — mặc định chạy các tác vụ Codex dài phải chọn tham gia.
 
-### 2. Dòng thời gian chờ nhàn rỗi — không giết lượt lý luận yên tĩnh
+### 2. Dòng thời gian chờ nhàn rỗi — không giết chết lượt lý luận yên tĩnh
 
 **Mặc định:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 phút). Nó kế thừa từ `REQUEST_TIMEOUT_MS` khi không được đặt; đường cơ sở được chia sẻ cũng là 600000. Xem Thời gian chờ [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) →.
 

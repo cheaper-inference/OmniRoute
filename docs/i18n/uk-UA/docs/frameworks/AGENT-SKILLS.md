@@ -85,23 +85,25 @@ description: "Керуйте підключеннями до провайдер�
 
 ---
 
-## Виявлення REST API
+## REST API Відкриття
 
-| Кінцева точка                | Метод | Опис                                                                     | Автентифікація |
-| :--------------------------- | :---- | :----------------------------------------------------------------------- | :------------- |
-| `/api/agent-skills`          | GET   | Список каталогу (необов’язково `?category=api\|cli\|config&area=<area>`) | немає          |
-| `/api/agent-skills/{id}`     | GET   | Отримати метадані окремої навички                                        | немає          |
-| `/api/agent-skills/{id}/raw` | GET   | Отримати SKILL.md як `text/markdown`                                     | немає          |
-| `/api/agent-skills/coverage` | GET   | Статистика покриття (кількість наявних файлів SKILL.md)                  | немає          |
-| `/api/agent-skills/generate` | POST  | Запустити генератор (dryRun/prune/onlyIds)                               | керування      |
+| Кінцева точка                | метод | опис                                                                    | Авт        |
+| :--------------------------- | :---- | :---------------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET   | Каталог списку (необов’язково `?category=api\|cli\|config&area=<area>`) | управління |
+| `/api/agent-skills/{id}`     | GET   | Отримайте єдині метадані навичок                                        | управління |
+| `/api/agent-skills/{id}/raw` | GET   | Отримати SKILL.md як `text/markdown`                                    | управління |
+| `/api/agent-skills/coverage` | GET   | Статистика покриття (скільки файлів SKILL.md існує)                     | управління |
+| `/api/agent-skills/generate` | POST  | Тригерний генератор (dryRun/prune/onlyIds)                              | управління |
 
-Приклад — вивести список усіх навичок API:
+Коли вхід на інформаційну панель вимкнено, чотири маршрути GET відкриті, а `generate` усе ще вимагає автентифікації. Коли вхід увімкнено, додайте `-H "Authorization: Bearer YOUR_KEY"` до прикладів `GET /api/agent-skills` у цьому посібнику з ключем API, який має область `manage`. Приклад GitHub не потребує ключа. Надсилайте ключ на іншу машину лише через HTTPS.
+
+Приклад — список усіх умінь API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Приклад — отримати окремий файл SKILL.md:
+Приклад — отримує один SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ### Навички API (23)
 
-| ID                     | Площа                | Точка входу                                 |
-| :--------------------- | :------------------- | :------------------------------------------ |
-| `omni-auth`            | авт                  | Управління сеансом авторизації +            |
-| `omni-providers`       | провайдерів          | Управління підключенням провайдера          |
-| `omni-models`          | моделі               | Каталог моделей і можливості                |
-| `omni-combos-routing`  | комбо-маршрутизація  | Комбіновані стратегії маршрутизації         |
-| `omni-api-keys`        | api-ключі            | управління ключами API                      |
-| `omni-usage-logs`      | журнали використання | Журнали використання та витрат              |
-| `omni-budget`          | бюджет               | Бюджетні охоронці                           |
-| `omni-settings`        | налаштування         | Глобальні налаштування                      |
-| `omni-proxies`         | проксі               | Керування пулом проксі                      |
-| `omni-cache`           | кеш                  | Семантичний кеш підказок +                  |
-| `omni-compression`     | стиснення            | Механізми стиснення контексту               |
-| `omni-context-rtk`     | context-rtk          | стиснення RTK                               |
-| `omni-resilience`      | стійкість            | Зарядки автоматичних вимикачів +            |
-| `omni-cli-tools`       | cli-інструменти      | CLI інструменти REST проксі                 |
-| `omni-tunnels`         | тунелі               | Управління тунелем                          |
-| `omni-sync-cloud`      | хмара синхронізації  | Хмарна синхронізація                        |
-| `omni-db-backups`      | db-резервні копії    | Резервне копіювання баз даних               |
-| `omni-webhooks`        | веб-хуки             | Диспетчер подій Webhook                     |
-| `omni-mcp`             | mcp                  | сервер MCP (110 інструментів, 3 транспорти) |
-| `omni-agents-a2a`      | agents-a2a           | протокол агента A2A                         |
-| `omni-version-manager` | менеджер версій      | Керування версіями та оновленнями           |
-| `omni-inference`       | висновок             | Прямий висновок / завершення                |
+| ID                     | Площа                | Точка входу                          |
+| :--------------------- | :------------------- | :----------------------------------- |
+| `omni-auth`            | авт                  | Управління сеансом авторизації +     |
+| `omni-providers`       | провайдерів          | Управління підключенням провайдера   |
+| `omni-models`          | моделі               | Каталог моделей і можливості         |
+| `omni-combos-routing`  | комбо-маршрутизація  | Комбіновані стратегії маршрутизації  |
+| `omni-api-keys`        | api-ключі            | управління ключами API               |
+| `omni-usage-logs`      | журнали використання | Журнали використання та витрат       |
+| `omni-budget`          | бюджет               | Бюджетні охоронці                    |
+| `omni-settings`        | налаштування         | Глобальні налаштування               |
+| `omni-proxies`         | проксі               | Керування пулом проксі               |
+| `omni-cache`           | кеш                  | Семантичний кеш підказок +           |
+| `omni-compression`     | стиснення            | Механізми стиснення контексту        |
+| `omni-context-rtk`     | context-rtk          | стиснення RTK                        |
+| `omni-resilience`      | стійкість            | Зарядки автоматичних вимикачів +     |
+| `omni-cli-tools`       | cli-інструменти      | CLI інструменти REST проксі          |
+| `omni-tunnels`         | тунелі               | Управління тунелем                   |
+| `omni-sync-cloud`      | хмара синхронізації  | Хмарна синхронізація                 |
+| `omni-db-backups`      | db-резервні копії    | Резервне копіювання баз даних        |
+| `omni-webhooks`        | веб-хуки             | Диспетчер подій Webhook              |
+| `omni-mcp`             | mcp                  | сервер MCP (потік stdio, SSE, HTTP ) |
+| `omni-agents-a2a`      | agents-a2a           | протокол агента A2A                  |
+| `omni-version-manager` | менеджер версій      | Керування версіями та оновленнями    |
+| `omni-inference`       | висновок             | Прямий висновок / завершення         |
 
 ### Навички CLI (21)
 
@@ -212,10 +214,10 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Відкриття через MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

@@ -9,33 +9,33 @@ OmniRoute 压缩围绕引擎契约构建。一个模式可以直接运行一个�
 
 ## 模式
 
-| 模式         | 引擎路径                                                                              | 预期输入                           |
-| ------------ | ------------------------------------------------------------------------------------- | ---------------------------------- |
-| `off`        | none                                                                                  | 精确的提示词保留                   |
-| `lite`       | Caveman lite helpers                                                                  | 低风险的常驻清理                   |
-| `standard`   | Caveman                                                                               | 自然语言提示词精简                 |
-| `aggressive` | Caveman + history/tool summarizers                                                    | 长对话会话                         |
-| `ultra`      | Caveman + pruning helpers                                                             | 上下文限制恢复                     |
-| `rtk`        | RTK                                                                                   | 终端、shell、构建、测试和 Git 输出 |
-| `omniglyph`  | OmniGlyph                                                                             | 原生提供者线路上的图像化上下文     |
-| `stacked`    | Pipeline. The request default is `session-dedup -> lite`. `rtk -> caveman` is opt-in. | 混合工具日志和散文，最大程度节省   |
+| 模式         | 发动机路径                                                      | 预期输入                           |
+| ------------ | --------------------------------------------------------------- | ---------------------------------- |
+| `off`        | 没有任何                                                        | 准确提示保存                       |
+| `lite`       | 穴居人精简版助手                                                | 低风险、始终在线的清理             |
+| `standard`   | 穴居人                                                          | 自然语言提示凝结                   |
+| `aggressive` | 穴居人+ history/tool总结                                        | 长时间的聊天会话                   |
+| `ultra`      | 穴居人+修剪助手                                                 | 上下文限制恢复                     |
+| `rtk`        | RTK                                                             | 终端、shell、构建、测试和 git 输出 |
+| `omniglyph`  | OmniGlyph                                                       | 本地提供者线路上的上下文即图像     |
+| `stacked`    | 配置好的管道。种子标准储蓄配置文件使用`session-dedup -> lite`。 | 混合工具日志和散文，最大限度节省   |
 
-### OmniGlyph 压缩配置文件
+### OmniGlyph压缩配置文件
 
-`omniglyph` 引擎（包 `omniglyph`，1.4.0+）接受一个命名的语义配置文件，可以通过压缩设置中的 `omniglyph.profile` 进行全局设置，也可以通过堆叠管道的步骤配置为每个步骤单独设置：
+`omniglyph`引擎（包`omniglyph`、 1.4.0 +）接受命名语义配置文件，通过压缩设置中的`omniglyph.profile`全局设置或通过堆叠管道的步骤配置按步骤设置：
 
-| 配置文件      | 边界                                                           |
-| ------------- | -------------------------------------------------------------- |
-| `aggressive`  | 默认。已发布收据所衡量的策略——图像系统、工具文档和密集历史记录 |
-| `balanced`    | 保持实时状态原生，保护最后 8 轮对话，折叠较旧的已关闭历史记录  |
-| `coding-safe` | 保持权限、工具模式和实时工具输出原生，保护最后 12 轮对话       |
-| `passthrough` | 不进行转换地路由；引擎被跳过                                   |
+| 轮廓          | 边界                                                            |
+| ------------- | --------------------------------------------------------------- |
+| `aggressive`  | 默认。已发布收据的政策衡量了—图像系统、工具文档和丰富的历史记录 |
+| `balanced`    | 保持原生状态，保护最后 8 个回合，崩溃旧的封闭历史               |
+| `coding-safe` | 保持权限、工具模式和实时工具输出本机，保护最后 12 个回合        |
+| `passthrough` | 无需转换的路线；引擎被跳过                                      |
 
-配置文件是**上限，而非下限**：包中的 `mergeCompressionProfileOptions` 不允许调用者覆盖重新打开配置文件已关闭的有损通道，因此在 `coding-safe` 下，每步的 `preserveSystemPrompt: false` 无法重新启用系统压缩。
+该配置文件是一个**天花板，不是地板**：包中的`mergeCompressionProfileOptions`拒绝让调用者重写重新打开配置文件关闭的有损通道，因此每步`preserveSystemPrompt: false`无法在`coding-safe`下重新启用系统压缩。
 
-在此代码库上测量：`coding-safe` 和 `balanced` 将 `minCompressChars` 提高到最大值，并保持系统、工具模式和工具结果原生，因此尚未积累历史记录的会话会在 `below_min_chars` 处停止，引擎不会进行任何转换。这就是为什么默认是 `aggressive` 而不是最安全的配置文件。
+在此代码库上测量： `coding-safe`和`balanced`将`minCompressChars`提升到最大值，并保持系统、工具模式和工具结果本机，因此尚未积累历史记录的会话仍会在`below_min_chars`处停止，并且引擎不会进行任何转换。这就是为什么默认是`aggressive`而不是最安全的配置文件。
 
-该包从其环境配置中解析自己的模型范围和配置文件。OmniRoute 从不委托决策：适配器将模型门限制在包最严格的范围内，因此主机环境设置只能缩小允许列表，而不能将其扩展到超出 OmniRoute 测量的收据范围。
+该包从其环境配置中解析其自己的模型范围和配置文件。 OmniRoute永远不会委托决策：适配器将模型门固定到程序包最严格的范围，因此主机环境设置只能缩小允许列表的范围，而永远不会将其扩大到超过OmniRoute的测量收据。
 
 ## 引擎注册表
 
@@ -47,13 +47,13 @@ OmniRoute 压缩围绕引擎契约构建。一个模式可以直接运行一个�
 - `getConfigSchema()`：返回有效配置的类似 JSON 模式的形状
 - `validateConfig(config)`：返回`{ valid, errors[] }`
 
-注册使用`registerCompressionEngine(engine)` （或高级情况下的`registerEngine` ），它在接受之前调用`assertValidEngine()`和`validateConfig(defaultConfig)` 。使用`unregisterCompressionEngine(id)`在运行时删除引擎。
+注册使用`registerCompressionEngine(engine)` （或高级情况下的`registerEngine` ），它在接受之前调用`assertValidEngine()`和`validateConfig(defaultConfig)`。使用`unregisterCompressionEngine(id)`在运行时删除引擎。
 
 `strategySelector.ts`在压缩运行之前注册内置引擎。这使得预览、运行时压缩、堆栈模式、测试和未来的引擎可以使用相同的执行路径。
 
 ### MCP描述压缩（相关）
 
-单独的注册表在注册表级别压缩MCP工具描述元数据—请参阅`open-sse/mcp-server/descriptionCompressor.ts`和[MCP-SERVER.md](../frameworks/MCP-SERVER.md) 。它重用穴居人规则，但对工具元数据进行操作，而不是请求有效负载。
+单独的注册表在注册表级别压缩MCP工具描述元数据—请参阅`open-sse/mcp-server/descriptionCompressor.ts`和[MCP-SERVER.md](../frameworks/MCP-SERVER.md)。它重用穴居人规则，但对工具元数据进行操作，而不是请求有效负载。
 
 ### 额外的内置引擎
 
@@ -67,7 +67,7 @@ OmniRoute 压缩围绕引擎契约构建。一个模式可以直接运行一个�
 | 会话重复数据删除 | `session-dedup`  | 内容寻址的跨回合重复数据删除（受 TokenMizer 启发）：消除在同一会话的早期回合中已经看到的文本。                             |
 | 读取生命周期     | `read-lifecycle` | 选择加入，默认关闭。一旦严格稍后的Read/Write触及相同路径，将读取工具结果折叠为短存根。有损和语义：它重写了先前发送的消息。 |
 
-**CCR检索协议指令 (#8033):** CCR第一次替换请求中的≥ 1 块时，引擎会在前面添加一条幂等`system`消息（以`[CCR protocol]`哨兵开头），向调用者传授标记→工具合约： `[CCR retrieve hash=<24hex> chars=N]`标记的含义是什么，必须逐字复制哈希值（所有 24 个十六进制字符—错误复制的哈希值可能是“未找到块”遗漏的原因），而`[dedup:ref sha=...]`标记的含义是“回头看”在历史中”，而不是“调用工具”。注释被注入**只有当调用者通告的`tools[]`证明它确实可以到达`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —没有该工具的普通 OpenAI 兼容调用者永远不会收到调用其无法到达的内容的指令。幂等性是通过在注入之前扫描哨兵的消息历史记录来强制执行的，因此多轮请求（重放先前的消息）不会每轮堆叠一次注释。
+**CCR检索协议指令 (#8033):**当压缩在请求、消息或Claude `tool_result`中留下标记时，管道会添加单个幂等系统注释（以`[CCR protocol]`标记开头）。 Claude Messages主体在顶级`system`字段的末尾获取它；其他机构收到了领先的`system`消息。因此，会话中的第一个标记会更改提示的开始并导致一次提示缓存未命中。该注释向调用者介绍了标记→工具合约： `[CCR retrieve hash=<24hex> chars=N]`标记意味着什么，必须逐字复制哈希（所有 24 个十六进制字符—错误复制的哈希可能是“未找到块”遗漏的原因），并且`[dedup:ref sha=...]`标记意味着“回顾历史”，而不是“调用工具”。注释被注入**仅当调用者广告的`tools[]`证明它确实可以到达`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —一个普通的 OpenAI 兼容调用者，如果没有该工具，永远不会收到调用它无法到达的东西的指令。幂等性是通过在注入之前扫描哨兵的消息历史记录来强制执行的，因此多轮请求（重放先前的消息）不会每轮堆叠一次注释。
 
 ### 关联
 
@@ -78,13 +78,14 @@ OmniRoute 压缩围绕引擎契约构建。一个模式可以直接运行一个�
 穴居人模式注重普通散文的语义浓缩：
 
 - 保留受隔离的代码块、 URLs、 JSON、路径和结构化数据；仅当绝大多数行看起来像代码（`caveman.ts:241`）时，不受防护的多行代码才会受到保护
-- 删除填充物、对冲、重复的上下文和冗长的连接短语
+- 删除填充物、礼貌的框架、重复的上下文和冗长的连接短语
+- 保留疑问词（“可能”、“我认为”）并仅保留否定词后的词，冠词和缩写除外
 - 支持`open-sse/services/compression/rules/`中的语言感知文件规则包
 - 通过旧版`standard`、 `aggressive`和`ultra`模式仍然可用
 
 仪表板表面是`Dashboard -> Context & Cache -> Caveman`。
 
-Caveman 上游报告`~75%`更少的输出令牌、 `65%`在具有`22-87%`范围的基准中平均输出节省以及`~46%`输入压缩工具。 OmniRoute在记录堆积的prompt/context储蓄时使用 Caveman 输入端编号；穴居人输出模式仍然是一个单独的响应行为特征。
+Caveman 上游报告了`~75%`更少的输出令牌、 `65%`在具有`22-87%`范围的基准中平均输出节省以及`~46%`输入压缩工具。 OmniRoute在记录堆积的prompt/context储蓄时使用 Caveman 输入端编号；穴居人输出模式仍然是一个单独的响应行为特征。
 
 ## RTK
 
@@ -124,20 +125,23 @@ LLMLingua-2模式执行**语义标记修剪**在散文上使用小型ONNX标记�
 
 ### 可选依赖项和按需安装
 
-可修剪的LLMLingua运行时对等堆栈是**选修的**。两个包在`package.json`中声明为`optionalDependencies`并保留**外部的**通过生产构建（`scripts/build/prepublish.ts`不捆绑它们）：
+LLMLingua运行时堆栈是**选修的**。三个包在`package.json`中声明为`optionalDependencies`并保留**外部的**通过生产构建（`scripts/build/prepublish.ts`不捆绑它们）：
 
-| 包裹                 | 版本（引脚） | 笔记                     |
-| -------------------- | ------------ | ------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`      | 入门包；声明其他人为同伴 |
-| `js-tiktoken`        | `^1.0.20`    | 分词器                   |
+| 包裹                        | 版本      | 笔记                     |
+| --------------------------- | --------- | ------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | 入门包；声明其他人为同伴 |
+| `@huggingface/transformers` | `^4.3.2`  | 加载并运行ONNX模型       |
+| `js-tiktoken`               | `^1.0.20` | 分词器                   |
 
-`@huggingface/transformers`固定在`^4.2.0` （与本地嵌入路径共享，并且也跟踪到独立包中）； `@atjsh/llmlingua-2@2.0.5`与`"^3.5.2 || ^4.0.0"`对等，因此Transformers.js v3 和 v4 都受支持。从 2.0.4 开始， `@atjsh/llmlingua-2`不再需要`@tensorflow/tfjs`，这从SLM堆栈中删除了最大的单一贡献者 (TensorFlow.js)。只有上面的两个包是可修剪的SLM对等体。标准`npm install` (dev) 会自动安装可选堆栈，除非省略可选依赖项。
+`@huggingface/transformers`与本地嵌入路径共享，并且也跟踪到独立包中。 `@atjsh/llmlingua-2@3.0.0`与`^4.2.0`对等，因此它不再支持Transformers.js v3。从 2.0.4 开始， `@atjsh/llmlingua-2`不再需要`@tensorflow/tfjs`，这从SLM堆栈中删除了最大的单一贡献者 (TensorFlow.js)。标准`npm install` (dev) 会自动安装可选堆栈，除非省略可选依赖项。
 
-**为什么按需：** npm 发布的包、独立包和Docker镜像**没有**这些部门保持苗条。当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失败时静默打开**—选择LLMLingua变为无操作（文本返回不变，没有记录错误）。要在修剪的环境中激活它，请安装可选堆栈：
+**Where they come from:** the published Docker image includes these packages. The npm package does not carry them inside: npm installs them next to OmniRoute, unless optional dependencies are omitted. A standalone build copies them from the root `node_modules` when they are installed there.
+
+当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失败时静默打开**—选择LLMLingua变为无操作（文本返回不变，没有记录错误）。要在修剪的环境中激活它，请安装可选堆栈：
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs`删除 (2.0.4 +) 消除了以前占主导地位的~ 800 MB贡献者—剩余的足迹是transformers.js + onnxruntime-node 运行时，加上第一次使用时下载的TinyBERT模型 (~ 57 MB) (不是通过 npm)。
@@ -145,29 +149,29 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 每个环境：
 
 - **开发/ `npm install`**除非您通过`--omit=optional` （或`--no-optional`），否则—会自动安装。无需采取任何行动。
-- **全局 npm (`npm i -g omniroute`) / 独立**—在已安装的软件包目录中运行上面的安装命令，或者重新安装而不省略可选的 deps。
-- **Docker** —在派生镜像层添加install命令；发布的图像在设计上显得很薄。
+- **全球npm install / 独立**—在已安装的软件包目录中运行上面的安装命令，或者重新安装而不省略可选的 deps。
+- **Docker** —发布的映像包含软件包，因此无需安装任何内容。首次使用时仍会从HuggingFace Hub 下载模型，除非`modelPath`指向本地副本。
 - **VPS (PM2)** —安装到应用程序的`node_modules`中，然后重新启动进程，以便工作人员重新探测门。
-- **Next.js独立 (`npm run build` → `.build/next/standalone/server.js`)** 。该命令检查本机依赖项，构建Next.js，然后在构建成功后运行`scripts/build/colocate-standalone.mjs` 。托管脚本将工作线程与 esbuild 捆绑在一起，并将其可选依赖项复制到独立树中，因为Next.js跟踪忽略了它们。托管是幂等的，当其依赖项不存在时，引擎将无法打开。
+- **Next.js独立 (`npm run build` → `.build/next/standalone/server.js`)** 。该命令检查本机依赖项，构建Next.js，然后在构建成功后运行`scripts/build/colocate-standalone.mjs`。托管脚本将工作线程与 esbuild 捆绑在一起，并将其可选依赖项复制到独立树中，因为Next.js跟踪忽略了它们。托管是幂等的，当其依赖项不存在时，引擎将无法打开。
 
-**验证它是否处于活动状态：**选择LLMLingua后，真正的散文实际上会缩小（引擎停止故障打开），并且第一个请求会触发模型下载到`${DATA_DIR}/models/llmlingua`中。门有意仅探测`@atjsh/llmlingua-2` —其他对等点仅支持 ESM，即使存在— ， `require.resolve`也会向它们抛出异常，因此，如果在`import()`时间确实缺少任何对等点，则工作线程仍会失败打开。
+**验证它是否处于活动状态：**选择LLMLingua后，真正的散文实际上会缩小（引擎停止故障打开），并且第一个请求会触发模型下载到`${DATA_DIR}/models/llmlingua`中。门有意仅探测`@atjsh/llmlingua-2` —其他对等点仅支持 ESM，即使存在—， `require.resolve`也会向它们抛出异常，因此，如果在`import()`时间确实缺少任何对等点，则工作线程仍会失败打开。
 
-## 堆叠流水线
+## 堆叠管道
 
-堆叠模式按顺序运行流水线步骤。默认顺序为：
+堆叠模式按管道顺序运行符合条件的步骤。种子的**标准储蓄**配置文件使用`session-dedup -> lite`。有损步骤需要[请求覆盖或仪表板选择加入](COMPRESSION_GUIDE.md#per-request-override)。对于与冗长的散文混合的嘈杂日志，示例堆栈是：
 
 ```txt
 rtk -> caveman
 ```
 
-适用于提示词中同时包含命令输出以及用户或助手文本的编码智能体会话。RTK 首先减少冗长的工具日志，然后 Caveman 压缩剩余的自然语言。
+将此用于编码代理会话，其中提示将命令输出与人类或助理散文结合起来。 RTK首先减少嘈杂的工具日志，然后 Caveman 压缩剩余的自然语言。
 
-流水线步骤可通过压缩设置中的 `stackedPipeline` 或压缩组合进行配置。
+管道步骤在压缩设置中使用`stackedPipeline`或通过压缩组合进行配置。
 
-当两个引擎都对同一个符合条件的有效载荷进行压缩时，节省效果会叠加：
+当两个引擎减少相同的合格有效负载时，节省的费用会增加：
 
 ```txt
-combined = 1 - (1 - RTK 节省率) * (1 - Caveman 输入节省率)
+combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)
 average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
 range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```

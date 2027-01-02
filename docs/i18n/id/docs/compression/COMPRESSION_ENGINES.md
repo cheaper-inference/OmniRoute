@@ -9,43 +9,33 @@ Kompresi OmniRoute dibangun berdasarkan kontrak mesin. Sebuah mode dapat menjala
 
 ## Mode
 
-| Mode         | Jalur mesin                                                                                    | Input yang dimaksudkan                            |
-| ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `off`        | tidak ada                                                                                      | Preservasi prompt yang tepat                      |
-| `lite`       | Pembantu Caveman lite                                                                          | Pembersihan berisiko rendah yang selalu aktif     |
-| `standard`   | Caveman                                                                                        | Kondensasi prompt bahasa alami                    |
-| `aggressive` | Caveman + perangkum riwayat/alat                                                               | Sesi obrolan panjang                              |
-| `ultra`      | Caveman + pembantu pemangkasan                                                                 | Pemulihan batas konteks                           |
-| `rtk`        | RTK                                                                                            | Output terminal, shell, build, test, dan git      |
-| `omniglyph`  | OmniGlyph                                                                                      | Konteks sebagai gambar pada jalur penyedia asli   |
-| `stacked`    | Pipeline. Default permintaan adalah `session-dedup -> lite`. `rtk -> caveman` adalah opsional. | Log alat dan prosa campuran, penghematan maksimal |
+| Mode         | Jalur mesin                                                                                                    | Masukan yang dimaksudkan                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `off`        | tidak ada                                                                                                      | Pelestarian cepat yang tepat                      |
+| `lite`       | Pembantu ringan manusia gua                                                                                    | Pembersihan selalu berisiko rendah                |
+| `standard`   | Manusia gua                                                                                                    | Kondensasi cepat dalam bahasa alami               |
+| `aggressive` | Ringkasan manusia + history/tool                                                                               | Sesi obrolan panjang                              |
+| `ultra`      | Pembantu pemangkasan + manusia gua                                                                             | Pemulihan batas konteks                           |
+| `rtk`        | RTK                                                                                                            | Terminal, shell, build, test, dan keluaran git    |
+| `omniglyph`  | OmniGlyph                                                                                                      | Konteks-sebagai-gambar pada kabel penyedia asli   |
+| `stacked`    | Saluran pipa yang dikonfigurasi. Profil Tabungan Standar yang diunggulkan menggunakan `session-dedup -> lite`. | Log alat campuran dan prosa, penghematan maksimal |
 
-### Profil kompresi OmniGlyph
+### profil kompresi OmniGlyph
 
-Mesin `omniglyph` (paket `omniglyph`, 1.4.0+) menerima profil semantik bernama, yang diatur
-secara global melalui `omniglyph.profile` dalam pengaturan kompresi atau per langkah melalui
-konfigurasi langkah pipeline bertumpuk:
+Mesin `omniglyph` (paket `omniglyph`, 1.4.0 +) menerima profil semantik bernama, diatur secara global melalui `omniglyph.profile` dalam pengaturan kompresi atau per langkah melalui konfigurasi langkah pipa bertumpuk:
 
-| Profil        | Batasan                                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `aggressive`  | Default. Kebijakan yang diukur oleh tanda terima yang diterbitkan — sistem gambar, dokumen alat, dan riwayat padat |
-| `balanced`    | Menjaga status langsung tetap asli, melindungi 8 giliran terakhir, mengempiskan riwayat tertutup yang lebih lama   |
-| `coding-safe` | Menjaga otoritas, skema alat, dan output alat langsung tetap asli, melindungi 12 giliran terakhir                  |
-| `passthrough` | Merutekan tanpa transformasi; mesin dilewati                                                                       |
+| Profil        | Batas                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Bawaan. Kebijakan penerimaan yang diterbitkan mengukur sistem gambar —, dokumen alat, dan riwayat padat |
+| `balanced`    | Mempertahankan status asli, melindungi 8 putaran terakhir, meruntuhkan riwayat tertutup yang lebih lama |
+| `coding-safe` | Menjaga otoritas, skema alat, dan keluaran alat langsung tetap asli, melindungi 12 putaran terakhir     |
+| `passthrough` | Rute tanpa transformasi; mesin dilewati                                                                 |
 
-Profil adalah **batas atas, bukan batas bawah**: `mergeCompressionProfileOptions` dalam paket
-menolak untuk membiarkan pemanggil menimpa membuka kembali jalur yang hilang yang ditutup oleh profil,
-sehingga `preserveSystemPrompt: false` per langkah tidak dapat mengaktifkan kembali kompresi sistem di bawah `coding-safe`.
+Profilnya adalah a** langit-langit, bukan lantai** : `mergeCompressionProfileOptions` dalam paket menolak untuk membiarkan penelepon menimpa membuka kembali jalur lossy profil ditutup, sehingga `preserveSystemPrompt: false` per langkah tidak dapat mengaktifkan kembali kompresi sistem di bawah `coding-safe`.
 
-Diukur pada basis kode ini: `coding-safe` dan `balanced` menaikkan `minCompressChars` ke
-maksimumnya dan menjaga sistem, skema alat, dan hasil alat tetap asli, sehingga sesi yang
-belum mengumpulkan riwayat berhenti pada `below_min_chars` dan mesin tidak mengubah apa pun.
-Itulah mengapa defaultnya adalah `aggressive` daripada profil teraman.
+Diukur pada basis kode ini: `coding-safe` dan `balanced` menaikkan `minCompressChars` ke maksimum dan menjaga sistem, skema alat, dan hasil alat tetap asli, sehingga sesi yang belum mengumpulkan riwayat berhenti di `below_min_chars` dan mesin tidak mengubah apa pun. Itu sebabnya defaultnya adalah `aggressive` daripada profil teraman.
 
-Paket menyelesaikan cakupan model dan profilnya sendiri dari konfigurasi lingkungannya.
-OmniRoute tidak pernah mendelegasikan keputusan: adaptor mengunci gerbang model ke cakupan
-paket yang paling ketat, sehingga pengaturan lingkungan host hanya dapat mempersempit daftar
-izin, tidak pernah memperluasnya melewati tanda terima yang diukur OmniRoute.
+Paket ini menyelesaikan cakupan model dan profilnya sendiri dari konfigurasi lingkungannya. OmniRoute tidak pernah mendelegasikan keputusan: adaptor menyematkan gerbang model ke cakupan paket yang paling ketat, sehingga pengaturan lingkungan host hanya dapat mempersempit daftar yang diizinkan, tidak pernah memperluasnya melebihi penerimaan terukur OmniRoute.
 
 ## Registri Mesin
 
@@ -77,7 +67,7 @@ Di luar Caveman, RTK, dan LLMLingua-2, registri mengirimkan beberapa mesin lossl
 | sesi-dedup        | `session-dedup`  | Deduplikasi lintas putaran yang ditujukan pada konten (terinspirasi oleh TokenMizer): menghilangkan teks yang sudah terlihat di putaran sebelumnya pada sesi yang sama.                                   |
 | siklus hidup baca | `read-lifecycle` | Ikut serta, default nonaktif. Meruntuhkan hasil alat Baca menjadi rintisan pendek setelah Read/Write menyentuh jalur yang sama. Lossy dan semantik: ia menulis ulang pesan yang sudah dikirim sebelumnya. |
 
-**instruksi protokol pengambilan CCR (#8033):** pertama kali CCR menggantikan blok ≥ 1 dalam sebuah permintaan, mesin menambahkan satu pesan `system` idempoten (dimulai dengan penjaga `[CCR protocol]` ) yang mengajari pemanggil kontrak alat penanda → : apa arti penanda `[CCR retrieve hash=<24hex> chars=N]`, bahwa hash harus disalin kata demi kata (semua 24 karakter hex hash — yang salah disalin kemungkinan besar menyebabkan kesalahan "blok tidak ditemukan"), dan bahwa penanda `[dedup:ref sha=...]` berarti "lihat kembali ke dalam history", bukan "panggil alat". Catatan itu disuntikkan** hanya jika `tools[]` yang diiklankan penelepon membuktikan bahwa ia benar-benar dapat mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — penelepon biasa yang kompatibel dengan OpenAI tanpa alat itu tidak akan pernah menerima instruksi untuk memanggil sesuatu yang tidak dapat dijangkau. Idempotensi diterapkan dengan memindai riwayat pesan untuk sentinel sebelum melakukan injeksi, sehingga permintaan multi-turn (yang memutar ulang pesan sebelumnya) tidak menumpuk catatan satu kali per giliran.
+**instruksi protokol pengambilan CCR (#8033):** ketika kompresi meninggalkan penanda dalam permintaan, dalam pesan, atau di dalam Claude `tool_result`, pipeline menambahkan satu catatan sistem idempoten (dimulai dengan `[CCR protocol]` sentinel). Badan Claude Messages mendapatkannya di akhir bidang `system` tingkat atas; badan lain mendapatkan pesan `system` terkemuka. Oleh karena itu, penanda pertama dalam percakapan mengubah permulaan prompt dan menyebabkan satu kesalahan cache prompt. Catatan tersebut mengajarkan kepada penelepon kontrak alat penanda → : apa arti penanda `[CCR retrieve hash=<24hex> chars=N]`, bahwa hash harus disalin kata demi kata (semua 24 karakter hex — hash yang salah disalin kemungkinan besar menyebabkan kesalahan "blok tidak ditemukan"), dan bahwa penanda `[dedup:ref sha=...]` berarti "lihat kembali riwayat", bukan "panggil alat". Catatan itu disuntikkan** hanya jika `tools[]` yang diiklankan penelepon membuktikan bahwa ia benar-benar dapat mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — penelepon biasa yang kompatibel dengan OpenAI tanpa alat itu tidak akan pernah menerima instruksi untuk memanggil sesuatu yang tidak dapat dijangkau. Idempotensi diterapkan dengan memindai riwayat pesan untuk sentinel sebelum melakukan injeksi, sehingga permintaan multi-turn (yang memutar ulang pesan sebelumnya) tidak menumpuk catatan satu kali per giliran.
 
 ### Relevansi
 
@@ -88,7 +78,8 @@ Pengaturan langkah `compressToolResults` dinonaktifkan secara default. Keikutser
 Mode manusia gua berfokus pada kondensasi semantik dari prosa normal:
 
 - mempertahankan blok kode berpagar, URLs, JSON, jalur, dan data terstruktur; kode multi-baris tanpa pagar dilindungi hanya jika sebagian besar barisnya terlihat seperti kode (`caveman.ts:241`)
-- menghilangkan pengisi, lindung nilai, konteks berulang, dan frasa penghubung verbose
+- menghilangkan pengisi, pembingkaian yang sopan, konteks yang berulang, dan ungkapan penghubung yang bertele-tele
+- menyimpan kata-kata keraguan ("mungkin", "Saya pikir begitu") dan membiarkan kata-kata tepat setelah negasi saja, kecuali untuk artikel dan singkatan
 - mendukung paket aturan file yang sadar bahasa di `open-sse/services/compression/rules/`
 - tetap tersedia melalui mode `standard`, `aggressive`, dan `ultra` lama
 
@@ -134,20 +125,23 @@ Model defaultnya adalah**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`
 
 ### Ketergantungan opsional & pemasangan sesuai permintaan
 
-Tumpukan peer runtime LLMLingua yang dapat dipangkas adalah** opsional** . Dua paket dideklarasikan sebagai `optionalDependencies` di `package.json` dan disimpan** luar** oleh build produksi (`scripts/build/prepublish.ts` tidak menggabungkannya):
+Tumpukan runtime LLMLingua adalah** opsional** . Tiga paket dideklarasikan sebagai `optionalDependencies` di `package.json` dan disimpan** luar** oleh build produksi (`scripts/build/prepublish.ts` tidak menggabungkannya):
 
-| Kemasan              | Versi (pin) | Catatan                                         |
-| -------------------- | ----------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | Paket masuk; menyatakan yang lain sebagai rekan |
-| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                       |
+| Kemasan                     | Versi     | Catatan                                         |
+| --------------------------- | --------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Paket masuk; menyatakan yang lain sebagai rekan |
+| `@huggingface/transformers` | `^4.3.2`  | Memuat dan menjalankan model ONNX               |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                       |
 
-`@huggingface/transformers` disematkan di `^4.2.0` (dibagi dengan jalur penyematan lokal dan juga ditelusuri ke dalam bundel mandiri); `@atjsh/llmlingua-2@2.0.5` melakukan rekanan dengan `"^3.5.2 || ^4.0.0"`, sehingga Transformers.js v3 dan v4 didukung. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menghapus kontributor tunggal terbesar (TensorFlow.js) dari tumpukan SLM. Hanya dua paket di atas yang merupakan rekan SLM yang dapat dipangkas. `npm install` (dev) standar menginstal tumpukan opsional secara otomatis kecuali dependensi opsional dihilangkan.
+`@huggingface/transformers` dibagikan dengan jalur penyematan lokal dan juga ditelusuri ke dalam paket mandiri. `@atjsh/llmlingua-2@3.0.0` melakukan peer-nya dengan `^4.2.0`, sehingga tidak lagi mendukung Transformers.js v3. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menghapus kontributor tunggal terbesar (TensorFlow.js) dari tumpukan SLM. `npm install` (dev) standar menginstal tumpukan opsional secara otomatis kecuali dependensi opsional dihilangkan.
 
-**Mengapa berdasarkan permintaan:** paket yang diterbitkan npm, paket mandiri, dan pengiriman gambar Docker** tanpa** deps ini untuk tetap langsing. Ketika mereka tidak ada, gerbang ketergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` di `worker.ts`) gagal dan mesin** gagal-terbuka secara diam-diam** — memilih LLMLingua menjadi larangan operasi (teks dikembalikan tidak berubah, tidak ada kesalahan yang tercatat). Untuk mengaktifkannya di lingkungan yang dipangkas, instal tumpukan opsional:
+**Dari mana mereka berasal:** gambar Docker yang diterbitkan menyertakan paket-paket ini. Paket npm tidak membawanya ke dalam: npm menginstalnya di sebelah OmniRoute, kecuali dependensi opsional dihilangkan. Build mandiri menyalinnya dari root `node_modules` saat diinstal di sana.
+
+Ketika mereka tidak ada, gerbang ketergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` di `worker.ts`) gagal dan mesin** gagal-terbuka secara diam-diam** — memilih LLMLingua menjadi larangan operasi (teks dikembalikan tidak berubah, tidak ada kesalahan yang tercatat). Untuk mengaktifkannya di lingkungan yang dipangkas, instal tumpukan opsional:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Penghapusan `@tensorflow/tfjs` (2.0.4 +) menghilangkan kontributor ~ 800 MB yang sebelumnya dominan — jejak yang tersisa adalah runtime transformers.js + onnxruntime-node, ditambah model TinyBERT (~ 57 MB) yang diunduh pada penggunaan pertama (bukan melalui npm).
@@ -155,31 +149,31 @@ Penghapusan `@tensorflow/tfjs` (2.0.4 +) menghilangkan kontributor ~ 800 MB yang
 Per lingkungan:
 
 - **Dev / `npm install`** — diinstal secara otomatis kecuali Anda melewati `--omit=optional` (atau `--no-optional`). Tidak diperlukan tindakan.
-- **Npm global (`npm i -g omniroute`) / mandiri** — jalankan perintah install di atas di dalam direktori paket yang diinstal, atau instal ulang tanpa menghilangkan deps opsional.
-- **Docker** — menambahkan perintah install di lapisan gambar turunan; gambar yang dipublikasikan dikirimkan dengan desain yang ramping.
+- **npm install global / mandiri** — jalankan perintah install di atas di dalam direktori paket yang diinstal, atau instal ulang tanpa menghilangkan deps opsional.
+- **Docker** — gambar yang dipublikasikan sudah termasuk paketnya, jadi tidak ada yang perlu diinstal. Model masih diunduh dari HuggingFace Hub pada penggunaan pertama, kecuali `modelPath` menunjuk pada salinan lokal.
 - **VPS (PM2)** — install ke `node_modules` aplikasi, lalu mulai ulang prosesnya sehingga pekerja memeriksa ulang gerbangnya.
 - **Next.js mandiri (`npm run build` → `.build/next/standalone/server.js`)** . Perintah ini memeriksa dependensi asli, membangun Next.js, lalu menjalankan `scripts/build/colocate-standalone.mjs` setelah pembangunan berhasil. Skrip kolokasi menggabungkan pekerja dengan esbuild dan menyalin dependensi opsionalnya ke pohon mandiri karena jejak Next.js menghilangkannya. Colocation bersifat idempoten, dan mesin gagal terbuka ketika ketergantungannya tidak ada.
 
 **Pastikan itu aktif:** dengan LLMLingua dipilih, prosa sebenarnya sebenarnya menyusut (mesin berhenti gagal membuka), dan permintaan pertama memicu pengunduhan model ke `${DATA_DIR}/models/llmlingua`. Gerbang tersebut dengan sengaja hanya menyelidiki `@atjsh/llmlingua-2` — rekan-rekan lainnya hanya untuk ESM dan `require.resolve` melemparkannya bahkan ketika ada — sehingga pekerja masih gagal membuka jika ada rekan yang benar-benar hilang pada waktu `import()`.
 
-## Pipeline Bertumpuk
+## Pipa Bertumpuk
 
-Mode bertumpuk menjalankan langkah-langkah pipeline secara berurutan. Urutan default-nya adalah:
+Mode bertumpuk menjalankan langkah-langkah yang memenuhi syarat dalam urutan alur. Yang diunggulkan** Tabungan Standar** profil menggunakan `session-dedup -> lite`. Langkah-langkah yang merugikan memerlukan [penggantian permintaan atau keikutsertaan dasbor](COMPRESSION_GUIDE.md#per-request-override). Untuk log berisik yang dicampur dengan prosa verbose, contoh tumpukannya adalah:
 
 ```txt
 rtk -> caveman
 ```
 
-Gunakan ini untuk sesi agen pengodean ketika prompt menggabungkan output perintah dengan prosa dari manusia atau asisten. RTK terlebih dahulu mengurangi log alat yang berisik, lalu Caveman memampatkan bahasa alami yang tersisa.
+Gunakan ini untuk sesi agen pengkodean di mana prompt menggabungkan output perintah dengan prosa manusia atau asisten. RTK mengurangi log alat yang berisik terlebih dahulu, lalu Caveman mengompresi bahasa alami yang tersisa.
 
-Langkah-langkah pipeline dikonfigurasi dengan `stackedPipeline` dalam pengaturan kompresi atau melalui kombinasi kompresi.
+Langkah-langkah alur dikonfigurasi dengan `stackedPipeline` dalam pengaturan kompresi atau melalui kombo kompresi.
 
-Ketika kedua mesin mengurangi payload sama yang memenuhi syarat, penghematannya terakumulasi:
+Ketika kedua mesin mengurangi muatan yang memenuhi syarat yang sama, penghematan bertambah:
 
 ```txt
-gabungan = 1 - (1 - penghematan RTK) * (1 - penghematan input Caveman)
-rata-rata = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
-rentang   = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
+combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)
+average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
+range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
 ## Filter Pohon Aksesibilitas MCP

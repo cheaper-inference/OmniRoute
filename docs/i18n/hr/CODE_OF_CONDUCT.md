@@ -64,9 +64,9 @@ imenovani predstavnik na mrežnom ili izvanmrežnom događaju.
 
 Slučajevi zlostavljanja, uznemiravanja ili na neki drugi način neprihvatljivog ponašanja mogu se prijaviti vođama zajednice odgovornim za provedbu otvaranjem privatnog sigurnosnog savjetovališta na
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ili slanjem e-pošte održavatelju na diegosouza.pw@outlook.com. Za sigurnosno osjetljive incidente pogledajte [`SECURITY.md`](SECURITY.md). Sve pritužbe bit će pregledane i istražene brzo i pošteno.
+ili slanjem e-pošte održavatelju na <diegosouza.pw@outlook.com>. Za sigurnosno osjetljive incidente pogledajte [`SECURITY.md`](SECURITY.md). Sve pritužbe bit će pregledane i istražene brzo i pošteno.
 
-Svi čelnici zajednica dužni su poštivati privatnost i sigurnost prijavitelja svakog incidenta.
+Svi voditelji zajednice dužni su poštivati privatnost i sigurnost prijavitelja svakog incidenta.
 
 ## Smjernice za Provedbu
 
@@ -113,17 +113,15 @@ agresiju prema ili omalovažavanje skupina pojedinaca.
 
 **Posljedica**: Trajna zabrana bilo kakve javne interakcije unutar zajednice.
 
-## Zahvale
+## Pripisivanje
 
-Ovaj Kodeks ponašanja prilagođen je iz [Contributor Covenant][homepage],
-verzija 2.1, dostupna na
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Ovaj Kodeks ponašanja prilagođen je [Contributor Covenant][homepage], verzija 2.1, dostupna na
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Smjernice o utjecaju na zajednicu nadahnute su [Mozillinim kodeksom ponašanja
-i ljestvom provedbe](https://github.com/mozilla/diversity).
+Smjernice za utjecaj na zajednicu inspirirane su [ljestvicom za provedbu Mozillinog kodeksa ponašanja](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[početna stranica]: https://www.contributor-covenant.org
 
-Za odgovore na uobičajena pitanja o ovom kodeksu ponašanja, pogledajte FAQ na
-https://www.contributor-covenant.org/faq. Prijevodi su dostupni na
-https://www.contributor-covenant.org/translations.
+Za odgovore na uobičajena pitanja o ovom kodeksu ponašanja pogledajte FAQ na
+<https://www.contributor-covenant.org/faq>. Prijevodi su dostupni na
+<https://www.contributor-covenant.org/translations>.

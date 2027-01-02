@@ -4,7 +4,9 @@
 
 ---
 
-> **Kullanıcılar İçin**: Hızlı bir başlangıç mı arıyorsunuz? Basit açıklamalar ve örnekler için [Auto-Combo Kullanıcı Kılavuzu](../getting-started/AUTO-COMBO-GUIDE.md) belgesine bakın.
+> **Kullanıcılar için** : Hızlı bir başlangıç mı arıyorsunuz? Basit açıklamalar ve örnekler için [Otomatik Kombinasyon Kullanım Kılavuzuna](../getting-started/AUTO-COMBO-GUIDE.md) bakın.
+
+<!-- -->
 
 > Uyarlanabilir puanlama + sıfır yapılandırmalı otomatik yönlendirme ile kendi kendini yöneten model zincirleri
 
@@ -14,20 +16,22 @@ Kombinasyon oluşturmaya gerek yoktur. Doğrudan istemcinizde `auto` veya `auto/
 
 ### Hızlı Örnekler
 
-| Model ID            | Davranış                                                                                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`              | Uygun sağlayıcı modelleri, LKGP stratejisi ve dengeli ağırlıklar                                                                                             |
-| `auto/coding`       | Kodlama görevleri için kalite öncelikli ağırlıklar                                                                                                           |
-| `auto/fast`         | Daha düşük gecikme süresini ve sağlıklı sağlayıcıları tercih eder                                                                                            |
-| `auto/cheap`        | Maliyet tasarrufu sağlayan ağırlıklar: daha düşük katalog fiyatlarını destekler; Kesinlikle en ucuz öncelikli sıralama değil, LKGP yapışkanlığını koruyor    |
-| `auto/subscription` | Yalnızca plana dahil kota, canlı olarak doğrulandı; boş bir havuz HTTP 503'ü döndürür, asla faturalandırılmış bir geri dönüş olmaz                           |
-| `auto/thrifty`      | abonelik → anahtarsız → ücretsiz → ucuz → premium, her seferinde bir basamak; fatura edebilir                                                                |
-| `auto/offline`      | Kota kullanılabilirliğini ve sağlayıcı sağlığını destekler (`offline-friendly` paketi); çevrimdışı çıkarım değil — istekleri hâlâ uzak sağlayıcılara gidiyor |
-| `auto/smart`        | %10 keşif oranına sahip kalite öncelikli ağırlıklar                                                                                                          |
-| `auto/lkgp`         | Varsayılan `auto` ile aynı ağırlıklara sahip açık LKGP                                                                                                       |
-| `auto/chaos`        | Sağlayıcı başına bir model içeren, varsayılan olarak beşe kadar, bir yanıt döndüren paralel panel                                                            |
+| Model ID            | Davranış                                                                                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Uygun sağlayıcı modelleri, LKGP stratejisi ve dengeli ağırlıklar                                                                                                                  |
+| `auto/coding`       | Kodlama görevleri için kalite öncelikli ağırlıklar                                                                                                                                |
+| `auto/fast`         | Daha düşük gecikme süresini ve sağlıklı sağlayıcıları tercih eder                                                                                                                 |
+| `auto/cheap`        | Maliyet tasarrufu sağlayan ağırlıklar: bilinen en son iyi sağlayıcının modellerini puanlar; Fiyat en ağır olanıdır, ancak kesinlikle en ucuza öncelik veren bir sıralama değildir |
+| `auto/subscription` | Yalnızca plana dahil kota, canlı olarak doğrulandı; boş bir havuz HTTP 503'ü döndürür, asla faturalandırılmış bir geri dönüş olmaz                                                |
+| `auto/thrifty`      | abonelik → anahtarsız → ücretsiz → ucuz → premium, her seferinde bir basamak; fatura edebilir                                                                                     |
+| `auto/offline`      | Kota kullanılabilirliğini ve sağlayıcı sağlığını destekler (`offline-friendly` paketi); çevrimdışı çıkarım değil — istekleri hâlâ uzak sağlayıcılara gidiyor                      |
+| `auto/smart`        | %10 keşif oranına sahip kalite öncelikli ağırlıklar                                                                                                                               |
+| `auto/lkgp`         | Varsayılan `auto` ile aynı ağırlıklara sahip açık LKGP                                                                                                                            |
+| `auto/chaos`        | Sağlayıcı başına bir model içeren, varsayılan olarak beşe kadar, bir yanıt döndüren paralel panel                                                                                 |
 
-Ağırlık çeşitleri LKGP yapışkanlığını korur, dolayısıyla `fast` ve `cheap` her istekte en düşük gecikmeyi veya fiyatı garanti etmek yerine tercihleri ifade eder. `auto/chaos` birden fazla yukarı akış çağrısı yapar. `auto/thrifty` ücretli kapasiteyi kullanabilir; Plan kotasına geri dönüş, yalnızca sıfırlama süresine değil, yenilenen uygunluğa ve bağlantının bekleme süresine bağlıdır. [Abonelik öncelikli yönlendirme konusuna](./SUBSCRIPTION_LADDER.md) bakın.
+Ağırlık çeşitleri LKGP yapışkanlığını korur, dolayısıyla `fast` ve `cheap` her istekte en düşük gecikmeyi veya fiyatı garanti etmek yerine tercihleri ifade eder. Bilinen son iyi sağlayıcıda, yalnızca fiyatı en fazla ağırlayan rotalar modellere puan verir; diğerleri havuzdaki ilkini kullanır. `auto/chaos` birden fazla yukarı akış çağrısı yapar. `auto/thrifty` ücretli kapasiteyi kullanabilir; Plan kotasına geri dönüş, yalnızca sıfırlama süresine değil, yenilenen uygunluğa ve bağlantının bekleme süresine bağlıdır. [Abonelik öncelikli yönlendirme konusuna](./SUBSCRIPTION_LADDER.md) bakın.
+
+Claude Code düz `auto` kendi düzeni vardır: Claude Sonnet en fazla iki deneme yapar, ikinci deneme başka bir hesapta yapılır ve ardından istek, eğer isteğe uygunsa başka bir sağlayıcıdan başlayarak olağan sırayla devam eder. İstek için çok küçük olan veya resimlerini okuyamadığı bilinen bir Sonnet modeli ilk önce gitmez. Bir konuşma yanıt verirken aynı Sonnet modelini korur. Birini seçmek** Varsayılan Otomatik Değişken** "Bilinen Son İyi Sağlayıcı" ( → Yönlendirme Ayarları) dışındaki ayarlar bunu kapatır, ancak bu varsayılan, her istemciden gelen düz `auto` için geçerlidir. Diğer istemciler ve `auto/…` rotaları sıralarını korur. Vision Bridge bir görüntü isteğini bir görüntü modeline taşıdığında bu yine de ilk sırada gelir.
 
 ### Kategori × Katman Bileşimi (`auto/<category>:<tier>`)
 
@@ -44,9 +48,32 @@ OpenRouter tarzı son ekler ayrı** ne tür bir rota** (kategori) itibaren** nas
 | `auto/vision`          | Kaliteye öncelik veren ağırlıklara sahip görüş özellikli modeller                 |
 | `auto/multimodal:free` | multimodal özellikli modeller, yalnızca ücretsiz kullanım                         |
 
-Geçerli herhangi bir `auto/<category>[:<tier>]` talep üzerine çözümlenir; seçilmiş bir alt küme `/v1/models` ve kontrol panelinde (`AUTO_SUFFIX_VARIANTS` `open-sse/services/autoCombo/builtinCatalog.ts`) tanıtılır. Category/tier filtreleme** varsayılan olarak arızalı olarak kapatıldı** : uygun modellerden hiçbiri eşleşmezse, sanal birleşimin boş bir havuzu olur ve sohbet çözümleyici HTTP 503 (`src/sse/handlers/chatHelpers.ts`) değerini döndürür. Filtre `open-sse/services/autoCombo/virtualFactory.ts` cinsinden `narrowPoolByCategoryTier`.
+Geçerli herhangi bir `auto/<category>[:<tier>]` talep üzerine çözümlenir; seçilmiş bir alt küme `/v1/models` ve kontrol panelinde (`AUTO_SUFFIX_VARIANTS` `open-sse/services/autoCombo/builtinCatalog.ts`) tanıtılır. Category/tier filtreleme** varsayılan olarak arızalı olarak kapatıldı** : Uygun modellerden hiçbiri eşleşmezse rota [HTTP 503 ile reddedilir](#when-an-auto-route-is-refused-http-503). Filtre `open-sse/services/autoCombo/virtualFactory.ts` cinsinden `narrowPoolByCategoryTier`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` filtre hiçbir şeyle eşleşmediğinde eski category/tier geri dönüşünü tam havuza geri yükler; bu, istenen katmanı veya yetenek kısıtlamasını ortadan kaldırabilir. Model ailesi filtreleri hiçbir zaman bu geri dönüşü kullanmaz ve yalnızca aboneliğe yönelik yönlendirme yine de planın dahil olduğu doğrulanmış kapasiteyi gerektirir.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` filtre hiçbir şeyle eşleşmediğinde eski category/tier geri dönüşünü tam havuza geri yükler; bu, istenen katmanı veya yetenek kısıtlamasını ortadan kaldırabilir. Model ailesi filtreleri bu geri dönüşü hiçbir zaman kullanmaz; yalnızca aboneliğe yönelik yönlendirme hâlâ planın dahil olduğu doğrulanmış kapasiteyi gerektirir ve bir operatör ayarı veya API anahtarının hesabın hariç tutulmasıyla kapatılan bir rota kapalı kalır.
+
+### Model Aileleri ve Katmanları
+
+`auto/<family>`, bağlı herhangi bir sağlayıcıdan yalnızca bir ailenin modellerini saklar. Bunun istisnası, z.ai sağlayıcısının modellerini tutan `auto/zai`. Aileler `open-sse/services/autoCombo/modelFamily.ts` `MODEL_FAMILIES`. `/v1/models` ve kontrol paneli, bağlı bir hesabın hizmet verebileceği her aileyi listeler.
+
+Bazı aileler daha geniş bir ailenin bir koludur:
+
+| Daha geniş aile | tutar             | Bir satırı                                                       |
+| --------------- | ----------------- | ---------------------------------------------------------------- |
+| `auto/gpt`      | her GPT modeli    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini`   | her Gemini modeli | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Claude aileleri (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` ve `auto/claude-fable`) modelleri paylaşmaz.
+
+Bir aile, bir kategoriyle aynı katmanları alır. Rota daha sonra her iki parçayla eşleşen modelleri tutar:
+
+| Örnek                       | Şuna karar verir:                                             |
+| --------------------------- | ------------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | GPT Sol modelleri, yalnızca planı bunları kapsayan hesaplarda |
+| `auto/claude-opus:cheap`    | Claude Opus modelleri, maliyet tasarrufu sağlayan ağırlıklar  |
+| `auto/gpt:free`             | GPT modelleri, yalnızca ücretsiz kullanım                     |
+
+Geçerli herhangi bir `auto/<family>:<tier>` talep üzerine çözümlenir, ancak yalnızca çıplak aileler listelenir. Katman olmadan aile varsayılan ağırlıkları kullanır. Hiçbir bağlı model uymadığında rota [HTTP 503 ile reddedilir](#when-an-auto-route-is-refused-http-503).
 
 > **Canlı model zekası:** otomatik yönlendirme uygunluğu canlı olarak bilgilendirilir** Arena ELO** +** modeller.dev** `ARENA_ELO_SYNC_ENABLED` bayrağı açıkken katman verileri (aksi takdirde statik uygunluk haritasına geri döner).
 
@@ -73,6 +100,8 @@ model: "auto/cheap"           # favor lower catalog cost
 5. Bir oluşturur** sanal kombo** bellek içi ( DB saklanmaz)
 6. Seçilen varyantın ağırlık profili + LKGP stratejisini kullanan rotalar
 
+Bilinen yalnızca araç çağrısı modelleri ( OpenRouter ScaleDown Toolcall ve Toolcall Fast, Kilo Code'da ScaleDown Toolcall), katalog geri dönüşü de dahil olmak üzere otomatik olarak keşfedilen adayların dışında tutulur: nihai bir metin yanıtı üretemezler. Doğrudan model istekleri ve açıkça yapılandırılmış birleşik hedefler kullanılabilir durumda kalır.
+
 **Anahtar özellikler:**
 
 - ✅** Her zaman açık:** Geçiş yok, kombo oluşturma yok, konfigürasyon gerekmiyor
@@ -81,15 +110,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Çoklu hesap bilinci:** Mantıksal provider/model adayları uygun hesap izin verilenler listelerini korur
 - ✅** Kaydedilmiş kombinasyona gerek yok:** Sanal yapılandırma bellekte kalır; normal yönlendirme ölçümleri ve çalışma zamanı durumu hala devam edebilir
 
+### Bir `auto` rotası reddedildiğinde (HTTP 503)
+
+Bazı `auto` rotaları** kapalı** : Kimse onlara hizmet edemediğinde OmniRoute, aktif kataloğun geri kalanından rotayı doldurmak yerine HTTP 503'ü yanıtlar. İstek hiçbir sağlayıcıya ulaşmaz ve küresel geri dönüş modeli de buna yanıt vermez. Boş bir rota şu durumlarda kapatılır:
+
+- model ailesine (`auto/glm`), yeteneğe (`auto/vision`) veya `free`/`pro` katmanına (`auto/coding:free`) göre filtreler veya `auto/subscription`;
+- kimin hizmet verebileceğine bir operatör ayarı karar verir: `freeAccessPolicy: "strict"` her zaman yapar ve bir model görünürlük listesi olan `hidePaidModels` ve `excludeTosAvoid`, duraklatılmış veya `auto` dışarıda bırakılmış olsa bile bağlı bir hesabın bir modelini atladıklarında bunu yapar;
+- API anahtarı o kanaldaki bir hesabı hariç tutar (sonraki bölüme bakın).
+
+Diğer boş rotalar hâlâ etkin bağlantılara doğru genişliyor.
+
+Yalnızca eksik bir kota okuması kapalı bir rotayı boş bıraktığında, istek önce kotayı sorar ve gerekiyorsa hesabın süresi dolan oturum açma işlemini yeniler. 2,5 saniyeye kadar bekler ve reddedilmeden önce rotayı tekrar kontrol eder.
+
+Yalnızca bir ayar veya anahtarla kapatılan ve kendisine ait bir filtre bulunmayan bir rota, kilitli bir modelin geri gelmesini de bekler (varsayılan olarak 90 saniyeye kadar), ancak yalnızca bir [kombinasyonun beklediği](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry) kilitler için. OmniRoute model başına limitleri olmayan (örneğin OpenAI veya Mistral) bir sağlayıcıdan 429 tarafından bırakılan kilit bunlardan biri değil. Böyle bir kilit ve duraklatılmış bir hesap için ret anında gerçekleşir ve kalan süreyi taşır.
+
+Mesaj, hesaplara isim vermeden sebebini veriyor. Bunun nedeni yalnızca anahtarın kullanabileceği hesaplara bakar:
+
+| Sebep                                                               | Ne yardımcı olur?                                                                                                                      |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Kalan kota henüz bilinmiyor                                         | Kısa süre sonra tekrar deneyin; devam ederse hesapta tekrar oturum açın                                                                |
+| Eşleşen hesaplar duraklatıldı                                       | Duraklatma sona erdiğinde tekrar deneyin                                                                                               |
+| Eşleşen hesaplarda kota kalmadı                                     | Sıfırlamadan sonra tekrar deneyin                                                                                                      |
+| Bağlı hesaplar ToS "kaçın" olarak işaretlenmiş sağlayıcılara aittir | Kombinasyonlar sayfasında " ToS işaretli sağlayıcıları dahil et: otomatik olarak kaçının" seçeneğini açın veya modeli doğrudan isteyin |
+| Geçerli yönlendirme ayarları veya anahtar, kimseyi                  | Bunları değiştirin veya başka bir hesap bağlayın                                                                                       |
+| Bağlı sağlayıcı eşleşmesi yok                                       | Birini bağlayın veya farklı bir rota kullanın                                                                                          |
+
+Bekleme bilindiğinde cevap `Retry-After` taşır. `x-should-retry: false` bekleme süresinin bilinmemesi veya 60 saniyeden uzun olması nedeniyle istemciye isteği tekrarlamamasını söyler. Bekleyen bir akış isteğinin bağlantısı zaten açık olabilir: bu başlıklar olmadan bir hata olayıyla aynı nedeni alır.
+
+Bir `auto` rotasının model takma adı da aynı ret sonucunu alır, kota için aynı beklemeyi yapar ve aynı hariç tutulan hesapları alır. Rotanın kendisinin kilitli bir modeli bekleyeceği durumlarda hemen reddedilebilir.
+
+Saklanan bir birleşimin bir adımı reddedilmez: rotası boş olduğunda bir sonraki adım yanıt verir ve hiçbir adım yanıt veremiyorsa, genel geri dönüş modeli yine de yanıt verebilir. Sade bir `auto` adımı önce kotayı bekler; bir `auto/…` adımı bunu yapmaz. Bir rotanın dışında bırakılan anahtar hesapları, bir adım ve küresel geri dönüş modeli olarak rotanın dışında kalır.
+
 ### Anahtar başına aday kontrolü (#7819, Düzey 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/` sonraki son ek veya temel kanal için `auto` ) bir** salt okunur** mevcut esneklik okumalarını yeniden kullanarak, canlı erişilebilirlikle süslenmiş bir `auto/*` kanalının mevcut aday havuzunu listeleyen uç nokta (hiçbir zaman ham kesici `state` değil):
 
 - sağlayıcı devre kesici — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- çözümlenen `provider_connections` satırında bağlantı bekleme süresi — `rateLimitedUntil` / `testStatus`
+- çözümlenen `provider_connections` satırında — `rateLimitedUntil` / `testStatus` bağlantı bekleme süresi ( `unavailable` durumu duraklatmadan yaklaşık bir dakika daha uzun süre dayanabilir, rotalar zaten hesabı kullanır)
 - model kilitleme — `isModelLocked(provider, connectionId, model)`
 
-Her aday aynı zamanda bu API anahtarının `excluded` bayrağını da taşır. Hariç tutmalar API anahtarı başına depolanır (`auto_candidate_overrides` tablosu, geçiş `128`) — OmniRoute `users` tablosu olmayan tek kiracılıdır, dolayısıyla `apiKeyId` arayan başına en yakın gerçek kimlik — ve saf, birim testli `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) aracılığıyla `open-sse/services/autoCombo/virtualFactory.ts` aday havuzu geçiş noktasında uygulanır. Filtre** arızalı açma** : ayarlanmamış bir apiKeyId/channel veya bir DB arama hatasının her ikisi de havuzu filtrelenmemiş halde bırakır; dolayısıyla hiçbir geçersiz kılma yapılandırılmamış bir operatör, bu özellikten önceki yönlendirme baytının aynısını görür.
+Her aday aynı zamanda bu API anahtarının `excluded` bayrağını da taşır. Hariç tutmalar API anahtarı başına depolanır (`auto_candidate_overrides` tablosu, geçiş `128`) — OmniRoute `users` tablosu olmayan tek kiracılıdır, dolayısıyla `apiKeyId` arayan başına en yakın gerçek kimlik — ve saf, birim testli `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) aracılığıyla `open-sse/services/autoCombo/virtualFactory.ts` aday havuzu geçiş noktasında uygulanır. Filtre** arızalı açma** : ayarlanmamış bir apiKeyId/channel veya bir DB arama hatasının her ikisi de havuzu filtrelenmemiş halde bırakır; dolayısıyla hiçbir geçersiz kılma yapılandırılmamış bir operatör, bu özellikten önceki yönlendirme baytının aynısını görür. Bir anahtar, kanaldaki bir hesabı hariç tuttuğunda, orada boş bir havuz kalır: hariç tutulan hesaba ulaşmak yerine istek [reddedilir](#when-an-auto-route-is-refused-http-503).
 
 **Bir takip sorununa ertelendi:** aday başına ağırlıklar + açık sıralaması (Seviye 3 — mevcut weighted/priority strateji yollarına beslenir) ve `auto/*` kanalı başına belirli bir `combo.ts` stratejisinin sabitlenmesi (Seviye 4). Tek kiracılı model göz önüne alındığında geçersiz kılmaların API anahtarı başına mı kalması yoksa küresel mi olması gerektiği hakkındaki açık soru için #7819 planına bakın.
 
@@ -170,7 +230,35 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 - **`auto` kombinasyonlarınızı kullanmaz.** `auto`/`auto/*` kendi sıfır yapılandırmalı aday havuzunu oluşturur ve yalnızca bir kombo tam anlamıyla `auto` olarak adlandırılmışsa (önerilmez) kalıcı kombinasyonlara başvurur. Bir kombo üzerinden yönlendirmek için `auto` yerine tam adını — gönderin.
 - **`openrouter/auto` gerçek ücretli bir OpenRouter ürünüdür** ("Otomatik En İyi Kullanılabilir"), OmniRoute takma adı değil. Bu, OpenRouter kaydının (`open-sse/config/providers/registry/openrouter/index.ts`) tek statik model girişidir ve ayrı olarak faturalandırılır. `auto` havuzlarından hariç tutmak için Ayarlar → Yönlendirme → Ücretli modelleri gizle seçeneğini kullanın.
 
-Bu belgedeki orijinal karışıklık için [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ve [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) bakınız.
+Bu belgelerdeki orijinal karışıklık için [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ve [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) bakınız.
+
+### Öncelikli sohbet kombinasyonları için onaylanmış aşırı yük geri dönüşü
+
+Tam olarak iki açık `kind: "model"` adımıyla öncelikli bir kombinasyonda `config.fallbackOnlyOnConfirmedOverload` `true` ayarlayın. Ayar varsayılan olarak kapalıdır ve diğer kombinasyonlarda hiçbir şeyi değiştirmez. Bu, üst düzey sohbet birleşimini doğrudan çağırırken geçerlidir; genişletilmiş iç içe birleşik başvurulara, diğer uç nokta yollarına veya genel birleşik varsayılanlara değil.
+
+İkinci adım, yalnızca OpenAI uyumlu JSON yapılandırılmış bir `provider_overloaded` reddi veya çıktı öncesinde bir SSE hatası sonrasında uygundur. Tek başına HTTP durumu, eksik kimlik bilgileri, politika ve bütçe hataları ve içerik, gerekçe veya araç çağrısından sonraki hatalar geçerli değildir. Kısa sınırlı bir araştırma, bilinmeyen formatları uygunsuz olarak ele alır. Bu kombinasyonun küresel bir geri dönüşü veya spekülatif gönderimi yoktur. Her iki bacak da normal yetkilendirme, bağlantı seçimi ve istek politikası kontrollerini çalıştırmaya devam eder, böylece hız sınırlı bir hesap aynı modeldeki bir sonraki hesaba devredilir. Onaylanmış bir aşırı yük, diğer hesapları denemeden ayağını bir kerede sonlandırır. İkinci model, evrensel bir aktarım notu veya özeti olmadan orijinal mesajları alır.
+
+### İstemden bir kombinasyon seçin
+
+`PROMPT_TAG_ROUTING_ENABLED` açıkken (varsayılan olarak kapalıdır), kullanıcı mesajının başlangıcındaki `[tag]` yanıtlayan kombinasyonu adlandırır. Müşteri bir modeli seçili tutar ve kişi yazarken kombinasyonları değiştirir:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+Bu istek `audit-pro` kombinasyonuna gider ve sağlayıcı `review the patch` alır.
+
+- Etiket, `combo/` içeren veya içermeyen birleşik addır. Büyük ve küçük harf yalnızca iki kombinasyonun aynı ada sahip olması durumunda sayılır; aksi takdirde.
+- En yeni etiket, başka bir etiket yazılana kadar geçerli kalır. Müşterinin, aracı istemcilerin yaptığı gibi konuşmanın tamamını göndermesi gerekir.
+- Hiçbir komboyu adlandırmayan etiket düz metindir: `[see the docs]` istemde kalır. Etkin olmayan bir kombonun, sohbet modeli olmayan bir kombonun veya API anahtarının kullanamayacağı bir kombonun adı da aynı şekildedir.
+- İsteğin bir kombo veya `auto` rotası istemesi gerekir. Somut bir model her zaman kazanır, ayrıca bir model → kombo eşlemesi onu bir komboya gönderdiğinde de.
+- Sabitlenmiş bir API anahtarı, `X-Route-Model`, bir ön istek kancası, görev veya web arama yönlendirmesi ve bir akıl yürütme kuralı, seçimlerini korur.
+- Yalnızca etiket olan bir mesaj yine de komboyu seçer ancak metnini korur çünkü bazı sağlayıcılar boş bir mesajı reddeder.
+
+İstemi yazabilen herkes API anahtarının kullanabileceği herhangi bir kombinasyonu seçebilir. Başkaları istemleri yazarken tuş kombinasyonlarını sınırlayın.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -270,34 +358,36 @@ Yumuşak bir bütçe için, yönlendirici stratejisine bakılmaksızın ilk seç
 
 OmniRoute birleşik motor destekleri** 22 yönlendirme stratejisi** ( `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` bildirildi). Auto Combo motorunun kendisi `auto` stratejisi kapsamında ortaya çıkıyor; diğerleri kalıcı kombinasyonlar için kullanılabilir.
 
-| Strateji            | Tanım                                                                                                                                                                                                                                                                                                                                                                                             |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `priority`          | Açık önceliğe sahip ilk hedef sıralı liste                                                                                                                                                                                                                                                                                                                                                        |
-| `weighted`          | Hedef ağırlığa göre istek başına orantılı rastgele çekiliş; diğer hedefler yedek olur (aşağıya bakın)                                                                                                                                                                                                                                                                                             |
-| `round-robin`       | Yapışkan gruplar halinde hedefler arasında sırayla geçiş yapın (varsayılan olarak hedef başına 3 başarı; aşağıya bakın)                                                                                                                                                                                                                                                                           |
-| `context-relay`     | Konuşma başka bir hesaba taşındığında öncelik sırası artı aktarım özeti                                                                                                                                                                                                                                                                                                                           |
-| `fill-first`        | Bir sonrakine geçmeden önce her hedefin kotasını doldurun                                                                                                                                                                                                                                                                                                                                         |
-| `p2c`               | İki hedefi örnekleyin ve daha sağlıklı, daha hızlı olanı tercih edin                                                                                                                                                                                                                                                                                                                              |
-| `random`            | Talep üzerine taze Fisher-Yates karışımı; ardışık istekler aynı hedefte başlayabilir                                                                                                                                                                                                                                                                                                              |
-| `least-used`        | Bu kombinasyonda en az kayıtlı istek içeren hedefi seçin (model + hesabı başına)                                                                                                                                                                                                                                                                                                                  |
-| `cost-optimized`    | Önce en düşük katalog giriş jetonu fiyatını deneyin; bilinmeyen fiyatlar sonuncu olur (nihai talep maliyeti değil)                                                                                                                                                                                                                                                                                |
-| `reset-aware` ⭐    | Kalan oturumu ve haftalık kotayı puanlayın ve aciliyeti sıfırlayın; yakın bağların dönmesi                                                                                                                                                                                                                                                                                                        |
-| `reset-window`      | Kota penceresi en kısa sürede sıfırlanan hedefleri tercih edin                                                                                                                                                                                                                                                                                                                                    |
-| `expiry-first`      | Aksi takdirde kotası kullanılmadan dolacak olan hesabı ilk önce harcayın — en yakın sıfırlama tarihine kadar kalan en yüksek miktar ilk önce gider                                                                                                                                                                                                                                                |
-| `headroom`          | En fazla kota boşluğuna sahip hedefi seçin                                                                                                                                                                                                                                                                                                                                                        |
-| `quota-weighted`    | İstekleri kota kullanılabilirliğine ve uçuş sırasındaki yüke göre dağıtın; oturum benzeşimini koru                                                                                                                                                                                                                                                                                                |
-| `strict-random`     | Kombo başına karıştırılan deste: her hedef yeniden karıştırmadan önce bir kez kullanılır; bir döngünün sonuncusu asla bir sonrakini başlatmaz                                                                                                                                                                                                                                                     |
-| `auto`              | Otomatik Birleşik puanlamayı (16 faktörlü) — kullanın** tavsiye edilen**                                                                                                                                                                                                                                                                                                                          |
-| `lkgp`              | Bilinen Son İyi Yol (en son başarılı sağlayıcıya sabitlenir, ardından kurallara geri döner)                                                                                                                                                                                                                                                                                                       |
-| `context-optimized` | Önce bilinen en büyük bağlam penceresini deneyin (çözümlenmiş model yeteneği sınırları)                                                                                                                                                                                                                                                                                                           |
-| `cache-optimized`   | İstem önekini önbellekte tutabilecek uygun bağlantıyı tercih edin (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                       |
-| `fusion` 🧬         | Modellerden oluşan bir paneli paralel olarak genişletin, ardından bir jüri aracılığıyla bir cevabı sentezleyin (aşağıya bakın)                                                                                                                                                                                                                                                                    |
-| `pipeline`          | Her adımın çıktısını bir sonraki adımın girdisine aktararak hedefleri sırayla çalıştırın; yalnızca son yanıt döndürülür (#6396)                                                                                                                                                                                                                                                                   |
-| `jev`               | Kullanıcı dereceli tercih listesi; TypeSafe Jev, bu istek için hangi girişlerin çalıştırıldığını kabul ediyor. Önce kazanan, diğer kabul edilen hedefler siparişinizi korur. Katılım ve ücretli: yalnızca `COMBO_JEV_STRATEGY_ENABLED` açıkken çağrılır (varsayılan olarak kapalı); her çağrı api.typesafe.ai'ye sınırlı bir alıntı gönderir. Kullanılamadığında siparişinize geri döner (#15276) |
+| Strateji            | Tanım                                                                                                                                                                                                                                                                                                                                                                                               |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Açık önceliğe sahip ilk hedef sıralı liste                                                                                                                                                                                                                                                                                                                                                          |
+| `weighted`          | Hedef ağırlığa göre istek başına orantılı rastgele çekiliş; diğer hedefler yedek olur (aşağıya bakın)                                                                                                                                                                                                                                                                                               |
+| `round-robin`       | Yapışkan gruplar halinde hedefler arasında sırayla geçiş yapın (varsayılan olarak hedef başına 3 başarı; aşağıya bakın)                                                                                                                                                                                                                                                                             |
+| `context-relay`     | Konuşma başka bir hesaba taşındığında öncelik sırası artı aktarım özeti                                                                                                                                                                                                                                                                                                                             |
+| `fill-first`        | Bir sonrakine geçmeden önce her hedefin kotasını doldurun                                                                                                                                                                                                                                                                                                                                           |
+| `p2c`               | İki hedefi örnekleyin ve daha sağlıklı, daha hızlı olanı tercih edin                                                                                                                                                                                                                                                                                                                                |
+| `random`            | Talep üzerine taze Fisher-Yates karışımı; ardışık istekler aynı hedefte başlayabilir                                                                                                                                                                                                                                                                                                                |
+| `least-used`        | Bu kombinasyonda en az kayıtlı istek içeren hedefi seçin (model + hesabı başına)                                                                                                                                                                                                                                                                                                                    |
+| `cost-optimized`    | Önce en düşük katalog giriş jetonu fiyatını deneyin; bilinmeyen fiyatlar sonuncu olur (nihai talep maliyeti değil)                                                                                                                                                                                                                                                                                  |
+| `reset-aware` ⭐    | Kalan oturumu ve haftalık kotayı puanlayın ve aciliyeti sıfırlayın; yakın bağların dönmesi                                                                                                                                                                                                                                                                                                          |
+| `reset-window`      | Kota penceresi en kısa sürede sıfırlanan hedefleri tercih edin                                                                                                                                                                                                                                                                                                                                      |
+| `expiry-first`      | Aksi takdirde kotası kullanılmadan dolacak olan hesabı ilk önce harcayın — en yakın sıfırlama tarihine kadar kalan en yüksek miktar ilk önce gider                                                                                                                                                                                                                                                  |
+| `headroom`          | En fazla kalan kota payına sahip hedefi seçin                                                                                                                                                                                                                                                                                                                                                       |
+| `quota-weighted`    | İstekleri kota kullanılabilirliğine ve uçuş sırasındaki yüke göre dağıtın; oturum benzeşimini koru                                                                                                                                                                                                                                                                                                  |
+| `strict-random`     | Kombo başına karıştırılan deste: her hedef yeniden karıştırmadan önce bir kez kullanılır; bir döngünün sonuncusu asla bir sonrakini başlatmaz                                                                                                                                                                                                                                                       |
+| `auto`              | Otomatik Birleşik puanlamayı (16 faktörlü) — kullanın** tavsiye edilen**                                                                                                                                                                                                                                                                                                                            |
+| `lkgp`              | Bilinen Son İyi Yol (son başarılı sağlayıcıya sabitlenir, ardından kurallara geri döner)                                                                                                                                                                                                                                                                                                            |
+| `context-optimized` | Önce bilinen en büyük bağlam penceresini deneyin (çözümlenmiş model yeteneği sınırları)                                                                                                                                                                                                                                                                                                             |
+| `cache-optimized`   | Bilgi istemi önekini önbellekte tutabilecek uygun bağlantıyı tercih edin (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                  |
+| `fusion` 🧬         | Modellerden oluşan bir paneli paralel olarak genişletin, ardından bir jüri aracılığıyla bir cevabı sentezleyin (aşağıya bakın)                                                                                                                                                                                                                                                                      |
+| `pipeline`          | Her adımın çıktısını bir sonraki adımın girdisine aktararak hedefleri sırayla çalıştırın; yalnızca son yanıt döndürülür (#6396)                                                                                                                                                                                                                                                                     |
+| `jev`               | Kullanıcı dereceli tercih listesi; Jev, bu istek için hangi girişlerin çalıştırıldığını kabul ediyor. Önce kazanan, geri kalanlar siparişinizi korur. Ücretli: yalnızca `COMBO_JEV_STRATEGY_ENABLED` açıkken çağrılır (varsayılan olarak kapalı); her çağrı api.typesafe.ai'ye sınırlı bir alıntı veya arama sorgusu veya URL sayfası gönderir. Kullanılamadığında siparişinize geri döner (#15276) |
 
 ⭐ = v3.8.0'daki yenilikler · 🧬 = v3.8.36'daki yenilikler
 
-`jev` stratejisi, yalnızca `COMBO_JEV_STRATEGY_ENABLED` etkinleştirildiğinde ücretli TypeSafe çağrıları yapar. Saklanan bir TypeSafe anahtarı tek başına bunu etkinleştirmez. Bayrak kapalıyken kombo, operatörün emrini o çağrıyı yapmadan (`open-sse/services/combo/jevAsk.ts`) tutar.
+`jev` stratejisi, yalnızca `COMBO_JEV_STRATEGY_ENABLED` etkinleştirildiğinde ücretli TypeSafe çağrıları yapar. Saklanan bir TypeSafe anahtarı tek başına bunu etkinleştirmez. Bayrak kapalıyken kombo, operatörün emrini o çağrıyı yapmadan (`open-sse/services/combo/jevAsk.ts`) tutar. OmniRoute gönderilecek kullanıcı metni bulamadığında, kombo çağrı olmadan da bu sırayı korur. Yalnızca `messages`, `input` ve `prompt` okur; dolayısıyla bu, bir yeniden sıralamayı, `input` bir liste olan bir yerleştirme isteğini, bir konuşmadaki metin içermeyen bir resmi ve `jev` yalnızca sohbet için seçen bir kombinasyondaki bir aramayı veya sayfa getirmeyi kapsar.
+
+Bir kombo aynı zamanda `search` veya `web-fetch` rotası için `jev` da seçebilir. Bu rota, arama sorgusunu veya URL sayfasını api.typesafe.ai'ye gönderir, sonuçları veya sayfa metnini asla göndermez. URL, kullanıcı bilgileri, parçası ve `open-sse/services/combo/jevWebCapabilities.ts` izin verilenler listesinde olmayan sorgu parametreleri olmadan gider; yolu olduğu gibi gönderilir. Jev'in seçtiği sağlayıcı ilk önce çalışır ve diğer tüm hedefler yedek olarak sıranızda kalır.
 
 ### Öncelik sırası ve istek uyumluluğu
 
@@ -307,19 +397,20 @@ OmniRoute birleşik motor destekleri** 22 yönlendirme stratejisi** ( `src/share
 
 Varsayılan olarak kapalı olan `demoteZeroOutputHeadroom` birleşik seçeneği, istenen çıktının sırasını da değiştirmesine olanak tanır. Bununla birlikte, bir talep muhakeme istediğinde ve muhakeme hedefinin bilinen çıktı tavanı `max_tokens` eşit olduğunda, daha büyük tavanı olduğu bilinen daha sonraki hedefler ondan önce denenir, çünkü muhakeme, cevap başlamadan önce bütçenin tamamını kullanabilir. Bunu kombonun gelişmiş ayarlarından açın ("Önce daha fazla çıkış odası olan modelleri deneyin") veya kombonun `config` ayarlayın. Genel birleşik varsayılanlar ve sağlayıcı geçersiz kılmaları bunu reddeder.
 
-Bu seçenek yalnızca sırayı değiştirir. Hiçbir zaman müşterinin `max_tokens` yükseltmez, bu nedenle kendi başına aynı değeri daha büyük tavana (`open-sse/services/reasoningTokenBuffer.ts`) sahip hedefe gönderir. Daha büyük tavan iki durumda kullanılır:
+Bu seçenek yalnızca sırayı değiştirir. Hiçbir zaman müşterinin `max_tokens` yükseltmez, dolayısıyla tek başına aynı değeri daha büyük tavana (`open-sse/services/reasoningTokenBuffer.ts`) sahip hedefe gönderir. Daha büyük tavan iki durumda kullanılır:
 
 - OpenAI formatındaki bir istek, sayısal düşünme bütçesine sahip Claude formatındaki bir hedefe gider. Çevirmen bu bütçeyi hedefin tavanına (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`) kadar `max_tokens` ekler.
 - `OMNIROUTE_REASONING_MIN_BUDGET` istenen değerin üzerinde ayarlandı. OmniRoute daha sonra `max_tokens` o kata, hedefin tavanına kadar yükseltir.
 
-Dört şey değişimi sınırlıyor:
+Beş şey değişimi sınırlıyor:
 
 - Yalnızca kota dolduğunda ilerleyecek şekilde belirlenen hedef yerini korur ve daha sonra hiçbir hedef onun önüne geçemez.
 - `weighted` kombosunda adım ağırlığı `0` olan hedef asla ileri gitmez. Bir geri dönüş olarak kalıyor.
 - Bilinmeyen bir bağlam penceresine sahip bir hedef, sığdığı bilinen bir pencereyi asla geçemez.
+- Hiçbir hedef bir bağlam grubundan diğerine geçmez. İsteğin bir hedefin bilinen bağlam sınırını aştığı tahmin edildiğinde, depolanan bağlam geçersiz kılma ile eşleşen hedefler, hiçbir çıktı odası kalmasa bile yalnızca katalogdan oluşanların önünde kalan bir grup oluşturur. `priority` ve `auto` grupları yalnızca tahmin manuel bağlam geçersiz kılmanın üzerinde olduğunda, ancak bunun beş katından fazla olmadığında (`open-sse/services/combo/comboStructure.ts`) ayırır.
 - `outputLimitAdvisory: true` kaydedilen siparişi korur.
 
-Bu seçeneğin `round-robin`, `jev`, `fusion` ve `pipeline` kombinasyonlarında hiçbir etkisi yoktur. Ayrıca `nestedComboMode: "execute"` ile iç içe bir birleşimi çalıştıran bir birleşimin girişlerini de yeniden sıralamaz; iç içe geçmiş kombinasyon kendi ayarını takip eder. `cost-optimized`, `least-used` ve `random` gibi stratejilerde, istem önbellek benzeşimi daha sonra çalışır ve hedefleri yeniden sıralayabilir.
+Bu seçeneğin `round-robin`, `jev`, `fusion` ve `pipeline` kombinasyonlarında hiçbir etkisi yoktur. Ayrıca `nestedComboMode: "execute"` ile iç içe bir birleşimi çalıştıran bir birleşimin girişlerini yeniden sıralamaz; iç içe geçmiş kombinasyon kendi ayarını takip eder. `cost-optimized`, `least-used` ve `random` gibi stratejilerde, istem-önbellek benzeşimi daha sonra çalışır ve hedefleri yeniden sıralayabilir. `context-relay` bu yalnızca istemci en üst düzeyde veya `metadata` (`open-sse/services/combo/targetResolution.ts`) biçiminde bir `prompt_cache_key` gönderdiğinde gerçekleşir.
 
 Ayrı olarak, `evalRouting` etkinleştirilirse uygun son değerlendirme sonuçları, uyumluluk filtresi çalıştırılmadan önce hedefleri yeniden sıralayabilir.
 
@@ -404,7 +495,7 @@ Varsayılan olarak bir kombo, ilk olayının mantık taşıdığı anda bir akı
 
 ### Kesilmiş akışı sürdürme (katılma)
 
-Yukarıdaki engelleme, akıl yürütme sırasındaki bir kesintiyi ele alır. Müşteriye ulaşan yanıtın bir kısmının kesilmesi farklı bir durumdur: kombo bir sonraki hedefte devam edebilir.
+Yukarıdaki engelleme, akıl yürütme sırasındaki bir kesmeyi ele alır. Müşteriye ulaşan yanıtın bir kısmının kesilmesi farklı bir durumdur: kombo bir sonraki hedefte devam edebilir.
 
 - Özellik bayrağı `COMBO_STREAM_CHECKPOINT_ENABLED` ihtiyacı var (varsayılan** kapalı** ), kombinasyondaki `resumeStreamFromCheckpoint: true`** sahip olmak** config ve boş olmayan bir `reasoningCheckpointProviders`; yalnızca listelenen bir sağlayıcının daha sonraki bir hedefi görevi devralabilir. `retainReasoningBeforeAnswer` ihtiyacı yoktur.
 - Kapsam, engel ile aynıdır (akış, tek seçimli Sohbet Tamamlamaları, düz metin geçmişi, bağlı oturum veya sabitlenmiş model yok, sıralı gönderim).
@@ -519,9 +610,11 @@ Aday oluşturucu, kodu çözülmüş senkronize edilmiş ve özel katalog satır
 - **Olay modu**: >%50 OPEN → keşfi devre dışı bırakır, kararlılığı en üst düzeye çıkarır
 - **Bekleme süresi sonrası kurtarma**: Hariç tutma sona erdikten sonra ilk istek, azaltılmış zaman aşımına sahip bir "deneme" isteğidir
 
-## Bandit Keşfi
+## Haydut Keşfi
 
-İsteklerin %5'i (yapılandırılabilir) keşif amacıyla rastgele provider'lara yönlendirilir. Olay modunda devre dışı bırakılır.
+İsteklerin %5'i (yapılandırılabilir), araştırma için rastgele sağlayıcılara yönlendirilir. Olay modunda devre dışı bırakıldı.
+
+Halihazırda kullanılabilir bir hesaba sahip olan bir konuşma, rastgele çekilişlerde yer almaz: ne keşif ne de yakın puanlar arasındaki rotasyon onu hareket ettirir, çünkü bir hamle, yukarı akış istemi önbelleğine mal olur. Daha ucuz bir model bulunsa bile açıldığı modelde kalır: Başka bir modelin fiyat avantajı onu taşımaya dahil edilmez ve daha yüksek bir fiyat yine o modele karşı sayılır. Başka bir adayın puanı bu avantaj olmadan en az 0,1 daha yüksek olduğunda (örneğin, her ikisi de ölçüldü ve diğeri çok daha hızlı), modeli istek bütçesinin üzerinde olduğunda veya hesabı duraklatıldığında, kota dışında veya API anahtarı listesinin dışında olduğunda modeli değiştirir. Gecikme süresi ölçülmeyen bir model, varsayılan bir modelle puanlanır; bu karşılaştırmanın her iki tarafı da varsayıldığında, diğer model kullanımdaki modelden daha hızlı sayılmaz. Yeni konuşmalar hala yer alıyor ve `disableSessionStickiness` açıkken her istek de öyle. Bu, `rules` ve `score` yönlendiricileri için geçerlidir.
 
 ## API
 
@@ -553,7 +646,7 @@ curl -X POST http://localhost:20128/api/combos \
 Kalıcı `strategy: "auto"` kombinasyonları `config.routerStrategy` (veya eski `config.auto.routerStrategy`) aşağıdakilerden birine ayarlayabilir:
 
 - `rules` — varsayılan ağırlıklı puanlama
-- `score` — yapılandırılmış en yüksek ağırlıklı puanı seçer. Tam bağlar yapılandırılmış aday sırasını korur; tam sıralamalı havuzdaki mevcut `explorationRate` örnekleri.
+- `score` — yapılandırılmış en yüksek ağırlıklı puanı seçer. Tam bağlar yapılandırılmış aday sırasını korur; tam sıralamalı havuzdaki mevcut `explorationRate` örnekleri. Devam eden bir görüşme, başka bir kişi daha düşük bir fiyat saymadan en az 0,1 daha yüksek puan almadığı sürece modelinde kalır.
 - `cost` / `eco` — en ucuz sağlıklı sağlayıcı
 - `latency` / `fast` — güvenilirlik cezasıyla en düşük p95 gecikmesi
 - `sla-aware` / `sla` — p95 gecikmesini, hata oranını ve isteğe bağlı maliyeti karşılayan adayları tercih eder SLOs
@@ -682,7 +775,7 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Ne zaman kullanılmalı** : Katı gecikme süresi, hata oranı veya maliyet bütçelerine sahip üretim iş yükleri.
+**Ne zaman kullanılmalı** : Kesin gecikme süresi, hata oranı veya maliyet bütçelerine sahip üretim iş yükleri.
 
 **Takma adlar** : `sla-aware`, `sla`
 
@@ -691,6 +784,8 @@ class SLAStrategyImpl implements RouterStrategy {
 #### 5. `lkgp` — ilk olarak bilinen son iyi sağlayıcı
 
 Dener** bilinen son iyi sağlayıcı** (ayarlanmışsa) önce `rules` stratejisine geri döner. Oturumun devamlılığı açısından faydalıdır — bir görüşmede takip isteklerini aynı sağlayıcı yönetir.
+
+Fiyat en büyük ağırlığa sahip olduğunda ( `cost-saver` paketi veya aynı şeyi yapan özel ağırlıklar), o sağlayıcının modellerini puanlar ve en iyi olanı seçer. Hız, yalnızca bu modellerin her birinin ölçülmüş bir gecikmeye sahip olması durumunda sayılır. Bir başkası açıkça kazanmadığı sürece bir konuşma mevcut modelinde kalır. Diğer ağırlıklarda havuzdaki ilk modeli seçer.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -707,6 +802,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -725,7 +831,7 @@ class LKGPStrategyImpl implements RouterStrategy {
 
 #### 6. `nadir` — Nadir aracılığıyla hızlı bilinçli model seçimi
 
-Yukarıdaki her strateji, adayları kendi telemetrilerine göre sıralar; hiçbiri isteği okumuyor. `nadir` son kullanıcı sırasını artı havuzun model kimliklerini [Nadir'in](https://getnadir.com) kararına API (`POST /v1/bucket`) gönderir ve Nadir'in o menüden seçtiği modele (`simple` → en ucuz yetenekli model, `complex` → sınır model) yönlendirir. Bu modele hizmet eden bağlantı hala `rules` tarafından seçiliyor, dolayısıyla kota, sağlık ve maliyet hangi hesabın kullanılacağını belirlemeye devam ediyor.
+Yukarıdaki her strateji adayları kendi telemetrilerine göre sıralar; hiçbiri isteği okumuyor. `nadir` son kullanıcı sırasını artı havuzun model kimliklerini [Nadir'in](https://getnadir.com) kararına API (`POST /v1/bucket`) gönderir ve Nadir'in o menüden seçtiği modele (`simple` → en ucuz yetenekli model, `complex` → sınır model) yönlendirir. Bu modele hizmet eden bağlantı hala `rules` tarafından seçiliyor, dolayısıyla kota, sağlık ve maliyet hangi hesabın kullanılacağını belirlemeye devam ediyor.
 
 ```json
 {
@@ -795,7 +901,7 @@ Alanlar (kaydetme sırasında ve istek anında tekrar katı bir şema ile doğru
 
 **Bayrak.** `COMBO_DECISION_ROUTER_ENABLED` (varsayılan `false`) her karar vericiyi kapatır. Kapalıyken `decision` birleşimi hiçbir kimlik bilgisi okumaz, çağrı yapmaz ve `rules` ile yönlendirme yapar; günlük `fallback (disabled)` diyor. Saklanan bir anahtar tek başına onu asla açmaz. Karar bloğu olmayan kombinasyonlar hiçbir şekilde etkilenmez.
 
-**Kutudan çıkan şey.** Yalnızca son kullanıcı mesajının metni (en fazla 8000 karakter; chat/Claude `messages` veya Yanıtlar `input`) ve açıklamalarıyla birlikte model kimlikleri menüsü. Hiçbir zaman sistem istemi, Yanıtlar `instructions`, araçlar, geçmiş, başlıklar veya hesap verileri. Ağ çağrıları, yeniden deneme, yönlendirme olmadan ve 64 KB yanıt sınırı olmadan sağlayıcının giden korumasından geçer. `combo-model` çağrısı akış dışıdır, araç gerektirmez, `temperature: 0` olup 256 jetonluk bir bütçeye sahiptir; Karar çağrısında başlatılan karar reddedilir.
+**Kutudan çıkan şey.** Yalnızca son kullanıcı mesajının metni (en fazla 8000 karakter; chat/Claude `messages` veya Yanıtlar `input`) ve açıklamalarıyla birlikte model kimlikleri menüsü. Hiçbir zaman sistem istemi, Yanıtlar `instructions`, araçlar, geçmiş, başlıklar veya hesap verileri. Ağ çağrıları, yeniden deneme, yönlendirme olmadan ve 64 KB yanıt sınırı olmaksızın sağlayıcının giden korumasından geçer. `combo-model` çağrısı akış dışıdır, araç gerektirmez, `temperature: 0` olup 256 jetonluk bir bütçeye sahiptir; Karar çağrısında başlatılan karar reddedilir.
 
 **Failure behavior** is fail-open: any failure resolves to the `rules` decision, and the reason reads `decision(<decider>): fallback (<reason>)`, with `<reason>` one of `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` or `no_user_text`. After a timeout, HTTP error or network error the endpoint is skipped for 30 s. A successful pick reads `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. No URL, key, prompt or upstream body reaches the log.
 
@@ -887,7 +993,7 @@ SLA uyumlu alanlar:
 
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Bunların ötesinde `auto/<category>[:<tier>]` kompozisyonları, IDs model ailesi (örneğin `auto/claude-opus`) ve `builtinCatalog.ts` `auto/best-*` / `auto/pro-*` takma adları da çözümlenir.
+Bunların ötesinde `auto/<category>[:<tier>]` ve [`auto/<family>[:<tier>]`](#model-families-and-tiers) bileşimleri ve `builtinCatalog.ts` `auto/best-*` / `auto/pro-*` takma adları da çözülür.
 
 ## Katmanlar Auto-Combo'ya nasıl uyar?
 

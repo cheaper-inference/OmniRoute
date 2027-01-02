@@ -12,7 +12,7 @@
 | **Yükle ( VSX açın)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — uyumlu dil modeli sağlayıcısı ve sohbet APIs gerektirir |
 | **Kaynak / sorunlar** | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **Gereklilikler**     | VS Kodu 1.104 + ( GitHub oturum açma veya Copilot planı olmadan kullanmak için 1.122 + )                                      |
-| **Güncel sürüm**      | OmniCopilot v1.5.5 her iki mağazada da (13.12.2026'da yayınlandı)                                                             |
+| **Güncel sürüm**      | OmniCopilot v1.5.6 her iki mağazada da (2026/12/29 yayınlandı)                                                                |
 
 Anlık görüntüyü açık olarak sakla** 2026-12-02 ( UTC)** , mevcut sürüm:** 54.469 Marketplace yüklemesi** Ve** 23.856 Açık VSX indirmesi** . Bunlar, birleşik kullanıcı sayısı değil, farklı mağaza metrikleridir. Kaynaklar: [Pazaryeri](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ve [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Open VSX kullanılabilirliği tek başına bu kaydı kullanan her düzenleyiciyl
 
 ## Kurmak
 
-1. **OmniRoute çalıştır** — `npm install -g omniroute && omniroute` ( `http://localhost:20128` kontrol paneli).
+1. **OmniRoute çalıştır** : `npm install -g --ignore-scripts --include=optional omniroute` ile yükleyin, ardından `omniroute` ( `http://localhost:20128` kontrol paneli) çalıştırın.
 2. **Uzantıyı yükleyin** — Uzantılar görünümünde "OmniRoute" ifadesini arayın.
 3. **Bağlamak** — varsayılan `http://localhost:20128` koruyun veya sunucunuzun URL ve API anahtarını ayarlayın**OmniRoute: Bağlantıyı Yönet** .
 4. **Bir model seç** — Copilot Sohbet → model seçici →** Modelleri Yönet…** →**OmniRoute** , ardından istediğinizi işaretleyin.
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Nasıl yüklediniz           | Yerleştirmeyi etkinleştirebilir misiniz?                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kaynaktan                  | Değişkeni build komutunda yukarıdaki gibi ayarlayın                                                                                                             |
-| `npm install -g omniroute` | Yayınlanan paket, bunun yerine kaynaktan önceden oluşturulmuş bir paket — yapısı gönderir                                                                       |
-| Docker görseli             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub'daki önceden oluşturulmuş görüntünün yerleştirme özelliği etkin değil |
+| Nasıl yüklediniz  | Yerleştirmeyi etkinleştirebilir misiniz?                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kaynaktan         | Değişkeni build komutunda yukarıdaki gibi ayarlayın                                                                                                             |
+| npm genel kurulum | Yayınlanan paket, bunun yerine kaynaktan önceden oluşturulmuş bir — derlemesi paketi gönderir                                                                   |
+| Docker görseli    | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub'daki önceden oluşturulmuş görüntünün yerleştirme özelliği etkin değil |
 
 Gömme özellikli bir yapı olmadan sayfa çerçevelemeyi reddeder, uzantı yanıt başlıklarından bunu algılar ve harici tarayıcı — geri dönerek hiçbir şeyin bozulmadığını söyler ve bunu bir kez söyler. [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) bakın ve [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273) yayınlayın.
 

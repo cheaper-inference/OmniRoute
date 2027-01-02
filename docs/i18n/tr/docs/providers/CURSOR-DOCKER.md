@@ -125,6 +125,6 @@ yeniden içe aktarın.
 
 ## İlgili
 
-- Zed Docker rehberi: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Zed Docker kılavuzu: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
 - OpenCodex Cursor oturum açma referansı (harici):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

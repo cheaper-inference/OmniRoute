@@ -47,7 +47,7 @@ OmniRoute מאתר את מנהל ההתקן של SQLite בעת ההפעלה בא
 
 חתימת קסם שאינה תואמת → המערכת מתעלמת מהקובץ, ושרשרת הגיבוי ממשיכה לשלב הבא.
 
-## בדיקת מנהל ההתקן הפעיל
+## בודק את הדרייבר הפעיל
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ omniroute config db-info  # (אם פקודת ה-CLI קיימת)
 - `scripts/postinstall.mjs` — תפס שלאחר התקנת npm (חימום שאינו גורם לכשל)
 - `src/lib/db/core.ts` — ייצואי `ensureDbInitialized()` / `getDriverInfo()`
 
-## טופולוגיה עם כותב יחיד (HA אינו נתמך)
+## טופולוגיה של סופר יחיד (HA לא נתמכת)
 
-שרשרת הגיבוי של מנהלי ההתקן לעיל עדיין פועלת בתוך **תהליך אחד**. תצורת ברירת המחדל של SQLite
-ב-OmniRoute היא **כותב יחיד**:
+שרשרת הנפילה של הנהג למעלה עדיין פועלת פנימה** תהליך אחד** . ברירת המחדל SQLite OmniRoute היא a** סופר יחיד** :
 
-- אין לחבר שני עותקים של OmniRoute לאותו קובץ `storage.sqlite`.
-- הפעלה מחדש של קונטיינר, פריסה מסוג Recreate, סיום בשל OOM או הפעלה מחדש על ידי HEALTHCHECK מנתקים
-  כל הפעלת SSE פעילה. בנתיב הסטנדרטי אין ריקון הדרגתי של הפעלות.
-- בדיקת חיות של מתזמר המתייחסת ל-`/healthz` איטי כתהליך מת תהרוג את
-  העותק היחיד. העדיפו בדיקת חיות באמצעות TCP + בדיקת מוכנות באמצעות HTTP `/healthz`. ראו
-  [מדריך Docker — זמינות](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  וכן [המלצות לבדיקות Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- אל תצרף שני העתקים OmniRoute לאותו קובץ `storage.sqlite`.
+- בהתקנה חדשה ולאחר שדרוג, התהליך הראשון שפותח את מסד הנתונים יוצר או מעביר אותו. כל תהליך OmniRoute אחר באותו מכונה שפותח אותו בינתיים, למשל עורך שמריץ `omniroute --mcp`, מתעד שהוא ממתין וממשיך כשהראשון מסתיים. אם התהליך הראשון מת, הבא משתלט בבת אחת. אם הוא חי אך לא מסתיים תוך 10 דקות, תהליך ההמתנה נעצר עם שגיאה. ההמתנה משתמשת בקובץ ריק ליד מסד הנתונים, `storage.sqlite.migration-lock`. השאר את הקובץ במקומו.
+- הפעלה מחדש של קונטיינר, פריסה מחדש, OOM kill או הפעלה מחדש HEALTHCHECK מורידה כל הפעלת SSE בטיסה. אין ניקוז הפעלה בנתיב המלאי.
+- חיי תזמורת שמתייחסים ל- `/healthz` איטי כמת יהרוג את ההעתק היחיד. העדיפו TCP חיוניות + HTTP `/healthz` מוכנות. ראה [זמינות Docker Guide —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) [והמלצות בדיקה של Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

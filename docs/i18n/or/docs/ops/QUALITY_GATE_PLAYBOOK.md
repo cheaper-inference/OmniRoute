@@ -23,16 +23,16 @@
 ଏପରି ଅନେକ ପ୍ୟାଟର୍ନ କାର୍ଯ୍ୟକାରୀ କରେ ଯାହାକୁ ଶିଳ୍ପ ସ୍ପଷ୍ଟ ଭାବେ ନାମିତ କରେ — ଏହା ହେଉଛି ସର୍ବାଧିକ ଶକ୍ତିଶାଳୀ
 ସମନ୍ୱୟ ସଙ୍କେତ (ଆମେ କୌଣସି ଯାଞ୍ଚତାଲିକାକୁ ନକଲ କରିନାହୁଁ; ଆମେ ସଠିକ୍ ପ୍ରଚଳନଗୁଡ଼ିକ ଉପରେ ଏକମତ ହୋଇଛୁ)।
 
-| ସନ୍ଦର୍ଭ ଫ୍ରେମୱାର୍କ                     | ଆମର ସ୍ଥିତି                                                                                                                                                                                                                                                    | ଗ୍ରେଡ୍                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **OWASP DSOMM** (5ଟି ସ୍ତର, 5ଟି ପରିମାପ) | ଦୃଢ଼ ସ୍ତର 3, _ପରୀକ୍ଷଣ ତୀବ୍ରତା_ ଏବଂ _ସ୍ଥିର ବିଶ୍ଳେଷଣର ଗଭୀରତା_ରେ ସ୍ତର 4 ଆଡ଼କୁ ଅଗ୍ରସର। ଅଧିକାଂଶ ସଂଗଠନ ସ୍ତର 1–2ରେ ଅଛନ୍ତି।                                                                                                                                           | **L3→L4**                 |
-| **OpenSSF Scorecard** (18ଟି ଯାଞ୍ଚ)     | ଆମେ CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (ଉତ୍ପତ୍ତି ପ୍ରମାଣ), Token-Permissions, Vulnerabilities, Dangerous-Workflowରେ ଉତ୍ତୀର୍ଣ୍ଣ ହେଉଛୁ। **ଅଭାବ:** `main`ରେ Branch-Protection ବନ୍ଦ ଅଛି; କିଛି actions ପିନ୍ କରାଯାଇନାହିଁ। | **~7–8/10**               |
-| **SLSA** (4ଟି ସ୍ତର)                    | `npm publish --provenance` + `id-token: write` + GitHub-ହୋଷ୍ଟ କରାଯାଇଥିବା ବିଲ୍ଡ = **L2**, L3 ଆଡ଼କୁ ଅଗ୍ରସର। L3+ ପାଇଁ କଠୋରୀକୃତ/ହର୍ମେଟିକ୍ ବିଲ୍ଡର୍ ଉପଲବ୍ଧ ନାହିଁ।                                                                                                   | **L2→L3**                 |
-| **SonarQube "Clean as You Code"**      | ସମାନ ଦର୍ଶନ: ରାଚେଟ୍ _ଅବନତି-ନିରୋଧ_କୁ ଗେଟ୍ କରେ (ନୂତନ କୋଡ୍ ମେଟ୍ରିକ୍କୁ ଅଧିକ ଖରାପ କରେନାହିଁ)। **ଭିନ୍ନତା:** Sonar **ଅଳ୍ପ** ସର୍ତ୍ତ ସୁପାରିସ କରେ; ଆମ ପାଖରେ ~46ଟି ଗେଟ୍ ଅଛି (କ୍ଲାନ୍ତିର ଆଶଙ୍କା)।                                                                            | **ସମନ୍ୱିତ, ସତର୍କତା ସହିତ** |
-| **Quality-Ratchet pattern**            | ସନ୍ଦର୍ଭ କାର୍ଯ୍ୟାନ୍ୱୟନ: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + ସୁଗମ-ସ୍କିପ୍। ଅଧିକାଂଶ ସାର୍ବଜନିକ ଉଦାହରଣ ଅପେକ୍ଷା ଅଧିକ ପରିଷ୍କୃତ।                                                                                                        | **ଅନୁକରଣୀୟ**              |
-| **DORA 2024**                          | _ସ୍ଥିରତା_ ଅକ୍ଷରେ ଅତ୍ୟନ୍ତ ଶକ୍ତିଶାଳୀ। ବିପଦ: ଭାରୀ ଗେଟ୍ଗୁଡ଼ିକ _ଲିଡ୍ ଟାଇମ୍_ ବଢ଼ାଇପାରନ୍ତି — fast-gates ବିଭାଜନ ଦ୍ୱାରା ଏହାକୁ ପ୍ରଶମିତ କରାଯାଇଛି, କିନ୍ତୁ କଭରେଜ୍ରେ ଅଭାବ ରହିଛି (ଭାଗ 2 ଦେଖନ୍ତୁ)।                                                                            | **ଶକ୍ତିଶାଳୀ (ସ୍ଥିରତା)**   |
-| **OWASP LLM Top 10 (2025)**            | ଆମେ ରନ୍ଟାଇମ୍ ଗାର୍ଡ୍ + promptfoo (ମୂଲ୍ୟାଙ୍କନ) + garak (ରେଡ୍-ଟିମ୍) ଦ୍ୱାରା ବିପଦ #1 (ପ୍ରମ୍ପ୍ଟ-ଇଞ୍ଜେକ୍ସନ୍)କୁ କଭର୍ କରୁଛୁ। ମାନକ ଶିଳ୍ପ ଟୁଲ୍ଗୁଡ଼ିକ।                                                                                                                    | **କଭର୍ କରାଯାଇଛି**         |
-| **ମ୍ୟୁଟେସନ୍ ପରୀକ୍ଷଣ**                  | ରାତ୍ରିକାଳୀନ Stryker, ଥ୍ରେସହୋଲ୍ଡ 70/50, 8ଟି ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ମଡ୍ୟୁଲ୍। ଶିଳ୍ପ ସମ୍ମତି (ବିଦ୍ୟମାନ ପାଇଁ 60% / ନୂତନ ପାଇଁ 80%, ରାତ୍ରିକାଳୀନ) — **ଆମେ ଏହାକୁ ଅତିକ୍ରମ କରୁଛୁ**। **ଅଭାବ:** ସ୍କୋର୍ଟି ଏପର୍ଯ୍ୟନ୍ତ ରାଚେଟ୍ ନୁହେଁ।                                                   | **ପ୍ରାୟ ସମ୍ପୂର୍ଣ୍ଣ**      |
+| ସନ୍ଦର୍ଭ ଫ୍ରେମୱାର୍କ                     | ଆମର ସ୍ଥିତି                                                                                                                                                                                                                                       | ଗ୍ରେଡ୍                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **OWASP DSOMM** (5ଟି ସ୍ତର, 5ଟି ପରିମାପ) | ଦୃଢ଼ ସ୍ତର 3, _ପରୀକ୍ଷଣ ତୀବ୍ରତା_ ଏବଂ _ସ୍ଥିର ବିଶ୍ଳେଷଣର ଗଭୀରତା_ରେ ସ୍ତର 4 ଆଡ଼କୁ ଅଗ୍ରସର। ଅଧିକାଂଶ ସଂଗଠନ ସ୍ତର 1–2ରେ ଅଛନ୍ତି।                                                                                                                                            | **L3→L4**             |
+| **OpenSSF Scorecard** (18ଟି ଯାଞ୍ଚ)   | ଆମେ CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (ଉତ୍ପତ୍ତି ପ୍ରମାଣ), Token-Permissions, Vulnerabilities, Dangerous-Workflowରେ ଉତ୍ତୀର୍ଣ୍ଣ ହେଉଛୁ। **ଅଭାବ:** `main`ରେ Branch-Protection ବନ୍ଦ ଅଛି; କିଛି actions ପିନ୍ କରାଯାଇନାହିଁ। | **~7–8/10**           |
+| **SLSA** (4ଟି ସ୍ତର)                  | `npm publish --provenance` + `id-token: write` + GitHub-ହୋଷ୍ଟ କରାଯାଇଥିବା ବିଲ୍ଡ = **L2**, L3 ଆଡ଼କୁ ଅଗ୍ରସର। L3+ ପାଇଁ କଠୋରୀକୃତ/ହର୍ମେଟିକ୍ ବିଲ୍ଡର୍ ଉପଲବ୍ଧ ନାହିଁ।                                                                                                     | **L2→L3**             |
+| **SonarQube "Clean as You Code"**  | ସମାନ ଦର୍ଶନ: ରାଚେଟ୍ _ଅବନତି-ନିରୋଧ_କୁ ଗେଟ୍ କରେ (ନୂତନ କୋଡ୍ ମେଟ୍ରିକ୍କୁ ଅଧିକ ଖରାପ କରେନାହିଁ)। **ଭିନ୍ନତା:** Sonar **ଅଳ୍ପ** ସର୍ତ୍ତ ସୁପାରିସ କରେ; ଆମ ପାଖରେ ~46ଟି ଗେଟ୍ ଅଛି (କ୍ଲାନ୍ତିର ଆଶଙ୍କା)।                                                                                         | **ସମନ୍ୱିତ, ସତର୍କତା ସହିତ** |
+| **Quality-Ratchet pattern**        | ସନ୍ଦର୍ଭ କାର୍ଯ୍ୟାନ୍ୱୟନ: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + ସୁଗମ-ସ୍କିପ୍। ଅଧିକାଂଶ ସାର୍ବଜନିକ ଉଦାହରଣ ଅପେକ୍ଷା ଅଧିକ ପରିଷ୍କୃତ।                                                                                                         | **ଅନୁକରଣୀୟ**           |
+| **DORA 2024**                      | _ସ୍ଥିରତା_ ଅକ୍ଷରେ ଅତ୍ୟନ୍ତ ଶକ୍ତିଶାଳୀ। ବିପଦ: ଭାରୀ ଗେଟ୍ଗୁଡ଼ିକ _ଲିଡ୍ ଟାଇମ୍_ ବଢ଼ାଇପାରନ୍ତି — fast-gates ବିଭାଜନ ଦ୍ୱାରା ଏହାକୁ ପ୍ରଶମିତ କରାଯାଇଛି, କିନ୍ତୁ କଭରେଜ୍ରେ ଅଭାବ ରହିଛି (ଭାଗ 2 ଦେଖନ୍ତୁ)।                                                                                            | **ଶକ୍ତିଶାଳୀ (ସ୍ଥିରତା)**   |
+| **OWASP LLM Top 10 (2025)**        | ଆମେ ରନ୍ଟାଇମ୍ ଗାର୍ଡ୍ + promptfoo (ମୂଲ୍ୟାଙ୍କନ) + garak (ରେଡ୍-ଟିମ୍) ଦ୍ୱାରା ବିପଦ #1 (ପ୍ରମ୍ପ୍ଟ-ଇଞ୍ଜେକ୍ସନ୍)କୁ କଭର୍ କରୁଛୁ। ମାନକ ଶିଳ୍ପ ଟୁଲ୍ଗୁଡ଼ିକ।                                                                                                                                 | **କଭର୍ କରାଯାଇଛି**       |
+| **ମ୍ୟୁଟେସନ୍ ପରୀକ୍ଷଣ**                  | ରାତ୍ରିକାଳୀନ Stryker, ଥ୍ରେସହୋଲ୍ଡ 70/50, 8ଟି ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ମଡ୍ୟୁଲ୍। ଶିଳ୍ପ ସମ୍ମତି (ବିଦ୍ୟମାନ ପାଇଁ 60% / ନୂତନ ପାଇଁ 80%, ରାତ୍ରିକାଳୀନ) — **ଆମେ ଏହାକୁ ଅତିକ୍ରମ କରୁଛୁ**। **ଅଭାବ:** ସ୍କୋର୍ଟି ଏପର୍ଯ୍ୟନ୍ତ ରାଚେଟ୍ ନୁହେଁ।                                                                          | **ପ୍ରାୟ ସମ୍ପୂର୍ଣ୍ଣ**       |
 
 ---
 
@@ -297,15 +297,15 @@ v3.8.27 ଘଟଣା ଦର୍ଶାଏ ଯେ ଏହା କେବଳ lint/typec
 
 ---
 
-## ଉତ୍ସଗୁଡ଼ିକ (ଶିଳ୍ପର ସର୍ବୋତ୍ତମ ପ୍ରଥାଗୁଡ଼ିକ)
+## ଉତ୍ସ (ଶିଳ୍ପ ସର୍ବୋତ୍ତମ ଅଭ୍ୟାସ)
 
-- OWASP DevSecOps ପରିପକ୍ୱତା ମଡେଲ୍ (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "କୋଡ୍ କରୁଥିବାବେଳେ ସ୍ୱଚ୍ଛ ରଖନ୍ତୁ" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- ଗୁଣବତ୍ତା ରାଚେଟ୍ଗୁଡ଼ିକ (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- ରାଚେଟିଂ ବ୍ୟବହାର କରି ନିରନ୍ତର କୋଡ୍ ଉନ୍ନତି (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 DevOpsର ସ୍ଥିତି — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- ମ୍ୟୁଟେସନ୍ ପରୀକ୍ଷଣର ସର୍ବୋତ୍ତମ ପ୍ରଥାଗୁଡ଼ିକ (Stryker) — https://stryker-mutator.io
-- ଆଣ୍ଟି-ପ୍ୟାଟର୍ନ ଭାବରେ କଭରେଜ୍ (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- LLM ଆପ୍ଲିକେସନ୍ଗୁଡ଼ିକ ପାଇଁ OWASP ଶୀର୍ଷ 10 (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- ଚୁକ୍ତି ପରୀକ୍ଷଣ (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps ପରିପକ୍ୱତା ମଡେଲ୍ (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF ସ୍କୋରକାର୍ଡ / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "ତୁମେ କୋଡ୍ ପରି ପରିଷ୍କାର" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- ଗୁଣବତ୍ତା ରାଚେଟ୍ (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- ରାଚିଂ (ଗ୍ରେନର୍) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/> ବ୍ୟବହାର କରି କ୍ରମାଗତ କୋଡ୍ ଉନ୍ନତି।
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report> ର ଅବସ୍ଥା।
+- ମ୍ୟୁଟେସନ୍ ପରୀକ୍ଷଣ ସର୍ବୋତ୍ତମ ଅଭ୍ୟାସ (ଷ୍ଟ୍ରାଇକର) — <https://stryker-mutator.io>
+- ଆଣ୍ଟି-ପ୍ୟାଟର୍ (ଗୁଡହାର୍ଟ) — <https://www.industriallogic.com/blog/code-coverage-complications/> ଭାବରେ କଭରେଜ୍।
+- LLM ପ୍ରୟୋଗଗୁଡ଼ିକ ପାଇଁOWASP ଟପ୍ 10 (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- ଚୁକ୍ତିନାମା ପରୀକ୍ଷା (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

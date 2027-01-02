@@ -15,6 +15,7 @@
 - [容器硬化](#container-hardening)
 - [当OmniRoute在Docker中运行时配置主机CLI工具](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis边车](#redis-sidecar)
+- [Qdrant边车](#qdrant-sidecar)
 - [制作组合](#production-compose)
 - [Dockerfile 阶段](#dockerfile-stages)
 - [关键环境变量](#critical-environment-variables)
@@ -115,37 +116,29 @@ docker compose --profile base up -d
 
 现有的`/app/data`挂载保持可写。在生产中使用此覆盖之前测试您的工作负载，因为它可能需要写入其他路径。
 
-## 在 Docker 中运行 OmniRoute 时配置宿主机 CLI 工具
+## 当OmniRoute在Docker中运行时配置主机CLI工具
 
-`omniroute setup-codex`、`setup-claude`、`config set <tool>` 以及仪表板中的
-**保存配置**按钮都会写入类似 `~/.codex/*.config.toml` 的文件。这些路径
-只有在 CLI 实际运行的机器上才有意义。如果在容器内运行这些命令，文件会写入
-容器自己的主目录（`/home/node`——该镜像以 `USER node` 运行），宿主机上的 CLI
-永远不会读取这些文件，并且容器一旦重新创建，这些文件就会被丢弃。
+`omniroute setup-codex`、 `setup-claude`、 `config set <tool>`和仪表板的**保存配置**按钮所有写入文件，如`~/.codex/*.config.toml`。这些路径仅在CLI实际运行的机器上有意义。在容器内运行它们，写入会落在容器自己的主目录中（`/home/node` —镜像运行`USER node`），其中没有主机CLI会读取它，并且在重新创建容器时它会被丢弃。
 
-OmniRoute 会检测这种情况并拒绝写入，同时提供操作说明，而不是报告一个实际上
-无法使用的成功结果：CLI 会以状态码 `2` 退出，API 则返回 `422`，并包含
-`containerEphemeralTarget: true`。
+OmniRoute检测到这一点并拒绝使用指令写入，而不是报告您无法使用的成功： CLI退出`2`，并且API使用`containerEphemeralTarget: true`回答`422`。
 
-### 推荐方式：在宿主机上运行 CLI，在 Docker 中运行 OmniRoute
+### 推荐：在主机上运行CLI，在Docker中运行OmniRoute
 
-容器提供 API；CLI 用于配置宿主机上的工具。
+容器为API服务； CLI配置您的主机工具。
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # 将 CLI 指向容器
-omniroute setup-codex                      # 写入宿主机上真正的 ~/.codex
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-当 Codex、Claude Code、Cursor 或类似工具运行在笔记本电脑上时，这是正确的选择——
-这也是最常见的配置方式。
+当Codex、 Claude Code、 Cursor或类似的东西在笔记本电脑—上运行（这是通常的设置）时，这是正确的选择。
 
-### 替代方式：绑定挂载宿主机配置目录（`host` 配置文件）
+### 替代方案：绑定挂载主机配置目录（`host`配置文件）
 
-如果希望容器本身写入宿主机配置，请挂载相关目录，并将 `CLI_CONFIG_HOME`
-指向挂载根目录。`host` 配置文件已经这样设置：
+如果您希望容器本身写入主机配置，请将目录挂载并将`CLI_CONFIG_HOME`指向挂载根目录。 `host`配置文件已经这样做了：
 
 ```yaml
 environment:
@@ -156,43 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-绑定挂载使该路径变得可信：OmniRoute 会读取 `/proc/self/mountinfo`，并允许写入
-已挂载的路径，以及其子目录为挂载点的目录（这正是上述 `/host-home` 的结构），
-同时仍会拒绝写入未挂载的路径。
+绑定挂载使路径值得信赖： OmniRoute读取`/proc/self/mountinfo`并允许写入已挂载的路径（以及其子级是挂载的目录，这正是上面的`/host-home`形状），同时仍然拒绝未挂载的路径。
 
-### 应急方式：配置容器自身的 CLI（请谨慎使用）
+### 逃生舱口：配置容器自己的CLIs （谨慎使用）
 
-当 CLI 确实位于容器内部时（`cli` 配置文件），这种写入就是有意为之的。
-向任何 `setup-*` 命令传递 `--allow-container-write`，或者为服务器设置
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`。写入将继续执行，但会显示警告，
-说明这些内容无法在容器重新创建后保留。
+当CLIs真正存在于容器内（ `cli`配置文件）时，写入是有意的。将`--allow-container-write`传递给任何`setup-*`命令，或为服务器设置`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`。写入继续时会发出警告，表明它将无法在容器中存活。
 
-> **安全警告——`cli` 配置文件与 `docker.sock` 挂载。**
-> `cli` 配置文件会绑定挂载 `/var/run/docker.sock`，以便容器内的
-> 自动更新程序通过宿主机守护进程重新创建该栈
-> （`src/lib/system/autoUpdate.ts` 会探测该套接字，并在套接字不存在时跳过
-> Docker 路径）。该套接字是**宿主机 root 权限的信任边界**：
-> 任何能够访问它的程序都可以以 root 身份控制宿主机 Docker 守护进程——
-> 它可以创建、检查、停止和删除宿主机上的任何容器。
-> 这意味着：
+> **安全警告— `cli`配置文件+ `docker.sock`挂载。** `cli`配置文件绑定安装`/var/run/docker.sock`，以便容器内自动更新程序可以从主机守护程序重新创建堆栈（`src/lib/system/autoUpdate.ts`探测该套接字并在Docker路径不存在时跳过该路径）。那个插座是**主机-根信任边界**：任何可以到达它的东西都会以 root —身份驱动主机Docker守护进程，它可以创建、检查、停止和删除主机上的任何容器。影响：
 >
-> 1. **切勿将 `cli` 配置文件的端口暴露到网络。**请将其发布到
->    `127.0.0.1`（`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`）
->    ——如果 `cli` 配置文件可从局域网访问，任何仪表板级别的 RCE 都会演变为
->    对宿主机的完全入侵。
-> 2. **不要将任何额外的宿主机目录绑定到 `cli` 配置文件中。**
->    Docker 套接字加上任何额外的挂载，都会使容器对你的文件系统和宿主机配置
->    拥有完整的读写权限。如果需要让某个工具访问项目，请通过 CLI 二进制文件
->    在本地运行该工具——不要将项目挂载到 `cli` 容器中。
+> 1. **切勿将`cli`配置文件的端口暴露给网络。**将其发布到`127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) —上，LAN 可访问的`cli`配置文件将任何仪表板级别的RCE转变为完全主机妥协。 2.**不要将任何额外的主机目录绑定到`cli`配置文件中。** Docker套接字加上任何进一步的挂载都会为您的文件系统和主机配置提供完整的read/write容器。如果您需要一个工具来查看项目，请使用CLI二进制文件在本地运行—不要将其安装到`cli`容器中。
 >
-> 如果不需要容器内自动更新，请不要启用 `cli` 配置文件
-> （使用 `COMPOSE_PROFILES=core,redis` 或更短的配置）。其他配置文件不会
-> 挂载 Docker 套接字。
+> 如果您不需要容器内自动更新，请关闭`cli`配置文件（`COMPOSE_PROFILES=core,redis`或更短）。其他配置文件不安装Docker套接字。
 >
-> 有关 MITM 的相关威胁模型，请参阅 `docs/security/MITM-TPROXY-DECRYPT.md`
-> （位于 git 中；不会编译到 `/docs`）；有关
-> `codex`/`claude-code`/`droid`/`openclaw` 二进制文件的来源链，请参阅
-> `docs/security/SUPPLY_CHAIN.md`。
+> 有关MITM的相关威胁模型，请参阅`docs/security/MITM-TPROXY-DECRYPT.md` （git；未编译到`/docs`中），有关`codex`/`claude-code`/`droid`/`openclaw`二进制来源链的`docs/security/SUPPLY_CHAIN.md`。
 
 ## Redis Sidecar
 
@@ -226,6 +195,49 @@ OmniRoute 依赖 Redis 来支持分布式速率限制器和共享缓存。`redis
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant边车
+
+`memory`配置文件将Qdrant作为可选向量存储运行。请参阅[内存系统](../frameworks/MEMORY.md)了解何时使用它。
+
+新安装不需要额外的步骤： `docker compose --profile memory up -d`创建一个空卷。
+
+### 升级现有Qdrant卷
+
+Qdrant不支持在单个节点上跳过次要版本：每次启动都会从前一个次要版本迁移存储。使用`Failed to read segment state`在旧卷上启动当前映像可能会在启动时停止。在启动新的 compose 文件之前，对`omniroute-qdrant-data`卷逐步执行每个次要版本的最新补丁。
+
+1. 停止 sidecar 并将卷的副本保存在当前目录中：
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. 按顺序启动每个版本一次。循环在第一个未启动或未就绪的版本处停止：
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. 再次启动 sidecar： `docker compose --profile memory up -d`。
+
+跳过您的卷已运行的版本。 OmniRoute v3.8.55及更早版本发布了Qdrant v1.12.4，v3.8.56发布了v1.17.1；循环从 v1.17.1 开始，因为它打开由 v1.12.4 写入的存储。
+
+如果某个步骤失败，请删除`qdrant-upgrade`容器并将`qdrant-storage.tgz`恢复到卷中，然后再重试。与此同时， OmniRoute继续工作：当Qdrant无法访问时，检索会回退到本地存储。
+
 ## 制作组合
 
 对于与开发一起运行的隔离生产快照，请使用`docker-compose.prod.yml`。
@@ -236,7 +248,7 @@ docker compose up -d --scale redis=0
 | 默认仪表板端口 | `PROD_DASHBOARD_PORT=20130` （映射到内部`${DASHBOARD_PORT:-20128}`）    |
 | 默认API端口    | `PROD_API_PORT=20131`                                                   |
 | 图像           | `omniroute:prod` （从`runner-cli`目标构建）                             |
-| Redis容器      | `omniroute-redis-prod` （`redis:8.8.5`，专用`redis-prod-data`卷）       |
+| Redis容器      | `omniroute-redis-prod` （`redis:8.8.6`，专用`redis-prod-data`卷）       |
 | 数据量         | `omniroute-prod-data` （已命名，在重建过程中持续存在）                  |
 | 健康检查       | `node healthcheck.mjs` + `redis-cli ping`， `depends_on`受Redis健康控制 |
 
@@ -257,12 +269,12 @@ docker compose -f docker-compose.prod.yml down
 
 ## Dockerfile 阶段
 
-该存储库附带了一个多阶段 Dockerfile (`Dockerfile`)。暴露了四个阶段；为您的用例选择正确的`target` 。
+该存储库附带了一个多阶段 Dockerfile (`Dockerfile`)。暴露了四个阶段；为您的用例选择正确的`target`。
 
 | 阶段          | 基础镜像              | 目的                                                                                                                                                                                                                        |
 | ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `builder`     | `node:26-trixie-slim` | 安装 deps (`npm ci --legacy-peer-deps`) 并运行`npm run build` （默认为Turbopack —请参阅下面的构建时资源）                                                                                                                   |
-| `runner-base` | `node:26-trixie-slim` | 具有Next.js独立输出的生产运行时。**没有捆绑提供者CLIs 。**                                                                                                                                                                  |
+| `runner-base` | `node:26-trixie-slim` | 具有Next.js独立输出的生产运行时。**没有捆绑提供者CLIs。**                                                                                                                                                                   |
 | `runner-cli`  | `runner-base`         | 添加`git`、 `docker.io`、 `docker-compose`和全局CLIs： `@openai/codex`、 `@anthropic-ai/claude-code`、 `droid`、 `openclaw`。**选择此选项用于代理工作流程。**                                                               |
 | `runner-web`  | `runner-base`         | 为 Web 会话提供程序添加Playwright + Chromium 浏览器 (`--with-deps`)： `gemini-web`、 `claude-web`、 `claude-turnstile`。**当您使用这些提供者时选择此项**—如果没有它，纯图像在请求时会失败（请参阅发布通道下的`-web`注释）。 |
 
@@ -274,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### 强化 (DHI) 变体
+
+`Dockerfile.hardened`是仅用于代理部署的选择加入映像。它将OmniRoute应用程序从`runner-base`映像复制到摘要固定的Docker强化映像 (DHI) 节点运行时并作为UID/GID `1000:1000`运行。该变体尚未发布标签。登录`dhi.io`后在本地构建。
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+运行时不带 shell、npm、libsecret 或捆绑的提供程序CLIs。启动这些CLIs、通过 npm 安装嵌入式服务、通过 libsecret 读取Linux钥匙串或通过`sh`运行命令的功能不可用。从主机重建并重新部署以更新映像。仪表板无法就地更新它。该映像会跳过`check-permissions.sh`，因此它不会警告不可写的数据卷或应用运行时基本路径更改。
+
 ### 构建时资源
 
 三个构建参数控制`builder`阶段的成本。它们只是构建时的— `OMNIROUTE_MEMORY_MB` （如下）是一个单独的运行时旋钮。
@@ -284,9 +309,9 @@ docker build --target runner-web  -t omniroute:web  .
 | `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | 生成的`next build`的 V8 堆上限 (`--max-old-space-size`)。             |
 | `OMNIROUTE_BUILD_WORKERS`   | `2`    | 饲料`CIRCLE_NODE_TOTAL`;接下来导出`workers = N - 1`用于页面数据收集。 |
 
-`OMNIROUTE_BUILD_WORKERS`是向大型构建器筹集资金的人，也是在受限构建死亡时怀疑的人**后**`✓ Compiled successfully`.每个页面数据工作者都是它自己的进程，父`next build`本身也是如此；实时VPS复制（问题#7518）在~ 4.5 GB处测量每个进程的峰值RSS与`NODE_OPTIONS`堆标志无关（Turbopack在 V8 堆外的native/Rust内存中编译）。 `2`的默认值（→ 1 个工作线程，总共 2 个进程）的大小适合发布管道使用的 16 个GB / 4 vCPU GitHub 托管的运行程序。在`8` （→ 7 工作人员），运行程序内存不足，buildkit 失败了`ResourceExhausted: ... cannot allocate memory`的步骤；一旦直接测量而不是推断每个进程的RSS `3` （→ 2工人）仍然不适合。 `tests/unit/docker-build-memory-budget.test.ts`根据测量的数字进行算术，如果任一旋钮超出了转轮，则算术失败。
+`OMNIROUTE_BUILD_WORKERS`是向大型构建者筹集资金的人，也是在受限构建死亡时怀疑的人**后**`✓ Compiled successfully`.每个页面数据工作者都是它自己的进程，父`next build`本身也是如此；实时VPS复制（问题#7518）在~ 4.5 GB处测量每个进程的峰值RSS与`NODE_OPTIONS`堆标志无关（Turbopack在 V8 堆外的native/Rust内存中编译）。 `2`的默认值（→ 1 个工作线程，总共 2 个进程）的大小适合发布管道使用的 16 个GB / 4 vCPU GitHub 托管的运行程序。在`8` （→ 7 工作人员），运行程序内存不足，buildkit 失败了`ResourceExhausted: ... cannot allocate memory`的步骤；一旦直接测量而不是推断每个进程的RSS `3` （→ 2工人）仍然不适合。 `tests/unit/docker-build-memory-budget.test.ts`根据测量的数字进行算术，如果任一旋钮超出了转轮，则算术失败。
 
-Turbopack在本地 Rust 内存中进行编译**外部**V8堆，所以`OMNIROUTE_BUILD_MEMORY_MB`不绑定它。在具有内存上限的主机上，构建由OOM杀手进行SIGKILLed ，根本没有错误文本—它只是停止在`Creating an optimized production build`中，读起来像是挂起而不是内存不足。这就是为什么`Dockerfile`默认为 webpack (`OMNIROUTE_USE_TURBOPACK=0`)，与`npm run dev` / `npm run build`不同，其中Turbopack是代码默认值：没有构建参数的裸`docker build .` （Railway 和其他一键式主机运行的内容）不得在内存上限的构建器上悄无声息地死亡。发布的图像已在`docker-publish.yml`中显式通过`OMNIROUTE_USE_TURBOPACK=0` 。在具有大量RAM的构建器上，选择Turbopack以获得更快的构建：
+Turbopack在本地 Rust 内存中进行编译**外部**V8堆，所以`OMNIROUTE_BUILD_MEMORY_MB`不绑定它。在具有内存上限的主机上，构建由OOM杀手进行SIGKILLed，根本没有错误文本—它只是停止在`Creating an optimized production build`中，读起来像是挂起而不是内存不足。这就是为什么`Dockerfile`默认为 webpack (`OMNIROUTE_USE_TURBOPACK=0`)，与`npm run dev` / `npm run build`不同，其中Turbopack是代码默认值：没有构建参数的裸`docker build .` （Railway 和其他一键式主机运行的内容）不得在内存上限的构建器上悄无声息地死亡。发布的图像已在`docker-publish.yml`中显式通过`OMNIROUTE_USE_TURBOPACK=0`。在具有大量RAM的构建器上，选择Turbopack以获得更快的构建：
 
 ```bash
 docker build --target runner-base \
@@ -294,7 +319,7 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker`已启用，因此`next build`运行父级**和**一个工作进程，每个进程分别尊重`OMNIROUTE_BUILD_MEMORY_MB` 。将容器上限的大小设置为大约两倍于该值，而不是一次。
+`webpackBuildWorker`已启用，因此`next build`运行父级**和**一个工作进程，每个进程分别尊重`OMNIROUTE_BUILD_MEMORY_MB`。将容器上限的大小设置为大约两倍于该值，而不是一次。
 
 在这棵树上测量（`--target runner-base`， `OMNIROUTE_BUILD_MEMORY_MB=6144`）：
 
@@ -310,7 +335,7 @@ docker build --target runner-base \
 
 Docker中的内存行为：
 
-- 该图像设置`OMNIROUTE_MEMORY_MB=1024`并从中导出`NODE_OPTIONS=--max-old-space-size=1024` 。
+- 该图像设置`OMNIROUTE_MEMORY_MB=1024`并从中导出`NODE_OPTIONS=--max-old-space-size=1024`。
 - 实际的服务器进程由独立启动器启动，它读取`OMNIROUTE_MEMORY_MB`并附加`--max-old-space-size=<OMNIROUTE_MEMORY_MB>`。
 - 节点使用最后重复的`--max-old-space-size`值，因此设置`OMNIROUTE_MEMORY_MB`控制有效的Docker堆限制。
 - 因为图像总是设置它，所以启动器自己的 RAM 校准后备在Docker下永远不会应用。针对工作负载明确提高它（下表）。 `2048`对于编码代理`/v1/responses`来说仍然太小。
@@ -319,7 +344,7 @@ Docker中的内存行为：
 
 ### 编码代理的运行时RAM
 
-1 GiB Docker默认是dashboard/light-chat底板，而不是生产尺寸。长`POST /v1/responses`主体（数百条消息、数十种工具）在压缩期间保留多个内存中图。两个重叠的~ 3 MiB / ~ 750k 令牌请求已中止 V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) 并还击中了 16 GiB cgroup OOM。参见[#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) 。
+1 GiB Docker默认是dashboard/light-chat底板，而不是生产尺寸。长`POST /v1/responses`主体（数百条消息、数十种工具）在压缩期间保留多个内存中图。两个重叠的~ 3 MiB / ~ 750k 令牌请求已中止 V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) 并还击中了 16 GiB cgroup OOM。参见[#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849)。
 
 尺寸**堆上方的 cgroup `--memory`** —本机缓冲区、 SQLite和压缩中间体位于 V8 之外。
 
@@ -408,7 +433,7 @@ Docker healthcheck 探测以活动`OMNIROUTE_BASE_PATH`为前缀的轻量级`/he
 
 ## Docker使用 Caddy 撰写（HTTPS自动 TLS）
 
-使用 Caddy 的自动SSL配置可以安全地公开OmniRoute 。确保您域的DNS A 记录指向您服务器的IP。
+使用 Caddy 的自动SSL配置可以安全地公开OmniRoute。确保您域的DNS A 记录指向您服务器的IP。
 
 ```yaml
 services:
@@ -439,7 +464,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BASE_URL`作为OAuth回调和生成的公共链接的规范公共来源；经过身份验证的仪表板写入使用同源请求以及会话绑定的CSRF保护。仅在您有意希望OmniRoute从可信转发标头而不是显式配置中派生公共源的高级部署中启用`OMNIROUTE_TRUST_PROXY` 。
+Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BASE_URL`作为OAuth回调和生成公共链接的规范公共来源；经过身份验证的仪表板写入使用同源请求以及会话绑定的CSRF保护。仅在您有意希望OmniRoute从受信任的转发标头而不是显式配置中派生公共源的高级部署中启用`OMNIROUTE_TRUST_PROXY`。
 
 ## Cloudflare快速隧道
 
@@ -605,11 +630,11 @@ sudo systemctl enable --now omniroute-update.path
 
 库存Docker / Kubernetes OmniRoute是**一个 Node 进程+一个SQLite writer** 。高可用性是**不支持**在该拓扑上。
 
-| 约束                               | 结果                                                                                                                                                                                                                 |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 单身作家                           | 做**不是**针对同一个SQLite文件运行多个副本。这会损坏DB。                                                                                                                                                             |
-| 重新创建/重新启动/ HEALTHCHECK杀死 | **全面停电**进行中的SSE、仪表板会话和内存状态。每个连接的客户端都会掉线。空端点窗口期间的新请求获得反向代理**`502 Bad Gateway: Unknown error`** ，而不是OmniRoute JSON —客户端无法将此与提供者故障 (#11015) 区分开。 |
-| 与`/healthz`相同的事件循环         | 繁忙的目录或压缩标记可能会延迟探测；短暂超时然后重新启动**仅有的**复制品。                                                                                                                                           |
+| 约束                       | 结果                                                                                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 单个副本                   | 做**不是**通过将副本指向一个SQLite文件来扩展库存部署。 SQLite序列化写入，但OmniRoute的进程本地限制和缓存不协调，并且恢复数据库可能会让另一个进程写入旧文件。在NFS或CIFS等网络卷上，文件仍然可能已损坏。              |
+| 重新创建/重新启动          | **全面停电**进行中的SSE、仪表板会话和内存状态。每个连接的客户端都会掉线。空端点窗口期间的新请求获得反向代理**`502 Bad Gateway: Unknown error`** ，而不是OmniRoute JSON —客户端无法将此与提供者故障 (#11015) 区分开。 |
+| 与`/healthz`相同的事件循环 | 繁忙的目录或压缩标记可能会延迟探测。在 Kubernetes 中，短暂的活动超时可能会导致 kubelet 重新启动**仅有的**复制品。                                                                                                    |
 
 **探针矩阵**（另请参阅[Kubernetes 探针建议](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)）：
 
@@ -619,7 +644,7 @@ sudo systemctl enable --now omniroute-update.path
 | 准备状态  | HTTP `GET /healthz`                                | 严格的超时将事件循环繁忙视为已死 |
 | 深渊/人类 | `/api/monitoring/health`                           | 自动化 kubelet 活跃度            |
 
-**升级：**预计每个会话都会下降。如果可以的话，流失客户；默认SQLite没有滚动更新。 compose `restart: unless-stopped`加Docker `HEALTHCHECK`也会取代容器不健康时的唯一进程—相同的爆炸半径。
+**升级：**预计每个会话都会下降。如果可以的话，流失客户；默认SQLite没有滚动更新。 Docker重新启动策略重新启动退出的容器。报告`HEALTHCHECK` `unhealthy`本身不会重新启动正在运行的容器。
 
 `deploy/kubernetes/`和`deploy/helm/omniroute/` —中的现成清单和 Helm 图表请参阅[Kubernetes 部署指南](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)。
 
@@ -650,9 +675,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep 让 kube 在SIGTERM之前删除服务端点，所以**新的**交通停止撞击垂死的进程。飞行中的`/v1/responses` SSE通过重量级准入租约 (#11015) 耗尽至`SHUTDOWN_TIMEOUT_MS` （默认 30 秒）。仍然到达进程的新请求会得到`503` + `Retry-After: 5`。在更换就绪之前重新创建空端点间隙仍然是硬中断— ，即SQLite拓扑，而不是探针配置错误。
+`preStop` sleep 让 kube 在SIGTERM之前删除服务端点，所以**新的**交通停止撞击垂死的进程。飞行中的`/v1/responses` SSE通过重量级准入租约 (#11015) 耗尽至`SHUTDOWN_TIMEOUT_MS` （默认 30 秒）。仍然到达进程的新请求会得到`503` + `Retry-After: 5`。在更换就绪之前重新创建空端点间隙仍然是硬中断—，即SQLite拓扑，而不是探针配置错误。
 
-外部Postgres / 多写入者HA是**不是**记录的库存路径。如果您需要HA，请保留单个副本或运行项目已单独测试和记录的拓扑。 Postgres/MySQL工作位于[#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)中。在那之前，唯一受支持的繁殖方式**大的**`/v1/responses`容量是N个独立进程（下一节），而不是一个卷上的`replicas > 1` 。
+外部Postgres / 多写入者HA是**不是**记录的库存路径。如果您需要HA，请保留单个副本或运行项目已单独测试和记录的拓扑。 Postgres/MySQL工作位于[#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)中。在那之前，唯一受支持的繁殖方式**大的**`/v1/responses`容量是N个独立进程（下一节），而不是一个卷上的`replicas > 1`。
 
 ## 横向扩展：N个独立进程
 

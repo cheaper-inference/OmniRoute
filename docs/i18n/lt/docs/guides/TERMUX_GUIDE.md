@@ -20,7 +20,7 @@ pkg install nodejs python build-essential git
 
 Jei nepavyksta sukompiliuoti savųjų paketų, dar kartą paleiskite pirmiau pateiktą komandą `pkg install`, o tada pakartokite „OmniRoute“ diegimą.
 
-## Diegimas
+## Įdiegti
 
 Tiesiogiai paleiskite naujausią paskelbtą paketą:
 
@@ -28,12 +28,14 @@ Tiesiogiai paleiskite naujausią paskelbtą paketą:
 npx -y omniroute@latest
 ```
 
-Jį taip pat galite įdiegti visuotinai:
+Taip pat galite įdiegti visame pasaulyje:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Ši komanda nepalieka `--ignore-scripts` vėliavėlės, kurią naudoja kiti vadovai. Kai kuriuose paketuose nėra iš anksto sukurto „Android“ failo, o jų diegimo scenarijai nustato pakeitimą. Pavyzdžiui, `@swc/core` grįžta prie savo WebAssembly kūrimo.
 
 ## Paleidimas
 

@@ -64,7 +64,7 @@ Seperti senarai lain di halaman ini, ia hanya menukar iklan: setiap id tersembun
 
 ## Pembekal dalam nama model (`catalogProviderInName`)
 
-Boolean ikut serta, `false` secara lalai, untuk pelanggan yang hanya menunjukkan `name` model dan oleh itu tidak dapat memberitahu pembekal yang mana laluan baris ke (#20369, #4516). Apabila ia `true`, setiap `name` baris penyedia dalam penyenaraian awam berakhir dengan ` · <Provider>`, contohnya `Claude Haiku 5.5 · OpenRouter`. Label ini memerlukan bendera `MODEL_CATALOG_INCLUDE_NAMES` untuk didayakan, yang merupakan lalainya. Apabila bendera itu dilumpuhkan, penyenaraian mengalih keluar `name` daripada setiap baris, jadi akhiran tidak muncul walaupun `catalogProviderInName` adalah benar.
+Boolean ikut serta, `false` secara lalai, untuk pelanggan yang hanya menunjukkan `name` model dan oleh itu tidak dapat memberitahu pembekal yang mana laluan baris ke (#20369, #4516). Apabila `true`, setiap `name` baris penyedia dalam penyenaraian awam berakhir dengan ruang diikuti dengan `· <Provider>`, contohnya `Claude Haiku 5.5 · OpenRouter`. Label ini memerlukan bendera `MODEL_CATALOG_INCLUDE_NAMES` untuk didayakan, yang merupakan lalainya. Apabila bendera itu dilumpuhkan, penyenaraian mengalih keluar `name` daripada setiap baris, jadi akhiran tidak muncul walaupun `catalogProviderInName` adalah benar.
 
 Togol masuk** Tetapan → Penghalaan → Model penyenaraian API** , atau dengan `PATCH /api/settings {"catalogProviderInName": true}`.
 

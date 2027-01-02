@@ -56,7 +56,7 @@ Nova kartica za izdvajanje sadržaja iz URL putem `POST /v1/web/fetch` (kreirano
 - Pošalji → dohvati → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderira pregled maraka + raw prekidač.
 - Cap: ako tijelo odgovora >** 256 KB** , UI prikazuje `(truncated, view raw)` i otvara se sirovo u modalnom načinu Monako (D21).
-- Panel metapodataka: provajder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), kašnjenje, cena, veličina odgovora, broj linkova.
+- Panel metapodataka: provajder (jedan od `WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`), kašnjenje, cijena, veličina odgovora, broj linkova.
 - Koristi `useScrapeFetch.ts` kuku.
 
 ### Compare Tab
@@ -101,7 +101,36 @@ Pokreće isti query/URL preko do** 4 provajdera paralelno** (D22):
 
 ## Katalog provajdera
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Search and Scrape
+
+Odaberite `contextdev-search` da pronađete reference i pročitate javnu stranicu preko [Context.dev](https://docs.context.dev/keyless). Obje rute direktno pozivaju Context.dev. Pokreću se samo kada su eksplicitno odabrani i ne koriste AI/ML API Toolbox vezu. Koristite samo javne upite i URLs. Upstream prima pojmove i filtere za pretraživanje ili URL stranice i opcije renderiranja.
+
+Uz OmniRoute koji radi lokalno, isprobajte ove zahtjeve. Ako vaš gateway zahtijeva autentifikaciju, dodajte njegovo uobičajeno zaglavlje autorizacije klijenta u obje naredbe.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Prvi odgovor navodi izvore pod `results`. Da biste pročitali jedan od njih, zamijenite URL u drugom primjeru njegovim `url` i pregledajte `content` i `metadata`.
+
+| Operacija                                                            | Bez ključa Context.dev                           | Sa ključem Context.dev                 |
+| -------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------- |
+| [Traži](https://docs.context.dev/api-reference/web-scraping/search)  | Ograničeno pretraživanje weba, do 10 rezultata   | Web ili vijesti, do 100 rezultata      |
+| [Scrape](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML ili veze izvučene lokalno iz HTML | Takođe čekaju snimci ekrana i selektor |
+
+Da biste koristili ključ, dodajte Context.dev vezu pod** Search Providers** u `/dashboard/providers`. [Uzmi ključ](https://www.context.dev/dashboard/api-keys) i drži ga na kapiji. Validacija pokreće pretragu sa jednim rezultatom. Zahtjevi s ključem mogu potrošiti kredite, uključujući provjeru valjanosti. Za pretragu sa ključem, gateway bilježi kredite koje Context.dev izvještava po cijeni od 2 USD za 1.000, što je procjena za druge planove. Čitanje stranice se snima bez cijene.
+
+Bez ključa, pretraživanja i čitanje stranica dijele jednu dnevnu kvotu, namijenjenu isprobavanju usluge. Kada ga ponestane, OmniRoute odgovara na zahtjeve bez ključa sa HTTP 429 i ne poziva Context.dev ponovo do 00:00 UTC. Zahtjevi s ključem se ne zadržavaju.
+
+Pretraživanje također prihvata alias `contextdev`. Koristite upite do 500 znakova, `language`, `time_range` i `filters.include_domains` ili `filters.exclude_domains`. Vijesti prihvaćaju samo jedan od do 3 uključena domena, `country` ili `language`, i odgovara HTTP 400 na kombinaciju. Lokalno filtrira isključene hostove. Numerički pomaci nisu podržani. Da biste pročitali cijelu stranicu, koristite rutu preuzimanja s dubinom 0. Ograničava tekst na 100.000 znakova i upstream odgovore na 4 MiB. Format `links` vraća deduplicirani URLs u `links`. Snimak ekrana je podatak URL u `screenshot_url`.
+
+**Prije vraćanja na verziju bez Context.dev** , pregledajte spremljene kombinacije pretraživanja i dohvaćanja koje koriste `contextdev-search` ili njegov `contextdev` alias. Starija verzija može tiho preskočiti taj cilj i poslati zahtjev drugom provajderu u kombinaciji. Ako ne ostane nijedan kompatibilan cilj, zahtjev može propasti sa HTTP 400. Prije degradiranja, prebacite pogođene pozivaoce na kombinaciju s odobrenim provajderima ili ih pauzirajte. Nakon vraćanja, testirajte svaku kombinaciju s neosjetljivim upitom ili javnim URL i provjerite koji je provajder to obradio prije nego što nastavite promet. Ponovo provjerite sačuvane kombinacije prilikom nadogradnje jer nepromijenjen cilj Context.dev može ponovo postati aktivan.
 
 ### DeepSeek Traži i dohvati
 
@@ -117,13 +146,13 @@ Svaki uspješan neprazan upstream zahtjev košta** $0,00075** , nezavisno od bro
 
 ### Kataloški odgovor
 
-`ProviderCatalog.tsx` izlaže potpunu listu dobavljača iz `GET /api/search/providers` (prošireno u F4 da bi uključilo dobavljače preuzimanja):
+`ProviderCatalog.tsx` izlaže potpunu listu provajdera iz `GET /api/search/providers` (prošireno u F4 da bi uključilo dobavljače preuzimanja):
 
-| `kind` | `"search"` (24 provajdera) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, okretno-pretraga, anysearch-search, paralelno-pretraga, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` u `open-sse/config/searchRegistry.ts`) ili `"fetch"` (`WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`) |
 
-Status je** izvedeno u trenutku zahtjeva** provjerom da li postoje vjerodajnice i da li su svi ključevi trenutno u fazi hlađenja.
+Status je** izvedeno u vrijeme zahtjeva** provjeravanjem da li postoje vjerodajnice i da li su svi ključevi trenutno u fazi hlađenja.
 
-`codex-search` (Codex Web Search) nema vlastiti ključ: ponovo koristi povezani Codex (ChatGPT) račun, tako da svako pretraživanje troši ChatGPT kvotu pretplate i traje oko 10–40 s. Pokreće se kada ga zahtjev imenuje; za automatski odabir potrebna je zastavica funkcije `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (podrazumevano isključena).
+`codex-search` (Codex Web Search) nema svoj ključ: ponovo koristi povezani Codex (ChatGPT) nalog, tako da svako pretraživanje troši ChatGPT kvotu pretplate i traje oko 10–40 s. Pokreće se kada ga zahtjev imenuje; za automatski odabir potrebna je zastavica funkcije `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (podrazumevano isključena).
 
 ---
 
@@ -143,7 +172,7 @@ Za ovu funkciju bila je potrebna samo jedna pozadinska promjena:
 
 `src/app/api/search/providers/route.ts` je proširena na:
 
-- Uključite sve dobavljače preuzimanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) u niz.
+- Uključite sve dobavljače preuzimanja (`WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`) u niz.
 - Dodajte `kind: "search" | "fetch"` svakoj stavci.
 - Dodajte `status: "configured" | "missing" | "rate_limited"` izvedenu iz stanja vjerodajnice uživo.
 - Održavajte kompatibilnost unatrag — postojeća polja (`id`, `name`, itd.) nepromijenjena.

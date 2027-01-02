@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **ትኩረት የተደረገበት ዑደት**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **ትኩረት የተደረገበት ዑደት**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - CLI ካታሎጎች በ `bin/cli/locales/` ስር ተለይተው ይኖራሉ።
 - ICU ቦታ ያዥዎችን እና መለያዎችን በትክክል ያቆዩ። product/provider/model ስሞችን፣ ፕሮቶኮልን እና ራስጌ ስሞችን፣ ትዕዛዞችን፣ code/JSON መለያዎችን፣ URLs፣ የአካባቢ ተለዋዋጮችን፣ ወይም እንደ `OmniRoute`፣ `OAuth`፣ `MCP` እና `A2A` ያሉ የተጠበቁ ቃላትን አትተርጉም። የአሁኑ ምንጭ ዝርዝር `scripts/i18n/glossary/protected-terms.json` ነው።
 
-አንድ ባህሪ PR የሚያስተካክለው `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`) ብቻ ነው፤ ሌሎቹ አከባቢዎች በተለቀቀው ማደስ ወይም በትርጉም ሞገድ አንድ ጊዜ ይጠናቀቃሉ (`docs/guides/I18N.md` → "ባህሪ PRs ንክኪ `en.json` ብቻ")። `npm run check:pr-derived-paths` ሌላ የአካባቢ ካታሎግ የሚያስተካክል ባህሪ PR ወድቋል።
+አንድ ባህሪ PR የሚያስተካክለው `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`) ብቻ ነው፤ ሌሎቹ አከባቢዎች በሚለቀቁት ማደስ ወይም በትርጉም ማዕበል አንድ ጊዜ ይጠናቀቃሉ (`docs/guides/I18N.md` → "ባህሪ PRs ንክኪ `en.json` ብቻ")። `npm run check:pr-derived-paths` ሌላ የአካባቢ ካታሎግ የሚያስተካክል ባህሪ PR ወድቋል።
 
 **ትኩረት የተደረገበት ዑደት**
 
@@ -126,12 +126,12 @@ npm run lint
 
 - የህዝብ ትዕዛዞች እና ባንዲራዎች በ `bin/cli/`፣ የመነጩ API ትዕዛዞች፣ መውጫ ኮዶች፣ stdout/stderr እና JSON የውጤት ቅርጾች፣ config/environment ባህሪ እና የታሸጉ ፋይሎች።
 - CLI ተጠቃሚን የሚመለከቱ ሕብረቁምፊዎች CLI i18n ንብርብር (በ `bin/cli/locales/en.json` ውስጥ ያሉ `t()` ቁልፎች) መጠቀም አለባቸው። አንድ ባህሪ PR ያስተካክላል `en.json`; `pt-BR` እና ሌሎች አከባቢዎች በሚለቀቁበት ጊዜ ይጠናቀቃሉ።
-- መስቀለኛ መንገድን እንደ የሚደገፈው የሩጫ ጊዜ እና የታተመውን ሁለትዮሽ ውል ያቆዩት።
+- መስቀለኛ መንገድን እንደ የሚደገፈው የማስኬጃ ጊዜ እና የታተመ የሁለትዮሽ ውል ያቆዩት።
 
 **ትኩረት የተደረገበት ዑደት**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ npm run lint
 **ትኩረት የተደረገበት ዑደት**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

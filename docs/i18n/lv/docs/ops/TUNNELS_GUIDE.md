@@ -167,45 +167,55 @@ Atbilde ietver piešķirto `publicUrl` (piemēram, `https://abcd-1234.ngrok-free
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` koordinē sistēmas `tailscale` CLI, lai lokālo API
-portu padarītu pieejamu, izmantojot **Funnel** (Tailscale publiskā interneta
-izejas mehānismu serve funkcijai). Tas atbalsta pilnu dzīves ciklu: instalēšanu,
-pieteikšanos, dēmona palaišanu, iespējošanu un atspējošanu.
+`src/lib/tailscaleTunnel.ts` organizē sistēmu `tailscale` CLI, lai atklātu vietējo API portu, izmantojot** Piltuve** (Tailscale publiskā interneta izeja apkalpošanai). Tā atbalsta pilnu dzīves ciklu: instalēšana, pieteikšanās, dēmona palaišana, iespējošana, atspējošana.
 
-Implementācija izsauc `tailscale funnel --bg <port>` (fona režīmā). Publiskā URL
-formāts ir `https://<machine>.<tailnet>.ts.net/`.
+Īstenošana izsauc `tailscale funnel --bg <port>` (fona režīmu). Publiskajam URL ir `https://<machine>.<tailnet>.ts.net/` forma.
 
-### Priekšnosacījumi
+### Priekšnoteikumi
 
-1. Instalējiet Tailscale (vai ļaujiet OmniRoute to izdarīt — skatiet tālāk
-   aprakstīto `install` galapunktu).
-2. Piesakieties (`tailscale login` vai izmantojot OmniRoute `login` galapunktu).
-3. Iespējojiet Funnel savam tailnet Tailscale administrēšanas konsolē:
+1. Instalējiet Tailscale (vai ļaujiet OmniRoute to darīt — skatiet `install` galapunktu tālāk).
+2. Pierakstieties (`tailscale login` vai caur OmniRoute `login` galapunktu).
+3. Iespējojiet piltuvi savam gala tīklam Tailscale administratora konsolē:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linux un macOS sistēmās dēmona (`tailscaled`) pārvaldībai ir nepieciešams
-`sudo`. POST galapunkti pieņem neobligātu lauku `sudoPassword`, kas izsaukuma
-laikā tiek pārsūtīts uz OmniRoute MITM paroļu kešatmiņu (`getCachedPassword` /
-`setCachedPassword`). Windows izmanto noklusējuma pakalpojuma instalāciju:
-`C:\Program Files\Tailscale\tailscale.exe`.
+Uz Linux un macOS dēmonam (`tailscaled`) ir nepieciešams `sudo`, lai kontrolētu. POST galapunkti pieņem izvēles `sudoPassword` lauku, kas tiek pārsūtīts uz OmniRoute MITM paroles kešatmiņu (`getCachedPassword` / `setCachedPassword`) zvana laikā. Windows izmanto noklusējuma pakalpojuma instalēšanu vietnē `C:\Program Files\Tailscale\tailscale.exe`.
+
+### Kas Iespējot un Apturēt izmaiņas
+
+OmniRoute pārvalda vienu ierakstu Tailscale: `/` portā 443, norādot uz savu API portu.
+
+**Iespējot** atver šo ierakstu. Ja portu 443 jau izmanto cits Tailscale ieraksts vai ja pašreizējos ierakstus nevar nolasīt, tas atbild uz `409` ar iemeslu un neko nemaina.
+
+**Stop** aizver šo ierakstu, pēc tam vēlreiz nolasa ierakstus, lai to apstiprinātu. Ja to nevar apstiprināt, tas atbild `500`, tunelis paliek atzīmēts kā iespējots, un jūs varat pārbaudīt stāvokli ar `tailscale funnel status`. Atbildei ir vēl divi lauki:
+
+| Lauks    | Vērtība          | Nozīme                                                                           |
+| -------- | ---------------- | -------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Piltuve ir aizvērta                                                              |
+| `funnel` | `closed_port`    | Piltuve ir aizvērta, un piltuve tagad ir izslēgta visam 443. portam              |
+| `funnel` | `open_elsewhere` | OmniRoute ieeja ir aizvērta, bet cita tur 443. portu atvērtu                     |
+| `daemon` | `stopped`        | OmniRoute bija sācis `tailscaled`, un tas beidzās                                |
+| `daemon` | `not_ours`       | OmniRoute nesāka `tailscaled`, tāpēc tas turpina darboties                       |
+| `daemon` | `needs_password` | OmniRoute sāka `tailscaled`, bet ir nepieciešams `sudoPassword`, lai to apturētu |
+| `daemon` | `unverified`     | Nav skaidrs, vai OmniRoute sāka `tailscaled` vai ka tas beidzās                  |
+| `daemon` | `kept_in_use`    | OmniRoute sākās `tailscaled`, bet caur to tiek pasniegts kaut kas cits           |
+
+Vietnē Windows Tailscale ir visas iekārtas pakalpojums, un OmniRoute to nekad neaptur.
 
 ### REST galapunkti
 
-Tailscale saskarne ir plašāka nekā citām aizmugursistēmām, jo instalēšana,
-pieteikšanās, dēmons un tunelis ir atsevišķi pārvaldāmi elementi.
+Tailscale virsma ir bagātāka nekā citām aizmugurprogrammām, jo instalēšana, pieteikšanās, dēmons un tunelis ir atsevišķi jautājumi.
 
-| Galapunkts                            | Metode | Nolūks                                                             |
-| ------------------------------------- | ------ | ------------------------------------------------------------------ |
-| `/api/tunnels/tailscale`              | `GET`  | Apkopots tuneļa statuss (`phase`, `tunnelUrl`, `apiUrl` utt.)      |
-| `/api/tunnels/tailscale/check`        | `GET`  | Zemāka līmeņa pārbaude: instalēts? pieteicies? dēmons darbojas?    |
-| `/api/tunnels/tailscale/install`      | `POST` | Instalēt Tailscale (SSE straumēti progresa notikumi) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Palaist `tailscaled` Linux/macOS sistēmā                           |
-| `/api/tunnels/tailscale/login`        | `POST` | Sākt pieteikšanās procesu; atgriež `authUrl`, ko atvērt pārlūkā    |
-| `/api/tunnels/tailscale/enable`       | `POST` | Palaist API porta Funnel                                           |
-| `/api/tunnels/tailscale/disable`      | `POST` | Apturēt Funnel                                                     |
+| Galapunkts                            | Metode | Mērķis                                                                   |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------ |
+| `/api/tunnels/tailscale`              | `GET`  | Apkopotais tuneļa statuss (`phase`, `tunnelUrl`, `apiUrl` utt.)          |
+| `/api/tunnels/tailscale/check`        | `GET`  | Zemākā līmeņa pārbaude: instalēta? pieteicies? dēmons darbojas?          |
+| `/api/tunnels/tailscale/install`      | `POST` | Instalējiet Tailscale (SSE straumēti progresa notikumi) — Linux/macOS    |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Sāciet `tailscaled` uz Linux/macOS                                       |
+| `/api/tunnels/tailscale/login`        | `POST` | Sākt pieteikšanās plūsmu; atgriež `authUrl`, lai atvērtu pārlūkprogrammā |
+| `/api/tunnels/tailscale/enable`       | `POST` | Sāciet piltuvi API portam                                                |
+| `/api/tunnels/tailscale/disable`      | `POST` | Apturiet piltuvi                                                         |
 
-Visiem Tailscale galapunktiem ir nepieciešama pārvaldības autentifikācija
-(skatiet `routeUtils.ts :: requireTailscaleAuth`).
+Visiem Tailscale galapunktiem ir nepieciešama pārvaldības autentifikācija (skatiet `routeUtils.ts :: requireTailscaleAuth`).
 
 Iespējošanas piemērs:
 
@@ -216,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Ja Funnel nav iespējots administrēšanas konsolē, atbildē tiek iekļauts
-`funnelNotEnabled: true`, kā arī `enableUrl`, kas jāatver pārlūkā.
+Ja piltuve nav iespējota administratora konsolē, atbilde ietver `funnelNotEnabled: true` un `enableUrl`, lai atvērtu pārlūkprogrammā.
 
-### Neobligātie vides mainīgie
+### Izvēles env vars
 
-| Mainīgais       | Nolūks                                   |
-| --------------- | ---------------------------------------- |
-| `TAILSCALE_BIN` | Pārrakstīt `tailscale` binārā faila ceļu |
+| Mainīgs         | Mērķis                          |
+| --------------- | ------------------------------- |
+| `TAILSCALE_BIN` | Ignorēt `tailscale` bināro ceļu |
 
 ## Rezultātu kopsavilkums
 
@@ -297,9 +306,13 @@ OmniRoute mēģina automātiski instalēt pirmajā lietošanas reizē. Ja instal
 
 Ja iespējošanas atbildē ir iekļauts `funnelNotEnabled: true`, piltuve jūsu gala tīklam ir atspējota. Atveriet atgriezto `enableUrl` (vai administratora konsoles līdzekļu lapu) un ieslēdziet piltuvi.
 
+### "Portu 443 jau izmanto cits Tailscale ieraksts"
+
+Palaidiet `tailscale serve status`, lai redzētu, kas izmanto 443. portu. Pārvietojiet šo ierakstu uz citu portu vai izslēdziet to, pēc tam vēlreiz iespējojiet piltuvi.
+
 ### Tuneļa URL izmaiņas pārtraukums OAuth
 
-Izmantojiet ngrok ar rezervētu domēnu vai Tailscale piltuvi (abi stabili katrā mezglā). Cloudflare ātrie tuneļi pēc konstrukcijas ir īslaicīgi un nav ieteicami ilgstošiem OAuth atzvaniem.
+Izmantojiet ngrok ar rezervētu domēnu vai Tailscale Funnel (abi stabili katrā mezglā). Cloudflare ātrie tuneļi pēc konstrukcijas ir īslaicīgi un nav ieteicami ilgstošiem OAuth atzvaniem.
 
 ### Linux/macOS Tailscale atļauja liegta
 

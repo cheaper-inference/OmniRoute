@@ -167,38 +167,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-הקובץ `src/lib/tailscaleTunnel.ts` מתזמר את ממשק שורת הפקודה `tailscale` של המערכת כדי לחשוף את יציאת ה-API המקומית באמצעות **Funnel** (מנגנון היציאה של Tailscale לאינטרנט הציבורי עבור serve).
-הוא תומך במחזור החיים המלא: התקנה, התחברות, הפעלת daemon, הפעלה והשבתה.
+`src/lib/tailscaleTunnel.ts` מתזמר את המערכת `tailscale` CLI כדי לחשוף את יציאת API המקומית באמצעות** מַשׁפֵּך** (יציאה ציבורית לאינטרנט של Tailscale לשרת). הוא תומך במחזור החיים המלא: התקנה, התחברות, התחלת הדמון, הפעל, השבת.
 
-המימוש מפעיל את `tailscale funnel --bg <port>` (מצב רקע). מבנה כתובת ה-URL הציבורית הוא `https://<machine>.<tailnet>.ts.net/`.
+היישום מפעיל `tailscale funnel --bg <port>` (מצב רקע). URL הציבורי יש את הצורה `https://<machine>.<tailnet>.ts.net/`.
 
 ### דרישות מוקדמות
 
-1. התקינו את Tailscale (או אפשרו ל-OmniRoute לעשות זאת — ראו את נקודת הקצה `install` להלן).
-2. התחברו (`tailscale login` או באמצעות נקודת הקצה `login` של OmniRoute).
-3. הפעילו את Funnel עבור ה-tailnet שלכם במסוף הניהול של Tailscale:
+1. התקן Tailscale (או תן ל- OmniRoute לעשות את זה — ראה נקודת קצה `install` למטה).
+2. היכנס (`tailscale login` או דרך נקודת הקצה `login` של OmniRoute).
+3. הפעל משפך עבור הרשת שלך במסוף הניהול Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-ב-Linux וב-macOS, ה-daemon (`tailscaled`) דורש `sudo` לצורך שליטה. נקודות הקצה מסוג POST מקבלות שדה `sudoPassword` אופציונלי, שמועבר למטמון הסיסמאות MITM של OmniRoute (`getCachedPassword` / `setCachedPassword`) למשך הקריאה. ב-Windows נעשה שימוש בהתקנת השירות המוגדרת כברירת מחדל בנתיב `C:\Program Files\Tailscale\tailscale.exe`.
+ב- Linux ו- macOS הדמון (`tailscaled`) דורש `sudo` כדי לשלוט. נקודות הקצה של POST מקבלים שדה `sudoPassword` אופציונלי שמועבר למטמון הסיסמה MITM של OmniRoute(`getCachedPassword` / `setCachedPassword`) למשך השיחה. Windows משתמש בהתקנת שירות ברירת המחדל ב- `C:\Program Files\Tailscale\tailscale.exe`.
 
-### נקודות קצה של REST
+### מה אפשר לשנות ולעצור
 
-ל-Tailscale יש ממשק עשיר יותר מאשר למערכות הקצה האחרות, משום שהתקנה, התחברות, daemon ומנהרה הם היבטים נפרדים.
+OmniRoute מנהל ערך אחד ב- Tailscale: `/` ביציאה 443, מצביע על יציאת API משלו.
 
-| נקודת קצה                             | שיטה   | מטרה                                                         |
-| ------------------------------------- | ------ | ------------------------------------------------------------ |
-| `/api/tunnels/tailscale`              | `GET`  | סטטוס מנהרה מצטבר (`phase`, `tunnelUrl`, `apiUrl` וכו')      |
-| `/api/tunnels/tailscale/check`        | `GET`  | בדיקה ברמה נמוכה יותר: מותקן? מחובר? ה-daemon פועל?          |
-| `/api/tunnels/tailscale/install`      | `POST` | התקנת Tailscale (אירועי התקדמות מוזרמים ב-SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | הפעלת `tailscaled` ב-Linux/macOS                             |
-| `/api/tunnels/tailscale/login`        | `POST` | התחלת תהליך ההתחברות; מחזירה `authUrl` לפתיחה בדפדפן         |
-| `/api/tunnels/tailscale/enable`       | `POST` | הפעלת Funnel עבור יציאת ה-API                                |
-| `/api/tunnels/tailscale/disable`      | `POST` | עצירת Funnel                                                 |
+**לְאַפשֵׁר** פותח את הערך הזה. כאשר יציאה 443 כבר בשימוש על ידי ערך Tailscale אחר, או כאשר לא ניתן לקרוא את הערכים הנוכחיים, הוא עונה `409` עם הסיבה ולא משנה דבר.
 
-כל נקודות הקצה של Tailscale דורשות אימות ניהולי (ראו `routeUtils.ts ::
-requireTailscaleAuth`).
+**לְהַפְסִיק** סוגר את הערך הזה, ואז קורא את הערכים שוב כדי לאשר אותו. אם לא ניתן לאשר זאת, הוא עונה `500`, המנהרה נשארת מסומנת כמופעלת, ותוכל לבדוק את המצב עם `tailscale funnel status`. לתשובה יש שני שדות נוספים:
 
-דוגמה להפעלה:
+| שָׂדֶה      | עֵרֶך              | מַשְׁמָעוּת                                                               |
+| -------- | ---------------- | -------------------------------------------------------------------- |
+| `funnel` | `closed`         | המשפך סגור                                                           |
+| `funnel` | `closed_port`    | המשפך סגור, ומשפך כבוי כעת עבור כל יציאה 443                         |
+| `funnel` | `open_elsewhere` | הכניסה של OmniRoute סגורה, אבל עוד אחד שומר על יציאה 443 פתוחה       |
+| `daemon` | `stopped`        | OmniRoute התחיל `tailscaled`, וזה נגמר                               |
+| `daemon` | `not_ours`       | OmniRoute לא התחיל `tailscaled`, אז הוא ממשיך לפעול                  |
+| `daemon` | `needs_password` | OmniRoute התחיל `tailscaled`, אבל צריך `sudoPassword` כדי לעצור אותו |
+| `daemon` | `unverified`     | זה לא בטוח ש- OmniRoute התחיל `tailscaled`, או שזה נגמר              |
+| `daemon` | `kept_in_use`    | OmniRoute התחיל `tailscaled`, אבל משהו אחר מוגש דרכו                 |
+
+ב- Windows, Tailscale הוא שירות של כל המכונה ו- OmniRoute לעולם לא עוצר אותו.
+
+### נקודות REST
+
+Tailscale יש משטח עשיר יותר מהחלקים האחוריים האחרים מכיוון שהתקנה, כניסה, דמון ומנהרה הם דאגות נפרדות.
+
+| נקודת קצה                             | שִׁיטָה   | מַטָרָה                                                     |
+| ------------------------------------- | ------ | -------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | מצב מנהרה מצטבר (`phase`, `tunnelUrl`, `apiUrl`, וכו')   |
+| `/api/tunnels/tailscale/check`        | `GET`  | בדיקה ברמה נמוכה יותר: מותקן? מחובר? דמון רץ?            |
+| `/api/tunnels/tailscale/install`      | `POST` | התקן Tailscale (אירועי התקדמות בזרימת SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | התחל `tailscaled` על Linux/macOS                         |
+| `/api/tunnels/tailscale/login`        | `POST` | התחל את זרימת הכניסה; מחזיר `authUrl` לפתיחה בדפדפן      |
+| `/api/tunnels/tailscale/enable`       | `POST` | הפעל את המשפך עבור יציאת API                             |
+| `/api/tunnels/tailscale/disable`      | `POST` | עצור את המשפך                                            |
+
+כל נקודות הקצה Tailscale דורשות אישור ניהול (ראה `routeUtils.ts :: requireTailscaleAuth`).
+
+הפעלה לדוגמה:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -207,29 +226,29 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-אם Funnel אינו מופעל במסוף הניהול, התגובה כוללת `funnelNotEnabled: true` וכן `enableUrl` לפתיחה בדפדפן.
+אם משפך אינו מופעל במסוף הניהול, התגובה כוללת `funnelNotEnabled: true` בתוספת `enableUrl` לפתיחה בדפדפן.
 
-### משתני סביבה אופציונליים
+### אופציונלי env vars
 
-| משתנה           | מטרה                                  |
-| --------------- | ------------------------------------- |
-| `TAILSCALE_BIN` | דריסת הנתיב לקובץ הבינארי `tailscale` |
+| מִשְׁתַנֶה           | מַטָרָה                              |
+| --------------- | --------------------------------- |
+| `TAILSCALE_BIN` | עוקף את הנתיב הבינארי `tailscale` |
 
 ## סיכום נקודת קצה
 
-| נקודת קצה                             | שִׁיטָה | גוּף                                | Auth     |
-| ------------------------------------- | ------- | ----------------------------------- | -------- |
-| `/api/tunnels/cloudflared`            | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | הַנהָלָה |
-| `/api/tunnels/ngrok`                  | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | הַנהָלָה |
-| `/api/tunnels/tailscale`              | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | הַנהָלָה |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | הַנהָלָה |
-| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | הַנהָלָה |
-| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | הַנהָלָה |
-| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | הַנהָלָה |
+| נקודת קצה                             | שִׁיטָה   | גוּף                                 | Auth  |
+| ------------------------------------- | ------ | ----------------------------------- | ----- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | הַנהָלָה |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | הַנהָלָה |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | הַנהָלָה |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | הַנהָלָה |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | הַנהָלָה |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | הַנהָלָה |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | הַנהָלָה |
 
 אין נקודת קצה `/api/settings/tunnels` מרכזית — כל קצה אחורי הוא עצמאי.
 
@@ -286,6 +305,10 @@ OmniRoute מנסה להתקין אוטומטית בשימוש ראשון. אם �
 ### "tailscale: funnel not enabled"
 
 כאשר תגובת ההפעלה כוללת `funnelNotEnabled: true`, משפך מושבת עבור הרשת שלך. פתח את ה- `enableUrl` שהוחזר (או את דף התכונות של מסוף הניהול) והפעל את המשפך.
+
+### "פורט 443 כבר בשימוש על ידי כניסת Tailscale אחרת"
+
+הפעל `tailscale serve status` כדי לראות מה משתמש ביציאה 443. העבר את הערך הזה ליציאה אחרת או כבה אותו ואז הפעל את המשפך שוב.
 
 ### שינויי URL במנהרה נשברים OAuth
 

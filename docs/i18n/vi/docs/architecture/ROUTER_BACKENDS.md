@@ -84,11 +84,11 @@ và 17). Truy cập chúng thông qua một tunnel công khai sẽ trả về `4
 
 ## Phần phụ trợ định tuyến chuyển tiếp trục B — (phía điều phối)
 
-Chỉ đường dẫn proxy chuyển tiếp `/api/v1/relay/chat/completions` chọn một chương trình phụ trợ điều phối; bề mặt `/api/v1/chat/completions` chính không bao giờ tư vấn `routingBackend.ts`.
+Đường dẫn proxy chuyển tiếp `/api/v1/relay/chat/completions` chọn một chương trình phụ trợ điều phối. `/v1/chat/completions` và `/v1/messages` đọc cùng một cài đặt thông qua `src/shared/services/bifrost/bifrostRouting.ts` và giữ một số yêu cầu trên đường dẫn gốc: xem [Điểm cuối Biblast](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Lựa chọn** (`resolveRelayRoutingBackend`): một chuyển đổi env toàn cầu duy nhất — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Nếu không được đặt, `auto` khi Bifrost được định cấu hình + được bật, nếu không thì `ts`.
 - **Hành vi:**
-  - `bifrost` (bắt buộc): Lỗi Biblast → cứng `502`, không có dự phòng.
+  - `bifrost` (bắt buộc): Lỗi Biblast → cứng `502`, không có dự phòng. Một yêu cầu vẫn nguyên gốc (công tắc chỉnh sửa được bật hoặc nhân viên bảo vệ sẽ từ chối khách hàng) được phân phối bởi quy trình gốc.
   - `auto`: thử Biblast, trên failure/cooldown âm thầm chuyển sang bản gốc.
   - `ts` /hậu dự phòng: đường dẫn `open-sse` translator/executor gốc.
 - **Thời gian hồi chiêu:** thời gian hồi chiêu lỗi per-`baseUrl` bằng `bifrostCooldown.ts`.

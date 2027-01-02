@@ -40,20 +40,20 @@
 - პროვაიდერის განმარტება `src/shared/constants/providers/` ში და მისი შემადგენლობა `src/shared/constants/providers.ts` ში.
 - მოდელები და შესაძლებლობები `open-sse/config/providerRegistry.ts` ში ან მის ამოღებულ რეესტრის ფაილებში.
 - Executor/translator შერჩევა, OAuth ან API-გასაღების კონფიგურაცია და დაფის აქტივები. არ ჩაიდინოთ რეგენერირებული `docs/reference/PROVIDER_REFERENCE.md` ან README დიაგრამები: გამოშვების განახლება ხელახლა წერს მათ (`check:pr-derived-paths` ვერ ახერხებს PR ფუნქციას, რომელიც მათ ატარებს).
-- საჯარო რწმუნებათა სიგელები უნდა გამოიყენონ `resolvePublicCred()`; შეცდომებზე პასუხებმა უნდა გამოიყენონ საზიარო გაწმენდილი შეცდომების დამხმარეები. იხილეთ `docs/security/PUBLIC_CREDS.md` (git; არ არის შედგენილი `/docs`) და [შეცდომების გაწმენდა](../security/ERROR_SANITIZATION.md).
+- საჯარო რწმუნებათა სიგელები უნდა გამოიყენონ `resolvePublicCred()`; შეცდომებზე პასუხებმა უნდა გამოიყენოს გაზიარებული გაწმენდილი შეცდომების დამხმარეები. იხილეთ `docs/security/PUBLIC_CREDS.md` (git; არ არის შედგენილი `/docs`) და [შეცდომების გაწმენდა](../security/ERROR_SANITIZATION.md).
 
 **ფოკუსირებული მარყუჟი**
 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
 
-ასევე შეამოწმეთ ყველა დაზარალებული მოთხოვნის ოჯახი: ჩატი, პასუხები, სურათები, ჩაშენებები, აუდიო ან ვიდეო. მიმოხილვა გენერირებული კატალოგი და ოქროს განსხვავებები, როგორც ხელშეკრულების ცვლილებები; ბრმად არ მიიღოთ ისინი.
+ასევე შეამოწმეთ ყველა დაზარალებული მოთხოვნის ოჯახი: ჩატი, პასუხები, სურათები, ჩაშენებები, აუდიო ან ვიდეო. გადახედეთ გენერირებულ კატალოგს და ოქროს განსხვავებებს, როგორც კონტრაქტის ცვლილებები; ბრმად არ მიიღოთ ისინი.
 
 ### მარშრუტიზაცია
 
@@ -62,12 +62,12 @@ npm run lint
 - საჯარო სტრატეგიის მნიშვნელობები და UI მეტამონაცემები `src/shared/constants/routingStrategies.ts` ში.
 - გაგზავნა და შეკვეთა `open-sse/services/combo.ts` და `open-sse/services/combo/` ქვეშ.
 - კომბინირებული სქემები, გამძლეობა, მდგრადობის მდგომარეობა, მოდელის შესაძლებლობები და API/UI კონტროლი.
-- [ავტომატური კომბინირებული ძრავის](../routing/AUTO-COMBO.md) და ელასტიურობის დოკუმენტაცია ქცევის ცვლილებისას.
+- [ავტომატური კომბინირებული ძრავისა](../routing/AUTO-COMBO.md) და გამძლეობის დოკუმენტაცია ქცევის ცვლილებისას.
 
 **ფოკუსირებული მარყუჟი**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **ფოკუსირებული მარყუჟი**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -118,7 +118,7 @@ npm run lint
 
 `--mode=pr` გარეშე, ეს კარიბჭეები მუშაობს ლოკალურად გამოშვების რეჟიმში და აცნობებენ ყველა კლავიშს, რომელიც დამატებულია ან გადაწერილია `en.json` ში; ეს არის გამოშვების განახლების სამუშაო და არა თქვენი PR.
 
-ეს არის სახელმძღვანელო არსებული სისტემისთვის და არა მისი ინსტრუმენტების ან ძირითადი მოდელის გაფართოების მოწვევა. შეინახეთ i18n პატჩები ქირურგიული ჩანაცვლების სისტემის დაპროექტების დროს. არ გაუშვათ მთარგმნელობითი ბრძანებები, რომლებიც გამოიძახებენ გარე სერვისებს, თუ ამოცანა ცალსახად არ მოითხოვს გენერირებულ თარგმანებს და თქვენ არ განიხილავთ შედეგად განსხვავებებს.
+ეს არის სახელმძღვანელო არსებული სისტემისთვის და არა მისი ინსტრუმენტების ან ძირითადი მოდელის გაფართოების მოწვევა. შეინახეთ i18n პაჩები ქირურგიული ჩანაცვლების სისტემის დაპროექტების დროს. არ გაუშვათ მთარგმნელობითი ბრძანებები, რომლებიც გამოიძახებენ გარე სერვისებს, თუ ამოცანა ცალსახად არ მოითხოვს გენერირებულ თარგმანებს და თქვენ არ განიხილავთ შედეგად განსხვავებებს.
 
 ### CLI
 
@@ -131,7 +131,7 @@ npm run lint
 **ფოკუსირებული მარყუჟი**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -165,13 +165,13 @@ npm run lint
 **კონტრაქტები**
 
 - Root და სამუშაო სივრცე manifests/lockfile, `scripts/build/`, Next.js დამოუკიდებელი ასამბლეა, `dist/` პაკეტის შიგთავსი, Electron პლატფორმის მეტამონაცემები, CI სამუშაო ნაკადები და განლაგების საცავი.
-- Node-ის მხარდაჭერილი დიაპაზონი და Bun ნებადართული გამოყენება `CLAUDE.md` ში ხელუხლებელი უნდა დარჩეს.
+- Node-ის მხარდაჭერილი დიაპაზონები და `CLAUDE.md` ში დაშვებული Bun გამოყენება ხელუხლებელი უნდა დარჩეს.
 - აშენების არტეფაქტები რჩება თვალყურის დევნებაში; მოქმედებს დამოკიდებულების, ლიცენზიის, სამუშაო პროცესის და პაკეტის პოლიტიკა.
 
 **ფოკუსირებული მარყუჟი**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

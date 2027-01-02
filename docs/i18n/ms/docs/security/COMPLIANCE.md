@@ -10,72 +10,59 @@ OmniRoute merekodkan tindakan pentadbiran, peristiwa pengesahan, perubahan kitar
 
 Pelaksanaan hidup dalam `src/lib/compliance/index.ts` (T-43 — "Kawalan Pematuhan") dan `src/lib/compliance/providerAudit.ts`. Penulisan audit jangan sekali-kali membuang: apabila sebarang kegagalan panggilan itu ditelan secara senyap jadi pengelogan audit tidak boleh memecahkan aliran permintaan utama.
 
-## Perkara yang Direkodkan
+## Apa yang Dilog
 
-### Peristiwa audit pentadbiran (`audit_log`)
+### Acara audit pentadbiran (`audit_log`)
 
-Setiap panggilan kepada `logAuditEvent({ action, actor, target, details, ... })` menghasilkan
-satu baris. Rentetan tindakan mengikut corak
-`domain.verb` (atau `domain.verb.outcome`). Jenis tindakan yang disahkan dalam pepohon sumber termasuk:
+Setiap panggilan kepada `logAuditEvent({ action, actor, target, details, ... })` menghasilkan satu baris. Rentetan tindakan mengikut corak `domain.verb` (atau `domain.verb.outcome`). Jenis tindakan dalam pokok yang disahkan termasuk:
 
-| Tindakan                             | Sumber                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Tindakan                             | Sumber                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Setiap entri merekodkan `action`, `actor` (lalai kepada `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, dan `timestamp`. Kunci sensitif (`apiKey`, `accessToken`,
-`refreshToken`, `password`, apa-apa sahaja yang sepadan dengan `*token`/`*secret`/`*apikey`,
-dsb.) disunting secara rekursif kepada `"[redacted]"` sebelum baris ditulis.
+Setiap entri menangkap `action`, `actor` (lalai kepada `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` dan `timestamp`. Kekunci sensitif (`apiKey`, `accessToken`, `refreshToken`, `password`, apa-apa yang sepadan dengan `*token`/`*secret`/`*apikey`, dsb.) disunting secara rekursif kepada `"[redacted]"` sebelum baris ditulis.
 
-Baris `api_key.auth.touch` merekodkan metadata kunci API yang berjaya dan pembacaan
-penemuan (GET/HEAD) yang tidak pernah sampai ke log permintaan: kunci yang digunakan, bila,
-serta laluan yang dinormalkan, digabungkan dan dihadkan kepada 1,000 baris. Kunci dengan
-`noLog` dan kunci persekitaran dilangkau. Alamat IP dan ejen pengguna pemanggil hanya
-ditambahkan apabila bendera ciri `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` diaktifkan (dimatikan secara
-lalai).
+baris `api_key.auth.touch` merekodkan metadata kunci API yang berjaya dan bacaan penemuan (GET/HEAD) yang tidak pernah mencapai log permintaan: kunci yang mana, bila dan laluan yang dinormalkan, disatukan dan dihadkan pada 1,000 baris. Kekunci dengan `noLog` dan kunci persekitaran dilangkau. Alamat IP pemanggil dan ejen pengguna ditambahkan hanya apabila bendera ciri `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` dihidupkan (dimatikan secara lalai).
 
-### Panggilan alat MCP (`mcp_tool_audit`)
+### panggilan alat MCP (`mcp_tool_audit`)
 
-Setiap penggunaan alat MCP menulis satu baris melalui
-`open-sse/mcp-server/audit.ts`. Skema (daripada
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Setiap doa alat MCP menulis baris melalui `open-sse/mcp-server/audit.ts`. Skema (dari `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Lajur            | Catatan                              |
+| Lajur            | Nota                                 |
 | ---------------- | ------------------------------------ |
-| `id`             | autonaik                             |
+| `id`             | autoincrement                        |
 | `tool_name`      | pengecam alat MCP                    |
 | `input_hash`     | sha256 input (tiada muatan disimpan) |
-| `output_summary` | ringkasan pendek yang dipendekkan    |
+| `output_summary` | ringkasan yang pendek dan dipotong   |
 | `duration_ms`    | masa dinding                         |
-| `api_key_id`     | pemanggil (boleh kosong)             |
+| `api_key_id`     | pemanggil (nullable)                 |
 | `success`        | `1` / `0`                            |
-| `error_code`     | kod ralat terminal apabila gagal     |
+| `error_code`     | kod ralat terminal pada kegagalan    |
 | `created_at`     | cap masa ISO                         |
 
 ### Log permintaan / penggunaan
 
-Ini ialah telemetri operasi (bukan audit pentadbiran yang ketat) tetapi berkongsi
-saluran pengekalan yang sama:
+Ini adalah telemetri operasi (bukan audit pentadbir sahaja) tetapi berkongsi saluran pengekalan yang sama:
 
-- `usage_history` — penggabungan penggunaan bagi setiap permintaan
-- `call_logs` — log penuh bagi setiap permintaan (tertakluk kepada had baris, lihat di bawah)
-- `proxy_logs` — log trafik proksi (tertakluk kepada had baris)
-- `request_detail_logs` — log permintaan terperinci legasi (masih dipangkas jika wujud)
+- `usage_history` — setiap permintaan roll-up penggunaan
+- `call_logs` — log setiap permintaan penuh (tertakluk kepada baris-cap, lihat di bawah)
+- log trafik proksi `proxy_logs` — (tertakluk kepada baris-cap)
+- log permintaan terperinci `request_detail_logs` — legacy (masih dipangkas jika ada)
 
 ## Skema Storan
 
@@ -103,18 +90,20 @@ Indeks dicipta pada `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Pengekalan & Pembersihan
 
-Dua tetingkap pengekalan yang berasingan diberi penghormatan:
+Kawalan persekitaran untuk pengekalan log dan had baris ialah:
 
-| Env var                     | Lalai    | Berlaku untuk                                                     |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Potongan penutup baris untuk `call_logs`                          |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Potongan penutup baris untuk `proxy_logs`                         |
+| Env var                     | Lalai    | Berlaku untuk                                    |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Potongan penutup baris untuk `call_logs`         |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Potongan penutup baris untuk `proxy_logs`        |
 
-`cleanupExpiredLogs()` menjalankan pas pengekalan. Ia dijadualkan selepas permulaan pelayan dari `src/instrumentation-node.ts` tanpa menunggu, jadi permulaan tidak menunggu tunggakan `usage_history` tamat tempoh yang besar untuk digulung dan dipadamkan. Pas berjalan di latar belakang satu UTC hari setiap penyata dan menghasilkan antara hari (gulungan dan pemadaman setiap hari masih dilaksanakan serentak pada SQLite), dan pas pengekalan yang dijadualkan bersiri di belakangnya dan bukannya bertindih. Setiap larian merekodkan peristiwa audit `compliance.cleanup` dengan kiraan pemadaman setiap jadual, dan pas sejarah penggunaan merekodkan satu baris kemajuan setiap hari yang dipadamkan. Pemangkasan log proksi dikumpulkan (`BATCH_SIZE = 5000`) untuk mengelakkan kunci tulis panjang. Baris dan baris `call_logs` tamat tempoh melebihi had `call_logs` dipadamkan 500 pada satu masa. Pas menghasilkan gelung acara selepas setiap kelompok ini, jadi permintaan disampaikan di antara.
+Pembersihan permulaan dan sejarah penggunaan berjadual kedua-duanya menggunakan `retention.usageHistory`, dilanjutkan mengikut keperluan untuk menutup tetingkap had penggunaan yang aktif. Jika pas permulaan tidak dapat membaca dasar itu, ia melangkau pemadaman sejarah penggunaan.
 
-Pembersihan sejarah permintaan manual adalah berasingan daripada pengekalan. Halaman Log Permintaan memanggil `POST /api/settings/purge-request-history`, yang memadamkan `call_logs`, `request_detail_logs` warisan dan artifak permintaan tempatan di bawah `${DATA_DIR}/call_logs/`.
+`cleanupExpiredLogs()` menjalankan pas pengekalan. Ia dijadualkan selepas permulaan pelayan dari `src/instrumentation-node.ts` tanpa menunggu, jadi permulaan tidak menunggu tunggakan `usage_history` tamat tempoh yang besar untuk digulung dan dipadamkan. Pas berjalan di latar belakang satu UTC hari setiap penyata dan menghasilkan antara hari (gulungan dan pemadaman setiap hari masih dilaksanakan serentak pada SQLite), dan pas pengekalan yang dijadualkan bersiri di belakangnya dan bukannya bertindih. Setiap larian merekodkan peristiwa audit `compliance.cleanup` dengan kiraan pemadaman setiap jadual, dan pas sejarah penggunaan merekodkan satu baris kemajuan setiap hari yang dipadamkan. Pemangkasan log proksi dikumpulkan (`BATCH_SIZE = 5000`) untuk mengelakkan kunci tulis panjang. Baris dan baris `call_logs` tamat tempoh melebihi had `call_logs` dipadamkan 500 pada satu masa. Pas menghasilkan gelung acara selepas setiap kelompok ini, jadi permintaan disampaikan di antaranya.
+
+Pembersihan sejarah permintaan manual adalah berasingan daripada pengekalan. Halaman Log Permintaan memanggil `POST /api/settings/purge-request-history`, yang memadamkan `call_logs`, `request_detail_logs` warisan dan artifak permintaan setempat di bawah `${DATA_DIR}/call_logs/`.
 
 Lalai ditakrifkan dalam `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
@@ -148,28 +137,24 @@ Pengepala ini tidak** bukan** lumpuhkan Pengekstrakan memori atau cache semantik
 
 ## REST API
 
-| Titik akhir                 | Kaedah | Penerangan                                      | Pengesahan |
-| --------------------------- | ------ | ----------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET`  | Entri audit pentadbir berhalaman dengan penapis | management |
-| `/api/mcp/audit`            | `GET`  | Entri audit alat MCP berhalaman                 | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET`  | Statistik audit MCP teragregat                  | (open-sse) |
+| Titik akhir                 | Kaedah | Penerangan                                       | Pengesahan |
+| --------------------------- | ------ | ------------------------------------------------ | ---------- |
+| `/api/compliance/audit-log` | `GET`  | Entri audit pentadbir dinomborkan dengan penapis | pengurusan |
+| `/api/mcp/audit`            | `GET`  | Entri audit alat MCP bernombor                   | (buka-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | Statistik audit MCP agregat                      | (buka-sse) |
 
-Tiada titik akhir eksport CSV disediakan pada masa ini — eksport daripada papan pemuka atau buat pertanyaan
-terus pada pangkalan data SQLite.
+Tiada titik akhir eksport CSV dihantar hari ini eksport — dari papan pemuka atau tanya pangkalan data SQLite secara langsung.
 
-### Membuat pertanyaan kepada `/api/compliance/audit-log`
+### Menyoal `/api/compliance/audit-log`
 
-Parameter pertanyaan yang disokong (semuanya pilihan, semuanya menggunakan pemadanan `LIKE %value%` untuk
-penapis teks):
+Param pertanyaan yang disokong (semua pilihan, semua menggunakan padanan `LIKE %value%` untuk penapis teks):
 
-- `action`, `actor`, `target`, `resourceType` (atau `resource_type`),
-  `status`, `requestId` (atau `request_id`)
-- `from` / `since`, `to` / `until` — cap masa ISO
-- `limit` (lalai `50`, minimum `1`, maksimum `500`)
-- `offset` (lalai `0`, maksimum `10_000`)
+- `action`, `actor`, `target`, `resourceType` (atau `resource_type`), `status`, `requestId` (atau `request_id`)
+- `from` / `since`, `to` / `until` — ISO cap masa, atau tarikh sahaja (`YYYY-MM-DD`). Tarikh sahaja bermula pada UTC tengah malam dalam `from` / `since` dan termasuk sepanjang hari itu, dalam UTC, dalam `to` / `until`
+- `limit` ( `50` lalai, `1` min, `500` maks )
+- `offset` ( `0` lalai, `10_000` maks )
 
-Respons ialah tatasusunan JSON. Metadata penomboran halaman dikembalikan dalam pengepala:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Jawapannya ialah susunan JSON. Metadata penomboran dikembalikan dalam pengepala: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

@@ -47,7 +47,7 @@ A2A נשלט באמצעות המתג **נקודות קצה → A2A** ומושב�
 
 ### `message/send` — ביצוע סינכרוני
 
-שולחת הודעה למיומנות וממתינה לתגובה המלאה.
+שולח הודעה למיומנות ומחכה לתגובה המלאה.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-עבור `smart-routing`, הערך `metadata.combo` הוא דריסה מפורשת של
-`metadata.model` עבור בקשת השער; הוא נשלח בתור `model` בפועל,
-ולא כשדה JSON מסוג `x-combo` שמתעלמים ממנו. אימות מפתח ה-API הרגיל של השער
-וההרשאה לכל יעד עדיין חלים. שילוב לא תקין או ריק נדחה.
+עבור `smart-routing`, `metadata.combo` הוא עקיפה מפורשת של `metadata.model` עבור בקשת השער; הוא נשלח כ- `model` האמיתי, לא כשדה `x-combo` JSON שמתעלם ממנו. ההרשאה הרגילה של מפתח ה-API ולכל יעד של השער עדיין חלה. שילוב לא חוקי או ריק נדחה.
 
-התוצאה חושפת את `requested_combo` (כוונת הקורא), את `dispatched_model`
-(בקשת השער בפועל), את `response_model` (תגובת השער) ואת
-`confirmed_combo`. השדה האחרון הוא `null`, אלא אם השער מזהה שילוב
-באופן מפורש. יומני ההחלטות של A2A מייחסים את הביצוע רק לשילוב
-שאושר, תוך שמירת בקשה שלא אושרה בתור `requestedCombo`.
+התוצאה חושפת `requested_combo` (כוונת המתקשר), `dispatched_model` (בקשת השער בפועל), `response_model` (תגובת שער) ו- `confirmed_combo`. השדה האחרון הוא `null` אלא אם השער מזהה במפורש שילוב. יומני החלטות A2A מייחסים ביצוע רק לשילוב שאושר, ושומרים בקשה לא מאושרת כ- `requestedCombo`.
 
-**תגובה:**
+**תְגוּבָה:**
 
 ```json
 {
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — הזרמת SSE
+#### מצב לא חוסם — `configuration.returnImmediately`
 
-זהה ל-`message/send`, אך מחזירה אירועים שנשלחים מהשרת לצורך הזרמה בזמן אמת.
+`message/send` מחכה למיומנות כברירת מחדל. עם `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; גם שם הפרוטו `return_immediately` מתקבל), התשובה חוזרת ברגע שהמשימה נוצרת, בעוד המיומנות ממשיכה לפעול. עקוב אחר המשימה עם `tasks/get` עד שהמצב שלה הוא `completed` (החפצים נמצאים במשימה), `failed` (מיומנות שנכשלת משאירה חפץ `error` אחד נושא את המסר; משימה שמאריכה את החיים את TTL שלה יש מערך `artifacts` ריק והערך האחרון של `events` שלה נושא את המסר, `Task expired` או `TTL expired`) או `cancelled`. תוצאת המיומנות `metadata` (עבור `smart-routing`: הסבר ניתוב, מעטפת עלות, פסק דין מדיניות) אינה מאוחסנת במשימה: `tasks/get` מחזירה את החפצים, ורק התשובה החוסמת או הזרם נושאים את המטא נתונים.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**תְגוּבָה:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+נקרא בשם `SendMessage`, אותה בקשה עונה `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. לאחר מכן לקוח A2A 1.0 עוקב אחר המשימה עם `GetTask` ועוצר אותה עם `CancelTask`.
+
+משימה חיה 5 דקות: אחת שעדיין פועלת כאשר TTL שלה יפוג מסומן `failed`. מיומנות `smart-routing` גם מגבילה את הקריאה שלו במעלה הזרם, 30 שניות כברירת מחדל; הגדר `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` לבקשות ארוכות יותר.
+
+### `message/stream` — SSE סטרימינג
+
+זהה ל- `message/send` אבל מחזיר אירועים שנשלחו על ידי שרת לסטרימינג בזמן אמת.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**אירועי SSE:**
+**אירועי SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — שאילתת מצב משימה
+### `tasks/get` — סטטוס משימת שאילתה
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — ביטול משימה
+השם A2A 1.0 הוא `GetTask`, עם המשימה ב- `params.id`. התוצאה שלה היא המשימה עצמה, ללא מעטפת `task` : המצב נמצא ב- `status.state` (`"TASK_STATE_COMPLETED"`), הטקסט של משימה שהושלמה הוא ב- `artifacts` וב- `status.message`, ומשימה שנכשלה אומרת למה ב- `status.message`.
+
+### `tasks/cancel` — בטל משימה
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+השם A2A 1.0 הוא `CancelTask`. הוא מחזיר את המשימה כמו ש- `GetTask` עושה, עם המצב `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute חושף 6 מיומנויות A2A מחווטות ב- `src/lib/a2a/task
 | דו"ח בריאות     | `health-report`      | מצטבר מפסק זרם, קירור, מצב נעילה לכל ספק                                                                                     | בריאות, חוסן            | "הצג מצב בריאותי של כל הספקים"         |
 | רשימה של יכולות | `list-capabilities`  | מחזירה את הקטלוג המלא של 45 כניסות Agent Skills (23 API + 21 CLI + 1 config) כטבלת סימון עם SKILL.md URLs גולמית להזרקת הקשר | קטלוג, גילוי, מיומנויות | "רשום את כל יכולות OmniRoute "         |
 
-> יש לשמור על כרטיס הסוכן מיושר עם קטלוג ספקי 590 החי; ספירת ספקים ומטא נתונים free/no-auth מקורם ברישום זמן הריצה.
+> יש לשמור על כרטיס הסוכן מיושר עם הקטלוג החי של ספקי 590; ספירת ספקים ומטא נתונים free/no-auth מקורם ברישום זמן הריצה.
 
 ### פרט מיומנות `list-capabilities`
 

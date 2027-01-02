@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute اپ اسٹریم خرابی کے جوابات میں ان اشاروں کو اسکین کرتا ہے جو یہ ظاہر کرتے ہیں کہ فراہم کنندہ کا
-**اکاؤنٹ مستقل طور پر ناکارہ ہو چکا ہے** (معطل / غیر فعال / ToS کے تحت پابندی زدہ) اور، مماثلت
-ملنے پر، اس کنکشن کو **حتمی `banned` حالت** میں منتقل کر دیتا ہے تاکہ اسے آئندہ
-درخواستوں کے لیے منتخب نہ کیا جائے۔ **Security → Banned Keywords**
-کی ترتیبات کا کارڈ اسی کو تشکیل دیتا ہے ("اضافی کلیدی الفاظ جو مستقل اکاؤنٹ
-پابندی کی شناخت کو متحرک کرتے ہیں۔ پہلے سے شامل کلیدی الفاظ ہمیشہ لاگو ہوتے ہیں۔")۔
+OmniRoute ان سگنلز کے لیے اپ اسٹریم غلطی کے جوابات کو اسکین کرتا ہے جو فراہم کنندہ کی نشاندہی کرتے ہیں۔** اکاؤنٹ مستقل طور پر ختم ہو گیا ہے۔** (معطل / غیر فعال / ToS-پابندی) اور، جب مماثل ہو جائے تو، اس کنکشن کو ایک میں منتقل کرتا ہے** ٹرمینل `banned` ریاست** لہذا اسے مزید درخواستوں کے لیے منتخب نہیں کیا گیا ہے۔ یہ وہی ہے جو** ترتیبات → لچکدار → کالعدم مطلوبہ الفاظ** سیٹنگ کارڈ کنفیگرز ("اضافی مطلوبہ الفاظ جو مستقل اکاؤنٹ پر پابندی کا پتہ لگانے کو متحرک کرتے ہیں۔ پہلے سے موجود مطلوبہ الفاظ ہمیشہ لاگو ہوتے ہیں۔")۔
 
-یہ صفحہ پہلے سے شامل فہرست، شناخت کے طریقۂ کار، اس کے دائرۂ کار، حسبِ ضرورت کلیدی الفاظ کو
-محفوظ طریقے سے شامل کرنے، اور نشان زدہ کنکشن کو بحال کرنے کا طریقہ بیان کرتا ہے۔ حتمی
-حالت بذاتِ خود لچک پذیری کے ماڈل کا حصہ ہے — دیکھیے
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("حتمی حالتیں")۔
+یہ صفحہ بلٹ ان لسٹ، پتہ لگانے کا بہاؤ، اس کا دائرہ کار، اپنی مرضی کے مطلوبہ الفاظ کو محفوظ طریقے سے شامل کرنے کا طریقہ، اور جھنڈا لگا ہوا کنکشن بحال کرنے کا طریقہ دستاویز کرتا ہے۔ ٹرمینل سٹیٹ خود لچک ماڈل کا حصہ ہے — see [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("ٹرمینل سٹیٹس")۔
 
-**مستند ماخذ:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`)،
-نیز غیر حتمی تصدیقی درجہ بندی کے لیے `open-sse/services/errorClassifier.ts`
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) اور اس
-403 شاخ کے لیے جو اسے استعمال کرتی ہے۔
+**سچائی کا ماخذ:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`) , علاوہ `open-sse/services/errorClassifier.ts` غیر ٹرمینل تصدیقی کلاس (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) اور 403 برانچ کے لیے جو اسے استعمال کرتی ہے۔
 
 ## بلٹ ان مطلوبہ الفاظ
 
@@ -59,7 +47,9 @@ Google کلاؤڈ کوڈ / Antigravity اسے `403 VALIDATION_REQUIRED` کے ط�
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,65 +60,40 @@ upstream error response
 ```
 
 - میچ ایک ہے** کیس غیر حساس ذیلی اسٹرنگ** جواب پر تلاش کریں** جسم** (`isAccountDeactivated`، `accountFallback.ts`)
-- مستقل `banned` ٹرمینلائزیشن کسی بھی HTTP کی حیثیت پر ممنوعہ سگنل باڈی پر فائر کرتی ہے۔** سوائے 408، 429 اور 5xx کے** (ایک عارضی حیثیت جو صرف پابندی کے جملے کا حوالہ دیتی ہے پابندی نہیں ہے)، `markAccountUnavailable` → `checkFallbackError` کے ذریعے۔ تنگ کرنے والا**`deactivated`** لیبل (`isActive=false` جب کنکشن میں کوئی فالتو API چابیاں نہ ہوں) ان لائن `chatCore.ts` پاتھ آن کے ذریعہ لکھا جاتا ہے**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` کے ذریعے درجہ بندی)۔ نوٹ کریں کہ `markAccountUnavailable()` پاتھ ایک _different_ ٹرمینل اسٹیٹس — لکھتا ہے۔**`expired`** — اسی `ACCOUNT_DEACTIVATED` سگنل کے لیے ( `resolveTerminalConnectionStatus` کے ذریعے)، اس لیے وہی پابندی `deactivated` یا `expired` کے طور پر ظاہر ہو سکتی ہے اس پر منحصر ہے کہ جواب کو کس راستے نے سنبھالا ہے۔ (پرانے کوڈ کے تبصرے میں کہا گیا ہے کہ "جب 401 باڈی میں یہ تار ہوتے ہیں" — جو موجودہ طرز عمل کو کم کرتا ہے۔)
-- `banned` کنکشن ہر جگہ انتخاب سے خارج ہے جہاں ٹرمینل سٹیٹس فلٹر ہوتے ہیں (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)۔
+- اے** بلٹ میں** مطلوبہ الفاظ کا شمار صرف فراہم کنندہ کے اپنے الفاظ میں ہوتا ہے۔ ایک HTML صفحہ فراہم کنندہ کے سامنے پراکسی یا CDN سے آتا ہے، لہذا یہ فیصلہ نہیں ہے۔ ایک کلیدی لفظ جس کی غلطی صرف اقتباسات کے درمیان دہرائی جاتی ہے (`Unknown value: '...'`) ایک بھی نہیں ہے۔** حسب ضرورت** مطلوبہ الفاظ میں کوئی استثنا نہیں ہے۔
+- مستقل `banned` ٹرمینلائزیشن کسی بھی HTTP کی حیثیت پر ممنوعہ سگنل باڈی پر فائر کرتی ہے۔** سوائے 408، 429 اور 5xx کے** (ایک عارضی حیثیت جو صرف پابندی کے جملے کا حوالہ دیتی ہے پابندی نہیں ہے)، `markAccountUnavailable` → `checkFallbackError` کے ذریعے۔ تنگ کرنے والا**`deactivated`** لیبل ان لائن `chatCore.ts` path on کے ذریعے لکھا جاتا ہے۔**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` کے ذریعے درجہ بندی) جب کنکشن میں کوئی فالتو API کلیدیں نہ ہوں اور اوپر کی ترتیب اسے بند کر دیتی ہے۔ ترتیب بند ہونے کے ساتھ، یا اس کے دائرہ کار سے باہر، وہ راستہ `banned` لکھتا ہے اور `isActive` ویسا ہی چھوڑ دیتا ہے۔ نوٹ کریں کہ `markAccountUnavailable()` پاتھ ایک _different_ ٹرمینل اسٹیٹس — لکھتا ہے۔**`expired`** — اسی `ACCOUNT_DEACTIVATED` سگنل کے لیے (بذریعہ `resolveTerminalConnectionStatus`)، لہذا وہی پابندی `deactivated` یا `expired` کے طور پر ظاہر ہو سکتی ہے اس پر منحصر ہے کہ جواب کو کس راستے نے سنبھالا ہے۔ (پرانے کوڈ کے تبصرے میں کہا گیا ہے کہ "جب 401 باڈی میں یہ تار ہوتے ہیں" — جو موجودہ طرز عمل کو کم کرتا ہے۔)
+- `banned` کنکشن کو انتخاب سے خارج کر دیا جاتا ہے جہاں ٹرمینل سٹیٹس فلٹر ہوتے ہیں (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)۔
 
-## دائرۂ کار — کن providers کو اسکین کیا جاتا ہے
+## اسکوپ — جو فراہم کنندگان کو اسکین کیا جاتا ہے۔
 
-**تمام providers۔** یہ جانچ عمومی error-handling pipeline میں چلتی ہے، جس سے
-ہر ناکام upstream درخواست گزرتی ہے — یہ صرف
-OAuth/subscription scrapers تک محدود **نہیں** ہے۔ نتیجے میں بننے والی terminal state فی **connection**
-ہوتی ہے، نہ کہ فی provider۔
+**تمام فراہم کنندگان۔** چیک عام ایرر ہینڈلنگ پائپ لائن میں چلتا ہے کہ ہر ناکام اپ اسٹریم درخواست — سے گزرتی ہے۔** نہیں** OAuth/subscription کھرچنے والوں کا دروازہ۔ نتیجے میں ٹرمینل کی حالت فی ہے۔** کنکشن** ، فی فراہم کنندہ نہیں۔
 
-البتہ، built-in _strings_ حقیقی ban کے خطرے والے subscription/OAuth
-providers (ChatGPT Web Codex، Claude Web، Codex، Muse Spark،
-Antigravity) کو مدِنظر رکھ کر بنائی گئی ہیں۔ API-key provider صرف اسی صورت میں detector کو
-فعال کرے گا جب اس کے error body میں ان substrings میں سے کوئی ایک بعینہٖ موجود ہو۔
+اس نے کہا، بلٹ ان _strings_ حقیقی پابندی کے خطرے کے ساتھ subscription/OAuth فراہم کنندگان کی طرف مبنی ہیں (ChatGPT Web Codex, Claude Web, Codex, Muse Spark , Antigravity)۔ ایک API کلیدی فراہم کنندہ صرف اس صورت میں پکڑنے والے کو ٹرپ کرے گا جب اس کے ایرر باڈی میں لفظی طور پر ایک ذیلی سٹرنگ شامل ہو۔
 
-`autoDisableBannedScope` (`all` | `subscription`، ڈیفالٹ `all`) یہ کنٹرول کرتا ہے کہ
-کیا match ہونے پر `isActive=false` بھی کیا جائے۔ `subscription` سے مراد login-style seats
-ہیں (ادائیگی والی subscriptions اور مفت accounts، بشمول web-cookie sessions)۔ یہ prepaid API keys کے لیے
-تب بھی `testStatus=banned` ریکارڈ کرتا ہے، لیکن انہیں routing
-pool میں رہنے دیتا ہے۔ پائیدار design فی-provider اور فی-account override ہے؛ global
-enum اس کا ابتدائی نفاذ ہے۔
+`autoDisableBannedScope` (`all` | `subscription`, ڈیفالٹ `all`) کنٹرول کرتا ہے کہ آیا میچ بھی `isActive=false` کو پلٹتا ہے۔ `subscription` کا مطلب ہے لاگ ان طرز کی نشستیں (بمعاوضہ سبسکرپشنز اور مفت اکاؤنٹس، بشمول ویب کوکی سیشن)۔ یہ اب بھی پری پیڈ API کیز کے لیے `testStatus=banned` ریکارڈ کرتا ہے لیکن انہیں روٹنگ پول میں چھوڑ دیتا ہے۔ پائیدار ڈیزائن فی فراہم کنندہ اور فی اکاؤنٹ اوور رائڈ ہے۔ عالمی اینوم پہلی کٹ ہے۔
 
-## حسبِ ضرورت banned keywords
+`autoDisableBannedAccounts` آف (پہلے سے طے شدہ) کے ساتھ، یا دائرہ کار سے باہر، انکار شدہ اکاؤنٹ `isActive=true` رکھتا ہے۔ اسے اب بھی کوئی ٹریفک نہیں ملتی ہے، کیونکہ اکیلے `banned` کی حیثیت اسے انتخاب سے خارج کر دیتی ہے، اور وقتاً فوقتاً تصدیقی صحت کا ٹیسٹ اسے چھوڑ دیتا ہے: پاس ہونے والا اسنادی ٹیسٹ یہ ثابت نہیں کرتا کہ اپ اسٹریم نے انکار کو اٹھایا ہے۔ بیک گراؤنڈ جابز جو اپ اسٹریم کو اپنے طور پر کال کرتی ہیں (ماڈل سنک، ماڈل ہیلتھ چیک، کوٹہ پنگس اور ویک اپس، ری سیٹ کریڈٹس، روزانہ چیک ان) `banned` اکاؤنٹ کو بھی چھوڑ دیتے ہیں۔ ٹوکن ریفریش، ایک ناکام کنکشن ٹیسٹ یا نیا کولڈاؤن کسی اکاؤنٹ کے `banned` اسٹیٹس کو تبدیل نہیں کرتا جو باقی رہ گیا تھا۔
 
-**Security → Banned Keywords** میں keywords شامل کریں یا ہٹائیں (جو global
-`customBannedSignals` setting کے طور پر `PATCH /api/settings` کے ذریعے محفوظ ہوتے ہیں)۔ انہیں built-in
-فہرست میں **شامل کیا جاتا ہے** — وہ کبھی اس کا متبادل نہیں بنتے — اور save کرتے ہی (نیز startup پر)
-`setCustomBannedSignals()` کے ذریعے hot-reload ہوتے ہیں۔ ہر keyword زیادہ سے زیادہ 200 حروف کا ہو سکتا ہے؛
-array کی لمبائی کی کوئی حد نہیں۔
+## حسب ضرورت ممنوعہ مطلوبہ الفاظ
 
-**⚠ False-positive کا خطرہ — مخصوص فقرے منتخب کریں۔** Detection پورے response body پر raw substring
-match ہے، اور match **مستقل** ہوتا ہے (1 سالہ cooldown،
-manual recovery)۔ کوئی بہت عمومی keyword ایک مکمل طور پر صحت مند connection کو ban کر سکتا ہے:
+میں کلیدی الفاظ شامل کریں یا ہٹا دیں۔** ترتیبات → لچکدار → کالعدم مطلوبہ الفاظ** ( `PATCH /api/settings` کے ذریعے عالمی `customBannedSignals` ترتیب کے طور پر برقرار ہے)۔ وہ ہیں۔** میں شامل** بلٹ ان لسٹ — کبھی بھی — کا متبادل نہیں ہے اور `setCustomBannedSignals()` کے ذریعے سیو (اور اسٹارٹ اپ پر) ہاٹ-ری لوڈ کریں۔ ہر کلیدی لفظ کی حد 200 حروف پر ہوتی ہے۔ کوئی صف کی لمبائی کی حد نہیں ہے۔
 
-- **خراب:** `quota`، `limit`، `error`، `denied` — یہ کئی عارضی errors میں ظاہر ہوتے ہیں۔
-- **اچھا:** مکمل ban والے جملے، مثلاً `your account has been suspended for`،
-  `account permanently banned`، `violation of our terms`۔
+**⚠ غلط-مثبت خطرہ — مخصوص جملے منتخب کریں۔** ڈٹیکشن پورے رسپانس باڈی پر ایک خام سبسٹرنگ میچ ہے، اور ایک میچ ہے۔** مستقل** (1 سالہ کولڈاؤن، دستی بحالی)۔ ایک وسیع کلیدی لفظ بالکل صحت مند کنکشن پر پابندی لگا سکتا ہے:
 
-اس سب سے طویل غیر مبہم فقرے کو ترجیح دیں جو provider حقیقی ban پر واپس کرتا ہے۔ شک کی صورت میں
-پہلے connection کا `lastError` دیکھیں، پھر وہی بعینہٖ عبارت شامل کریں۔
+- **خراب:** `quota`، `limit`، `error`، `denied` — بہت سی عارضی غلطیوں میں ظاہر ہوتے ہیں۔
+- **اچھا:** مکمل پابندی کے جملے، جیسے `your account has been suspended for`، `account permanently banned`، `violation of our terms`۔
 
-## نشان زدہ connection کی بحالی
+سب سے طویل غیر مبہم جملے کو ترجیح دیں جو فراہم کنندہ حقیقی پابندی پر واپس کرتا ہے۔ جب شک ہو تو پہلے کنکشن کا `lastError` دیکھیں، پھر صحیح الفاظ شامل کریں۔
 
-Terminal `banned` / `deactivated` states **کبھی خودکار طور پر بحال نہیں ہوتیں** (انہیں
-proactive-recovery tick سے خارج رکھا جاتا ہے — صرف `unavailable` cooldowns خود
-بحال ہوتے ہیں)۔ کسی operator کو انہیں واضح طور پر صاف کرنا ہوگا:
+## جھنڈا لگا ہوا کنکشن بازیافت کرنا
 
-1. **Connection کو دوبارہ test کریں** — dashboard کا **Test** action
-   (`POST /api/providers/{id}/test`)؛ کامیاب probe، `testStatus` کو
-   `active` پر reset کر دیتا ہے اور error fields صاف کر دیتا ہے۔
-2. **دوبارہ authenticate کریں / credentials میں ترمیم کریں** — OAuth providers کے لیے login
-   / refresh flow دوبارہ چلائیں؛ provider create/import routes، `isActive = true` سیٹ کرتے ہیں۔
-3. **Connection کو دوبارہ فعال کریں** — اگر auto-disable نے `isActive = false`
-   سیٹ کیا تھا (scope `all`، یا OAuth/cookie/session connection کے لیے `subscription`)،
-   تو account درست کرنے کے بعد اسے دوبارہ آن کریں۔
+ٹرمینل `banned` / `deactivated` ریاستوں** کبھی بھی خود بخود بازیافت نہ کریں۔** (انہیں پرایکٹیو ریکوری ٹک — سے خارج کر دیا گیا ہے صرف `unavailable` کولڈاؤنز خود ہی ٹھیک ہو جاتے ہیں)۔ ایک آپریٹر کو انہیں واضح طور پر صاف کرنا چاہیے:
 
-کوئی الگ "clear ban flag" button موجود نہیں — recovery دوبارہ test، دوبارہ auth، یا
-دوبارہ enable کرنے سے ہوتی ہے، جو
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) میں عمومی terminal-state اصول کے مطابق ہے۔
+1. **کنکشن کی دوبارہ جانچ کریں۔** — ڈیش بورڈ** ٹیسٹ** کارروائی (`POST /api/providers/{id}/test`)؛ ایک کامیاب تحقیقات `testStatus` `active` پر ری سیٹ کرتی ہے اور ایرر فیلڈز کو صاف کرتی ہے۔
+2. **اسناد کی دوبارہ تصدیق / ترمیم کریں۔** — برائے OAuth فراہم کنندگان، دوبارہ سائن ان کریں؛ API-key فراہم کنندگان کے لیے، ایک نئی کلید محفوظ کریں۔ فراہم کنندہ create/import روٹس سیٹ `isActive = true`۔ اکیلے ٹوکن ریفریش کسی ایسے اکاؤنٹ کو صاف نہیں کرتا جو باقی رہ گیا تھا۔
+3. **کنکشن کو دوبارہ فعال کریں۔** — اگر خودکار طور پر غیر فعال سیٹ `isActive = false` (اسکوپ `all`، یا OAuth/cookie/session کنکشن کے لیے `subscription` )، اکاؤنٹ کو ٹھیک کرنے کے بعد اسے دوبارہ ٹوگل کریں۔ اگر اکاؤنٹ پر چھوڑ دیا گیا تھا، تو اسے ٹوگل کرکے دوبارہ آن کریں۔ کسی بھی طرح سے اگلا متواتر اسنادی ٹیسٹ سٹیٹس کو صاف کر سکتا ہے، سوائے Kimi کوڈنگ اکاؤنٹس کے، جن کے انکار سے کوئی کنکشن ٹیسٹ صاف نہیں ہوتا ہے۔
+
+کوئی علیحدہ "کلیئر پابندی فلیگ" بٹن نہیں ہے — ریکوری [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) میں عام ٹرمینل اسٹیٹ رول سے مماثل ہے، دوبارہ ٹیسٹ، دوبارہ تصدیق، یا دوبارہ فعال کرنا ہے۔
 
 ## Probe کی علیحدگی (model test-all)
 
@@ -184,7 +149,7 @@ Fail-safe: اگر flag یا settings lookup میں exception آئے تو isolati
 | سگنل ٹیبلز + میچ                         | `open-sse/services/accountFallback.ts`                                                                        |
 | اختتامی حالت / مستقل ذخیرہ               | `src/sse/services/auth.ts` (`markAccountUnavailable`, `resolveTerminalConnectionStatus`, `clearAccountError`) |
 | خودکار طور پر غیر فعال کرنے کا دائرۂ کار | `src/shared/utils/autoDisableBanned.ts`, `src/sse/services/autoDisableBannedAccount.ts`                       |
-| اِن لائن درجہ بندی                       | `open-sse/handlers/chatCore.ts`, `open-sse/services/errorClassifier.ts`                                       |
+| اِن لائن درجہ بندی                        | `open-sse/handlers/chatCore.ts`, `open-sse/services/errorClassifier.ts`                                       |
 | اختتامی حالت کی بازیابی سے اخراج         | `src/lib/quota/connectionRecovery.ts`                                                                         |
-| حسبِ ضرورت کلیدی الفاظ کا رَن ٹائم لوڈ   | `src/lib/config/runtimeSettings.ts` (`setCustomBannedSignals`)                                                |
+| حسبِ ضرورت کلیدی الفاظ کا رَن ٹائم لوڈ     | `src/lib/config/runtimeSettings.ts` (`setCustomBannedSignals`)                                                |
 | ترتیبات کا صارف انٹرفیس                  | `src/app/(dashboard)/dashboard/settings/components/SecurityTab.tsx`                                           |

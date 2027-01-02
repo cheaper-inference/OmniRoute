@@ -4,184 +4,184 @@
 
 ---
 
-Web Cookie pružaoci usluga omogućavaju OmniRouteu da koristi AI uslugu putem vaše postojeće sesije preglednika umjesto API ključa. Korisni su kada već imate pristup usluzi putem njene web-stranice i želite da OmniRoute koristi istu autentificiranu sesiju.
+Dobavljači web kolačića dozvoljavaju OmniRoute da koristi AI uslugu kroz postojeću sesiju pretraživača umjesto API ključa. Oni su korisni kada već imate pristup servisu preko njegove web stranice i želite da OmniRoute koristi istu sesiju s autentifikacijom.
 
-Za razliku od pružalaca usluga koji koriste API ključeve, Web Cookie pružaoci usluga autentificiraju se pomoću podataka za autentifikaciju koje vaš preglednik šalje web-stranici.
+Za razliku od dobavljača API ključeva, dobavljači web kolačića provjeravaju autentičnost koristeći vjerodajnice koje vaš pretraživač šalje web stranici.
 
 ---
 
-# Prije nego što počnete
+## Prije nego počnete
 
-> **Važno:** Uvijek kopirajte podatke za autentifikaciju iz **aktivnog mrežnog zahtjeva**, a **ne** iz spremišta kolačića vašeg preglednika.
+> **Važno:** Uvijek kopirajte akreditive iz a** mrežni zahtjev uživo** ,** ne** iz memorije kolačića vašeg pretraživača.
 
-Mnogi problemi s autentifikacijom nastaju zbog kopiranja kolačića s pogrešnog mjesta.
+Mnogi problemi s autentifikacijom su uzrokovani kopiranjem kolačića s pogrešnog mjesta.
 
-## NEMOJTE kopirati iz spremišta kolačića
+### Napravite NOT kopiju iz Cookie Storage
 
-Većina preglednika prikazuje pohranjene kolačiće putem:
+Većina pretraživača izlaže pohranjene kolačiće putem:
 
 ```
 DevTools
-→ Application (ili Storage)
+→ Application (or Storage)
 → Cookies
 ```
 
-Iako ovi kolačići izgledaju ispravno, mogu biti:
+Iako ovi kolačići izgledaju ispravno, oni mogu biti:
 
-- zastarjeli
-- nepotpuni
-- bez kolačića koji se šalju samo uz autentificirane zahtjeve
+- ustajao
+- nepotpuno
+- nedostajući kolačići koji se šalju samo na provjerene zahtjeve
 
-Korištenje ovih vrijednosti može uzrokovati neuspješnu autentifikaciju čak i ako izgledaju valjano.
+Korištenje ovih vrijednosti može uzrokovati neuspjehe provjere autentičnosti čak i ako se čine valjanim.
 
-## Kopirajte iz aktivnog zahtjeva
+### Kopiraj iz zahtjeva uživo
 
 Umjesto toga, koristite kolačiće iz uspješnog zahtjeva:
 
 ```
 DevTools
 → Network
-→ Osvježite stranicu
-→ Otvorite zahtjev za razgovor ili konverzaciju
+→ Refresh the page
+→ Open a chat or conversation request
 → Request Headers
 → Cookie
 ```
 
-Zaglavlje zahtjeva `Cookie` sadrži tačne podatke za autentifikaciju koje je vaš preglednik uspješno koristio.
+Zaglavlje `Cookie` zahtjeva sadrži tačne informacije o autentifikaciji koje je vaš pretraživač uspješno koristio.
 
-Za većinu Web Cookie pružalaca usluga, ovo je vrijednost koju treba zalijepiti u OmniRoute.
+Za većinu dobavljača web kolačića, ovo je vrijednost koju treba zalijepiti u OmniRoute.
 
 ---
 
-# Opće postavljanje
+## General Setup
 
-Postupak postavljanja isti je za većinu Web Cookie pružalaca usluga.
+Proces podešavanja je isti za većinu dobavljača web kolačića.
 
-1. Prijavite se na web-stranicu pružaoca usluga.
-2. Otvorite razvojne alate preglednika.
-3. Otvorite karticu **Network**.
+1. Prijavite se na web stranicu provajdera.
+2. Otvorite Developer Tools pretraživača.
+3. Otvorite** Mreža** tab.
 4. Osvježite stranicu.
-5. Otvorite autentificirani zahtjev za razgovor ili konverzaciju.
-6. Kopirajte potrebne podatke za autentifikaciju.
-7. Otvorite OmniRoute.
-8. Idite na **Providers → Add Provider**.
-9. Odaberite svog Web Cookie pružaoca usluga.
-10. Zalijepite podatke za autentifikaciju.
-11. Kliknite na **Test Connection**.
-12. Sačuvajte pružaoca usluga.
+5. Otvorite potvrđeni zahtjev za razgovor ili razgovor.
+6. Kopirajte potrebne vjerodajnice za autentifikaciju.
+7. Otvori OmniRoute.
+8. Idi na** Provajderi → Dodajte provajdera** .
+9. Odaberite svog dobavljača web kolačića.
+10. Zalijepite vjerodajnice.
+11. Kliknite** Test Connection** .
+12. Sačuvajte provajdera.
 
-Tačni potrebni podaci za autentifikaciju zavise od pružaoca usluga.
-
----
-
-# Formati podataka za autentifikaciju pružalaca usluga
-
-Različite web-stranice pohranjuju podatke za autentifikaciju na različite načine. Neke zahtijevaju samo kolačiće, dok druge mogu zahtijevati dodatna zaglavlja ili tokene.
-
-| Pružalac usluga                 | Format podataka za autentifikaciju | Vodič za pružaoca usluga         |
-| ------------------------------- | ---------------------------------- | -------------------------------- |
-| Claude Web                      | Puno zaglavlje Cookie zahtjeva     | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Puno Cookie zaglavlje              | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(provjeriti)_                     |                                  |
-| Copilot Web                     | _(provjeriti)_                     | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath      | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(provjeriti)_                     |                                  |
-| ...                             | ...                                | ...                              |
-
-> Ažurirajte ovu tabelu kada se dodaju novi Web Cookie pružaoci usluga ili kada postojeći pružaoci promijene svoje zahtjeve za autentifikaciju.
-
-## NoTrack (notrack-web)
-
-NoTrack ([notrack.ai](https://notrack.ai)) je besplatna platforma za razgovor namijenjena korisnicima, bez potrebe za registracijom — sesija se anonimno kreira pri prvoj posjeti i održava putem tri kolačića: `uid`, `si_usr_id` i `si_ses_id`. OmniRoute prosljeđuje isti krajnji endpoint `/api/dispatch` putem jednog ID-a modela (`notrack-c`, pseudonim `ntw`).
-
-### Koraci za povezivanje
-
-1. Otvorite [notrack.ai](https://notrack.ai) u pregledniku i dopustite postavljanje kolačića anonimne sesije.
-2. Otvorite **Alati za razvojne programere → Mreža**, osvježite stranicu i kliknite na bilo koji `/api` zahtjev.
-3. U odjeljku **Zaglavlja zahtjeva** kopirajte punu vrijednost zaglavlja `Cookie`.
-4. U OmniRouteu idite na **Pružaoci → Dodaj pružaoca → NoTrack Web (besplatno)**.
-5. Zalijepite niz kolačića u polje `apiKey` i kliknite **Sačuvaj**.
-
-OmniRoute iz zalijepljenog niza izdvaja `uid`, `si_usr_id` i `si_ses_id` te ponovo izrađuje čisto zaglavlje `Cookie` koje sadrži samo te parove — uz `nt_session` (token `ntk_…` postavljen za prijavljene račune), kada je prisutan. Ako bilo koja od te tri vrijednosti nedostaje, sirovi zalijepljeni niz prosljeđuje se bez izmjena kako bi operateri mogli eksperimentisati s alternativnim oblicima.
-
-### ID-ovi modela
-
-| ID modela   | Naziv za prikaz | Napomene                                                    |
-| ----------- | --------------- | ----------------------------------------------------------- |
-| `notrack-c` | NoTrack C       | Zadano — uzvodni model usmjeravanja `C`.                    |
-| `C`         | NoTrack C       | Pseudonim za `notrack-c` (sirovi uzvodni kod usmjeravanja). |
-| `notrack`   | NoTrack C       | Pseudonim za `notrack-c`.                                   |
-| `ntw`       | NoTrack C       | Kratki pseudonim za `notrack-c`.                            |
-
-Sva četiri ID-a modela mapiraju se na isti uzvodni model usmjeravanja (`C`).
-
-### Opcije zahtjeva
-
-Izvršitelj prihvata sljedeća neobavezna polja u tijelu zahtjeva:
-
-| Polje tijela          | Zadano  | Namjena                                                                       |
-| --------------------- | ------- | ----------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual` | Način usmjeravanja (proizvoljan niz; uzvodni servis prihvata `usual`, …)      |
-| `notrack_max_turns`   | `6`     | Broj internih koraka koje uzvodni servis može izvršiti prije odgovaranja.     |
-| `notrack_chat_id`     | `null`  | Nastavlja postojeći uzvodni razgovor (izostavite za novi razgovor).           |
-| `notrack_attachments` | `[]`    | Prolazni niz deskriptora uzvodnih priloga.                                    |
-| `notrack_regenerate`  | `false` | Postavite na `true` da zatražite ponovo generisan odgovor za prethodni korak. |
-
-### Mogućnosti
-
-- **Strujani i nestrujani** dovršeci razgovora.
-- **Pozivanje alata** — postavite `tools: [...]` u zahtjevu; izvršitelj ih serijalizuje u ugovor omotnice za pozivanje alata i odgovore modela ponovo raščlanjuje u OpenAI `tool_calls`.
-- **`response_format`** — podržani su `json_object` i `json_schema`. Izvršitelj izdvaja prvi JSON objekt iz odgovora modela i pretvara ga u niz prije vraćanja.
-- **Naznaka rezonovanja** — izvršitelj emituje `reasoning` deltu kada uzvodni servis pošalje događaj `thinking`.
-
-### Ograničenja
-
-- Uzvodni servis primjenjuje kvote anonimnog korištenja — kada se one prekorače, izvršitelj prikazuje status 429 s razumljivom porukom.
-- Svi ID-ovi modela razrješavaju se na isti uzvodni model usmjeravanja; ne postoji prebacivanje za pojedinačne modele.
-- Izvršitelj ne poziva uzvodni endpoint `/api/chats`, pa se historija razgovora / sesije ne upravljaju automatski. Koristite `notrack_chat_id` za nastavak postojećeg uzvodnog razgovora.
+Tačne potrebne vjerodajnice zavise od provajdera.
 
 ---
 
-# Šta pružaoci web-kolačića mogu, a šta ne mogu raditi
+## Formati vjerodajnica dobavljača
 
-Pružaoci web-kolačića ponovo koriste interfejs za razgovor web-stranice. Oni **ne** pružaju iste mogućnosti kao službeni API-ji.
+Različite web stranice različito pohranjuju autentifikaciju. Neki zahtijevaju samo kolačiće, dok drugi mogu zahtijevati dodatna zaglavlja ili tokene.
 
-## Podržano
+| Provajder                       | Credential Format                   | Vodič za provajdere              |
+| ------------------------------- | ----------------------------------- | -------------------------------- |
+| Claude Web                      | Puno zaglavlje zahtjeva za kolačiće | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT web (Codex)             | Puno zaglavlje kolačića             | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(potvrdi)_                         |                                  |
+| Copilot Web                     | _(potvrdi)_                         | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath       | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(potvrdi)_                         |                                  |
+| ...                             | ...                                 | ...                              |
 
-- Autentifikacija pomoću postojeće sesije preglednika
-- Pristup modelima dostupnim putem vašeg računa
-- Strimovanje odgovora četa
-- API ključ nije potreban
+> Ažurirajte ovu tabelu kako se dodaju novi dobavljači Web kolačića ili postojeći provajderi menjaju svoje zahteve za autentifikaciju.
 
-## Nije podržano
+### NoTrack (notrack-web)
 
-- Pozivanje funkcija
+NoTrack ( [notrack.ai](https://notrack.ai) ) je besplatna platforma za ćaskanje za korisnike bez potrebe za registracijom — sesija se kreira anonimno pri prvoj posjeti i traje preko tri kolačića: `uid`, `si_usr_id` i `si_ses_id`. OmniRoute proksije istu `/api/dispatch` krajnju tačku kroz jedan ID modela (`notrack-c`, alias `ntw`).
+
+#### Koraci za povezivanje
+
+1. Otvorite [notrack.ai](https://notrack.ai) u svom pretraživaču i pustite da se postavi anonimni kolačić sesije.
+2. Otvori**DevTools → mreža** , osvježite stranicu i kliknite na bilo koji `/api` zahtjev.
+3. U** Zaglavlja zahtjeva** , kopirajte punu vrijednost `Cookie` zaglavlja.
+4. U OmniRoute, idite na** Provajderi → Dodaj provajdera → NoTrack Web (besplatno)** .
+5. Zalijepite niz kolačića u `apiKey` polje i** Sačuvaj** .
+
+OmniRoute izdvaja `uid`, `si_usr_id` i `si_ses_id` iz zalijepljenog niza i ponovo gradi čisto `Cookie` zaglavlje sa samo onim parovima — plus `nt_session` ( `ntk_…` token postavljen za prijavljene račune) kada su prisutni. Ako bilo koji od ova tri nedostaje, zalijepljeni niz se prosljeđuje nepromijenjen. Provjera veze tada upozorava koji nedostaju, kao i greška kada NoTrack odbije zahtjev. Tekst bez nijednog od četiri kolačića se ne šalje.
+
+#### ID modela
+
+| Model id    | Ime za prikaz | Bilješke                                                 |
+| ----------- | ------------- | -------------------------------------------------------- |
+| `notrack-c` | NoTrack C     | Zadano — uzvodni model otpreme `C`.                      |
+| `C`         | NoTrack C     | Alias za `notrack-c` (neobrađeni upstream otpremni kod). |
+| `notrack`   | NoTrack C     | Alias za `notrack-c`.                                    |
+| `ntw`       | NoTrack C     | Kratki alias za `notrack-c`.                             |
+
+Sva četiri modela ID-a mapiraju se na isti uzvodni model otpreme (`C`).
+
+#### Opcije zahtjeva
+
+Izvršitelj prihvata ova opciona polja u tijelu zahtjeva:
+
+| Polje tijela          | Default | Svrha                                                                    |
+| --------------------- | ------- | ------------------------------------------------------------------------ |
+| `notrack_mode`        | `usual` | Način otpreme (niz slobodnog oblika; uzvodno prihvata `usual`, …)        |
+| `notrack_max_turns`   | `6`     | Broj internih okreta koje uzvodno može poduzeti prije nego što odgovori. |
+| `notrack_chat_id`     | `null`  | Nastavite postojeći upstream chat (izostavite za novi chat).             |
+| `notrack_attachments` | `[]`    | Prolazni niz uzvodnih deskriptora priloga.                               |
+| `notrack_regenerate`  | `false` | Postavite `true` da zatraži regenerirani odgovor za prethodni krug.      |
+
+#### Mogućnosti
+
+- **Streaming i non-streaming** završetak razgovora.
+- **Pozivanje alata** — set `tools: [...]` na zahtjev; izvršitelj ih serijalizira u ugovor omotnice za poziv alata i analizira odgovore modela natrag u OpenAI `tool_calls`.
+- **`response_format`** — `json_object` i `json_schema` su podržani. Izvršitelj izdvaja prvi JSON objekat iz odgovora modela i stringificira ga prije vraćanja.
+- **Reasoning hint** — izvršitelj emituje `reasoning` delta kada uzvodni šalje `thinking` događaj.
+
+#### Ograničenja
+
+- Uzvodno nameće anonimne kvote korišćenja — kada se aktivira, izvršitelj prikazuje 429 sa prijateljskom porukom.
+- Svi ID-ovi modela rješavaju se na isti uzvodni model otpreme; ne postoji prekidač po modelu.
+- Izvršitelj ne poziva uzvodnu `/api/chats` krajnju tačku, tako da se historijom ćaskanja / sesijama ne upravlja automatski. Koristite `notrack_chat_id` da nastavite postojeći upstream chat.
+
+---
+
+## Šta dobavljači web kolačića mogu, a šta ne mogu
+
+Provajderi web kolačića ponovo koriste chat sučelje web stranice. Oni to rade** ne** pružaju iste mogućnosti kao službeni APIs.
+
+### Podržano
+
+- Autentifikujte koristeći postojeću sesiju pretraživača
+- Pristupite modelima dostupnim putem vašeg naloga
+- Stream odgovore na chat
+- Nije potreban API ključ
+
+### Nije podržano
+
+- Pozivanje funkcije
 - Pozivanje alata
-- Automatsko uređivanje datoteka
-- Agentski tokovi rada u IDE-u
-- Funkcije dostupne isključivo putem API-ja
+- Automatsko uređivanje fajla
+- Agentski IDE tokovi posla
+- Funkcije samo za API
 
-Ovo je očekivano ponašanje i **nije** greška.
+Ovo je očekivano ponašanje i jeste** ne** buba.
 
-Ako vam je potrebno izvršavanje alata, automatsko uređivanje datoteka ili drugi agentski tokovi rada, koristite pružaoca s **API ključem** umjesto pružaoca Web Cookie.
-
----
-
-# Napomena o validaciji
-
-Uspješan **Test Connection** ili validacija kolačića samo potvrđuje da su dostavljeni pristupni podaci naizgled u očekivanom formatu.
-
-Dok se ne riješi problem #7857, uspješna validacija **ne garantuje** da će se pružalac uspješno autentificirati.
-
-Ako autentifikacija i dalje ne uspijeva, provjerite jeste li pristupne podatke kopirali iz aktivnog mrežnog zahtjeva, a ne iz pohrane kolačića preglednika.
+Ako vam je potrebno izvršavanje alata, automatsko uređivanje datoteka ili drugi radni tok agenta, koristite an** Dobavljač API ključeva** umjesto dobavljača web kolačića.
 
 ---
 
-# Rješavanje problema
+## Upozorenje o validaciji
 
-## Autentifikacija ne uspijeva
+A uspješan** Test Connection** ili validacija kolačića samo potvrđuje da su isporučeni vjerodajnici u očekivanom formatu.
 
-Provjerite jesu li pristupni podaci kopirani iz:
+Dok se problem #7857 ne riješi, uspješna provjera valjanosti** ne garantuje** da će se provajder uspješno autentifikovati.
+
+Ako autentifikacija i dalje ne uspije, provjerite jeste li kopirali vjerodajnice iz mrežnog zahtjeva uživo, a ne iz memorije kolačića pretraživača.
+
+---
+
+## Rješavanje problema
+
+### Autentifikacija ne uspijeva
+
+Proverite da li su akreditivi kopirani sa:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-a **ne** iz:
+i** ne** od:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Kolačić radi u pregledniku, ali ne i u OmniRouteu
+### Kolačić radi u pretraživaču, ali ne u OmniRoute
 
-Neki pružaoci uključuju kolačiće koji se šalju samo tokom autentificiranih zahtjeva.
+Neki provajderi uključuju kolačiće koji se šalju samo tokom provjerenih zahtjeva.
 
-Ponovo kopirajte pristupne podatke iz novog mrežnog zahtjeva nakon što uspješno otvorite razgovor.
-
----
-
-## Sesija je istekla
-
-Pružaoci Web Cookie koriste vašu postojeću sesiju preglednika.
-
-Ako vaša sesija preglednika istekne ili se odjavite, morate kopirati novi skup pristupnih podataka. Da biste automatizirali obnavljanje kolačića za podržane web-pružaoce, pogledajte prateći alat [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Kopirajte vjerodajnice iz novog mrežnog zahtjeva nakon uspješnog otvaranja razgovora.
 
 ---
 
-## Test veze prolazi, ali zahtjevi ne uspijevaju
+### Sesija je istekla
 
-Dok se ne riješi problem #7857, prolazak validacije ne garantuje da će zahtjev za autentifikaciju uspjeti.
+Dobavljači web kolačića koriste vašu postojeću sesiju pretraživača.
 
-Ponovo kopirajte pristupne podatke iz novog autentificiranog zahtjeva prije nego što nastavite s rješavanjem problema.
+Ako sesija vašeg pretraživača istekne ili se odjavite, morate kopirati novi skup vjerodajnica. Da biste automatizirali obnavljanje kolačića za podržane web provajdere, pogledajte prateći alat [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web ne uspijeva uz poruku "Unsupported ChatGPT integrity dependency"
+### Testna veza prolazi, ali zahtjevi ne uspijevaju
+
+Dok se problem #7857 ne riješi, prolazak validacije ne garantuje da će zahtjev za provjeru autentičnosti uspjeti.
+
+Ponovo kopirajte svoje vjerodajnice iz svježeg provjerenog zahtjeva prije daljeg rješavanja problema.
+
+---
+
+### ChatGPT Web ne uspijeva s "nepodržanom ovisnošću o ChatGPT integritetu"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Pristupni podatak je ispravan — ta greška dolazi iz mosta, a ne iz sesije. chatgpt.com dodjeljuje svoje
-ID-ove modula pri svakom uvođenju, a most je ranije fiksirao ID pomoćnog modula Sentinel koji instancira, pa je
-ponovna izgradnja stranice chatgpt.com koja je preimenovala pomoćni modul prekinula svaki upit, dok je kolačić ostao važeći. Ponovna autorizacija
-veze to ne može popraviti.
+Akreditiv je u redu — da greška dolazi sa mosta, a ne iz sesije. chatgpt.com dodeljuje svoje ID-ove modula po implementaciji, a most koji se koristi za prikačenje id-a Sentinel pomoćnika koji instancira, tako da se rekonstrukcija chatgpt.com koja je preimenovala pomoćnika pokvarila svaki put dok je kolačić ostao važeći. Ponovna autorizacija veze to ne može popraviti.
 
-Izdanja koja razrješavaju modul putem vlastitog izvršnog okruženja stranice ne fiksiraju nijedan ID i kod njih se ovo ne događa. Ako vidite ovu
-grešku, nadogradite OmniRoute i ponovo pokrenite provjeru veze.
+Izgradnje koje rješavaju modul putem vlastitog runtime pin-a stranice i ne pogađaju ovo. Ako vidite grešku, nadogradite OmniRoute i ponovo pokrenite provjeru veze.
 
 ---
 
-# Primjer pružaoca
+## Primjer dobavljača
 
-Za kompletan vodič specifičan za pružaoca pogledajte:
+Za kompletan vodič za specifičan provajder, pogledajte:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Vodič za Claude Web prikazuje kompletan postupak postavljanja pružaoca Web Cookie i služi kao referentna implementacija.
+Vodič Claude Web demonstrira kompletan proces podešavanja za dobavljača web kolačića i služi kao referentna implementacija.
 
 ---
 
-# Najbolje prakse
+## Najbolje prakse
 
-- Kopirajte pristupne podatke iz novog autentificiranog zahtjeva.
+- Kopirajte vjerodajnice iz svježeg provjerenog zahtjeva.
 - Izbjegavajte ponovnu upotrebu starih kolačića.
-- Održavajte sesiju preglednika aktivnom dok koristite pružaoce Web Cookie.
-- S kopiranim kolačićima postupajte kao s osjetljivim pristupnim podacima.
-- Koristite pružaoce s API ključem kada vam je potrebno pozivanje funkcija ili agentski tokovi rada.
+- Neka sesija vašeg pretraživača bude aktivna dok koristite dobavljače web kolačića.
+- Tretirajte kopirane kolačiće kao osjetljive vjerodajnice.
+- Koristite dobavljače API ključeva kada trebate pozivanje funkcija ili radni tok agenta.

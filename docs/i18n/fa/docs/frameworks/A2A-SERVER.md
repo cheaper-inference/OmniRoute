@@ -43,11 +43,11 @@ A2A از طریق کلید **Endpoints → A2A** کنترل میشود و بهط
 
 ---
 
-## متدهای JSON-RPC 2.0
+## روشهای JSON-RPC 2.0
 
-### `message/send` — اجرای همگام
+### `message/send` — اجرای همزمان
 
-پیامی را به یک مهارت ارسال میکند و تا دریافت پاسخ کامل منتظر میماند.
+برای یک مهارت پیام می فرستد و منتظر پاسخ کامل می ماند.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-برای `smart-routing`، مقدار `metadata.combo` یک بازنویسی صریح برای
-`metadata.model` در درخواست درگاه است؛ این مقدار بهعنوان `model` واقعی ارسال میشود،
-نه بهعنوان یک فیلد JSON نادیدهگرفتهشدهی `x-combo`. احراز هویت معمول درگاه بر اساس کلید API و
-مجوزدهی بهازای هر مقصد همچنان اعمال میشود. یک combo نامعتبر یا خالی رد میشود.
+برای `smart-routing`، `metadata.combo` لغو صریح `metadata.model` برای درخواست دروازه است. به عنوان `model` واقعی فرستاده می شود، نه به عنوان یک فیلد `x-combo` JSON نادیده گرفته شده. مجوز عادی کلید API و هر هدف دروازه همچنان اعمال می شود. ترکیب نامعتبر یا خالی رد می شود.
 
-نتیجه شامل `requested_combo` (قصد فراخواننده)، `dispatched_model`
-(درخواست واقعی درگاه)، `response_model` (پاسخ درگاه) و
-`confirmed_combo` است. فیلد آخر `null` خواهد بود، مگر اینکه درگاه صراحتاً
-یک combo را مشخص کند. گزارشهای تصمیمگیری A2A اجرا را فقط به یک
-combo تأییدشده نسبت میدهند و درخواست تأییدنشده را بهصورت `requestedCombo` نگه میدارند.
+نتیجه `requested_combo` (نیت تماس گیرنده)، `dispatched_model` (درخواست واقعی دروازه)، `response_model` (پاسخ دروازه) و `confirmed_combo` را نشان می دهد. آخرین فیلد `null` است مگر اینکه دروازه به صراحت یک ترکیب را شناسایی کند. گزارش تصمیم A2A اجرای ویژگی را فقط به یک ترکیب تایید شده ثبت می کند و یک درخواست تایید نشده را به عنوان `requestedCombo` حفظ می کند.
 
 **پاسخ:**
 
@@ -101,9 +94,43 @@ combo تأییدشده نسبت میدهند و درخواست تأییدنشد�
 }
 ```
 
-### `message/stream` — استریم SSE
+#### حالت غیر انسداد — `configuration.returnImmediately`
 
-مانند `message/send` است، اما برای استریم بلادرنگ، رویدادهای ارسالشده از سرور را برمیگرداند.
+`message/send` به طور پیش فرض منتظر مهارت است. با `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`؛ نام اولیه `return_immediately` نیز پذیرفته میشود)، به محض ایجاد کار، پاسخ برمیگردد، در حالی که مهارت به کار خود ادامه میدهد. کار را با `tasks/get` دنبال کنید تا زمانی که حالت آن `completed` باشد (مصنوعات روی کار هستند)، `failed` (مهارتی که شکست میخورد و باعث میشود یک مصنوع `error` پیام را حمل کند؛ کاری که بیشتر TTL خود ادامه میدهد دارای یک آرایه `artifacts` خالی است و آخرین ورودی `events` آن پیام، `Task expired` یا `TTL expired` را دارد) یا `cancelled`. نتیجه مهارت `metadata` (برای `smart-routing`: توضیح مسیریابی، پاکت هزینه، حکم خطمشی) در کار ذخیره نمیشود: `tasks/get` مصنوعات را برمیگرداند، و فقط پاسخ مسدودکننده یا جریان آن ابرداده را حمل میکند.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**پاسخ:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+به نام `SendMessage`, همان درخواست پاسخ `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. سپس یک مشتری A2A 1.0 کار را با `GetTask` دنبال می کند و آن را با `CancelTask` متوقف می کند.
+
+یک کار 5 دقیقه عمر می کند: زمانی که TTL آن منقضی می شود، یکی همچنان در حال اجرا است `failed` علامت گذاری شده است. مهارت `smart-routing` همچنین به صورت پیشفرض 30 ثانیه تماس بالادستی خود را محدود میکند. `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` برای درخواست های طولانی تر تنظیم کنید.
+
+### `message/stream` — SSE استریمینگ
+
+همان `message/send` است، اما رویدادهای ارسال شده از سرور را برای پخش در زمان واقعی باز می گرداند.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**رویدادهای SSE:**
+**رویدادهای SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — استعلام وضعیت وظیفه
+### `tasks/get` — وضعیت وظیفه پرس و جو
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — لغو یک وظیفه
+نام A2A 1.0 `GetTask` است و وظیفه آن در `params.id` است. نتیجه آن خود تکلیف است بدون لفاف `task` : حالت در `status.state` (`"TASK_STATE_COMPLETED"`) است، متن یک کار تکمیل شده در `artifacts` و در `status.message` است و یک کار شکست خورده می گوید چرا در `status.message`.
+
+### `tasks/cancel` — لغو یک کار
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+نام A2A 1.0 `CancelTask` است. این وظیفه را به روش `GetTask` با حالت `"TASK_STATE_CANCELED"` برمی گرداند.
 
 ---
 
@@ -163,11 +194,11 @@ OmniRoute 6 مهارت A2A را در `src/lib/a2a/taskExecution.ts::A2A_SKILL_HA
 | گزارش سلامت         | `health-report`      | قطع کننده مدار، خنک کننده، حالت قفل در هر ارائه دهنده                                                                                         | سلامتی، تاب آوری        | "نمایش وضعیت سلامت همه ارائه دهندگان"             |
 | لیست قابلیت ها      | `list-capabilities`  | کاتالوگ کامل 45 ورودی Agent Skills (23 API + 21 CLI + 1 config) را به عنوان جدول علامت گذاری با SKILL.md URLs خام برای تزریق متن برمی گرداند. | کاتالوگ، کشف، مهارت     | "لیست تمام قابلیت های OmniRoute "                 |
 
-> کارت نماینده باید با کاتالوگ 590 ارائهدهنده زنده همسو باشد. تعداد ارائهدهنده و ابرداده free/no-auth از رجیستری زمان اجرا منبع میشوند.
+> کارت نماینده باید با کاتالوگ 590 ارائه دهنده زنده همراستا نگه داشته شود. تعداد ارائهدهنده و ابرداده free/no-auth از رجیستری زمان اجرا منبع میشوند.
 
 ### جزئیات مهارت `list-capabilities`
 
-مهارت `list-capabilities` مخصوصاً برای عوامل خارجی مفید است که باید قبل از ارسال تماسهای API کشف کنند که OmniRoute چه چیزی را در معرض نمایش قرار میدهد. یک آرتیفکت جدول نشانه گذاری ساختاریافته را برمی گرداند:
+مهارت `list-capabilities` مخصوصاً برای عوامل خارجی مفید است که باید قبل از ارسال تماسهای API کشف کنند که OmniRoute چه چیزی را آشکار میکند. یک آرتیفکت جدول نشانه گذاری ساختاریافته را برمی گرداند:
 
 ```
 | ID | Name | Category | Area | Endpoints/Commands | Raw URL |
@@ -176,7 +207,7 @@ OmniRoute 6 مهارت A2A را در `src/lib/a2a/taskExecution.ts::A2A_SKILL_HA
 ...
 ```
 
-هر سطر شامل ستون `rawUrl` است تا عوامل بتوانند فورا SKILL.md کامل را واکشی کنند. میدان `metadata.totalSkills` منعکس کننده اندازه کاتالوگ است (امروزه 45). پیاده سازی: `src/lib/a2a/skills/listCapabilities.ts`. به [AGENT-SKILLS.md](./AGENT-SKILLS.md) نیز مراجعه کنید.
+هر ردیف شامل ستون `rawUrl` است، بنابراین عوامل می توانند بلافاصله SKILL.md کامل را واکشی کنند. میدان `metadata.totalSkills` منعکس کننده اندازه کاتالوگ (45 امروز) است. پیاده سازی: `src/lib/a2a/skills/listCapabilities.ts`. به [AGENT-SKILLS.md](./AGENT-SKILLS.md) نیز مراجعه کنید.
 
 ---
 

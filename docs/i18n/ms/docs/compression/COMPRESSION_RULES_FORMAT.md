@@ -9,15 +9,15 @@ Peraturan pemampatan ialah fail JSON yang dimuatkan semasa masa jalan. Peraturan
 > **Skema kanonik (sumber rujukan muktamad):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draf 2020-12).
 > Contoh di bawah adalah untuk tujuan ilustrasi — jika ragu-ragu, sahkan pek anda berdasarkan `_schema.json`.
 
-## Pek Peraturan Caveman
+## Pek Peraturan Manusia Gua
 
-Pek peraturan Caveman terletak di bawah:
+Pek peraturan manusia gua hidup di bawah:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Setiap pek mengandungi penggantian yang digunakan pada prosa biasa selepas kawasan yang dilindungi diasingkan.
+Setiap pek mengandungi penggantian yang digunakan untuk prosa biasa selepas kawasan yang dilindungi diasingkan.
 
 ```json
 {
@@ -42,24 +42,26 @@ Setiap pek mengandungi penggantian yang digunakan pada prosa biasa selepas kawas
 }
 ```
 
-### Medan Caveman
+### Padang Gua
 
-| Medan                    | Diperlukan | Penerangan                                                                              |
-| ------------------------ | ---------- | --------------------------------------------------------------------------------------- |
-| `language`               | ya         | Kunci bahasa seperti BCP-47, contohnya `en`, `pt-BR`, `es`                              |
-| `category`               | ya         | Nama fail/kategori pek, contohnya `filler` atau `dedup`                                 |
-| `rules`                  | ya         | Tatasusunan peraturan penggantian regex                                                 |
-| `rules[].name`           | ya         | Nama peraturan yang stabil                                                              |
-| `rules[].pattern`        | ya         | Sumber regex JavaScript                                                                 |
-| `rules[].flags`          | tidak      | Bendera regex JavaScript; lalai `gi`                                                    |
-| `rules[].replacement`    | tidak      | Rentetan penggantian atau nilai sandaran apabila `replacementMap` tidak menemui padanan |
-| `rules[].replacementMap` | tidak      | Penggantian khusus padanan yang dikunci mengikut teks padanan yang dinormalkan          |
-| `rules[].context`        | tidak      | `all`, `user`, `assistant`, atau `system`; lalai `all`                                  |
-| `rules[].category`       | tidak      | `filler`, `context`, `structural`, `dedup`, `terse`, atau `ultra`                       |
-| `rules[].minIntensity`   | tidak      | `lite`, `full`, atau `ultra`; lalai `lite`                                              |
-| `rules[].description`    | tidak      | Ringkasan peraturan yang boleh dibaca manusia                                           |
+| Padang                   | Diperlukan | Penerangan                                                                    |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------- |
+| `language`               | ya         | kunci bahasa BCP-47-like seperti `en`, `pt-BR`, `es`                          |
+| `category`               | ya         | Pek kategori filename/category, contohnya `filler` atau `dedup`               |
+| `rules`                  | ya         | Tatasusunan peraturan penggantian regex                                       |
+| `rules[].name`           | ya         | Nama peraturan stabil                                                         |
+| `rules[].pattern`        | ya         | sumber JavaScript regex                                                       |
+| `rules[].flags`          | tidak      | bendera regex JavaScript ; `gi` lalai                                         |
+| `rules[].replacement`    | tidak      | Rentetan penggantian atau sandaran apabila `replacementMap` terlepas          |
+| `rules[].replacementMap` | tidak      | Penggantian khusus padanan yang dikunci oleh teks dipadankan yang dinormalkan |
+| `rules[].context`        | tidak      | `all`, `user`, `assistant`, atau `system`; lalai `all`                        |
+| `rules[].category`       | tidak      | `filler`, `context`, `structural`, `dedup`, `terse`, atau `ultra`             |
+| `rules[].minIntensity`   | tidak      | `lite`, `full`, atau `ultra`; `lite` lalai                                    |
+| `rules[].description`    | tidak      | Ringkasan peraturan yang boleh dibaca manusia                                 |
 
-Gunakan `flags` apabila pemadanan sensitif huruf besar dan kecil penting, contohnya penyingkiran kata sandang sebelum prosa huruf kecil tanpa menyingkirkan `the OpenAI API`. Gunakan `replacementMap` apabila satu regex mempunyai berbilang alternatif yang memerlukan output berbeza; ini memastikan pek peraturan JSON hanya mengandungi data sambil mengekalkan tingkah laku fungsi penggantian TypeScript terbina dalam yang lebih kaya.
+Gunakan `flags` apabila perkara padanan sensitif huruf besar, contohnya penyingkiran artikel sebelum prosa huruf kecil tanpa menanggalkan `the OpenAI API`. Gunakan `replacementMap` apabila satu regex mempunyai berbilang alternatif yang memerlukan output berbeza; ini mengekalkan pek peraturan JSON data sahaja sambil mengekalkan gelagat fungsi penggantian TypeScript terbina dalam yang lebih kaya.
+
+Enjin melangkau padanan yang datang sejurus selepas penafian seperti `not`, `não` atau `nicht`. Tanpa perlawanan, penolakan akan dikenakan pada perkataan seterusnya, dan "tidak senang untuk bergabung" akan menjadi "tidak bergabung". Peraturan dengan kategori `terse` atau `ultra` dikecualikan, begitu juga peraturan yang `replacement` mengandungi `$`.
 
 ## Pek Penapis RTK
 

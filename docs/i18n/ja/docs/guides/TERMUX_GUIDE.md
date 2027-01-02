@@ -22,7 +22,7 @@ pkg install nodejs python build-essential git
 
 ## インストール
 
-最新の公開パッケージを直接実行します。
+最新の公開済みパッケージを直接実行します。
 
 ```bash
 npx -y omniroute@latest
@@ -34,6 +34,8 @@ npx -y omniroute@latest
 npm install -g omniroute
 omniroute
 ```
+
+このコマンドは、他のガイドが使用する`--ignore-scripts`フラグを省略します。一部のパッケージには Android 用のビルド済みファイルが含まれておらず、そのインストール スクリプトが代替ファイルをセットアップします。たとえば、 `@swc/core` WebAssemblyビルドにフォールバックします。
 
 ## 実行
 

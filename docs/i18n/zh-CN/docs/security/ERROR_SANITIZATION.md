@@ -121,43 +121,44 @@ const safe = String(err).split("\n")[0];
 
 ❌ **绝不要**在错误消息中有意包含 `process.cwd()`、`__filename`、`__dirname` 或派生自环境变量的路径。清理器会删除绝对路径，以此作为纵深防御措施，但调用方从一开始就不得构建包含系统拓扑信息的消息。
 
-## CI 中的覆盖率
+## CI的覆盖范围
 
-`tests/unit/error-message-sanitization.test.ts` 强制确保：
+`tests/unit/error-message-sanitization.test.ts`强制执行：
 
-- `/api/model-combo-mappings/*` 下的每个路由在返回 4xx/5xx 时，其响应体都经过清理。
-- `sanitizeErrorMessage` 会移除多行堆栈跟踪。
-- `sanitizeErrorMessage` 会将 POSIX 和 Windows 绝对路径替换为 `<path>`。
-- `sanitizeErrorMessage` 能安全处理 `null`/`undefined`/`Error` 实例输入。
-- `buildErrorBody` 绝不会在其 `message` 字段中暴露堆栈跟踪。
+- `/api/model-combo-mappings/*`下的每条路线都会在4xx/5xx.上返回经过消毒的尸体
+- `sanitizeErrorMessage`去除多行堆栈跟踪。
+- `sanitizeErrorMessage`将POSIX和Windows绝对路径替换为`<path>`。
+- `sanitizeErrorMessage`安全地处理`null`/`undefined`/`Error`实例输入。
+- `buildErrorBody`从不公开其`message`字段中的堆栈跟踪。
 
-添加新路由或执行器时，请复用此文件中的断言模式。覆盖率门禁（`npm run test:coverage`）要求语句/行/函数/分支覆盖率均 ≥60%——错误路径必须被覆盖。
+添加新路由或执行器时，请从此文件复制断言模式。覆盖门 (`npm run test:coverage`) 强制≥ 60% statements/lines/functions/branches —错误路径必须被覆盖。
 
-### 静态门禁：`npm run check:error-helper`
+### 静态门： `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` 会扫描 `open-sse/executors/`、`open-sse/handlers/`、`open-sse/mcp-server/` 以及所有 `src/app/api/**/route.ts`，检查是否有原始捕获错误（`err.message` / `err.stack`）或原始上游 `body.error.message` 进入面向客户端的响应体。
+`scripts/check/check-error-helper.mjs`扫描`open-sse/executors/`、 `open-sse/handlers/`、 `open-sse/mcp-server/`和每个`src/app/api/**/route.ts`来查找原始捕获的错误（`err.message` / `err.stack`）或到达面向客户端的主体的原始上游`body.error.message`。
 
-**信任范围限定于调用，而非文件**（G-03，#15159）。过去，只要门禁发现某个文件从 `utils/error` 路径导入了任何内容，就会跳过整个文件——将文件范围的豁免错误地应用于调用范围的风险。一个正确的 `import { sanitizeErrorMessage }` 会永久放行该文件中的其他所有输出点，这正是一次真实泄漏在门禁通过的情况下发布的原因。现在，仅当某一行确实通过获准的构建器或清理器处理时，该行才会被信任：
+**信任是调用范围的，而不是文件范围的**（G-03， #15159）。当门看到任何来自`utils/error`路径的导入时，它会跳过整个文件—文件范围的豁免应用于调用范围的危险。一个正确的`import { sanitizeErrorMessage }`永久地原谅了文件中的所有其他接收器，这就是实时泄漏发送绿色的方式。现在，只有当线路实际经过受认可的建筑商或消毒机构时，线路才受信任：
 
-| 行的形式                                                                                           | 是否受信任   |
-| -------------------------------------------------------------------------------------------------- | ------------ |
-| 调用 `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … | 是           |
-| 调用该文件从 `open-sse/utils/error` 或 `src/lib/api/errorResponse` 导入的规范构建器                | 是           |
-| 获准的构建器采用**多行**调用，因此 `message:` 字段位于后续行中                                     | 是           |
-| 调用文件本地的 `function errorResponse(...)`，且其函数体自身会进行清理                             | 是           |
-| 在其他任何位置转发 `err.message` / `err.stack`                                                     | **否——违规** |
+| 线形                                                                                              | 值得信赖吗？      |
+| ------------------------------------------------------------------------------------------------- | ----------------- |
+| 调用`sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … | 是的              |
+| 调用规范构建器**该文件导入**来自`open-sse/utils/error`或`src/lib/api/errorResponse`               | 是的              |
+| 经批准的建筑商称为**多线**，因此`message:`字段位于较晚的一行                                      | 是的              |
+| 调用一个文件本地`function errorResponse(...)`，其自身的主体会进行清理                             | 是的              |
+| 将`err.message` / `err.stack`转发到其他地方                                                       | **没有违反—规定** |
 
-有两个值得了解的结果：
+有两个值得了解的后果：
 
-- 导入 `errorResponse` 并不意味着获得全面信任。如果某个文件定义了自己的 `errorResponse`，调用处仍会被标记，因为门禁按符号而不是按文件解析信任。`createErrorResponse` 同样如此。
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` 后接 `error: body.error.message`，是各个 `*-fetch.ts` 执行器中使用的**已清理**惯用写法，不会被标记。
+- 导入`errorResponse`并不是全面信任。定义自己的`errorResponse`文件仍然会在调用站点被标记，因为门解析每个符号的信任，而不是每个文件。 `createErrorResponse`也是如此。
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`后跟`error: body.error.message`是**消毒过的**在`*-fetch.ts`执行器中使用的习惯用法并且未标记。
 
-两个获准的构建器模块都在认可范围内：`open-sse/utils/error.ts` 和 `src/lib/api/errorResponse.ts`。后者由 `open-sse` 之外约 54 个路由处理程序使用，并且会清理其两个导出项。
+两个认可的构建器模块都计数： `open-sse/utils/error.ts`和`src/lib/api/errorResponse.ts`。第二个是`open-sse`外部的~ 54 路由处理程序使用的内容，它会清理其两个导出。
 
-以下两种形式**不属于**违规，但门禁过去曾将它们报告为泄漏：
+两个形状分别是**不是**违规行为，该门曾将这两项行为报告为泄漏：
 
-- **审计行**中的原始错误——`saveCallLog({ error: err.message })`、`logToolCall(...)`，或首先接收消息的日志记录器（`log.error("BATCHES", "sweep failed", { error: err.message })`）。后续行中的面向客户端响应完全可能是静态的 `buildErrorBody`。
-- **多行**的获准构建器调用，其中 `message:` 字段所在行根本没有构建器名称：
+- 内部的原始错误**审计行**— `saveCallLog({ error: err.message })`、 `logToolCall(...)`或首先获取消息的记录器 (`log.error("BATCHES", "sweep failed", { error: err.message })`)。接下来的几行面向客户端的响应很可能是静态`buildErrorBody`。
+- 一个**多线**批准的构建器调用，其中`message:`字段根本没有命名任何构建器：
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -165,7 +166,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` 会冻结已有违规，使门禁仅阻止_新增_违规。违规修复后，`assertNoStale` 会自动移除对应条目，因此冻结列表不会僵化。回归防护测试：`tests/unit/check-error-helper.test.ts` 和 `tests/unit/check-error-helper-call-scope.test.ts`。
+`KNOWN_MISSING_ERROR_HELPER`冻结了先前存在的违规行为，因此该门仅阻止_新_违规行为。一旦违规被修复， `assertNoStale`就会自动删除条目，因此冻结不会僵化。回归守卫： `tests/unit/check-error-helper.test.ts`和`tests/unit/check-error-helper-call-scope.test.ts`。
 
 ## 相关控制措施
 

@@ -113,8 +113,8 @@ Idan ba za ka iya kammala shiga ta burauza ba:
 Shigo da access token kaɗai har yanzu yana aiki, amma zai ƙare ba tare da refresh token ba —
 sake shigo da shi idan chat ya dawo da kurakuran tantancewa.
 
-## Masu Alaƙa
+## Masu alaƙa
 
-- Jagorar Zed Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Manazartar shiga Cursor ta OpenCodex (ta waje):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Docker Zed : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor login reference (na waje):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

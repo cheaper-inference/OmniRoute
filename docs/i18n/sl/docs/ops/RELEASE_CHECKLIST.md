@@ -38,7 +38,16 @@ npm run test:e2e           # izbirno, vendar priporočeno
 
 **Enkratna nastavitev (lastnik):** npmjs.com → paket `omniroute` → nastavitve → _Trusted Publisher_ → GitHub: lastnik `diegosouzapw`, repo `OmniRoute`, potek dela `npm-publish.yml` (okolje: brez). Dokler to ne obstaja, samodejni korak ne uspe z `ENEEDAUTH`: ponovno pošiljanje z `publish_mode=staged` (spodaj) ali `direct`.
 
-Pošljite `npm-publish.yml` na ref kandidata z `dry_run=true`, da preverite njegovo arhivsko datoteko in namestite matriko brez objave. Povzetek izvajanja beleži SHA-256.
+**Obvezno pred vsako oznako:** odpremi `npm-publish.yml` z `dry_run=true` pri zadnji potrditvi. Zgradi, zapakira, zažene in namesti arhivsko datoteko na način, kot to počne public, brez objave; povzetek izvajanja beleži SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **zelena** pomeni, da sta `publish` in vsaka noga `validate-npm-install` uspela, opravila objave pa so bila preskočena.
+- **Rdeča** pomeni brez oznake: popravite sprostitveno vejo in ponovite novo glavo.
+- Ponovno vadite, ko se poslana datoteka od vaje spremeni ali ko je stara več kot 24 ur: `npm install` razreši obsege odvisnosti na dan, ko se izvaja.
+- Oznaka gre ob potrditvi `main`. Zaženite `git fetch origin main`. Če `git diff --name-only <rehearsed commit> origin/main` navede datoteko, ki se pošlje, ponovite tudi `main` (`--ref main`).
 
 ### Postopno objavljanje (na zahtevo — `publish_mode=staged`)
 
@@ -57,7 +66,7 @@ Potek dela npm-publish ne objavlja več neposredno: zažene zapakirano arhivsko 
 
 **Priročnik z zlomljenimi artefakti (nespremenjen):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kot privzeti refleks (minute, reverzibilen); `npm unpublish` samo znotraj okna 72h/no-dependents in nikoli kot prva poteza. Docker: nikoli ne prepišite oznake različice — rollback ponovno kaže `latest` na zadnji dober izvleček.
 
-**Docker Hub `latest` (potreben pri vsaki stabilni objavi SemVer ):** potek dela `docker-publish` mora označiti** oboje** `X.Y.Z` in, ko se `should-promote-latest.sh` strinja, je to najvišja stabilna SemVer, `:latest` z** isti digest** . Po opravilu: Hub `latest` digest je enak novemu SemVer digestu in `last_updated` premaknjen. Ne pustite `:latest` na starejši gradnji, medtem ko opombe ob izdaji govorijo o popravkih, ki obstajajo samo na git-u. Hitri začetki za sestavljanje uporabite `:latest`; GitOps bi moral še naprej pripenjati `X.Y.Z`. Oglejte si [kanale za izdajo Docker](../guides/DOCKER_GUIDE.md#release-channels) in #10317.
+**Docker Hub `latest` (potreben pri vsaki stabilni objavi SemVer ):** potek dela `docker-publish` mora označiti** oboje** `X.Y.Z` in ko se `should-promote-latest.sh` strinja, je to najvišja stabilna SemVer, `:latest` z** isti digest** . Po opravilu: Hub `latest` digest je enak novemu SemVer digestu in `last_updated` premaknjen. Ne pustite `:latest` na starejši gradnji, medtem ko opombe ob izdaji govorijo o popravkih, ki obstajajo samo na git-u. Hitri začetki za sestavljanje uporabite `:latest`; GitOps bi moral še naprej pripenjati `X.Y.Z`. Oglejte si [kanale za izdajo Docker](../guides/DOCKER_GUIDE.md#release-channels) in #10317.
 
 **Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub cannot move a repository between namespaces, so `diegosouzapw/omniroute` keeps its pull history and every release, and the `mirror-org-dockerhub` job of `docker-publish` copies each released version (and `:latest` when promoted) from `ghcr.io/cheaper-inference/omniroute` to the organization repository. It needs the `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` secrets; without them the job stays green with a "Docker Hub org mirror skipped" warning and the other registries publish normally. To publish a released version there later, run **Actions → Mirror Docker image to the Docker Hub org → Run workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand: the API that edits it rejects Organization Access Tokens. Paste the contents of `deploy/dockerhub/README.md`, the same file the publish workflow sends to `diegosouzapw/omniroute`.
 
@@ -65,13 +74,13 @@ Isti potek dela tudi kopira vsako izdajo v podedovani paket GHCR `ghcr.io/diegos
 
 ### Slika kandidata za zamrznjeno izdajo
 
-`docker-publish` preskoči potiske v izdajno vejo, ko preneha biti privzeta veja. Pred označevanjem zaženite ročno** Slika kandidata Docker** z `ref` nastavljenim na vejo zamrznjene izdaje ali polno potrditev SHA. Delovni tok zgradi sliko, preizkusi prijavo in gesla ter privzeto ohrani sliko kot artefakt 3-dnevnega delovanja, ne da bi jo objavil.
+`docker-publish` preskoči potiske v izdajno vejo, ko ta preneha biti privzeta veja. Pred označevanjem zaženite ročno** slika kandidata Docker** z `ref` nastavljenim na vejo zamrznjene izdaje ali polno potrditev SHA. Delovni tok zgradi sliko, preizkusi prijavo in gesla ter privzeto ohrani sliko kot artefakt 3-dnevnega delovanja, ne da bi jo objavil.
 
 ### Slika tržnice DigitalOcean
 
 Ko potek dela doseže privzeto vejo, lahko [potek dela slike DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) sledi uspešnemu** Objavi v Docker Hub** teči za stabilno oznako. Spremenljivka skladišča `DO_MARKETPLACE_AUTO` je privzeto nastavljena na ročno odpošiljanje samo, če ni nastavljena ali `off`. Uporabite `build` za posnetek in preizkus dima HTTPS ali `submit`, da pošljete tudi preizkušeni posnetek v pregled. Samodejni zagoni preskočijo različice z obstoječim posnetkom.
 
-Ročno odpošljite različico izdaje za vnovično izdelavo. Privzete gradnje `submit=false` in dimni testi; `submit=true` tudi predloži. Oba sprožilca zahtevata ujemajoče se izvlečke za oznako izdaje in `cheaperinference/omniroute:latest`. Oglejte si [komplet slik](../../deploy/digitalocean/README.md) za poverilnice in preverjanje seznama.
+Ročno odpošljite z izdajo različice za vnovično izdelavo. Privzete gradnje `submit=false` in dimni testi; `submit=true` tudi predloži. Oba sprožilca zahtevata ujemajoče se izvlečke za oznako izdaje in `cheaperinference/omniroute:latest`. Oglejte si [komplet slik](../../deploy/digitalocean/README.md) za poverilnice in preverjanje seznama.
 
 ## Hitra pot za nujne popravke (oznaka `hotfix`)
 
@@ -107,7 +116,7 @@ preskočijo matriko E2E brez kakršne koli oznake.
 
 ### Različica in dnevnik sprememb
 
-- [ ] Zaženi `/version-bump-cc <patch|minor|major>` (spretnost kode Claude )
+- [ ] Run `/version-bump-cc <patch|minor|major>` (spretnost Claude Code )
   - Izbokline `package.json`, `electron/package.json`
   - Znova ustvari `CHANGELOG.md` iz potrditev git od zadnje oznake
   - Posodablja značke README.md
@@ -171,7 +180,7 @@ Ključne spremembe: dodajte nogo `BREAKING CHANGE:` ali `!` za obseg (npr. `feat
 - [ ] Če ima nova funkcija UI: `docs/guides/USER_GUIDE.md` jo omenja
 - [ ] Če ima nova funkcija API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`
 - [ ] Če je nova funkcija modul: namenski `docs/<MODULE>.md` obstaja
-- [ ] Če se sprememba prekine: `docs/guides/TROUBLESHOOTING.md` ima opombo o selitvi
+- [ ] Če se sprememba pokvari: `docs/guides/TROUBLESHOOTING.md` ima opombo o selitvi
 
 ### i18n
 
@@ -200,7 +209,7 @@ Ključne spremembe: dodajte nogo `BREAKING CHANGE:` ali `!` za obseg (npr. `feat
 - [ ] Če je dodan nov ponudnik: ustrezni izvajalec v `open-sse/executors/`
 - [ ] Če format ni OpenAI: prevajalnik v `open-sse/translator/`
 - [ ] Modeli, registrirani v `open-sse/config/providerRegistry.ts`
-- [ ] Preizkusi enot v `tests/unit/` zajemajo razvrščanje in usmerjanje ponudnikov
+- [ ] Preizkusi enot v `tests/unit/` zajemajo klasifikacijo in usmerjanje ponudnikov
 
 ### Namizje (Electron)
 
@@ -243,19 +252,38 @@ Ali NOT zažene `npm run build` ki mu sledi ločen `npm run build:cli` za razmes
 - [ ] `dist/server.js` obstaja po izgradnji
 - [ ] Izbirno lokalno pakirano izvajanje: `npm run dev:candidate -- validate` za `npm run dev:candidate -- build` zažene zapakirano arhivsko datoteko na izoliranem `DATA_DIR` in preveri `/api/health` + `/v1/models` (glejte [Prispevek Zlata pot](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Označevanje in sprostitev
 
-- [ ] Zaženi `/generate-release-cc` (spretnost kode Claude ):
+- [ ] Pred združitvijo izdaje PR: vsak krak** preverjanje namestitve Docker** uspelo na glavo. Zapiranje PR prekliče izvajanja, ki so še v čakalni vrsti ali v teku
+- [ ] Pred oznako: vaja `npm-publish.yml` (`dry_run=true`) je zelena za zavezo k oznaki ( [podrobnosti](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Na glavi izdaje PR so se opravila `Lint`, `Build` in `Unit Tests` končala kot `success`. `Gate / CI` tudi mine, ko so bili preskočeni
+- [ ] Po združitvi zaženite `git fetch origin main` in primerjajte datoteke: `git diff --name-only <release PR head> origin/main`. Ni izhoda pomeni, da ima `main` iste datoteke kot PR. Pred oznako počakajte na vsako opravilo izvajanja `main`, ker se nekatera izvajajo samo tam, na primer `Ecosystem E2E` in `Electron Package Smoke`. Izjema so `Unit Tests`, ki so že posredovali PR, in opravila, ki jih potrebujejo: `Coverage`, `SonarQube`, `Gate / CI` in `CI Dashboard`. Preberite jih, ko se tek konča. Rdeče opravilo zaustavi oznako, dokler je nekdo ne prebere. Vsak izhod pomeni čakanje na celotno vožnjo. Kakor koli že, vaja npm in zgornje namestitve Docker ostanejo potrebni
+- [ ] Zaženi `/generate-release-cc` (Claude Code spretnost):
   - Ustvari oznako `vX.Y.Z`
   - Potisne oznako in vejo
   - Odpre izdajo GitHub s telesom dnevnika sprememb
   - Priloži namestitvene programe Electron (če so vgrajeni)
+
+Statistika izdaje izvira iz `CHANGELOG.md` oznake, zato pred označevanjem preverite njene skupne vrednosti. Organ, sestavljen pred zadnjo spravo, ima lahko druge točke. Upodobite obe datoteki skupaj** po označevanju** in se ustavi, če upodabljanje ne uspe. Celotna knjiga lahko preseže GitHub-jevo omejitev 125.000 znakov telesa, zato gre v priponko, telo pa hrani izbrani osnutek z označeno statistiko.
+
 - [ ] Ali ročno:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Tretji argument je kuriran osnutek Markdown: opombe o nadgradnji, poudarki in zasluge. Brez tega ima telo le označeno statistiko in kazalec na prilogo.
+
+Uporabite nov izhodni imenik. Osnutek mora vključevati en razdelek `Release by the numbers` z obema vrsticama prispevkov. Če je prisotna sosednja oznaka `Entries by type`, ji mora slediti njena tabela. Upodabljalnik zamenja ustvarjene tabele z označeno različico in ohrani okoliške poudarke; nikoli ne prebere dnevnika sprememb delovnega drevesa ali ponovno izračuna vsot sodelavcev. Pred objavo ali posodobitvijo izdaje GitHub preglejte upodobljeno telo in sredstvo. Ne objavi prejšnjega osnutka.
 
 ### Razporedi
 
@@ -275,7 +303,8 @@ Razmestite veščine, uporabite lahek tok rsync — brez `npm pack`, brez `npm i
 
 ### Po izdaji
 
-- [ ] Zaženi `/capture-release-evidences-cc` (spretnost kode Claude )
+- [ ] Preden odprete PR, ki `main` vrne v naslednjo vejo izdaje, zaženite pravilo kataloga, s katerim se bo soočil PR. Zaženite ga na lastni veji PR(na veji za izdajo natisne `SKIP`), pri čemer je `BASE_SHA` nastavljen na konico veje za sprostitev: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, nato znova z `--catalog=cli`. Odprite PR pripravljen za pregled, ne kot osnutek
+- [ ] Run `/capture-release-evidences-cc` (spretnost Claude Code )
   - Zajame WebP screenshots/recordings novih funkcij
   - Prilaga se opombam ob izdaji / objavi v spletnem dnevniku
 - [ ] Posodobite razprave GitHub / Discord z obvestilom o izdaji
@@ -335,34 +364,25 @@ Pred izdajo katere koli različice, ki vključuje spremembe vgrajenih storitev, 
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` vrne `403 LOCAL_ONLY`
 - [ ] Odzivi z napakami iz `/api/services/*` ne vsebujejo `err.stack` ali absolutnih poti datotek
 
-## Preverjanja za v3.8.0+
+## v3.8.0 preverjanja +
 
-Pred izdajo katere koli različice v3.8.x preverite še naslednje:
+Preden pošljete katero koli izdajo v3.8.x, preverite te dodatne elemente:
 
-- [ ] `omniroute --tray` se zažene v sistemu macOS (systray2 je nameščen v `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` se zažene v sistemu Linux (zahteva DISPLAY; prijazna napaka, če ni nastavljen)
-- [ ] `omniroute --tray` se zažene v sistemu Windows (PowerShell NotifyIcon, brez dodatnih binarnih datotek)
-- [ ] `omniroute config tray enable` ustvari vnos za samodejni zagon; onemogočanje ga odstrani
-- [ ] `npm install -g omniroute@<this-version>` izvede postinstall brez usodnega izhoda
-- [ ] Pot posodobitve ohrani izbirne odvisnosti: `omniroute update --apply` in samodejni posodabljalnik
-      izvajata `npm install -g … --include=optional`, tako da `optionalDependencies` (better-sqlite3,
-      keytar, tls-client in sklad SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) preživijo posodobitev. Raven SLM ultra `modelPath` potrebuje tudi model
-      tinybert, ki se ob prvi uporabi samodejno prenese v `${DATA_DIR}/models/llmlingua`. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) nato izbirno zaprtje SLM namesti skupaj v
-      `dist/node_modules`, tako da izvajalec razreši EN SAM primerek `@huggingface/transformers` ^4.2.0
-      — samostojna sled vsebuje samo transformers, ne pa tudi dinamično uvoženih
-      izbirnih odvisnosti, zato bi izvajalec brez tega naložil llmlingua-2 s korenskim transformers,
-      raven SLM pa bi ob napaki neopazno nadaljevala brez stiskanja.
+- [ ] `omniroute --tray` zažene na macOS (systray2 nameščen v `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` zažene na Linux (zahteva DISPLAY; elegantna napaka, če ni nastavljena)
+- [ ] `omniroute --tray` zažene na Windows (PowerShell NotifyIcon, brez dodatnih binarnih datotek)
+- [ ] `omniroute config tray enable` ustvari vnos za samodejni zagon; onemogoči ga odstrani
+- [ ] `npm install -g omniroute@<this-version>` teče po namestitvi brez usodnega izhoda
+- [ ] Pot posodobitve ohranja izbirne deps: `omniroute update --apply` in program za samodejno posodabljanje zaženeta `npm install -g … --include=optional` tako da `optionalDependencies` (better-sqlite3, keytar in sklad SLM llmlingua: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) preživi posodobitev. Nivo ultra `modelPath` SLM potrebuje tudi model tinybert, ki se ob prvi uporabi samodejno prenese v `${DATA_DIR}/models/llmlingua`. Postinstall (`scripts/build/colocateOptionals.mjs`) nato solocira izbirno zaprtje SLM v `dist/node_modules`, tako da delavec razreši SINGLE `@huggingface/transformers` ^4.3.2 instanco — samostojno sledenje združuje samo transformatorje, ne dinamično uvoženih opcij, tako da bi brez tega delavec naložil llmlingua-2 proti korenskim transformatorjem in nivo SLM bi se tiho neuspešno odprl.
 - [ ] `omniroute status` deluje brez `.env` (pot žetona CLI, samo povratna zanka)
 - [ ] `curl http://localhost:20128/api/shutdown` vrne 401 (vedno zaščitena pot)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vrne 401 (zaščita povratne zanke)
-- [ ] Izvajalno okolje SQLite se ob prvem zagonu razreši v `bundled` (priložena binarna datoteka je veljavna za platformo)
-- [ ] Izvajalno okolje SQLite preklopi na `runtime`, ko je `node_modules/better-sqlite3` izbrisan
-- [ ] Pametni filter MCP stisne dejanski izhod `playwright-mcp browser_snapshot` (≥50-% zmanjšanje)
-- [ ] Vseh 10 datotek `skills/omniroute*/SKILL.md` je javno dostopnih prek neobdelanega URL-ja GitHub
-- [ ] Čarovnik za uvajanje pri sveži namestitvi prikaže korak predstavitve ravni »Kako deluje«
-- [ ] Gradnik pokritosti ravni na domači nadzorni plošči prikaže število konfiguriranih/aktivnih ravni
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vrne 401 (zaščita proti povratni zanki)
+- [ ] Izvajalno okolje SQLite se ob prvem zagonu razreši v `bundled` (binarni paket v paketu velja za platformo)
+- [ ] Ko je `node_modules/better-sqlite3` izbrisan, se izvajalno okolje SQLite vrne na `runtime`
+- [ ] Pametni filter MCP stisne dejanski izhod `playwright-mcp browser_snapshot` (zmanjšanje ≥ 50 %)
+- [ ] Vseh 10 datotek `skills/omniroute*/SKILL.md` je javno dostopnih prek raw GitHub URL
+- [ ] Čarovnik za vkrcanje prikaže korak predstavitve ravni »Kako deluje« pri novi nastavitvi
+- [ ] Pripomoček za pokritost stopnje domače nadzorne plošče prikazuje število configured/active
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Zagon izvede `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, zapakira tarball, zažene `npm run check:pack-boot` (lažne skrivnosti, imenik kratkotrajnih podatkov), ponovno zapakira in ne uspe, razen če je povzetek identičen, nato zabeleži `artifact-identity.json` (glava SHA, osnova SHA, zgoščena datoteka ključavnice, platforma, arch, vozlišče ABI, povezovalnik, politika gradnje — `scripts/release/artifact-identity.mjs`) in potrdi tarball v ločenem opravilu. Spodbujanje predogleda pomeni namestitev tega arhiva: nikoli ne zgradite znova iz izvorne kode.
+Zagon izvede `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, zapakira tarball, zažene `npm run check:pack-boot` (lažne skrivnosti, imenik kratkotrajnih podatkov), ponovno zapakira in ne uspe, razen če je povzetek identičen, nato zabeleži `artifact-identity.json` (glava SHA, osnova SHA, zgoščena datoteka zaklenjene datoteke, platforma, arch, vozlišče ABI, povezovalnik, pravilnik gradnje — `scripts/release/artifact-identity.mjs`) in potrdi arhiv v ločenem opravilu. Spodbujanje predogleda pomeni namestitev tega arhiva: nikoli ne zgradite znova iz izvorne kode.
 
 ### Rez (3.9.0, po GO)
 

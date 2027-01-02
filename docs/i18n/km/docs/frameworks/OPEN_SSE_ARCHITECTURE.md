@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## MCP Server
+## ម៉ាស៊ីនមេMCP
 
-`open-sse/mcp-server/` អនុវត្ត server សម្រាប់ **Model Context Protocol**៖
+`open-sse/mcp-server/` អនុវត្ត** ពិធីការបរិបទគំរូ** ម៉ាស៊ីនមេ៖
 
-- **ឧបករណ៍ 110** (ការគ្រប់គ្រង provider, combos, memory, cache, compression, proxy, skills, gamification, plugins, Notion, Obsidian និង corpus ក្នុងមូលដ្ឋាន)
-- **មធ្យោបាយបញ្ជូន 3**៖ stdio, SSE, Streamable HTTP
-- **scope 33** សម្រាប់ការផ្តល់សិទ្ធិកម្រិតលម្អិត
+- **ឧបករណ៍** (ការគ្រប់គ្រងអ្នកផ្តល់សេវា បន្សំ អង្គចងចាំ ឃ្លាំងសម្ងាត់ ការបង្ហាប់ ប្រូកស៊ី ជំនាញ ល្បែងផ្គុំរូប កម្មវិធីជំនួយ Notion Obsidian សាកសពមូលដ្ឋាន)
+- **3 ការដឹកជញ្ជូន** : stdio, SSE, Streamable HTTP
+- **វិសាលភាព** សម្រាប់ការអនុញ្ញាតដែលមានលក្ខណៈល្អិតល្អន់
 
-### ការចុះបញ្ជីឧបករណ៍
+[MCP-SERVER.md](MCP-SERVER.md) មានចំនួនឧបករណ៍បច្ចុប្បន្ន។
 
-ឧបករណ៍ត្រូវបានចុះបញ្ជីជាឯកសារឯករាជ្យក្នុង `open-sse/mcp-server/tools/` ដោយឯកសារនីមួយៗ export ឈ្មោះ schema, handler និង scope៖
+### ការចុះឈ្មោះឧបករណ៍
+
+ឧបករណ៍ត្រូវបានចុះឈ្មោះជាឯកសារឯករាជ្យនៅក្នុង `open-sse/mcp-server/tools/` ដែលនីមួយៗនាំចេញឈ្មោះ គ្រោងការណ៍ ឧបករណ៍ដោះស្រាយ និងវិសាលភាព៖
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### មធ្យោបាយបញ្ជូន
+### ការដឹកជញ្ជូន
 
 ```ts
-// stdio (ការប្រើប្រាស់ CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (ការផ្សាយជាបន្តបន្ទាប់ផ្អែកលើ HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP ទំនើប)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### ការផ្តល់សិទ្ធិ
+### ការអនុញ្ញាត
 
-រាល់ការហៅឧបករណ៍ទាំងអស់ឆ្លងកាត់ការត្រួតពិនិត្យ scope (`open-sse/mcp-server/auth/`)៖
+ការហៅឧបករណ៍នីមួយៗឆ្លងកាត់ការត្រួតពិនិត្យវិសាលភាព (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

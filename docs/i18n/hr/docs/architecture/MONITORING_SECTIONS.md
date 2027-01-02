@@ -30,13 +30,12 @@ Nadzor         ← REORGANIZIRANO (Grupa B, plan 16)
 
 Prefiks staze: `/dashboard/costs/`
 
-| Artikal          | URL                                  | Opis                                                        |
-| ---------------- | ------------------------------------ | ----------------------------------------------------------- |
-| Pregled          | `/dashboard/costs`                   | Nadzorna ploča skupnih troškova (premješteno iz Analyticsa) |
-| Cijene           | `/dashboard/costs/pricing`           | Tablica cijena po modelu                                    |
-| Proračun         | `/dashboard/costs/budget`            | Pragovi proračuna + upozorenja                              |
-| Dijeljenje kvota | `/dashboard/costs/quota-share`       | Kvota Dijeljenje bazena korištenje +                        |
-| Plan Config      | `/dashboard/costs/quota-share/plans` | Nadjačavanja plana po pružatelju                            |
+| Artikal          | URL                            | Opis                                                        |
+| ---------------- | ------------------------------ | ----------------------------------------------------------- |
+| Pregled          | `/dashboard/costs`             | Nadzorna ploča skupnih troškova (premješteno iz Analyticsa) |
+| Cijene           | `/dashboard/costs/pricing`     | Tablica cijena po modelu                                    |
+| Proračun         | `/dashboard/costs/budget`      | Pragovi proračuna + upozorenja                              |
+| Dijeljenje kvota | `/dashboard/costs/quota-share` | Kvota Dijeli skupove, ograničenja plana i korištenje        |
 
 **Obrazloženje** : Cijene, proračun i dijeljenje kvota prethodno su bili pod `Monitoring > Costs Parameters`. Premještanje u namjenski odjeljak najviše razine čini ih vidljivima bez navigacije kroz alate za vidljivost.
 

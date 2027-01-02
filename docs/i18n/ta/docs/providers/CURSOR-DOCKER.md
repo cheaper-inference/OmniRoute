@@ -127,8 +127,8 @@ Access token மட்டும் கொண்ட imports தொடர்ந்
 இல்லாமல் அவை காலாவதியாகும் — chat authentication பிழைகளை வழங்கும்போது மீண்டும்
 import செய்யவும்.
 
-## தொடர்புடையவை
+## தொடர்புடையது
 
 - Zed Docker வழிகாட்டுதல்: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
 - OpenCodex Cursor உள்நுழைவு குறிப்பு (வெளிப்புறம்):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

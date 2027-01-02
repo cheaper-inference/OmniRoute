@@ -19,7 +19,7 @@ Confronto oggettivo delle funzionalità rispetto ai popolari router AI open sour
 | **Livello 1/2/3 fallback (abbonamento → economico → gratuito)** |                    ✅ + UI                     |        manuale        |        n/a        |   manuale    |
 | **Compressione dei token**                                      | Stack di 12 motori (RTK + Caveman + LLMLingua) |        nessuno        |      nessuno      |   nessuno    |
 | **Generazione multimodale (speech/music/video)**                |                       ✅                       |          ❌           |     passante      |      ❌      |
-| **Server MCP integrato**                                        |          ✅ 110 strumenti, 33 ambiti           |          ❌           |        ❌         |      ❌      |
+| **Server MCP integrato**                                        |            ✅ con ambiti per chiave            |          ❌           |        ❌         |      ❌      |
 | **protocollo A2A**                                              |                  ✅ 6 abilità                  |          ❌           |        ❌         |      ❌      |
 | **Memoria (vettore FTS5 + )**                                   |                       ✅                       |          ❌           |        ❌         |      ❌      |
 | **Guardrail (PII, iniezione, visione)**                         |                       ✅                       |       parziale        |        ❌         |  ✅ pagato   |

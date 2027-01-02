@@ -218,23 +218,19 @@ OPEN վիճակ, սպառված քվոտա, նույնականացման ձախ�
 TTFT/ITL/interrupted տվյալները փոխանցվում են `RoutingEvent`-ին (`ttftMs`, `itlMs`) և
 OTel sink-ի միջոցով արտահանվում են որպես GenAI/OmniRoute span-ի հատկանիշներ։
 
-## 4. OpenTelemetry / GenAI դիտարկելիություն
+## 4. OpenTelemetry / GenAI դիտելիություն
 
 Ֆայլեր՝ `open-sse/services/routing/otel.ts`
 
-- Առանց կախվածությունների OTLP/HTTP JSON արտահանիչ (օգտագործում է գլոբալ `fetch`, առանց
-  `@opentelemetry/*` SDK-ի)։
-- Span-ները հետևում են GenAI իմաստաբանական պայմանավորվածություններին (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`), ինչպես նաև OmniRoute-ի երթուղավորման
-  հատկանիշներին (արդյունք, կարգավիճակ, ttft, կրկնափորձեր, պահուստային տարբերակ)։
-- `record()`-ը միայն ավելացնում է տարրը սահմանափակ բուֆերում (O(1)). ֆոնային ժամանակաչափն
-  ասինխրոն կերպով դատարկում է այն՝ `POST {endpoint}/v1/traces` հարցման միջոցով։ Գերբեռնվածության
-  դեպքում ամենահին իրադարձությունները հեռացվում են (`dropped` հաշվիչ)՝ երբեք հակաճնշում
-  չստեղծելով տվյալների հարթության վրա։
-- **Անջատված է, եթե կազմաձևված չէ։** `OMNIROUTE_OTEL_ENDPOINT`-ը (կամ
-  `OTEL_EXPORTER_OTLP_ENDPOINT`-ը) պետք է սահմանված լինի, հակառակ դեպքում sink-ը չի
-  գրանցվում, և OTel-ի ոչ մի կոդ չի գործարկվում։
+- Կախվածությունից զերծ OTLP/HTTP JSON արտահանող (օգտագործում է գլոբալ `fetch`, ոչ `@opentelemetry/*` SDK):
+- Ընդարձակությունները հետևում են GenAI իմաստային պայմանականություններին (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) և OmniRoute երթուղային ատրիբուտներին (արդյունք, կարգավիճակ, ttft, կրկնվող փորձեր, հետադարձ):
+- `gen_ai.usage.cache_read.input_tokens` եւ `gen_ai.usage.cache_creation.input_tokens` մաս են `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` մաս է `gen_ai.usage.output_tokens`. A span-ն դրանք ունի միայն այն ժամանակ, երբ մատակարարը հաղորդում է դրանք:
+- `gen_ai.request.model` ն այն մոդելի անունն է, որն ուղարկել է հաճախորդը, օրինակ՝ համակցված անուն: `gen_ai.response.model` այն մոդելն է, որը OmniRoute կանչեց: `omniroute.combo.name` այն կոմբոն է, որը ուղղորդել է հարցումը: Այս անունները նույնն են, ինչ call-log OTLP export-ում (`src/lib/logExport/destinations/otlpHttp.ts`):
+- Վավեր W3C `traceparent` վերնագիր ունեցող հարցումը միանում է զանգահարողի հետքին. span-ն օգտագործում է այդ հետագծային ID-ն և որպես ծնող ունի զանգողի տարածությունը: Այլ հարցումները նոր հետք են սկսում:
+- `omniroute.attempt_id` բացահայտում է մեկ փորձ: `omniroute.correlation_id` ն այն `X-Correlation-Id` արժեքն է, որը հաճախորդը ստացել է, և որը պահպանում է `call_logs.correlation_id` : Մեկ հարցման բոլոր հետադարձ փորձերը կիսում են այն:
+- `record()` հերթագրվում է միայն սահմանափակված բուֆերի մեջ (O(1)); ֆոնային ժամանակաչափը հոսում է `POST {endpoint}/v1/traces` միջոցով ասինխրոն կերպով: Ծանրաբեռնվածության դեպքում ամենահին իրադարձությունները հանվում են (`dropped` հաշվիչ) — երբեք չի ճնշում տվյալների հարթությունը:
+- `omniroute.client` հաճախորդի գործիքն է, օրինակ `claude-code`, `codex` կամ `opencode`: `omniroute launch` նիստից պահանջելու համար այն գործարկված գործիքն է, ինչ էլ որ ասի `User-Agent` վերնագիրը: Այլ հարցումների դեպքում արժեքը գալիս է այդ վերնագրից, փոքրատառերով՝ `claude-code` եթե վերնագիրը սկսվում է `claude-cli/` ով կամ պարունակում է `claude-code` ցանկացած տեղ (նաև մեկնաբանությունում), `codex` կամ `opencode` եթե վերնագիրը սկսվում է այդ անունով, հակառակ դեպքում առաջին ապրանքի անվանումը, առավելագույնը 40 նիշ: Արժեքը խմբավորման պիտակ է, ոչ թե հաճախորդի ապացույց: Միայն այս արժեքը արտահանվում է, երբեք ամբողջական վերնագիրը:
+- **Անջատված է, եթե կազմաձևված չէ:** `OMNIROUTE_OTEL_ENDPOINT` (կամ `OTEL_EXPORTER_OTLP_ENDPOINT`) պետք է սահմանվի; հակառակ դեպքում լվացարանը գրանցված չէ, և զրոյական OTel կոդը աշխատում է:
 
 ## 5. Բացատրելիություն
 

@@ -14,32 +14,22 @@ Ini membolehkan subperintah CLI (`omniroute status`, `omniroute providers`, dan 
 memanggil titik akhir pengurusan tanpa memerlukan pengguna membekalkan JWT atau
 kata laluan pada setiap pelaksanaan.
 
-## Cara ia berfungsi
+## Bagaimana ia berfungsi
 
-1. `getMachineTokenSync()` membaca ID mesin perkakasan melalui `node-machine-id`
-   (kembali kepada rentetan kosong jika gagal, sekali gus menyahdayakan pengesahan CLI).
-2. Ia mengira `HMAC-SHA256(machine_id, salt)` dan mengembalikan cernaan heks
-   penuh 64 aksara — token deterministik yang tidak boleh diterbalikkan dan terikat pada mesin ini.
-3. CLI menghantar token sebagai `x-omniroute-cli-token` hanya apabila destinasi
-   yang ditentukan ialah URL gelung balik yang eksplisit (`localhost`, `127.0.0.0/8`, atau
-   IPv6 gelung balik). Permintaan yang membawa token menggunakan `redirect: error`, supaya
-   ubah hala setempat tidak boleh memajukannya ke asalan lain. Konteks jauh sebaliknya
-   menggunakan token akses dengan skop. Jika penerbitan token tidak tersedia, CLI tidak
-   menyertakan pengepala tersebut dan `omniroute doctor` melaporkan kegagalan itu dan bukannya
-   menganggap token kosong sebagai sah.
-4. Pelayan (`src/server/authz/policies/management.ts`) mengira semula token
-   yang dijangkakan dengan garam yang sama dan membandingkannya melalui `timingSafeEqual` untuk
-   menghalang pengekstrakan berasaskan pemasaan.
+1. `getMachineTokenSync()` membaca mesin perkakasan ID melalui `node-machine-id` (berbalik kepada rentetan kosong apabila gagal, melumpuhkan pengesahan CLI ).
+2. Ia mengira `HMAC-SHA256(machine_id, salt)` dan mengembalikan 64-char hex digest — penuh token deterministik, tidak boleh balik yang terikat pada mesin ini.
+3. CLI menghantar token sebagai `x-omniroute-cli-token` hanya kepada pelayan mesin ini: URL loopback (`localhost`, `127.0.0.0/8`, atau loopback IPv6) pada port pelayan tersebut. Itu ialah port dalam `PORT` (20128 apabila ia tidak ditetapkan), `DASHBOARD_PORT` dan `API_PORT`, dan port yang ditulis oleh pelayan yang sedang berjalan dalam `<DATA_DIR>/server/.ports/`. Program lain boleh menjawab pada mana-mana port lain, jadi gunakan kunci API atau konteks di sana. Token yang anda tetapkan dalam `OMNIROUTE_CLI_TOKEN` pergi ke mana-mana loopback URL. Permintaan yang membawa token menggunakan `redirect: error`, jadi ubah hala setempat tidak boleh memajukannya ke asal lain. Konteks jauh menggunakan token akses berskop sebaliknya. Jika derivasi tidak tersedia, CLI meninggalkan pengepala dan `omniroute doctor` melaporkan kegagalan dan bukannya menganggap token kosong sebagai sah.
+4. Pelayan (`src/server/authz/policies/management.ts`) mengira semula token yang dijangkakan dengan garam yang sama dan membandingkan melalui `timingSafeEqual` untuk mengelakkan pengekstrakan berasaskan masa.
 
-## Ciri keselamatan
+## Sifat keselamatan
 
-| Ciri                                     | Butiran                                                                                                                                                                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gelung balik sahaja**                  | Diterima hanya apabila cap lokaliti rakan dipercayai pelayan (yang diperoleh daripada alamat rakan TCP sebenar) menunjukkan gelung balik. Pengepala `Host` yang dikawal klien tidak pernah dipercayai untuk menentukan lokaliti. |
-| **Perbandingan masa malar**              | `crypto.timingSafeEqual` menghalang serangan pemasaan.                                                                                                                                                                           |
-| **Tidak boleh diterbalikkan**            | Output HMAC tidak boleh digunakan untuk mendapatkan semula ID mesin.                                                                                                                                                             |
-| **Tiada pintasan perlindungan `always`** | `isAlwaysProtectedPath()` dinilai sebelum pemeriksaan token CLI. `/api/shutdown` dan `/api/settings/database` sentiasa memerlukan JWT.                                                                                           |
-| **Tidak boleh dieksport**                | Token tidak pernah ditulis ke cakera atau direkodkan dalam log.                                                                                                                                                                  |
+| Harta benda                         | Perincian                                                                                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Loopback sahaja**                 | Diterima hanya apabila setem peer-locality yang dipercayai pelayan (berasal daripada alamat peer TCP sebenar) menyatakan loopback. Pengepala `Host` yang dikawal pelanggan tidak pernah dipercayai untuk lokaliti. |
+| **Perbandingan masa malar**         | `crypto.timingSafeEqual` menghalang serangan masa.                                                                                                                                                                 |
+| **Tidak boleh diterbalikkan**       | output HMAC tidak dapat memulihkan id mesin.                                                                                                                                                                       |
+| **Pada laluan `always` -protected** | Diterima, seperti pada laluan pengurusan lain: token disemak sebelum `isAlwaysProtectedPath()`, yang hanya memastikan laluan ini dikunci apabila log masuk dilumpuhkan.                                            |
+| **Tidak boleh dieksport**           | Token tidak pernah ditulis ke cakera atau dilog.                                                                                                                                                                   |
 
 ## Salt lalai (rawak bagi setiap pemasangan)
 
@@ -84,11 +74,13 @@ pada hos yang sama boleh mengira token yang sama.
 
 | Fail                                      | Tujuan                                      |
 | ----------------------------------------- | ------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Penerbitan token (`getMachineTokenSync`)    |
-| `bin/cli/utils/cliToken.mjs`              | Cerminan penerbitan yang sama pada sisi CLI |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt rawak setiap pemasangan yang disimpan  |
-| `src/server/authz/headers.ts`             | Pemalar `CLI_TOKEN_HEADER`                  |
-| `src/server/authz/policies/management.ts` | Pengesahan pada sisi pelayan                |
+| `src/lib/machineToken.ts`                 | Derivasi token (`getMachineTokenSync`)      |
+| `bin/cli/utils/cliToken.mjs`              | Cermin sisi CLI daripada terbitan yang sama |
+| `<DATA_DIR>/cli-token-salt.json`          | Garam setiap pasang secara rawak berterusan |
+| `<DATA_DIR>/server/.ports/`               | Pid dan port pelayan yang sedang berjalan   |
+| `src/lib/runtime/serverPortsFile.ts`      | Menulis fail dalam `server/.ports/`         |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER`                          |
+| `src/server/authz/policies/management.ts` | Pengesahan bahagian pelayan                 |
 | `src/server/authz/routeGuard.ts`          | Semakan hos gelung balik (`isLoopbackHost`) |
 
 ## Lihat juga

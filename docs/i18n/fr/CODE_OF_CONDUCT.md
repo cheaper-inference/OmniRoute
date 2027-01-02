@@ -42,7 +42,7 @@ Le présent Code de conduite s’applique dans tous les espaces communautaires, 
 
 Les cas de comportement abusif, de harcèlement ou autrement inacceptable peuvent être signalés aux dirigeants communautaires responsables de l'application en ouvrant un avis de sécurité privé à l'adresse suivante :
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ou en envoyant un e-mail au responsable à diegosouza.pw@outlook.com. Pour les incidents sensibles en matière de sécurité, consultez [`SECURITY.md`](SECURITY.md). Toutes les plaintes seront examinées et feront l’objet d’une enquête rapide et équitable.
+ou en envoyant un e-mail au responsable à <diegosouza.pw@outlook.com>. Pour les incidents sensibles en matière de sécurité, consultez [`SECURITY.md`](SECURITY.md). Toutes les plaintes seront examinées et feront l’objet d’une enquête rapide et équitable.
 
 Tous les dirigeants communautaires sont tenus de respecter la vie privée et la sécurité de la personne qui signale tout incident.
 
@@ -76,15 +76,13 @@ Les responsables de la communauté suivront les présentes directives relatives 
 
 ## Attribution
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Ce Code de Conduite est adapté du [Contributor Covenant][homepage], version 2.1, disponible sur
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Les directives d'impact communautaire ont été inspirées par [l'échelle d'application du code de conduite de Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[page d'accueil] : https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Pour obtenir des réponses aux questions courantes sur ce code de conduite, consultez le FAQ à l'adresse
+<https://www.contributor-covenant.org/faq>. Les traductions sont disponibles sur
+<https://www.contributor-covenant.org/translations>.

@@ -64,7 +64,7 @@ Kamar sauran jerin abubuwan da ke wannan shafin yana canza tallace-tallace kawai
 
 ## Mai bayarwa a cikin sunayen ƙirar (`catalogProviderInName`)
 
-Shigar boolean, `false` ta tsohuwa, ga abokan ciniki waɗanda kawai ke nuna `name` na samfuri don haka ba za su iya gaya wa mai ba da layin layi zuwa (#20369, #4516). Lokacin da ya kasance `true`, kowane layi na mai bada `name` a cikin jerin jama'a yana ƙarewa da ` · <Provider>`, misali `Claude Haiku 5.5 · OpenRouter`. Wannan lakabin yana buƙatar kunna tutar `MODEL_CATALOG_INCLUDE_NAMES`, wanda shine tsoho. Lokacin da aka kashe wannan tuta, jeri yana cire `name` daga kowane jere, don haka karimin ba ya bayyana ko da `catalogProviderInName` gaskiya ne.
+Shigar boolean, `false` ta tsohuwa, ga abokan ciniki waɗanda kawai ke nuna `name` na samfuri don haka ba za su iya gaya wa mai ba da layin layi zuwa (#20369, #4516). Lokacin da ya kasance `true`, kowane layin `name` na mai bayarwa a cikin jeri na jama'a yana ƙarewa da sarari da `· <Provider>` ke biye da shi , misali `Claude Haiku 5.5 · OpenRouter`. Wannan lakabin yana buƙatar kunna tutar `MODEL_CATALOG_INCLUDE_NAMES`, wanda shine tsoho. Lokacin da aka kashe wannan tuta, jeri yana cire `name` daga kowane jere, don haka karimin ba ya bayyana ko da `catalogProviderInName` gaskiya ne.
 
 Juya shi a ciki** Saitunan → Rarraba → Model API jeri** , ko da `PATCH /api/settings {"catalogProviderInName": true}`.
 

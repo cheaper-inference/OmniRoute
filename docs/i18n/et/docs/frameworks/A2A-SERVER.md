@@ -45,7 +45,7 @@ aadressile `POST /a2a` annavad HTTP 503 koos JSON-RPC veakoodiga `-32000`.
 
 ## JSON-RPC 2.0 meetodid
 
-### `message/send` — sünkroonne täitmine
+### `message/send` — Sünkroonne täitmine
 
 Saadab oskusele sõnumi ja ootab täielikku vastust.
 
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing`-u puhul alistab `metadata.combo` lüüsipäringus sõnaselgelt
-`metadata.model`-i; see saadetakse tegeliku `model`-ina, mitte eiratava
-`x-combo` JSON-väljana. Lüüsis kehtivad endiselt tavapärased API-võtme ja
-sihtkohapõhised autoriseerimisreeglid. Sobimatu või tühi kombinatsioon lükatakse tagasi.
+`smart-routing` puhul on `metadata.combo` lüüsipäringu `metadata.model` selgesõnaline alistamine; see saadetakse tõelise `model`, mitte ignoreeritud `x-combo` JSON väljana. Lüüsi tavaline API-võti ja sihtmärgipõhine autoriseerimine kehtivad endiselt. Kehtetu või tühi kombinatsioon lükatakse tagasi.
 
-Tulemus sisaldab välju `requested_combo` (kutsuja kavatsus), `dispatched_model`
-(tegelik lüüsipäring), `response_model` (lüüsi vastus) ja
-`confirmed_combo`. Viimane väli on `null`, välja arvatud juhul, kui lüüs
-tuvastab kombinatsiooni sõnaselgelt. A2A otsustuslogid omistavad täitmise ainult
-kinnitatud kombinatsioonile, säilitades kinnitamata päringu väljana `requestedCombo`.
+Tulemuseks on `requested_combo` (helistaja kavatsus), `dispatched_model` (tegelik lüüsi taotlus), `response_model` (lüüsi vastus) ja `confirmed_combo`. Viimane väli on `null` välja arvatud juhul, kui lüüs identifitseerib selgesõnaliselt kombinatsiooni. A2A otsustuslogid omistavad täitmise ainult kinnitatud kombinatsioonile, säilitades kinnitamata taotluse `requestedCombo`.
 
 **Vastus:**
 
@@ -101,9 +94,43 @@ kinnitatud kombinatsioonile, säilitades kinnitamata päringu väljana `requeste
 }
 ```
 
-### `message/stream` — SSE voogedastus
+#### Mitteblokeeriv režiim — `configuration.returnImmediately`
 
-Sama mis `message/send`, kuid tagastab reaalajas voogedastuseks Server-Sent Events sündmused.
+`message/send` ootab vaikimisi oskust. Funktsiooniga `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; aktsepteeritakse ka protonime `return_immediately` ) tuleb vastus kohe pärast ülesande loomist tagasi, samal ajal kui oskus töötab. Järgige ülesannet klahviga `tasks/get` kuni selle olek on `completed` (artefaktid on ülesandel), `failed` (oskus, mis ebaõnnestub, jätab sõnumi kandma ühe `error` artefakti; ülesandel, mis ületab oma TTL on tühi `artifacts` massiiv ja selle viimane `events` kirje kannab sõnumit, `Task expired` või `TTL expired`) `cancelled` Oskuste tulemust `metadata` ( `smart-routing` puhul: marsruutimise selgitus, kulu ümbrik, poliitikaotsus) ülesandele ei salvestata: `tasks/get` tagastab artefaktid ja ainult blokeerimisvastus või voog kannab neid metaandmeid.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Vastus:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Nimetatakse `SendMessage`, sama päring vastab `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Seejärel järgib A2A 1.0 klient toimingut käsuga `GetTask` ja peatab selle käsuga `CancelTask`.
+
+Ülesande kestus on 5 minutit: TTL aegumisel veel töötavale ülesandele on märgitud `failed`. `smart-routing` oskus piirab ka selle ülesvoolu kõnet, vaikimisi 30 s; määrake `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` pikemate päringute jaoks.
+
+### `message/stream` — SSE Voogesitus
+
+Sama mis `message/send`, kuid tagastab serveri poolt saadetud sündmused reaalajas voogesituse jaoks.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — ülesande oleku pärimine
+### `tasks/get` — Päringu ülesande olek
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — ülesande tühistamine
+A2A 1.0 nimi on `GetTask` ja ülesandeks on `params.id`. Selle tulemuseks on ülesanne ise, ilma `task` mähiseta: olek on `status.state` (`"TASK_STATE_COMPLETED"`), täidetud ülesande tekst on `artifacts` ja `status.message` ning ebaõnnestunud ülesanne ütleb miks `status.message`.
+
+### `tasks/cancel` — Ülesande tühistamine
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 nimi on `CancelTask`. See tagastab ülesande nii, nagu `GetTask` teeb, olekuga `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,11 +194,11 @@ OmniRoute paljastab 6 A2A oskust, mis on ühendatud `src/lib/a2a/taskExecution.t
 | Tervisearuanne        | `health-report`      | Agregeerib kaitselülitit, jahtumist, lukustuse olekut pakkuja kohta                                                                                                                  | tervis, vastupidavus       | "Kuva kõigi teenuseosutajate tervislik seisund" |
 | Loetlege võimalused   | `list-capabilities`  | Tagastab täieliku 45 kirjest koosneva agendioskuste kataloogi (23 API + 21 CLI + 1 konfiguratsioon) allahindluste tabelina koos töötlemata SKILL.md URLs iga konteksti sisestamiseks | kataloog, avastus, oskused | "Loetlege kõik OmniRoute võimalused"            |
 
-> Agendikaarti tuleks hoida vastavuses reaalajas 590 pakkuja kataloogiga; pakkujate arv ja free/no-auth metaandmed pärinevad käitusaja registrist.
+> Agendikaarti tuleks hoida vastavuses reaalajas 590-pakkujakataloogiga; pakkujate arv ja free/no-auth metaandmed pärinevad käitusaja registrist.
 
 ### `list-capabilities` oskuste üksikasjad
 
-`list-capabilities` oskus on eriti kasulik välisagentidele, kes peavad enne API -kõnede saatmist avastama, mida OmniRoute paljastab. See tagastab struktureeritud allahindluste tabeli artefakti:
+`list-capabilities` oskus on eriti kasulik välisagentidele, kes peavad enne API-kõnede saatmist avastama, mida OmniRoute paljastab. See tagastab struktureeritud allahindluste tabeli artefakti:
 
 ```
 | ID | Name | Category | Area | Endpoints/Commands | Raw URL |

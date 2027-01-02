@@ -407,13 +407,15 @@ Traduções comuns:
 
 ## Servidor MCP
 
-`open-sse/mcp-server/` implementa o servidor do **Model Context Protocol**:
+`open-sse/mcp-server/` implementa o** Protocolo de Contexto do Modelo** servidor:
 
-- **110 ferramentas** (gerenciamento de provedores, combinações, memória, cache, compactação, proxy, habilidades, gamificação, plugins, Notion, Obsidian, corpus local)
-- **3 transportes**: stdio, SSE, Streamable HTTP
-- **33 escopos** para autorização granular
+- **Ferramentas** (gerenciamento de provedores, combos, memória, cache, compressão, proxy, habilidades, gamificação, plugins, Notion, Obsidian, corpus local)
+- **3 transportes** : stdio, SSE, HTTP transmitível
+- **Escopos** para autorização refinada
 
-### Registro de ferramentas
+[MCP-SERVER.md](MCP-SERVER.md) tem a contagem atual de ferramentas.
+
+### Registro de ferramenta
 
 As ferramentas são registradas como arquivos independentes em `open-sse/mcp-server/tools/`, cada um exportando um nome, esquema, manipulador e escopo:
 
@@ -434,19 +436,19 @@ export default {
 ### Transportes
 
 ```ts
-// stdio (uso via CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (streaming baseado em HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP moderno)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Autorização
 
-Toda chamada de ferramenta passa por verificações de escopo (`open-sse/mcp-server/auth/`):
+Cada chamada de ferramenta passa por verificações de escopo (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -490,7 +492,7 @@ Isso processa:
 
 | Arquivo                       | Propósito                                                     |
 | ----------------------------- | ------------------------------------------------------------- |
-| `providerRegistry.ts`         | Registro de modelo de bate-papo no catálogo de provedores 590 |
+| `providerRegistry.ts`         | Registro de modelo de bate-papo no catálogo de 590 provedores |
 | `providerModels.ts`           | Aliases de modelo, mapeamento de formato                      |
 | `constants.ts`                | Tempos limite, limites, códigos de status                     |
 | `defaultThinkingSignature.ts` | Assinatura de pensamento Claude padrão                        |

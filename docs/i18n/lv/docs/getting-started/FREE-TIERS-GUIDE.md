@@ -45,8 +45,8 @@ OmniRoute **apkopo** konfigurētos savienojumus vienā galapunktā. Jums joproj�
 
 Šiem pakalpojumu sniedzējiem ir** bezmaksas līmeņi** ar īpašiem ierobežojumiem:
 
-| Pakalpojumu sniedzējs           | Bezmaksas limits                                                                                            | Modeļi                             | Labākais priekš |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------- | --------------- |
+| Pakalpojumu sniedzējs           | Bezmaksas limits                                                                                            | Labākais priekš                    |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | **GitHub modeļi**               | Revidētais kopfonda aprēķins ~ 18M tokens/month                                                             | Plašs modeļa novērtējums           |
 | **Apskāva seja**                | Neliels periodisks ikmēneša baseins                                                                         | Eksperimenti un modeļu dažādība    |
 | **OpenRouter bezmaksas modeļi** | Kopīgs pieprasījums ierobežots baseins; pēc izvēles vienreizēja papildināšana palielina periodisko pabalstu | Plašs rezerves katalogs            |

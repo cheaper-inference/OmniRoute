@@ -119,14 +119,11 @@ příčka je zařazena do pořadí, ale nikdy není omezena. Od v3.8.51 je nasta
 schématem přijímáno, ale zatím NENÍ vynucováno — považujte je za rezervovanou konfiguraci, nikoli za aktivní limit útraty. Řazení příček, vyčerpání na základě kvóty a opětovné zařazení po resetu fungují
 i bez něj.
 
-## Kompozice
+## Složení
 
-`subscription` a `thrifty` jsou hodnoty `AutoTier`, takže je lze kombinovat s každou kategorií:
-`auto/coding:thrifty`, `auto/reasoning:subscription` a tak dále. Obě samostatná ID
-(`auto/subscription`, `auto/thrifty`) jsou zveřejněna v `/v1/models` a na řídicím panelu.
+`subscription` a `thrifty` jsou hodnoty `AutoTier`, takže se skládají s každou kategorií a každou [rodinou modelů](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` atd. Dvě ploché id (`auto/subscription`, `auto/thrifty`) jsou inzerovány v `/v1/models` a na přístrojové desce.
 
-Ani jedno ID nepatří do placené úrovně, takže `isPaidTierAutoId()` pro obě vrací `false` a
-`auto/subscription` zůstane zachováno při použití `hidePaidModels`.
+Ani jedno id není placené úrovně, takže `isPaidTierAutoId()` vrátí `false` pro oba a `auto/subscription` přežije `hidePaidModels`.
 
 ## Kde se kód nachází
 

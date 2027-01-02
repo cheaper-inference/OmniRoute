@@ -39,7 +39,7 @@
 
 - `src/shared/constants/providers/`のプロバイダー定義と`src/shared/constants/providers.ts`のその構成。
 - `open-sse/config/providerRegistry.ts`またはその抽出されたレジストリ ファイルのモデルと機能。
-- Executor/translator選択、 OAuthまたは API キーの構成、およびダッシュボード アセット。再生成された`docs/reference/PROVIDER_REFERENCE.md`またはREADMEダイアグラムをコミットしないでください。リリースの更新によってそれらが書き換えられます (`check:pr-derived-paths` 、それらを運ぶ機能PRに失敗します)。
+- Executor/translator選択、 OAuthまたは API キーの構成、およびダッシュボード アセット。再生成された`docs/reference/PROVIDER_REFERENCE.md`またはREADMEダイアグラムをコミットしないでください。リリースの更新によってそれらが書き換えられます (`check:pr-derived-paths`、それらを運ぶ機能PRに失敗します)。
 - 公開資格情報には`resolvePublicCred()`使用する必要があります。エラー応答では、サニタイズされた共有エラー ヘルパーを使用する必要があります。 `docs/security/PUBLIC_CREDS.md` (git; `/docs`にコンパイルされていない)」および[「エラーのサニタイズ」](../security/ERROR_SANITIZATION.md)を参照してください。
 
 **集中ループ**
@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **集中ループ**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **集中ループ**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - CLIカタログは`bin/cli/locales/`の下に別に存在します。
 - ICUプレースホルダーとタグを正確に保持します。 product/provider/model名、プロトコル名とヘッダー名、コマンド、 code/JSON識別子、 URLs、環境変数、または`OmniRoute`、 `OAuth`、 `MCP`、 `A2A`などの保護された用語は翻訳しないでください。現在のソース リストは`scripts/i18n/glossary/protected-terms.json`です。
 
-フィーチャーPR `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`) のみを編集します。他のロケールは、リリース更新または翻訳ウェーブ (`docs/guides/I18N.md` → "Feature PRs touch `en.json` Only") によってリリースごとに 1 回完了します。 `npm run check:pr-derived-paths` 、別のロケール カタログを編集する機能PRに失敗します。
+フィーチャーPR `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`) のみを編集します。他のロケールは、リリース更新または翻訳ウェーブ (`docs/guides/I18N.md` → "Feature PRs touch `en.json` Only") によってリリースごとに 1 回完了します。 `npm run check:pr-derived-paths`、別のロケール カタログを編集する機能PRに失敗します。
 
 **集中ループ**
 
@@ -131,14 +131,14 @@ npm run lint
 **集中ループ**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
 ```
 
-動作が解析、ファイル、または終了ステータスに依存する場合は、一時データ ディレクトリで正確なコマンドを使用してください。 CIより広範なパッケージ アーティファクトとエコシステムのチェックを実行します。
+動作が解析、ファイル、または終了ステータスに依存する場合は、一時データ ディレクトリで正確なコマンドを使用します。 CIより広範なパッケージ アーティファクトとエコシステムのチェックを実行します。
 
 ### データベース
 
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ npm run lint
 **集中ループ**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

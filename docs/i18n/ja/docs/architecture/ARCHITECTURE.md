@@ -8,77 +8,76 @@
 
 ## エグゼクティブサマリー
 
-OmniRoute は Next.js 上に構築されたローカル AI ルーティングゲートウェイおよびダッシュボードです。
-単一の OpenAI 互換エンドポイント（`/v1/*`）を提供し、複数のアップストリームプロバイダー間で、変換、フォールバック、トークン更新、使用状況追跡を行いながらトラフィックをルーティングします。
+OmniRouteは、ローカルAIルーティング ゲートウェイおよびNext.js上に構築されたダッシュボードです。これは、単一の OpenAI 互換エンドポイント (`/v1/*`) を提供し、変換、フォールバック、トークン更新、および使用状況追跡を使用して、複数の上流プロバイダー間でトラフィックをルーティングします。
 
-主な機能:
+コア機能:
 
-- CLI/ツール向けの OpenAI 互換 API サーフェス（590 プロバイダー、159 エグゼキューターモジュール）
-- プロバイダー形式間のリクエスト/レスポンス変換
-- モデルコンボフォールバック（複数モデルのシーケンス）
-- 構造化されたコンボステップ（`provider + model + connection`）と、`compositeTiers` による実行時の順序付け
-- アカウントレベルのフォールバック（プロバイダーごとの複数アカウント）
-- メインのチャットパスにおけるクォータ事前チェックおよびクォータ対応 P2C アカウント選択
-- OAuth + API キープロバイダー接続管理（27 個の OAuth プロバイダーモジュール）
-- `/v1/embeddings` による埋め込み生成（18 プロバイダー）
-- `/v1/images/generations` による画像生成（10 以上のプロバイダー、20 以上のモデル）
-- `/v1/audio/transcriptions` による音声文字起こし（18 プロバイダー）
-- `/v1/audio/speech` によるテキスト読み上げ（24 個の組み込みプロバイダー）
-- `/v1/videos/generations` による動画生成（ComfyUI + SD WebUI）
-- `/v1/music/generations` による音楽生成（ComfyUI）
-- `/v1/search` によるウェブ検索（20 プロバイダー）
-- `/v1/moderations` によるモデレーション
-- `/v1/rerank` によるリランキング
-- 推論モデル向けの Think タグ解析（`<think>...</think>`）
-- 厳密な OpenAI SDK 互換性のためのレスポンスサニタイズ
-- プロバイダー間の互換性を実現するロール正規化（developer→system、system→user）
-- 構造化出力変換（json_schema → Gemini responseSchema）
-- プロバイダー、キー、エイリアス、コンボ、設定、料金のローカル永続化（231 DB モジュール）
-- 使用状況/コスト追跡およびリクエストログ
-- マルチデバイス/状態同期向けのオプションのクラウド同期
-- API アクセス制御用の IP 許可リスト/ブロックリスト
-- 推論予算管理（passthrough/auto/custom/adaptive）
-- グローバルシステムプロンプトの注入
-- セッション追跡およびフィンガープリンティング
-- プロバイダー固有のプロファイルによるアカウント単位の拡張レート制限
-- プロバイダーの耐障害性を高めるサーキットブレーカーパターン
-- Mutex ロックによるサンダリングハード保護
+- OpenAI 互換のAPI surface for CLI/tools (590 プロバイダー、159 エクゼキューター モジュール)
+- プロバイダ形式間のRequest/response変換
+- モデル コンボ フォールバック (マルチモデル シーケンス)
+- `compositeTiers`によるランタイム順序付けを備えた構造化コンボ ステップ (`provider + model + connection`)
+- アカウントレベルのフォールバック (プロバイダーごとにマルチアカウント)
+- メイン チャット パスでのクォータ プリフライトとクォータ対応P2Cアカウントの選択
+- OAuth + API キープロバイダー接続管理 (27 OAuthプロバイダーモジュール)
+- `/v1/embeddings`による埋め込み生成 (18 プロバイダー)
+- `/v1/images/generations`によるイメージ生成 (10 の+プロバイダー、20 の+モデル)
+- `/v1/audio/transcriptions`経由の音声文字起こし (18 プロバイダー)
+- `/v1/audio/speech`経由のテキスト読み上げ (24 の組み込みプロバイダー)
+- `/v1/videos/generations`によるビデオ生成 (ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI) による音楽生成
+- `/v1/search`経由の Web 検索 (20 プロバイダー)
+- `/v1/moderations`によるモデレーション
+- `/v1/rerank`による再ランキング
+- 推論モデルのためのタグ解析 (`<think>...</think>`) を考える
+- 厳密なOpenAI SDK互換性のための応答のサニタイズ
+- プロバイダ間の互換性のための役割の正規化 (開発者→システム、システム→ユーザー)
+- 構造化出力変換 (json_schema → Gemini responseSchema)
+- プロバイダー、キー、エイリアス、コンボ、設定、価格設定のローカル永続化 (231 DBモジュール)
+- Usage/cost追跡とリクエストのロギング
+- multi-device/state同期用のオプションのクラウド同期
+- APIアクセス制御の場合はIP allowlist/blocklist
+- 考える予算管理 (passthrough/auto/custom/adaptive)
+- グローバル システム プロンプト インジェクション
+- セッション追跡とフィンガープリンティング
+- プロバイダー固有のプロファイルによるアカウントごとの強化されたレート制限
+- プロバイダーの回復力を高めるサーキット ブレーカー パターン
+- ミューテックスロックによるアンチサンダーリングハード保護
 - 署名ベースのリクエスト重複排除キャッシュ
-- ドメイン層: コストルール、フォールバックポリシー、ロックアウトポリシー
-- Context Relay: アカウントローテーションの継続性を保つセッション引き継ぎサマリー
-- ドメイン状態の永続化（フォールバック、予算、ロックアウト、サーキットブレーカー用の SQLite 書き込みスルーキャッシュ）
-- リクエストを一元評価するポリシーエンジン（ロックアウト → 予算 → フォールバック）
-- p50/p95/p99 レイテンシー集計によるリクエストテレメトリ
-- `combo_execution_key` / `combo_step_id` によるコンボターゲットのテレメトリおよび過去のコンボターゲットの健全性
-- エンドツーエンドトレーシング用の相関 ID（X-Request-Id）
-- API キーごとのオプトアウトに対応したコンプライアンス監査ログ
-- LLM 品質保証用の評価フレームワーク
-- プロバイダーのサーキットブレーカー状態をリアルタイム表示するヘルスダッシュボード
-- 3 種類のトランスポート（stdio/SSE/Streamable HTTP）に対応する MCP Server（110 ツール）
-- スキルおよびタスクライフサイクルを備えた A2A Server（JSON-RPC 2.0 + SSE）
-- メモリシステム（抽出、注入、検索、要約）
-- スキルシステム（レジストリ、エグゼキューター、サンドボックス、組み込みスキル）
-- 証明書管理および DNS 処理を備えた MITM プロキシ
+- ドメイン層: コスト ルール、フォールバック ポリシー、ロックアウト ポリシー
+- コンテキスト リレー: アカウント ローテーションの継続性のためのセッション ハンドオフの概要
+- ドメイン状態の永続性 (フォールバック、バジェット、ロックアウト、サーキット ブレーカー用のSQLiteライトスルー キャッシュ)
+- 一元化されたリクエスト評価のためのポリシー エンジン (ロックアウト→バジェット→フォールバック)
+- p50/p95/p99レイテンシ集約を使用したテレメトリのリクエスト
+- `combo_execution_key` / `combo_step_id`を介したコンボ ターゲット テレメトリと履歴コンボ ターゲット ヘルス
+- エンドツーエンド トレース用の相関ID (X-Request-Id)
+- APIキーごとのオプトアウトによるコンプライアンス監査ログ
+- LLM品質保証の評価フレームワーク
+- リアルタイムのプロバイダーのサーキット ブレーカー ステータスを表示するヘルス ダッシュボード
+- 3 つのトランスポートを備えたMCPサーバー (stdio/SSE/Streamable HTTP)
+- スキルとタスクのライフサイクルを備えたA2Aサーバー (JSON-RPC 2.0 + SSE)
+- 記憶システム（抽出、挿入、検索、要約）
+- スキル システム (レジストリ、エグゼキューター、サンドボックス、組み込みスキル)
+- 証明書管理とDNS処理を備えたMITMプロキシ
 - プロンプトインジェクションガードミドルウェア
-- Caveman、RTK、積層パイプライン、圧縮コンボ、言語パック、分析機能を備えたプロンプト圧縮パイプライン
-- ACP（Agent Communication Protocol）レジストリ
-- モジュール式 OAuth プロバイダー（`src/lib/oauth/providers/` 配下の 22 個の個別モジュール）
-- アンインストール/完全アンインストールスクリプト
-- OAuth 環境修復アクション
-- OpenAI 互換 WS クライアント向け WebSocket ブリッジ（`/v1/ws`）
-- 同期トークン管理（発行/失効、ETag バージョン付き設定バンドルのダウンロード）
-- ファーストクラスプロバイダープリセットとしての GLM Thinking（`glmt`）
-- ハイブリッドトークンカウント（プロバイダー側の `/messages/count_tokens` と推定フォールバック）
-- モデルエイリアスの自動シード（起動時に 30 以上のプロキシ間方言を正規化）
-- SSRF ガード、プライベート URL ブロック、設定可能なリトライを備えた安全な外向きフェッチ
-- 設定可能な `requestRetry` および `maxRetryIntervalSec` によるクールダウン対応チャットリトライ
-- 起動時の Zod によるランタイム環境検証
-- ページネーション、プロバイダー CRUD イベント、SSRF ブロック検証ログに対応するコンプライアンス監査 v2
+- Caveman、 RTK、スタックされたパイプライン、圧縮コンボ、言語パック、分析を使用したプロンプト圧縮パイプライン
+- ACP (エージェント通信プロトコル) レジストリ
+- モジュラーOAuthプロバイダー ( `src/lib/oauth/providers/`の下に 22 個の個別モジュール)
+- Uninstall/full-uninstallスクリプト
+- OAuth環境修復アクション
+- OpenAI 互換のWSクライアント用のWebSocketブリッジ (`/v1/ws`)
+- 同期トークン管理 (issue/revoke、ETag バージョンの構成バンドルのダウンロード)
+- GLM Thinking (`glmt`) ファーストクラスプロバイダーのプリセット
+- ハイブリッド トークン カウンティング (推定フォールバックを備えたプロバイダー側の`/messages/count_tokens` )
+- モデルエイリアスの自動シード (起動時に 30 の+クロスプロキシ方言正規化)
+- SSRFガード、プライベートURLブロッキング、構成可能な再試行による安全なアウトバウンドフェッチ
+- 構成可能な`requestRetry`および`maxRetryIntervalSec`によるクールダウンを意識したチャットの再試行
+- 起動時にZodを使用したランタイム環境の検証
+- ページネーション、プロバイダーCRUDイベント、SSRF ブロックされた検証ログを備えたコンプライアンス監査 v2
 
-主要なランタイムモデル:
+プライマリ ランタイム モデル:
 
-- `src/app/api/*` 配下の Next.js アプリルートが、ダッシュボード API と互換性 API の両方を実装
-- `src/sse/*` + `open-sse/*` の共有 SSE/ルーティングコアが、プロバイダー実行、変換、ストリーミング、フォールバック、使用状況を処理
+- `src/app/api/*`の下のNext.jsアプリ ルートは、ダッシュボードAPIsと互換性APIs両方を実装します。
+- `src/sse/*` + `open-sse/*`の共有SSE/routingコアは、プロバイダーの実行、変換、ストリーミング、フォールバック、および使用を処理します。
 
 ## 参照図
 
@@ -112,52 +111,46 @@ v3.8.0 プラットフォームの正規かつバージョン管理された Mer
 - ローカルプロセス外のプロバイダー SLA/コントロールプレーン
 - 外部 CLI バイナリ自体（Claude CLI、Codex CLI など）
 
-## ダッシュボード画面（現行）
+## ダッシュボード表面（現在）
 
-`src/app/(dashboard)/dashboard/` 配下の主要ページ：
+`src/app/(dashboard)/dashboard/`のメインページ:
 
-- `/dashboard` — クイックスタート + プロバイダー概要
-- `/dashboard/endpoint` — エンドポイントプロキシ + MCP + A2A + API エンドポイントのタブ
-- `/dashboard/providers` — プロバイダー接続と認証情報
-- `/dashboard/combos` — コンボ戦略、テンプレート、ステップベースのビルダー、モデルルーティングルール、手動で永続化される順序
-- `/dashboard/auto-combo` — Auto Combo Engine：スコアリングの重み、モードパック、仮想ファクトリープリセット、テレメトリ
-- `/dashboard/costs` — コスト集計と料金の可視化
-- `/dashboard/analytics` — 使用状況分析、評価、コンボターゲットの健全性
-- `/dashboard/limits` — クォータ／レート制御
-- `/dashboard/cli-tools` — CLI オンボーディング、ランタイム検出、設定生成
-- `/dashboard/agents` — 検出された ACP エージェント + カスタムエージェント登録
-- `/dashboard/cloud-agents` — クラウドホスト型エージェントタスク（Codex Cloud、Devin、Jules）とタスクのライフサイクル
-- `/dashboard/skills` — A2A スキルレジストリ、サンドボックス実行、組み込みスキルカタログ
-- `/dashboard/memory` — 永続的な会話メモリの検査と取得
-- `/dashboard/webhooks` — 送信 Webhook サブスクリプション、シークレットのローテーション、再試行統計
-- `/dashboard/batch` — バッチジョブの送信と進捗
-- `/dashboard/cache` — リードスルーキャッシュと推論キャッシュの統計、エビクション制御
-- `/dashboard/playground` — 設定済みの任意のコンボ／モデルを使用する対話型チャットプレイグラウンド
-- `/dashboard/changelog` — アプリ内変更履歴ビューアー（`CHANGELOG.md` をレンダリング）
-- `/dashboard/system` — ランタイム診断、バージョン情報、環境検証画面
-- `/dashboard/onboarding` — 新規インストール向けの初回セットアップウィザード
-- `/dashboard/media` — 画像／動画／音楽プレイグラウンド
-- `/dashboard/search-tools` — 検索プロバイダーのテストと履歴
-- `/dashboard/health` — 稼働時間、サーキットブレーカー、レート制限、クォータ監視対象セッション
-- `/dashboard/logs` — リクエスト／プロキシ／監査／コンソールログ
-- `/dashboard/settings` — システム設定タブ（全般、ルーティング、コンボのデフォルトなど）
-- `/dashboard/context/caveman` — Caveman 圧縮ルール、言語パック、プレビュー、出力モード
-- `/dashboard/context/rtk` — RTK コマンド出力フィルター、プレビュー、ランタイム安全設定
-- `/dashboard/context/combos` — ルーティングコンボに割り当てられた名前付き圧縮パイプライン
-- `/dashboard/translator` — トランスレーターの検査とリクエスト形式変換のプレビュー
-- `/dashboard/audit` — ページネーションと構造化メタデータを備えたコンプライアンス監査ログブラウザー
-- `/dashboard/usage` — `usage_history` に紐づくリクエスト単位の使用状況ブラウザー
-- `/dashboard/compression` — 圧縮分析、統計、パイプライン割り当て
-- `/dashboard/api-manager` — API キーのライフサイクルとモデル権限
+- `/dashboard` —クイック スタート+プロバイダーの概要
+- `/dashboard/endpoint` —エンドポイント プロキシ+ MCP + API A2A +タブ
+- `/dashboard/providers` —プロバイダーの接続と資格情報
+- `/dashboard/combos` —コンボ戦略、テンプレート、ステップベースのビルダー、モデル ルーティング ルール、手動での永続的な順序付け
+- `/dashboard/auto-combo` —オート コンボ エンジン: スコアリング ウェイト、モード パック、仮想ファクトリー プリセット、テレメトリ
+- `/dashboard/costs` —コスト集計と価格の可視性
+- `/dashboard/analytics` —使用状況分析、評価、コンボ ターゲットの健全性
+- `/dashboard/limits` — quota/rateコントロール
+- `/dashboard/cli-tools` — CLIオンボーディング、ランタイム検出、構成生成
+- `/dashboard/agents` —検出されたACPエージェント+カスタム エージェントの登録
+- `/dashboard/cloud-agents` —クラウドホスト型エージェントタスク (Codex Cloud、 Devin、 Jules) とタスクのライフサイクル
+- `/dashboard/skills` — A2Aスキル レジストリ、サンドボックス実行、組み込みスキル カタログ
+- `/dashboard/memory` —永続的な会話型メモリの検査と取得
+- `/dashboard/webhooks` —アウトバウンド Webhook サブスクリプション、シークレット ローテーション、再試行統計
+- `/dashboard/batch` —バッチ ジョブの送信と進行状況
+- `/dashboard/cache` —リードスルーおよび推論キャッシュ統計、エビクション制御
+- `/dashboard/playground` —設定されたcombo/modelに対する対話型チャット プレイグラウンド
+- `/dashboard/changelog` —アプリ内変更ログ ビューア ( `CHANGELOG.md`をレンダリング)
+- `/dashboard/runtime` —ライブサーキットブレーカー、クールダウン、モデルのロックアウト、セッションおよびクォータのアラート
+- `/dashboard/system/proxy` —送信プロバイダー接続用のアップストリーム プロキシ設定
+- `/dashboard/onboarding` —新規インストール用の初回実行セットアップ ウィザード
+- 画像、ビデオ、音楽、音声などのメディアの種類ごとにグループ化された`/dashboard/media-providers` —プロバイダー
+- `/dashboard/search-tools` —検索プロバイダーのテストと履歴
+- `/dashboard/health` —稼働時間、サーキット ブレーカー、レート制限、クォータ監視セッション
+- `/dashboard/logs` — request/proxy/audit/consoleログ
+- `/dashboard/settings` —システム設定タブ (一般、ルーティング、コンボのデフォルトなど)
+- `/dashboard/context/caveman` — Caveman 圧縮ルール、言語パック、プレビュー、および出力モード
+- `/dashboard/context/rtk` — RTKコマンド出力フィルター、プレビュー、およびランタイム安全設定
+- `/dashboard/context/combos` —ルーティング コンボに割り当てられた名前付き圧縮パイプライン
+- `/dashboard/translator` —トランスレータの検査とリクエスト形式の変換プレビュー
+- `/dashboard/audit` —ページネーションと構造化メタデータを備えたコンプライアンス監査ログ ブラウザ
+- `/dashboard/usage` — `usage_history`に関連付けられたリクエストごとの使用ブラウザ
+- `/dashboard/compression` —圧縮分析、統計、およびパイプライン割り当て
+- `/dashboard/api-manager` — APIキーのライフサイクルとモデルの権限
 
-UI レイヤー：すべてのページは単一のシェル内でレンダリングされます — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx`（キットの
-`SidebarProvider`/`SidebarInset`、OmniRoute の `Sidebar.tsx` と `Header.tsx`）。各ページは、
-`@/shared/components`（`packages/ui-kit` にベンダー管理されている Keak CI UI Kit のアダプター）、
-またはキットのコンポーネントサブパス（`@omniroute/ui-kit/table`、`…/page-header`）から
-構成要素をインポートし、アイコンは `<Icon>`（`ICON_MAP` → Lucide）を介して使用します。
-テーマ（デフォルトは `system`、ライト／ダーク）とトークンは、`src/app/globals.css` のブリッジを介して
-キットから提供されます。詳細：`docs/architecture/DESIGN_SYSTEM.md`。
+UIレイヤー: すべてのページは 1 つのシェル— `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (キットの`SidebarProvider`/`SidebarInset`、 OmniRouteの`Sidebar.tsx`および`Header.tsx`) 内でレンダリングされます。ページは、 `@/shared/components` ( `packages/ui-kit`のベンダーの Keak CI UI Kit 上のアダプター) またはキット コンポーネントのサブパス (`@omniroute/ui-kit/table`、 `…/page-header`) から構成要素をインポートし、 `<Icon>` (`ICON_MAP` → Lucide) を介してアイコンをインポートします。テーマ (デフォルトでは`system`、 light/dark) とトークンは、 `src/app/globals.css`のブリッジを介してキットから取得されます。詳細: `docs/architecture/DESIGN_SYSTEM.md`。
 
 ## システム全体のコンテキスト
 
@@ -401,13 +394,13 @@ Cloud Agents は、統一された DB ベースのタスク ライフサイク�
 - 予約済みポリシー エンジン: `src/domain/policyEngine.ts` —ロックアウト→バジェット→フォールバック評価
 - コストルール: `src/domain/costRules.ts`
 - フォールバック ポリシー: `src/domain/fallbackPolicy.ts`
-- ロックアウトポリシー: `src/domain/lockoutPolicy.ts`
+- ロックアウト ポリシー: `src/domain/lockoutPolicy.ts`
 - タグベースのルーティング: `src/domain/tagRouter.ts`
 - 予約済みコンボ リゾルバー: `src/domain/comboResolver.ts` —スタンドアロン選択コントラクト。ライブコンボルーティングは`open-sse/services/combo.ts`に実装されています
 - Connection/modelルール結合者: `src/domain/connectionModelRules.ts`
 - モデルの可用性スナップショット: `src/domain/modelAvailability.ts`
 - プロバイダーの有効期限追跡: `src/domain/providerExpiration.ts`
-- クォータ キャッシュ: `src/domain/quotaCache.ts`。プロバイダーはクォータ ウィンドウを追加および削除します (OpenAI 、一部のプランでは 5 時間のCodexウィンドウを削除しました)。そのため、プロバイダーのアダプターが完了したことを証明する使用状況 (`quotasComplete`、 `src/lib/usage/usageReading.ts`参照) がアカウントのフル ウィンドウ セットになります。以前に知られていたが存在しないウィンドウはキャッシュ内でリタイアされ、 `quota_snapshots`では再起動によってリハイドレートされ (追加されたリタイアメント レコード)、永続化されたCodexクォータ状態とClaudeでリタイアされます。の飽和バケット。部分的な証拠 (応答ヘッダー、古いコピー) は、それが保持するウィンドウのみを更新します。
+- クォータ キャッシュ: `src/domain/quotaCache.ts`。プロバイダーはクォータ ウィンドウを追加および削除します (OpenAI、一部のプランでは 5 時間のCodexウィンドウを削除しました)。そのため、プロバイダーのアダプターが完了したことを証明する使用状況 (`quotasComplete`、 `src/lib/usage/usageReading.ts`参照) がアカウントのフル ウィンドウ セットになります。以前に知られていたが存在しないウィンドウはキャッシュ内でリタイアされ、 `quota_snapshots`では再起動によってリハイドレートされ (追加されたリタイアメント レコード)、永続化されたCodexクォータ状態とClaudeでリタイアされます。の飽和バケット。部分的な証拠 (応答ヘッダー、古いコピー) は、それが保持するウィンドウのみを更新します。
 - 劣化状態: `src/domain/degradation.ts`
 - 構成監査: `src/domain/configAudit.ts`
 - OmniRoute応答メタデータ ビルダー: `src/domain/omnirouteResponseMeta.ts`
@@ -418,7 +411,7 @@ Cloud Agents は、統一された DB ベースのタスク ライフサイク�
 認可パイプラインは、すべての受信リクエストを分類し、ディスパッチ前に適切なポリシー チェーンを適用します。
 
 - パイプライン エントリ: `src/server/authz/pipeline.ts`
-- リクエスト分類子: `src/server/authz/classify.ts` — 、パブリック互換性ルートと管理ルートを区別します。
+- リクエスト分類子: `src/server/authz/classify.ts` —、パブリック互換性ルートと管理ルートを区別します。
 - パブリックルートインベントリ: `src/shared/constants/publicApiRoutes.ts`
 - ポリシー: `src/server/authz/policies/` —コンポーズ可能な述語 (`requireApiKey`、 `requireManagement`、 `requireFreshAuth`など)
 - ヘッダーユーティリティ: `src/server/authz/headers.ts`
@@ -432,6 +425,8 @@ Cloud Agents は、統一された DB ベースのタスク ライフサイク�
 ### F. ワークフローFSMとタスク認識ルーター
 
 検出されたワークフローの段階 (計画、実行、レビュー) とバックグラウンド タスクのアフィニティに基づいてトラフィックを誘導する、コンボ選択の上に階層化された有限ステート マシン駆動のルーター。
+
+タスク認識ルーターが[拒否さ](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503)れる`auto`ルートを選択すると、リクエストは要求したモデル (`src/sse/handlers/chat/taskAwareRoute.ts`) を保持します。
 
 - ワークフローFSM: `open-sse/services/workflowFSM.ts`
 - タスク認識ルーター: `open-sse/services/taskAwareRouter.ts`
@@ -447,9 +442,9 @@ FSMトランジションはオート コンボのスコアリングに反映さ�
 - Antigravity 429 エンジン: `open-sse/services/antigravity429Engine.ts` (ID をローテーションし、応答ヘッダーをスクラブし、 `antigravityCredits.ts`、 `antigravityHeaderScrub.ts`、 `antigravityHeaders.ts`、 `antigravityIdentity.ts`、 `antigravityVersion.ts`を介してcredits/version追跡を駆動します)
 - Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (per-request budget of upstream 429s across all hosts, `ANTIGRAVITY_MAX_429_ATTEMPTS`; an identical re-send of a refused body is answered locally; `src/sse/handlers/chat.ts` does not restart such a request through the cooldown-aware retry)
 - ModelScopeクォータ ポリシー: `open-sse/services/modelscopePolicy.ts`
-- ClaudeコードCCH (互換性チャネル ハンドシェイク): `open-sse/services/claudeCodeCCH.ts`、および`claudeCodeCompatible.ts`、 `claudeCodeConstraints.ts`、 `claudeCodeExtraRemap.ts`、 `claudeCodeToolRemapper.ts`
-- Claudeコードフィンガープリント整形: `open-sse/services/claudeCodeFingerprint.ts`
-- Claudeコード難読化: `open-sse/services/claudeCodeObfuscation.ts`
+- Claude Code CCH (互換性チャネル ハンドシェイク): `open-sse/services/claudeCodeCCH.ts`、および`claudeCodeCompatible.ts`、 `claudeCodeConstraints.ts`、 `claudeCodeExtraRemap.ts`、 `claudeCodeToolRemapper.ts`
+- Claude Codeフィンガープリント整形: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Code難読化: `open-sse/services/claudeCodeObfuscation.ts`
 
 完全なステルス プレイブックと運用ガイダンスについては、 `docs/security/STEALTH_GUIDE.md` (git; `/docs`にはコンパイルされていません) を参照してください。
 
@@ -464,7 +459,7 @@ FSMトランジションはオート コンボのスコアリングに反映さ�
   - DBレイヤー: `src/lib/db/reasoningCache.ts`
   - サービス層: `open-sse/services/reasoningCache.ts`
   - 再生セマンティクスについては、 [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md)参照してください。
-- **リードキャッシュ**— 、署名によってキー化された有効期間の短い応答キャッシュで、壊れた上流のSDKsからの同一の再試行を折りたたむために使用されます。
+- **リードキャッシュ**—、署名によってキー化された有効期間の短い応答キャッシュで、壊れた上流のSDKsからの同一の再試行を折りたたむために使用されます。
   - DBレイヤー: `src/lib/db/readCache.ts`
   - 統計エンドポイント: `GET /api/cache/stats`、 `/dashboard/cache`のダッシュボード
 

@@ -35,7 +35,7 @@ Kedua-dua profil ini ialah **pilihan peluasan skala untuk penggunaan yang mencap
 
 | Perkhidmatan | Imej                    | Pelabuhan   | Nota                                                   |
 | ------------ | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indeks HNSW ; volum berterusan `omniroute_qdrant_data` |
+| `qdrant`     | `qdrant/qdrant:v1.20.4` | `6333` HTTP | indeks HNSW ; volum berterusan `omniroute-qdrant-data` |
 
 **Pengaktifan:** flip `qdrantEnabled = true` dalam Tetapan UI** atau** tetapkan `QDRANT_HOST=qdrant` env. Lihat [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) untuk peraturan keutamaan (jadual tetapan → env var → lalai).
 

@@ -4,13 +4,15 @@
 
 ---
 
-> **Fastlås udgående trafik til en enkelt IP-familie — `auto`, `ipv4` eller `ipv6` — pr. proxy, så udgående trafik, der kun må bruge IPv6, aldrig ubemærket falder tilbage til IPv4.**
+> **Fastgør udgående trafik til en enkelt IP familie — `auto`, `ipv4` eller `ipv6` — pr. proxy, så en IPv6-only udgang aldrig siver tilbage til IPv4.**
 
-> **Autoritativ kilde:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute lader hver proxy have et **direktiv for adressefamilien for udgående trafik**. Som standard vælger operativsystemet IPv4 eller IPv6 (dual-stack, "Happy Eyeballs"). Når du indstiller direktivet til `ipv4` eller `ipv6`, fastlåser OmniRoute alle forbindelser gennem den pågældende proxy til den valgte familie og **lukker ved fejl** i stedet for at falde tilbage til den anden familie.
+> **Sandhedens kilde:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Denne side dokumenterer, hvad direktivet er, hvorfor det findes, hvor du konfigurerer det, og hvordan det fortolkes under kørsel.
+OmniRoute lader hver proxy bære en** adresse-familie udgående direktiv** . Som standard vælger OS IPv4 eller IPv6 (dual-stack, "Happy Eyeballs"). Når du indstiller direktivet til `ipv4` eller `ipv6`, stifter OmniRoute hver forbindelse gennem denne proxy til den valgte familie og** fejler lukket** i stedet for at falde tilbage til den anden familie.
+
+Denne side dokumenterer, hvad direktivet er, hvorfor det eksisterer, hvor du konfigurerer det, og hvordan runtime løser det.
 
 ---
 

@@ -20,20 +20,22 @@ pkg install nodejs python build-essential git
 
 Ikiwa ukamilishaji wa kifurushi asilia utashindwa, endesha tena amri ya `pkg install` iliyo hapo juu kisha ujaribu tena kusakinisha OmniRoute.
 
-## Kusakinisha
+## Sakinisha
 
-Endesha moja kwa moja kifurushi cha hivi karibuni kilichochapishwa:
+Endesha kifurushi kipya kilichochapishwa moja kwa moja:
 
 ```bash
 npx -y omniroute@latest
 ```
 
-Pia unaweza kukisakinisha kimfumo:
+Unaweza pia kusakinisha kimataifa:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Amri hii inaacha nje bendera `--ignore-scripts` ambayo viongozi wengine hutumia. Vifurushi vingine havina faili iliyojengwa awali ya Android, na hati zao za kusakinisha huweka mbadala. `@swc/core`, kwa mfano, inarudi kwenye muundo wake WebAssembly.
 
 ## Kuendesha
 

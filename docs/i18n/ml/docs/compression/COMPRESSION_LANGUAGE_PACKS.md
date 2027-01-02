@@ -18,16 +18,16 @@ open-sse/services/compression/rules/<language>/
 
 നിലവിൽ വിതരണം ചെയ്യുന്ന പാക്കുകൾ (`rules/` ഡയറക്ടറിയിലെ ഉള്ളടക്കവുമായി പരിശോധിച്ചുറപ്പിച്ചത്):
 
-| ഭാഷ                  | ഡയറക്ടറി       | നിലവിലുള്ള റൂൾ വിഭാഗങ്ങൾ                            |
-| -------------------- | -------------- | --------------------------------------------------- |
-| ഇംഗ്ലീഷ്             | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| സ്പാനിഷ്             | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ഭാഷ              | ഡയറക്ടറി        | നിലവിലുള്ള റൂൾ വിഭാഗങ്ങൾ                                |
+| ---------------- | -------------- | --------------------------------------------------- |
+| ഇംഗ്ലീഷ്           | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| സ്പാനിഷ്           | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | പോർച്ചുഗീസ് (ബ്രസീൽ) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ഇന്തോനേഷ്യൻ          | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ഇറ്റാലിയൻ            | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ജർമ്മൻ               | `rules/de/`    | `context`, `filler`, `structural`                   |
-| ഫ്രഞ്ച്              | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| ജാപ്പനീസ്            | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| ഇന്തോനേഷ്യൻ        | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ഇറ്റാലിയൻ         | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ജർമ്മൻ            | `rules/de/`    | `context`, `filler`, `structural`                   |
+| ഫ്രഞ്ച്             | `rules/fr/`    | `context`, `filler`, `structural`                   |
+| ജാപ്പനീസ്          | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
 > **തുല്യതാ കുറിപ്പ്:** `en`, `es`, `pt-BR`, `id`, `it` പാക്കുകളിൽ 5 വിഭാഗങ്ങളും പൂർണ്ണമായി ഉൾപ്പെടുന്നു; `de`, `fr`, `ja` എന്നിവ 3 വിഭാഗങ്ങളോടെയാണ് വിതരണം ചെയ്യുന്നത്. ലഭ്യമല്ലാത്ത `dedup`, `ultra` വിഭാഗങ്ങൾ അറിയിപ്പൊന്നുമില്ലാതെ അന്തർനിർമ്മിത ഇംഗ്ലീഷ് നിയമങ്ങളിലേക്ക് മടങ്ങുന്നു. ചെറിയ പാക്കുകളിലേക്ക് `dedup.json`, `ultra.json` എന്നിവ ചേർക്കുന്നതിനുള്ള സംഭാവനകൾ സ്വാഗതം ചെയ്യുന്നു.
 >
@@ -104,14 +104,14 @@ curl -X POST http://localhost:20128/api/compression/preview \
 
 v3.8.0-ൽ എല്ലാ 6 ഭാഷാ പാക്കുകൾക്കും ഓരോ Caveman തീവ്രതയിലും (LITE, FULL, ULTRA) പ്രയോഗിക്കപ്പെടുന്ന ഒരു `SHARED_BOUNDARIES` ക്ലോസ് ലഭിച്ചു. ചുറ്റുമുള്ള അനാവശ്യ പദങ്ങൾ നീക്കം ചെയ്യുന്നതിനെ പരിഗണിക്കാതെ, ഈ പാറ്റേണുകൾ അതേപടി സംരക്ഷിക്കാൻ ഇത് എഞ്ചിനോട് നിർദേശിക്കുന്നു:
 
-| പാറ്റേൺ തരം                           | ഉദാഹരണം                                |
-| ------------------------------------- | -------------------------------------- |
-| ഫെൻസ്ഡ് കോഡ് ബ്ലോക്കുകൾ               | ` ```python\n...\n``` `                |
-| ഇൻലൈൻ കോഡ്                            | `` `my_var` ``                         |
-| URL-കൾ                                | `https://example.com/path`             |
+| പാറ്റേൺ തരം                     | ഉദാഹരണം                                |
+| ------------------------------ | -------------------------------------- |
+| ഫെൻസ്ഡ് കോഡ് ബ്ലോക്കുകൾ              | ` ```python\n...\n``` `                |
+| ഇൻലൈൻ കോഡ്                      | `` `my_var` ``                         |
+| URL-കൾ                         | `https://example.com/path`             |
 | ഫയൽ പാതകൾ (അബ്സല്യൂട്ട് + റിലേറ്റീവ്) | `/etc/hosts`, `./src/index.ts`         |
-| പിശക് ഹെഡറുകൾ                         | `Error:`, `TypeError:`, `SyntaxError:` |
-| സ്റ്റാക്ക് ട്രേസ് വരികൾ               | `  at functionName (file.ts:12:3)`     |
+| പിശക് ഹെഡറുകൾ                    | `Error:`, `TypeError:`, `SyntaxError:` |
+| സ്റ്റാക്ക് ട്രേസ് വരികൾ              | `  at functionName (file.ts:12:3)`     |
 
 ഈ പാറ്റേണുകൾ `DEFAULT_CAVEMAN_CONFIG.preservePatterns`-ൽ പൂരിപ്പിക്കപ്പെടുന്നു (മുമ്പ് `[]` ആയിരുന്നു). ഈ കോൺസ്റ്റന്റ് `open-sse/services/compression/types.ts`-ലാണ് സ്ഥിതിചെയ്യുന്നത്.
 

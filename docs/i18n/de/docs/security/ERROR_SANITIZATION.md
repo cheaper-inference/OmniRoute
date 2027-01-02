@@ -131,41 +131,42 @@ von vornherein keine Meldungen erstellen, die Informationen über die Systemtopo
 
 ## Abdeckung in CI
 
-`tests/unit/error-message-sanitization.test.ts` stellt Folgendes sicher:
+`tests/unit/error-message-sanitization.test.ts` erzwingt:
 
-- Jede Route unter `/api/model-combo-mappings/*` gibt bei 4xx/5xx bereinigte Antwortkörper zurück.
-- `sanitizeErrorMessage` entfernt mehrzeilige Stacktraces.
-- `sanitizeErrorMessage` ersetzt absolute POSIX- und Windows-Pfade durch `<path>`.
-- `sanitizeErrorMessage` verarbeitet Eingaben wie `null`/`undefined`/`Error`-Instanzen sicher.
-- `buildErrorBody` legt in seinem Feld `message` niemals Stacktraces offen.
+- Jede Route unter `/api/model-combo-mappings/*` gibt desinfizierte Körper auf 4xx/5xx. zurück
+- `sanitizeErrorMessage` entfernt mehrzeilige Stapelspuren.
+- `sanitizeErrorMessage` ersetzt die absoluten Pfade POSIX und Windows durch `<path>`.
+- `sanitizeErrorMessage` verarbeitet `null`/`undefined`/`Error`-Instanzeingaben sicher.
+- `buildErrorBody` macht niemals Stack-Traces in seinem `message` Feld verfügbar.
 
-Wenn Sie eine neue Route oder einen neuen Executor hinzufügen, übernehmen Sie das Assertion-Muster aus dieser Datei. Das Abdeckungs-Gate (`npm run test:coverage`) erzwingt ≥60 % Abdeckung für Anweisungen/Zeilen/Funktionen/Verzweigungen — Fehlerpfade müssen abgedeckt sein.
+Wenn Sie eine neue Route oder einen neuen Executor hinzufügen, kopieren Sie das Assertionsmuster aus dieser Datei. Das Coverage Gate (`npm run test:coverage`) erzwingt, dass ≥ 60 % statements/lines/functions/branches — Fehlerpfade abgedeckt werden müssen.
 
-### Das statische Gate: `npm run check:error-helper`
+### Das statische Tor: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` durchsucht `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` sowie jede Datei unter `src/app/api/**/route.ts` danach, ob ein unverarbeiteter abgefangener Fehler (`err.message` / `err.stack`) oder eine unverarbeitete vorgelagerte `body.error.message` in einen für Clients bestimmten Antwortkörper gelangt.
+`scripts/check/check-error-helper.mjs` scannt `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` und jedes `src/app/api/**/route.ts` auf einen unformatierten abgefangenen Fehler (`err.message` / `err.stack`) oder einen unformatierten Upstream- `body.error.message` der einen Client-seitigen Körper erreicht.
 
-**Vertrauen gilt auf Aufrufebene, niemals auf Dateiebene** (G-03, #15159). Das Gate übersprang früher eine gesamte Datei, sobald es irgendeinen Import aus einem `utils/error`-Pfad erkannte — eine Ausnahme auf Dateiebene für eine Gefahr auf Aufrufebene. Ein einziger korrekter `import { sanitizeErrorMessage }` nahm dauerhaft jede andere Senke in der Datei aus, wodurch ein echtes Leak trotz grüner Prüfung ausgeliefert wurde. Jetzt gilt eine Zeile nur dann als vertrauenswürdig, wenn sie tatsächlich einen zugelassenen Builder oder Sanitizer verwendet:
+**Vertrauen ist auf Aufrufebene und niemals auf Dateiebene beschränkt** (G-03, #15159). Das Gate übersprang früher eine ganze Datei, sobald es einen Import aus einem `utils/error` Pfad sah. — eine dateibezogene Ausnahme, die auf eine aufrufbezogene Gefahr angewendet wurde. Ein richtiger `import { sanitizeErrorMessage }` entschuldigte dauerhaft alle anderen Senken in der Datei, was dazu führte, dass ein Live-Leck grün ausgeliefert wurde. Jetzt gilt eine Leitung nur dann als vertrauenswürdig, wenn sie tatsächlich über einen genehmigten Bauunternehmer oder Sanitizer verläuft:
 
-| Zeilenform                                                                                                                     | Vertrauenswürdig?  |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| ruft `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … auf                         | ja                 |
-| ruft einen kanonischen Builder auf, **den diese Datei** aus `open-sse/utils/error` oder `src/lib/api/errorResponse` importiert | ja                 |
-| ein zugelassener Builder wird **mehrzeilig** aufgerufen, sodass sich das Feld `message:` in einer späteren Zeile befindet      | ja                 |
-| ruft eine dateilokale `function errorResponse(...)` auf, deren eigener Rumpf bereinigt                                         | ja                 |
-| leitet `err.message` / `err.stack` an eine andere Stelle weiter                                                                | **nein — Verstoß** |
+| Linienform                                                                                                                       | Vertrauenswürdig?  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| ruft `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … auf                           | Ja                 |
+| nennt einen kanonischen Builder** dass diese Datei importiert wird** von `open-sse/utils/error` oder `src/lib/api/errorResponse` | Ja                 |
+| ein sanktionierter Bauunternehmer wird gerufen** mehrzeilig** , sodass das `message:` Feld in einer späteren Zeile steht         | Ja                 |
+| ruft einen dateilokalen `function errorResponse(...)` auf, dessen eigener Körper die Bereinigung durchführt                      | Ja                 |
+| leitet `err.message` / `err.stack` an einen anderen Ort weiter                                                                   | **Kein —-Verstoß** |
 
-Zwei wichtige Konsequenzen:
+Zwei wissenswerte Konsequenzen:
 
-- Der Import von `errorResponse` bedeutet _kein_ pauschales Vertrauen. Eine Datei, die ihr eigenes `errorResponse` definiert, wird weiterhin an der Aufrufstelle beanstandet, da das Gate Vertrauen pro Symbol und nicht pro Datei auflöst. Dasselbe gilt für `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` gefolgt von `error: body.error.message` ist das in den `*-fetch.ts`-Executors verwendete **bereinigte** Idiom und wird nicht beanstandet.
+- Das Importieren `errorResponse` ist keine pauschale Vertrauenswürdigkeit. Eine Datei, die ihr eigenes `errorResponse` definiert, wird dennoch auf der Aufrufseite markiert, da das Gate die Vertrauenswürdigkeit pro Symbol und nicht pro Datei auflöst. Dasselbe gilt für `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` gefolgt von `error: body.error.message` ist das** desinfiziert** Redewendung, die in allen `*-fetch.ts` Executoren verwendet wird und nicht gekennzeichnet ist.
 
-Beide zugelassenen Builder-Module werden berücksichtigt: `open-sse/utils/error.ts` und `src/lib/api/errorResponse.ts`. Das zweite wird von den etwa 54 Route-Handlern außerhalb von `open-sse` verwendet und bereinigt beide seiner Exporte.
+Es zählen beide genehmigten Builder-Module: `open-sse/utils/error.ts` und `src/lib/api/errorResponse.ts`. Der zweite wird von den ~ 54-Routenhandlern außerhalb von `open-sse` verwendet und bereinigt beide Exporte.
 
-Zwei Formen, die **keine** Verstöße darstellen, obwohl das Gate beide früher als Leaks gemeldet hat:
+Zwei Formen, die es sind** nicht** Verstöße, die beide vom Gate einmal als Leaks gemeldet wurden:
 
-- ein unverarbeiteter Fehler innerhalb einer **Audit-Zeile** — `saveCallLog({ error: err.message })`, `logToolCall(...)` oder ein Logger, der zuerst eine Nachricht entgegennimmt (`log.error("BATCHES", "sweep failed", { error: err.message })`). Die für Clients bestimmte Antwort in den nachfolgenden Zeilen kann durchaus ein statischer `buildErrorBody` sein.
-- ein **mehrzeiliger** Aufruf eines zugelassenen Builders, bei dem das Feld `message:` selbst keinen Builder nennt:
+- ein grober Fehler in einem** Prüfzeile** — `saveCallLog({ error: err.message })`, `logToolCall(...)` oder ein Logger, der zuerst eine Nachricht entgegennimmt (`log.error("BATCHES", "sweep failed", { error: err.message })`). Die clientseitige Antwort in den nächsten Zeilen könnte durchaus ein statisches `buildErrorBody` sein.
+- A** mehrzeilig** sanktionierter Builder-Aufruf, bei dem das `message:` Feld überhaupt keinen Builder nennt:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Zwei Formen, die **keine** Verstöße darstellen, obwohl das Gate beide früher 
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` fixiert bereits vorhandene Verstöße, sodass das Gate nur _neue_ blockiert. `assertNoStale` entfernt einen Eintrag automatisch, sobald der zugehörige Verstoß behoben wurde, damit die Fixierung nicht versteinert. Regressionsprüfungen: `tests/unit/check-error-helper.test.ts` und `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` friert bereits bestehende Verstöße ein, sodass das Gate nur _neue_ blockiert. `assertNoStale` löscht einen Eintrag automatisch, sobald sein Verstoß behoben ist, sodass das Einfrieren nicht verknöchern kann. Regressionswächter: `tests/unit/check-error-helper.test.ts` und `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Zugehörige Kontrollmechanismen
 

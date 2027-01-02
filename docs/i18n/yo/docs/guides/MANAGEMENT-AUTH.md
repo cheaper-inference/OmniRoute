@@ -27,35 +27,36 @@ Jẹ mọ́: [Remote Mode](./REMOTE-MODE.md) (bí a ṣe ń dá `oma_live_…` f
 
 ---
 
-## Àwọn mátírísì ìwọ̀n-ìwọlé
+## Awọn matiri ti iwọn
 
-Àwọn ìwọ̀n-ìwọlé ìṣàkóso API-key àti àwọn ìwọ̀n-ìwọlé access-token jẹ́ àwọn ọ̀rọ̀-ìlò tó yàtọ̀.
-Àwọn ìwọ̀n-ìwọlé irinṣẹ́ MCP jẹ́ ọ̀rọ̀-ìlò kẹta, tí a fi `scopeMatches` yẹ̀wò dípò
-èyíkéyìí nínú àwọn iṣẹ́ tí ó wà nínú àwọn tábìlì ìsàlẹ̀. Lẹ́gbẹ̀ẹ́ ara wọn:
-[Àwọn orúkọ-ààyè ìwọ̀n-ìwọlé mẹ́ta](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Awọn aaye iṣakoso bọtini API ati awọn aaye-iwọle-àmi jẹ oriṣiriṣi awọn fokabulari. Awọn iwọn ọpa MCP jẹ awọn fokabulari kẹta, ti a ṣayẹwo pẹlu `scopeMatches` dipo boya iṣẹ ni awọn tabili ni isalẹ. Ẹgbẹ-ẹgbẹ: [Awọn aaye orukọ agbegbe mẹta](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Àwọn ìwọ̀n-ìwọlé Access Token (`oma_live_…`)
+### Wiwọle tokini scopes (`oma_live_…`)
 
-| Ìwọ̀n-ìwọlé | Àwọn iṣẹ́ tí ó wọ́pọ̀                                                                       |
-| ---------- | ---------------------------------------------------------------------------------------- |
-| `read`     | Àwọn àkójọ/ìwọ̀n-ìwọlé GETs tí àmì náà gbà láyè láti rí                                   |
-| `write`    | Àwọn ìyípadà (ìṣẹ̀dá/ìṣe-àtúnṣe/ìparẹ́) lábẹ́ admin                                         |
-| `admin`    | CLI ìṣàkóso latọ̀ọ̀na jijìn pátápátá / àmì ìsopọ̀ (àwọn àyè-ìpilẹ̀ṣẹ̀ ìbẹ̀rẹ̀ ọ̀rọ̀ìpamọ́ wà níbí) |
+| Ààlà    | Awọn iṣẹ iṣe deede                                                                        |
+| ------- | ----------------------------------------------------------------------------------------- |
+| `read`  | List/status GETs ti a gba ami laaye lati wo                                               |
+| `write` | Awọn iyipada (create/update/delete) labẹ abojuto                                          |
+| `admin` | CLI latọna jijin ni kikun / ami asopọ asopọ (awọn aiyipada bootstrap ọrọ igbaniwọle nibi) |
 
-Àmì kan pẹ̀lú `read` kò lè pe ọ̀nà `write`. Ìrísí ìránṣẹ́ ìgbà-ìṣiṣẹ́:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Àmi pẹlu `read` ko le pe ọna `write`. Apẹrẹ ifiranṣẹ asiko: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Àwọn ìwọ̀n-ìwọlé ìṣàkóso API-key
+Awọn ayipada wọnyi nilo `admin` (`src/server/authz/accessScopes.ts` ni atokọ ni kikun):
 
-| Ìwọ̀n-ìwọlé | Ìtumọ̀                                                                |
-| ---------- | -------------------------------------------------------------------- |
-| (kò sí)    | Ìfìwéránṣẹ́ nìkan. Àwọn ọ̀nà ìṣàkóso padà 403.                         |
-| `manage`   | API Ìṣàkóso (ẹnu-ọ̀nà kan náà bí ẹ̀ka API-key `requireManagementAuth`) |
-| `admin`    | Ó tún tẹ́ `hasManageScope` lọ́rùn (tí a kà sí pé ó lè ṣe ìṣàkóso)      |
+- awọn asopọ olupese (`/api/providers`) ati awọn apa olupese aṣa (`/api/provider-nodes`);
+- awọn bọtini API (`/api/keys`);
+- iṣeto CLI ti a kọ sori olupin olupin (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` ati `backups`);
+- adirẹsi titun kan fun aṣoju tabi ibi-okeere iwe-iwọle ti o tọju iwe-ẹri ti o fipamọ. Pẹlu `write`, fi iwe-ẹri ranṣẹ lẹẹkansi ni ibeere kanna. Relay nigbagbogbo n tọju ami ami rẹ, nitorinaa adirẹsi tuntun fun rẹ nilo `admin`.
 
-Mú `manage` ṣiṣẹ́ lórí kọ́kọ́rọ́ náà nínú API Keys / API Manager UI. Má ṣe tún
-kọ́kọ́rọ́ oníbàárà ìjùmọ̀sọ̀rọ̀ lò fún ìṣiṣẹ́-lẹ́yìn-ara-ẹni àyàfi tí o bá fún un
-ní ìwọ̀n-ìwọlé náà ní àyè.
+### API-bọtini isakoso dopin
+
+| Ààlà     | Itumo                                                                      |
+| -------- | -------------------------------------------------------------------------- |
+| (ko si)  | Itọkasi nikan. Awọn ipa ọna iṣakoso pada 403.                              |
+| `manage` | API iṣakoso (ẹnu-ọna kanna gẹgẹbi ẹka bọtini API `requireManagementAuth` ) |
+| `admin`  | Paapaa ni itẹlọrun `hasManageScope` (ṣe itọju bi agbara iṣakoso)           |
+
+Mu `manage` ṣiṣẹ lori bọtini ni awọn bọtini API / API Manager UI. Maṣe tun lo bọtini alabara iwiregbe fun adaṣe ayafi ti o ba mọọmọ funni ni aaye yẹn.
 
 ---
 

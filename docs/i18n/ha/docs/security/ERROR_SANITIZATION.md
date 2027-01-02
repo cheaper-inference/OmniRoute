@@ -128,43 +128,44 @@ const safe = String(err).split("\n")[0];
 a cikin saƙonnin kuskure. Mai tsabtacewa yana rufe cikakkun hanyoyi a matsayin ƙarin matakin kariya, amma masu kira ba dole su
 ƙirƙiri saƙonnin da ke bayyana tsarin muhalli tun da farko ba.
 
-## Rufin gwaji a CI
+## Rufe a cikin CI
 
-`tests/unit/error-message-sanitization.test.ts` yana tabbatar da cewa:
+`tests/unit/error-message-sanitization.test.ts` tilasta:
 
-- Kowace hanya da ke ƙarƙashin `/api/model-combo-mappings/*` tana mayar da ƙunshiya da aka tsabtace a kan 4xx/5xx.
-- `sanitizeErrorMessage` yana cire sawun stack mai layuka da yawa.
-- `sanitizeErrorMessage` yana maye gurbin cikakkun hanyoyin POSIX da Windows da `<path>`.
-- `sanitizeErrorMessage` yana sarrafa shigarwar `null`/`undefined`/misalin `Error` cikin aminci.
-- `buildErrorBody` ba ya taɓa bayyana sawun stack a filin `message` nasa.
+- Kowace hanya a ƙarƙashin `/api/model-combo-mappings/*` tana dawo da gawarwakin da ba su da tsabta akan 4xx/5xx.
+- `sanitizeErrorMessage` tsiri alamun tari mai yawan layi.
+- `sanitizeErrorMessage` tana maye gurbin POSIX da Windows cikakkun hanyoyi da `<path>`.
+- `sanitizeErrorMessage` tana sarrafa abubuwan shigar `null`/`undefined`/`Error` cikin aminci.
+- `buildErrorBody` ba ta taɓa fallasa alamun tari a filin `message` ɗin ta.
 
-Lokacin ƙara sabuwar hanya ko mai aiwatarwa, kwafi tsarin assertion daga wannan fayil. Ƙofar rufi (`npm run test:coverage`) tana tilasta ≥60% na statements/lines/functions/branches — dole ne a rufe hanyoyin kuskure da gwaji.
+Lokacin daɗa sabuwar hanya ko mai zartarwa, kwafi tsarin tabbatarwa daga wannan fayil ɗin. Ƙofar ɗaukar hoto (`npm run test:coverage`) tana tilasta ≥ 60% statements/lines/functions/branches — hanyoyin kuskure dole ne a rufe.
 
 ### Ƙofar tsaye: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` yana binciken `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` da kowane `src/app/api/**/route.ts` domin gano ɗanyen kuskuren da aka kama (`err.message` / `err.stack`) ko ɗanyen `body.error.message` daga upstream da ke isa ga ƙunshiyar da abokin ciniki ke gani.
+`scripts/check/check-error-helper.mjs` yana duba `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` da kowane `src/app/api/**/route.ts` don kuskuren da aka kama (`err.message` / `err.stack`) ko danyen `body.error.message` na sama yana isa jikin mai fuskantar abokin ciniki.
 
-**Amincewa tana iyakance ga kira, ba ga fayil ba** (G-03, #15159). A baya, ƙofar tana tsallake fayil gaba ɗaya da zarar ta ga duk wani import daga hanyar `utils/error` — keɓewar matakin fayil da aka yi amfani da ita ga haɗarin matakin kira. Ingantaccen `import { sanitizeErrorMessage }` guda ɗaya yana ba wa duk sauran wuraren fitarwa a fayil ɗin uzuri na dindindin, wanda hakan ne ya sa aka fitar da zubewar bayanai kai-tsaye duk da gwaje-gwajen sun nuna kore. Yanzu ana amincewa da layi ne kawai idan a zahiri ya bi ta cikin builder ko sanitizer da aka amince da shi:
+**Amintacciya tana da iyakacin kira, ba a taɓa yin amfani da fayil ɗin ba** (G-03, #15159). Ƙofar ta yi amfani da ita don tsallake fayil gaba ɗaya a lokacin da ta ga duk wani shigo da shi daga hanyar `utils/error` — keɓancewar fayil ɗin da aka yi amfani da shi ga haɗarin da aka yi amfani da shi. Daya daidai `import { sanitizeErrorMessage }` ya ba da uzuri na dindindin ga kowane mai nutsewa a cikin fayil ɗin, wanda shine yadda ɗigogi mai rai ke jigilar kore. Yanzu ana aminta da layin kawai lokacin da ta zahiri ta hanyar maginin gini ko sanitizer da aka sanyawa takunkumi:
 
-| Siffar layi                                                                                                              | An amince?       |
-| ------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| yana kiran `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                 | eh               |
-| yana kiran canonical builder **wanda wannan fayil ya import** daga `open-sse/utils/error` ko `src/lib/api/errorResponse` | eh               |
-| an kira builder da aka amince da shi a **layuka da yawa**, don haka filin `message:` yana kan wani layi na gaba          | eh               |
-| yana kiran `function errorResponse(...)` na cikin fayil wanda jikinsa ke yin tsabtacewa                                  | eh               |
-| yana tura `err.message` / `err.stack` zuwa ko’ina dabam                                                                  | **a’a — saɓawa** |
+| Siffar layi                                                                                                                  | Amintacce? |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| kira `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` /…                            | iya        |
+| ya kira maginin canonical** cewa wannan fayil yana shigo da shi** daga `open-sse/utils/error` ko `src/lib/api/errorResponse` | iya        |
+| ana kiran maginin takunkumi** Multi-layi** , don haka filin `message:` ya zauna akan layi na gaba                            | iya        |
+| yana kiran fayil-local `function errorResponse(...)` wanda jikinsa ya tsafta                                                 | iya        |
+| gaba `err.message` / `err.stack` a ko'ina kuma                                                                               | **—**      |
 
-Akwai sakamako biyu da ya kamata a sani:
+Sakamako biyu da ya kamata a sani:
 
-- Yin import na `errorResponse` ba amincewa ce ta gama-gari ba. Fayil da ke ayyana nasa `errorResponse` har yanzu za a yi masa alama a wurin kira, saboda ƙofar tana tantance amincewa bisa kowace alama, ba bisa fayil ba. Haka ma yake ga `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` sannan `error: body.error.message` shi ne salon da aka **tsabtace** da ake amfani da shi a duk masu aiwatarwa na `*-fetch.ts`, kuma ba a yi masa alama.
+- Shigo `errorResponse` _ba_ bargo bane. Fayil ɗin da ke ayyana nasa `errorResponse` har yanzu yana samun tuta a wurin kiran, saboda ƙofar yana warware amincewa da kowace alama, ba kowane fayil ba. Hakanan yana riƙe don `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` biye da `error: body.error.message` shine** sanitized** kalmar da aka yi amfani da ita a fadin `*-fetch.ts` masu zartarwa kuma ba a yi mata tuta ba.
 
-Dukkan modules na builder da aka amince da su suna ƙirguwa: `open-sse/utils/error.ts` da `src/lib/api/errorResponse.ts`. Na biyun shi ne abin da kusan masu sarrafa hanyoyi 54 da ke wajen `open-sse` suke amfani da shi, kuma yana tsabtace duka exports nasa.
+Dukansu ƙayyadaddun ƙayyadaddun kayan gini suna ƙidayar: `open-sse/utils/error.ts` da `src/lib/api/errorResponse.ts`. Na biyu shi ne abin da masu kula da hanyar ~ 54 da ke wajen `open-sse` ke amfani da shi, kuma yana tsaftace duka abubuwan da yake fitarwa zuwa kasashen waje.
 
-Siffofi biyu da **ba** saɓawa ba ne, waɗanda a baya ƙofar ta taɓa bayar da rahotonsu a matsayin zubewar bayanai:
+Siffa biyu da suke** ba** cin zarafi, duka biyun waɗanda ƙofar ta taɓa bayar da rahoto a matsayin leaks:
 
-- ɗanyen kuskure a cikin **layin audit** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, ko logger da ke karɓar saƙo da farko (`log.error("BATCHES", "sweep failed", { error: err.message })`). Amsa da abokin ciniki ke gani a layukan da ke gaba tana iya zama tsayayyen `buildErrorBody`.
-- kiran builder da aka amince da shi mai **layuka da yawa**, inda filin `message:` bai ambaci kowane builder ba:
+- danyen kuskure a cikin wani** layi na duba** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, ko logger wanda zai fara daukar sako (`log.error("BATCHES", "sweep failed", { error: err.message })`). Amsar da ke fuskantar abokin ciniki akan layi na gaba yana iya zama a tsaye `buildErrorBody`.
+- a** Multi-layi** kiran magini da aka haramta, inda filin `message:` ba shi da sunan magini kwata-kwata:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ Siffofi biyu da **ba** saɓawa ba ne, waɗanda a baya ƙofar ta taɓa bayar da r
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` yana daskarar da saɓawar da ta riga ta kasance domin ƙofar ta toshe sababbi kawai. `assertNoStale` yana cire shigarwa ta atomatik da zarar an gyara saɓawarta, don haka daskararwar ba za ta dawwama ba. Masu kariya daga koma-baya: `tests/unit/check-error-helper.test.ts` da `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` yana daskare abubuwan da aka riga aka yi don haka ƙofar ta toshe _sabbi_ kawai. `assertNoStale` yana sauke shigarwa ta atomatik da zarar an gyara laifin sa, don haka daskarewar ba zai iya ɓoyewa ba. Masu gadin koma baya: `tests/unit/check-error-helper.test.ts` da `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Matakan sarrafawa masu alaƙa
 

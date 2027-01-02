@@ -15,6 +15,7 @@
 - [Kwantena taurin](#container-hardening)
 - [Yana daidaita kayan aikin CLI mai masaukin baki lokacin da OmniRoute ke gudana a cikin Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Shirya Shirya](#production-compose)
 - [Matakan Dockerfile](#dockerfile-stages)
 - [Matsalolin Muhalli Mai Muhimmanci](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Dutsen `/app/data` da ake da shi yana tsayawa a rubuce. Gwada nauyin aikin ku kafin amfani da wannan wuce gona da iri a samarwa, tunda yana iya buƙatar rubutawa zuwa wasu hanyoyin.
 
-## Daidaita kayan aikin CLI na na’ura mai masaukin baki lokacin da OmniRoute ke gudana a Docker
+## Yana daidaita kayan aikin CLI mai masaukin baki lokacin da OmniRoute ke gudana a cikin Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` da maɓallin
-**Ajiye daidaitawa** na dashboard duk suna rubuta fayiloli kamar `~/.codex/*.config.toml`. Waɗannan hanyoyin
-suna da ma’ana ne kawai a kan na’urar da CLI yake gudana a kanta. Idan aka gudanar da su a cikin
-container, rubutun zai sauka a home na container ɗin (`/home/node` —
-image ɗin yana gudana da `USER node`), inda babu wani CLI na na’ura mai masaukin baki da zai taɓa karanta shi, kuma inda za a
-share shi da zarar an sake ƙirƙirar container ɗin.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` da dashboards** Ajiye saitin** maballin duk rubuta fayiloli kamar `~/.codex/*.config.toml`. Waɗannan hanyoyin suna nufin wani abu ne kawai akan injin inda a zahiri CLI ke gudana. Shigar da su cikin kwandon kuma rubuta ƙasa a cikin gidan kwandon (`/home/node` — hoton yana gudana `USER node`), inda babu CLI mai masaukin baki da zai taɓa karantawa kuma inda aka jefar da shi a lokacin da aka sake ƙirƙirar akwati.
 
-OmniRoute yana gano wannan kuma ya ƙi yin rubutun tare da bayar da umarni maimakon
-bayar da rahoton nasarar da ba za ka iya amfani da ita ba: CLI yana fita da `2`, kuma API yana amsawa da `422`
-tare da `containerEphemeralTarget: true`.
+OmniRoute ya gano wannan kuma ya ƙi rubutawa tare da umarni maimakon bayar da rahoton nasarar da ba za ku iya amfani da ita ba: CLI yana fita `2`, kuma API yana amsa `422` da `containerEphemeralTarget: true`.
 
-### Shawarar da aka fi so: gudanar da CLI a na’ura mai masaukin baki, OmniRoute kuma a Docker
+### An ba da shawarar: gudanar da CLI akan mai watsa shiri, OmniRoute a cikin Docker
 
-Container ɗin yana samar da API; CLI kuma yana daidaita kayan aikin na’ura mai masaukin bakinka.
+Kwandon yana hidimar API; CLI yana daidaita kayan aikin ku.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # nuna wa CLI container ɗin
-omniroute setup-codex                      # yana rubuta ainihin ~/.codex a na’ura mai masaukin bakinka
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Wannan shi ne zaɓin da ya dace idan Codex, Claude Code, Cursor ko makamantansu suna gudana a kan
-laptop ɗinka — wanda shi ne tsarin da aka saba amfani da shi.
+Wannan shine zaɓin da ya dace lokacin da Codex, Claude Code, Cursor ko makamancin haka ke gudana akan kwamfutar tafi-da-gidanka — wanda shine saitin da aka saba.
 
-### Wata hanya: bind-mount kundin daidaitawar na’ura mai masaukin baki (profile na `host`)
+### Madadin: bind-mount the host config dirs ( profile `host` )
 
-Idan kana son container ɗin kansa ya rubuta daidaitawar na’ura mai masaukin bakinka, yi mount na
-kundin a ciki sannan ka nuna `CLI_CONFIG_HOME` zuwa tushen mount ɗin. Profile na `host`
-ya riga ya yi wannan:
+Idan kana son kwantena da kanta ta rubuta saitunan mai watsa shirye-shiryen ku, saka kundayen adireshi kuma ku nuna `CLI_CONFIG_HOME` a tushen dutsen. Bayanan martabar `host` ya riga ya yi haka:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Bind mount ne yake sa hanyar ta zama abin amincewa: OmniRoute yana karanta
-`/proc/self/mountinfo` kuma yana ba da izinin rubutu zuwa hanyoyin da aka yi mount (da kuma zuwa kundin
-da ’ya’yansu suke mounts, wanda shi ne ainihin tsarin `/host-home` da ke sama), yayin da
-har yanzu yake ƙin waɗanda ba a yi mount ba.
+Dutsen ɗaure shine abin da ke sa hanyar amintacce: OmniRoute yana karanta `/proc/self/mountinfo` kuma yana ba da damar rubutawa zuwa hanyoyin da aka ɗora (da kuma ga kundin adireshi waɗanda 'ya'yansu suke hawa, wanda shine ainihin siffar `/host-home` a sama) yayin da har yanzu yana ƙi waɗanda ba a kwance ba.
 
-### Mafitar gaggawa: daidaita CLI na cikin container ɗin kansa (a yi amfani da hankali)
+### Kushe ƙyanƙyashe: saita CLIs na akwati (amfani da ɗan lokaci)
 
-Lokacin da CLI ɗin suke zaune da gaske a cikin container (profile na `cli`), rubutun
-na ganganci ne. Tura `--allow-container-write` zuwa duk wani umarnin `setup-*`, ko saita
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ga server. Za a ci gaba da rubutun
-tare da gargaɗin cewa ba zai tsira bayan container ɗin ba.
+Lokacin da CLIs ke rayuwa da gaske a cikin akwati (profile `cli` ), rubuta na ganganci ne. Wuce `--allow-container-write` zuwa kowane umarni `setup-*`, ko saita `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` don uwar garken. Rubutun ya ci gaba tare da gargaɗin cewa ba zai tsira daga kwandon ba.
 
-> **Gargaɗin tsaro — profile na `cli` + mount na `docker.sock`.**
-> Profile na `cli` yana yin bind-mount na `/var/run/docker.sock` domin mai sabunta tsarin kai tsaye da ke cikin container
-> ya iya sake ƙirƙirar stack ɗin daga daemon na na’ura mai masaukin baki
-> (`src/lib/system/autoUpdate.ts` yana bincika wannan socket kuma yana tsallake
-> hanyar Docker idan babu shi). Wannan socket ɗin **iyakar amincewar root ta
-> na’ura mai masaukin baki ce**: duk abin da zai iya isa gare shi yana sarrafa Docker daemon na na’ura mai masaukin baki a matsayin
-> root — zai iya ƙirƙira, dubawa, dakatarwa da cire kowane container a kan na’ura mai masaukin baki.
-> Abubuwan da wannan ke nufi:
+> **Gargadin tsaro — `cli` profile + `docker.sock` mount.** Bayanan martaba `cli` yana ɗaure `/var/run/docker.sock` don haka mai sabunta ta atomatik na cikin kwantena zai iya sake ƙirƙira tari daga daemon mai masaukin (`src/lib/system/autoUpdate.ts` probes don wannan soket kuma ya tsallake hanyar Docker lokacin da ba ya nan). Wannan soket shine** iyakar dogara tushen rundunar** : duk abin da zai iya isa gare shi yana fitar da mai watsa shiri Docker daemon a matsayin tushen — zai iya ƙirƙira, dubawa, tsayawa da cire duk wani akwati a kan rundunar. Tasiri:
 >
-> 1. **Kada ka taɓa buɗe port na profile na `cli` ga hanyar sadarwa.** Buga
->    shi a kan `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — profile na `cli` da LAN zai iya isa gare shi yana mayar da duk wani RCE na matakin dashboard zuwa
->    cikakken keta tsaron na’ura mai masaukin baki.
-> 2. **Kada ka yi bind na wasu ƙarin kundin na’ura mai masaukin baki cikin profile na `cli`.**
->    Docker socket tare da duk wani ƙarin mount yana ba container cikakken
->    damar karantawa/rubutawa zuwa filesystem da daidaitawar na’ura mai masaukin bakinka. Idan kana buƙatar wani kayan aiki ya
->    ga wani project, gudanar da shi a gida ta amfani da CLI binary — kada ka yi mount ɗinsa
->    cikin container na `cli`.
+> 1. **Kada a taba bijirar da tashar tashar bayanin `cli` zuwa hanyar sadarwa.** Buga shi akan `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — bayanin martabar `cli` mai iya isa ga LAN yana juyar da kowane matakin dashboard RCE zuwa cikakkiyar sulhu. 2.** Kar a ɗaure kowane ƙarin kundayen adireshi cikin bayanin martabar `cli`.** Socket ɗin Docker tare da kowane tsauni yana ba kwandon cikakken read/write zuwa tsarin fayil ɗin ku da tsarin saiti. Idan kana buƙatar kayan aiki don ganin aikin, gudanar da shi a cikin gida tare da CLI binary — kar a saka shi a cikin kwandon `cli`.
 >
-> Idan ba ka buƙatar sabuntawa kai tsaye daga cikin container, ka bar profile na `cli` a kashe
-> (`COMPOSE_PROFILES=core,redis` ko mafi gajarta). Sauran profiles ba sa
-> yin mount na Docker socket.
+> Idan ba kwa buƙatar sabuntawa ta cikin-kwantena ta atomatik, bar bayanin martabar `cli` a kashe (`COMPOSE_PROFILES=core,redis` ko gajarta). Sauran bayanan martaba ba sa hawa soket ɗin Docker.
 >
-> Duba `docs/security/MITM-TPROXY-DECRYPT.md` (git; ba a haɗa shi cikin `/docs` ba) don samfurin barazanar da ke da alaƙa
-> da MITM, da kuma `docs/security/SUPPLY_CHAIN.md` don jerin asalin binary na
-> `codex`/`claude-code`/`droid`/`openclaw`.
+> Dubi `docs/security/MITM-TPROXY-DECRYPT.md` (git; ba a haɗa cikin `/docs`) don ƙirar barazanar da ke da alaƙa a kusa da MITM, da `docs/security/SUPPLY_CHAIN.md` don sarkar tabbatar da binary `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Redis Sidecar
 
@@ -229,19 +195,62 @@ Ba a ba da shawarar **kashe Redis** ba (mai iyakance ƙimar zai koma amfani da m
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Bayanan martabar `memory` yana gudanar da Qdrant azaman kantin sayar da vector na zaɓi. Duba [tsarin ƙwaƙwalwar ajiya](../frameworks/MEMORY.md) don lokacin amfani da shi.
+
+Sabon shigarwa baya buƙatar ƙarin mataki: `docker compose --profile memory up -d` yana ƙirƙirar ƙarar mara komai.
+
+### Haɓaka ƙarar Qdrant mai data kasance
+
+Qdrant baya goyan bayan tsallake ƙananan juzu'i akan kumburi guda ɗaya: kowane farawa yana ƙaura wurin ajiya daga ƙaramar da ta gabata. Fara hoton na yanzu akan tsohuwar ƙarar zai iya tsayawa a farawa da `Failed to read segment state`. Matakin ƙarar `omniroute-qdrant-data` ta sabon facin kowane ƙarami kafin ka fara sabon fayil ɗin rubutawa.
+
+1. Tsaya motar gefen kuma ajiye kwafin ƙarar a cikin kundin adireshi na yanzu:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Fara kowane juzu'i sau ɗaya, cikin tsari. Madauki yana tsayawa a sigar farko wanda baya farawa ko bai shirya ba:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Fara motar gefe kuma: `docker compose --profile memory up -d`.
+
+Tsallake nau'ikan sautin ku ya riga ya kunna. OmniRoute v3.8.55 kuma an tura Qdrant v1.12.4 a baya, da v3.8.56 aka tura v1.17.1; madauki yana farawa a v1.17.1 saboda yana buɗe ma'ajin da aka rubuta ta v1.12.4.
+
+Idan mataki ya gaza, cire kwandon `qdrant-upgrade` kuma mayar da `qdrant-storage.tgz` cikin ƙarar kafin a sake gwadawa. OmniRoute yana ci gaba da aiki a halin yanzu: maidowa yana komawa cikin kantin gida lokacin da Qdrant ba ta isa ba.
+
 ## Shirya Shirya
 
 Don keɓantaccen hoton samarwa da ke gudana tare da dev, yi amfani da `docker-compose.prod.yml`.
 
-| Daki-daki                  | Daraja                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| Fayil                      | `docker-compose.prod.yml`                                                               |
-| Tsohuwar tashar dashboard  | `PROD_DASHBOARD_PORT=20130` (taswira zuwa `${DASHBOARD_PORT:-20128}` na ciki)           |
-| Tsohuwar tashar tashar API | `PROD_API_PORT=20131`                                                                   |
-| Hoto                       | `omniroute:prod` (wanda aka gina daga `runner-cli` manufa)                              |
-| kwandon Redis              | `omniroute-redis-prod` (`redis:8.8.5`, sadaukar `redis-prod-data` girma)                |
-| Adadin bayanai             | `omniroute-prod-data` (mai suna, ya ci gaba da sake ginawa)                             |
-| Duban lafiya               | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` gated akan Redis lafiya |
+| Daki-daki                       | Daraja                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| Fayil                           | `docker-compose.prod.yml`                                                               |
+| Tsohuwar tashar dashboard       | `PROD_DASHBOARD_PORT=20130` (taswira zuwa `${DASHBOARD_PORT:-20128}` na ciki)           |
+| Default API tashar jiragen ruwa | `PROD_API_PORT=20131`                                                                   |
+| Hoto                            | `omniroute:prod` (an gina daga `runner-cli` manufa)                                     |
+| kwandon Redis                   | `omniroute-redis-prod` (`redis:8.8.6`, sadaukar `redis-prod-data` girma)                |
+| Adadin bayanai                  | `omniroute-prod-data` (mai suna, ya ci gaba da sake ginawa)                             |
+| Duban lafiya                    | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` gated akan Redis lafiya |
 
 Yadda ake amfani da:
 
@@ -256,7 +265,7 @@ docker compose -f docker-compose.prod.yml logs -f
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tarin samfurin yana gudana a layi daya tare da dev compose (sunaye daban-daban na ganga, tashar jiragen ruwa, da kundila), saboda haka zaku iya ci gaba da yin tambarin gida yayin samarwa ya tsaya.
+Tarin samfurin yana gudana a layi daya tare da dev compose (sunaye daban-daban na akwati, tashar jiragen ruwa, da juzu'i), don haka zaku iya ci gaba da maimaitawa a cikin gida yayin samarwa ya tsaya.
 
 ## Matakan Dockerfile
 
@@ -277,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Hardened (DHI) bambancin
+
+`Dockerfile.hardened` hoton ficewa ne don tura wakilai-kawai. Yana kwafin aikace-aikacen OmniRoute daga hoton `runner-base` zuwa Hotunan da aka haɗa Docker Hardened (DHI) Node runtime kuma yana gudana azaman UID/GID `1000:1000`. Bambancin ba shi da alamar da aka buga tukuna. Gina shi a gida bayan shiga zuwa `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Jirgin yana gudana ba tare da harsashi, npm, libsecret, ko haɗar mai bada CLIs. Abubuwan da ke ƙaddamar da waɗannan CLIs, shigar da ayyukan da aka haɗa ta hanyar npm, karanta maɓalli Linux ta libsecret, ko gudanar da umarni ta hanyar `sh` ba su samuwa. Sake ginawa da sake yin aiki daga mai watsa shiri don sabunta hoton. Dashboard ba zai iya sabunta shi a wurin ba. Hoton ya tsallake `check-permissions.sh`, don haka baya gargadi game da ƙarar bayanan da ba za a iya rubutawa ba ko amfani da canje-canjen tushen lokaci.
+
 ### Gina-lokaci albarkatun
 
 Uku gina args suna sarrafa abin da darajar matakin `builder`. Suna lokacin ginawa ne kawai — `OMNIROUTE_MEMORY_MB` (a ƙasa) keɓantacce, kullin lokacin gudu.
@@ -289,7 +311,7 @@ Uku gina args suna sarrafa abin da darajar matakin `builder`. Suna lokacin ginaw
 
 `OMNIROUTE_BUILD_WORKERS` ita ce wadda za ta ɗaga a kan babban magini kuma wanda ake tuhuma idan ginin takura ya mutu** bayan** `✓ Compiled successfully`. Kowane ma'aikacin bayanan shafi shine tsarin kansa, haka ma iyaye `next build` kanta; Haihuwar VPS mai rai (fitilar #7518) ya auna RSS kowane tsari a ~ 4.5 GB mai zaman kansa daga tutocin `NODE_OPTIONS` (Turbopack yana tattarawa a ƙwaƙwalwar native/Rust a wajen tulin V8). Tsohuwar `2` (ma'aikacin → 1, jimillar matakai 2) yana da girma don masu gudu 16 GB /4 vCPU GitHub da aka karɓa waɗanda bututun bututun ke amfani da su. A `8` ( ma'aikatan → 7) wannan mai gudu ya ƙare da ƙwaƙwalwar ajiya kuma buildkit ya gaza matakin tare da `ResourceExhausted: ... cannot allocate memory`; `3` (ma'aikatan → 2) har yanzu basu dace ba da zarar an auna RSS na kowane-tsari kai tsaye maimakon tantancewa. `tests/unit/docker-build-memory-budget.test.ts` yayi lissafin akan siffa da aka auna kuma ya kasa idan ko dai kulli ya fi mai gudu girma.
 
-Turbopack tana tattarawa a cikin ƙwaƙwalwar Rust na asali da ke rayuwa** waje** tulin V8, don haka `OMNIROUTE_BUILD_MEMORY_MB` ba ya ɗaure shi. A kan rundunar da ke da silin ƙwaƙwalwar ajiya ginin yana yin SIGKILLed ta mai kashe OOM ba tare da kuskuren rubutu ba kwata-kwata — kawai yana tsayawa tsakiyar `Creating an optimized production build`, wanda ke karantawa kamar rataye maimakon abin tunawa. Abin da ya sa `Dockerfile` ya ɓace zuwa fakitin yanar gizon (`OMNIROUTE_USE_TURBOPACK=0`), sabanin `npm run dev` / `npm run build`, inda Turbopack shine lambar tsoho: `docker build .` bare ba tare da gina args ba (abin da Railway da sauran rundunonin dannawa ɗaya ke gudana) dole ne kada su mutu shiru a kan maginin ƙwaƙwalwar ajiya. Hotunan da aka buga sun riga sun wuce `OMNIROUTE_USE_TURBOPACK=0` a sarari a cikin `docker-publish.yml`. A kan maginin da ke da yawan RAM, shiga cikin Turbopack don ginawa cikin sauri:
+Turbopack tana tattarawa a cikin ƙwaƙwalwar Rust na asali da ke rayuwa** waje** tulin V8, don haka `OMNIROUTE_BUILD_MEMORY_MB` ba ya ɗaure shi. A kan rundunar da ke da silin ƙwaƙwalwar ajiya ginin yana yin SIGKILLed ta mai kashe OOM ba tare da kuskuren rubutu ba kwata-kwata — kawai yana tsayawa tsakiyar `Creating an optimized production build`, wanda ke karantawa kamar rataye maimakon abin tunawa. Abin da ya sa `Dockerfile` ya ɓace zuwa fakitin yanar gizon (`OMNIROUTE_USE_TURBOPACK=0`), sabanin `npm run dev` / `npm run build`, inda Turbopack shine lambar tsoho: `docker build .` bare ba tare da gina args ba (abin da Railway da sauran rundunonin dannawa ɗaya ke gudana) dole ne kada su mutu shiru a kan maginin ƙwaƙwalwar ajiya. Hotunan da aka buga sun riga sun wuce `OMNIROUTE_USE_TURBOPACK=0` a sarari a cikin `docker-publish.yml`. A kan magini mai yalwar RAM, shiga cikin Turbopack don ginawa cikin sauri:
 
 ```bash
 docker build --target runner-base \
@@ -442,7 +464,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy yana saita daidaitattun masu kai masu kai don babban akwati. OmniRoute yana amfani da `NEXT_PUBLIC_BASE_URL` azaman asalin jama'a na canonical don sake kiran OAuth da hanyoyin haɗin jama'a; ingantaccen dashboard ya rubuta amfani da buƙatun asali iri ɗaya da kariyar CSRF mai ɗaure. Ba da damar `OMNIROUTE_TRUST_PROXY` kawai don ƙaddamar da ci-gaba inda da gangan kuke son OmniRoute ya samo asalin jama'a daga amintattun kanun da aka tura maimakon ƙayyadaddun tsari.
+Caddy yana saita daidaitattun masu kai masu kai don babban akwati. OmniRoute yana amfani da `NEXT_PUBLIC_BASE_URL` azaman asalin jama'a na canonical don sake kiran OAuth da hanyoyin haɗin jama'a; ingantaccen dashboard ya rubuta amfani da buƙatun asali iri ɗaya tare da kariyar CSRF mai ɗaure. Ba da damar `OMNIROUTE_TRUST_PROXY` kawai don ƙaddamar da ci-gaba inda da gangan kuke son OmniRoute ya samo asalin jama'a daga amintattun kanun labarai da aka tura maimakon ƙayyadaddun tsari.
 
 ## Cloudflare Quick Tunnel
 
@@ -620,11 +642,11 @@ Service ɗin yana cire buƙatar kafin yin pulling domin aikin da ya gaza kada ya
 
 Stock Docker / Kubernetes OmniRoute ne** Node tsari guda ɗaya + ɗaya SQLite marubuci** . Babban samuwa shine** ba a tallafawa** a kan wannan topology.
 
-| Takura                                     | Sakamakon                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Marubuci guda daya                         | Yi** ba** gudanar da kwafi da yawa akan fayil ɗin SQLite iri ɗaya. Wannan yana lalata DB.                                                                                                                                                                                                                                                 |
-| Sake ƙirƙira/sake farawa/ HEALTHCHECK kisa | **Cikakken fita** na SSE in-jir, zaman dashboard, da yanayin ƙwaƙwalwar ajiya. Kowane abokin ciniki da aka haɗa yana raguwa. Sabbin buƙatun yayin taga fanko-ƙarshen ƙarshen samin wakili na baya**`502 Bad Gateway: Unknown error`** , ba OmniRoute JSON — abokan ciniki ba za su iya bambanta wannan daga gazawar mai bayarwa (#11015). |
-| Madauki guda ɗaya da `/healthz`            | Katalogi mai aiki ko alamar matsawa na iya jinkirta bincike; wani ɗan gajeren lokaci sannan ya sake farawa da** kawai** kwafi.                                                                                                                                                                                                            |
+| Takura                          | Sakamakon                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kwafi guda ɗaya                 | Yi** ba** sikelin tura hannun jari ta hanyar nuna kwafi a fayil ɗin SQLite ɗaya. SQLite serializes ya rubuta, amma tsarin tsarin OmniRoute-na gida da caches ba su daidaita ba, kuma maido da bayanan bayanai na iya barin wani tsari na rubutu zuwa tsohon fayil. A kan juzu'in cibiyar sadarwa kamar NFS ko CIFS, fayil ɗin na iya lalacewa har yanzu. |
+| Sake ƙirƙira / sake farawa      | **Cikakken fita** na SSE in-jir, zaman dashboard, da yanayin ƙwaƙwalwar ajiya. Kowane abokin ciniki da aka haɗa yana raguwa. Sabbin buƙatun yayin taga fanko-ƙarshen ƙarshen samin wakili na baya**`502 Bad Gateway: Unknown error`** , ba OmniRoute JSON — abokan ciniki ba za su iya bambanta wannan daga gazawar mai bayarwa (#11015).                |
+| Madauki guda ɗaya da `/healthz` | Katalogi mai aiki ko alamar matsawa na iya jinkirta bincike. A cikin Kubernetes, ɗan gajeren lokacin rayuwa zai iya sa kubelet ya sake farawa da** kawai** kwafi.                                                                                                                                                                                        |
 
 **Binciken matrix** (Dubi kuma [shawarwarin binciken Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Stock Docker / Kubernetes OmniRoute ne** Node tsari guda ɗaya + ɗaya SQLite ma
 | Shiri         | HTTP `GET /healthz`                                      | Matsakaicin lokacin ƙarewa waɗanda ke ɗaukar madaidaicin taron kamar matattu |
 | Deep / mutane | `/api/monitoring/health`                                 | Kubelet rayuwa mai sarrafa kansa                                             |
 
-**Haɓakawa:** sa ran kowane zaman ya ragu. Zuba abokan ciniki idan za ku iya; babu sabuntawa akan tsoho SQLite. Ƙirƙirar `restart: unless-stopped` da Docker `HEALTHCHECK` kuma za su maye gurbin tsari ɗaya kawai lokacin da kwantena mara lafiya — radius ɗin fashewa ɗaya.
+**Haɓakawa:** sa ran kowane zaman ya ragu. Zuba abokan ciniki idan za ku iya; babu sabuntawa akan tsoho SQLite. Docker sake kunna manufofin sake kunna akwati da ke fita. Rahoton `HEALTHCHECK` `unhealthy` baya sake kunna kwantena da kanta.
 
 Shirye-shiryen da aka shirya da taswirar Helm suna rayuwa a cikin `deploy/kubernetes/` da `deploy/helm/omniroute/` — duba [jagorar tura Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
@@ -665,7 +687,7 @@ spec:
             periodSeconds: 20
 ```
 
-barci `preStop` yana barin kube sauke wuraren ƙarshen sabis kafin SIGTERM haka** sabo** zirga-zirga yana tsayawa yana bugun tsarin mutuwa. A cikin jirgin `/v1/responses` SSE ana zubar da shi har zuwa `SHUTDOWN_TIMEOUT_MS` (tsoho na 30s) ta hanyar haya mai nauyi (#11015). Sabbin buƙatun da har yanzu suka kai ga aiwatar da samun `503` + `Retry-After: 5`. Sake ƙirƙira tazarar ƙarshen ƙarshen fanko har sai an shirya wanda zai maye gurbin ya kasance mai wuyar ƙarancin — wanda shine SQLite topology, ba kuskuren bincike ba.
+barci `preStop` yana barin kube sauke wuraren ƙarshen sabis kafin SIGTERM haka** sabuwa** zirga-zirga yana tsayawa yana bugun tsarin mutuwa. A cikin jirgin `/v1/responses` SSE ana zubar da shi har zuwa `SHUTDOWN_TIMEOUT_MS` (tsohon 30s) ta hanyar haya mai nauyi (#11015). Sabbin buƙatun da har yanzu suka kai ga aiwatar da samun `503` + `Retry-After: 5`. Sake ƙirƙira tazarar ƙarshen ƙarshen fanko har sai an shirya maye gurbin ya kasance mai wuyar fita — wanda shine SQLite topology, ba kuskuren bincike ba.
 
 Postgres na waje/marubuci da yawa HA shine** ba** hanyar haja da aka rubuta. Idan kuna buƙatar HA, adana kwafi ɗaya ko gudanar da topology aikin ya gwada kuma an rubuta shi daban. Aikin Postgres/MySQL yana zaune a cikin [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Har sai wannan jirgi, hanya ɗaya da aka goyan baya don haɓaka** babba** Ƙarfin `/v1/responses` shine N matakai masu zaman kansu (sashe na gaba), ba `replicas > 1` akan ƙarar ɗaya ba.
 

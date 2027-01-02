@@ -55,7 +55,7 @@ Naujas skirtukas, skirtas išgauti turinį iš URL per `POST /v1/web/fetch` (suk
 - Pateikti → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` pateikia žymėjimo peržiūros + neapdorotą jungiklį.
 - Dangtelis: jei atsako korpusas >** 256 KB** , UI rodo `(truncated, view raw)` ir atidaromas neapdorotas Monako modale (D21).
-- Metaduomenų skydelis: teikėjas (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), delsa, kaina, atsakymo dydis, nuorodų skaičius.
+- Metaduomenų skydelis: teikėjas (vienas iš `WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`), delsa, kaina, atsakymo dydis, nuorodų skaičius.
 - Naudojamas `useScrapeFetch.ts` kabliukas.
 
 ### Palyginti skirtuką
@@ -100,6 +100,37 @@ Eina ta pati query/URL skersai iki** 4 tiekėjai lygiagrečiai** (D22):
 
 ## Tiekėjų katalogas
 
+### Context.dev Search and Scrape
+
+Pasirinkite `contextdev-search`, kad rastumėte nuorodų ir skaitytumėte viešąjį puslapį per [Context.dev](https://docs.context.dev/keyless). Abu maršrutai tiesiogiai skambina Context.dev. Jie veikia tik tada, kai yra aiškiai pasirinkti, ir nenaudoja AI/ML API Toolbox ryšio. Naudokite tik viešąsias užklausas ir URLs. Prieš srovę gaunami paieškos terminai ir filtrai arba puslapio URL ir atvaizdavimo parinktis.
+
+Kai OmniRoute veikia vietoje, išbandykite šias užklausas. Jei jūsų šliuzui reikalingas autentifikavimas, prie abiejų komandų pridėkite įprastą kliento autorizacijos antraštę.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Pirmajame atsakyme šaltiniai pateikiami po `results`. Norėdami perskaityti vieną iš jų, pakeiskite URL antrajame pavyzdyje jo `url` ir patikrinkite `content` ir `metadata`.
+
+| Operacija                                                                | Be Context.dev rakto                                     | Su Context.dev raktu                          |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------- |
+| [Ieškoti](https://docs.context.dev/api-reference/web-scraping/search)    | Ribota žiniatinklio paieška, iki 10 rezultatų            | Internetas arba naujienos, iki 100 rezultatų  |
+| [Nubraukite](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML arba nuorodos, ištrauktos vietoje iš HTML | Taip pat laukia ekrano kopijos ir parinkiklis |
+
+Norėdami naudoti raktą, pridėkite Context.dev ryšį** Paieškos teikėjai** in `/dashboard/providers`. [Gaukite raktą](https://www.context.dev/dashboard/api-keys) ir laikykite jį vartuose. Patvirtinimas vykdo vieno rezultato paiešką. Raktos užklausos gali sunaudoti kreditus, įskaitant patvirtinimą. Atliekant raktinę paiešką, šliuzas įrašo „Context.dev“ praneštus kreditus pagal 2 USD už 1 000 mokėjimą, o tai yra kitų planų apytikslis dydis. Puslapių skaitymai įrašomi be kainos.
+
+Be rakto paieškos ir puslapių skaitymai dalijasi viena dienos kvota, skirta paslaugai išbandyti. Kai jis baigiasi, OmniRoute atsako į berakčius užklausas HTTP 429 ir neskambina Context.dev iki 00:00 UTC. Prašymai su raktu nėra sulaikomi.
+
+Paieška taip pat priima slapyvardį `contextdev`. Naudokite iki 500 simbolių sudarytas užklausas `language`, `time_range` ir `filters.include_domains` arba `filters.exclude_domains`. Naujienos priima tik vieną iš iki 3 įtrauktų domenų, `country` arba `language`, ir į derinį atsako HTTP 400. Jis filtruoja išskirtus pagrindinius kompiuterius vietoje. Skaičių poslinkiai nepalaikomi. Norėdami perskaityti visą puslapį, naudokite gavimo maršrutą, kurio gylis yra 0. Teksto ilgis yra 100 000 simbolių, o atsakymai prieš srovę – 4 MiB. Formatas `links` grąžina panaikintą URLs `links`. Ekrano kopija yra URL duomenys `screenshot_url`.
+
+**Prieš grįždami į versiją be Context.dev** , peržiūrėkite išsaugotą paiešką ir gaukite derinius, kuriuose naudojamas `contextdev-search` arba jo `contextdev` slapyvardis. Senesnė versija gali tyliai praleisti tą tikslą ir nusiųsti užklausą kitam tiekėjui derinyje. Jei nelieka jokio suderinamo tikslo, užklausa gali nepavykti naudojant HTTP 400. Prieš grąžindami į žemesnę versiją, pakeiskite paveiktus skambintojus į derinį su patvirtintais teikėjais arba pristabdykite juos. Po atšaukimo išbandykite kiekvieną derinį naudodami neskelbtiną užklausą arba viešą URL ir prieš atnaujindami srautą patikrinkite, kuris teikėjas jį apdorojo. Iš naujo patikrinkite išsaugotas kombinacijas, nes nepakitęs Context.dev tikslas vėl gali tapti aktyvus.
+
 ### DeepSeek Search and Fetch
 
 The**DeepSeek Paieška** kortelė priklauso** Paieškos teikėjai** `/dashboard/providers`, su paieškos ir gavimo galimybėmis. Jis naudoja atskirus DeepSeek įrankius APIs, nepriklausomai nuo DeepSeek pokalbių modelio. Pridėkite DeepSeek API klavišą prie `deepseek-search` arba leiskite paieškai ir maršrutų gavimui pakartotinai naudoti aktyvų `deepseek` pokalbių ryšį. API rakto ryšio apribojimai vis tiek taikomi tam atsarginiam variantui.
@@ -108,19 +139,19 @@ The**DeepSeek Paieška** kortelė priklauso** Paieškos teikėjai** `/dashboard/
 
 Naudokite `provider: "deepseek-search"` su `POST /v1/search` arba `POST /v1/web/fetch` (taip pat galima naudojant esamus MCP žiniatinklio įrankius). Search papildomai priima užklausą slapyvardžiu `deepseek`. Paieška palaiko žiniatinklio rezultatus, 1–50 rezultatų ir 1–128 unikodo simbolių užklausas, įskaitant filtrus. `domain_filter`, `language` ir day/week/month/year `time_range` žemėlapis su užklausos operatoriais. Esami užklausų operatoriai išsaugomi. `provider_options` palaiko `need_content`, `ori_question` ir IP pagrindu sukurtus `localization`; `content_options.full_page` taip pat įgalina `need_content`.
 
-Šalis, puslapių poslinkis, valandiniai intervalai ir `content_options.max_characters` atmetami, o ne tyliai ignoruojami. „Ftch“ priima HTTP(S) URLs be įterptųjų kredencialų, grąžina tik žymėjimą, grąžinamą turinį apriboja iki 100 000 simbolių ir nepalaiko tikrinimo gylio ar parinkiklio laukimo. Abu galutiniai taškai yra fiksuoti, o peradresavimai išjungti, kad būtų apsaugotas API raktas.
+Šalis, puslapių skaičiaus poslinkis, valandiniai intervalai ir `content_options.max_characters` atmetami, o ne tyliai ignoruojami. „Ftch“ priima HTTP(S) URLs be įterptųjų kredencialų, grąžina tik žymėjimą, grąžinamą turinį apriboja iki 100 000 simbolių ir nepalaiko tikrinimo gylio ar parinkiklio laukimo. Abu galutiniai taškai yra fiksuoti, o peradresavimai išjungti, kad būtų apsaugotas API raktas.
 
-Kiekviena sėkminga netuščia išankstinė užklausa kainuoja** 0,00075 USD** , nepriklauso nuo rezultatų skaičiaus. Tušti paieškos rezultatai ir gedimai kainuoja nulį; talpyklos paieškos atsakymai nesukelia kito skambučio prieš srovę. Tai yra atskira API kainodara: modelio vykdomos paieškos per DeepSeek serverio įrankius neapmokestinamos už užklausą (tik modelio prieigos raktai). Žr. [oficialų paieškos ir gavimo vadovą](https://api-docs.deepseek.com/guides/search/).
+Kiekviena sėkminga netuščia išankstinė užklausa kainuoja** 0,00075 USD** , nepriklauso nuo rezultatų skaičiaus. Tušti paieškos rezultatai ir gedimai kainuoja nulį; talpyklos paieškos atsakymai nesukelia kito skambučio prieš srovę. Tai yra atskira API kainodara: modelio vykdomos paieškos naudojant DeepSeek serverio įrankius neapmokestinamos už užklausą (tik modelio prieigos raktai). Žr. [oficialų paieškos ir gavimo vadovą](https://api-docs.deepseek.com/guides/search/).
 
 ### Katalogo atsakymas
 
 `ProviderCatalog.tsx` atskleidžia visą teikėjų sąrašą iš `GET /api/search/providers` (išplėstas F4, kad būtų įtraukti tiekėjai):
 
-| `kind` | `"search"` (24 teikėjai) arba `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, vikrus paieška, anysearch-search, lygiagreti paieška, tinkama paieška) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` `open-sse/config/searchRegistry.ts`) arba `"fetch"` (`WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`) |
 
 Statusas yra** gauta pagal užklausą** patikrinkite, ar yra kredencialai ir ar visi raktai šiuo metu yra atvėsę.
 
-`codex-search` (Codex Web Search ) neturi savo rakto: ji pakartotinai naudoja prijungtą Codex (ChatGPT) paskyrą, todėl kiekviena paieška išleidžia ChatGPT prenumeratos kvotą ir užtrunka apie 10–40 s. Jis vykdomas, kai užklausa ją pavadina; automatiniam pasirinkimui reikalinga `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` funkcijos vėliavėlė (išjungta pagal numatytuosius nustatymus).
+`codex-search` (Codex Web Search ) neturi savo rakto: ji pakartotinai naudoja prijungtą Codex (ChatGPT) paskyrą, todėl kiekviena paieška išleidžia ChatGPT prenumeratos kvotą ir užtrunka apie 10–40 s. Jis vykdomas, kai užklausa ją pavadina; automatiniam pasirinkimui reikia `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` funkcijos vėliavėlės (pagal numatytuosius nustatymus išjungta).
 
 ---
 
@@ -140,7 +171,7 @@ API rakto vietos rezervavimo ženklas visada yra `$OMNIROUTE_API_KEY` (D11, bend
 
 `src/app/api/search/providers/route.ts` buvo išplėstas iki:
 
-- Į masyvą įtraukite kiekvieną gavimo teikėją (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Į masyvą įtraukite kiekvieną gavimo teikėją (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Pridėkite `kind: "search" | "fetch"` prie kiekvieno elemento.
 - Pridėkite `status: "configured" | "missing" | "rate_limited"` gautą iš tiesioginio prisijungimo būsenos.
 - Palaikyti atgalinį suderinamumą — esamus laukus (`id`, `name` ir tt) nepakeistus.

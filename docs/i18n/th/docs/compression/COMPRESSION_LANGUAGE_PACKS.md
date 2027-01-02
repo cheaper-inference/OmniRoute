@@ -18,16 +18,16 @@ open-sse/services/compression/rules/<language>/
 
 แพ็กที่จัดส่งในปัจจุบัน (ตรวจสอบเทียบกับเนื้อหาภายในไดเรกทอรี `rules/` แล้ว):
 
-| ภาษา              | ไดเรกทอรี      | หมวดหมู่กฎที่มีอยู่                                 |
-| ----------------- | -------------- | --------------------------------------------------- |
-| อังกฤษ            | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| สเปน              | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ภาษา            | ไดเรกทอรี       | หมวดหมู่กฎที่มีอยู่                                        |
+| --------------- | -------------- | --------------------------------------------------- |
+| อังกฤษ           | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| สเปน            | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | โปรตุเกส (บราซิล) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| อินโดนีเซีย       | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| อินโดนีเซีย        | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | อิตาลี            | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| เยอรมัน           | `rules/de/`    | `context`, `filler`, `structural`                   |
+| เยอรมัน          | `rules/de/`    | `context`, `filler`, `structural`                   |
 | ฝรั่งเศส          | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| ญี่ปุ่น           | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| ญี่ปุ่น             | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
 > **หมายเหตุเกี่ยวกับความเท่าเทียม:** แพ็ก `en`, `es`, `pt-BR`, `id` และ `it` มีครบทั้ง 5 หมวดหมู่ ส่วน `de`, `fr` และ `ja` จัดส่งมาพร้อม 3 หมวดหมู่ หมวดหมู่ `dedup` และ `ultra` ที่ขาดหายไปจะย้อนกลับไปใช้กฎภาษาอังกฤษที่มีมาให้ในตัวโดยไม่มีการแจ้งเตือน ยินดีรับการมีส่วนร่วมเพื่อเพิ่ม `dedup.json` และ `ultra.json` ให้กับแพ็กที่มีขนาดเล็กกว่า
 >
@@ -103,14 +103,14 @@ curl -X POST http://localhost:20128/api/compression/preview \
 Caveman (LITE, FULL, ULTRA) ส่วนคำสั่งนี้กำหนดให้เอนจินคงรูปแบบเหล่านี้ไว้ตามต้นฉบับ
 โดยไม่คำนึงถึงการลบข้อความส่วนเกินที่อยู่รอบข้าง:
 
-| ประเภทรูปแบบ                        | ตัวอย่าง                               |
-| ----------------------------------- | -------------------------------------- |
-| บล็อกโค้ดแบบมีรั้ว                  | ` ```python\n...\n``` `                |
-| โค้ดแบบอินไลน์                      | `` `my_var` ``                         |
-| URL                                 | `https://example.com/path`             |
+| ประเภทรูปแบบ                  | ตัวอย่าง                                 |
+| ---------------------------- | -------------------------------------- |
+| บล็อกโค้ดแบบมีรั้ว                | ` ```python\n...\n``` `                |
+| โค้ดแบบอินไลน์                  | `` `my_var` ``                         |
+| URL                          | `https://example.com/path`             |
 | พาธไฟล์ (แบบสัมบูรณ์ + แบบสัมพัทธ์) | `/etc/hosts`, `./src/index.ts`         |
-| ส่วนหัวข้อผิดพลาด                   | `Error:`, `TypeError:`, `SyntaxError:` |
-| บรรทัดสแต็กเทรซ                     | `  at functionName (file.ts:12:3)`     |
+| ส่วนหัวข้อผิดพลาด                | `Error:`, `TypeError:`, `SyntaxError:` |
+| บรรทัดสแต็กเทรซ                | `  at functionName (file.ts:12:3)`     |
 
 รูปแบบเหล่านี้ถูกกำหนดไว้ใน `DEFAULT_CAVEMAN_CONFIG.preservePatterns` (ก่อนหน้านี้คือ `[]`)
 โดยค่าคงที่นี้อยู่ใน `open-sse/services/compression/types.ts`

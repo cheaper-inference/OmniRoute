@@ -8,9 +8,9 @@ OmniRoute与分布在三个专用仪表板页面上的三类CLI工具集成：
 
 | 页          | 路线                    | 概念                                                             | 数数       |
 | ----------- | ----------------------- | ---------------------------------------------------------------- | ---------- |
-| **CLI代码** | `/dashboard/cli-code`   | 你指向OmniRoute的编码工具（Client → CLI → OmniRoute → Provider） | 26         |
+| **CLI代码** | `/dashboard/cli-code`   | 你指向OmniRoute的编码工具（Client → CLI → OmniRoute → Provider） | 25         |
 | **CLI代理** | `/dashboard/cli-agents` | 您指向OmniRoute自治代理（相同流程，范围更广）                    | 11         |
-| **ACP代理** | `/dashboard/acp-agents` | CLIs ， OmniRoute通过stdio/ACP作为后端生成（反向流）             | 参见注册表 |
+| **ACP代理** | `/dashboard/acp-agents` | CLIs， OmniRoute通过stdio/ACP作为后端生成（反向流）              | 参见注册表 |
 
 旧路由通过 308 重定向： `/dashboard/cli-tools` → `/dashboard/cli-code`、 `/dashboard/agents` → `/dashboard/acp-agents`。
 
@@ -105,42 +105,45 @@ omniroute setup-omp
 
 ---
 
-## 1. CLI代码目录（28个工具）
+## 1. CLI代码目录（30个工具）
 
 `/dashboard/cli-code`中出现的所有工具。那些带有`baseUrlSupport: none`连接通过MITM或手动指南而不是自定义基础URL：
 
-| ID           | 姓名                  | 小贩                  | baseUrlSupport | configType | acpSpawnable |
-| ------------ | --------------------- | --------------------- | -------------- | ---------- | ------------ |
-| 克劳德       | Claude代码            | Anthropic             | 满的           | 环境       | 真的         |
-| 法典         | OpenAI Codex CLI      | OpenAI                | 满的           | 风俗       | 真的         |
-| 零码         | ZCode （GLM编码计划） | 爱                    | 没有任何       | 风俗       | 错误的       |
-| 克莱因       | Cline                 | OSS （前克劳德·戴夫） | 满的           | 风俗       | 真的         |
-| 公斤         | 基洛代码              | 基洛组织              | 满的           | 风俗       | 错误的       |
-| 袋鼠         | 袋鼠代码              | 袋鼠 (OSS)            | 满的           | 指导       | 错误的       |
-| 继续         | 继续                  | 继续.dev              | 满的           | 指导       | 错误的       |
-| 助手         | 艾德尔                | OSS （P.高蒂尔）      | 满的           | 指导       | 真的         |
-| 锻造         | ForgeCode             | HQ                    | 满的           | 风俗       | 真的         |
-| 代码         | 代码                  | 1杰黄 (OSS)           | 满的           | 风俗       | 错误的       |
-| 深度搜索-tui | DeepSeek TUI          | 猎人弓 (OSS)          | 满的           | 风俗       | 错误的       |
-| 码鲸         | CodeWhale             | 赫姆本 (OSS)          | 满的           | 风俗       | 错误的       |
-| 开放代码     | OpenCode              | 异常（前 SST）        | 满的           | 指导       | 真的         |
-| 机器人       | 工厂机器人            | 工厂AI                | 部分的         | 指导       | 错误的       |
-| 副驾驶       | GitHub Copilot CLI    | GitHub/MS             | 满的           | 风俗       | 错误的       |
-| 光标 CLI     | Cursor CLI            | 任何领域              | 部分的         | 指导       | 真的         |
-| 冶炼         | 冶炼                  | 伦纳德塞尔 (OSS)      | 满的           | 风俗       | 错误的       |
-| 圆周率       | Pi（pi 编码代理）     | M.泽克纳（OSS）       | 满的           | 风俗       | 错误的       |
-| 格罗克构建   | Grok构建              | xAI                   | 满的           | 风俗       | 错误的       |
-| 压碎         | 压碎                  | OSS （魅力）          | 满的           | 风俗       | 错误的       |
-| 曲文         | Qwen代码              | Alibaba               | 满的           | 指导       | 真的         |
-| 开放克劳德   | OpenClaude            | 吉特劳布（OSS）       | 满的           | 指导       | 错误的       |
-| 泽德         | Zed                   | Zed实业               | 满的           | 指导       | 错误的       |
-| 光标         | Cursor                | 任何领域              | 没有任何       | 指导       | 错误的       |
-| 反重力       | Antigravity           | Google                | 没有任何       | 中间人     | 错误的       |
-| 爱马仕       | 赫尔墨斯              | 诺斯研究              | 没有任何       | 指导       | 错误的       |
-| 基罗         | Kiro AI               | Amazon                | 没有任何       | 中间人     | 错误的       |
-| 风俗         | 定制CLI               | —                     | 满的           | 定制建造者 | 错误的       |
+| ID             | 姓名                  | 小贩                  | baseUrlSupport | configType | acpSpawnable |
+| -------------- | --------------------- | --------------------- | -------------- | ---------- | ------------ |
+| 克劳德         | Claude Code           | Anthropic             | 满的           | 环境       | 真的         |
+| 法典           | OpenAI Codex CLI      | OpenAI                | 满的           | 风俗       | 真的         |
+| 零码           | ZCode （GLM编码计划） | 爱                    | 没有任何       | 风俗       | 错误的       |
+| 克莱因         | Cline                 | OSS （前克劳德·戴夫） | 满的           | 风俗       | 真的         |
+| 公斤           | 基洛代码              | 基洛组织              | 满的           | 风俗       | 错误的       |
+| 袋鼠           | 袋鼠代码              | 袋鼠 (OSS)            | 满的           | 指导       | 错误的       |
+| 继续           | 继续                  | 继续.dev              | 满的           | 指导       | 错误的       |
+| 助手           | 艾德尔                | OSS （P.高蒂尔）      | 满的           | 指导       | 真的         |
+| 锻造           | ForgeCode             | HQ                    | 满的           | 风俗       | 真的         |
+| 代码           | 代码                  | 1杰黄 (OSS)           | 满的           | 风俗       | 错误的       |
+| 深度搜索-tui   | DeepSeek TUI          | 猎人弓 (OSS)          | 满的           | 风俗       | 错误的       |
+| 码鲸           | CodeWhale             | 赫姆本 (OSS)          | 满的           | 风俗       | 错误的       |
+| 开放代码       | OpenCode              | 异常（前 SST）        | 满的           | 指导       | 真的         |
+| 机器人         | Factory Droid         | 工厂AI                | 部分的         | 指导       | 错误的       |
+| 副驾驶         | GitHub Copilot CLI    | GitHub/MS             | 满的           | 风俗       | 错误的       |
+| 光标 CLI       | Cursor CLI            | 任何领域              | 部分的         | 指导       | 真的         |
+| 冶炼           | 冶炼                  | 伦纳德塞尔 (OSS)      | 满的           | 风俗       | 错误的       |
+| 圆周率         | Pi（pi 编码代理）     | M.泽克纳（OSS）       | 满的           | 风俗       | 错误的       |
+| 格罗克构建     | Grok构建              | xAI                   | 满的           | 风俗       | 错误的       |
+| 压碎           | Crush                 | OSS （魅力）          | 满的           | 风俗       | 错误的       |
+| 曲文           | Qwen代码              | Alibaba               | 满的           | 指导       | 真的         |
+| 开放克劳德     | OpenClaude            | 吉特劳布（OSS）       | 满的           | 指导       | 错误的       |
+| 原子码         | AtomCode              | AtomGit (OSS)         | 满的           | 指导       | 错误的       |
+| 米斯塔拉尔氛围 | Mistral氛围CLI        | Mistral AI            | 满的           | 风俗       | 真的         |
+| 泽德           | Zed                   | Zed实业               | 满的           | 指导       | 错误的       |
+| 光标           | Cursor                | 任何领域              | 没有任何       | 指导       | 错误的       |
+| 反重力         | Antigravity           | Google                | 没有任何       | 中间人     | 错误的       |
+| 爱马仕         | Hermes                | 诺斯研究              | 没有任何       | 指导       | 错误的       |
+| 基罗           | Kiro AI               | Amazon                | 没有任何       | 中间人     | 错误的       |
+| 风俗           | 定制CLI               | —                     | 满的           | 定制建造者 | 错误的       |
 
 使用`baseUrlSupport: "partial"`的工具会在仪表板卡中显示徽章“⚠ Base URL parcial”。
+
 ---
 
 ## CLI代理目录（11个工具）
@@ -724,9 +727,9 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove`是 API 优先的，因此适用于活动的本地或远程上下文。凭证输入应使用`--credential-stdin`或`--credential-env`； `--dry-run --json`仅报告经过编辑的presence/shape. `providers available`读取OmniRoute目录； `providers list/test/test-all/validate`保留其本地SQLite行为，并且不需要服务器运行。
+`providers add/import/auth/edit/remove`是 API 优先的，因此适用于活动的本地或远程上下文。凭证输入应使用`--credential-stdin`或`--credential-env`； `--dry-run --json`仅报告经过编辑的presence/shape. `providers available`读取OmniRoute目录； `providers list/test/test-all/validate`读取本机的数据库并且不需要服务器正在运行。对于远程服务器，请参阅[保留在您计算机上的命令](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine)。
 
-对于自定义 OpenAI 兼容或 Anthropic 兼容节点，使用`omniroute keys add "$NODE_ID" --stdin`将凭证附加到`omniroute nodes add`返回的节点ID 。这需要活动上下文的正在运行的服务器和管理身份验证。 CLI使用`POST /api/providers`来验证节点并将其端点设置复制到连接中。缺少节点、授权失败或服务器不可用会返回错误，而不创建本地回退凭据。
+对于自定义 OpenAI 兼容或 Anthropic 兼容节点，使用`omniroute keys add "$NODE_ID" --stdin`将凭证附加到`omniroute nodes add`返回的节点ID。这需要活动上下文的正在运行的服务器和管理身份验证。 CLI使用`POST /api/providers`来验证节点并将其端点设置复制到连接中。缺少节点、授权失败或服务器不可用会返回错误，而不创建本地回退凭据。
 
 `nodes add --base-url`设置节点端点；它与`OMNIROUTE_BASE_URL`中的服务器地址不同。对于OpenAPI文件，使用`omniroute openapi dump --format json --out ./openapi.json`；全局`--output`选择CLI显示格式，而不是目标文件名。
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export`是**仅限本地**（直接SQLite读取，无HTTP路线）和故意prints/writes**明文**`apiKey`/`accessToken`/`refreshToken`/`idToken`值—是功能，而不是错误。如果没有`--force`，则不会从数据库中读取任何内容，也不会解密任何内容。在发出任何纯文本之前，始终会打印 stderr 警告横幅。需要设置`STORAGE_ENCRYPTION_KEY` 。无法解密的字段（过时的密钥、损坏的密文）将报告为`<field>DecryptFailed: true`而不是中止整个导出或泄漏潜在错误。
+`auth export`是**仅限本地**（直接SQLite读取，无HTTP路线）和故意prints/writes**明文**`apiKey`/`accessToken`/`refreshToken`/`idToken`值—是功能，而不是错误。如果没有`--force`，则不会从数据库中读取任何内容，也不会解密任何内容。在发出任何纯文本之前，始终会打印 stderr 警告横幅。需要设置`STORAGE_ENCRYPTION_KEY`。无法解密的字段（过时的密钥、损坏的密文）将报告为`<field>DecryptFailed: true`而不是中止整个导出或泄漏潜在错误。
 
 ### 其他子命令
 

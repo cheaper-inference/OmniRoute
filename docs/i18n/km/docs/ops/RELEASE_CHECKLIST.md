@@ -38,7 +38,16 @@ npm run test:e2e           # មិនចាំបាច់ ប៉ុន្ត�
 
 **ការរៀបចំតែមួយដង (ម្ចាស់)៖** npmjs.com → កញ្ចប់ `omniroute` → ការកំណត់ → _Trusted Publisher_ → GitHub: ម្ចាស់ `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (បរិស្ថាន៖ គ្មាន)។ រហូតទាល់តែមាន ជំហានស្វ័យប្រវត្តិនឹងបរាជ័យជាមួយ `ENEEDAUTH`: បញ្ជូនម្តងទៀតជាមួយ `publish_mode=staged` (ខាងក្រោម) ឬ `direct`។
 
-បញ្ជូន `npm-publish.yml` លើបេក្ខជន ref ជាមួយ `dry_run=true` ដើម្បីធ្វើសុពលភាព tarball របស់វា និងដំឡើងម៉ាទ្រីសដោយមិនចាំបាច់បោះពុម្ព។ សេចក្តីសង្ខេបការរត់កត់ត្រា SHA-256។
+**ទាមទារមុនស្លាកនីមួយៗ៖** បញ្ជូន `npm-publish.yml` ជាមួយ `dry_run=true` នៅលើការប្តេជ្ញាចិត្តចុងក្រោយ។ វាបង្កើត វេចខ្ចប់ ស្បែកជើងកវែង និងដំឡើង tarball តាមរបៀបដែលការបោះផ្សាយធ្វើ ដោយគ្មានការបោះពុម្ពផ្សាយ។ សង្ខេបការរត់កត់ត្រា SHA-256។
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **បៃតង** មានន័យថា `publish` និងជើង `validate-npm-install` នីមួយៗបានជោគជ័យ ហើយការងារបោះពុម្ពត្រូវបានរំលង។
+- **ក្រហម** មានន័យថាគ្មានស្លាក៖ ជួសជុលសាខាចេញផ្សាយ និងហាត់សមក្បាលថ្មី។
+- ហាត់សមម្តងទៀតនៅពេលដែលឯកសារដែលបានដឹកជញ្ជូនបានផ្លាស់ប្តូរចាប់តាំងពីការហាត់សម ឬនៅពេលដែលវាមានអាយុលើសពី 24 ម៉ោង៖ `npm install` ដោះស្រាយជួរអាស្រ័យនៅថ្ងៃដែលវាដំណើរការ។
+- ស្លាកគឺនៅលើការប្តេជ្ញាចិត្តនៃ `main`។ ដំណើរការ `git fetch origin main`។ ប្រសិនបើ `git diff --name-only <rehearsed commit> origin/main` រាយបញ្ជីឯកសារដែលដឹកជញ្ជូន សូមហាត់សម `main` ផងដែរ (`--ref main`) ។
 
 ### ការបោះពុម្ពជាដំណាក់កាល (តាមសំណើ — `publish_mode=staged`)
 
@@ -57,9 +66,9 @@ npm run test:e2e           # មិនចាំបាច់ ប៉ុន្ត�
 
 **សៀវភៅលេងវត្ថុបុរាណដែលខូច (មិនផ្លាស់ប្តូរ)៖** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ជាការឆ្លុះបញ្ចាំងលំនាំដើម (នាទី, បញ្ច្រាស); `npm unpublish` តែនៅក្នុងបង្អួច 72h/no-dependents ប៉ុណ្ណោះ ហើយមិនដែលធ្វើចលនាដំបូងឡើយ។ Docker: មិនដែលសរសេរឡើងវិញនូវស្លាកកំណែ — rollback គឺកំពុងចង្អុល `latest` ទៅកាន់ការសង្ខេបដ៏ល្អចុងក្រោយ។
 
-**Docker Hub `latest` (តម្រូវឱ្យមាននៅលើរាល់ការបោះពុម្ពផ្សាយ SemVer មានស្ថិរភាព):** លំហូរការងារ `docker-publish` ត្រូវតែដាក់ស្លាក** ទាំងពីរ** `X.Y.Z` ហើយនៅពេលដែល `should-promote-latest.sh` យល់ព្រម នេះគឺជា SemVer ដែលមានស្ថេរភាពខ្ពស់បំផុត , `:latest` ជាមួយ** ការសង្ខេបដូចគ្នា។** . បន្ទាប់ពីការងារ៖ Hub `latest` digest ស្មើនឹង SemVer digest ថ្មី ហើយ `last_updated` បានផ្លាស់ប្តូរ។ កុំទុក `:latest` នៅលើ build ចាស់ ខណៈពេលដែលការចេញផ្សាយកំណត់ចំណាំនិយាយអំពីការជួសជុលដែលមាននៅលើ git ប៉ុណ្ណោះ។ សរសេរការចាប់ផ្ដើមរហ័សប្រើ `:latest`; GitOps គួរតែបន្តខ្ទាស់ `X.Y.Z`។ មើល [បណ្តាញចេញផ្សាយ Docker](../guides/DOCKER_GUIDE.md#release-channels) និង #10317។
+**Docker Hub `latest` (តម្រូវឱ្យមាននៅលើរាល់ការបោះពុម្ពផ្សាយ SemVer មានស្ថិរភាព):** លំហូរការងារ `docker-publish` ត្រូវតែដាក់ស្លាក** ទាំងពីរ** `X.Y.Z` ហើយនៅពេលដែល `should-promote-latest.sh` យល់ព្រម នេះគឺជា SemVer ដែលមានស្ថេរភាពខ្ពស់បំផុត `:latest` ជាមួយ** ការសង្ខេបដូចគ្នា។** . បន្ទាប់ពីការងារ៖ Hub `latest` digest ស្មើនឹង SemVer digest ថ្មី ហើយ `last_updated` បានផ្លាស់ប្តូរ។ កុំទុក `:latest` នៅលើ build ចាស់ ខណៈពេលដែលការចេញផ្សាយកំណត់ចំណាំនិយាយអំពីការជួសជុលដែលមាននៅលើ git ប៉ុណ្ណោះ។ សរសេរការចាប់ផ្ដើមរហ័សប្រើ `:latest`; GitOps គួរតែបន្តខ្ទាស់ `X.Y.Z`។ មើល [ប៉ុស្តិ៍ចេញផ្សាយ Docker](../guides/DOCKER_GUIDE.md#release-channels) និង #10317។
 
-**ឃ្លាំងអង្គការ Docker Hub (`cheaperinference/omniroute`):** Docker Hub មិនអាចផ្លាស់ទីឃ្លាំងរវាង namespaces បានទេ ដូច្នេះ `diegosouzapw/omniroute` រក្សាប្រវត្តិទាញរបស់វា និងរាល់ការចេញផ្សាយ ហើយការងារ `mirror-org-dockerhub` របស់ `docker-publish` ចម្លងរាល់កំណែដែលបានចេញផ្សាយ (និង `:latest` នៅពេលដំឡើង) ពី `ghcr.io/cheaper-inference/omniroute` ទៅកាន់ឃ្លាំងអង្គការ។ វាត្រូវការអាថ៌កំបាំង `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; បើគ្មានពួកគេទេ ការងារនៅតែមានពណ៌បៃតងជាមួយនឹងការព្រមាន "Docker Hub org mirror រំលង" ហើយបញ្ជីឈ្មោះផ្សេងទៀតបោះពុម្ពជាធម្មតា។ ដើម្បីបោះពុម្ពកំណែដែលបានចេញផ្សាយនៅទីនោះនៅពេលក្រោយ សូមដំណើរការ** សកម្មភាព → កញ្ចក់ Docker រូបភាពទៅ Docker Hub org → ដំណើរការលំហូរការងារ** ជាមួយ `version=X.Y.Z` (និង `promote_latest` សម្រាប់កំណែដែលមានស្ថេរភាពខ្ពស់បំផុត): វាចម្លងរូបភាពដែលមានស្រាប់ មិនចាំបាច់បង្កើតឡើងវិញទេ។ ទិដ្ឋភាពទូទៅ Docker Hub របស់ឃ្លាំងត្រូវបានកំណត់ដោយដៃ៖ API ដែលកែសម្រួលវាបដិសេធ Organization Access Tokens។ បិទភ្ជាប់មាតិការបស់ `deploy/dockerhub/README.md` ដែលជាឯកសារដូចគ្នាដែលលំហូរការងារបោះផ្សាយផ្ញើទៅ `diegosouzapw/omniroute`។
+**ឃ្លាំងអង្គការ Docker Hub (`cheaperinference/omniroute`):** Docker Hub មិនអាចផ្លាស់ទីឃ្លាំងរវាង namespaces បានទេ ដូច្នេះ `diegosouzapw/omniroute` រក្សាប្រវត្តិទាញរបស់វា និងរាល់ការចេញផ្សាយ ហើយការងារ `mirror-org-dockerhub` របស់ `docker-publish` ចម្លងរាល់កំណែដែលបានចេញផ្សាយ (និង `:latest` នៅពេលផ្សព្វផ្សាយ) ពី `ghcr.io/cheaper-inference/omniroute` ទៅកាន់ឃ្លាំងអង្គការ។ វាត្រូវការអាថ៌កំបាំង `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; បើគ្មានពួកគេទេ ការងារនៅតែមានពណ៌បៃតងជាមួយនឹងការព្រមាន "Docker Hub org mirror រំលង" ហើយបញ្ជីឈ្មោះផ្សេងទៀតបោះពុម្ពជាធម្មតា។ ដើម្បីបោះពុម្ពកំណែដែលបានចេញផ្សាយនៅទីនោះនៅពេលក្រោយ សូមដំណើរការ** សកម្មភាព → កញ្ចក់ Docker រូបភាពទៅ Docker Hub org → ដំណើរការលំហូរការងារ** ជាមួយ `version=X.Y.Z` (និង `promote_latest` សម្រាប់កំណែដែលមានស្ថេរភាពខ្ពស់បំផុត): វាចម្លងរូបភាពដែលមានស្រាប់ មិនចាំបាច់បង្កើតឡើងវិញទេ។ ទិដ្ឋភាពទូទៅ Docker Hub របស់ឃ្លាំងត្រូវបានកំណត់ដោយដៃ៖ API ដែលកែសម្រួលវាបដិសេធ Organization Access Tokens។ បិទភ្ជាប់មាតិការបស់ `deploy/dockerhub/README.md` ដែលជាឯកសារដូចគ្នាដែលលំហូរការងារបោះផ្សាយផ្ញើទៅ `diegosouzapw/omniroute`។
 
 ដំណើរការការងារដូចគ្នានេះក៏ចម្លងរាល់ការចេញផ្សាយទៅកាន់កញ្ចប់ GHCR កេរ្តិ៍ដំណែល `ghcr.io/diegosouzapw/omniroute` រហូតដល់ឆ្នាំ 2027-06-30 ដូច្នេះការដំឡើងនៅតែភ្ជាប់ទៅវាបន្តធ្វើបច្ចុប្បន្នភាព។ លិបិក្រមរបស់វាមានការពិពណ៌នា "ផ្លាស់ទីទៅ `ghcr.io/cheaper-inference/omniroute`" ។ វាត្រូវការសម្ងាត់ `GHCR_LEGACY_TOKEN` (និមិត្តសញ្ញាចូលប្រើផ្ទាល់ខ្លួនបុរាណរបស់ `diegosouzapw` ជាមួយ `write:packages`); បើគ្មានវាទេ ការងារនឹងរំលងជាមួយការព្រមាន "legacy GHCR mirror រំលង"។
 
@@ -107,7 +116,7 @@ Diff ដែលមានតែ test (ឯកសារទាំងអស់ស្�
 
 ### កំណែ & Changelog
 
-- [ ] រត់ `/version-bump-cc <patch|minor|major>` (Claude ជំនាញកូដ)
+- [ ] រត់ `/version-bump-cc <patch|minor|major>` (ជំនាញ Claude Code )
   - បុក `package.json`, `electron/package.json`
   - បង្កើត `CHANGELOG.md` ឡើងវិញពី git commits ចាប់តាំងពីស្លាកចុងក្រោយ
   - ធ្វើបច្ចុប្បន្នភាពផ្លាកសញ្ញា README.md
@@ -162,9 +171,9 @@ Husky hooks រស់នៅក្នុង `.husky/` ហើយដំណើរក
 ### ឯកសារ
 
 - [ ] `npm run check:docs-sync` ឆ្លងកាត់ (ដំណើរការដោយស្វ័យប្រវត្តិដោយការប្តេជ្ញាចិត្តជាមុន)
-- [ ] `npm run check:docs-all` ឆ្លងកាត់។ ការប្រឹក្សា `check:deprecated-versions` flags កំណែដែលបានកំណត់យ៉ាងច្បាស់ថា OmniRoute (3.6.x និងមុន) ហើយមិនអើពើកាលបរិច្ឆេទ។
+- [ ] `npm run check:docs-all` ឆ្លងកាត់។ ការប្រឹក្សា `check:deprecated-versions` flags កំណែដែលបានកំណត់យ៉ាងជាក់លាក់ចំពោះ OmniRoute (3.6.x និងមុន) ហើយមិនអើពើកាលបរិច្ឆេទ។
 - [ ] `npm run check:env-doc-sync` ចេញ 0 — កូដ ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env កិច្ចសន្យានៅដដែល
-- [ ] `npm run check:doc-links` ចេញ 0 — មិនមានសេចក្តីយោង markdown ខាងក្នុងដែលខូចបន្ទាប់ពីរៀបចំរចនាសម្ព័ន្ធឡើងវិញ
+- [ ] `npm run check:doc-links` ចេញពី 0 — មិនមានការបំបែកឯកសារយោងខាងក្នុងបន្ទាប់ពីរៀបចំរចនាសម្ព័ន្ធឡើងវិញ
 - [ ] `docs/architecture/ARCHITECTURE.md` បានពិនិត្យឡើងវិញសម្រាប់ storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` បានពិនិត្យឡើងវិញសម្រាប់ env var និង drift ប្រតិបត្តិការ
 - [ ] ប្រសិនបើ `.env.example` បានផ្លាស់ប្តូរ៖ `docs/reference/ENVIRONMENT.md` បានធ្វើបច្ចុប្បន្នភាព
@@ -176,7 +185,7 @@ Husky hooks រស់នៅក្នុង `.husky/` ហើយដំណើរក
 ### i18n
 
 - [ ] `npm run i18n:check` ចេញពីស្ថានភាពបកប្រែ 0 — (`.i18n-state.json`) ក្នុងសមកាលកម្មជាមួយឯកសារប្រភព (មិនមានប្រភពរសាត់ក្នុងរបៀបតឹងរ៉ឹងទេ ការណែនាំអំពីរបៀបព្រមានគឺអាចទទួលយកបានសម្រាប់ការប៉ះឯកសារនៅនាទីចុងក្រោយ ប៉ុន្តែគួរតែជា 0 មុនពេលដាក់ស្លាក)
-- [ ] `npm run i18n:check-ui-coverage` ចេញ 0 — រាល់មូលដ្ឋាន UI នៅ ឬលើសពីជាន់គ្របដណ្តប់ 80%
+- [ ] `npm run i18n:check-ui-coverage` ចេញ 0 — គ្រប់មូលដ្ឋាន UI នៅ ឬលើសពីជាន់គ្របដណ្តប់ 80%
 - [ ] `npm run i18n:sync-ui:dry` រាយការណ៍ 0 កូនសោដែលបាត់នៅទូទាំងមូលដ្ឋានគោលដៅ 66 (គ្រប់មូលដ្ឋានលើកលែងតែប្រភព `en` )
 - [ ] ប្រសិនបើឯកសារប្រភពភាសាអង់គ្លេសបានផ្លាស់ប្តូរ សូមដំណើរការ `npm run i18n:run` (ទាមទារ `OMNIROUTE_TRANSLATION_API_KEY` ក្នុង `.env`) មុនពេលដាក់ស្លាក
 - [ ] ការរួមចំណែកក្នុងការបកប្រែអាចត្រូវបានពន្យាពេលទៅការចេញផ្សាយបន្ទាប់ ប្រសិនបើអនីតិជន (បទនៅក្នុង CHANGELOG)
@@ -216,10 +225,10 @@ Husky hooks រស់នៅក្នុង `.husky/` ហើយដំណើរក
 
 ឃ្លាំងប្រើថតលទ្ធផលបីផ្សេងគ្នា — មិនដែលលាយពួកវាឡើង៖
 
-| ថតឯកសារ   | គោលបំណង                                                             | តាមដាន?      |
-| --------- | ------------------------------------------------------------------- | ------------ |
-| `src/`    | ប្រភពកម្មវិធី (TypeScript / TSX)                                    | បាទ          |
-| `.build/` | បង្កើតទិន្នផលមធ្យម — `next build` (`distDir`)                       | ទេ (មិនអើពើ) |
+| ថតឯកសារ   | គោលបំណង                                                    | តាមដាន?     |
+| --------- | --------------------------------------------------------- | ----------- |
+| `src/`    | ប្រភពកម្មវិធី (TypeScript / TSX)                              | បាទ         |
+| `.build/` | បង្កើតទិន្នផលមធ្យម — `next build` (`distDir`)                 | ទេ (មិនអើពើ) |
 | `dist/`   | កញ្ចប់ npm ដែលអាចដឹកជញ្ជូនបាន — ប្រមូលផ្តុំដោយ `assembleStandalone` | ទេ (មិនអើពើ) |
 
 > **កំណត់សម្គាល់ប្រតិបត្តិករ៖** ថតរូបភាព VPS ពីចម្ងាយនៅតែ `/usr/lib/node_modules/omniroute/app/`។ មានតែ** នៅក្នុង repo** បង្កើតលទ្ធផលបានផ្លាស់ទី (`app/` → `dist/`) ។ ការដាក់ពង្រាយជំនាញ rsync `dist/` មាតិកាចូលទៅក្នុង `app/` dir — ពីចម្ងាយដែលទាមទារការផ្លាស់ប្តូរផ្លូវ VPS ។
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` មានបន្ទាប់ពីការស្ថាបនា
 - [ ] ផ្សែងដែលខ្ចប់ពេលដំណើរការក្នុងតំបន់ជាជម្រើស៖ `npm run dev:candidate -- validate` បន្ទាប់ពី `npm run dev:candidate -- build` បើកកញ្ចប់ tarball នៅលើ `DATA_DIR` ដាច់ដោយឡែកមួយ ហើយពិនិត្យមើល `/api/health` + `/v1/models` (សូមមើល [ការរួមចំណែក Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### ការដាក់ស្លាក & ចេញផ្សាយ
 
-- [ ] រត់ `/generate-release-cc` (Claude ជំនាញកូដ):
+- [ ] មុនពេលបញ្ចូលការចេញផ្សាយ PR: រាល់ជើងនៃ**Docker ដំឡើងសុពលភាព** បានទទួលជោគជ័យនៅលើក្បាលរបស់វា។ ការបិទ PR លុបចោលការរត់ដែលវានៅតែជាជួរ ឬកំពុងដំណើរការ
+- [ ] មុនស្លាក៖ ការហាត់សម `npm-publish.yml` (`dry_run=true`) គឺពណ៌បៃតងសម្រាប់ការប្តេជ្ញាចិត្តក្នុងការដាក់ស្លាក ( [ព័ត៌មានលម្អិត](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] នៅលើក្បាលរបស់ PR ការចេញផ្សាយ ការងារ `Lint`, `Build` និង `Unit Tests` បានបញ្ចប់ជា `success`។ `Gate / CI` ក៏ឆ្លងកាត់នៅពេលដែលពួកគេត្រូវបានរំលង
+- [ ] បន្ទាប់ពីការបញ្ចូលគ្នា សូមរត់ `git fetch origin main` ហើយប្រៀបធៀបឯកសារ៖ `git diff --name-only <release PR head> origin/main`. គ្មានលទ្ធផលមានន័យថា `main` មានឯកសារដូចគ្នានឹង PR។ មុន tag ចាំរាល់ការងាររបស់ `main` run ព្រោះខ្លះរត់តែនៅទីនោះដូចជា `Ecosystem E2E` និង `Electron Package Smoke`។ ករណីលើកលែងគឺ `Unit Tests` ដែលបានឆ្លងកាត់ PR រួចហើយ និងការងារដែលត្រូវការវា៖ `Coverage`, `SonarQube`, `Gate / CI` និង `CI Dashboard`។ អានវានៅពេលការរត់បញ្ចប់។ ការងារពណ៌ក្រហមបញ្ឈប់ស្លាករហូតដល់នរណាម្នាក់អានវា។ លទ្ធផលណាមួយមានន័យថារង់ចាំការរត់ទាំងមូល។ វិធីណាក៏ដោយ ការហាត់សម npm និងការដំឡើង Docker ខាងលើនៅតែទាមទារ
+- [ ] រត់ `/generate-release-cc` (ជំនាញ Claude Code ):
   - បង្កើតស្លាក `vX.Y.Z`
   - រុញស្លាក និងសាខា
   - បើកការចេញផ្សាយ GitHub ជាមួយនឹងតួការផ្លាស់ប្តូរ
   - ភ្ជាប់ឧបករណ៍ដំឡើង Electron (ប្រសិនបើបានសាងសង់)
+
+ស្ថិតិចេញផ្សាយបានមកពី `CHANGELOG.md` របស់ស្លាក ដូច្នេះពិនិត្យមើលចំនួនសរុបរបស់វាមុនពេលដាក់ស្លាក។ ស្ថាប័នមួយដែលត្រូវបានព្រាងមុនពេលការផ្សះផ្សាចុងក្រោយអាចមានការរាប់ផ្សេងទៀត។ បង្ហាញឯកសារទាំងពីរជាមួយគ្នា** បន្ទាប់ពីការដាក់ស្លាក** ហើយបញ្ឈប់ប្រសិនបើការបង្ហាញបរាជ័យ។ សៀវភៅកត់ត្រាពេញលេញអាចលើសពីដែនកំណត់តួតួអក្សរ 125,000 របស់ GitHub ដូច្នេះវាចូលទៅក្នុងឯកសារភ្ជាប់ ហើយរាងកាយរក្សាសេចក្តីព្រាងដែលបានរៀបចំដោយស្ថិតិដែលបានដាក់ស្លាក។
+
 - [ ] ឬដោយដៃ៖
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+អាគុយម៉ង់ទីបីគឺសេចក្តីព្រាង Markdown ដែលបានរៀបចំ៖ ធ្វើឱ្យទាន់សម័យកំណត់ចំណាំ គំនួសពណ៌ និងក្រេឌីត។ បើគ្មានវាទេ តួមានត្រឹមតែស្ថិតិដែលបានដាក់ស្លាក និងចង្អុលទៅឯកសារភ្ជាប់។
+
+ប្រើថតលទ្ធផលថ្មី។ សេចក្តីព្រាងត្រូវតែរួមបញ្ចូលផ្នែក `Release by the numbers` មួយជាមួយនឹងជួរអ្នករួមចំណែកទាំងពីរ។ ប្រសិនបើស្លាក `Entries by type` នៅជាប់គ្នារបស់វា ត្រូវតែធ្វើតាមតារាងរបស់វា។ កម្មវិធីបង្ហាញជំនួសតារាងដែលបានបង្កើតជាមួយនឹងកំណែដែលបានដាក់ស្លាក និងរក្សាការរំលេចជុំវិញ។ វាមិនដែលអានកំណត់ហេតុផ្លាស់ប្តូរមែកធាងធ្វើការ ឬគណនាឡើងវិញនូវចំនួនសរុបនៃអ្នករួមចំណែកឡើយ។ ពិនិត្យមើលតួដែលបង្ហាញ និងទ្រព្យសកម្មមុនពេលបោះផ្សាយ ឬធ្វើបច្ចុប្បន្នភាពការចេញផ្សាយ GitHub ។ កុំបោះផ្សាយសេចក្តីព្រាងមុន។
 
 ### ដាក់ពង្រាយ
 
@@ -266,7 +294,7 @@ npm run build:release
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — ទាំងពីរ
 - [ ] មុនពេលដាក់ពង្រាយ សូមបញ្ជាក់ `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Build ត្រូវតែដំណើរការកន្លែងដែល `node_modules` គឺពិតប្រាកដ (ការពិនិត្យមើលចម្បង ឬ `npm ci`'d worktree — NOT a symlinked worktree)
+- [ ] Build ត្រូវតែដំណើរការកន្លែងដែល `node_modules` គឺពិតប្រាកដ (ការឆែកឆេរចម្បង ឬ `npm ci`'d worktree — NOT a symlinked worktree)
 - [ ] តេស្តផ្សែងដែលបានដាក់ឱ្យប្រើប្រាស់៖
   - បើក `/dashboard/health` → ពិនិត្យមើលកំណែខ្សែអក្សរដែលត្រូវគ្នានឹងការចេញផ្សាយ
   - ដំណើរការសំណើ `/v1/chat/completions` ប្រឆាំងនឹងអ្នកផ្តល់សេវាដែលគេស្គាល់
@@ -275,7 +303,8 @@ npm run build:release
 
 ### ក្រោយការចេញផ្សាយ
 
-- [ ] រត់ `/capture-release-evidences-cc` (Claude ជំនាញកូដ)
+- [ ] មុនពេលបើក PR ដែលនាំ `main` ត្រឡប់ទៅសាខាចេញផ្សាយបន្ទាប់ សូមដំណើរការច្បាប់កាតាឡុកដែល PR នឹងប្រឈមមុខ។ ដំណើរការវានៅលើសាខាផ្ទាល់របស់ PR(នៅលើសាខាចេញផ្សាយ វាបោះពុម្ព `SKIP`) ដោយ `BASE_SHA` កំណត់ទៅចុងនៃសាខាចេញផ្សាយ៖ `node scripts/i18n/check-key-completeness.mjs --mode=pr` បន្ទាប់មកម្តងទៀតជាមួយ `--catalog=cli`។ បើក PR ដែលត្រៀមរួចជាស្រេចសម្រាប់ការពិនិត្យ មិនមែនជាសេចក្តីព្រាងទេ។
+- [ ] រត់ `/capture-release-evidences-cc` (ជំនាញ Claude Code )
   - ចាប់យក WebP screenshots/recordings នៃមុខងារថ្មីៗ
   - ភ្ជាប់ដើម្បីចេញផ្សាយកំណត់ចំណាំ / ប្រកាសប្លក់
 - [ ] ធ្វើបច្ចុប្បន្នភាព GitHub Discussions / Discord ជាមួយនឹងការប្រកាសចេញផ្សាយ
@@ -335,34 +364,25 @@ npm run build:release
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` ត្រឡប់ `403 LOCAL_ONLY`
 - [ ] ការឆ្លើយតបកំហុសពី `/api/services/*` មិនមាន `err.stack` ឬ file paths ដាច់ខាត
 
-## ការត្រួតពិនិត្យ v3.8.0+
+## v3.8.0 + ពិនិត្យ
 
-មុនពេលចេញផ្សាយកំណែ v3.8.x ណាមួយ សូមផ្ទៀងផ្ទាត់ធាតុបន្ថែមទាំងនេះ៖
+មុនពេលដឹកជញ្ជូនការចេញផ្សាយ v3.8.x ណាមួយ សូមផ្ទៀងផ្ទាត់ធាតុបន្ថែមទាំងនេះ៖
 
-- [ ] `omniroute --tray` ចាប់ផ្ដើមបានលើ macOS (systray2 ត្រូវបានដំឡើងទៅក្នុង `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` ចាប់ផ្ដើមបានលើ Linux (តម្រូវឱ្យមាន DISPLAY; បង្ហាញកំហុសដោយរលូន ប្រសិនបើមិនបានកំណត់)
-- [ ] `omniroute --tray` ចាប់ផ្ដើមបានលើ Windows (PowerShell NotifyIcon ដោយគ្មាន binaries បន្ថែម)
-- [ ] `omniroute config tray enable` បង្កើត autostart entry; ការបិទវានឹងលុប entry នោះ
-- [ ] `npm install -g omniroute@<this-version>` ដំណើរការ postinstall ដោយមិនចាកចេញដោយសារកំហុសធ្ងន់ធ្ងរ
-- [ ] ផ្លូវ update រក្សា optional deps៖ `omniroute update --apply` និង auto-updater
-      ដំណើរការ `npm install -g … --include=optional` ដើម្បីឱ្យ `optionalDependencies` (better-sqlite3,
-      keytar, tls-client និង llmlingua SLM stack៖ `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) នៅតែមានបន្ទាប់ពី update។ SLM tier `modelPath` ប្រភេទ ultra ក៏ត្រូវការ
-      tinybert model ដែលត្រូវបានទាញយកដោយស្វ័យប្រវត្តិទៅ `${DATA_DIR}/models/llmlingua` នៅពេលប្រើលើកដំបូង។ Postinstall
-      (`scripts/build/colocateOptionals.mjs`) បន្ទាប់មកដាក់ SLM optional closure នៅទីតាំងរួមគ្នាក្នុង
-      `dist/node_modules` ដើម្បីឱ្យ worker resolve instance តែមួយនៃ `@huggingface/transformers` ^4.2.0
-      — standalone trace bundle រួមបញ្ចូលតែ transformers ប៉ុណ្ណោះ មិនរួមបញ្ចូល optionals ដែលត្រូវបាន import ជា dynamic
-      ទេ ដូច្នេះបើគ្មានវា worker នឹងផ្ទុក llmlingua-2 ប្រឆាំងនឹង transformers របស់ root
-      ហើយ SLM tier នឹង fail-open ដោយស្ងៀមស្ងាត់។
-- [ ] `omniroute status` ដំណើរការដោយគ្មាន `.env` (CLI token path, loopback ប៉ុណ្ណោះ)
-- [ ] `curl http://localhost:20128/api/shutdown` ត្រឡប់ 401 (route ដែលតែងតែត្រូវបានការពារ)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ត្រឡប់ 401 (loopback guard)
-- [ ] SQLite runtime resolve ទៅជា `bundled` នៅពេលដំណើរការលើកដំបូង (bundled binary មានសុពលភាពសម្រាប់ platform)
-- [ ] SQLite runtime fallback ទៅជា `runtime` នៅពេល `node_modules/better-sqlite3` ត្រូវបានលុប
-- [ ] Smart MCP filter បង្ហាប់ output ពិតរបស់ `playwright-mcp browser_snapshot` (កាត់បន្ថយ ≥50%)
-- [ ] ឯកសារ `skills/omniroute*/SKILL.md` ទាំង 10 អាចទាញយកជាសាធារណៈតាម raw GitHub URL
-- [ ] Onboarding wizard បង្ហាញជំហានណែនាំ tier "How It Works" នៅពេល setup ថ្មី
-- [ ] tier coverage widget នៅលើ Home dashboard បង្ហាញចំនួនដែលបានកំណត់រចនាសម្ព័ន្ធ/កំពុងសកម្ម
+- [ ] `omniroute --tray` boots នៅលើ macOS (systray2 បានដំឡើងទៅក្នុង `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` boots នៅលើ Linux (ទាមទារ DISPLAY; កំហុសគួរឱ្យស្រឡាញ់ប្រសិនបើមិនបានកំណត់)
+- [ ] `omniroute --tray` ស្បែកជើងកវែងនៅលើ Windows (PowerShell NotifyIcon, មិនមានប្រព័ន្ធគោលពីរបន្ថែម)
+- [ ] `omniroute config tray enable` បង្កើត autostart ធាតុ; disable យកវាចេញ
+- [ ] `npm install -g omniroute@<this-version>` ដំណើរការក្រោយការដំឡើងដោយគ្មានការចាកចេញ
+- [ ] ផ្លូវអាប់ដេតរក្សា deps ស្រេចចិត្ត៖ `omniroute update --apply` និង auto-updater ដំណើរការ `npm install -g … --include=optional` ដូច្នេះ `optionalDependencies` (better-sqlite3, keytar និង llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) រស់រានមានជីវិតពីការអាប់ដេត។ កម្រិត `modelPath` SLM ជ្រុលក៏ត្រូវការម៉ូដែល tinybert ផងដែរ ដែលទាញយកដោយស្វ័យប្រវត្តិទៅ `${DATA_DIR}/models/llmlingua` នៅពេលប្រើលើកដំបូង។ Postinstall (`scripts/build/colocateOptionals.mjs`) បន្ទាប់មកសហការកំណត់ទីតាំងបិទជម្រើស SLM ទៅក្នុង `dist/node_modules` ដូច្នេះអ្នកធ្វើការដោះស្រាយ SINGLE `@huggingface/transformers` ^4.3.2 instance — the standalone trace bundles only transformers មិនមែនជាជម្រើសដែលនាំចូលដោយថាមវន្ត ដូច្នេះដោយគ្មានវាទេ កម្មករនឹងផ្ទុក llmlingua-2 ប្រឆាំងនឹង root's transformers បរាជ័យ ហើយ SLM នឹងបរាជ័យ
+- [ ] `omniroute status` ដំណើរការដោយគ្មាន `.env` (CLI token path, loopback only)
+- [ ] `curl http://localhost:20128/api/shutdown` ត្រឡប់ 401 (ផ្លូវដែលការពារជានិច្ច)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ត្រឡប់ 401 (យាមរង្វិលជុំ)
+- [ ] SQLite runtime ដោះស្រាយទៅ `bundled` នៅលើការរត់ដំបូង (បណ្តុំប្រព័ន្ធគោលពីរមានសុពលភាពសម្រាប់វេទិកា)
+- [ ] SQLite runtime ត្រឡប់ទៅ `runtime` នៅពេលដែល `node_modules/better-sqlite3` ត្រូវបានលុប
+- [ ] តម្រង MCP ឆ្លាតវៃបង្រួមទិន្នផល `playwright-mcp browser_snapshot` ពិតប្រាកដ (≥ កាត់បន្ថយ 50%)
+- [ ] ឯកសារ `skills/omniroute*/SKILL.md` ទាំង 10 គឺអាចទាញយកជាសាធារណៈតាមរយៈ GitHub URL
+- [ ] អ្នកជំនួយការបើកដំណើរការបង្ហាញពីដំណើរទេសចរណ៍លំដាប់ថ្នាក់ "របៀបដែលវាដំណើរការ" លើការរៀបចំថ្មីៗ
+- [ ] ធាតុក្រាហ្វិកកម្រិតគ្របដណ្តប់លើផ្ទាំងគ្រប់គ្រងផ្ទះបង្ហាញចំនួន configured/active
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy — `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting a preview means installing that tarball: never rebuild from source.
+ការរត់មិន `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact` ខ្ចប់ tarball ដំណើរការ `npm run check:pack-boot` (អាថ៌កំបាំងក្លែងក្លាយ ទិន្នន័យ ephemeral dir) វេចខ្ចប់ឡើងវិញ ហើយបរាជ័យ លុះត្រាតែការរំលាយដូចគ្នាបេះបិទ បន្ទាប់មកកត់ត្រា `artifact-identity.json` (ក្បាល SHA, base SHA, lockfile ABI, zbdj, arch — `scripts/release/artifact-identity.mjs`) និងបញ្ជាក់ tarball នៅក្នុងការងារដាច់ដោយឡែកមួយ។ ការផ្សព្វផ្សាយការមើលជាមុនមានន័យថាការដំឡើង tarball នោះ៖ កុំបង្កើតឡើងវិញពីប្រភព។
 
 ### ការកាត់ (3.9.0, បន្ទាប់ពី GO)
 

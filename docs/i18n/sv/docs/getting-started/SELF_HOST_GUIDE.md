@@ -6,11 +6,13 @@
 
 > **TL;DR** — tre kommandon, en lokal slutpunkt, noll månadsavgifter. Ingen SaaS fakturering, ingen isolering av flera hyresgäster, ingen värd för promptbearbetning. Dina meddelanden går direkt till den leverantör du väljer.
 
-> **Versionsanmärkning:** detta flöde gäller fr.o.m** v3.8.51** på. De två filerna som den använder (`docker-compose.selfhost.yml` och `.env.selfhost.example`) finns inte i v3.8.50 eller någon tidigare tagg. På v3.8.50 använder du istället [`docker run` -flödet för en behållare i Docker guiden](../guides/DOCKER_GUIDE.md#quick-run).
+<!-- -->
+
+> **Versionsanmärkning:** detta flöde gäller fr.o.m** v3.8.51** på. De två filerna som den använder (`docker-compose.selfhost.yml` och `.env.selfhost.example`) finns inte i v3.8.50 eller någon tidigare tagg. På v3.8.50 använder du istället [`docker run`-flödet för en behållare i Docker guiden](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,25 +43,25 @@ OmniRoute skickar en sofistikerad `docker-compose.yml` med profiler (`base`, `we
 - ~ 2 GB RAM gratis (se [Storlek](#sizing-the-container) ).
 - En leverantörs API nyckel från vilken leverantör som helst (OpenAI, Anthropic, Google eller en av de [79 leverantörerna med fri tillgång](./FREE-TIERS-GUIDE.md) ).
 
-Ingen byggverktygskedja, ingen nod, ingen git-klon krävs: du laddar ner två filer (komponeringsfilen och env-mallen, steg 1) och bilden dras.
+Ingen byggverktygskedja, ingen nod, ingen git clone krävs: du laddar ner två filer (komponeringsfilen och env-mallen, steg 1) och bilden dras.
 
 ---
 
 ## Steg 1 — Konfigurera (1 min)
 
-Ladda ner de två självvärdfilerna till en tom katalog, fäst vid releasetaggen och skapa din `.env` från mallen:
+Ladda ner de två självvärdfilerna till en tom katalog och skapa din `.env` från mallen. `main` grenen har den senaste utgåvan:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Arbetar från en git-klon av v3.8.51 eller senare? Båda filerna finns i reporoten; kör bara `cp`.)
+(Arbetar du från en git clone av v3.8.51 eller senare? Båda filerna finns i reporoten; kör bara `cp`.)
 
-Komponeringsfilen läses**`./.env` bredvid `docker-compose.selfhost.yml`** (`env_file: .env`). Det gör det** inte** läs `~/.omniroute/.env`: den filen tillhör npm CLI installationen (`omniroute` kommando, se [Local binary build](#local-binary-build-optional) ) och har ingen effekt på Docker -flödet.
+Komponeringsfilen läses**`./.env` bredvid `docker-compose.selfhost.yml`** (`env_file: .env`). Det gör det** inte** läs `~/.omniroute/.env`: den filen tillhör npm CLI install (`omniroute`-kommando, se [Lokal binär build](#local-binary-build-optional) ) och har ingen effekt på Docker-flödet.
 
 Redigera exakt** två** linjer i `.env`:
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` gör att `/v1` förfrågningar kräver en API nyckel (en inloggad instrumentpanelsession fungerar också), och instrumentpanelen kräver inloggning när ett lösenord finns. Vid första besöket skapar du inloggningslösenordet i instrumentpanelens onboarding-guide; Om du hoppar över det steget inaktiveras inloggning på instrumentpanelen, även med `REQUIRE_API_KEY=true`. Docker port-forwarding får din webbläsare att se icke-lokal ut för behållaren, så efter att du har skickat in lösenordet ber guiden om en engångsbootstrap-token, som behållaren skriver ut till sin logg i det ögonblicket:
+`REQUIRE_API_KEY=true` gör att `/v1` förfrågningar kräver en API nyckel (en inloggad instrumentpanelsession fungerar också), och instrumentpanelen kräver inloggning när ett lösenord finns. Vid första besöket skapar du inloggningslösenordet i instrumentbrädans onboarding-guide; Om du hoppar över det steget inaktiveras inloggning på instrumentpanelen, även med `REQUIRE_API_KEY=true`. Docker port-forwarding får din webbläsare att se icke-lokal ut för behållaren, så efter att du har skickat in lösenordet ber guiden om en engångsbootstrap-token, som behållaren skriver ut till sin logg i det ögonblicket:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ De andra variablerna (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Drar `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimerad) och `redis:8.8.5-alpine`, startar båda och väntar på att Redis ska vara frisk innan appen startar.
+Drar `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimerad) och `redis:8.8.6-alpine`, startar båda och väntar på att Redis ska vara frisk innan appen startar.
 
 ### Steg 3 — Verifiera (30 s)
 
@@ -151,11 +153,11 @@ Minnet är ett V8-högtak; inhemska buffertar (SQLite, ONNX, better-sqlite3) sit
 Föredrar du en binär över Docker? npm-paketet är samma kod:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Detta kör den fristående Next.js servern direkt på din värd, på samma portar. Den behåller sina data och sin `.env` i `~/.omniroute` som standard (när `~/.omniroute` inte finns: `%APPDATA%\omniroute` på Windows, eller `$XDG_CONFIG_HOME/omniroute` när den variabeln är inställd; `$DATA_DIR` åsidosätter alla dessa), inte i `./data` katalogen Docker -flödet monteras. Använd den när du inte kan köra Docker (t.ex. en låst VM). Behållarsökvägen ovan är den rekommenderade standarden eftersom den samlar den exakta körtiden som bilden testades med.
+Detta kör den fristående Next.js servern direkt på din värd, på samma portar. Den behåller sina data och sin `.env` i `~/.omniroute` som standard (när `~/.omniroute` inte finns: `%APPDATA%\omniroute` på Windows, eller `$XDG_CONFIG_HOME/omniroute` när den variabeln är inställd; `$DATA_DIR` åsidosätter alla dessa), inte i `./data` katalogen Docker-flödet monteras. Använd den när du inte kan köra Docker (t.ex. en låst VM). Behållarsökvägen ovan är den rekommenderade standarden eftersom den samlar den exakta körtiden som bilden testades med.
 
 Från källa (endast utveckling — inte en distributionsväg):
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **Gör inte det** vänd `APP_BIND_HOST=0.0.0.0` medan `REQUIRE_API_KEY=false`. Som publicerar en öppen `/v1` proxy på varje LAN/WAN gränssnitt — vem som helst i nätverket kan bränna dina leverantörskvoter. Ordningen är fast:
 
-1. Ställ in `REQUIRE_API_KEY=true` i `.env`.
+1. Ställ in `REQUIRE_API_KEY=true` i `.env`, starta sedan om OmniRoute: den läser den filen först när den startar. Med Docker Compose, kör `docker compose -f docker-compose.selfhost.yml up -d` igen, eftersom `docker restart` behåller det gamla värdet.
 2. Skapa inloggningslösenordet i onboarding-guiden (se ovan) och logga in.
 3. _Först då_ ställ in `APP_BIND_HOST=0.0.0.0` (eller sätt en autentiseringsupprätthållande omvänd proxy framför och behåll loopback).
 
@@ -183,19 +185,43 @@ För TLS /a-domän, kör Caddy eller Traefik framför och lämna `APP_BIND_HOST`
 ## Data, säkerhetskopior och återställningar
 
 - **Data dir** : `./data` (bind-monterad till `/app/data`). Alla SQLite DBs, migrationer, revisionsspår och krypterade leverantörsnycklar finns här.
-- **Säkerhetskopieringar** : SQLite auto-backup är på som standard (`DISABLE_SQLITE_AUTO_BACKUP` är avaktiverat → aktiverat). För en manuell ögonblicksbild:
+- **Säkerhetskopieringar** : SQLite auto-backup är på som standard (`DISABLE_SQLITE_AUTO_BACKUP` är avaktiverat → aktiverat). För en manuell säkerhetskopiering, öppna** Inställningar** →** Allmän** →** Lagring** i instrumentpanelen och klicka** Säkerhetskopiera nu** .** Visa säkerhetskopior** på samma kort återställer en, och** Exportera databas** laddar ner en kopia för att behålla på en annan dator.** Importera databas** laddar den kopian tillbaka.
+
+  Enbart kopian återställer inte dina leverantörsuppgifter. De är krypterade och nyckeln är i `./data/server.env`, som OmniRoute skapar vid första starten. Förvara den filen med kopian, på en privat plats, eftersom den låser upp autentiseringsuppgifterna. Om du ställer in `STORAGE_ENCRYPTION_KEY` i `.env`, behåll det värdet istället.
+
+  Om du kör Compose från en klon av förvaret, säkerhetskopieras och återställs två skript från värden. Stoppa OmniRoute innan du kör någon av dem:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Återställ med `./bin/restore-data.sh`.
-- **Återställ instrumentpanelens lösenord** :
+
+  För att säkerhetskopiera:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Så här återställer du:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Börja sedan OmniRoute igen:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Om du behövde `sudo` för skripten, kör `sudo chown -R 1000:1000 ./data` innan du startar det (se `EACCES` posten i [Vanliga frågor](#common-issues) ).
+
+- **Återställ instrumentpanelens lösenord** (v3.8.57 eller senare):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Återställ policyer** (routing/failover/quota till fabriksinställningarna):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Några sekunder senare kan du logga in med det nya lösenordet. För äldre bilder, npm och skrivbordsappen, se [Glömt Dashboard-lösenordet](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ För TLS /a-domän, kör Caddy eller Traefik framför och lämna `APP_BIND_HOST`
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Självvärdfilerna finns inte i din nuvarande katalog. Ladda ner dem först (se [steg 1](#step-1--configure-1-min) ); de skickas från v3.8.51 och framåt, så den taggstiftade URLs finns inte för v3.8.50 eller tidigare. På v3.8.50 använd [`docker run` flödet](../guides/DOCKER_GUIDE.md#quick-run).
+Självvärdfilerna finns inte i din nuvarande katalog. Ladda ner dem först (se [steg 1](#step-1--configure-1-min) ). De är för v3.8.51 och senare. På v3.8.50 använd [`docker run` flödet](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -214,7 +240,7 @@ Den filen läses endast av npm CLI installationen. Docker flödet läser `.env` 
 </details>
 
 <details>
-<summary><code>docker compose up</code> börjar bara Redis</summary>
+<summary><code>docker compose up</code> startar bara Redis</summary>
 
 Du kör** full** `docker-compose.yml`, vars apptjänster är profilskyddade. För enkommandosökvägen använd självvärdfilen:
 
@@ -250,7 +276,7 @@ Två sätt att fixa det utan att ändra den dokumenterade standardinställningen
 - **`chown` värden dir** till containerns användare så bindningsfästet är skrivbart. Bilden körs som `node` användaren (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Välj en Docker-hanterad namngiven volym** istället för bindmonteringen: i `docker-compose.selfhost.yml`, kommentera ut `- ./data:/app/data` raden och avkommentera `- omniroute-data:/app/data` alternativet precis under den, plus `omniroute-data:` posten under toppnivån `volumes:`. Observera att detta ändrar var din data finns:
   - en ny namngiven volym startar** tömma** — på en befintlig installation, kopiera `./data` till den först, annars startar OmniRoute som en ny instans;
-  - `bin/snapshot-data.sh` och `bin/restore-data.sh` read/write `./data` på värden direkt, så de kommer inte att se en namngiven volyms innehåll om du inte säkerhetskopierar den separat, till exempel:
+  - `bin/snapshot-data.sh` och `bin/restore-data.sh` fungerar på en katalog hos värden, så de ser inte en namngiven volym. Säkerhetskopiera det separat, till exempel:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -298,11 +324,11 @@ Det är en** ren lokal självvärd** carrier — det enklaste som gör "零月�
 Innan du exponerar bortom loopback:
 
 - [ ] `REQUIRE_API_KEY=true` i `.env`
-- [ ] Inloggningslösenordet för instrumentpanelen har ställts in i introduktionsguiden till ett starkt, unikt värde
+- [ ] Inloggningslösenordet för instrumentpanelen ställts in i introduktionsguiden till ett starkt, unikt värde
 - [ ] `APP_BIND_HOST` lämnas vid `127.0.0.1` _om inte_ bakom en autentiseringsupprätthållande proxy
 - [ ] TLS avslutas av Caddy/Traefik/Cloudflare framför (aldrig vanlig HTTP på WAN)
-- [ ] Redis inte publicerad till värden (självvärdskrivandet upprätthåller redan detta)
-- [ ] `./data` volym säkerhetskopieras regelbundet (`bin/snapshot-data.sh`)
+- [ ] Redis har inte publicerats till värden (självvärdskrivandet upprätthåller redan detta)
+- [ ] `./data` säkerhetskopierade regelbundet, med sin krypteringsnyckel (se [Data, säkerhetskopior och återställningar](#data-backups-and-resets) )
 - [ ] Leverantörsnycklar roterade enligt leverantörens egen policy
 
 För hela distributionskedjan/bilden/beroenderevisionsdimensionen, se [SECURITY.md](../../SECURITY.md) och [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

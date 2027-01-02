@@ -4,13 +4,15 @@
 
 ---
 
-> **Sematkan lalu lintas keluar ke satu keluarga IP — `auto`, `ipv4`, atau `ipv6` — untuk setiap proxy, sehingga egress khusus IPv6 tidak pernah diam-diam kembali bocor ke IPv4.**
+> **Sematkan lalu lintas keluar ke satu keluarga IP — `auto`, `ipv4`, atau `ipv6` — per proxy, sehingga jalan keluar IPv6-only tidak pernah bocor kembali ke IPv4.**
 
-> **Sumber acuan:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute memungkinkan setiap proxy memiliki **direktif egress keluarga alamat**. Secara default, OS memilih IPv4 atau IPv6 (dual-stack, "Happy Eyeballs"). Saat Anda menetapkan direktif ke `ipv4` atau `ipv6`, OmniRoute menyematkan setiap koneksi melalui proxy tersebut ke keluarga yang dipilih dan **gagal secara tertutup** alih-alih beralih kembali ke keluarga lainnya.
+> **Sumber kebenaran:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Halaman ini mendokumentasikan apa itu direktif tersebut, alasan keberadaannya, tempat Anda mengonfigurasinya, dan cara runtime menyelesaikannya.
+OmniRoute memungkinkan setiap proxy membawa** arahan keluar alamat-keluarga** . Secara default, OS memilih IPv4 atau IPv6 (dual-stack, "Happy Eyeballs"). Saat Anda menyetel direktif ke `ipv4` atau `ipv6`, OmniRoute menyematkan setiap koneksi melalui proxy tersebut ke keluarga yang dipilih dan** gagal ditutup** daripada kembali ke keluarga lain.
+
+Halaman ini mendokumentasikan apa arahannya, mengapa arahan itu ada, di mana Anda mengonfigurasinya, dan bagaimana runtime menyelesaikannya.
 
 ---
 

@@ -10,23 +10,49 @@
 
 ## 1. Adım: OmniRoute yükleyin
 
-Tercih ettiğiniz yöntemi seçin:
+Cihazınıza uygun seçeneği seçin. Telefon için bkz. [Telefonda](#on-a-phone).
 
 ### Seçenek A: npm (Önerilen)
 
+Önce Node.js sürümünüzü kontrol edin:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute 22.x satırında Node.js 22.22.2 veya sonraki bir sürümüne veya 24.x, 25.x veya 26.x'e ihtiyacı vardır. Komut eksikse veya başka bir sürüm gösteriliyorsa [Node.js yükleyin](https://nodejs.org/en/download) ve yeni bir terminal açın. Sonra çalıştırın:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+İlk kurulum birçok paketi indirir ve birkaç dakika sürebilir. Npm `added <N> packages` yazdırdığında yapılır.
+
+Bayraklar paket yükleme komut dosyalarını atlar ve önceden oluşturulmuş yerel dosyaları korur. npm, [zararsız olan](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated) `ERESOLVE` ve `deprecated` uyarılarını yazdırabilir.
+
+Yükleme durursa veya komut çalışmazsa:
+
+- **Windows, "bu sistemde komut dosyalarının çalıştırılması devre dışı":** PowerShell npm'yi engelliyor. Bunun yerine [Komut İstemi'ni](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) kullanın.
+- **Windows, "çok yönlü rota tanınmıyor":** [şu adımları](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized) izleyin.
+- **macOS veya Linux, `EACCES`:** kullanıcınız npm'nin genel klasörüne yazamıyor. npm [bunun nasıl düzeltileceğini](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally) açıklıyor.
 
 ### Seçenek B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+`-v` seçeneği verilerinizi Docker biriminde tutar. Bu olmadan, kapsayıcıyı yeniden oluşturduğunuzda verileri kaybedersiniz. `127.0.0.1` ile yalnızca bu bilgisayar onu doğrudan açabilir. Başka bir cihazı kullanmak için bkz. [Telefonda](#on-a-phone).
 
 `:latest` en yüksek olanıdır** yayınlandı** kararlı SemVer öyle** Olumsuz** git `main` takip edin. GitOps için `cheaperinference/omniroute:X.Y.Z` sabitleyin. Bkz. [Resim Etiketleri/Yayın Kanalları](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Seçenek C: Kaynaktan
+### Seçenek C: Masaüstü Uygulaması
+
+Yükleyiciyi [en son sürümden](https://github.com/cheaper-inference/OmniRoute/releases/latest) indirin: Windows için `.exe`, macOS için `.dmg` veya Linux için `.AppImage` veya `.deb`. Uygulama kendi sunucusunu çalıştırdığından Node.js ihtiyaç duymaz.
+
+Windows yükleyicisi kod imzalı olmadığından Windows veya antivirüsünüz bu konuda uyarı verebilir. Bkz. [Antivirüs Yanlış Pozitifleri](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Seçenek D: Kaynaktan
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### telefonda
+
+OmniRoute ayrı bir telefon uygulaması yoktur. Yapabilecekleriniz telefona bağlıdır:
+
+- **Android:** sunucuyu Termux ile telefonun kendisinde çalıştırın. [Termux kılavuzunu](../guides/TERMUX_GUIDE.md) takip edin.
+- **iPhone veya iPad:** sunucuyu bilgisayar veya VPS gibi başka bir makinede çalıştırın. HTTPS adresini Safari'de açın ve seçin** Paylaşmak** →** Ana Ekrana Ekle** . [PWA kılavuzunda](../guides/PWA_GUIDE.md) iOS ve Android için adımlar bulunur.
+
+Sunucu bilgisayarınızdaysa, bir [tünel](../ops/TUNNELS_GUIDE.md) ona telefonun açabileceği bir HTTPS adresi verir. Birini açmadan önce bir kontrol paneli şifresi belirleyin ve [API anahtarlarını zorunlu kılın](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Bir Cloudflare Hızlı Tünelin adresi her yeniden başlatmada değişir, bu nedenle ana ekran kısayolu çalışmayı durdurur.
+
 ---
 
-## 2. Adım: OmniRoute'u Başlatın
+## 2. Adım: OmniRoute başlatın
+
+Npm ile yüklediyseniz şunu çalıştırın:
 
 ```bash
 omniroute
 ```
 
-OmniRoute, `http://localhost:20128` adresinde başlatılır. Kontrol paneli otomatik olarak açılır.
+OmniRoute `http://localhost:20128` başlar. Kontrol paneli otomatik olarak açılır.
+
+Masaüstü uygulaması, açtığınızda sunucuyu başlatır. Docker veya kaynaktan sunucu zaten çalışıyor olduğundan tarayıcınızda `http://localhost:20128` açın.
+
+Docker ile kurulum sihirbazı tek seferlik bir kurulum ister** Önyükleme jetonu** Bir şifre seçtikten sonra. Konteyner günlüğünü gösterin ve son `[BOOTSTRAP]` satırının sonundaki belirteci kopyalayın. Kapsayıcı yeniden başlatıldığında belirteç değişir, bu nedenle eski satırlar artık çalışmaz:
+
+```bash
+docker logs omniroute
+```
+
+macOS ve Linux `docker logs omniroute | grep BOOTSTRAP` yalnızca bu satırları gösterir.
 
 ---
 
@@ -138,25 +185,29 @@ Aynı tek komutla başlatma, genel başlatıcı — `omniroute run <target>` ara
 
 ## Sık Sorulan Sorular
 
-### "Bir API anahtarına ihtiyacım var mı?"
+### " API anahtarına ihtiyacım var mı?"
 
-OmniRoute API anahtarı, araçlarınızın kimliğini doğrular. Üst sağlayıcı kimlik bilgileri sağlayıcıya göre değişir: bazıları API anahtarı veya hesapla oturum açma gerektirir. Ücretsiz erişim garanti edilmez.
+OmniRoute API anahtarı araçlarınızın kimliğini doğrular. Yukarı akış kimlik bilgileri sağlayıcıya bağlıdır: bazıları API anahtarı veya hesapta oturum açma gerektirir. Ücretsiz erişim garanti edilmez.
 
-### "`auto` nedir?"
+### " `auto` nedir?"
 
-`auto`, OmniRoute'a her istek için en iyi sağlayıcıyı otomatik olarak seçmesini söyler. Hız, maliyet, kalite ve kullanılabilirliği dikkate alır. Ayrıntılar için [Otomatik Kombinasyon Kılavuzu](./AUTO-COMBO-GUIDE.md) belgesine bakın.
+`auto` OmniRoute her istek için en iyi sağlayıcıyı otomatik olarak seçmesini söyler. Hız, maliyet, kalite ve kullanılabilirliği dikkate alır. Ayrıntılar için [Otomatik Kombinasyon Kılavuzuna](./AUTO-COMBO-GUIDE.md) bakın.
 
-### "Maliyeti ne kadar?"
+### "Fiyatı ne kadar?"
 
-OmniRoute'un kendisi **ücretsiz ve açık kaynaklıdır**. Yalnızca kullandığınız sağlayıcılar için ödeme yaparsınız. Birçok sağlayıcının ücretsiz kullanım katmanları vardır — [Ücretsiz Kullanım Katmanları Kılavuzu](./FREE-TIERS-GUIDE.md) belgesine bakın.
+OmniRoute kendisi** ücretsiz ve açık kaynak** . Yalnızca kullandığınız sağlayıcılar için ödeme yaparsınız. Çoğu sağlayıcının ücretsiz katmanları vardır — [Ücretsiz Katmanlar Kılavuzu'na](./FREE-TIERS-GUIDE.md) bakın.
 
-### "Claude Code / Cursor / Copilot ile kullanabilir miyim?"
+### "Bunu Claude Code / Cursor / Copilot ile kullanabilir miyim?"
 
-**Evet!** OmniRoute, OpenAI biçimini destekleyen tüm araçlarla çalışır. Temel URL'yi `http://localhost:20128/v1` olarak ayarlamanız yeterlidir. Kuruluma özel talimatlar için [CLI Araçları Kılavuzu](../reference/CLI-TOOLS.md) belgesine bakın.
+**Evet!** OmniRoute OpenAI formatını destekleyen herhangi bir araçla çalışır. Sadece URL tabanını `http://localhost:20128/v1` olarak ayarlayın. Özel kurulum talimatları için [CLI Araçlar Kılavuzu'na](../reference/CLI-TOOLS.md) bakın.
 
-### "Bir sağlayıcı devre dışı kalırsa ne olur?"
+### "Kontrol panelinin şifresini unuttum. Şimdi ne olacak?"
 
-OmniRoute, başarısız olan sağlayıcıları otomatik olarak atlar ve bir sonrakini dener. Herhangi bir şey yapmanız gerekmez. Ayrıntılar için [Otomatik Kombinasyon Kılavuzu](./AUTO-COMBO-GUIDE.md) belgesine bakın.
+Terminalden yeni bir tane ayarlayın. Npm, Docker ve masaüstü uygulamasına ilişkin adımlar [Kontrol Paneli Parolasını Unuttum](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password) bölümündedir.
+
+### "Ya bir sağlayıcı çökerse?"
+
+OmniRoute başarısız olan sağlayıcıları otomatik olarak atlar ve bir sonrakini dener. Hiçbir şey yapmanıza gerek yok. Ayrıntılar için [Otomatik Kombinasyon Kılavuzuna](./AUTO-COMBO-GUIDE.md) bakın.
 
 ---
 

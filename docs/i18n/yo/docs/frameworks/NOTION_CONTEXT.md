@@ -31,37 +31,29 @@ Integration náà jẹ́ wrapper kékeré tí a ti mú lágbára lórí API REST
   `NotionTimeoutError`.
 - **Ìmọ́tótó ìfiránṣẹ́** tí ń yọ àwọn àjákù tó dà bí stack trace kúrò kí wọ́n tó hàn síta.
 
-## Ìṣètò
+## Ṣeto
 
-Kò sí **environment variable** fún token Notion — a ń tọ́jú rẹ̀ sínú table SQLite
-`key_value` (namespace `notion`, key `integration_token`) nípasẹ̀
-`src/lib/db/notion.ts`. Ṣètò rẹ̀ láti inú tab **Context Sources** ti dashboard Endpoint
-(ẹ̀gbọ́n `ObsidianSourceCard` tí í ṣe `NotionSourceCard`), tàbí nípasẹ̀ API REST ètò.
+O wa** ko si ayika oniyipada** fun zq tokini Notion — wa ni ipamọ sinu tabili SQLite `key_value` namespace `notion`, bọtini `integration_token`) nipasẹ `src/lib/db/notion.ts`. Tunto o lati awọn** Awọn orisun ọrọ** taabu ti dasibodu Ipari (`ObsidianSourceCard`'s sibling `NotionSourceCard`), tabi nipasẹ awọn eto REST API.
 
 > [!NOTE]
-> Token náà jẹ́ **token integration inú Notion**. Ṣẹ̀dá integration ní
-> <https://www.notion.com/my-integrations>, lẹ́yìn náà pín àwọn page/database tí o fẹ́
-> kí OmniRoute ráyè sí pẹ̀lú integration náà (àwòṣe ìyọ̀ǹda Notion dá lórí pípín,
-> kì í ṣe gbogbo workspace).
+> Àmi jẹ a**Notion ti abẹnu Integration àmi** . Ṣẹda iṣọpọ kan ni <https://www.notion.com/my-integrations>, lẹhinna pin pages/databases ti o fẹ ki OmniRoute wọle si pẹlu iṣọpọ yẹn ( awoṣe igbanilaaye Notion jẹ ipilẹ-pin, kii ṣe aaye iṣẹ jakejado).
 
-### Ṣètò nípasẹ̀ REST
+### Tunto nipasẹ REST
 
 ```bash
-# Fi token integration pamọ́ + fìdí rẹ̀ múlẹ̀ (POST ń fìdí rẹ̀ múlẹ̀ nípa ṣíṣe ìṣàwárí ìdánwò)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Ṣàyẹ̀wò ipò ìsopọ̀
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Já ìsopọ̀ (yóò pa token tí a fi pamọ́ rẹ́)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Gbogbo method mẹ́tẹ̀ẹ̀ta nílò ìfàṣẹsí dashboard (`isAuthenticated`). Lórí `POST`,
-OmniRoute yóò fi token náà pamọ́, yóò sì ṣe ìṣàwárí ìdánwò ol èsì kan lẹ́sẹ̀kẹsẹ̀; bí Notion
-bá dá object error padà, a ó pa token náà rẹ́, call náà yóò sì kùnà pẹ̀lú `400`.
+Gbogbo awọn ọna mẹta nilo ijẹrisi dasibodu (`isAuthenticated`). Lori `POST`, OmniRoute kọkọ ṣiṣe wiwa idanwo esi 1 pẹlu ami tuntun. Ti Notion ba kọ, tabi ko le de ọdọ, ipe naa kuna pẹlu `400` ati pe ami ti o ti fipamọ tẹlẹ duro ni aaye. Aami to wulo lẹhinna rọpo eyi ti o fipamọ; ti ko ba le wa ni ipamọ, ipe yoo kuna pẹlu `500`.
 
 ## irinṣẹ MCP (6)
 

@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth-omdirigerings-URI
+## 4. OAuth Omdirigera URI
 
 ### Problemet
 
-Google OAuth kräver en giltig omdirigerings-URI. OmniRoutes standardinställning använder `http://127.0.0.1:20128/callback` (loopback). Detta fungerar för lokala byggen men **misslyckas för fjärrdistributioner** (t.ex. en server som nås via en LAN-IP-adress).
+Google OAuth kräver en giltig omdirigering URI. OmniRoute standard använder `http://127.0.0.1:20128/callback` (loopback). Detta fungerar för lokala byggen men** misslyckas för fjärrinstallationer** (t.ex. en server som nås via LAN IP).
 
-Google avvisar omdirigerings-URI:er som:
+Google avvisar omdirigering av URIs som:
 
-- Använder IP-adresser (måste vara en domän som slutar på `.com`, `.org` osv.)
-- Inte matchar de registrerade omdirigerings-URI:erna i OAuth-klientkonfigurationen
+- Använd IP-adresser (måste vara en domän som slutar på `.com`, `.org`, etc.)
+- Matcha inte den registrerade omdirigeringen URIs i OAuth klientkonfigurationen
 
 ### Lösningen
 
 **Alternativ A: Använd det inbyggda OAuth-flödet (standard)**
 
-- Fungerar när du öppnar OmniRoute från `localhost` eller `127.0.0.1`
-- Ingen konfiguration krävs
+- Fungerar när du kommer åt OmniRoute från `localhost` eller `127.0.0.1`
+- Ingen konfiguration behövs
 
-**Alternativ B: Anpassade OAuth-autentiseringsuppgifter**
+**Alternativ B: Anpassade OAuth-uppgifter**
 
-- Ange `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` i din miljö
-- Ange dina egna Google OAuth-autentiseringsuppgifter:
+- Ställ in `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` i din miljö
+- Ange dina egna Google OAuth-uppgifter:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Registrera `https://your-domain.com/callback` som en auktoriserad omdirigerings-URI i Google Cloud Console
 
-**Alternativ C: Använd agy CLI för den första inloggningen**
+- Registrera `https://your-domain.com/callback` som en auktoriserad omdirigering URI i Google Cloud Console
 
-- Kör `agy login` på den dator som ska komma åt OmniRoute
-- OAuth-flödet slutförs lokalt och tokens lagras
+**Alternativ C: Använd agy CLI för första inloggning**
+
+- Kör `agy login` på maskinen som kommer åt OmniRoute
+- OAuth flödet slutförs lokalt, tokens lagras
 - Importera anslutningen till OmniRoute via Dashboard
 
 ### Begränsningar
 
-- Anpassade OAuth-autentiseringsuppgifter kräver ett domännamn (Google accepterar inte IP-adresser som omdirigerings-URI:er)
-- Om du inte har en domän använder du alternativ A eller C i stället
+- Anpassade OAuth-uppgifter kräver ett domännamn (Google accepterar inte IP-adresser som omdirigering URIs)
+- Om du inte har en domän, använd alternativ A eller C istället
 
 ---
 

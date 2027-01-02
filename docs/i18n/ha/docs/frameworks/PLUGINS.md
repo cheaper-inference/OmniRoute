@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` da `--api-key` zabin `omniroute`. Kada ka ƙara bayyana su cikin umarninka: karanta su daga `cmd.optsWithGlobals()`, kamar yadda a sama.
+
 ## API na mahallin plugin
 
 Abun `ctx` da ake miƙawa zuwa `register(program, ctx)`:

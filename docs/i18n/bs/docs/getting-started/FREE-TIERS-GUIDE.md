@@ -24,10 +24,10 @@ Ovi provajderi imaju ponavljajuću, bez ključa ili neograničenu putanju slobod
 
 | Provajder         | Modeli                                                                             | Kvota                                                                                                          | Kako se povezati                                                    |
 | ----------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                                 | Revidirani katalog procjenjuje dijeljeni mjesečni fond od 25.000 tokena                                        | OAuth/account flow; ToS je označio `avoid` u katalogu               |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                                | Revidirani katalog procjenjuje dijeljeni mjesečni fond od 25.000 tokena                                        | OAuth/account flow; ToS je označio `avoid` u katalogu               |
 | **Oprašivanje**   | Trenutni set modela bez ključa; neki bivši modeli su ukinuti ili su potrebni ključ | Keyless; nema objavljenog ograničenja tokena                                                                   | Nema akreditiva dobavljača za modele bez ključa                     |
 | **Cloudflare AI** | Radnički AI katalog                                                                | Revidirani skup procjena ~ 23M tokens/month iz objavljenih upotrebnih jedinica (katalog revidiran 2026-11-23)  | Cloudflare račun i API vjerodajnice                                 |
-| **Gemini**        | Gemini Flash porodica                                                              | Varijabilna ograničenja project/model stope; nikakva fiksna mjesečna dotacija za token nije uključena u naslov | Google AI Studio API ključ; provjerite aktivna ograničenja projekta |
+| **Gemini**        | Gemini Flash family                                                                | Varijabilna ograničenja project/model stope; nikakva fiksna mjesečna dotacija za token nije uključena u naslov | Google AI Studio API ključ; provjerite aktivna ograničenja projekta |
 | **Groq**          | Llama, GPT-OSS i Qwen modeli                                                       | Revidirane procjene bazena ~ 24M tokens/month (4 kapice po modelu, revidiran katalog 23.11.2026)               | Groq API ključ; primjenjuju se ograničenja stope                    |
 
 ### Grantovi za registraciju i krediti za specifične provajdere
@@ -45,8 +45,8 @@ Ovi provajderi nude grantove za registraciju ili promotivne kredite, u skladu sa
 
 Ovi provajderi imaju** slobodni nivoi** sa određenim ograničenjima:
 
-| Provajder                       | Free Limit                                                                                           | Modeli                                 | Najbolje za |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------- |
+| Provajder                       | Free Limit                                                                                           | Najbolje za                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | **GitHub Models**               | Revidirani zajednički fond procjenjuje ~ 18M tokens/month                                            | Široka evaluacija modela               |
 | **Hugging Face**                | Mali periodični mjesečni bazen                                                                       | Eksperimenti i raznolikost modela      |
 | **OpenRouter besplatni modeli** | Zajednički bazen ograničen na zahtjeve; opciono jednokratno dopunjavanje povećava periodični dodatak | Široki rezervni katalog                |

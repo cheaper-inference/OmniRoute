@@ -6,15 +6,16 @@
 
 > Referensi penyiapan lengkap untuk OmniRoute. Untuk versi ringkas, lihat [Mulai Cepat di README](../README.md#-quick-start).
 
-## Daftar Isi
+## Daftar isi
 
 - [Metode Instalasi](#install-methods)
 - [Konfigurasi Alat CLI](#cli-tool-configuration)
-- [Penyiapan Protokol (MCP + A2A)](#protocol-setup-mcp--a2a)
+- [Pengaturan Protokol (MCP + A2A)](#protocol-setup-mcp--a2a)
 - [Konfigurasi Batas Waktu](#timeout-configuration)
 - [Mode Port Terpisah](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
-- [Menghapus Instalasi](#uninstalling)
+- [Batalkan Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Memperbarui](#updating)
+- [Menghapus instalasi](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### npm (disarankan)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Dasbor terbuka di `http://localhost:20128` dan basis API URL adalah `http://localhost:20128/v1`.
 
-> **pengguna npm:** Jika npm memperingatkan bahwa skrip instalasi diblokir (misalnya, `omniroute`, `better-sqlite3`), lihat [Memecahkan masalah — npm install-scripts Blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **pengguna npm:** Perintah ini sengaja melewatkan skrip instalasi paket. Paket-paket tersebut sudah membawa file asli bawaan. Untuk cara memeriksanya, lihat [npm install-scriptsblocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -60,7 +61,9 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 
 > **catatan Windows :** Secara default, OmniRoute menggunakan `%APPDATA%\omniroute` ketika direktori `%USERPROFILE%\.omniroute` lama tidak ada. Atur `DATA_DIR` untuk memilih lokasi direktori data yang berbeda.
 
-> **Catatan:** `npm install` secara otomatis menghasilkan `.env` dari `.env.example` saat pertama kali dijalankan. Penginstalan berikutnya tidak akan menimpa `.env` yang sudah ada, sehingga penyesuaian tetap dipertahankan. Untuk melakukan seed ulang, hapus `.env` sebelum menjalankannya kembali.
+<!-- -->
+
+> **Catatan:** `npm install` secara otomatis menghasilkan `.env` dari `.env.example` saat pertama kali dijalankan. Penginstalan selanjutnya tidak akan menimpa `.env` yang sudah ada, sehingga penyesuaian tetap dipertahankan. Untuk melakukan seed ulang, hapus `.env` sebelum menjalankannya kembali.
 
 ### Docker
 
@@ -144,42 +147,44 @@ omniroute providers validate
 
 ### 1) Hubungkan Penyedia dan Buat Kunci API
 
-1. Buka Dasbor → `Providers` dan hubungkan setidaknya satu penyedia (OAuth atau kunci API).
+1. Buka Dasbor → `Providers` dan sambungkan setidaknya satu penyedia ( kunci OAuth atau API ).
 2. Buka Dasbor → `Endpoints` dan buat kunci API.
-3. (Opsional) Buka Dasbor → `Combos` dan atur rantai fallback Anda.
+3. (Opsional) Buka Dasbor → `Combos` dan atur rantai cadangan Anda.
 
-### 2) Arahkan Alat Pemrograman Anda
-
-```txt
-URL Dasar: http://localhost:20128/v1
-Kunci API: [salin dari halaman Endpoint]
-Model:     if/qwen3.8-max-preview (atau prefiks penyedia/model apa pun)
-```
-
-Jika editor Anda tidak dapat mengirim `Authorization: Bearer ...`, gunakan URL dasar kompatibilitas yang berisi token sebagai gantinya:
+### 2) Arahkan Alat Pengkodean Anda
 
 ```txt
-URL Dasar: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL Model: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL Chat: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL Tag Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Berfungsi dengan Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, dan SDK yang kompatibel dengan OpenAI.
+Jika editor Anda tidak dapat mengirim `Authorization: Bearer ...`, gunakan basis kompatibilitas yang diberi token:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Log permintaan dan riwayat penggunaan menyimpan jalur ini dengan `[redacted]` sebagai pengganti kunci. Proksi terbalik atau log akses di depan OmniRoute masih melihat URL secara lengkap, jadi pilihlah header `Authorization` kapan pun editor dapat mengirimkannya.
+
+Bekerja dengan Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, dan SDKs yang kompatibel dengan OpenAI.
 
 #### Konfigurasi otomatis dengan `setup-*`
 
-Alih-alih menempelkan URL dasar dan kunci secara manual, biarkan OmniRoute menulis konfigurasi masing-masing alat dari katalog model aktif. Satu perintah untuk setiap alat:
+Daripada menempelkan URL dasar dan kunci dengan tangan, biarkan OmniRoute menulis konfigurasi masing-masing alat dari katalog model langsung. Satu perintah per alat:
 
 ```bash
-omniroute setup-codex        # profil ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (kompatibel dengan OpenAI)
-omniroute setup-cline        # pengaturan Cline CLI + ekstensi VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # menampilkan langkah-langkah dalam aplikasi Cursor
-omniroute setup-roo          # impor Roo Code + penunjuk autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Setiap perintah menerima `--remote <url> --api-key <key>` untuk mengonfigurasi alat lokal agar menggunakan OmniRoute **jarak jauh**, serta `--dry-run` untuk melakukan pratinjau. Untuk menjalankan CLI dengan env yang tepat disuntikkan tanpa menulis konfigurasi apa pun, gunakan peluncur generik `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); peluncur per alat versi lama `omniroute launch` (Claude Code) dan `omniroute launch-codex` (Codex) tetap tersedia.
+Masing-masing menerima `--remote <url> --api-key <key>` untuk mengkonfigurasi alat lokal terhadap a** terpencil** OmniRoute, ditambah `--dry-run` untuk melihat pratinjau. Untuk meluncurkan CLI dengan env yang tepat disuntikkan dan tidak ada konfigurasi tertulis sama sekali, gunakan peluncur generik `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); peluncur per alat lama `omniroute launch` (Claude Code) dan `omniroute launch-codex` (Codex) tetap tersedia.
 
-Untuk tabel lengkap (apa yang ditulis setiap perintah, semua flag, lokal vs. jarak jauh, konvensi URL dasar `/v1`), lihat **[Integrasi CLI](./CLI-INTEGRATIONS.md)**.
+Untuk tabel lengkap (apa yang ditulis setiap perintah, setiap flag, lokal vs jarak jauh, konvensi `/v1` URL dasar), lihat** [Integrasi CLI](./CLI-INTEGRATIONS.md)** .
 
-Untuk konfigurasi terperinci per alat (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, dan lainnya), lihat **[Panduan Alat CLI](../reference/CLI-TOOLS.md)** khusus.
+Untuk detail konfigurasi per alat (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, dan lainnya), lihat panduan khusus** [Panduan Alat CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### Konfigurasi Klien MCP
 
-**Kode Claude :**
+**Claude Code:**
 
-Claude Kode terhubung melalui HTTP, yang mana `omniroute --mcp` (stdio) tidak dimulai. Transportasi HTTP dinonaktifkan secara default: aktifkan terlebih dahulu di server yang sedang berjalan. Saat login dasbor diaktifkan, permintaan tanpa kredensial akan mendapat `401`, jadi teruskan kunci API yang berisi `mcp:connect` (atau `manage`); kunci tanpa `manage`/`admin` juga memerlukan cakupan masing-masing alat (lihat [cakupan alat MCP Server → MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code terhubung melalui HTTP, yang mana `omniroute --mcp` (stdio) tidak dimulai. Transportasi HTTP dinonaktifkan secara default: aktifkan terlebih dahulu di server yang sedang berjalan. Saat login dasbor diaktifkan, permintaan tanpa kredensial akan diterima `401`, jadi teruskan kunci API yang berisi `mcp:connect` (atau `manage`); kunci tanpa `manage`/`admin` juga memerlukan cakupan masing-masing alat (lihat [cakupan alat MCP Server → MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -252,9 +257,9 @@ Tambahkan ke pengaturan MCP Anda (stdio, dengan kunci sehingga pemanggil memilik
 
 Atau, jika `mcpTransport` adalah `streamable-http` (setel pada `/dashboard/mcp` atau dengan `omniroute mcp enable --transport streamable-http`), arahkan entri server MCP jarak jauh klien ke `http://localhost:20128/api/mcp/stream`.
 
-Kuncinya berpindah sebagai `Authorization: Bearer <api-key>` (lihat [MCP Server → Akses jarak jauh](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) untuk host jarak jauh; kunci jarak jauh memerlukan `mcp:connect` ditambah cakupan read/write -nya).
+Kuncinya berpindah sebagai `Authorization: Bearer <api-key>` (lihat [MCP Server → Akses jarak jauh](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) untuk host jarak jauh; kunci jarak jauh memerlukan `mcp:connect` ditambah cakupan read/write-nya).
 
-**Dokumentasi MCP lengkap:** [MCP Server README](../../open-sse/mcp-server/README.md) — 110 alat, konfigurasi IDE, klien Python/TS/Go. Referensi operator untuk alat kompresi CCR/dedup (penanda, prasyarat, cakupan per alat, penomoran halaman pengambilan, diagnostik): [Mesin Kompresi → Prasyarat / panduan operator](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Dokumentasi MCP lengkap:** [MCP Server README](../../open-sse/mcp-server/README.md) alat —, konfigurasi IDE, klien Python/TS/Go. Referensi operator untuk alat kompresi CCR/dedup (penanda, prasyarat, cakupan per alat, penomoran halaman pengambilan, diagnostik): [Mesin Kompresi → Prasyarat / panduan operator](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### A2A Setup (Protokol Agen-ke-Agen)
 
@@ -276,46 +281,61 @@ curl -X POST http://localhost:20128/a2a \
 
 ---
 
-## Konfigurasi Timeout
+## Konfigurasi Batas Waktu
 
-### Timeout Dasar
+### Batas Waktu Dasar
 
-Untuk sebagian besar deployment, Anda hanya memerlukan dua variabel berikut:
+Untuk sebagian besar penerapan, Anda hanya memerlukan dua variabel berikut:
 
-| Variabel                 | Default                       | Tujuan                                                                                                                                                        |
-| ------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                      | Baseline bersama untuk timeout dimulainya respons upstream, timeout Undici tersembunyi, permintaan fingerprint TLS, serta timeout permintaan/proxy bridge API |
-| `STREAM_IDLE_TIMEOUT_MS` | mewarisi `REQUEST_TIMEOUT_MS` | Jeda maksimum antar-chunk streaming sebelum OmniRoute membatalkan stream SSE                                                                                  |
+| Variabel                 | Bawaan                        | Tujuan                                                                                                                                                            |
+| ------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                      | Garis dasar bersama untuk batas waktu mulai respons upstream, batas waktu Undici tersembunyi, permintaan sidik jari TLS, dan batas waktu API bridge request/proxy |
+| `STREAM_IDLE_TIMEOUT_MS` | mewarisi `REQUEST_TIMEOUT_MS` | Kesenjangan maksimum antara potongan streaming sebelum OmniRoute membatalkan aliran SSE                                                                           |
 
-Kompatibilitas mundur tetap dipertahankan: `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS`, dan variabel timeout per-lapisan lainnya yang sudah ada tetap berfungsi dan menggantikan baseline bersama.
+Kompatibilitas mundur dipertahankan: `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS`, dan var batas waktu per lapisan lainnya yang ada masih berfungsi dan menggantikan garis dasar bersama.
 
 ### Catatan Khusus Penyedia
 
-Untuk upstream yang kompatibel dengan Claude Code (`anthropic-compatible-cc-*`), OmniRoute memperoleh header `X-Stainless-Timeout` keluar dari timeout fetch yang telah ditetapkan sehingga timeout baca di sisi penyedia tetap selaras dengan konfigurasi env Anda.
+Untuk upstream yang kompatibel dengan Claude Code(`anthropic-compatible-cc-*`), OmniRoute memperoleh header `X-Stainless-Timeout` keluar dari batas waktu pengambilan yang telah diselesaikan sehingga batas waktu baca sisi penyedia tetap selaras dengan konfigurasi env Anda.
 
-Untuk reverse proxy pihak ketiga yang kompatibel dengan Claude Code, OmniRoute mempertahankan set default `anthropic-beta` secara konservatif dan, ketika `Client Cache Control` tetap diatur ke `Auto`, hanya meneruskan penanda `cache_control` yang disediakan klien. Aktifkan toggle "Enable redact-thinking beta" per-koneksi hanya ketika upstream secara khusus memerlukan stream pemikiran Claude yang telah disunting.
+Untuk proksi terbalik yang kompatibel dengan Claude Code pihak ketiga, OmniRoute mempertahankan `anthropic-beta` default yang disetel tetap konservatif dan, ketika `Client Cache Control` dibiarkan di `Auto`, hanya meneruskan penanda `cache_control` yang disediakan klien. Aktifkan tombol per koneksi "Aktifkan redact-thinking beta" hanya ketika upstream secara khusus memerlukan aliran pemikiran Claude yang disunting.
 
-### Penggantian Timeout Lanjutan
+### Penggantian Batas Waktu Lanjutan
 
-| Variabel                                 | Default                                     | Tujuan                                                                            |
-| ---------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | mewarisi `REQUEST_TIMEOUT_MS`               | Timeout dimulainya respons upstream yang digunakan hingga header respons diterima |
-| `FETCH_HEADERS_TIMEOUT_MS`               | mewarisi `FETCH_TIMEOUT_MS`                 | Batas waktu Undici untuk menerima header respons upstream                         |
-| `FETCH_BODY_TIMEOUT_MS`                  | mewarisi `FETCH_TIMEOUT_MS`                 | Batas waktu Undici antar-chunk body upstream (`0` menonaktifkannya)               |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                     | Timeout koneksi TCP Undici                                                        |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                      | Timeout soket keep-alive Undici saat tidak aktif                                  |
-| `TLS_CLIENT_TIMEOUT_MS`                  | mewarisi `FETCH_TIMEOUT_MS`                 | Timeout untuk permintaan fingerprint TLS yang dibuat melalui `wreq-js`            |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | mewarisi `REQUEST_TIMEOUT_MS` atau `600000` | Timeout untuk penerusan proxy `/v1` dari port API ke port dasbor                  |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`  | Timeout permintaan masuk pada server bridge API                                   |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                     | Timeout header masuk pada server bridge API                                       |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                      | Timeout keep-alive pada server bridge API                                         |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                         | Timeout ketidakaktifan soket pada server bridge API (`0` menonaktifkannya)        |
+| Variabel                                 | Bawaan                                      | Tujuan                                                                         |
+| ---------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `FETCH_TIMEOUT_MS`                       | mewarisi `REQUEST_TIMEOUT_MS`               | Batas waktu mulai respons hulu digunakan hingga header respons tiba            |
+| `FETCH_HEADERS_TIMEOUT_MS`               | mewarisi `FETCH_TIMEOUT_MS`                 | Batas waktu Undici untuk menerima header respons upstream                      |
+| `FETCH_BODY_TIMEOUT_MS`                  | mewarisi `FETCH_TIMEOUT_MS`                 | Batas waktu Undici antara potongan tubuh hulu (`0` menonaktifkannya)           |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                     | Batas waktu koneksi TCP habis                                                  |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                      | Batas waktu soket tetap hidup yang tidak aktif                                 |
+| `TLS_CLIENT_TIMEOUT_MS`                  | mewarisi `FETCH_TIMEOUT_MS`                 | Batas waktu untuk permintaan sidik jari TLS yang dilakukan melalui `wreq-js`   |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | mewarisi `REQUEST_TIMEOUT_MS` atau `600000` | Batas waktu untuk penerusan proksi `/v1` dari port API ke port dasbor          |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`  | Batas waktu permintaan masuk di server jembatan API                            |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                     | Batas waktu header masuk di server jembatan API                                |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                      | Batas waktu tetap hidup di server jembatan API                                 |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                         | Batas waktu ketidakaktifan soket di server jembatan API (`0` menonaktifkannya) |
 
-> **Catatan:** Untuk permintaan streaming, `FETCH_TIMEOUT_MS` hanya mencakup penyiapan koneksi / waktu menunggu respons upstream pertama. Setelah stream aktif, OmniRoute hanya akan membatalkannya jika benar-benar terjadi kemacetan (`STREAM_IDLE_TIMEOUT_MS`) atau ketidakaktifan body Undici (`FETCH_BODY_TIMEOUT_MS`).
+> **Catatan:** Untuk permintaan streaming, `FETCH_TIMEOUT_MS` hanya mencakup pengaturan koneksi/menunggu respons upstream pertama. Setelah aliran aktif, OmniRoute hanya akan dibatalkan pada kondisi terhenti sebenarnya (`STREAM_IDLE_TIMEOUT_MS`) atau tubuh Undici tidak aktif (`FETCH_BODY_TIMEOUT_MS`).
 
-### Kompatibilitas Reverse Proxy
+### Kompatibilitas Proksi Terbalik
 
-Jika Anda menjalankan OmniRoute di belakang Nginx, Caddy, Cloudflare, atau reverse proxy lainnya, pastikan timeout proxy juga lebih tinggi daripada timeout stream/fetch OmniRoute Anda.
+Jika Anda menjalankan OmniRoute di belakang Nginx, Caddy, Cloudflare, atau proksi terbalik lainnya, pastikan batas waktu proksi juga lebih tinggi daripada batas waktu OmniRoute stream/fetch Anda.
+
+Proksi juga memutus koneksi yang tidak bersuara terlalu lama. Berapa lama suatu jawaban tetap diam tergantung pada jenisnya:
+
+- A** sungai kecil** tidak diam. OmniRoute mengirimkan detak jantung setiap 15 detik (`SSE_HEARTBEAT_INTERVAL_MS`, `0` mematikannya). Ini adalah Anthropic `ping`, potongan OpenAI tanpa pilihan (potongan kosong di rute Gemini ), atau peristiwa Responses `response.in_progress`. Untuk format streaming lainnya, detak jantungnya adalah baris komentar `:`, dan dikirim hanya ketika `OMNIROUTE_SSE_COMMENTS=on`.
+- A** non-streaming** jawabannya diam sampai siap. OmniRoute tidak mengirimkan apa pun pada waktu itu kecuali Anda menyetel `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Ini berlaku untuk `/v1/messages`, `/v1/responses` dan `/v1/chat/completions`.
+
+Sinyal-sinyal ini tidak ditambahkan ketika sespan Bifrost, atau penyedia mengatur `OMNIROUTE_SELF_HOSTED_PROVIDERS`, menjawab `/v1/chat/completions`, atau ketika Bifrost mengalirkan `/v1/messages`. Di sana, tetapkan batas proxy di atas keheningan terpanjang di upstream.
+
+| Membatasi                                     | Apa yang dipotongnya                                               | Apa yang harus dilakukan                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (default 60 detik) | Koneksi tanpa byte dari OmniRoute selama itu                       | Aliran tetap terbuka karena detak jantung. Untuk jawaban non-streaming, setel di atas jawaban paling lambat Anda, atau setel `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. [Panduan VM](../ops/VM_DEPLOYMENT_GUIDE.md) menggunakan `600s`.                                                       |
+| Cloudflare (kesalahan 524)                    | Koneksi tanpa byte dari OmniRoute selama 125 detik                 | Tetapkan `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. Setelah itu OmniRoute mengirimkan `200` terlebih dahulu. Kesalahan yang terlambat kemudian muncul sebagai isi kesalahan JSON di bawah `200` itu. Hanya zona Perusahaan yang dapat menaikkan batas hingga 6.000 detik.               |
+| `requestTimeout` dari server utama            | Permintaan yang belum selesai dikirim oleh klien setelah 300 detik | Tidak ada apa-apa. Ini adalah Node default, dan OmniRoute tidak mengaturnya di server utama. Itu tidak memotong permintaan yang sudah selesai dan menunggu jawaban yang lambat. Dalam mode port terpisah, port API menggunakan `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (tabel di atas). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` dinonaktifkan secara default. Lihat [ENVIRONMENT.md](../reference/ENVIRONMENT.md) untuk teks lengkapnya.
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Memperbarui
+
+Langkah-langkah ini memperbarui npm install global (`npm install -g omniroute`). Perintah `omniroute update` menjalankan `npm install -g`.
+
+1. **Cadangkan data Anda.** Pembaruan hanya membuat salinan file program CLI. Itu tidak menyalin database Anda.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Periksa versi baru.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Kode keluarnya adalah `0` ketika Anda up-to-date. Ini adalah `1` ketika ada versi yang lebih baru, atau ketika versi terbaru tidak dapat dibaca.
+
+3. **Terapkan pembaruan.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` tidak meminta konfirmasi. Tambahkan `--dry-run` sebagai gantinya untuk melihat perintah install tanpa menjalankannya. Untuk memperbarui secara manual, jalankan perintah yang sama dengan yang dijalankan oleh pembaru:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Mulai ulang servernya.** Server yang berjalan mempertahankan versi lama hingga dimulai ulang.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Jika Anda memulai server dengan `--port`, berikan `--port` yang sama di sini. Jika systemd atau pm2 menjalankan server, restart dengan alat itu.
+
+Untuk mendapatkan pemulihan otomatis, tambahkan tanda pada pembaruan itu sendiri: `omniroute update --apply --rollback-on-failure`. Jika versi baru tidak dimulai, pembaru akan mengembalikan versi sebelumnya dan datanya. Bendera tidak memperbaiki pembaruan yang sudah gagal tanpanya. Ia berfungsi untuk npm install global di Linux dengan layanan daemon. Lihat [Memulihkan dari pembaruan yang gagal](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+Untuk memulihkan cadangan data, hentikan server terlebih dahulu. `omniroute restore` menolak untuk dijalankan saat server aktif.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

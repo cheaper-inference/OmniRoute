@@ -42,7 +42,7 @@
 
 如有辱骂、骚扰或其他不可接受的行为，可通过以下地址向负责执行的社区领导报告私人安全咨询：
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-或者发送电子邮件至 diegosouza.pw@outlook.com 给维护者。对于安全敏感事件，请参阅[`SECURITY.md`](SECURITY.md) 。所有投诉都将得到及时、公正的审查和调查。
+或者通过向<diegosouza.pw@outlook.com>的维护者发送电子邮件。对于安全敏感事件，请参阅[`SECURITY.md`](SECURITY.md)。所有投诉都将得到及时、公正的审查和调查。
 
 所有社区领导都有义务尊重任何事件报告者的隐私和安全。
 
@@ -74,12 +74,15 @@
 
 **后果**：永久禁止在社区内进行任何形式的公开互动。
 
-## 来源
+## 归因
 
-本行为准则改编自 [Contributor Covenant][homepage] 2.1 版，详见 https://www.contributor-covenant.org/version/2/1/code_of_conduct.html。
+本行为准则改编自[Contributor Covenant][homepage] 2.1 版，可从以下网址获取：
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-社区影响准则的灵感来自 [Mozilla 的行为准则执行阶梯](https://github.com/mozilla/diversity)。
+社区影响准则的灵感来自[Mozilla 的行为准则执行阶梯](https://github.com/mozilla/diversity)。
 
-[homepage]: https://www.contributor-covenant.org
+[主页]： https://www.contributor-covenant.org
 
-关于本行为准则的常见问题解答，请访问 https://www.contributor-covenant.org/faq。翻译版本可在 https://www.contributor-covenant.org/translations 获取。
+有关本行为准则的常见问题的解答，请参阅FAQ ：
+<https://www.contributor-covenant.org/faq>.翻译可在
+<https://www.contributor-covenant.org/translations>.

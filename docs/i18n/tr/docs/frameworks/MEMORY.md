@@ -452,41 +452,41 @@ Bu yordam mevcut sohbet işlem hattında **kullanılabilir ancak otomatik olarak
 
 Tüm uç noktalar yönetim kimlik doğrulaması (`requireManagementAuth`) gerektirir.
 
-### Temel bellek uç noktaları (mevcut + güncellenmiş)
+### Çekirdek bellek uç noktaları (mevcut + güncellendi)
 
-| Yöntem   | Yol                  | Açıklama                                                                                                                                                                                         |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/memory`        | Filtrelerle sayfalandırılmış liste: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Yanıt `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` alanlarını içerir    |
-| `POST`   | `/api/memory`        | Kayıt oluşturur (Zod ile doğrulanan: `content`, `key`, isteğe bağlı `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). `(apiKeyId, key)` üzerinde upsert yapan `createMemory()` çağrılır |
-| `GET`    | `/api/memory/[id]`   | UUID'ye göre tek bir kaydı getirir                                                                                                                                                               |
-| `PUT`    | `/api/memory/[id]`   | Kayıt alanlarını (`type`, `key`, `content`, `metadata`) günceller. Gövde: `MemoryUpdatePutSchema`. Gömme kaynağı mevcutsa vektörü de eşitler.                                                    |
-| `DELETE` | `/api/memory/[id]`   | Bir kaydı siler; ayrıca `vec_memories` (D15) içinden ve azami gayretle Qdrant'tan da siler. Kayıt bulunamadığında 404 döndürür.                                                                  |
-| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` çalıştırır — oluştur→listele→sil gidiş dönüşü. `{working, latencyMs, error?}` döndürür                                                                |
+| Yöntem   | Yol                  | Tanım                                                                                                                                                                                                                                                                                                                       |
+| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Filtrelerle sayfalandırılmış liste: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Yanıt `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` içerir                                                                                                                                          |
+| `POST`   | `/api/memory`        | Giriş oluşturun (Zod onaylı: `content`, `key`, isteğe bağlı `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). `(apiKeyId, key)` yükselten `createMemory()` çağırır                                                                                                                                                 |
+| `GET`    | `/api/memory/[id]`   | UUID tarafından tek bir giriş getir                                                                                                                                                                                                                                                                                         |
+| `PUT`    | `/api/memory/[id]`   | Giriş alanlarını güncelleyin (`type`, `key`, `content`, `metadata`, `apiKeyId`). Gövde: `MemoryUpdatePutSchema`. Ayrıca gömme kaynağı mevcutsa vektörü de senkronize eder. `apiKeyId` mevcut bir anahtar olmadığında 400'ü, yeni bir `apiKeyId` veya `key` aynı anahtarın başka bir belleğiyle eşleştiğinde 409'u döndürür. |
+| `DELETE` | `/api/memory/[id]`   | Bir girişi silin; ayrıca `vec_memories` (D15) ve Qdrant best-effor'dan da siler. Eksik olduğunda 404 değerini döndürür.                                                                                                                                                                                                     |
+| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` — gidiş-dönüş create → list → delete komutunu çalıştırır. `{working, latencyMs, error?}` döndürür                                                                                                                                                                                |
 
 ### Yeni bellek motoru uç noktaları (plan 21)
 
-| Yöntem | Yol                               | Açıklama                                                                                                                                                                                  |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` için deneme çalıştırması — puan, katman ve token bilgileriyle sıralanmış sonuçları döndürür. Gövde: `RetrievePreviewSchema`. Bellekleri eklemez veya değiştirmez.      |
-| `GET`  | `/api/memory/embedding-providers` | Gömme modelleriyle birlikte sağlayıcıları listeler ve hangilerinde yapılandırılmış bir API anahtarı olduğunu belirtir.                                                                    |
-| `GET`  | `/api/memory/engine-status`       | Tam motor durumunu döndürür: anahtar sözcük katmanı, gömme çözümlemesi, vektör deposu istatistikleri, Qdrant sağlığı, yeniden sıralama yapılandırması. Biçim: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Bellek sıkıştırmasını elle tetikler. Gövde: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). `{candidates, tokensSaved}` döndürür.                                       |
-| `POST` | `/api/memory/reindex`             | `needs_reindex=1` olan bellekler için vektör yeniden indekslemeyi tetikler. Gövde: `MemoryReindexSchema` (`force`). `{started, pending}` döndürür.                                        |
+| Yöntem | Yol                               | Tanım                                                                                                                                                                                           |
+| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` — deneme çalışması, puan, kademe ve jetonlarla birlikte sıralanmış sonuçları döndürür. Gövde: `RetrievePreviewSchema`. NOT anıları enjekte eder veya değiştirir mi?          |
+| `GET`  | `/api/memory/embedding-providers` | Hangilerinin yapılandırılmış API anahtarına sahip olduğunu belirterek, yerleştirme modellerine sahip sağlayıcıları listeler.                                                                    |
+| `GET`  | `/api/memory/engine-status`       | Tam motor durumunu döndürür: anahtar kelime katmanı, yerleştirme çözünürlüğü, vektör deposu istatistikleri, Qdrant sağlığı, yeniden sıralama yapılandırması. Şekil: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Bellek sıkıştırmasını manuel olarak tetikleyin. Gövde: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). `{candidates, tokensSaved}` döndürür.                                  |
+| `POST` | `/api/memory/reindex`             | `needs_reindex=1` ile anılar için vektör yeniden dizini tetikleyin. Gövde: `MemoryReindexSchema` (`force`). `{started, pending}` döndürür.                                                      |
 
-### Ayar uç noktaları
+### Ayarlar uç noktaları
 
-| Yöntem | Yol                                     | Açıklama                                                                                                  |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | Geçerli normalleştirilmiş `MemorySettingsExtended` (7 yeni alan + eski alanlar)                           |
-| `PUT`  | `/api/settings/memory`                  | `MemorySettingsExtendedSchema` içindeki herhangi bir alanı günceller (toplam 12 alan)                     |
-| `GET`  | `/api/settings/qdrant`                  | Geçerli Qdrant ayarları (`QdrantSettingsSchema`)                                                          |
-| `PUT`  | `/api/settings/qdrant`                  | Qdrant ayarlarını günceller. Gövde: `QdrantSettingsUpdateSchema`. `apiKey` = boş dize, anahtarı kaldırır. |
-| `GET`  | `/api/settings/qdrant/health`           | Yapılandırılmış Qdrant örneğine karşı canlılık denetimi. `QdrantHealthResultSchema` döndürür.             |
-| `POST` | `/api/settings/qdrant/search`           | Qdrant'a karşı anlamsal arama testi. Gövde: `QdrantSearchSchema` (`query`, `topK`).                       |
-| `POST` | `/api/settings/qdrant/cleanup`          | Süresi dolmuş / eski belleklere ait Qdrant noktalarını kaldırır.                                          |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Qdrant için kullanılabilen gömme modellerini listeler.                                                    |
+| Yöntem | Yol                                     | Tanım                                                                                                      |
+| ------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | Mevcut normalleştirilmiş `MemorySettingsExtended` (7 yeni alan + mirası)                                   |
+| `PUT`  | `/api/settings/memory`                  | `MemorySettingsExtendedSchema` herhangi bir alanı güncelleyin (toplam 12 alan)                             |
+| `GET`  | `/api/settings/qdrant`                  | Mevcut Qdrant ayarları (`QdrantSettingsSchema`)                                                            |
+| `PUT`  | `/api/settings/qdrant`                  | Qdrant ayarlarını güncelleyin. Gövde: `QdrantSettingsUpdateSchema`. `apiKey` = boş dize anahtarı kaldırır. |
+| `GET`  | `/api/settings/qdrant/health`           | Yapılandırılmış Qdrant örneğine karşı canlılık araştırması. `QdrantHealthResultSchema` döndürür.           |
+| `POST` | `/api/settings/qdrant/search`           | Qdrant karşı anlamsal arama testi. Gövde: `QdrantSearchSchema` (`query`, `topK`).                          |
+| `POST` | `/api/settings/qdrant/cleanup`          | Süresi dolmuş/eski anılar için Qdrant puanlarını kaldırın.                                                 |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Qdrant için kullanılabilen yerleştirme modellerini listeleyin.                                             |
 
-`/api/memory` liste sorgusu, `page` tabanlı sayfalandırmayı (`parsePaginationParams`) **veya** ham `offset` değerini destekler — `offset` mevcut olduğunda öncelikli olur ve yanıt biçimi için türetilmiş bir `page` hesaplanır.
+`/api/memory` listesi sorgusu `page` -based sayfalandırmayı (`parsePaginationParams`) destekler** veya** ham `offset` — `offset` mevcut olduğunda önceliklidir ve yanıt şekli için türetilmiş bir `page` hesaplanır.
 
 ## MCP Araçları (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -509,42 +509,37 @@ Aktarım ve kapsam ayrıntıları için [MCP-SERVER.md](./MCP-SERVER.md) belgesi
 
 ## Kontrol Paneli (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` artık **3 sekmeli bir Studio** arayüzüdür:
+`src/app/(dashboard)/dashboard/memory/page.tsx` artık bir** 3 sekmeli Stüdyo** :
 
-### Sekme: Bellekler
+### Sekme: Anılar
 
-- Kavram kartı (daraltılabilir "Nasıl çalışır" açıklaması).
-- Gerçek zamanlı liste, arama ve sayfalama (300 ms gecikmeli).
-- Tür filtresi (`factual` / `episodic` / `procedural` / `semantic` / tümü).
-- Bellek ekleme iletişim kutusu (anahtar, içerik, tür).
+- Konsept kartı (katlanabilir "Nasıl çalışır" açıklayıcısı).
+- Gerçek zamanlı liste, arama ve sayfalandırma (geri dönen 300 ms).
+- Filtre yazın (`factual` / `episodic` / `procedural` / `semantic` / tümü).
+- Bellek ekleme modu (anahtar, içerik, tür).
 - Satır içi düzenleme (kalem düğmesi → `PUT /api/memory/[id]`).
-- Her satır için silme (onay iletişim kutusuyla).
-- Geçerli sayfanın JSON olarak dışa aktarılması; dosya seçici aracılığıyla JSON içe aktarımı.
+- Mevcut hiçbir API anahtarının sahip olmadığı belleklerde "Anahtar ata" düğmesi (`PUT /api/memory/[id]` ile `apiKeyId`).
+- Satır başına sil (onay iletişim kutusuyla).
+- geçerli sayfanın JSON dışa aktarımı; Dosya seçici aracılığıyla JSON içe aktarma.
 - İstatistik kartları: `totalEntries`, `tokensUsed`, `hitRate`.
-- "Eskileri sıkıştır" düğmesi → `POST /api/memory/summarize` (önceki deneme
-  aday sayısını gösterir, ardından onay ister).
-- `GET /api/memory/health` tarafından yönlendirilen yeşil/kırmızı durum noktası.
+- "Kompakt eski" düğmesi → `POST /api/memory/summarize` (kuru çalışma önce aday sayısını gösterir, ardından onaylar).
+- `GET /api/memory/health` tarafından yönlendirilen bir green/red sağlık noktası.
 
-### Sekme: Deneme Alanı
+### Sekme: Oyun Alanı
 
-- Sorgu girişi + strateji seçici (Tam / Semantik / Hibrit) + token bütçesi.
-- "Simüle et" → `POST /api/memory/retrieve-preview` — sıralanmış sonuçları
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore` ile gösterir.
-- Hangi gömme kaynağının / vektör deposunun kullanıldığını ve bir geri dönüş
-  gerçekleşip gerçekleşmediğini gösteren çözümleme paneli.
+- Sorgu girişi + stratejisi seçici (Tam / Semantik / Hibrit) + token bütçesi.
+- "Simülasyon" → `POST /api/memory/retrieve-preview` —, `score`, `tier`, `tokens`, `vecScore`, `ftsScore` ile sıralanmış sonuçları gösterir.
+- Hangi yerleştirme kaynağının/vektör deposunun kullanıldığını ve bir geri dönüş oluşup oluşmadığını gösteren çözünürlük paneli.
 
 ### Sekme: Motor
 
-- Motor durum paneli (anahtar sözcük FTS5 etiketi, gömme etiketi, vektör deposu
-  etiketi, Qdrant sağlık etiketi, yeniden sıralama etiketi).
-- "Şimdi Yeniden İndeksle" düğmesi → `POST /api/memory/reindex`.
-- Gömme kaynağı seçici (otomatik / uzak / statik / transformers + geçiş düğmeleri).
-- Qdrant yapılandırma kartı (etkinleştirme geçişi, ana makine/port/koleksiyon/anahtar,
-  bağlantı testi, semantik arama testi, temizleme).
-- Yeniden sıralama yapılandırma kartı (etkinleştirme geçişi, sağlayıcı/model seçici).
+- Motor durum paneli (anahtar kelime FTS5 çipi, yerleştirme çipi, vektör mağaza çipi, Qdrant sağlık çipi, yeniden sıralama çipi).
+- "Şimdi Yeniden Dizinle" düğmesi → `POST /api/memory/reindex`.
+- Gömme kaynağı seçici (otomatik / uzak / statik / transformatörler + geçişleri).
+- Qdrant yapılandırma kartı (geçişi etkinleştir, host/port/collection/key, bağlantı testi, anlamsal arama testi, temizleme).
+- Yapılandırma kartını yeniden sıralayın (geçişi etkinleştir, provider/model seçici).
 
-Bellek ve Qdrant ayarları, eski/genel ayarlar yüzeyi için ayrıca
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) altında bulunur.
+Bellek ve Qdrant ayarları ayrıca legacy/global ayarları yüzeyi için `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) altında da bulunur.
 
 ## Önbelleğe alma
 

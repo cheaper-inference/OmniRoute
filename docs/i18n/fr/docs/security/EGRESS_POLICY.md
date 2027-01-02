@@ -4,13 +4,15 @@
 
 ---
 
-> **Épinglez le trafic sortant à une seule famille IP — `auto`, `ipv4` ou `ipv6` — par proxy, afin qu’une sortie exclusivement IPv6 ne rebascule jamais silencieusement vers IPv4.**
+> **Épinglez le trafic sortant à une seule famille IP — `auto`, `ipv4` ou `ipv6` — par proxy, afin qu'une sortie IPv6-only ne revienne jamais silencieusement vers IPv4.**
 
-> **Source de référence :** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute permet à chaque proxy de porter une **directive de famille d’adresses pour le trafic sortant**. Par défaut, le système d’exploitation choisit IPv4 ou IPv6 (double pile, « Happy Eyeballs »). Lorsque vous définissez la directive sur `ipv4` ou `ipv6`, OmniRoute épingle chaque connexion passant par ce proxy à la famille choisie et **échoue de manière fermée** au lieu de se rabattre sur l’autre famille.
+> **Source de vérité :** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Cette page décrit la directive, sa raison d’être, l’endroit où la configurer et la manière dont elle est résolue à l’exécution.
+OmniRoute permet à chaque proxy de porter un** directive de sortie adresse-famille** . Par défaut, le OS choisit IPv4 ou IPv6 (dual-stack, "Happy Eyeballs"). Lorsque vous définissez la directive sur `ipv4` ou `ipv6`, OmniRoute épingle chaque connexion via ce proxy à la famille choisie et** échoue fermé** plutôt que de retomber dans l'autre famille.
+
+Cette page documente ce qu'est la directive, pourquoi elle existe, où vous la configurez et comment le runtime la résout.
 
 ---
 

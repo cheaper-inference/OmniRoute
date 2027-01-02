@@ -176,45 +176,57 @@ Respons termasuk `publicUrl` yang diberikan (cth `https://abcd-1234.ngrok-free.a
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` mengatur CLI sistem `tailscale` untuk mendedahkan
-port API setempat melalui **Funnel** (laluan keluar internet awam Tailscale untuk serve).
-Ia menyokong keseluruhan kitaran hayat: pemasangan, log masuk, permulaan daemon, pendayaan dan penyahdayaan.
+`src/lib/tailscaleTunnel.ts` mengatur sistem `tailscale` CLI untuk mendedahkan port API tempatan melalui** corong** ( laluan keluar internet awam Tailscale untuk dilayan). Ia menyokong kitaran hayat penuh: pasang, log masuk, mula daemon, dayakan, lumpuhkan.
 
-Pelaksanaan ini menjalankan `tailscale funnel --bg <port>` (mod latar belakang). URL
-awam mempunyai format `https://<machine>.<tailnet>.ts.net/`.
+Pelaksanaan menggunakan `tailscale funnel --bg <port>` (mod latar belakang). URL awam mempunyai bentuk `https://<machine>.<tailnet>.ts.net/`.
 
 ### Prasyarat
 
 1. Pasang Tailscale (atau biarkan OmniRoute melakukannya — lihat titik akhir `install` di bawah).
 2. Log masuk (`tailscale login` atau melalui titik akhir `login` OmniRoute).
-3. Dayakan Funnel untuk tailnet anda dalam konsol pentadbir Tailscale:
+3. Dayakan Corong untuk tailnet anda dalam konsol pentadbir Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Pada Linux dan macOS, daemon (`tailscaled`) memerlukan `sudo` untuk dikawal. Titik akhir
-POST menerima medan pilihan `sudoPassword` yang dimajukan kepada cache kata laluan MITM
-OmniRoute (`getCachedPassword` / `setCachedPassword`) sepanjang tempoh panggilan tersebut.
-Windows menggunakan pemasangan perkhidmatan lalai di
-`C:\Program Files\Tailscale\tailscale.exe`.
+Pada Linux dan macOS daemon (`tailscaled`) memerlukan `sudo` untuk mengawal. Titik akhir POST menerima medan `sudoPassword` pilihan yang dimajukan ke cache kata laluan MITM OmniRoute(`getCachedPassword` / `setCachedPassword`) untuk tempoh panggilan. Windows menggunakan pemasangan perkhidmatan lalai di `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Titik akhir REST
+### Perkara yang Dayakan dan Hentikan berubah
 
-Tailscale mempunyai permukaan yang lebih luas berbanding bahagian belakang lain kerana pemasangan,
-log masuk, daemon dan terowong merupakan perkara yang berasingan.
+OmniRoute menguruskan satu entri dalam Tailscale: `/` pada port 443, menunjuk ke port API sendiri.
 
-| Titik akhir                           | Kaedah | Tujuan                                                                       |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Status terowong teragregat (`phase`, `tunnelUrl`, `apiUrl` dan lain-lain)    |
-| `/api/tunnels/tailscale/check`        | `GET`  | Semakan aras rendah: dipasang? telah log masuk? daemon sedang berjalan?      |
-| `/api/tunnels/tailscale/install`      | `POST` | Pasang Tailscale (peristiwa kemajuan distrim melalui SSE) — Linux/macOS      |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Mulakan `tailscaled` pada Linux/macOS                                        |
-| `/api/tunnels/tailscale/login`        | `POST` | Mulakan aliran log masuk; mengembalikan `authUrl` untuk dibuka dalam pelayar |
-| `/api/tunnels/tailscale/enable`       | `POST` | Mulakan Funnel untuk port API                                                |
-| `/api/tunnels/tailscale/disable`      | `POST` | Hentikan Funnel                                                              |
+**Dayakan** membuka entri itu. Apabila port 443 sudah digunakan oleh entri Tailscale lain, atau apabila entri semasa tidak boleh dibaca, ia menjawab `409` dengan alasan dan tidak mengubah apa-apa.
 
-Semua titik akhir Tailscale memerlukan pengesahan pengurusan (lihat `routeUtils.ts ::
-requireTailscaleAuth`).
+**Berhenti** menutup entri itu, kemudian membaca entri sekali lagi untuk mengesahkannya. Jika itu tidak dapat disahkan, ia menjawab `500`, terowong kekal ditandakan sebagai didayakan dan anda boleh menyemak keadaan dengan `tailscale funnel status`. Jawapannya mempunyai dua lagi medan:
 
-Contoh pendayaan:
+| Padang   | Nilai            | Maknanya                                                                                 |
+| -------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Corong ditutup                                                                           |
+| `funnel` | `closed_port`    | Corong ditutup dan Corong kini dimatikan untuk keseluruhan port 443                      |
+| `funnel` | `open_elsewhere` | Kemasukan OmniRoute ditutup, tetapi satu lagi mengekalkan port 443 terbuka               |
+| `daemon` | `stopped`        | OmniRoute telah memulakan `tailscaled`, dan ia berakhir                                  |
+| `daemon` | `not_ours`       | OmniRoute tidak memulakan `tailscaled`, jadi ia terus berjalan                           |
+| `daemon` | `needs_password` | OmniRoute memulakan `tailscaled`, tetapi memerlukan `sudoPassword` untuk menghentikannya |
+| `daemon` | `unverified`     | Tidak pasti bahawa OmniRoute memulakan `tailscaled`, atau ia berakhir                    |
+| `daemon` | `kept_in_use`    | OmniRoute memulakan `tailscaled`, tetapi sesuatu yang lain disampaikan melaluinya        |
+
+Pada Windows, Tailscale ialah perkhidmatan seluruh mesin dan OmniRoute tidak pernah menghentikannya.
+
+### titik akhir REST
+
+Tailscale mempunyai permukaan yang lebih kaya daripada bahagian belakang yang lain kerana pemasangan, log masuk, daemon dan terowong adalah kebimbangan yang berasingan.
+
+| Titik akhir                           | Kaedah | Tujuan                                                                              |
+| ------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Status terowong teragregat (`phase`, `tunnelUrl`, `apiUrl`, dsb.)                   |
+| `/api/tunnels/tailscale/check`        | `GET`  | Semakan peringkat bawah: dipasang? log masuk? daemon berlari?                       |
+| `/api/tunnels/tailscale/install`      | `POST` | Pasang Tailscale (peristiwa kemajuan strim SSE) — Linux/macOS                       |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Mulakan `tailscaled` pada Linux/macOS                                               |
+| `/api/tunnels/tailscale/login`        | `POST` | Mulakan aliran log masuk; mengembalikan `authUrl` untuk dibuka dalam penyemak imbas |
+| `/api/tunnels/tailscale/enable`       | `POST` | Mulakan Corong untuk port API                                                       |
+| `/api/tunnels/tailscale/disable`      | `POST` | Hentikan Corong                                                                     |
+
+Semua titik akhir Tailscale memerlukan pengesahan pengurusan (lihat `routeUtils.ts :: requireTailscaleAuth`).
+
+Contoh membolehkan:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -223,14 +235,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Jika Funnel tidak didayakan dalam konsol pentadbir, respons akan merangkumi
-`funnelNotEnabled: true` berserta `enableUrl` untuk dibuka dalam pelayar.
+Jika Corong tidak didayakan dalam konsol pentadbir, respons termasuk `funnelNotEnabled: true` ditambah `enableUrl` untuk dibuka dalam penyemak imbas.
 
-### Pemboleh ubah env pilihan
+### Pilihan env vars
 
-| Pemboleh ubah   | Tujuan                             |
-| --------------- | ---------------------------------- |
-| `TAILSCALE_BIN` | Gantikan laluan binari `tailscale` |
+| Pembolehubah    | Tujuan                              |
+| --------------- | ----------------------------------- |
+| `TAILSCALE_BIN` | Mengatasi laluan binari `tailscale` |
 
 ## Ringkasan titik akhir
 
@@ -304,9 +315,13 @@ OmniRoute cuba memasang automatik pada penggunaan pertama. Jika pemasangan disek
 
 Apabila respons dayakan termasuk `funnelNotEnabled: true`, Corong dilumpuhkan untuk tailnet anda. Buka `enableUrl` yang dikembalikan (atau halaman ciri konsol pentadbir) dan hidupkan Corong.
 
+### "Port 443 sudah digunakan oleh kemasukan Tailscale yang lain"
+
+Jalankan `tailscale serve status` untuk melihat perkara yang menggunakan port 443. Alihkan entri itu ke port lain atau matikannya, kemudian dayakan Corong itu semula.
+
 ### Terowong URL berubah pecah OAuth
 
-Gunakan ngrok dengan domain terpelihara atau Corong Tailscale (kedua-duanya stabil per nod). Terowong Pantas Cloudflare bersifat sementara mengikut reka bentuk dan tidak disyorkan untuk panggilan balik OAuth yang berpanjangan.
+Gunakan ngrok dengan domain terpelihara atau Tailscale Funnel (kedua-duanya stabil per nod). Terowong Pantas Cloudflare bersifat sementara mengikut reka bentuk dan tidak disyorkan untuk panggilan balik OAuth yang berpanjangan.
 
 ### Kebenaran dinafikan pada Linux/macOS untuk Tailscale
 

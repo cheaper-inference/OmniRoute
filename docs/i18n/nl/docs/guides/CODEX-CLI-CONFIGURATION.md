@@ -117,29 +117,29 @@ verwerkt de rest.
 
 ---
 
-## Contextvenster en compactie
+## Contextvenster en verdichting
 
-### Velden voor tokenconfiguratie
+### Tokenconfiguratievelden
 
-| Veld                             | Beschrijving                                                                                                                                                                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Totaal tokenbudget voor het actieve model. Stel dit in op de opgegeven limiet van het model.                                                                                                                                                    |
-| `model_auto_compact_token_limit` | Drempelwaarde die automatische compactie van de geschiedenis activeert. **Maximum: 90% van `model_context_window`** — waarden boven 90% worden stilzwijgend genegeerd.                                                                          |
-| `tool_output_token_limit`        | Limiet voor het aantal tokens dat per uitvoer van een toolaanroep in de geschiedenis wordt opgeslagen. Voorkomt dat één grote toolrespons het venster vult. **Dit is niet de maximale uitvoer** — het is een opslaglimiet voor de geschiedenis. |
-| `compact_prompt`                 | Inline overschrijving van de systeemprompt die tijdens compactie wordt gebruikt (v0.138+).                                                                                                                                                      |
+| Veld                             | Beschrijving                                                                                                                                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Totaal tokenbudget voor het actieve model. Stel in op de geadverteerde limiet van het model.                                                                                                                                      |
+| `model_auto_compact_token_limit` | Drempel die automatische geschiedenisverdichting activeert.** Maximaal: 90% van `model_context_window`** — waarden boven 90% worden stilzwijgend genegeerd.                                                                       |
+| `tool_output_token_limit`        | Beperking van tokens die per gereedschapsoproep in de geschiedenis worden opgeslagen. Voorkomt dat een enkele grote gereedschapsreactie het venster vult.** Dit is niet de maximale output** — het is een geschiedenis-opslagdop. |
+| `compact_prompt`                 | Inline overschrijven van de systeemprompt die wordt gebruikt tijdens het comprimeren (v0.138 +).                                                                                                                                  |
 
-> **Opmerking over `model_max_output_tokens`**: Dit veld maakt **geen deel uit van het configuratieschema van de Codex CLI** (het ontbreekt in de Rust-codebase van Codex). Het wordt stilzwijgend genegeerd als het is ingesteld. Vertrouw er niet op — gebruik `tool_output_token_limit` om te bepalen hoeveel tooluitvoer in de geschiedenis wordt opgeslagen.
+> **Opmerking over `model_max_output_tokens`** : Dit veld is** maakt geen deel uit van het Codex CLI-configuratieschema** (Afwezig in de Codex Rust-codebase). Indien ingesteld, wordt het stilzwijgend genegeerd. Vertrouw er niet op `tool_output_token_limit` — te bepalen hoeveel gereedschapsuitvoer in de geschiedenis wordt opgeslagen.
 
 ### Contextvensters per model
 
-| Model                                | OmniRoute-ID                         | Contextvenster             | `auto_compact` | `tool_output_limit` |
+| Model                                | OmniRoute ID                         | Contextvenster             | `auto_compact` | `tool_output_limit` |
 | ------------------------------------ | ------------------------------------ | -------------------------- | -------------- | ------------------- |
 | GPT-5.5                              | `cx/gpt-5.5`                         | 400k betrouwbaar (max. 1M) | 350,000        | 32,768              |
-| Kimi K2.7 (redenerend)               | `kmc/kimi-k2.7`                      | 131,072                    | 112,000        | 32,768              |
+| Kimi K2.7 (denken)                   | `kmc/kimi-k2.7`                      | 131,072                    | 112,000        | 32,768              |
 | Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                    | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (redenerend)       | `glm/glm-5.2`                        | 131,072                    | 112,000        | 32,768              |
-| MiMo V2.5 Pro (redenerend)           | `opencode-go/mimo-v2.5-pro`          | 131,072                    | 112,000        | 32,768              |
-| Qwen 3.7 Plus (redenerend)           | `opencode-go/qwen3.7-plus`           | 32,768                     | 28,000         | 16,384              |
+| GLM-5.2 / 5.2-max (denken)           | `glm/glm-5.2`                        | 131,072                    | 112,000        | 32,768              |
+| MiMo V2.5 Pro (denken)               | `opencode-go/mimo-v2.5-pro`          | 131,072                    | 112,000        | 32,768              |
+| Qwen 3.7 Plus (denken)               | `opencode-go/qwen3.7-plus`           | 32,768                     | 28,000         | 16,384              |
 | DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                    | 112,000        | 32,768              |
 | DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                  | 900,000        | 65,536              |
 | MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                    | 112,000        | 32,768              |
@@ -149,12 +149,14 @@ verwerkt de rest.
 | DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                     | 56,000         | 16,384              |
 | Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                  | 850,000        | 32,768              |
 | GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                    | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                    | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                    | 220,000        | 16,384              |
+| GLM-4.7 Flitser                      | `glm/glm-4.7-flash`                  | 131,072                    | 112,000        | 16,384              |
+| Mistral Groot Nieuwste               | `mistral/mistral-large-latest`       | 262,144                    | 220,000        | 16,384              |
 
-> **Compactieformule:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Waarden boven 20k veranderen de compactiedrempel niet.
+> **Verdichtingsformule:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Waarden boven 20k veranderen de verdichtingstrigger niet.
 
-> **Vuistregel:** stel `model_auto_compact_token_limit` in op 85–88% van `model_context_window`. Ga nooit boven 90% — dit wordt stilzwijgend genegeerd.
+<!-- -->
+
+> **Vuistregel:** stel `model_auto_compact_token_limit` in op 85-88% van `model_context_window`. Ga nooit boven de 90% — stilzwijgend genegeerd.
 
 ---
 
@@ -170,6 +172,22 @@ Alle Codex-modellen in OmniRoute gebruiken het voorvoegsel `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Andere providers gebruiken hun eigen voorvoegsel (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — het voorvoegsel komt overeen met de provideralias van OmniRoute.
+
+---
+
+## Codemodus en multi-agent voor modellen van andere providers
+
+In de modelcatalogus die OmniRoute aan Codex geeft (`/v1/models?catalog=codex` en het bestand geschreven vanaf de Codex kaart), bieden alleen `codex/*` modellen de codemodus en multi-agent. Andere modellen krijgen eenvoudige shell-tools, omdat sommige de tools van de Codemodus niet kunnen gebruiken.
+
+Als een model hier goed mee omgaat, meld je dit aan met een `code_mode`-override. Voor de aanvraag is een management login of sleutel nodig:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Gebruik `auto/cheap` als doel voor die automatische route, en `combo/<name>` voor een combo of voor gewone `auto`. Om dit ongedaan te maken, verzendt u `DELETE` met dezelfde `target` en `key` als queryparameters. Pas de Codex-kaart opnieuw toe als Codex de catalogus uit een bestand leest.
 
 ---
 
@@ -285,36 +303,36 @@ codex -p chat     # cx/gpt-5.5, geen inspanning ingesteld (serverstandaard)
 
 ---
 
-## Profielen automatisch genereren met `omniroute setup-codex`
+## Automatisch profielen genereren met `omniroute setup-codex`
 
-Als je OmniRoute op een VPS uitvoert, kun je automatisch profielbestanden genereren op basis van de actuele modelcatalogus:
+Als u OmniRoute op een VPS uitvoert, kunt u automatisch profielbestanden genereren vanuit de live-modellencatalogus:
 
 ```bash
-# Vanaf een VPS (gebruikt de lokale OmniRoute op poort 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Vanaf elke machine — verwijs naar je VPS
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Voorbeeld weergeven zonder bestanden te schrijven
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Alleen GLM- en Kimi-profielen genereren
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Naar een aangepaste map schrijven
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-De opdracht haalt `/v1/models` op, gebruikt geoptimaliseerde profielen voor bekende modellen, valt voor andere compatibele tekstmodellen terug op catalogusmetadata en schrijft voor elk model `~/.codex/<name>.config.toml`. Idempotent — kan veilig opnieuw worden uitgevoerd.
+De opdracht haalt `/v1/models` op, gebruikt afgestemde profielen voor bekende modellen, valt terug op catalogusmetagegevens voor andere compatibele tekstmodellen, en schrijft `~/.codex/<name>.config.toml` voor elk model. Idempotente — veilig om opnieuw uit te voeren.
 
-Als het basisbestand `config.toml` geen definitie voor `model_providers.omniroute` bevat, neemt een expliciete uitvoering van `setup-codex` die definitie op in elke gegenereerde overlay, waarbij het geselecteerde lokale of externe eindpunt wordt gebruikt. Het basisbestand blijft ongewijzigd. Een bestaande providerdefinitie wordt overgenomen, inclusief het eindpunt en de authenticatie-instellingen. Ongeldige TOML in het basisbestand stopt het genereren voordat profielen worden geschreven.
+Als de basis- `config.toml` geen `model_providers.omniroute` definitie heeft, neemt expliciete `setup-codex` die definitie op in elke gegenereerde overlay, met behulp van het geselecteerde lokale of externe eindpunt. Het basisbestand blijft ongewijzigd. Een bestaande providerdefinitie wordt overgenomen, inclusief het eindpunt en de authenticatie-instellingen. Ongeldige basis TOML stopt het genereren voordat profielen worden geschreven.
 
-Wanneer je `--api-key` of `OMNIROUTE_API_KEY` opgeeft, verwijst een nieuw gedefinieerde provider naar `env_key = "OMNIROUTE_API_KEY"`; de sleutel zelf wordt nooit opgeslagen of in het voorbeeld weergegeven. Stel deze variabele in binnen de omgeving waarin je Codex start. Zonder een opgegeven sleutel bevat de nieuwe definitie geen sleutelvereiste, voor een OmniRoute-instantie die is geconfigureerd om niet-geverifieerde verzoeken te accepteren.
+Wanneer u `--api-key` of `OMNIROUTE_API_KEY` aanbiedt, verwijst een nieuw gedefinieerde aanbieder naar `env_key = "OMNIROUTE_API_KEY"`; de sleutel zelf wordt nooit opgeslagen of afgedrukt in het voorbeeld. Stel die variabele in in de omgeving waarin u Codex start. Zonder een meegeleverde sleutel heeft de nieuwe definitie geen sleutelvereiste voor een OmniRoute instantie die is geconfigureerd om niet-geverifieerde verzoeken te accepteren.
 
-De hieronder beschreven optionele automatische catalogussynchronisatie behoudt providerdefinities die al in een overlay aanwezig zijn, maar initialiseert geen nieuwe providerinstellingen; configureer de provider eerst via een expliciete installatie of het dashboard. Bestaande providerinstellingen worden niet in `--dry-run`-voorbeelden opgenomen, omdat ze door de beheerder beheerde referenties kunnen bevatten.
+De hieronder beschreven automatische synchronisatie van de opt-in-catalogus behoudt providerdefinities die al in een overlay staan, maar start geen nieuwe providerinstellingen op; configureer eerst de provider met expliciete instellingen of het dashboard. Bestaande providerinstellingen worden weggelaten uit de proefversies, omdat deze mogelijk door de operator beheerde referenties bevatten.
 
-OmniRoute kan dezelfde profielbestanden ook **automatisch synchroniseren** nadat een geslaagde detectie of import van providermodellen de actuele catalogus heeft gewijzigd. Dit is **optioneel en standaard uitgeschakeld**: schakel het in via het **CLI Code-dashboard** ("Automatische synchronisatie van CLI-profielen" → Codex), of stel `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` in (ook `CLI_ALLOW_CONFIG_WRITES` wordt gerespecteerd, standaard ingeschakeld). Wanneer deze functie is ingeschakeld, schrijft deze alleen afzonderlijke profielbestanden naar `~/.codex/*.config.toml`; het actieve/standaardbestand `~/.codex/config.toml`, de Codex-lb-instellingen, authenticatie of providerselectie worden nooit gewijzigd.
+OmniRoute kan ook** automatisch synchroniseren** deze zelfde profielbestanden nadat een succesvol providermodel discovery/import de live catalogus verandert. Dit is** standaard aan- en uitzetten** : schakel het van de**CLI Code-dashboard** ("CLI profile auto-sync" → Codex), of stel `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` in (het respecteert ook `CLI_ALLOW_CONFIG_WRITES`, standaard ingeschakeld). Wanneer ingeschakeld, schrijft het alleen afzonderlijke `~/.codex/*.config.toml` profielbestanden; het verandert nooit de active/default `~/.codex/config.toml`, Codex-lb-instellingen, auth of providerselectie.
 
 ---
 
@@ -473,12 +491,12 @@ Binnen een interactieve sessie:
 
 ## Langlopende taken
 
-Twee OmniRoute standaardinstellingen kunnen Codex CLI sessies van meerdere uren stilletjes saboteren. Het is ook geen Codex CLI -instelling — leeft beide aan de OmniRoute kant. Gebruikers die een configuratie migreren van upstream-proxy's die accounts vastzetten en inactieve cutoffs uitschakelen, komen vaak op beide terecht en concluderen dat OmniRoute "geen lange sessie kan volhouden."
+Twee OmniRoute standaardinstellingen kunnen Codex CLI sessies van meerdere uren stilletjes saboteren. Het is ook geen Codex CLI-instelling — leeft beide aan de OmniRoute kant. Gebruikers die een configuratie migreren van upstream-proxy's die accounts vastzetten en inactieve cutoffs uitschakelen, komen vaak op beide terecht en concluderen dat OmniRoute "geen lange sessie kan volhouden."
 
-| Symptoom                                                                                        | Waarschijnlijke oorzaak                                                            | Knop                     |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------ |
-| Sessie blijft wisselen van account / continuïteit van prompt-cache gaat verloren tussen beurten | Sessieaffiniteit TTL is `0` (uitgeschakeld)                                        | `sessionAffinityTtlMs`   |
-| De verbinding wordt halverwege verbroken zonder dat er een clientgerichte prompt wordt gegeven  | Stream-inactieve waakhond werd na 10 minuten ontslagen zonder stroomopwaartse brok | `STREAM_IDLE_TIMEOUT_MS` |
+| Symptoom                                                                                            | Waarschijnlijke oorzaak                                                            | Knop                     |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------ |
+| Sessie blijft wisselen tussen accounts / continuïteit van prompt-cache gaat verloren tussen beurten | Sessieaffiniteit TTL is `0` (uitgeschakeld)                                        | `sessionAffinityTtlMs`   |
+| De verbinding wordt halverwege verbroken zonder dat er een clientgerichte prompt wordt gegeven      | Stream-inactieve waakhond werd na 10 minuten ontslagen zonder stroomopwaartse brok | `STREAM_IDLE_TIMEOUT_MS` |
 
 Gerelateerde discussies: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (lange taakdroppings), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (waarom affiniteit standaard wordt uitgeschakeld). Volgen: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -493,11 +511,13 @@ Gerelateerde discussies: [#7126](https://github.com/cheaper-inference/OmniRoute/
 
 > Hernoemd in #7274 van de alleen-Codex `codexSessionAffinityTtlMs`. De oude sleutel wordt nog steeds geaccepteerd als een alleen-lezen alias; nieuwe configuraties moeten `sessionAffinityTtlMs` gebruiken. Affiniteit is nu van toepassing op** elk** provider zodra de TTL boven `0` is, zie niet alleen Codex — [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sessieaffiniteit.
 
-> **Qoder en andere aanbieders.** De instelling is globaal en de pincode wordt per provider bijgehouden, dus een TTL boven `0` houdt ook één Qoder account aan voor één sessie. OmniRoute haalt de sessiesleutel uit een sessieheader (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), uit de body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), of anders uit een hash van het eerste gebruikersbericht. Met de TTL op `0` (de standaardinstelling) kan een combo elke beurt naar een ander Qoder account sturen, en een beurt die naar een ander account gaat, verliest de promptcache van de eerste. Op het PAT -transport start OmniRoute voor elk verzoek een nieuw `qodercli` -proces, dus affinity behoudt het account, maar niet een Qoder clientsessie. Zie [Qoder in de Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+<!-- -->
+
+> **Qoder en andere aanbieders.** De instelling is globaal en de pincode wordt per provider bijgehouden, dus een TTL boven `0` houdt ook één Qoder account aan voor één sessie. OmniRoute haalt de sessiesleutel uit een sessieheader (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), uit de body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), of anders uit een hash van het eerste gebruikersbericht. Met de TTL op `0` (de standaardinstelling) kan een combo elke beurt naar een ander Qoder account sturen, en een beurt die naar een ander account gaat, verliest de promptcache van de eerste. Op het PAT-transport start OmniRoute voor elk verzoek een nieuw `qodercli`-proces, dus affinity behoudt het account, maar niet een Qoder clientsessie. Zie [Qoder in de Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Wat gaat er kapot als het op 0 blijft**
 
-Elke beurt van een Codex gesprek met meerdere beurten wordt onafhankelijk gerouteerd door de actieve combo-strategie en kan op a terechtkomen** Per beurt een ander account** . Dat verbreekt de upstream-continuïteit van de sessie/prompt-cache. OmniRoute raadpleegt alleen Codex -sessieheaders (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) en hoofdtekstvelden zoals `prompt_cache_key` / `session_id` wanneer de TTL groter is dan `0` (`extractSessionAffinityKey` in `src/sse/services/auth.ts`).
+Elke beurt van een Codex gesprek met meerdere beurten wordt onafhankelijk gerouteerd door de actieve combo-strategie en kan op a terechtkomen** Per beurt een ander account** . Dat verbreekt de upstream-continuïteit van de sessie/prompt-cache. OmniRoute raadpleegt alleen Codex-sessieheaders (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) en hoofdtekstvelden zoals `prompt_cache_key` / `session_id` wanneer de TTL groter is dan `0` (`extractSessionAffinityKey` in `src/sse/services/auth.ts`).
 
 **Aanbevolen voor een enkele taak van meerdere uren**
 
@@ -519,13 +539,13 @@ De aanmelding is doelbewust: het uitschakelen van affiniteit bevordert de taakve
 
 Een Codex redenering/gereedschapsbeurt waarbij ruim 10 minuten stil blijft staan** geen echt stroomopwaarts deel** wordt geforceerd gesloten door de SSE inactieve waakhond (`open-sse/utils/stream.ts`). De klant ziet vaak een kale verbinding wegvallen — matching “automatisch gestopt zonder enige kennisgeving.”
 
-Kritisch detail: OmniRoute's synthetische SSE** hartslag wordt niet gereset** de stilstaande klok. Alleen een echte upstream body chunk update `lastChunkTime`. Een stil model dat nog steeds aan het 'denken' is, lijkt vanuit het oogpunt van de waakhond identiek aan een stroomopwaarts vastgelopen model.
+Cruciaal detail: de synthetische SSE van OmniRoute** hartslag wordt niet gereset** de stilstaande klok. Alleen een echte upstream body chunk update `lastChunkTime`. Een stil model dat nog steeds aan het 'denken' is, lijkt vanuit het oogpunt van de waakhond identiek aan een stroomopwaarts vastgelopen model.
 
 Gerelateerde Undici-lichaamsinactiviteit: `FETCH_BODY_TIMEOUT_MS` (standaard ook dezelfde basislijn van 10 minuten; `0` schakelt dit uit). Voor streaming omvat `FETCH_TIMEOUT_MS` alleen de verbindingsconfiguratie/eerste headers — zodra de stream actief is, worden kraampjes bepaald door `STREAM_IDLE_TIMEOUT_MS` en `FETCH_BODY_TIMEOUT_MS`.
 
 **Aanbevolen voor een enkele taak van meerdere uren**
 
-In de OmniRoute -procesomgeving (`.env` / compose / systemd):
+In de OmniRoute-procesomgeving (`.env` / compose / systemd):
 
 ```bash
 # Disable stream idle + body inactivity cutoffs for long reasoning turns
@@ -543,7 +563,7 @@ FETCH_BODY_TIMEOUT_MS=7200000
 
 Start OmniRoute opnieuw nadat u deze env-vars hebt gewijzigd.
 
-### Betonrecept — Codex -taak van meerdere uren
+### Betonrecept — Codex-taak van meerdere uren
 
 1. **Het account vastzetten:** Dashboard → Instellingen → Routing → Sessieaffiniteit → Affiniteit TTL = `43200` (12 uur) of `86400` (max. 24 uur).
 2. **Verhoog/deactiveer de inactiviteitsuitschakelingen** in de omgeving van OmniRoute:
@@ -553,7 +573,7 @@ STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-3. Behoud de gebruikelijke Codex `config.toml` (`wire_api = "responses"`, correct `base_url`, `OMNIROUTE_API_KEY`) — bestaan geen affinity/idle knoppen aan de Codex-kant voor deze twee gedragingen.
+3. Behoud de gebruikelijke Codex `config.toml` (`wire_api = "responses"`, correct `base_url`, `OMNIROUTE_API_KEY`) — bestaan geen affinity/idle knoppen aan de Codex-zijde voor deze twee gedragingen.
 4. Start OmniRoute opnieuw en start vervolgens de lange Codex taak.
 
 ### Verzuimbeslissing (#7287)

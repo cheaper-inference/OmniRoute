@@ -8,7 +8,7 @@ OmniRoute integra-se com três categorias de ferramentas CLI espalhadas por trê
 
 | Página          | Rota                    | Conceito                                                                                    | Contagem     |
 | --------------- | ----------------------- | ------------------------------------------------------------------------------------------- | ------------ |
-| **Código CLI**  | `/dashboard/cli-code`   | Ferramentas de codificação que aponta para OmniRoute (Cliente → CLI → OmniRoute → Provider) | 26           |
+| **Código CLI**  | `/dashboard/cli-code`   | Ferramentas de codificação que aponta para OmniRoute (Cliente → CLI → OmniRoute → Provider) | 25           |
 | **Agentes CLI** | `/dashboard/cli-agents` | Agentes autónomos que aponta para OmniRoute (mesmo fluxo, âmbito mais alargado)             | 11           |
 | **Agentes ACP** | `/dashboard/acp-agents` | CLIs que OmniRoute gera como back-end através do stdio/ACP (fluxo inverso)                  | veja registo |
 
@@ -105,42 +105,45 @@ uma interface sem ser adicionado às restantes faz com que a bateria de testes f
 
 ---
 
-## 1. Catálogo do Código CLI (28 ferramentas)
+## 1. Catálogo do Código CLI (30 ferramentas)
 
 Todas as ferramentas que aparecem no `/dashboard/cli-code`. Os que têm `baseUrlSupport: none` estão ligados através de MITM ou de um guia manual em vez de uma base personalizada URL:
 
-| eu ia           | nome                              | vendedor            | baseUrlSupport | configType               | acpSpawnable |
-| --------------- | --------------------------------- | ------------------- | -------------- | ------------------------ | ------------ |
-| Cláudio         | Código Claude                     | Anthropic           | cheio          | ambiente                 | VERDADE      |
-| códice          | OpenAI Codex CLI                  | OpenAI              | cheio          | personalizado            | VERDADE      |
-| código z        | ZCode (plano de codificação GLM ) | Z.ai                | nenhum         | personalizado            | FALSO        |
-| clina           | Cline                             | OSS (ex-Claude Dev) | cheio          | personalizado            | VERDADE      |
-| quilo           | Código do quilo                   | Kilo-Org            | cheio          | personalizado            | FALSO        |
-| roo             | Código Roo                        | Roo (OSS)           | cheio          | guia                     | FALSO        |
-| continuar       | Continuar                         | continuar.dev       | cheio          | guia                     | FALSO        |
-| ajudante        | Ajudante                          | OSS (P. Gauthier)   | cheio          | guia                     | VERDADE      |
-| forja           | ForgeCode                         | Antinomia HQ        | cheio          | personalizado            | VERDADE      |
-| jcode           | jcode                             | 1jehuang (OSS)      | cheio          | personalizado            | FALSO        |
-| deepseek-tui    | DeepSeek TUI                      | Hunter Bown (OSS)   | cheio          | personalizado            | FALSO        |
-| baleia-código   | CodeWhale                         | Hmbown (OSS)        | cheio          | personalizado            | FALSO        |
-| código aberto   | OpenCode                          | Anomalia (ex-SST)   | cheio          | guia                     | VERDADE      |
-| andróide        | Droid de fábrica                  | Fábrica AI          | parcial        | guia                     | FALSO        |
-| co-piloto       | GitHub Copilot CLI                | GitHub/MS           | cheio          | personalizado            | FALSO        |
-| cursor-cli      | Cursor CLI                        | Qualquer esfera     | parcial        | guia                     | VERDADE      |
-| cheirava        | Cheirava                          | leonardcser (OSS)   | cheio          | personalizado            | FALSO        |
-| pi              | Pi (agente de codificação pi)     | M. Zechner (OSS)    | cheio          | personalizado            | FALSO        |
-| construção grok | Construir Grok                    | xAI                 | cheio          | personalizado            | FALSO        |
-| esmagamento     | Esmagamento                       | OSS (encanto)       | cheio          | personalizado            | FALSO        |
-| qwen            | Código Qwen                       | Alibaba             | cheio          | guia                     | VERDADE      |
-| openclaude      | OpenClaude                        | Gitlawb (OSS)       | cheio          | guia                     | FALSO        |
-| Zed             | Zed                               | Indústrias Zed      | cheio          | guia                     | FALSO        |
-| cursor          | Cursor                            | Qualquer esfera     | nenhum         | guia                     | FALSO        |
-| antigravidade   | Antigravity                       | Google              | nenhum         | mitim                    | FALSO        |
-| Hermes          | Hermes                            | Pesquisa Nous       | nenhum         | guia                     | FALSO        |
-| Kiro            | Kiro AI                           | Amazon              | nenhum         | mitim                    | FALSO        |
-| personalizado   | CLI personalizado                 | —                   | cheio          | construtor personalizado | FALSO        |
+| eu ia            | nome                              | vendedor            | baseUrlSupport | configType               | acpSpawnable |
+| ---------------- | --------------------------------- | ------------------- | -------------- | ------------------------ | ------------ |
+| Cláudio          | Claude Code                       | Anthropic           | cheio          | ambiente                 | VERDADE      |
+| códice           | OpenAI Codex CLI                  | OpenAI              | cheio          | personalizado            | VERDADE      |
+| código z         | ZCode (plano de codificação GLM ) | Z.ai                | nenhum         | personalizado            | FALSO        |
+| clina            | Cline                             | OSS (ex-Claude Dev) | cheio          | personalizado            | VERDADE      |
+| quilo            | Código do quilo                   | Kilo-Org            | cheio          | personalizado            | FALSO        |
+| roo              | Código Roo                        | Roo (OSS)           | cheio          | guia                     | FALSO        |
+| continuar        | Continuar                         | continuar.dev       | cheio          | guia                     | FALSO        |
+| ajudante         | Ajudante                          | OSS (P. Gauthier)   | cheio          | guia                     | VERDADE      |
+| forja            | ForgeCode                         | Antinomia HQ        | cheio          | personalizado            | VERDADE      |
+| jcode            | jcode                             | 1jehuang (OSS)      | cheio          | personalizado            | FALSO        |
+| deepseek-tui     | DeepSeek TUI                      | Hunter Bown (OSS)   | cheio          | personalizado            | FALSO        |
+| baleia-código    | CodeWhale                         | Hmbown (OSS)        | cheio          | personalizado            | FALSO        |
+| código aberto    | OpenCode                          | Anomalia (ex-SST)   | cheio          | guia                     | VERDADE      |
+| andróide         | Factory Droid                     | Fábrica AI          | parcial        | guia                     | FALSO        |
+| co-piloto        | GitHub Copilot CLI                | GitHub/MS           | cheio          | personalizado            | FALSO        |
+| cursor-cli       | Cursor CLI                        | Qualquer esfera     | parcial        | guia                     | VERDADE      |
+| cheirava         | Cheirava                          | leonardcser (OSS)   | cheio          | personalizado            | FALSO        |
+| pi               | Pi (agente de codificação pi)     | M. Zechner (OSS)    | cheio          | personalizado            | FALSO        |
+| construção grok  | Construir Grok                    | xAI                 | cheio          | personalizado            | FALSO        |
+| esmagamento      | Crush                             | OSS (encanto)       | cheio          | personalizado            | FALSO        |
+| qwen             | Código Qwen                       | Alibaba             | cheio          | guia                     | VERDADE      |
+| openclaude       | OpenClaude                        | Gitlawb (OSS)       | cheio          | guia                     | FALSO        |
+| código atómico   | AtomCode                          | AtomGit (OSS)       | cheio          | guia                     | FALSO        |
+| vibração mistral | Mistral Vibe CLI                  | Mistral AI          | cheio          | personalizado            | VERDADE      |
+| Zed              | Zed                               | Indústrias Zed      | cheio          | guia                     | FALSO        |
+| cursor           | Cursor                            | Qualquer esfera     | nenhum         | guia                     | FALSO        |
+| antigravidade    | Antigravity                       | Google              | nenhum         | mitim                    | FALSO        |
+| Hermes           | Hermes                            | Pesquisa Nous       | nenhum         | guia                     | FALSO        |
+| Kiro             | Kiro AI                           | Amazon              | nenhum         | mitim                    | FALSO        |
+| personalizado    | CLI personalizado                 | —                   | cheio          | construtor personalizado | FALSO        |
 
 As ferramentas com `baseUrlSupport: "partial"` mostram um emblema "⚠ Base URL partial" no cartão do painel.
+
 ---
 
 ## 2. Catálogo de Agentes CLI (11 ferramentas)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` priorizam a API e, portanto, funcionam no contexto local ou remoto ativo. A introdução de credenciais deve utilizar `--credential-stdin` ou `--credential-env`; `--dry-run --json` reporta apenas redigido presence/shape. `providers available` lê o catálogo OmniRoute ; `providers list/test/test-all/validate` mantém o seu comportamento SQLite local e não requer que o servidor esteja em execução.
+`providers add/import/auth/edit/remove` priorizam a API e, portanto, funcionam no contexto local ou remoto ativo. A introdução de credenciais deve utilizar `--credential-stdin` ou `--credential-env`; `--dry-run --json` reporta apenas redigido presence/shape. `providers available` lê o catálogo OmniRoute ; `providers list/test/test-all/validate` lê a base de dados desta máquina e não requer que o servidor esteja em execução. Para um servidor remoto, consulte [Comandos que ficam na sua máquina](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Para um nó personalizado compatível com OpenAI ou Anthropic, anexe credenciais ao nó ID devolvido por `omniroute nodes add`, utilizando `omniroute keys add "$NODE_ID" --stdin`. Isto requer um servidor em execução e autenticação de gestão para o contexto ativo. O CLI utiliza `POST /api/providers`, que valida o nó e copia as suas definições de endpoint para a ligação. Um nó em falta, falha de autorização ou servidor indisponível devolve um erro sem criar uma credencial de fallback local.
 

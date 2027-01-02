@@ -10,38 +10,38 @@ Visueller Leitfaden zu jedem Abschnitt des OmniRoute-Dashboards.
 
 ---
 
-## ✨ Highlights von v3.8.0
+## ✨ v3.8.0 Highlights
 
-Der Zyklus v3.7.x → v3.8.0 bringt konfigurationsfreies automatisches Routing, neue Anbieter, OAuth-Abläufe, höhere Ausfallsicherheit und ein wesentlich umfangreicheres CLI-Erlebnis. Die wichtigsten Funktionen finden Sie unten — vollständige Details weiter hinten im Dokument und in den verlinkten Spezifikationen.
+Der v3.7.x → v3.8.0-Zyklus fügte automatisches Routing ohne Konfiguration, neue Anbieter, OAuth Flows, tiefere Ausfallsicherheit und ein viel umfassenderes CLI Erlebnis hinzu. Die Schlagzeilen finden Sie unten. Weitere Einzelheiten — weiter unten im Dokument und in den verlinkten Spezifikationen.
 
-- 🤖 **Auto Combo / konfigurationsfreies automatisches Routing** — verwenden Sie die Präfixe `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Unterstützt durch eine Bewertungs-Engine mit 16 Faktoren und 6 kuratierte **Moduspakete** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code-Anbieter** (#2199) — vollständig integrierte Registrierung mit Modellkatalog und Kontingentverfolgung
-- 🆕 **Z.AI-Anbieter** — neuer Anbieter mit kostenlosem Tarif und Kontingentkennzeichnungen
-- 🎬 **KIE-Medienerweiterung** — erweiterter Katalog einschließlich Modellen zur Videogenerierung
-- 🔐 **Devin-Authentifizierung** — Desktop importiert einen vorhandenen Devin-API-Schlüssel; die CLI verwendet lokale Anmeldedaten von `devin auth login`
-- 🆓 **8 neue kostenlose Anbieter** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifestbasiertes Stufen-Routing W1–W4** — Anbieter-Manifeste steuern die gewichtete Stufenauswahl
-- 🎨 **Vollständige OpenAI-Parität für Cursor** — Tool-Aufrufe, Streaming und Sitzungsverwaltung durchgängig unterstützt
-- 📊 **Nutzung des Cursor-Pro-Tarifs** — Kontingent- und Zyklusdaten werden im Dashboard für Anbieterlimits angezeigt
-- ⚡ **Aufschlüsselung nach Service-Stufe / Analysen für die schnelle Codex-Stufe** — Einblick in den Verbrauch pro Stufe
-- 📌 **Sitzungsgebundenes Sticky-Routing** — Codex-Sitzungen bleiben zwischen Anfragen demselben Konto zugeordnet
-- 🔊 **Verbesserungen für Inworld TTS** — Sprachkataloge, Streaming und Latenzverbesserungen
-- 🔑 **Headless-Authentifizierung für Kiro** — Anmeldung über den lokalen SQLite-Speicher von `kiro-cli`, kein Browser erforderlich
-- 📉 **Überwachung von DeepSeek-Kontingenten und -Limits** — tägliche und monatliche Nutzung wird im Dashboard angezeigt
-- 🔄 **Reset-bewusste Routing-Strategie** — Kombinationen bevorzugen nun Konten, deren Kontingentfenster am frühesten zurückgesetzt wird
-- ⏱️ **`fallbackDelayMs`** und **dynamische Erkennung von Tool-Limits** — präzisere Fallback-Zeitsteuerung und anbieterspezifische Limits für die Tool-Anzahl
-- 🔧 **Herabstufung des Hintergrundmodus (Responses API)** — wechselt mit einer strukturierten Warnung in den synchronen Modus, wenn ein vorgelagerter Dienst keine Hintergrundabfragen unterstützt
-- 🚦 **Anbieterspezifische 429-Klassifizierung** + Umschalter `useUpstream429BreakerHints` — präziseres Breaker-Verhalten durch Nutzung vorgelagerter Hinweise zu Ratenlimits
-- 🩺 **Dashboard für Modellabklingzeiten** — modellspezifische Sperren überwachen und Modelle über die Benutzeroberfläche manuell wieder aktivieren
-- 🔒 **Dynamische Erkennung von Linux-Zertifikaten für MITM** — funktioniert unter Debian/Ubuntu, Fedora/RHEL, Arch und anderen Distributionen
-- 💻 **CLI-Erweiterungspaket** — mehr als 20 Befehle, darunter `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Erkennung von Qdrant-Einbettungsmodellen** — automatische Ermittlung des Vektorspeichermodells
-- 🔑 **API-Schlüssel / Bearer-Schlüssel mit `manage`-Berechtigungsumfang** — administrative Vorgänge programmgesteuert über die API ausführen
-- 🏥 **Integritätsanalysen für Kombinationsziele** + **strukturierter Kombinationsersteller** — Integrität pro Ziel und ein UI-Editor zum Zusammenstellen von Schritten des Typs `(provider, model, connection)`
-- 🤝 **GitLab Duo-OAuth-Anbieter** — Anmeldung mit GitLab-Anmeldedaten
-- 🧠 **Reasoning Replay Cache** — hybride Persistenz von Reasoning-Traces im Arbeitsspeicher und in SQLite
+- 🤖** Auto Combo / Null-Konfigurations-Auto-Routing** — verwendet die Präfixe `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Unterstützt durch eine 16-Faktor-Bewertungsmaschine und 6 kuratierte Faktoren** Moduspakete** (schneller Versand, kostensparend, qualitätsorientiert, offline-freundlich, zuverlässigkeitsorientiert, Chaos-Modus)
+- 🆕** Befehlscode-Anbieter** (#2199) — erstklassige Registrierung mit Modellkatalog und Quotenverfolgung
+- 🆕** Z.AI Anbieter** — neuer Free-Tier-Anbieter mit Quotenlabels
+- 🎬**KIE Medienerweiterung** erweiterter — Katalog einschließlich Videogenerierungsmodellen
+- 🔐**Devin Authentifizierung** — Desktop importiert einen vorhandenen Devin API-Schlüssel; Das CLI verwendet lokale `devin auth login`-Anmeldeinformationen
+- 🆓** 8 neue kostenlose Anbieter** — LLM7, Lepton, UncloseAI, BazaarLink, Vervollständigungen, Enally, FreeTheAi, Befehlscode
+- 🎯** Manifestbewusstes Tier-Routing W1–W4** Der —-Anbieter manifestiert die gewichtete Ebenenauswahl des Laufwerks
+- 🎨**Cursor volle OpenAI Parität** — Tool-Aufrufe, Streaming, Sitzungsverwaltung durchgängig
+- 📊** Nutzung Cursor Pro-Plans** —-Kontingent- und Zyklusdaten wurden im Provider-Limits-Dashboard angezeigt
+- ⚡** Aufschlüsselung der Servicestufen / schnelle Codex-Tieranalyse** —-Verbrauchstransparenz pro Ebene
+- 📌** Sticky Routing pro Sitzung** — Codex-Sitzungen werden zwischen den Runden an dasselbe Konto angeheftet
+- 🔊** Inworld TTS Verbesserungen** — Sprachkataloge, Streaming und Latenzverbesserungen
+- 🔑**Kiro Headless Auth** — Anmeldung über den lokalen `kiro-cli` SQLite Store, kein Browser erforderlich
+- 📉**DeepSeek-Kontingent- und Limitüberwachung** — daily/monthly-Nutzung wird über das Dashboard angezeigt
+- 🔄** Reset-fähige Routing-Strategie** — Combos bevorzugen jetzt Konten, deren Kontingentfenster am schnellsten zurückgesetzt wird
+- ⏱️**`fallbackDelayMs`** Und** dynamische Werkzeuggrenzenerkennung** — feineres Fallback-Timing + Toolanzahlbegrenzungen pro Anbieter
+- 🔧** Verschlechterung des Hintergrundmodus (Responses API)** — löscht `background: true` und antwortet synchron, wenn die Anfrage Chat-Abschlüsse durchläuft, und protokolliert eine Warnung
+- 🚦** 429-Klassifizierung pro Anbieter** + `useUpstream429BreakerHints` schaltet das feinere Leistungsschalterverhalten — mithilfe von Upstream-Rate-Limit-Hinweisen um
+- 🩺** Dashboard für Modell-Abklingzeiten** — beobachtet modellspezifische Sperren und aktiviert sie manuell über den UI wieder
+- 🔒** Dynamische MITM Linux-Zertifikaterkennung** — funktioniert in Debian/Ubuntu, Fedora/RHEL, Arch und anderen Distributionen
+- 💻**CLI Erweiterungssuite** — 20 +-Befehle, einschließlich `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant Einbettungsmodellerkennung** — automatische Vektorspeicher-Modellsonde
+- 🔑**API-Schlüssel/Inhaberschlüssel mit `manage`-Bereich** — führt Admin-Vorgänge programmgesteuert über API aus
+- 🏥** Kombinierte Zielgesundheitsanalyse** +** Strukturierter Combo-Builder** —-Gesundheit pro Ziel und UI Builder zum Zusammenstellen von `(provider, model, connection)` Schritten
+- 🤝**GitLab Duo OAuth Anbieter** —-Anmeldung mit GitLab-Anmeldeinformationen
+- 🧠** Reasoning Replay Cache** — Hybrid In-Memory + SQLite Persistenz von Argumentationsspuren
 
-📚 **Zugehörige Dokumentation:** [Skills-Framework](../frameworks/SKILLS.md) · [Speichersystem](../frameworks/MEMORY.md) · [Cloud-Agenten](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Verwandte Dokumente:** [Skills Framework](../frameworks/SKILLS.md) · [Speichersystem](../frameworks/MEMORY.md) · [Cloud Agents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Vier Modi zum Debuggen von API-Übersetzungen: **Playground** (Formatkonverter),
 
 ---
 
-## 🎮 Modell-Playground _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Testen Sie jedes Modell direkt über das Dashboard. Wählen Sie Anbieter, Modell und Endpunkt aus, verfassen Sie Prompts mit dem Monaco Editor, streamen Sie Antworten in Echtzeit, brechen Sie sie während des Streams ab und sehen Sie sich Zeitmesswerte an.
+Testen Sie jedes Modell direkt vom Dashboard aus. Wählen Sie Anbieter, Modell und Endpunkt aus, schreiben Sie Eingabeaufforderungen mit Monaco Editor, streamen Sie Antworten in Echtzeit, brechen Sie mitten im Stream ab und sehen Sie sich Timing-Metriken an.
+
+### Vorschau einer lokalen Datei
+
+Offen** Playground →-Vorschaudatei** in einer Dashboard-Version, die den Viewer enthält. Der Browser liest nur Ihre ausgewählte Datei. Durch die Vorschau wird es niemals an einen Anbieter gesendet oder an eine Anfrage angehängt. Es ist kein zusätzlicher Dienst oder Zugriff auf das lokale Verzeichnis erforderlich.
+
+- Öffnen Sie einen ZIP-Ordner und wählen Sie ein Mitglied aus, um es zu überprüfen. Der Viewer akzeptiert bis zu 8 MiB pro Archiv, 256 Einträge, 2 MiB pro Mitglied, 16 MiB insgesamt deklarierte Erweiterung und ein maximales 100-faches Komprimierungsverhältnis. Es kann ein verschachteltes Archiv geöffnet werden. Verschlüsselte, geteilte, ZIP64, beschädigte oder unsichere Archive werden nicht unterstützt.
+- Wechseln Sie zwischen** Tisch** Und** Quelle** für CSV und TSV Dateien. Beide Ansichten sind schreibgeschützt. Textdateien müssen UTF-8 oder UTF-16 mit einer Bytereihenfolgemarkierung für UTF-16 verwenden.
+- Für Markdown verwenden Sie** Bearbeiten** , Dann** Speichern Sie eine Kopie** . Die Kopie behält die ursprüngliche Kodierung, Byte-Reihenfolgemarkierung und vorhandene Zeilenenden bei. Neue Zeilen verwenden die erste Zeile, die in der Datei endet. Die Vorschau prüft die Kopie, bevor Sie ein Ziel auswählen. Die Grenze liegt bei 262.144 UTF-16-Codeeinheiten, wobei CRLF als zwei gezählt wird. Wenn der Browser einen Download startet, überprüfen Sie die heruntergeladene Kopie, bevor Sie den Entwurf verwerfen. Bei einem abgebrochenen oder fehlgeschlagenen Speichervorgang bleiben das Original und Ihre Bearbeitung erhalten. Nur die Markdown-Anzeigeeinstellung bleibt bestehen. Löschen Sie den lokalen Speicherschlüssel `omniroute.playground.markdown-view` der Site, um diese Einstellung zurückzusetzen.
+- PDF und HTML zeigen durchsuchbaren, auswählbaren Text. Der Betrachter überspringt aktive Inhalte und eingebettete Medien. PDF Vorschauen sind auf 80 Seiten und 500.000 Zeichen begrenzt. Für reine Bildscans ist ein externer Viewer erforderlich. Schließen Sie die Vorschau, um die Datei freizugeben.
+
+### Web-Bildreferenzen anzeigen
+
+In** Spielplatz → API** , wählen** Antworten** , Ihr Modell und den autorisierten Anschluss. Verwenden Sie die Bildersuche nur, wenn die ausgewählte Route dies unterstützt. Der Editor aktiviert die Suche nicht automatisch. Ein Anbieter kann für die Suche Gebühren erheben. Behalten Sie für eine unterstützte Anfrage Ihr vorhandenes Modell und Ihre Eingaben bei und verwenden Sie diese [dokumentierten Felder](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Bildlinks, verfügbare Bildunterschriften und Quellseiten werden über der Rohantwort angezeigt. Durch das Öffnen eines Links wird diese Site kontaktiert. Eine reine Textroute gibt möglicherweise keine Bilder zurück. Entfernen Sie die Bildoptionen und die Ergebniseinbindung, um diese nicht mehr anzufordern. Bei Bildeingaben mit explizit angeforderten `original` Details meldet das Dashboard ein anderes Detail, wenn der Anbieter dieselbe Eingabe identifiziert und eine Änderung meldet. Ohne diese Beweise bleiben die tatsächlichen Einzelheiten unbekannt. Keine der Funktionen legt fest, was ein bestimmtes Abonnement unterstützt.
 
 ---
 

@@ -12,48 +12,48 @@
 
 ## جدول المحتويات
 
-- [نظرة سريعة على الأسعار](#-pricing-at-a-glance)
+- [التسعير في لمحة](#-pricing-at-a-glance)
 - [حالات الاستخدام](#-use-cases)
-- [إعداد مزوّد الخدمة](#-provider-setup)
-- [تكامل واجهة سطر الأوامر](#-cli-integration)
+- [إعداد الموفر](#-provider-setup)
+- [التكامل CLI](#-cli-integration)
 - [النشر](#-deployment)
 - [النماذج المتاحة](#-available-models)
 - [الميزات المتقدمة](#-advanced-features)
-- [التوجيه التلقائي (من دون إعداد)](#-auto-routing-zero-config)
-- [تكامل MCP وA2A](#-mcp--a2a-integration)
+- [التوجيه التلقائي (التكوين الصفري)](#-auto-routing-zero-config)
+- [تكامل MCP و A2A](#-mcp--a2a-integration)
 - [نظام المهارات](#-skills-system)
 - [نظام الذاكرة](#-memory-system)
 - [خطافات الويب](#-webhooks)
-- [الوكلاء السحابيون](#-cloud-agents)
-- [الإدارة البرمجية](#-programmatic-management)
-- [واجهة سطر الأوامر الداخلية](#-internal-cli)
-- [تطبيق سطح المكتب (Electron)](#-desktop-application-electron)
+- [وكلاء السحابة](#️-cloud-agents)
+- [الإدارة البرامجية](#️-programmatic-management)
+- [CLI داخلي](#-internal-cli)
+- [تطبيق سطح المكتب (Electron)](#️-desktop-application-electron)
 
 ---
 
 ## 💰 نظرة سريعة على الأسعار
 
-| الفئة                | مزوّد الخدمة      | التكلفة             | إعادة تعيين الحصة        | الأنسب لـ                         |
-| -------------------- | ----------------- | ------------------- | ------------------------ | --------------------------------- |
-| **💳 اشتراك**        | Claude Code (Pro) | $20/شهريًا          | 5 ساعات + أسبوعيًا       | المشتركين بالفعل                  |
-|                      | Codex (Plus/Pro)  | $20-200/شهريًا      | 5 ساعات + أسبوعيًا       | مستخدمي OpenAI                    |
-|                      | GitHub Copilot    | $10-19/شهريًا       | شهريًا                   | مستخدمي GitHub                    |
-| **🔑 مفتاح API**     | DeepSeek          | الدفع حسب الاستخدام | لا توجد                  | الاستدلال منخفض التكلفة           |
-|                      | Groq              | الدفع حسب الاستخدام | لا توجد                  | الاستدلال فائق السرعة             |
-|                      | xAI (Grok)        | الدفع حسب الاستخدام | لا توجد                  | استدلال Grok 4                    |
-|                      | Mistral           | الدفع حسب الاستخدام | لا توجد                  | نماذج مستضافة في الاتحاد الأوروبي |
-|                      | Perplexity        | الدفع حسب الاستخدام | لا توجد                  | البحث المعزّز                     |
-|                      | Together AI       | الدفع حسب الاستخدام | لا توجد                  | النماذج مفتوحة المصدر             |
-|                      | Fireworks AI      | الدفع حسب الاستخدام | لا توجد                  | صور FLUX السريعة                  |
-|                      | Cerebras          | الدفع حسب الاستخدام | لا توجد                  | سرعة على مستوى الرقاقة            |
-|                      | Cohere            | الدفع حسب الاستخدام | لا توجد                  | RAG باستخدام Command R+           |
-|                      | NVIDIA NIM        | الدفع حسب الاستخدام | لا توجد                  | نماذج المؤسسات                    |
-|                      | Baidu Qianfan     | الدفع حسب الاستخدام | لا توجد                  | نماذج ERNIE                       |
-| **💰 منخفض التكلفة** | GLM-4.7           | $0.6/1M             | يوميًا الساعة 10 صباحًا  | خيار احتياطي اقتصادي              |
-|                      | MiniMax M2.1      | $0.2/1M             | متجدد كل 5 ساعات         | الخيار الأرخص                     |
-|                      | Kimi K2           | $9/شهريًا بسعر ثابت | 10M رمز/شهريًا           | تكلفة قابلة للتوقع                |
-| **🆓 مجاني**         | Qoder             | $0                  | تُطبّق حدود مزوّد الخدمة | تحقّق من القائمة الحالية          |
-|                      | Kiro              | $0                  | نحو 50 رصيدًا/شهريًا     | Claude مجانًا                     |
+| الفئة                | مزوّد الخدمة       | التكلفة             | إعادة تعيين الحصة     | الأنسب لـ                         |
+| -------------------- | ----------------- | ------------------- | --------------------- | --------------------------------- |
+| **💳 اشتراك**        | Claude Code (Pro) | $20/شهريًا           | 5 ساعات + أسبوعيًا     | المشتركين بالفعل                  |
+|                      | Codex (Plus/Pro)  | $20-200/شهريًا       | 5 ساعات + أسبوعيًا     | مستخدمي OpenAI                    |
+|                      | GitHub Copilot    | $10-19/شهريًا        | شهريًا                 | مستخدمي GitHub                    |
+| **🔑 مفتاح API**     | DeepSeek          | الدفع حسب الاستخدام | لا توجد               | الاستدلال منخفض التكلفة           |
+|                      | Groq              | الدفع حسب الاستخدام | لا توجد               | الاستدلال فائق السرعة             |
+|                      | xAI (Grok)        | الدفع حسب الاستخدام | لا توجد               | استدلال Grok 4                    |
+|                      | Mistral           | الدفع حسب الاستخدام | لا توجد               | نماذج مستضافة في الاتحاد الأوروبي |
+|                      | Perplexity        | الدفع حسب الاستخدام | لا توجد               | البحث المعزّز                      |
+|                      | Together AI       | الدفع حسب الاستخدام | لا توجد               | النماذج مفتوحة المصدر             |
+|                      | Fireworks AI      | الدفع حسب الاستخدام | لا توجد               | صور FLUX السريعة                  |
+|                      | Cerebras          | الدفع حسب الاستخدام | لا توجد               | سرعة على مستوى الرقاقة            |
+|                      | Cohere            | الدفع حسب الاستخدام | لا توجد               | RAG باستخدام Command R+           |
+|                      | NVIDIA NIM        | الدفع حسب الاستخدام | لا توجد               | نماذج المؤسسات                    |
+|                      | Baidu Qianfan     | الدفع حسب الاستخدام | لا توجد               | نماذج ERNIE                       |
+| **💰 منخفض التكلفة** | GLM-4.7           | $0.6/1M             | يوميًا الساعة 10 صباحًا | خيار احتياطي اقتصادي              |
+|                      | MiniMax M2.1      | $0.2/1M             | متجدد كل 5 ساعات      | الخيار الأرخص                     |
+|                      | Kimi K2           | $9/شهريًا بسعر ثابت  | 10M رمز/شهريًا         | تكلفة قابلة للتوقع                |
+| **🆓 مجاني**         | Qoder             | $0                  | تُطبّق حدود مزوّد الخدمة | تحقّق من القائمة الحالية           |
+|                      | Kiro              | $0                  | نحو 50 رصيدًا/شهريًا    | Claude مجانًا                      |
 
 ---
 
@@ -237,11 +237,13 @@
 
 يمكنك إعادة ترتيب بطاقات التحرير والسرد مباشرة** مجموعات لوحة القيادة →** عن طريق سحب المقبض الموجود على كل بطاقة. يتم تخزين الطلب في SQLite واستعادته عند إعادة التحميل.
 
+بالنسبة للمجموعة التي لا تحتوي على أهداف للدردشة، تعرض بطاقتها عدد الأهداف التي تم تكوينها لكل مسار قدرة غير فارغ. يتم فتح التحرير في الدردشة إذا كانت تحتوي على أهداف، أو في الإمكانية الأولى التي تم تكوينها بخلاف ذلك. في الوضع الإرشادي، تعرض مرحلة الخطوات أهداف المسار المحدد؛ تبديل القدرات من الخطوات يبقي تلك المرحلة مفتوحة.
+
 ### ابحث عن موفر أو نموذج أو حساب
 
-في إنشاء المجموعة أو تحريرها، يتضمن منتقي الموفر والنموذج والحساب ومرجع التحرير والسرد خطوة بخطوة حقل بحث محلي. ابحث حسب الاسم المعروض أو المعرف أو الاسم المستعار للموفر أو مصدر النموذج، ثم انقر فوق نتيجة أو استخدم مفاتيح الأسهم واضغط على Enter. يجب أن تتطابق جميع مصطلحات البحث المتعددة. يؤدي مسح البحث أو الضغط على Escape إلى ترك القيمة المحددة دون تغيير.
+في إنشاء المجموعة أو تحريرها، تتضمن منتقيات الموفر والنموذج والحساب ومرجع التحرير والسرد خطوة بخطوة حقل بحث محلي. ابحث حسب الاسم المعروض أو المعرف أو الاسم المستعار للموفر أو مصدر النموذج، ثم انقر فوق نتيجة أو استخدم مفاتيح الأسهم واضغط على Enter. يجب أن تتطابق جميع مصطلحات البحث المتعددة. يؤدي مسح البحث أو الضغط على Escape إلى ترك القيمة المحددة دون تغيير.
 
-يظل اختيار الحساب التلقائي مرئيًا أثناء البحث. تحتوي قائمة تقييد الحساب الاختيارية على مرشح منفصل: تظل الحسابات المحددة خارج النتائج المرئية محددة، ويتضمن العدد هذه الحسابات. لا يمكن البحث في أجزاء البريد الإلكتروني المخفية أثناء تشغيل خصوصية البريد الإلكتروني. أضف الخطوة واحفظ المجموعة كالمعتاد؛ كتابة استعلام لا يؤدي إلى حفظ أو اختبار أي شيء.
+يظل اختيار الحساب التلقائي مرئيًا أثناء البحث. تحتوي قائمة تقييد الحساب الاختيارية الخاصة بها على مرشح منفصل: تظل الحسابات المحددة خارج النتائج المرئية محددة، ويتضمن العدد هذه الحسابات. لا يمكن البحث في أجزاء البريد الإلكتروني المخفية أثناء تشغيل خصوصية البريد الإلكتروني. أضف الخطوة واحفظ المجموعة كالمعتاد؛ كتابة استعلام لا يؤدي إلى حفظ أو اختبار أي شيء.
 
 يتوفر نفس البحث المحلي لنماذج اختبار الاتصال، ونماذج CLI الافتراضية والاسم المستعار المخصصة، وخيارات الوكيل المحفوظة. تظل إجراءات الحفظ والتطبيق والاختبار الحالية منفصلة.
 
@@ -351,10 +353,10 @@ codex "your prompt"
 
 ## نشر 🚀
 
-### تثبيت npm العالمي (مستحسن)
+### npm install العالمية (مستحسن)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -490,7 +492,7 @@ docker build -t omniroute:cli .
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-بالنسبة للوضع المدمج مع المضيف مع ثنائيات CLI ، راجع قسم Docker في المستندات الرئيسية.
+بالنسبة للوضع المدمج مع المضيف مع ثنائيات CLI، راجع قسم Docker في المستندات الرئيسية.
 
 ### باطلة Linux (xbps-src)
 
@@ -521,60 +523,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -582,11 +584,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -594,29 +596,29 @@ post_install() {
 
 ### متغيرات البيئة
 
-| عامل                                           | تقصير                                            | وصف                                                                                                                                                     |
-| ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                                   | _(تم إنشاؤه تلقائيًا)_                           | توقيع JWT السري — الذي تم إنشاؤه تلقائيًا عند التشغيل لأول مرة واستمر في `server.env`؛ قم بتعيينه بشكل صريح عندما يكون دليل البيانات سريع الزوال        |
-| `INITIAL_PASSWORD`                             | _(غير محدد)_                                     | كلمة المرور الأولى لتسجيل الدخول. فارغ في `.env.example`، لذلك تبدأ عمليات تثبيت npm/source بدون واحدة ويطلبها معالج الإعداد                            |
-| `DATA_DIR`                                     | `~/.omniroute`                                   | دليل البيانات (ديسيبل، الاستخدام، السجلات)                                                                                                              |
-| `PORT`                                         | الإطار الافتراضي                                 | منفذ الخدمة (`20128` في الأمثلة)                                                                                                                        |
-| `HOSTNAME`                                     | الإطار الافتراضي                                 | ربط المضيف (Docker الافتراضي هو `0.0.0.0`)                                                                                                              |
-| `NODE_ENV`                                     | وقت التشغيل الافتراضي                            | قم بتعيين `production` للنشر                                                                                                                            |
-| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                         | ظهرت قاعدة URL العامة على لوحة المعلومات وتم عرضها على الخادم (تحل محل `BASE_URL` القديم)                                                               |
-| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                          | قاعدة نقطة نهاية المزامنة السحابية URL (تحل محل `CLOUD_URL` القديم)                                                                                     |
-| `API_KEY_SECRET`                               | _(تم إنشاؤه تلقائيًا)_                           | سر HMAC لمفاتيح API التي تم إنشاؤها، تم إنشاء — تلقائيًا عند التشغيل لأول مرة واستمر في `server.env`                                                    |
-| `REQUIRE_API_KEY`                              | `false`                                          | فرض مفتاح Bearer API على `/v1/*`                                                                                                                        |
-| `ALLOW_API_KEY_REVEAL`                         | `false`                                          | السماح لمستخدمي لوحة المعلومات المصادق عليهم بالكشف عن قيم مفتاح API المخزنة بالكامل عند الطلب                                                          |
+| عامل                                           | تقصير                                            | وصف                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`                                   | _(تم إنشاؤه تلقائيًا)_                            | توقيع JWT السري — الذي تم إنشاؤه تلقائيًا عند التشغيل لأول مرة واستمر في `server.env`؛ قم بتعيينه بشكل صريح عندما يكون دليل البيانات سريع الزوال        |
+| `INITIAL_PASSWORD`                             | _(غير محدد)_                                     | كلمة المرور الأولى لتسجيل الدخول. فارغ في `.env.example`، لذلك تبدأ عمليات تثبيت npm/source بدون واحدة ويطلبها معالج الإعداد                           |
+| `DATA_DIR`                                     | `~/.omniroute`                                   | دليل البيانات (ديسيبل، الاستخدام، السجلات)                                                                                                             |
+| `PORT`                                         | الإطار الافتراضي                                 | منفذ الخدمة (`20128` في الأمثلة)                                                                                                                       |
+| `HOSTNAME`                                     | الإطار الافتراضي                                 | ربط المضيف (Docker الافتراضي هو `0.0.0.0`)                                                                                                             |
+| `NODE_ENV`                                     | وقت التشغيل الافتراضي                            | قم بتعيين `production` للنشر                                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                         | ظهرت قاعدة URL العامة على لوحة المعلومات وتم عرضها على الخادم (تحل محل `BASE_URL` القديم)                                                              |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                          | قاعدة نقطة نهاية المزامنة السحابية URL (تحل محل `CLOUD_URL` القديم)                                                                                    |
+| `API_KEY_SECRET`                               | _(تم إنشاؤه تلقائيًا)_                            | سر HMAC لمفاتيح API التي تم إنشاؤها، تم إنشاء — تلقائيًا عند التشغيل لأول مرة واستمر في `server.env`                                                    |
+| `REQUIRE_API_KEY`                              | `false`                                          | فرض مفتاح Bearer API على `/v1/*`                                                                                                                       |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                          | السماح لمستخدمي لوحة المعلومات المصادق عليهم بالكشف عن قيم مفتاح API المخزنة بالكامل عند الطلب                                                         |
 | `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                             | إيقاع التحديث من جانب الخادم لبيانات حدود الموفر المخزنة مؤقتًا؛ لا تزال أزرار تحديث UI تؤدي إلى المزامنة اليدوية                                       |
 | `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(يتبع `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | إيقاع التحديث من جانب الخادم لبيانات حدود الموفر المخزنة مؤقتًا على اتصالات مفتاح واجهة برمجة التطبيقات (غير OAuth)؛ عدم الضبط يتبع الفاصل الزمني OAuth |
-| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                          | تعطيل لقطات SQLite التلقائية قبل writes/import/restore؛ النسخ الاحتياطية اليدوية لا تزال تعمل                                                           |
-| `APP_LOG_TO_FILE`                              | `true`                                           | تمكين إخراج سجل التطبيق والتدقيق إلى القرص                                                                                                              |
-| `AUTH_COOKIE_SECURE`                           | `false`                                          | فرض ملف تعريف الارتباط `Secure` auth (خلف الوكيل العكسي HTTPS )                                                                                         |
-| `CLOUDFLARED_BIN`                              | غير محدد                                         | استخدم ملف `cloudflared` الثنائي الموجود بدلاً من التنزيل المُدار                                                                                       |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                          | تعطيل لقطات SQLite التلقائية قبل writes/import/restore؛ النسخ الاحتياطية اليدوية لا تزال تعمل                                                          |
+| `APP_LOG_TO_FILE`                              | `true`                                           | تمكين إخراج سجل التطبيق والتدقيق إلى القرص                                                                                                             |
+| `AUTH_COOKIE_SECURE`                           | `false`                                          | فرض ملف تعريف الارتباط `Secure` auth (خلف الوكيل العكسي HTTPS )                                                                                        |
+| `CLOUDFLARED_BIN`                              | غير محدد                                         | استخدم ملف `cloudflared` الثنائي الحالي بدلاً من التنزيل المُدار                                                                                         |
 | `CLOUDFLARED_PROTOCOL`                         | `http2`                                          | نقل الأنفاق السريعة المُدارة (`http2` أو `quic` أو `auto`)                                                                                              |
-| `OMNIROUTE_MEMORY_MB`                          | `512`                                            | حد الكومة Node.js في MB                                                                                                                                 |
-| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                             | الحد الأقصى لإدخالات ذاكرة التخزين المؤقت السريعة                                                                                                       |
-| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                            | الحد الأقصى لإدخالات ذاكرة التخزين المؤقت الدلالية                                                                                                      |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                            | حد الكومة Node.js في MB                                                                                                                                |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                             | الحد الأقصى لإدخالات ذاكرة التخزين المؤقت السريعة                                                                                                      |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                            | الحد الأقصى لإدخالات ذاكرة التخزين المؤقت الدلالية                                                                                                     |
 
 للحصول على مرجع متغير البيئة الكامل، راجع [README](../README.md).
 
@@ -629,9 +631,9 @@ post_install() {
 
 > القائمة أدناه منسقة من `open-sse/config/providerRegistry.ts` للإصدار 3.8.0. تتم مزامنة الكتالوجات السحابية (Gemini و OpenRouter وما إلى ذلك) ديناميكيًا بواسطة — لفتح الكتالوج المباشر الكامل** لوحة المعلومات موفري → → [provider] → النماذج المتاحة** أو اتصل بـ `GET /api/models/catalog`.
 >
-> إذا انحرفت القائمة المضمنة لدى الموفر، فاستخدم** الاستيراد من / النماذج** على تلك الصفحة (أو تمكين** المزامنة التلقائية** ) لسحب الكتالوج المنبع المباشر. تم التحقق من ذلك في الإصدار 3.8.50 لـ LLM7.io (`gemini-3.1-flash-lite`) و UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)؛ ظل الوصول المجهول للتلقيح محدودًا عند المنبع خلال نفس الاختبار.
+> إذا انحرفت القائمة المضمنة لدى الموفر، فاستخدم** استيراد من /models** على تلك الصفحة (أو تمكين** المزامنة التلقائية** ) لسحب الكتالوج المنبع المباشر. تم التحقق من ذلك في الإصدار 3.8.50 لـ LLM7.io (`gemini-3.1-flash-lite`) و UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)؛ ظل الوصول المجهول للتلقيح محدودًا عند المنبع خلال نفس الاختبار.
 
-**كود Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`، `cc/claude-opus-4-7`، `cc/claude-opus-4-6`، `cc/claude-opus-4-5-20251101`، `cc/claude-sonnet-4-6`، `cc/claude-sonnet-4-5-20250929`، `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -655,7 +657,7 @@ post_install() {
 
 **Mistral (`mistral/`)** — مستضاف في الاتحاد الأوروبي: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (يتقاعد في 30-04-2027؛ يستخدم `mistral/mistral-large-4`)، `mistral/mistral-small-latest`، `mistral/codestral-latest` (يتقاعد Mistral من Codestral في 31-12-2026؛ ويرفضه OmniRoute بـ 410 من ذلك التاريخ)
 
-**الحيرة (`pplx/`)** — البحث المعزز: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — البحث المعزز: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — مفتوح المصدر: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (مجاني)، `together/meta-llama/Llama-Vision-Free`، `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`، `together/deepseek-ai/DeepSeek-R1`، `together/Qwen/Qwen3-235B-A22B`، `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -673,7 +675,7 @@ post_install() {
 
 **Gemini (Google `gemini/`)** : تمت المزامنة المباشرة لكل مفتاح API من Google — بدون قائمة ثابتة. قم بتوصيل المفتاح في** موفري لوحة القيادة →** ثم استخدم** النماذج المتاحة** لاستيراد الكتالوج الحالي (على سبيل المثال `gemini/gemini-3-pro`، `gemini/gemini-3-flash`).
 
-#### Vertex AI مع بيانات الاعتماد الافتراضية للتطبيق
+### Vertex AI مع بيانات الاعتماد الافتراضية للتطبيق
 
 ADC معطل بشكل افتراضي. قم بتعيين `OMNIROUTE_VERTEX_ADC=true` على الخادم أولاً: فهو يتيح لاتصال Vertex بدون مفتاح استخدام هوية Google Cloud الخاصة بمضيف OmniRoute.
 
@@ -718,14 +720,24 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ملحوظات:
 
-- تتم إدارة موفري OpenRouter و OpenAI/Anthropic-compatible من** النماذج المتاحة** فقط. يمكنك إضافة كل العناصر واستيرادها ومزامنتها تلقائيًا يدويًا في نفس قائمة النماذج المتاحة، لذلك لا يوجد قسم منفصل للنماذج المخصصة لهؤلاء الموفرين.
+- تتم إدارة موفري OpenRouter و OpenAI/Anthropic-compatible من** النماذج المتاحة** فقط. يمكنك الإضافة اليدوية والاستيراد والمزامنة التلقائية لجميع العناصر الموجودة في نفس قائمة النماذج المتاحة، لذلك لا يوجد قسم منفصل للنماذج المخصصة لهؤلاء الموفرين.
 - ال** نماذج مخصصة** القسم مخصص للموفرين الذين لا يعرضون عمليات استيراد النماذج المتوفرة المُدارة.
 
 ### Anthropic مدمج مع نقطة نهاية مخصصة للرسائل
 
 لإرسال المدمج في**Anthropic** اتصال مفتاح API من خلال البوابة، قم بتحرير الاتصال، اختر** متقدم: تجاوز قاعدة URL** ، وأدخل نقطة نهاية الرسائل الكاملة للبوابة، على سبيل المثال `https://gateway.example/v1/messages?deployment=blue`. يستخدم OmniRoute ذلك URL للطلبات وللتحقق من الاتصال. فهو يضيف `beta=true` فقط عندما لا يحتوي الاستعلام على معلمة `beta` ويترك بقية الاستعلام كما هو مكتوب، لذلك يستمر عمل URL الموقع. URL الذي لا يتم تحليله، أو الذي ليس `http` أو `https`، يفشل في الطلب بدلاً من الرجوع إلى `api.anthropic.com`.
 
-تنطبق نقطة النهاية على مفاتيح API فقط. يحافظ الرمز المميز Claude OAuth (`sk-ant-oat…`) على هذا الاتصال على نقطة النهاية الخاصة بـ Anthropic. تنتمي رموز الإعداد المميزة إلى موفر رمز Claude ، راجع [رمز Claude مع رمز `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+تنطبق نقطة النهاية على مفاتيح API فقط. يحافظ الرمز المميز Claude OAuth (`sk-ant-oat…`) على هذا الاتصال على نقطة النهاية الخاصة بـ Anthropic. تنتمي رموز الإعداد المميزة إلى موفر Claude Code، راجع [Claude Code مع رمز `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon بدروك الدرابزين
+
+لتطبيق حاجز حماية Bedrock على كل طلب دردشة لاتصال، ضع هذه المفاتيح في `providerSpecificData` (على سبيل المثال عبر `PUT /api/providers/{id}`). لا تحتوي لوحة المعلومات على حقل لهم:
+
+- `guardrailIdentifier`: الدرابزين ID أو ARN. بدونها، لا يتم إرسال الدرابزين.
+- `guardrailVersion`: النسخة المستخدمة. الافتراضي هو `DRAFT`.
+- `guardrailTrace`: `enabled` أو `disabled` أو `enabled_full`. إنه اختياري.
+
+يغطي حاجز الحماية الدردشة، مع أو بدون البث. ولا يغطي التضمينات.
 
 ### مقدمو الخدمات المتوافقون مع OpenAI المخصصون
 
@@ -735,7 +747,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 2. **اسم** : تسمية عرض للعقدة.
 3. **بادئة** : اسم التوجيه. يطلق العملاء على النماذج اسم `<prefix>/<model>`، لذا فإن العقدة ذات البادئة `mygw` تخدم `mygw/gpt-4o-mini`. مطلوب؛ لا يوجد قيود على الأحرف.
 4. **نوع API** : عائلة نقطة النهاية التي تخدمها البوابة (إكمالات الدردشة، والردود، والتضمينات، والصوت، والصور).
-5. **قاعدة URL** : جذر API ، حتى `/v1` (على سبيل المثال `https://gateway.example.com/v1`)، وليس مسار `/chat/completions` الكامل. يتم وضع البوابات ذات المسارات غير القياسية تحتها** الإعدادات المتقدمة** (مسار الدردشة، مسار النماذج).
+5. **قاعدة URL** : جذر API، حتى `/v1` (على سبيل المثال `https://gateway.example.com/v1`)، وليس مسار `/chat/completions` الكامل. يتم وضع البوابات ذات المسارات غير القياسية تحتها** الإعدادات المتقدمة** (مسار الدردشة، مسار النماذج).
 6. ال** مفتاح API (للفحص)** الحقل يختبر الاتصال فقط. بعد إنشاء العقدة، افتحها واستخدمها** إضافة اتصال** لتخزين المفتاح الذي ستستخدمه الطلبات.
 
 تحصل العقدة على معرف داخلي للنموذج `openai-compatible-<apiType>-<uuid>`؛ لن تحتاج إلى كتابته أبدًا، البادئة هي الاسم العام.
@@ -748,7 +760,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-اختر بادئة مميزة (`mygw`, `acme-proxy`). إذا فشلت الطلبات المقدمة إلى عقدة مخصصة مع ظهور خطأ يشير إلى موفر مضمن أو بيانات الاعتماد الخاصة به، فتحقق مما إذا كانت بادئة العقدة محجوزة: لا تزال العقد المحفوظة قبل وجود هذه القاعدة مخزنة، لكن بادئاتها تتجه إلى الموفر المضمن. قم بتحرير العقدة ومنحها بادئة جديدة.
+اختر بادئة مميزة (`mygw`, `acme-proxy`). إذا فشلت الطلبات المقدمة إلى عقدة مخصصة مع وجود خطأ يشير إلى موفر مضمن أو بيانات الاعتماد الخاصة به، فتحقق مما إذا كانت بادئة العقدة محجوزة: لا تزال العقد المحفوظة قبل وجود هذه القاعدة مخزنة، لكن بادئاتها تتجه إلى الموفر المضمن. قم بتحرير العقدة ومنحها بادئة جديدة.
 
 #### خيارات البوابة لكل اتصال
 
@@ -756,7 +768,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` (عدد صحيح، 1–1024) — للاتصالات المتوافقة مع تنسيق الدردشة OpenAI والتي ترفض بوابتها أسماء الأدوات الطويلة. يتم إرسال الأسماء الأطول كأسماء مستعارة قصيرة ويتم استعادتها في الرد. OpenAI و Azure OpenAI و Azure AI Foundry و Mistral و NVIDIA و OpenCode Zen/Go و Muse Code بالفعل أسماء مستعارة لأكثر من 64 حرفًا بدون أي إعداد. تحل قيمة الاتصال محل القيمة الافتراضية لـ Azure OpenAI / Azure AI Foundry (اتصال Azure خلف بوابة أكثر صرامة) وتقوم بتعيين الحد الأقصى للعقدة المتوافقة المخصصة؛ يحتفظ OpenAI و Mistral و NVIDIA و OpenCode Zen/Go و Muse Code بحد التسجيل الخاص بهم ويتجاهلونه.
 - `quotaEndpoint` — نقطة نهاية quota/credits الخاصة بالبوابة، اقرأ عن شريط الحصص في لوحة المعلومات والتوجيه المدرك للحصة النسبية. يعمل على كل من الاتصالات المتوافقة مع OpenAI والإنسانية؛ تم توثيق الشكل الكامل في `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: اضبطه على `"openai-format"` للاحتفاظ بعلامات العميل `cache_control` في طلبات تنسيق OpenAI، للمنبع الذي يقبلها مثل LiteLLM أو الوكلاء المتوافقين مع Anthropic. يتم إيقاف تشغيله بشكل افتراضي. الاتصالات المتوافقة مع OpenAI موجودة أيضًا في لوحة المعلومات، مثل** عبور التحكم في ذاكرة التخزين المؤقت** في مربعات حوار إضافة وتحرير الاتصال. وهذا الخيار ليس كافيا في حد ذاته. مع** التحكم في ذاكرة التخزين المؤقت للعميل** في الوضع التلقائي (الافتراضي)، يتم الاحتفاظ بالعلامات فقط لطلبات Claude Code، وفقط عندما يقوم الاتصال أيضًا بتعيين `cache.supportsPromptCaching` على `true`، كما في المثال أدناه. للاحتفاظ بها لكل عميل، اختر** الحفاظ دائما** بدلاً من. يستبدل `PUT` كائن `cache` بالكامل، لذا أرسل كلا المفتاحين.
+- `cache.cacheControlPassthrough`: اضبطه على `"openai-format"` للاحتفاظ بعلامات العميل `cache_control` في طلبات تنسيق OpenAI، للمنبع الذي يقبلها مثل LiteLLM أو الوكلاء المتوافقين مع Anthropic. يتم إيقاف تشغيله بشكل افتراضي. الاتصالات المتوافقة مع OpenAI موجودة أيضًا في لوحة المعلومات، مثل** عبور التحكم في ذاكرة التخزين المؤقت** في مربعات حوار إضافة وتحرير الاتصال. وهذا الخيار ليس كافيا في حد ذاته. مع** التحكم في ذاكرة التخزين المؤقت للعميل** في الوضع التلقائي (الافتراضي)، يتم الاحتفاظ بالعلامات فقط عندما يقوم الاتصال أيضًا بتعيين `cache.supportsPromptCaching` على `true`، كما في المثال أدناه. لإبقائهم بدون هذا المفتاح، اترك العبور قيد التشغيل واضبطه** التحكم في ذاكرة التخزين المؤقت للعميل** ل** الحفاظ دائما** . يستبدل `PUT` كائن `cache` بالكامل، لذا أرسل كلا المفتاحين.
 
 ```json
 {
@@ -794,7 +806,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 فقط الطلبات المُرسلة إلى نظير URL المُدرج بشكل صريح في القائمة المسموح بها هي التي تتلقى رأس `X-OmniRoute-Peer-Trace`. ترفض البوابة مثيلًا متكررًا ID أو ميزانية قفزة مستنفدة مع HTTP `508 Loop Detected`؛ لا يتلقى مقدمو الخدمات الأولية العاديون أي بيانات تعريف نظير.
 
-لا يعد تسلسل الأقران تكرارًا لقاعدة البيانات أو تجاوز فشل المضيف. تحتفظ كل بوابة بحالة SQLite المستقلة وذاكرة التخزين المؤقت وعدادات الأسعار والجلسات. استخدم وكيلًا عكسيًا تم التحقق من صحته أو تجاوز فشل العميل لتوفير active/passive أو active/active ، ولا تقم مطلقًا بتحميل قاعدة بيانات SQLite واحدة في العديد من مثيلات OmniRoute قيد التشغيل.
+لا يعد تسلسل الأقران تكرارًا لقاعدة البيانات أو تجاوز فشل المضيف. تحتفظ كل بوابة بحالة SQLite المستقلة وذاكرة التخزين المؤقت وعدادات الأسعار والجلسات. استخدم وكيلًا عكسيًا تم التحقق من صحته أو تجاوز فشل العميل لتوفر active/passive أو active/active، ولا تقم مطلقًا بتحميل قاعدة بيانات SQLite واحدة في العديد من مثيلات OmniRoute قيد التشغيل.
 
 ### طرق موفر مخصصة
 
@@ -850,7 +862,7 @@ curl http://localhost:20128/api/models/catalog
 - يتم ضبط الأنفاق السريعة المُدارة بشكل افتراضي على نقل HTTP/2 لتجنب تحذيرات المخزن المؤقت QUIC UDP المزعجة في الحاويات المقيدة
 - قم بتعيين `CLOUDFLARED_PROTOCOL=quic` أو `auto` إذا كنت تريد تجاوز اختيار النقل المُدار
 - قم بتعيين `CLOUDFLARED_BIN` إذا كنت تفضل استخدام برنامج `cloudflared` الثنائي المثبت مسبقًا بدلاً من التنزيل المُدار
-- يمكن إظهار أو إخفاء لوحات Cloudflare Quick Tunnel و Tailscale Funnel و ngrok Tunnel** إعدادات مظهر →** . إخفاء اللوحة لا يوقف النفق الجاري.
+- يمكن إظهار لوحات Cloudflare Quick Tunnel و Tailscale Funnel و ngrok Tunnel أو إخفائها** إعدادات مظهر →** . إخفاء اللوحة لا يوقف النفق الجاري.
 
 ### استخبارات بوابة LLM (المرحلة 9)
 
@@ -866,7 +878,7 @@ curl http://localhost:20128/api/models/catalog
 
 | وضع                | غاية                                                                           |
 | ------------------ | ------------------------------------------------------------------------------ |
-| **ملعب**           | حدد تنسيقات source/target ، والصق طلبًا، وشاهد المخرجات المترجمة على الفور     |
+| **ملعب**           | حدد تنسيقات source/target، والصق طلبًا، وشاهد المخرجات المترجمة على الفور       |
 | **اختبار الدردشة** | أرسل رسائل الدردشة المباشرة من خلال الوكيل وافحص دورة request/response الكاملة |
 | **مقعد الاختبار**  | قم بإجراء اختبارات مجمعة عبر مجموعات تنسيقات متعددة للتحقق من صحة الترجمة      |
 | **مراقب مباشر**    | شاهد الترجمات في الوقت الفعلي أثناء تدفق الطلبات عبر الوكيل                    |
@@ -875,7 +887,7 @@ curl http://localhost:20128/api/models/catalog
 
 - تصحيح سبب فشل مجموعة client/provider محددة
 - تأكد من ترجمة علامات التفكير واستدعاءات الأدوات ومطالبات النظام بشكل صحيح
-- قارن اختلافات التنسيق بين OpenAIClaude و Gemini والردود API
+- قارن اختلافات التنسيق بين تنسيقات OpenAI و Claude و Gemini و Responses API
 
 ---
 
@@ -885,13 +897,13 @@ curl http://localhost:20128/api/models/catalog
 
 **الاستراتيجيات المرئية في لوحة المعلومات (التوجيه على مستوى الحساب):**
 
-| استراتيجية               | وصف                                                                                         |
+| الإستراتيجية             | وصف                                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
-| **املأ أولاً**           | يستخدم الحسابات بترتيب الأولوية. يتعامل الحساب الأساسي — مع جميع الطلبات حتى تصبح غير متاحة |
+| **املأ أولاً**            | يستخدم الحسابات بترتيب الأولوية. يتعامل الحساب الأساسي — مع جميع الطلبات حتى تصبح غير متاحة |
 | **جولة روبن**            | التنقل بين جميع الحسابات بحد ثابت قابل للتكوين (الافتراضي: 3 مكالمات لكل حساب)              |
 | **P2C (قوة الاختيارين)** | يختار حسابين عشوائيين ويوجهك إلى — أكثر صحة محملة بالوعي الصحي                              |
-| **عشوائي**               | تحديد حساب عشوائيًا لكل طلب باستخدام خلط Fisher-Yates                                       |
-| **الأقل استخدامًا**      | توجيهات إلى الحساب بأقدم طابع زمني `lastUsedAt` ، مع توزيع حركة المرور بالتساوي             |
+| **عشوائي**               | تحديد حساب عشوائيًا لكل طلب باستخدام خلط Fisher-Yates                                        |
+| **الأقل استخدامًا**       | توجيهات إلى الحساب بأقدم طابع زمني `lastUsedAt`، مع توزيع حركة المرور بالتساوي              |
 | **التكلفة الأمثل**       | التوجيهات إلى الحساب ذي قيمة الأولوية الأقل، مع تحسين موفري الخدمة الأقل تكلفة              |
 
 **التحرير والسرد المتقدمة واستراتيجيات السيارات** (قابل للتكوين لكل مجموعة أو عبر بادئات `auto/*` — راجع [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
@@ -981,7 +993,7 @@ curl -X POST http://localhost:20128/api/combos \
 
 سلاسل متعددة من مقدمي الخدمة ذوي المستوى المجاني وبدون مفتاح لزيادة وقت التشغيل إلى أقصى حد دون تكاليف API.
 
-- **استراتيجية** : `Least Used` أو `Round Robin` (توزيع الحمل عبر الحصص)
+- **الإستراتيجية** : `Least Used` أو `Round Robin` (توزيع الحمل عبر الحصص)
 - **نماذج** :
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
@@ -1021,6 +1033,7 @@ omniroute combo create free-stack \
    - **التبريد الأساسي** — نافذة التهدئة الافتراضية لحالات الفشل الأولية القابلة لإعادة المحاولة
    - **استخدم تلميحات إعادة المحاولة الأولية** — يكرم `Retry-After` الرسمي أو تلميحات إعادة التعيين عند تقديمها
    - **أقصى خطوات التراجع** — الحد الأقصى لمستوى التراجع الأسي للفشل المتكرر
+
 3. **قواطع دوائر المزود** — يتتبع فشل الموفر من طرف إلى طرف، ويضع علامة على الموفر المتدهور عند حد التحذير المكوّن، ويفتح القاطع عند الوصول إلى حد الفشل المكوّن:
    - **عتبة التدهور** — فشل الموفر المتتالي قبل الدخول إلى `DEGRADED`
    - **عتبة الفشل** — فشل الموفر المتتالي قبل الدخول إلى `OPEN`
@@ -1046,10 +1059,10 @@ omniroute combo create free-stack \
 
 إدارة النسخ الاحتياطية لقاعدة البيانات في** لوحة التحكم إعدادات → نظام → والتخزين** .
 
-| فعل                        | وصف                                                                                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **تصدير قاعدة البيانات**   | يقوم بتنزيل قاعدة بيانات SQLite الحالية كملف `.sqlite`                                                                                                        |
-| **تصدير الكل (.tar.gz)**   | تنزيل أرشيف نسخ احتياطي كامل بما في ذلك: قاعدة البيانات، والإعدادات، والمجموعات، واتصالات الموفر (بدون بيانات اعتماد)، وبيانات تعريف مفتاح API                |
+| فعل                        | وصف                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **تصدير قاعدة البيانات**   | يقوم بتنزيل قاعدة بيانات SQLite الحالية كملف `.sqlite`                                                                                                       |
+| **تصدير الكل (.tar.gz)**   | تنزيل أرشيف نسخ احتياطي كامل بما في ذلك: قاعدة البيانات، والإعدادات، والمجموعات، واتصالات الموفر (بدون بيانات اعتماد)، وبيانات تعريف مفتاح API               |
 | **استيراد قاعدة البيانات** | قم بتحميل ملف `.sqlite` ليحل محل قاعدة البيانات الحالية. يتم إنشاء نسخة احتياطية للاستيراد المسبق تلقائيًا ما لم يتم العثور `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
@@ -1080,15 +1093,15 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 يتم تنظيم صفحة الإعدادات في** 7 علامات تبويب** لسهولة التصفح:
 
-| فاتورة غير مدفوعة | محتويات                                                                                                                                                                                         |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **عام**           | أدوات تخزين النظام، والسلوك الافتراضي، ورؤية نفق نقطة النهاية                                                                                                                                   |
-| **مظهر**          | عناصر التحكم في السمات (light/dark/system)، ورؤية الشريط الجانبي، وتبديل اللوحة لبطاقات نفق Cloudflare/Tailscale/ngrok                                                                          |
-| **AI**            | ميزانية التفكير (العبور / الشريط التلقائي / — المخصص / التكيفي، راجع [THINKING_BUDGET.md](./THINKING_BUDGET.md) )، موجه النظام العالمي، إحصائيات ذاكرة التخزين المؤقت السريعة                   |
-| **حماية**         | إعدادات Login/Password ، التحكم في الوصول IP ، مصادقة API لـ `/models`، حظر الموفر، حماية الحقن الفوري                                                                                          |
+| فاتورة غير مدفوعة | محتويات                                                                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **عام**           | أدوات تخزين النظام، والسلوك الافتراضي، ورؤية نفق نقطة النهاية                                                                                                                                 |
+| **مظهر**          | عناصر التحكم في السمات (light/dark/system)، ورؤية الشريط الجانبي، وتبديل اللوحة لبطاقات نفق Cloudflare/Tailscale/ngrok                                                                        |
+| **AI**            | ميزانية التفكير (العبور / الشريط التلقائي / — المخصص / التكيفي، راجع [THINKING_BUDGET.md](./THINKING_BUDGET.md) )، موجه النظام العالمي، إحصائيات ذاكرة التخزين المؤقت السريعة                 |
+| **حماية**         | إعدادات Login/Password، التحكم في الوصول IP، مصادقة API لـ `/models`، حظر الموفر، حماية الحقن الفوري                                                                                          |
 | **التوجيه**       | استراتيجية التوجيه العالمية (التعبئة أولاً / جولة روبن / P2C / عشوائي / الأقل استخدامًا / التكلفة الأمثل)، والأسماء المستعارة لنماذج أحرف البدل، والسلاسل الاحتياطية، وافتراضيات التحرير والسرد |
-| **صمود**          | قائمة انتظار الطلبات، وفترة تباطؤ الاتصال، وتكوين قاطع الموفر، وسلوك انتظار فترة التهدئة                                                                                                        |
-| **متقدم**         | تكوين الوكيل العام (HTTP/SOCKS5)، تجاوزات الوكيل لكل مزود                                                                                                                                       |
+| **صمود**          | قائمة انتظار الطلبات، وفترة تباطؤ الاتصال، وتكوين قاطع الموفر، وسلوك انتظار فترة التهدئة                                                                                                      |
+| **متقدم**         | تكوين الوكيل العام (HTTP/SOCKS5)، تجاوزات الوكيل لكل مزود                                                                                                                                     |
 
 لم يعد عام يكرر ملاحظات التسجيل وذاكرة التخزين المؤقت للقراءة فقط. يتم الاحتفاظ بإعدادات الاحتفاظ بقاعدة البيانات وتحسينها من خلال `/api/settings/database`؛ يستخدم المسح اليدوي لذاكرة التخزين المؤقت `DELETE /api/cache`. يتم التحكم في الحدود القصوى لصفوف سجل الطلب والوكيل بواسطة `CALL_LOGS_TABLE_MAX_ROWS` و `PROXY_LOGS_TABLE_MAX_ROWS`.
 
@@ -1130,10 +1143,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` هو مسار Deepgram الأصلي ويحتاج إلى مفتاح Deepgram API. إذا تم تكوين OpenRouter فقط، فاستخدم `openrouter/deepgram/nova-3`.
+البادئة تختار الموفر. عندما لا يكون لدى هذا الموفر مفتاح، ينتقل الطلب إلى أول موفر متصل يسرد نفس الطراز، لذلك يمر `deepgram/nova-3` عبر OpenRouter إذا كان OpenRouter فقط لديه مفتاح.
 
 **تحويل الكلام إلى نص (النسخ)** مقدمي الخدمة:
 
@@ -1144,6 +1157,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (الببغاء، الكناري)
 - `huggingface/` (متغيرات الهمس)
 - `qwen/`
+- `lemonfox/` (الهمس large-v3)
+- `speechflow/` (يقرأ الصوت باللغة الإنجليزية ما لم يذكر الطلب لغة)
+- `voicegain/` (ما يصل إلى 60 ثانية من الصوت)
+- `google-cloud-speech/` (حوالي دقيقة واحدة من الصوت، ولا يوجد MP3)
 
 **تحويل النص إلى كلام (`POST /v1/audio/speech`)** مقدمي الخدمة:
 
@@ -1155,12 +1172,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (كل نموذج باستثناء `tts-ai/kokoro` يحتاج إلى `voice` في الطلب)
 
 تنسيقات الصوت المدعومة للنسخ: `mp3`، `wav`، `m4a`، `flac`، `ogg`، `webm`. تعتمد تنسيقات إخراج TTS على الموفر (mp3، wav، opus، pcm، mulaw).
 
@@ -1170,18 +1189,18 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 تكوين موازنة لكل التحرير والسرد في** لوحة القيادة → المجموعات → Create/Edit → الإستراتيجية** .
 
-| استراتيجية                | وصف                                                                                            |
+| الإستراتيجية              | وصف                                                                                            |
 | ------------------------- | ---------------------------------------------------------------------------------------------- |
 | **جولة روبن**             | تدور من خلال النماذج بالتتابع                                                                  |
-| **أولوية**                | يحاول دائمًا النموذج الأول؛ ولا يرجع إلا على الخطأ                                             |
-| **عشوائي**                | يختار نموذجًا عشوائيًا من التحرير والسرد لكل طلب                                               |
+| **أولوية**                | يحاول دائمًا النموذج الأول؛ ولا يرجع إلا على الخطأ                                              |
+| **عشوائي**                | يختار نموذجًا عشوائيًا من التحرير والسرد لكل طلب                                                 |
 | **موزون**                 | تعتمد المسارات بشكل متناسب على الأوزان المخصصة لكل نموذج                                       |
-| **الأقل استخدامًا**       | التوجيهات إلى النموذج الذي يحتوي على أقل عدد من الطلبات الحديثة (يستخدم مقاييس التحرير والسرد) |
+| **الأقل استخدامًا**        | التوجيهات إلى النموذج الذي يحتوي على أقل عدد من الطلبات الحديثة (يستخدم مقاييس التحرير والسرد) |
 | **الأمثل من حيث التكلفة** | التوجيهات إلى أرخص طراز متاح (يستخدم جدول التسعير)                                             |
 
 يمكن تعيين الإعدادات الافتراضية للتحرير والسرد العمومي** لوحة المعلومات إعدادات → توجيه → إعدادات التحرير والسرد → الافتراضية** . ترث مهلات هدف التحرير والسرد مهلة الطلب الحالية افتراضيًا. يستخدم** المهلة المستهدفة (بالثواني)** في إعدادات التحرير والسرد الافتراضية أو التحرير والسرد الفردي فقط عندما يؤدي الحد الأقصر لكل هدف إلى حدوث تراجع أسرع.
 
-يتم الاشتراك في تحسينات التحرير والسرد ذات زمن الاستجابة الصفري. يترك** تحسينات الكمون صفر** تم تعطيله لمنع ميزات زمن الاستجابة هذه من سباق الأهداف الاحتياطية، أو تخطي الأهداف بناءً على سجل TTFT ، أو ضغط الطلبات الاحتياطية؛ يتيح تمكينها إمكانية التحوط المهيأ وتخطيات TTFT التنبؤية والضغط الاحتياطي الاستباقي لتداول دقة routing/request لتقليل زمن الوصول.
+يتم الاشتراك في تحسينات التحرير والسرد ذات زمن الاستجابة الصفري. يترك** تحسينات الكمون صفر** تم تعطيله لمنع ميزات زمن الاستجابة هذه من سباق الأهداف الاحتياطية، أو تخطي الأهداف بناءً على سجل TTFT، أو ضغط الطلبات الاحتياطية؛ يتيح تمكينها إمكانية التحوط المهيأ وتخطيات TTFT التنبؤية والضغط الاحتياطي الاستباقي لتداول دقة routing/request لتقليل زمن الوصول.
 
 إبطال** المنطق رمز المخزن المؤقت** عندما يطلب مقدمو الخدمات الأولية حدودًا صارمة `max_tokens` / `maxOutputTokens`. عند تمكينه، يضيف توجيه التحرير والسرد فقط مساحة رأسية لنموذج الاستدلال للنماذج ذات الحد الأقصى المعروف للمخرجات ويترك حد الرمز المميز للعميل دون تغيير عندما تتجاوز القيمة المخزنة المؤقتة الآمنة هذا الحد الأقصى. إذا كان حد العميل أعلى بالفعل من الحد الأقصى المعروف، فستقوم OmniRoute بتثبيته وصولاً إلى هذا الحد قبل إرسال الطلب الأولي.
 
@@ -1215,7 +1234,7 @@ OmniRoute السفن مع أ** جهاز توجيه تلقائي يحركه ال�
 | `auto/cheap`   | أدنى رمز $/، يقبل زمن الوصول الأعلى                                                                                           |
 | `auto/fast`    | أقل زمن وصول، ويتجاهل التكلفة                                                                                                 |
 | `auto/offline` | تفضل الحصص والحد الأقصى للسعر (حزمة `offline-friendly` ). ليست محلية فقط: لا تزال الطلبات تذهب إلى موفري الخدمة المتصلين لديك |
-| `auto/smart`   | جودة الاستدلال أولاً (Opus, GPT-5 xhigh, R1, GLM 5.1 Reasoning)                                                               |
+| `auto/smart`   | جودة الاستدلال أولاً (Opus, GPT-5 xhigh, R1, GLM 5.1 Reasoning)                                                                |
 | `auto/lkgp`    | يتم تثبيت — "آخر موفر جيد معروف" على آخر موفر ناجح، ثم يعود إلى القواعد                                                       |
 
 مثال:
@@ -1235,19 +1254,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 تكامل MCP وA2A
+## 🔌 MCP و A2A التكامل
 
-يعمل OmniRoute بوصفه **خادم MCP** (بروتوكول سياق النموذج) و**خادم A2A** (اتصال وكيل إلى وكيل باستخدام JSON-RPC 2.0). يمكن لأي بيئة تطوير متكاملة أو مضيف وكيل متوافق مع MCP استدعاء أدوات OmniRoute مباشرةً — دون الحاجة إلى غلاف إضافي.
+OmniRoute كلاهما** خادم MCP** (بروتوكول السياق النموذجي) و** خادم A2A** (وكيل إلى وكيل JSON-RPC 2.0). يمكن لأي مضيف وكيل أو IDE متوافق مع MCP الاتصال بأدوات OmniRoute مباشرة — دون الحاجة إلى غلاف إضافي.
 
-### وسائل نقل MCP
+### نقليات MCP
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **HTTP القابل للبث**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (لملحقات بيئات التطوير المتكاملة التي تفضّل stdio)
+- **HTTP قابلة للتدفق** : `http://localhost:20128/api/mcp/stream`
+- **com.stdio** : `omniroute --mcp` (للمكونات الإضافية IDE التي تفضل stdio)
 
-### توصيل Claude Desktop
+### ربط Claude Desktop
 
-حرّر `~/Library/Application Support/Claude/claude_desktop_config.json` على macOS أو الملف المكافئ على Windows/Linux:
+قم بتحرير `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) أو ما يعادله على Windows/Linux:
 
 ```json
 {
@@ -1260,13 +1279,13 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 }
 ```
 
-### توصيل Cursor / Continue / VS Code MCP
+### ربط Cursor / متابعة / رمز VS MCP
 
-استخدم عنوان URL الخاص بـSSE، وهو `http://localhost:20128/api/mcp/sse`، ومفتاح واجهة API من نوع Bearer تم إنشاؤه ضمن **لوحة المعلومات → مفاتيح API**.
+استخدم SSE URL `http://localhost:20128/api/mcp/sse` ومفتاح Bearer API الذي تم إنشاؤه** لوحة القيادة مفاتيح → API** .
 
 ### النطاقات
 
-يعرّف MCP حاليًا 32 نطاقًا مسمّى. يمكن تقييد كل مفتاح Bearer بنطاقات محددة — راجع [MCP-SERVER.md](../frameworks/MCP-SERVER.md) للاطلاع على القائمة المرجعية للنطاقات والأدوات، و[A2A-SERVER.md](../frameworks/A2A-SERVER.md) للاطلاع على مخطط JSON-RPC.
+يحدد MCP النطاقات المسماة. يمكن أن يقتصر كل مفتاح حامل على نطاقات محددة — راجع [MCP-SERVER.md](../frameworks/MCP-SERVER.md) للنطاق المعتمد ومخزون الأدوات) و [A2A-SERVER.md](../frameworks/A2A-SERVER.md) لمخطط JSON-RPC.
 
 ---
 
@@ -1418,13 +1437,13 @@ npm run build:linux    # Linux (.AppImage)
 
 ### الميزات الرئيسية
 
-| الميزة                 | الوصف                                                        |
-| ---------------------- | ------------------------------------------------------------ |
-| **جاهزية الخادم**      | يستطلع الخادم قبل إظهار النافذة (من دون شاشة فارغة)          |
-| **علبة النظام**        | التصغير إلى العلبة، وتغيير المنفذ، والخروج من قائمة العلبة   |
+| الميزة                 | الوصف                                                       |
+| ---------------------- | ----------------------------------------------------------- |
+| **جاهزية الخادم**      | يستطلع الخادم قبل إظهار النافذة (من دون شاشة فارغة)         |
+| **علبة النظام**        | التصغير إلى العلبة، وتغيير المنفذ، والخروج من قائمة العلبة  |
 | **إدارة المنافذ**      | تغيير منفذ الخادم من العلبة (مع إعادة تشغيل الخادم تلقائيًا) |
 | **سياسة أمان المحتوى** | سياسة CSP مقيّدة عبر ترويسات الجلسة                          |
-| **نسخة واحدة**         | لا يمكن تشغيل أكثر من نسخة واحدة من التطبيق في الوقت نفسه    |
+| **نسخة واحدة**         | لا يمكن تشغيل أكثر من نسخة واحدة من التطبيق في الوقت نفسه   |
 | **وضع عدم الاتصال**    | يعمل خادم Next.js المضمّن من دون اتصال بالإنترنت             |
 
 ### متغيرات البيئة

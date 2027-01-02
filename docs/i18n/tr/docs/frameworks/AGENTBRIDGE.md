@@ -4,11 +4,9 @@
 
 ---
 
-AgentBridge, IDE AI ajanlarından gelen HTTPS trafiğini yakalayan ve OmniRoute'un birleşik yönlendirme motoru üzerinden yeniden yönlendiren OmniRoute'un MITM (Ortadaki Adam) proxy'sidir. **10 IDE ajanını** destekler — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code ve Trae (araştırılıyor) — böylece OmniRoute, piyasadaki AI kodlama asistanları için en geniş kapsama sahip MITM proxy'si olur.
+AgentBridge, OmniRoute MITM (Ortadaki Adam) proxy'sidir. IDE AI aracılarından gelen HTTPS trafiğini yakalar, Trafik Denetçisine kaydeder ve OmniRoute yönlendirme motoru aracılığıyla model eşlemesi olan istekleri gönderir. Model eşleme Antigravity, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code ve Açık Kod için çalışır. Kiro için AgentBridge, Kiro yayınladığı ana bilgisayarları değil, yalnızca `api.anthropic.com` yakalar. Cursor ve Zed yalnızca yakalandı ve Trae hâlâ soruşturma altında. §4 her temsilcinin ayrıntılarını içerir.
 
-**Pano konumu:** `/dashboard/tools/agent-bridge`
-**Kenar çubuğu grubu:** Araçlar (Cloud Agents'tan sonra)
-**Ayrıca bkz.:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — yakalanan tüm trafiği gerçek zamanlı olarak izleyin; `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` içine derlenmez) — `/api/tools/agent-bridge/tproxy` rotası tarafından yönetilen Linux TPROXY şeffaf şifre çözme yakalama modu.
+**Kontrol paneli konumu:** `/dashboard/tools/agent-bridge`** Kenar çubuğu grubu:** Araçlar (Bulut Aracılarından sonra)** Ayrıca bakınız:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — ele geçirilen tüm trafiği gerçek zamanlı olarak izler; `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` olarak derlenmedi) — Linux TPROXY şeffaf-şifre çözme yakalama modu, `/api/tools/agent-bridge/tproxy` yolu tarafından yönlendirilir.
 
 ---
 
@@ -16,14 +14,14 @@ AgentBridge, IDE AI ajanlarından gelen HTTPS trafiğini yakalayan ve OmniRoute'
 
 ### AgentBridge nedir?
 
-Bir IDE aracısı (örneğin, GitHub Copilot, Cursor, Claude Code) bir API çağrısı yaptığında, doğrudan yukarı akışlı AI sağlayıcısına (OpenAI, Anthropic, vb.) bağlanır. AgentBridge herhangi bir aracı yapılandırma değişikliği — gerektirmeden TLS düzeyinde — şeffaf bir şekilde bu bağlantıyı keser ve isteği OmniRoute aracılığıyla yeniden yazar.
+Bir IDE aracısı (örneğin, GitHub Copilot, Cursor, Claude Code) bir API çağrısı yaptığında, doğrudan yukarı akışlı AI sağlayıcısına (OpenAI, Anthropic, vb.) bağlanır. AgentBridge herhangi bir aracı yapılandırma değişikliği gerektirmeden bu bağlantıyı TLS — düzeyinde şeffaf bir şekilde keser. Modelinde kayıtlı eşleme bulunan bir istek OmniRoute gider; diğer herhangi bir istek orijinal sağlayıcıya değişmeden devam eder.
 
 Bu, şunları yapabileceğiniz anlamına gelir:
 
-- **Herhangi bir temsilciyi herhangi bir sağlayıcıya yeniden yönlendirin** : Copilot OpenAI ile mi konuşuyor? Bunu Anthropic Claude, Gemini veya OmniRoute 590 sağlayıcılarından herhangi birine yönlendirin.
-- **Model eşlemelerini uygulama** : `gemini-3-flash` → `claude-sonnet-4.7` işleyici düzeyinde şeffaf bir şekilde.
+- **Bir aracıyı başka bir sağlayıcıya yeniden yönlendirme** (haritalamayı destekleyen aracılar için bkz. §4): Copilot bir OpenAI modeli mi istiyor? Bunu Anthropic Claude, Gemini veya OmniRoute 590 sağlayıcılarından herhangi birine gönderin.
+- **Model eşlemelerini uygulama** : `gemini-3-flash` → `claude-sonnet-4.7`, aracıyı değiştirmeden.
 - **Tüm temsilci trafiğini gözlemleyin** : ele geçirilen her istek [Trafik Müfettişine](./TRAFFIC_INSPECTOR.md) yayınlanır.
-- **OmniRoute esnekliğini uygulayın** : birleşik yönlendirme, devre kesiciler, geri dönüşler ve maliyet takibi IDE aracı trafiği için de çalışır.
+- **OmniRoute esnekliğini uygulayın** : birleşik yönlendirme, devre kesiciler, geri dönüşler ve maliyet takibi eşlenen istekler için de çalışır.
 
 ### Konumlandırma ve pazar
 
@@ -31,11 +29,11 @@ Bu, şunları yapabileceğiniz anlamına gelir:
 | -------------------------- | :-----------: | :------: | :----------: | :-----------------------: |
 | Antigravity                |       ✓       |    ✓     |      —       |             ✓             |
 | GitHub Copilot             |       ✓       |    ✓     |      —       |             ✓             |
-| Kiro (AWS)                 |       ✓       |    ✓     |      —       |             ✓             |
+| Kiro (AWS)                 |       ✓       |    ✓     |      —       |     Sınırlı (bkz. §4)     |
 | OpenAI Codex               |       —       |    ✓     |      —       |             ✓             |
-| Cursor IDE                 |       ✓       |    ✓     |      —       |             ✓             |
-| Zed endüstrileri           |       —       |    ✓     |      —       |             ✓             |
-| Claude Kodu                |       —       |    —     |      ✓       |             ✓             |
+| Cursor IDE                 |       ✓       |    ✓     |      —       |      Yalnızca yakala      |
+| Zed endüstrileri           |       —       |    ✓     |      —       |      Yalnızca yakala      |
+| Claude Code                |       —       |    —     |      ✓       |             ✓             |
 | Kodu Aç                    |       —       |    —     |      ✓       |             ✓             |
 | Trae                       |       —       |    —     |      —       |     🔍 Araştırılıyor      |
 | Kontrol paneli UI          |       ✓       |    ✗     |      ✗       |             ✓             |
@@ -47,60 +45,47 @@ Bu, şunları yapabileceğiniz anlamına gelir:
 
 ---
 
-## §2 Mimari
+## §2 Mimarlık
 
 ### 2.1 Bileşenlere genel bakış
 
 ```
-IDE Aracısı (VS Code / Cursor / vb.)
-    │  HTTPS (443 numaralı bağlantı noktası)
+IDE Agent (VS Code / Cursor / etc.)
+    │  HTTPS (port 443)
     ▼
-/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS yönlendirmesi
+/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS redirect
     │
     ▼
-src/mitm/server.cjs  (443 numaralı bağlantı noktası, CJS alt süreci)
-    │  hedefi Host üstbilgisi SNI değerine göre çözümler
-    │  AgentBridge CA tarafından imzalanmış, SNI başına TLS sertifikası oluşturur
-    ├── Atlatma listesiyle eşleşme? → TCP doğrudan geçişi (şifre çözme yok)
-    ├── Hedefle eşleşme? → fetch → OmniRoute yönlendiricisi (20128 numaralı bağlantı noktası)
+src/mitm/server.cjs  (port 443, CJS child process)
+    │  resolves target by Host header SNI
+    │  generates per-SNI TLS cert signed by AgentBridge CA
+    ├── Bypass list match? → TCP passthrough (no decrypt)
+    ├── Target match, no saved mapping? → original provider, unchanged
+    ├── Target match and saved mapping? → fetch → OmniRoute router (port 20128)
     │       └── handler.intercept() — TypeScript
-    │               ├── istek gövdesinde/üstbilgilerinde maskSecrets()
-    │               ├── TrafficBuffer.push() — Trafik İnceleyicisi'nde yayımlar
+    │               ├── maskSecrets() on request body/headers
+    │               ├── TrafficBuffer.push() — publishes to Traffic Inspector
     │               └── fetchRouter() → /v1/chat/completions
-    └── Eşleşme yok? → TCP doğrudan geçişi (şifre çözme yok)
+    └── No match? → TCP passthrough (no decrypt)
 ```
 
 ### 2.2 MITM sunucusu (`src/mitm/server.cjs`)
 
-Temel MITM sunucusu, mevcut CJS kod tabanını yeniden yazmaktan kaçınmak için bir Node.js CJS alt süreci olarak çalışır. Şunları yapar:
+Çekirdek MITM sunucusu bir Node.js CJS alt işlemi olarak çalışır (mevcut CJS kod tabanının yeniden yazılmasını önlemek için). BT:
 
 - 443 numaralı bağlantı noktasını dinler (ayrıcalık veya `authbind`/`setcap` gerektirir)
-- İşletim sisteminden (`/etc/hosts` DNS yönlendirmesi aracılığıyla) CONNECT tünellerini alır
-- AgentBridge CA (`DATA_DIR/mitm/ca.crt`) tarafından imzalanmış, SNI başına TLS sertifikaları oluşturur
-- Hedef aracıyı `targets/index.ts` kayıt defteri aracılığıyla Host üstbilgisine göre çözümler
-- `http://127.0.0.1:20128` adresine HTTP üzerinden TypeScript işleyici katmanına yönlendirir
+- OS CONNECT tünellerini alır ( `/etc/hosts` DNS yönlendirmesi aracılığıyla)
+- AgentBridge CA (`DATA_DIR/mitm/ca.crt`) tarafından imzalanan SNI başına TLS sertifikaları oluşturur
+- Hedef aracıyı `targets/index.ts` kayıt defteri aracılığıyla Ana Bilgisayar başlığına göre çözer
+- HTTP aracılığıyla `http://127.0.0.1:20128` TypeScript işleyici katmanına gönderir
 
-`TARGET_HOSTS`, `DATA_DIR/mitm/targets.json` dosyasından yüklenir (başlangıçta `targets/index.ts` tarafından yazılır); bu da CJS sunucusunu yeniden başlatmadan dinamik güncellemelere olanak tanır.
+`TARGET_HOSTS` `DATA_DIR/mitm/targets.json` yüklenir (önyükleme sırasında `targets/index.ts` tarafından yazılır), CJS sunucusunu yeniden başlatmadan dinamik güncellemelere izin verir.
 
-> **Kök CA modeli (#6684).** Yukarıda açıklanan, CA tarafından imzalanmış SNI başına sertifika
-> modeli, #6684 kapsamında eklenen kalıcı kök CA modelidir (`src/mitm/cert/rootCa.ts` +
-> `src/mitm/_internal/rootCaShim.cjs`; `src/mitm/tproxy/dynamicCert.ts` içinde TPROXY için
-> doğrulanmış CA/yaprak şifreleme altyapısını yeniden kullanır) — bu model, diskte yalnızca
-> bir `server.crt`/`server.key` çiftinin bulunduğunu gösteren, eski tek statik kendinden
-> imzalı yaprak sertifikanın (`src/mitm/cert/generate.ts`, hâlâ yalnızca antigravity
-> ana makineleriyle sınırlıdır) yerini alır. **Geçiş davranışı**: yeni bir kurulum (önceden
-> `server.crt` yoksa) kök CA modelini otomatik olarak kullanır; eski statik yaprağa zaten
-> güvenen bir kurulum ise operatör `MITM_ROOT_CA_ENABLED=true` ayarını yapıp köprüyü yeniden
-> başlatana kadar bunu kullanmaya devam eder (`src/mitm/cert/migration.ts` saf karar
-> işlevidir — **herhangi bir** ana makine için yaprak sertifika imzalayabilen güvenilir bir
-> MITM CA, eski sabit SAN'lı yapraktan önemli ölçüde daha güçlüdür; bu nedenle zaten
-> güvenilen bir kurulumda geçiş hiçbir zaman sessizce yapılmaz). CA sertifikası, eski yaprağın
-> kullandığı aynı `omniroute-mitm.crt` güven deposu yuvasına kurulur
-> (`cert/install.ts::installCaCert`) — çift güven temizliği gerekmez.
+> **Kök-CA modeli (#6684).** Yukarıdaki SNI başına sertifika tarafından imzalanan açıklama, #6684 eklenen kalıcı kök CA modelidir (`src/mitm/cert/rootCa.ts` + `src/mitm/_internal/rootCaShim.cjs`, `src/mitm/tproxy/dynamicCert.ts` TPROXY için zaten kanıtlanmış CA/leaf kriptosunu yeniden kullanır) —, diskteki çıplak bir `server.crt`/`server.key` çiftinin gösterdiği eski tek statik kendinden imzalı yaprağın (`src/mitm/cert/generate.ts`, hala yalnızca antigravity ana bilgisayarlarını kapsamaktadır) yerini alır.** Göç davranışı** : yeni bir kurulum (önceki `server.crt` yok) kök CA modelini otomatik olarak alır; eski statik yaprağa zaten güvenen bir kurulum, operatör `MITM_ROOT_CA_ENABLED=true` ayarlayıp köprüyü yeniden başlatana kadar onu kullanmaya devam eder (`src/mitm/cert/migration.ts` saf karar işlevidir — için bir yaprak imzalayabilen güvenilir bir MITM CA** herhangi** ana bilgisayar, eski sabit SAN yaprağından maddi olarak daha güçlü olduğundan, anahtar zaten güvenilen bir kurulum için asla sessiz kalmaz). CA sertifikası, kullanılan eski yaprağı (`cert/install.ts::installCaCert`) — aynı `omniroute-mitm.crt` güven deposu yuvasına yükler, çift güven temizlemeye gerek yoktur.
 
 ### 2.3 İşleyici tabanı (`src/mitm/handlers/base.ts`)
 
-Tüm aracı işleyicileri `MitmHandlerBase` sınıfını genişletir:
+Tüm aracı işleyicileri `MitmHandlerBase` genişletir:
 
 ```ts
 export abstract class MitmHandlerBase {
@@ -113,13 +98,13 @@ export abstract class MitmHandlerBase {
     mappedModel: string
   ): Promise<void>;
 
-  // Korumalı yardımcılar: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
+  // Protected helpers: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
 }
 ```
 
-Her işleyici, proxy işleminden önce `hookBufferStart()` ve tamamlandığında `hookBufferUpdate()` çağrısını yapar. Bunlar, `InterceptedRequest` girdilerini `globalTrafficBuffer` içine gönderir (bkz. [Trafik İnceleyicisi](./TRAFFIC_INSPECTOR.md) §4).
+Her işleyici, proxy oluşturmadan önce `hookBufferStart()` ve tamamlandığında `hookBufferUpdate()` çağırır. Bunlar `InterceptedRequest` girişlerini `globalTrafficBuffer` aktarır (bkz. [Trafik Denetçisi](./TRAFFIC_INSPECTOR.md) §4).
 
-### 2.4 Hedefler kayıt defteri (`src/mitm/targets/`)
+### 2.4 Hedef kaydı (`src/mitm/targets/`)
 
 Her aracının bildirimsel bir hedef dosyası vardır:
 
@@ -137,49 +122,46 @@ export const COPILOT_TARGET: MitmTarget = {
 };
 ```
 
-Kayıt defteri (`targets/index.ts`), `ALL_TARGETS` değerini dışa aktarır ve başlangıçta `DATA_DIR/mitm/targets.json` dosyasını oluşturur.
+Kayıt defteri (`targets/index.ts`) `ALL_TARGETS` dışa aktarır ve önyükleme sırasında `DATA_DIR/mitm/targets.json` yayar.
 
-### 2.5 Doğrudan geçiş ve atlatma listesi (`src/mitm/passthrough.ts`)
+### 2.5 Geçiş ve bypass listesi (`src/mitm/passthrough.ts`)
 
-**Atlatma listesi** (ilk olarak denetlenir ve hedef eşleşmesine göre önceliklidir):
+**Baypas listesi** (hedef eşleşmeye göre öncelikli olarak önce işaretlenir):
 
-- Varsayılan kalıplar: bankacılık ana makineleri, `.gov.`, OAuth/SSO sağlayıcıları (Okta, Auth0) vb.
-- Kullanıcı kalıpları: `agent_bridge_bypass` veritabanı tablosunda saklanır
-- Atlanan ana makineler şeffaf bir TCP tüneli alır — TLS şifresi **hiçbir zaman çözülmez**
+- Varsayılan modeller: bankacılık ana bilgisayarları, `.gov.`, OAuth/SSO sağlayıcıları (Okta, Auth0), vb.
+- Kullanıcı kalıpları: DB tablosu `agent_bridge_bypass` saklanır
+- Atlanan ana bilgisayarlar şeffaf bir TCP tüneli alır — TLS** asla şifresi çözülmedi**
 
-**Varsayılan doğrudan geçiş** (hedef eşleşmesi yoksa ve atlatma listesinde değilse):
+**Geçiş varsayılanı** (hedef eşleşme yok ve baypasta değil):
 
-- Bu bağlantılar da bir TCP tüneli alır — bağlantılar hiçbir zaman kesilmez
-- AgentBridge'in genel sistem HTTPS trafiğini bozmasını önler
+- Ayrıca TCP tüneli alır — bağlantıları asla kopmaz
+- AgentBridge genel sistem HTTPS trafiğini kesintiye uğratmasını önler
 
 Yönlendirme önceliği:
 
 ```
-atlatma listesi → hedef eşleşmesi → doğrudan geçiş
+bypass list → target match → passthrough
 ```
 
 ### 2.6 Yukarı akış CA sertifikası (`src/mitm/upstreamTrust.ts`)
 
-Özel CA kullanan kurumsal ağ ortamları için:
+Özel CA sahip kurumsal ağ ortamları için:
 
 ```bash
 AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 ```
 
-Ayarlandığında `undici`'nin genel dağıtıcısını ek CA sertifikasıyla yapılandırır ve AgentBridge'in kurumsal TLS sonlandırma proxy'leri üzerinden yukarı akış sağlayıcılarına ulaşmasına olanak tanır.
+Ayarlandığında, `undici` global dağıtıcısını ekstra CA sertifikasıyla yapılandırarak AgentBridge kurumsal TLS sonlandırma proxy'leri aracılığıyla yukarı akış sağlayıcılarına ulaşmasına olanak tanır.
 
-### 2.7 Gizli bilgi maskeleme (`src/mitm/maskSecrets.ts`)
+### 2.7 Gizli maskeleme (`src/mitm/maskSecrets.ts`)
 
-Bağımsız ve temiz ortamda geliştirilmiş tarayıcı, istek gövdelerine ve kimlik bilgisi üstbilgilerine
-Trafik İnceleyicisi arabelleğine veya herhangi bir günlüğe girmelerinden **önce** uygulanır. Tek bir doğrusal geçiş gerçekleştirir:
+Bağımsız temiz oda tarayıcısı, istek gövdelerine ve kimlik bilgisi başlıklarına uygulanır** önce** Traffic Inspector arabelleğine veya herhangi bir günlüğe girerler. Tek bir doğrusal geçiş gerçekleştirir:
 
-- `sk-` / `ak-` / `pk-` önekli belirteçler (OpenAI/Anthropic tarzı)
-- RFC 6750 `Authorization: Bearer <token>` kimlik bilgileri; tam belirteç önceliklidir
-- Noktalı ve dolgulu biçimler dâhil olmak üzere genel uzun opak belirteçler (≥40 karakter)
+- `sk-` / `ak-` / `pk-` önek belirteçleri (OpenAI/Anthropic-style)
+- Tam belirteç önceliğine sahip RFC 6750 `Authorization: Bearer <token>` kimlik bilgileri
+- Noktalı ve dolgulu formlar dahil genel uzun opak jetonlar (≥ 40 karakter)
 
-`sanitizeHeaders()`, korunan adları küçük harfe dönüştürür, dizi değerlerini belirleyici biçimde birleştirir,
-proxy kimlik doğrulaması dâhil olmak üzere paylaşılan atlama-atlama/çerçeveleme engelleme listesini çıkarır,
-`cookie` ve `set-cookie` değerlerini tamamen sansürler ve kimlik bilgisi değerlerini tarayıcıya devreder.
+`sanitizeHeaders()` tutulan adları küçük harfle yazar, dizi değerlerini belirleyici bir şekilde birleştirir, paylaşılan hop-by-hop/framing reddetme listesini bırakır (proxy kimlik doğrulaması dahil), `cookie` ve `set-cookie` tamamen çıkarır ve kimlik bilgisi değerlerini tarayıcıya devreder.
 
 ---
 
@@ -225,12 +207,14 @@ Veya kontrol panelindeki "Güven Sertifikası" düğmesini kullanın (gerekirse 
 
 #### Elektron tabanlı IDEs OS güven deposunu (`NODE_EXTRA_CA_CERTS`) yoksayar
 
-Bazı IDEs — özellikle**Antigravity IDE** ve diğer Electron / VS Kodundan türetilen uygulamalar — kendi Node.js çalışma zamanlarını bir araya getirir.** OS güven mağazasına danışmaz** giden `fetch`/HTTPS için. OS/NSS düzeyinde CA güvenmek, IDE yerel yapısı için yeterlidir.** arka uç** (örneğin, OS CA paketini kullanan bir Go dil sunucusu. macOS Antigravity 2.25.0'daki sunucunun, işletim sistemi tarafından güvenilen bir CA reddettiği bildirildi, bkz. §5'teki Bilinen sınırlamalar), ancak**Electron ön uç** MITM günlüğünde arka ucun `200` döndüren önyükleme çağrılarını göstermesine rağmen TLS — yine de başarısız olur, uygulama _logged out_ iken veya bir _"bağlantı hatası"_ gösterirken ortaya çıkar. İki adım gereklidir ve her ikisi de önemlidir:
+Bazı IDEs — özellikle**Antigravity IDE** ve diğer Electron / VS Kodundan türetilen uygulamalar — kendi Node.js çalışma zamanlarını bir araya getirir.** OS güven mağazasına danışmaz** giden `fetch` /HTTPS için. OS/NSS düzeyinde CA güvenmek, IDE yerel yapısı için yeterlidir.** arka uç** (örneğin, OS CA paketini kullanan bir Go dil sunucusu. macOS Antigravity 2.25.0'daki sunucunun, işletim sistemi tarafından güvenilen bir CA reddettiği bildirildi, bkz. §5'teki Bilinen sınırlamalar), ancak**Electron ön uç** MITM günlüğünde arka ucun `200` döndüren önyükleme çağrılarını göstermesine rağmen TLS — yine de başarısız olur, uygulama _logged out_ iken veya bir _"bağlantı hatası"_ gösterirken ortaya çıkar. İki adım gereklidir ve her ikisi de önemlidir:
 
 1. Çalışma zamanını açıkça CA yönlendirin:
+
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
+
 2. **IDE bu kabuktan başlatın.** Masaüstü simgesinden / Dock / Başlat menüsünden başlatmak** Olumsuz** kabuk aktarımlarını devralır ve `~/.config/environment.d/*.conf` yalnızca yeni bir grafiksel oturum açma işleminden sonra uygulanır. Önce IDE tamamen çıkın — Electron tekli kilidi, ikinci başlatmanın yalnızca mevcut sürece odaklandığı ve yeni ortamın göz ardı edildiği anlamına gelir.
 
 Yukarıdaki işletim sistemi güveni + NSS adımı hala gerekli olmaya devam ediyor (bazı kimlik doğrulama akışları tarafından kullanılan Chromium ağ yığını, kullanıcı başına NSS deposunu okur ve yerel olarak güvenilen bir CA geçersiz kıldığı `*.googleapis.com` için kendi statik pinlerine sahiptir). `NODE_EXTRA_CA_CERTS` üstündeki Düğüm `fetch` yolunu kapsar.
@@ -246,6 +230,8 @@ GitHub Copilot için örnek `/etc/hosts` girişleri:
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
+<a id="34-model-mapping"></a>
+
 ### 3.4 Model eşleme
 
 Kaynak → hedef eşlemelerini tanımlamak için her aracı kartındaki Model Eşleme Tablosunu kullanın:
@@ -257,6 +243,10 @@ Kaynak → hedef eşlemelerini tanımlamak için her aracı kartındaki Model E�
 
 Wildcard `*` tanınmayan herhangi bir modeli belirtilen hedefe eşler. `agent_bridge_mappings` tablosunda ısrar edildi.
 
+Proxy, eşlemeleri yalnızca `src/mitm/_internal/standaloneRouting.cjs` (`AGENT_ROUTE_CONFIG`) içinde listelenen yollara uygular ve tüm yollarla karşılaştırır. Antigravity bir istisnadır: `:generateContent` veya `:streamGenerateContent` eşleşmelerini içeren herhangi bir yol. Diğer tüm istekler değişmeden aracının kendi sağlayıcısına gider. Aracılar işaretlendi** Yalnızca yakala** §4'te böyle bir yol yoktur: istekleri Trafik Denetçisinde görünür, ancak eşlemenin onlar üzerinde hiçbir etkisi yoktur.
+
+Antigravity için, burada kaydedilen bir eşleme, CLI Kod sayfasının veya model senkronizasyonunun aynı model için sakladığı eşlemeye ve burada kaydedilen bir `*` göre önceliklidir. CLI Code sayfasında belirlenen akıl yürütme çabası, Antigravity kartının eşlemeleri yeniden kaydedilene kadar hala geçerlidir.
+
 > **İpucu — temsilcinin gerçek modelini keşfedin IDs.** Bir IDE UI etiketlerinden farklı olan ve ana sürümler arasında değişen model adları gönderebilir. Örneğin**Antigravity 2** eski belgelerde gösterilen `gemini-2.5-pro` değil — kablosu üzerinden `gemini-3.1-pro-low`, `gemini-pro-agent` ve `gemini-3.1-flash-lite` gönderir. Eşleşme eşlemesi olmayan bir sohbet gönderin: MITM, gelen `model:` tam kaydını tutar ve isteği iletir. Bu gerçek değeri eşleyin, ardından bir sonraki istek durdurulur ve hedefinize yönlendirilir.
 
 ### 3.5 Risk bildirimi
@@ -267,25 +257,25 @@ AgentBridge IDE yukarı akış sağlayıcılarında kimlik doğrulaması yapmak 
 
 Kontrol paneli bir şeyi ortaya çıkarır** Bakım ve Teşhis** Daha önce UI olmayan operasyonel MITM yollarını gösteren kart (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`). Alt başlığı: _"Yakalama hattını kendi kendine test edin, kalan sistem durumunu geri alın ve kurulumunuzu makineler arasında taşıyın."_ Kart istemci yardımcıları `src/lib/inspector/agentBridgeMaintenanceApi.ts` yaşıyor.
 
-| Düğme                         | Rota                                   | Ne işe yarar                                                                                                                                                                                                         |
-| ----------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Teşhis**                    | `GET /api/tools/agent-bridge/diagnose` | Yakalama kanalı hattı kendi kendine testini çalıştırır ve denetim başına bir rapor (✓/✗ + iyileştirme ipucu) gösterir.                                                                                               |
-| **Tamirat**                   | `POST /api/tools/agent-bridge/repair`  | Bir kilitlenme veya SIGKILL nedeniyle geride kalan artık MITM sistem durumunu (DNS sahte girişler, kök CA, sistem proxy'si) geri alır. Idempotent — durum temiz olduğunda "Onarılacak bir şey yok" raporunu veriyor. |
-| **CA kaldır**                 | `DELETE /api/tools/agent-bridge/cert`  | MITM kökü CA güvenini kaldırır ve OS güven deposundan kaldırır (açık, idempotent). Yalnızca CA şu anda güvenildiğinde gösterilir; satır içi " CA kaldırılsın mı?" gerektirir onay.                                   |
-| **Yapılandırmayı dışa aktar** | `GET /api/tools/agent-bridge/config`   | Taşınabilir yapılandırma JSON indirir (bkz. §3.7).                                                                                                                                                                   |
-| **Yapılandırmayı içe aktar**  | `POST /api/tools/agent-bridge/config`  | Daha önce dışa aktarılan bir yapılandırma JSON yükler (bkz. §3.7).                                                                                                                                                   |
+| Düğme                         | Rota                                   | Ne işe yarar                                                                                                                                                                                                 |
+| ----------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Teşhis**                    | `GET /api/tools/agent-bridge/diagnose` | Yakalama hattı kendi kendine testini çalıştırır ve denetim başına bir rapor (✓/✗ + düzeltme ipucu) gösterir.                                                                                                 |
+| **Tamirat**                   | `POST /api/tools/agent-bridge/repair`  | Bir çökmenin veya SIGKILL geride bıraktığı artık MITM sistem durumunu (DNS sahte girişler, kök CA, sistem proxy'si) geri alır. Idempotent — durum temiz olduğunda "Onarılacak bir şey yok" raporunu veriyor. |
+| **CA kaldır**                 | `DELETE /api/tools/agent-bridge/cert`  | MITM kökü CA güvenini kaldırır ve OS güven deposundan kaldırır (açık, idempotent). Yalnızca CA şu anda güvenildiğinde gösterilir; satır içi " CA kaldırılsın mı?" gerektirir onay.                           |
+| **Yapılandırmayı dışa aktar** | `GET /api/tools/agent-bridge/config`   | Taşınabilir yapılandırma JSON indirir (bkz. §3.7).                                                                                                                                                           |
+| **Yapılandırmayı içe aktar**  | `POST /api/tools/agent-bridge/config`  | Daha önce dışa aktarılan bir yapılandırma JSON yükler (bkz. §3.7).                                                                                                                                           |
 
 Her temsilci kartının ayrıca kendine ait** Varsayılanı geri yükle** düğmesi (`POST /api/tools/agent-bridge/agents/{id}/reset`) — yalnızca o aracının ana bilgisayarlarının sahtekarlığını ortadan kaldıran, kayıtlı model eşlemelerini temizleyen ve `dns_enabled`/`setup_completed` durumunu sıfırlayan, aracı başına tek tıklamayla bir geri alma işlemidir, böylece IDE tamamen yeniden başlatıldığında gerçek yukarı akışla tekrar konuşur. öyle** Olumsuz** paylaşılan MITM sunucusuna veya kök CA dokunun (diğer aracılar yine de bunlara bağlı olabilir) — Kartı ve** CA kaldır** yukarıdaki eylem. Windows DNS istemcisi ana bilgisayar dosyası girişlerini önbelleğe aldığından ve aksi takdirde yeni kaldırılan bir sahtekarlığı bırakmayacağından, Windows üzerinde de en iyi çaba `ipconfig /flushdns` çalıştırır.
 
 **Teşhis kontrolleri** (`summarizeDiagnostics()` `src/mitm/inspector/diagnostics.ts`). Rota, her biri için etkili araştırmayı çalıştırır ve boolean'ları saf özetleyiciye besler; tek bir `healthy` kararı artı başarısızlık başına bir ipucu döndürülür:
 
-| Adı kontrol et     | Neyi doğruluyor                                                          | Başarısızlıkla ilgili ipucu                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM sunucu işlemi aktif                                                 | " MITM sunucusu çalışmıyor. AgentBridge sekmesinden başlatın."                                                                                                                    |
-| `server-reachable` | MITM sunucusu, bağlantı noktasındaki bağlantıları kabul eder (TCP probu) | " MITM sunucusu, bağlantı noktasındaki bağlantıları kabul etmiyor. Bağlantı noktasının boş olup olmadığını ve onu bağlama ayrıcalıklarına sahip olup olmadığınızı kontrol edin."  |
-| `cert-exists`      | MITM sertifikası diskte oluşturuldu                                      | "Henüz MITM sertifikası oluşturulmadı. AgentBridge sekmesinden bir tane oluşturun."                                                                                               |
-| `cert-trusted`     | MITM kökü CA OS güven mağazasındadır                                     | " OS deposu MITM kökü CA güvenmiyor, bu nedenle TLS müdahalesi başarısız olacak. AgentBridge sekmesindeki sertifikaya güvenin."                                                   |
-| `dns-configured`   | Hedef ana makine adları `/etc/hosts` sahtedir                            | "Hedef ana bilgisayar adları /etc/hosts dosyasında sahtekarlık yapmaz, bu nedenle trafik hiçbir zaman proxy'ye ulaşmaz. Yakalamak istediğiniz aracı(lar) için DNS etkinleştirin." |
+| Adı kontrol et     | Neyi doğruluyor                                                          | Başarısızlıkla ilgili ipucu                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITM sunucu işlemi aktif                                                 | " MITM sunucusu çalışmıyor. AgentBridge sekmesinden başlatın."                                                                                                                   |
+| `server-reachable` | MITM sunucusu, bağlantı noktasındaki bağlantıları kabul eder (TCP probu) | " MITM sunucusu, bağlantı noktasındaki bağlantıları kabul etmiyor. Bağlantı noktasının boş olup olmadığını ve onu bağlama ayrıcalıklarına sahip olup olmadığınızı kontrol edin." |
+| `cert-exists`      | MITM sertifikası diskte oluşturuldu                                      | "Henüz MITM sertifikası oluşturulmadı. AgentBridge sekmesinden bir tane oluşturun."                                                                                              |
+| `cert-trusted`     | MITM kökü CA OS güven mağazasındadır                                     | " OS deposu MITM kökü CA güvenmiyor, bu nedenle TLS müdahalesi başarısız olacak. AgentBridge sekmesindeki sertifikaya güvenin."                                                  |
+| `dns-configured`   | Hedef ana makine adları `/etc/hosts` sahtedir                            | " /etc/hosts hedef ana bilgisayar adları sahte değildir, dolayısıyla trafik hiçbir zaman proxy'ye ulaşmaz. Yakalamak istediğiniz aracı(lar) için DNS etkinleştirin."             |
 
 **Yetim devlet pankartı:** sayfa bir kilitlenmenin geride bıraktığı durumu (DNS sahtekarlığı / CA / sistem proxy'si) algıladığında, kart sarı renkli bir banner gösterir — _"Önceki bir oturum sistem durumunu geride bıraktı (DNS sahtekarlığı, CA veya sistem proxy'si). Temizlemek için Onarımı çalıştırın."_ — ve vurgular** Tamirat** düğme. `Repair` ProxyBridge `--cleanup` bayrağının uygulama katmanı analoğudur ( `src/mitm/manager.ts` `repairMitm()` yetki verir).
 
@@ -295,13 +285,13 @@ Her temsilci kartının ayrıca kendine ait** Varsayılanı geri yükle** düğm
 
 AgentBridge seri hale getirebilir** operatör tarafından ayarlanabilir** durumu sürümlendirilmiş bir JSON blob'a aktarın, böylece bir kurulum makineler arasında kopyalanabilir. Serileştirici `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), `AgentBridgeConfigSchema` tarafından doğrulanmıştır.
 
-Dışa aktarma tam olarak üç parça içerir (yerleşik varsayılanlar kasıtlı olarak**NOT** dışa aktarıldığından, içe aktarma hiçbir zaman bunları kopyalamaz veya bunlarla mücadele etmez):
+Dışa aktarma tam olarak üç parça içerir (yerleşik varsayılanlar kasıtlı olarak**NOT** dışa aktarıldığından, içe aktarma hiçbir zaman bunları çoğaltmaz veya bunlarla mücadele etmez):
 
-| Alan             | Kaynak                                                               | Notlar                                                               |
-| ---------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `bypassPatterns` | kullanıcı tanımlı bypass modelleri (`agent_bridge_bypass`)           | varsayılan bank/gov/okta kalıpları hariçtir                          |
-| `customHosts`    | Traffic Inspector özel ana bilgisayarları (`inspector_custom_hosts`) | her biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`           |
-| `agentMappings`  | Aracı başına model eşlemeleri (`agent_bridge_mappings`)              | Eşlemeleri olan her aracı için `{ [agentId]: [{ source, target }] }` |
+| Alan             | Kaynak                                                               | Notlar                                                                  |
+| ---------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `bypassPatterns` | kullanıcı tanımlı bypass modelleri (`agent_bridge_bypass`)           | varsayılan bank/gov/okta kalıpları hariçtir                             |
+| `customHosts`    | Traffic Inspector özel ana bilgisayarları (`inspector_custom_hosts`) | her biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`              |
+| `agentMappings`  | Aracı başına model eşlemeleri (`agent_bridge_mappings`)              | Eşlemeleri olan her temsilci için `{ [agentId]: [{ source, target }] }` |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -313,7 +303,7 @@ Dışa aktarma tam olarak üç parça içerir (yerleşik varsayılanlar kasıtl�
 }
 ```
 
-**İçe aktarma davranışı** (`POST /api/tools/agent-bridge/config`): baypas kalıpları ve aracı başına eşlemeler** toptan değiştir** ; özel ana bilgisayarlar eklendi** kayıtsız şartsız** (`INSERT OR IGNORE`). Yanıt, her birinden kaç tanesinin uygulandığını bildiriyor:
+**İçe aktarma davranışı** (`POST /api/tools/agent-bridge/config`): baypas kalıpları ve aracı başına eşlemeler** toptan değiştir** ; özel ana bilgisayarlar eklendi** kayıtsız şartsız** (`INSERT OR IGNORE`). Aynı modeli bir aracı için birden fazla kez eşleyen bir dosya `400` ile reddedilir ve hiçbir şey saklanmaz. Yanıt, her birinden kaç tanesinin uygulandığını bildiriyor:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -323,38 +313,47 @@ Nedir**NOT** yapılandırmada: sunucu çalıştırma durumu, sertifika yolları,
 
 ---
 
-## §4 Aracı bazında referans
+## §4 Temsilci başına referans
 
-| #   | Aracı              | Durum            | Yakalanan ana makineler                                            | Kimlik doğrulama türü |
-| --- | ------------------ | ---------------- | ------------------------------------------------------------------ | --------------------- |
-| 1   | **Antigravity**    | ✅ Destekleniyor | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth        |
-| 2   | **Kiro (AWS)**     | ✅ Destekleniyor | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4             |
-| 3   | **GitHub Copilot** | ✅ Destekleniyor | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth          |
-| 4   | **OpenAI Codex**   | ✅ Destekleniyor | `api.openai.com` (Codex yolları), `chatgpt.com`                    | OpenAI anahtarı       |
-| 5   | **Cursor IDE**     | ✅ Destekleniyor | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth          |
-| 6   | **Zed Industries** | ✅ Destekleniyor | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth             |
-| 7   | **Claude Code**    | ✅ Destekleniyor | `api.anthropic.com` (isteğe bağlı)                                 | Anthropic anahtarı    |
-| 8   | **Open Code**      | ✅ Destekleniyor | `openrouter.ai`, `api.openai.com` (zen yolları)                    | API anahtarı          |
-| 9   | **Trae**           | 🔍 Araştırılıyor | Belirlenecek — bkz. §8                                             | Belirlenecek          |
+| #   | Ajan                 | Durum               | Ana bilgisayarlar ele geçirildi                                    | Model eşleme aşağıdakiler için geçerlidir:                                       | Kimlik doğrulama türü |
+| --- | -------------------- | ------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------- |
+| 1   | **Antigravity**      | ✅ Destekleniyor    | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                     | Firebase OAuth        |
+| 2   | **Kiro (AWS)**       | Sınırlı (1)         | `api.anthropic.com`                                                | `/v1/messages`                                                                   | AWS SigV4             |
+| 3   | **GitHub Copilot**   | ✅ Destekleniyor    | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                                | GitHub OAuth          |
+| 4   | **OpenAI Codex**     | ✅ Desteklenir (2)  | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`            | OpenAI anahtarı       |
+| 5   | **Cursor IDE**       | Yalnızca yakala (3) | `api2.cursor.sh`                                                   | —                                                                                | Cursor OAuth          |
+| 6   | **Zed endüstrileri** | Yalnızca yakala (4) | `api.zed.dev`                                                      | —                                                                                | Zed OAuth             |
+| 7   | **Claude Code**      | ✅ Desteklenir (1)  | `api.anthropic.com` (katılma)                                      | `/v1/messages`                                                                   | Anthropic anahtarı    |
+| 8   | **Kodu Aç**          | ✅ Destekleniyor    | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` `/zen/v1` ve `/zen/go/v1` altında | API anahtarı          |
+| 9   | **Trae**             | 🔍 Araştırılıyor    | TBD — bkz. §8                                                      | —                                                                                | TBD                   |
+| 10  | **GHE Copilot**      | ✅ Desteklenir (5)  | GHE Copilot bağlantınızın ana bilgisayarları                       | GitHub Copilot ile aynı yollar                                                   | GitHub OAuth          |
 
-### Kurulum sihirbazı adımları (aracı bazında)
+Eşleme sütunu, her yol, aracıların kendi uygulamalarıyla değil, sahte sunucularla proxy aracılığıyla gönderilerek kontrol edildi.
 
-Her aracı kartında 3 adımlı bir kurulum sihirbazı bulunur:
+1. Kiro ve Claude Code, `api.anthropic.com` paylaşır. `User-Agent` `claude-cli/` veya `claude-code/` ile başlayan bir istek Claude Code aittir; Bu ana bilgisayara yapılan diğer istekler Kiro aittir. Claude Code kartının bir hedefle eşlemesi olmasa da Claude Code, Kiro kartının eşlemelerini kullanır, dolayısıyla Claude Code için bunları durdurmak her iki kartın da temizlenmesini gerektirir. Kiro kendi [güvenlik duvarı belgeleri](https://kiro.dev/docs/privacy-and-security/firewalls/) `api.anthropic.com` listelemiyor; AgentBridge engellemediği `runtime.<region>.kiro.dev` ve `q.<region>.amazonaws.com` listeler.
+2. yalnızca HTTP istekleri. Codex önce bir WebSocket dener; proxy bunu `426` ile reddeder ve Codex daha sonra oturum için HTTP kullanır ( Codex 0.180.0 kaynağında okuyun). 16 MiB ötesine genişleyen bir zstd gövdesi eşlenmez.
+3. Cursor IDE, vekilin okumadığı Connect/gRPC protobuf üzerinden `api2.cursor.sh` ile konuşur.
+4. OmniRoute kendi Zed sağlayıcısı `cloud.zed.dev` çağırır ve AgentBridge bunu engellemez.
+5. **DNS başlat** Aracının sabit bir ana bilgisayarı olmadığından bu ana bilgisayarları `/etc/hosts` eklemez. Girişleri kendiniz ekleyin.
 
-1. **Ön koşulları doğrula** — Sunucu çalışıyor mu? Sertifikaya güveniliyor mu? IDE yüklü mü (otomatik algılanır)?
-2. **DNS'i etkinleştir** — `/etc/hosts` girdilerini ekler (sudo gerektirir). Tam olarak hangi satırların ekleneceğini gösterir.
-3. **Modelleri eşleştir** — İsteğe bağlı model eşleme tablosu. Joker karakterler kabul edilir.
+### Kurulum sihirbazı adımları (aracı başına)
 
-### Aracı algılama
+Her temsilci kartının 3 adımlı bir kurulum sihirbazı vardır:
 
-AgentBridge, 1–8 arasındaki aracılar için IDE kurulumunu otomatik olarak algılamaya çalışır:
+1. **Önkoşulları doğrulayın** — Sunucusu çalışıyor mu? Sertifika güvenilir mi? IDE kuruldu mu (otomatik olarak algılandı)?
+2. **DNS etkinleştir** — `/etc/hosts` girişlerini ekler (sudo gerektirir). Tam olarak hangi satırların ekleneceğini gösterir.
+3. **Harita modelleri** — İsteğe bağlı model eşleme tablosu. Joker karakterler kabul edildi.
+
+### Ajan tespiti
+
+1-8 aracıları için AgentBridge, IDE kurulumunu otomatik olarak algılamaya çalışır:
 
 ```ts
 export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
-// Döndürür: { installed: boolean, version?: string, path?: string }
+// Returns: { installed: boolean, version?: string, path?: string }
 ```
 
-Algılama, işletim sistemine özgü yolları ve ikili dosya kontrollerini kullanır (ör. Copilot için `code --list-extensions | grep github.copilot`, Antigravity için `~/.config/antigravity/`).
+Algılama, işletim sistemine özgü yolları ve ikili kontrolleri kullanır (örneğin, Copilot için `code --list-extensions | grep github.copilot`, `~/.config/antigravity/` için Antigravity).
 
 ---
 
@@ -399,7 +398,8 @@ Desenler: `sk-`/`ak-`/`pk-` önek belirteçleri, `Bearer` belirteçleri ve genel
 - **IDE yeniden başlatılması gerekiyor** : DNS yönlendirmesinden sonra, yeni ana bilgisayar çözümlemesinin etkili olması için IDE yeniden başlatılması gerekir.
 - **Sabit kodlanmış OAuth belirteçleri** : Bazı aracılar (Kiro, Antigravity) OAuth yenileme belirteçlerini yerel olarak depolar. Bunlar AgentBridge için şeffaftır —, her istekte günlüğe kaydetmeden önce maskelenen Taşıyıcı jetonunu görür.
 - **Electron ön uçlarının `NODE_EXTRA_CA_CERTS` ihtiyacı var** : Ön ucu paketlenmiş bir Node/Electron çalışma zamanında çalışan IDEs, OS/NSS güven deposunu yok sayar ve `NODE_EXTRA_CA_CERTS` ayarlanmış bir kabuktan başlatılması gerekir (bkz. §3.2). Eksik olduğunda ortaya çıkan belirti: IDE arka ucu kimlik doğrulamasını yapar (MITM `200` s'yi gösterir), ancak UI oturumu kapalı kalır.
-- **macOSAntigravity 2.25.0: dil sunucusu CA köprüsünü kabul etmiyor** : Antigravity 2.25.0 (#18016) hakkındaki bir raporda, Go `language_server` `x509: certificate signed by unknown authority` ile başarısız olurken `security verify-cert` ve `curl` aynı makinede köprü sertifikasını kabul ediyor. İkili dosya gömülü bir Google kök listesi taşır ve özel kökler için işaret içermez. Dizeleri bir `ca_cert_path` alanını adlandırır, ancak onu ayarlayan hiçbir şey bulunamadı. Bu yapının CA köprüsünü kabul etmesini sağlamanın desteklenen bir yolu bilinmemektedir, dolayısıyla AgentBridge onu engelleyemez. Diğer Antigravity sürümleri ve diğer platformlar kontrol edilmedi.
+- **macOS Antigravity 2.25.0: dil sunucusu CA köprüsünü kabul etmiyor** : Antigravity 2.25.0 (#18016) hakkındaki bir raporda, Go `language_server` `x509: certificate signed by unknown authority` ile başarısız olurken `security verify-cert` ve `curl` aynı makinede köprü sertifikasını kabul ediyor. İkili dosya gömülü bir Google kök listesi taşır ve özel kökler için işaret içermez. Dizeleri bir `ca_cert_path` alanını adlandırır, ancak onu ayarlayan hiçbir şey bulunamadı. Bu yapının CA köprüsünü kabul etmesini sağlamanın desteklenen bir yolu bilinmemektedir, dolayısıyla AgentBridge onu engelleyemez. Diğer Antigravity sürümleri ve diğer platformlar kontrol edilmedi.
+- **Eşleme, OmniRoute aracının kendi ana bilgisayarına ulaştığı bir sağlayıcıyı hedefleyemez** : örneğin Codex `codex/` modeliyle (`chatgpt.com`) eşlenir; OmniRoute DNS yeniden yönlendirilen makinede çalıştığında. OmniRoute kendi isteği daha sonra proxy'ye geri döner. Sertifikada başarısız oluyor. OmniRoute, `NODE_EXTRA_CA_CERTS` CA köprüsüne işaret etmesiyle başlatıldıysa, istek devam eder veya OmniRoute istediği model de eşlendiğinde sonsuz tekrarlanır. Başka bir ana bilgisayardaki sağlayıcıyla eşleyin.
 - **Aynı IDE birden fazla kurulumu bağımsızdır** : sistem kurulumu (örn. `/usr/share/antigravity/antigravity`) ve kullanıcı yerel "Tam" kurulumu (örn. `~/AntigravityIDE_Full/antigravity-ide`), kendi çalışma zamanlarına sahip ayrı işlemlerdir — her birinin enjekte edilen CA ile yeniden başlatılması gerekir. Yeniden başlatmadan önce hangisinin ikili yol üzerinden çalıştığını belirleyin.
 - **Kimlik, yönlendirilen model tarafından değil, aracının sistem istemi tarafından ayarlanır** : Bir aracının modelini farklı bir sağlayıcıya yeniden eşlediğinizde, IDE bunu sistem istemine enjekte ettiğinden, yanıt yine de aracının yerel kimliğini iddia eder (örn. Antigravity "Ben Gemini tarafından destekleniyorum" şeklinde yanıt verir). Modele kim olduğunu sorarak değil, `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`) cinsinden gerçek arka ucu doğrulayın.
 
@@ -416,7 +416,7 @@ lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternatif olarak, AgentBridge ayarlarında ayrıcalıklı olmayan bir bağlantı noktası yapılandırın ve `iptables` / `pf` yönlendirme kurallarını ayarlayın.
+Veya diğer hizmeti farklı bir bağlantı noktasına taşıyın. AgentBridge kendisi hareket edemez: DNS yönlendirmesi, aracının ana bilgisayarlarını `127.0.0.1` gönderir ancak hedef bağlantı noktasını korur, bu nedenle proxy'nin 443'ü dinlemesi gerekir. OmniRoute onu her zaman orada başlatır ve `MITM_LOCAL_PORT` bunu değiştirmez.
 
 ### Sertifikaya güvenilmiyor
 
@@ -474,40 +474,40 @@ AgentBridge araya girer ancak tüm istekler başarısız olursa:
 
 ## §7 API referansı
 
-Tüm rotalar `LOCAL_ONLY` (yalnızca loopback; kimlik doğrulamadan önce uygulanır) ve `SPAWN_CAPABLE` özelliğindedir. Bkz. `src/server/authz/routeGuard.ts`.
+Tüm rotalar `LOCAL_ONLY` (yalnızca geridöngü, kimlik doğrulamadan önce uygulanır) ve `SPAWN_CAPABLE`. Bkz. `src/server/authz/routeGuard.ts`.
 
 Temel yol: `/api/tools/agent-bridge/`
 
-| Yöntem              | Yol                                            | Açıklama                                                                                                             |
-| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Genel sunucu durumu + ajan bazında algılama/durum                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents`               | Kayıtlı ajanları listele (id, ad, ana makineler, kullanılabilirlik, durum)                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Tek bir ajanın durumu (hedef yapılandırması + algılama + saklanan durum)                                             |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ajan için `setup_completed` değerini güncelle                                                                        |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Ajan için algılama yoklamasını çalıştır (`installed`, `version?`, `path?`)                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Ajan için DNS'yi etkinleştir/devre dışı bırak (`{enabled: boolean}`)                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ajanın model eşlemeleri                                                                                              |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model eşlemelerini değiştir                                                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Varsayılanı geri yükle: bu ajanın DNS sahteciliğini kaldır, eşlemelerini temizle ve durumunu sıfırla (bkz. §3.6)     |
-| POST                | `/api/tools/agent-bridge/server`               | Sunucuyu başlat/durdur/yeniden başlat (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)        |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifika durumu (`exists`, `trusted`, `path`)                                                                       |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM kök CA'sına güven (yükle)                                                                                       |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM kök CA'sına güvenmeyi bırak (kaldır) — idempotent (bkz. §3.6)                                                   |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifika modelini değiştirmeden etkin sertifikayı yeniden oluştur (eski yaprak veya kök CA rotasyonu — bkz. §3.1)   |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Etkin PEM sertifikasını indirilmek üzere aktar (kök CA modelinde `ca.crt`, eski yaprak kurulumunda `server.crt`)     |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Atlama kalıplarını listele (`default` + `user`)                                                                      |
-| POST                | `/api/tools/agent-bridge/bypass`               | Kullanıcı tanımlı atlama kalıplarının tamamını değiştir                                                              |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Tek bir kullanıcı tanımlı atlama kalıbını kaldır                                                                     |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Yakalama işlem hattı öz sınaması (bkz. §3.6)                                                                         |
-| POST                | `/api/tools/agent-bridge/repair`               | Sahipsiz kalmış MITM sistem durumunu geri al (bkz. §3.6)                                                             |
-| GET                 | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON'unu dışa aktar (bkz. §3.7)                                                             |
-| POST                | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON'unu içe aktar (bkz. §3.7)                                                              |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Yapılandırılmış üst kaynak CA yolunu al                                                                              |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Üst kaynak CA yolunu doğrula + kalıcı olarak kaydet                                                                  |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Bir üst kaynak CA yolunu yalnızca doğrula (deneme çalıştırması) — kalıcı olarak kaydetmez                            |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY şeffaf şifre çözme yakalama modu — bkz. `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` içine derlenmez) |
+| Yöntem              | Yol                                            | Tanım                                                                                                                     |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Aracı başına genel sunucu durumu + detection/status                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents`               | Kayıtlı temsilcileri listeleyin (kimlik, ad, ana bilgisayarlar, yaşayabilirlik, durum)                                    |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bir aracının durumu (hedef yapılandırma + algılama + depolanan durumu)                                                    |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Temsilci için `setup_completed` güncelleyin                                                                               |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Aracı için algılama araştırmasını çalıştırın (`installed`, `version?`, `path?`)                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | temsilci için Enable/disable DNS (`{enabled: boolean}`)                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Aracı için model eşlemeleri                                                                                               |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model eşlemelerini değiştirin                                                                                             |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Varsayılanı geri yükle: bu aracının DNS sahtekarlığını kaldırın, eşlemelerini temizleyin, durumunu sıfırlayın (bkz. §3.6) |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart sunucusu (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                       |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifika durumu (`exists`, `trusted`, `path`)                                                                            |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM kökü CA güvenin (yükleyin)                                                                                           |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM köküne güvenmeyin (kaldırın) CA — idempotent (bkz. §3.6)                                                             |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifika modelini değiştirmeden aktif sertifikayı yeniden oluşturun (eski yaprak veya kök CA rotasyonu — bkz. §3.1)      |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | İndirmek için aktif PEM sertifikasını yayınlayın (kök CA modeli altında `ca.crt`, eski yaprak kurulumunda `server.crt` )  |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Baypas modellerini listele (`default` + `user`)                                                                           |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Kullanıcı tanımlı bypass modellerini toptan değiştirin; sunucu başladığında bunları okur                                  |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Kullanıcı tanımlı tek bir bypass modelini kaldırın                                                                        |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Yakalama hattı kendi kendine testi (bkz. §3.6)                                                                            |
+| POST                | `/api/tools/agent-bridge/repair`               | Artık MITM sistem durumunu geri alın (bkz. §3.6)                                                                          |
+| GET                 | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON dışa aktarın (bkz. §3.7)                                                                    |
+| POST                | `/api/tools/agent-bridge/config`               | Taşınabilir yapılandırma JSON içe aktarın (bkz. §3.7)                                                                     |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Yapılandırılmış yukarı akış CA yolunu alın                                                                                |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | + kalıcı yukarı akış CA yolunu doğrulama                                                                                  |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Yalnızca doğrulama (kuru çalışma) yukarı akışlı CA yolu — kalıcı değil                                                    |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY şeffaf-şifre çözme yakalama modu — bkz. `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` olarak derlenmemiş)   |
 
-Tam OpenAPI şemaları: `docs/openapi.yaml` → `AgentBridge` etiketi.
+Tam OpenAPI şemaları: `docs/openapi.yaml` → etiketi `AgentBridge`.
 
 ---
 

@@ -177,17 +177,21 @@ Beharrte auf `<DATA_DIR>/server.env`. `DATA_DIR` löst auf:
 
 ## Nachschlagen von Umgebungsdateien
 
-Vor dem Spawnen des Servers wird der Hauptprozess (`getPreferredEnvFilePath()` in `electron/main.js`) ausgewählt** eins** `.env` Datei: die erste davon, die existiert.
+Vor dem Spawnen des Servers wird der Hauptprozess (`readEnvFile()` in `electron/lib/envFileRules.js`) ausgewählt** eins** `.env` Datei: die erste davon, die existiert.
 
 1. `$DATA_DIR/.env`, wenn `DATA_DIR` in der Umgebung festgelegt ist, mit der die App gestartet wurde.
 2. `<resolved DATA_DIR>/.env`, wobei dieselben Standardeinstellungen wie oben verwendet werden: `%APPDATA%\omniroute\.env` für Windows, `$XDG_CONFIG_HOME/omniroute/.env` oder `~/.omniroute/.env` für Linux und macOS.
-3. `.env` im Prozessarbeitsverzeichnis.
+3. `.env` im Arbeitsverzeichnis des Prozesses, dem Ordner, aus dem die App geöffnet wurde.
 
-Der Hauptprozess liest nur diese Datei; Spätere Kandidaten werden nicht zusammengeführt. Die Serverumgebung wird dann mit dieser Priorität erstellt (höchste zuerst):
+Die ersten beiden können jede Variable festlegen. Die dritte folgt der gleichen Regel wie die Befehlszeile: Sie kann nur `REQUIRE_API_KEY` (zum Einschalten), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` und `FORCE_COLOR` setzen. Wenn weitere Zeilen vorhanden sind, werden diese in einer Meldung benannt und die Datei angezeigt, in die sie verschoben werden sollen. Im Headless-Modus werden die Namen nur im Protokoll gespeichert. Wenn eine der Zeilen `DATA_DIR` lautet, schreiben Sie den vollständigen Pfad dieses Ordners in die neue Datei.
 
-1. Die Electron -Prozessumgebung (Variablen, die von dem geerbt wurden, was auch immer die App gestartet hat).
+Der Hauptprozess liest nur die ausgewählte Datei; Spätere Kandidaten werden nicht zusammengeführt. Die Serverumgebung wird dann mit dieser Priorität aufgebaut (höchste zuerst):
+
+1. Die Electron-Prozessumgebung (Variablen, die von dem geerbt wurden, was auch immer die App gestartet hat).
 2. Die ausgewählte `.env` Datei.
 3. `<DATA_DIR>/server.env` (die Bootstrap-Geheimnisse oben).
+
+Ein leerer Wert ersetzt niemals einen Wert einer niedrigeren Ebene, daher lässt `JWT_SECRET=` in einer Kopie von `.env.example` das gespeicherte Geheimnis in Gebrauch.
 
 Die Prozessumgebung wird erfasst, wenn die App gestartet wird, sodass eine System- oder Benutzerumgebungsvariable, die während der Ausführung der App festgelegt wird (einschließlich, während sie sich nach dem Schließen des Fensters in der Taskleiste befindet), den Server erst erreicht, wenn die App vollständig beendet und neu gestartet wird. Für Laufzeitknöpfe wie `CONTEXT_LENGTH_<PROVIDER>` (siehe [Umgebungsvariablen: Kontextlänge pro Anbieter](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ) bevorzugen Sie die `.env` Datei und beenden sie dann vollständig (Tray,** Aufhören** ) und neu starten.
 
@@ -197,6 +201,15 @@ Die Prozessumgebung wird erfasst, wenn die App gestartet wird, sodass eine Syste
 - macOS: `titleBarStyle: "hiddenInset"`, Ampel bei `{ x: 16, y: 16 }`.
 - Windows/Linux: native Titelleiste.
 - Die Schaltfläche „Schließen“ wird auf das Fach minimiert. Das Fachmenü hat** OmniRoute öffnen** ,** Öffnen Sie das Dashboard** (externer Browser),** Server-Port** Untermenü,** Suchen Sie nach Updates** ,** Aufhören** .
+
+### Laufen ohne Fenster
+
+Starten Sie die App mit `--headless`, um den Server ohne Fenster und ohne Taskleistensymbol auszuführen. Es öffnet sich kein Browser für Sie: Öffnen Sie das Dashboard unter `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` schaltet auch das Dashboard aus (siehe [Headless-Modus](./HEADLESS.md) ).
+
+- **Schreiben Sie genau `true`.** Der Server und der CLI akzeptieren auch `1`, `yes` und `on`. In der App öffnen diese Werte das Fenster für `{"error":"dashboard disabled (headless)"}` und `404`.
+- **Legen Sie es in der Umgebung fest, in der die App gestartet wird.** Eine `.env` Datei erreicht den Server, aber nicht das Fenster, sodass derselbe Fehler auch bei `true` auftritt.
+- **Um zu überprüfen, ob es läuft,** `http://127.0.0.1:20128/api/monitoring/health` öffnen. Beim erneuten Starten der App wird nichts angezeigt.
+- **Um es zu stoppen,** Verwenden Sie das Terminal, das die App gestartet hat. Ohne Tablett geht es nicht** Aufhören** Menü, und die App druckt dort `Press Ctrl+C to terminate the process.` wenn ihr Server bereit ist.
 
 ## Inhaltssicherheitsrichtlinie
 

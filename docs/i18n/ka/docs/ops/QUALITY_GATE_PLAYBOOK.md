@@ -299,15 +299,15 @@ v3.8.27-ის ინციდენტი აჩვენებს, რომ �
 
 ---
 
-## წყაროები (ინდუსტრიის საუკეთესო პრაქტიკები)
+## წყაროები (ინდუსტრიის საუკეთესო პრაქტიკა)
 
-- OWASP DevSecOps-ის სიმწიფის მოდელი (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube „Clean as You Code“ — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- ხარისხის რაჩეტები (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- კოდის უწყვეტი გაუმჯობესება რაჩეტინგის გამოყენებით (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024-ის DevOps-ის მდგომარეობა — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- მუტაციური ტესტირების საუკეთესო პრაქტიკები (Stryker) — https://stryker-mutator.io
-- დაფარვა, როგორც ანტიპატერნი (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP-ის ტოპ 10 LLM აპლიკაციებისთვის (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- კონტრაქტების ტესტირება (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps სიმწიფის მოდელი (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- ხარისხიანი ჯოხები (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- კოდის უწყვეტი გაუმჯობესება Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/> გამოყენებით
+- DORA 2024 სახელმწიფო DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- მუტაციის ტესტირების საუკეთესო პრაქტიკა (Stryker) — <https://stryker-mutator.io>
+- გაშუქება, როგორც ანტი ნიმუში (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP ტოპ 10 LLM აპლიკაციებისთვის (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- ხელშეკრულების ტესტირება (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

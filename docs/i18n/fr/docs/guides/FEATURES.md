@@ -10,38 +10,38 @@ Guide visuel de chaque section du tableau de bord OmniRoute.
 
 ---
 
-## ✨ Points forts de la v3.8.0
+## Points forts ✨ v3.8.0
 
-Le cycle v3.7.x → v3.8.0 a ajouté le routage automatique sans configuration, de nouveaux fournisseurs, des flux OAuth, une résilience accrue et une expérience CLI beaucoup plus riche. Les fonctionnalités principales sont présentées ci-dessous — tous les détails figurent plus loin dans le document et dans les spécifications associées.
+Le cycle v3.7.x → v3.8.0 a ajouté un routage automatique sans configuration, de nouveaux fournisseurs, des flux OAuth, une résilience plus profonde et une expérience CLI beaucoup plus riche. Le titre présente ci-dessous — tous les détails plus loin dans le document et dans les spécifications liées.
 
-- 🤖 **Auto Combo / Routage automatique sans configuration** — utilisez les préfixes `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Repose sur un moteur de notation à 16 facteurs et 6 **packs de modes** soigneusement sélectionnés (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Fournisseur Command Code** (#2199) — intégration native avec catalogue de modèles et suivi des quotas
-- 🆕 **Fournisseur Z.AI** — nouveau fournisseur avec offre gratuite et libellés de quota
-- 🎬 **Extension multimédia de KIE** — catalogue étendu incluant des modèles de génération vidéo
-- 🔐 **Authentification Devin** — l’application de bureau importe une clé API Devin existante ; la CLI utilise les identifiants locaux de `devin auth login`
-- 🆓 **8 nouveaux fournisseurs gratuits** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Routage par niveaux W1–W4 tenant compte des manifestes** — les manifestes des fournisseurs déterminent la sélection pondérée des niveaux
-- 🎨 **Parité OpenAI complète pour Cursor** — appels d’outils, streaming et gestion des sessions de bout en bout
-- 📊 **Utilisation du forfait Cursor Pro** — les données de quota et de cycle sont affichées dans le tableau de bord des limites des fournisseurs
-- ⚡ **Ventilation par niveau de service / analyses du niveau rapide de Codex** — visibilité de la consommation par niveau
-- 📌 **Routage persistant par session** — les sessions Codex restent associées au même compte entre les échanges
-- 🔊 **Améliorations de la synthèse vocale Inworld** — catalogues de voix, streaming et améliorations de la latence
-- 🔑 **Authentification Kiro sans interface graphique** — connexion via le stockage SQLite local de `kiro-cli`, sans navigateur
-- 📉 **Surveillance des quotas et limites de DeepSeek** — utilisation quotidienne et mensuelle affichée dans le tableau de bord
-- 🔄 **Stratégie de routage tenant compte des réinitialisations** — les combinaisons privilégient désormais les comptes dont la fenêtre de quota sera réinitialisée le plus tôt
-- ⏱️ **`fallbackDelayMs`** et **détection dynamique de la limite d’outils** — réglage plus précis du délai de repli et limites du nombre d’outils propres à chaque fournisseur
-- 🔧 **Dégradation du mode en arrière-plan (Responses API)** — bascule vers le mode synchrone avec un avertissement structuré lorsqu’un service en amont ne prend pas en charge l’interrogation en arrière-plan
-- 🚦 **Classification des erreurs 429 par fournisseur** + option `useUpstream429BreakerHints` — comportement plus précis du coupe-circuit grâce aux indications de limitation de débit fournies en amont
-- 🩺 **Tableau de bord des délais de récupération des modèles** — visualisez les verrouillages par modèle et réactivez-les manuellement depuis l’interface
-- 🔒 **Détection dynamique des certificats MITM sous Linux** — fonctionne sur Debian/Ubuntu, Fedora/RHEL, Arch et d’autres distributions
-- 💻 **Suite d’améliorations de la CLI** — plus de 20 commandes, notamment `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Découverte des modèles d’embedding Qdrant** — détection automatique du modèle du magasin vectoriel
-- 🔑 **Clés API / clés Bearer avec la portée `manage`** — effectuez des opérations d’administration par programmation via l’API
-- 🏥 **Analyses de l’état des cibles de combinaison** + **constructeur de combinaisons structuré** — état par cible et constructeur d’interface permettant d’assembler des étapes `(provider, model, connection)`
-- 🤝 **Fournisseur OAuth GitLab Duo** — connexion avec les identifiants GitLab
-- 🧠 **Cache de relecture du raisonnement** — persistance hybride en mémoire et dans SQLite des traces de raisonnement
+- 🤖** Auto Combo / Routage automatique sans configuration** — utilise les préfixes `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Soutenu par un moteur de notation à 16 facteurs et 6 sélectionnés** packs de modes** (expédition rapide, économique, qualité d'abord, convivial hors ligne, fiabilité d'abord, mode chaos)
+- 🆕** Fournisseur de code de commande** (#2199) enregistrement de première classe — avec catalogue de modèles et suivi des quotas
+- 🆕** Fournisseur Z.AI** — nouveau fournisseur gratuit avec étiquettes de quota
+- 🎬** extension multimédia KIE** catalogue étendu — comprenant des modèles de génération vidéo
+- 🔐** authentification Devin** — Desktop importe une clé Devin API existante ; le CLI utilise les informations d'identification `devin auth login` locales
+- 🆓** 8 nouveaux fournisseurs gratuits** — LLM7, Lepton, UncloseAI, BazaarLink, Complétions, Enally, FreeTheAi, Code de commande
+- 🎯** Routage de niveau W1 à W4 prenant en compte le manifeste** Le fournisseur — manifeste la sélection de niveau pondérée par le lecteur
+- 🎨**Cursor parité OpenAI complète** appels de l'outil —, streaming, gestion de session de bout en bout
+- 📊** Utilisation du forfait Cursor Pro** Les données de quota et de cycle — sont apparues dans le tableau de bord des limites du fournisseur
+- ⚡** Répartition des niveaux de service/analyse rapide de niveau Codex** visibilité de la consommation — par niveau
+- 📌** Routage persistant par session** Les sessions — Codex sont épinglées sur le même compte entre les tours
+- 🔊** Améliorations d'Inworld TTS** Améliorations des catalogues vocaux —, du streaming et de la latence
+- 🔑** authentification sans tête Kiro** connexion — via le magasin `kiro-cli` SQLite local, aucun navigateur requis
+- 📉** Surveillance des quotas et des limites DeepSeek** Utilisation de — daily/monthly exposée via le tableau de bord
+- 🔄** Stratégie de routage prenant en compte la réinitialisation** Les combos — préfèrent désormais les comptes dont la fenêtre de quota se réinitialise le plus tôt
+- ⏱️**`fallbackDelayMs`** et** détection dynamique des limites de l'outil** — timing de repli plus fin + limites de nombre d'outils par fournisseur
+- 🔧** Dégradation du mode arrière-plan (Responses API)** — supprime `background: true` et répond de manière synchrone lorsque la demande passe par les achèvements de discussion et enregistre un avertissement
+- 🚦** Classification 429 par fournisseur** + `useUpstream429BreakerHints` active le comportement plus fin du disjoncteur — à l'aide d'indices de limite de débit en amont
+- 🩺** Tableau de bord des temps de recharge du modèle** — observe les verrouillages par modèle et les réactive manuellement à partir du UI
+- 🔒** détection de certificat Linux dynamique MITM** — fonctionne sur Debian/Ubuntu, Fedora/RHEL, Arch et d'autres distributions
+- 💻** suite d'amélioration CLI** — 20 commandes + dont `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** découverte du modèle d'intégration Qdrant** Sonde de modèle de magasin vectoriel automatique —
+- 🔑** Clés API / Clés au porteur avec portée `manage`** — effectue des opérations d'administration par programme via API
+- 🏥** Analyse combinée de la santé des cibles** +** constructeur de combo structuré** — per-target health & UI builder pour l'assemblage des étapes `(provider, model, connection)`
+- 🤝**GitLab Duo fournisseur OAuth** connexion — avec les informations d'identification GitLab
+- 🧠** Cache de relecture de raisonnement** — hybride en mémoire + SQLite persistance des traces de raisonnement
 
-📚 **Documentation associée :** [Framework de compétences](../frameworks/SKILLS.md) · [Système de mémoire](../frameworks/MEMORY.md) · [Agents cloud](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Cache de relecture du raisonnement](../routing/REASONING_REPLAY.md)
+📚** Documents associés :** [Cadre de compétences](../frameworks/SKILLS.md) · [Système de mémoire](../frameworks/MEMORY.md) · [Agents cloud](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Cache de relecture de raisonnement](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Quatre modes pour déboguer les traductions de l’API : **Playground** (convert
 
 ---
 
-## 🎮 Espace de test des modèles _(v2.0.9+)_
+## Aire de jeux modèle 🎮 _ (v2.0.9 +) _
 
-Testez n’importe quel modèle directement depuis le tableau de bord. Sélectionnez le fournisseur, le modèle et le point de terminaison, rédigez des invites avec Monaco Editor, diffusez les réponses en temps réel, interrompez la diffusion en cours et consultez les métriques de temps.
+Testez n’importe quel modèle directement depuis le tableau de bord. Sélectionnez le fournisseur, le modèle et le point de terminaison, rédigez des invites avec Monaco Editor, diffusez les réponses en temps réel, abandonnez en cours de flux et affichez les métriques de synchronisation.
+
+### Aperçu d'un fichier local
+
+Ouvrir** Fichier d'aperçu de l'aire de jeux →** dans une version de tableau de bord contenant le visualiseur. Le navigateur lit uniquement le fichier sélectionné. Le prévisualiser ne l’envoie jamais à un fournisseur ni ne le joint à une demande. Aucun service supplémentaire ou accès au répertoire local n’est nécessaire.
+
+- Ouvrez un dossier ZIP et sélectionnez un membre pour l'inspecter. Le visualiseur accepte jusqu'à 8 MiB par archive, 256 entrées, 2 MiB par membre, 16 MiB d'expansion totale déclarée et un taux de compression maximum de 100 fois. Une archive imbriquée peut être ouverte. Les archives cryptées, divisées, ZIP64, corrompues ou dangereuses ne sont pas prises en charge.
+- Basculer entre** Tableau** et** Source** pour les fichiers CSV et TSV. Les deux vues sont en lecture seule. Les fichiers texte doivent utiliser UTF-8 ou UTF-16 avec une marque d'ordre d'octet pour UTF-16.
+- Pour Markdown, utilisez** Modifier** , alors** Enregistrer une copie** . La copie conserve l'encodage d'origine, la marque d'ordre des octets et les fins de ligne existantes. Les nouvelles lignes utilisent la première ligne se terminant dans le fichier. L'aperçu vérifie la copie avant de choisir une destination. La limite est de 262 144 unités de code UTF-16, en comptant CRLF pour deux. Si le navigateur démarre un téléchargement, vérifiez la copie téléchargée avant de supprimer le brouillon. Une sauvegarde annulée ou échouée laisse l'original et votre modification intacts. Seule la préférence d'affichage Markdown persiste. Effacez la clé de stockage locale `omniroute.playground.markdown-view` du site pour réinitialiser cette préférence.
+- PDF et HTML affichent un texte consultable et sélectionnable. Le spectateur ignore le contenu actif et les médias intégrés. Les aperçus PDF sont limités à 80 pages et 500 000 caractères. Les numérisations d'images uniquement nécessitent une visionneuse externe. Fermez l'aperçu pour libérer le fichier.
+
+### Afficher les références d'images Web
+
+Dans** Aire de jeux → API** , sélectionner** Réponses** , votre modèle et la connexion autorisée. N'utilisez la recherche d'images que lorsque l'itinéraire sélectionné le prend en charge. L'éditeur n'active pas la recherche automatiquement. Un fournisseur peut facturer les recherches. Pour une demande prise en charge, conservez votre modèle et votre saisie existants et utilisez ces [champs documentés](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Les liens vers les images, les légendes disponibles et les pages sources apparaissent au-dessus de la réponse brute. L'ouverture d'un lien contacte ce site. Un itinéraire en texte uniquement peut ne renvoyer aucune image. Supprimez les options d’image et les résultats inclus pour ne plus les demander. Pour les entrées d'image avec des détails `original` explicitement demandés, le tableau de bord signale un détail différent lorsque le fournisseur identifie la même entrée et signale une modification. Sans cette preuve, les détails réels restent inconnus. Aucune des deux fonctionnalités n’établit ce qu’un abonnement particulier prend en charge.
 
 ---
 

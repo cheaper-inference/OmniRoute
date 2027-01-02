@@ -87,11 +87,11 @@
 
 ## B轴—中继路由后端（调度侧）
 
-只有中继代理路径`/api/v1/relay/chat/completions`选择调度后端；主`/api/v1/chat/completions`表面从不咨询`routingBackend.ts`。
+中继代理路径`/api/v1/relay/chat/completions`选择调度后端。 `/v1/chat/completions`和`/v1/messages`通过`src/shared/services/bifrost/bifrostRouting.ts`读取相同的设置，并在本机管道上保留一些请求：请参阅[Bifrost 端点](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes)。
 
 - **选择**(`resolveRelayRoutingBackend`)：单个全局环境切换— `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}。如果未设置， `auto`在配置 Bifrost 时为+启用，否则为`ts`。
 - **行为：**
-  - `bifrost` （强制）：Bifrost 失败→硬`502`，无回退。
+  - `bifrost` （强制）：Bifrost 失败→硬`502`，无回退。保持本机状态的请求（编辑开关打开，或者代理防护将拒绝客户端）由本机管道提供服务。
   - `auto`：尝试 Bifrost，在failure/cooldown上默默地切换到本机。
   - `ts` / post-fallback：本机`open-sse` translator/executor管道。
 - **冷却：** `bifrostCooldown.ts`中的 per-`baseUrl`失败冷却时间。

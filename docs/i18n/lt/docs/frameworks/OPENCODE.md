@@ -12,12 +12,12 @@
 
 ---
 
-## 1 kelias — CLI generatorius (neįdiegta npm)
+## 1 kelias — CLI generatorius (be npm install)
 
 Rekomenduojama galutiniams vartotojams. Siunčiame su OmniRoute. Rašo `opencode.json` vietoje.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

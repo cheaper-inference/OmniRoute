@@ -60,7 +60,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 | ملف                      | غاية                                                                      |
 | ------------------------ | ------------------------------------------------------------------------- |
-| `README.md`              | الصفحة المقصودة: نظرة عامة على الميزات والبدء السريع وطرق التثبيت         |
+| `README.md`              | الصفحة المقصودة: نظرة عامة على الميزات، والبدء السريع، وطرق التثبيت       |
 | `CHANGELOG.md`           | سجل التغيير لكل إصدار (يتم طي الأجزاء من `changelog.d/` هنا)              |
 | `ROADMAP.md`             | خارطة الطريق العامة                                                       |
 | `LICENSE`                | ترخيص MIT                                                                 |
@@ -75,10 +75,10 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ملف         | غاية                                                                          |
 | ----------- | ----------------------------------------------------------------------------- |
 | `AGENTS.md` | مصدر واحد للحقيقة لكل مساعد AI : الاتفاقيات، وبوابات الجودة، والقواعد الصارمة |
-| `CLAUDE.md` | دلتا خاصة بكلود كود؛ واردات `AGENTS.md`                                       |
+| `CLAUDE.md` | Claude Code-دلتا محددة؛ واردات `AGENTS.md`                                    |
 | `GEMINI.md` | دلتا الجوزاء محددة. يشير إلى `AGENTS.md`                                      |
 
-توجد أيضًا أدلة متداخلة بجانب الكود الذي تصفه: `open-sse/services/AGENTS.md` و `src/lib/db/AGENTS.md`.
+توجد أيضًا أدلة متداخلة بجوار الكود الذي تصفه: `open-sse/services/AGENTS.md` و `src/lib/db/AGENTS.md`.
 
 ### بيانات الحزمة وسلسلة أدوات العقدة
 
@@ -109,22 +109,22 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### الوبر والتنسيق
 
-| ملف                                       | غاية                                                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | التكوين المسطح الرئيسي ESLint (`npm run lint`، مع `config/quality/eslint-suppressions.json`)      |
-| `eslint.complexity-ratchets.config.mjs`   | التكوين المستقل الذي يستخدمه التعقيد والتعقيد المعرفي يتصاعد في تمريرة ESLint واحدة               |
-| `eslint.complexity.config.mjs`            | التكوين المستقل مع `complexity` + `max-lines-per-function` الأساسي فقط (يستخدم بواسطة الاختبارات) |
-| `prettier.config.mjs` / `.prettierignore` | قواعد Prettier والاستثناءات                                                                       |
-| `.editorconfig`                           | الإعدادات الافتراضية للمحرر (مسافة بادئة ذات مسافتين)                                             |
-| `.markdownlint.json`                      | لينت تخفيض السعر الاستشاري (`npm run lint:md`)                                                    |
-| `.vale.ini`                               | الوبر النثري الاستشاري (`npm run lint:prose`)، المفردات في `.vale/`                               |
+| ملف                                       | غاية                                                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | التكوين المسطح الرئيسي ESLint (`npm run lint`، مع `config/quality/eslint-suppressions.json`)       |
+| `eslint.complexity-ratchets.config.mjs`   | التكوين المستقل الذي يستخدمه التعقيد والتعقيد المعرفي يتصاعد في تمريرة ESLint واحدة                |
+| `eslint.complexity.config.mjs`            | التكوين المستقل مع `complexity` + `max-lines-per-function` الأساسي فقط (يستخدم بواسطة الاختبارات)  |
+| `prettier.config.mjs` / `.prettierignore` | قواعد Prettier والاستثناءات                                                                        |
+| `.editorconfig`                           | الإعدادات الافتراضية للمحرر (مسافة بادئة ذات مسافتين)                                              |
+| `.markdownlint.json`                      | لينت تخفيض السعر الاستشاري (`npm run lint:md`)، الملفات التي يتخطىها في `.markdownlint-cli2.jsonc` |
+| `.vale.ini`                               | الوبر النثري الاستشاري (`npm run lint:prose`)، المفردات في `.vale/`                                |
 
 ### الاختبارات والتقييم والتغطية
 
 | ملف                           | غاية                                                                                                      |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `vitest.config.ts`            | مجموعة jsdom Vitest : `npm run test:vitest:ui` (لوحة المعلومات `.tsx` والخطافات واختبارات memory/skills ) |
-| `vitest.mcp.config.ts`        | مجموعة العقدة Vitest : `npm run test:vitest` (MCP ، autoCombo، combo، API `.spec.ts`)                     |
+| `vitest.mcp.config.ts`        | مجموعة العقدة Vitest : `npm run test:vitest` (MCP، autoCombo، combo، API `.spec.ts`)                      |
 | `vitest.quarantine.config.ts` | يقوم بتشغيل الملفات المعزولة المدرجة في `config/quality/vitest-exclusions.json`                           |
 | `vitest.e2e-live.config.ts`   | أجنحة Vitest للخادم المباشر (`tests/e2e/ecosystem.test.ts`، `tests/e2e/protocol-clients.test.ts`)         |
 | `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                             |
@@ -220,7 +220,7 @@ src/
 | `app/(dashboard)/dashboard/`                                        | مجلد واحد لكل قسم من لوحة المعلومات (المقدمون، المجموعات، السجلات، الاستخدام، التكاليف، ذاكرة التخزين المؤقت، الضغط، الذاكرة، الملعب، أدوات البحث، الإعدادات، الأدوات، ...)                      |
 | `app/(dashboard)/home/`                                             | الشاشة الرئيسية والحاجيات الخاصة بها                                                                                                                                                             |
 | `app/docs/`                                                         | يعرض عارض المستندات أقسام Fumadocs المدرجة في `source.config.ts`                                                                                                                                 |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | تخطيط الجذر، إدخال الجذر (عمليات إعادة التوجيه)، بيان PWA ، CSS العالمي                                                                                                                          |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | تخطيط الجذر، إدخال الجذر (عمليات إعادة التوجيه)، بيان PWA، CSS العالمي                                                                                                                           |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | حدود الخطأ والاحتياطيات                                                                                                                                                                          |
 
 تتبع طرق API `Route → CORS → Zod validation → optional auth → policy → handler`; انظر [ARCHITECTURE.md](ARCHITECTURE.md) و [API_REFERENCE.md](../reference/API_REFERENCE.md).
@@ -233,20 +233,20 @@ src/
 
 | منطقة                     | المجلدات / الملفات                                                                                                  | الغوص العميق                                                                                                                                   |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| قاعدة البيانات            | وحدات المجال `db/` — ، `migrations/`، `adapters/`، `repositories/`، `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md) ، [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                           |
-| الاستخدام والحصة والإنفاق | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md) ، [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                   |
+| قاعدة البيانات            | وحدات المجال `db/` —، `migrations/`، `adapters/`، `repositories/`، `migrationRunner/`                               | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md)، [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| الاستخدام والحصة والإنفاق | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md)، [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | مقدمي الخدمات والنماذج    | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
 | OAuth وأوراق الاعتماد     | `oauth/` (مقدمو الخدمات/، الخدمات/، الأدوات/)، `zed-oauth/`، `copilot/`، `cursor/`، `credentialHealth/`             | `resolvePublicCred()` (مستند المشغل، لم يتم تقديمه للعامة)                                                                                     |
 | السلامة والحوكمة          | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | مميزات الوكيل             | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | الإضافات والخدمات         | `plugins/` و `services/` (مثبتو الخدمة المضمنة والمشرفون)                                                           | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
 | التوجيه والمرونة          | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
-| الوكلاء والشبكات          | `proxyHealth/`، `proxySubscription/`، `proxyRelay/`، `proxyEvents/`، وحدات النفق                                    | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md) ، [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                          |
+| الوكلاء والشبكات          | `proxyHealth/`، `proxySubscription/`، `proxyRelay/`، `proxyEvents/`، وحدات النفق                                    | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md)، [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | الوظائف والجدولة          | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | إمكانية الملاحظة والتصدير | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
 | التكامل CLI و IDE         | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
 | مصادر السياق              | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
-| ميزات أخرى                | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md) ، [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                |
+| ميزات أخرى                | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md)، [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
 وحدات المستوى الأعلى تستحق المعرفة:
 
@@ -273,20 +273,20 @@ src/
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
-| طريق                                                           | غاية                                                                                                                                                |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | محرك السياسة                                                                                                                                        |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | القرارات الاحتياطية، سياسة الإغلاق، قواعد التكلفة                                                                                                   |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | ذاكرة التخزين المؤقت للحصة واستمرارية اللقطة                                                                                                        |
-| `domain/assessment/`                                           | التقييم النموذجي (المقيم، المصنف، المعالج الذاتي)                                                                                                   |
-| `server/authz/`                                                | خط أنابيب التفويض وحارس الطريق (`routeGuard.ts`) — راجع [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md) ، [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
-| `server/origin/`, `server/cors/`                               | Public/MCP/WS قرار الأصل و CORS — انظر [CORS.md](../security/CORS.md)                                                                               |
-| `server/ws/`                                                   | لوحة القيادة الحية لخادم WebSocket                                                                                                                  |
-| `shared/components/`                                           | مكونات لوحة المعلومات والمحولات عبر `packages/ui-kit` — راجع [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                   |
-| `shared/constants/`                                            | كتالوج الموفرين (`providers.ts`)، استراتيجيات التوجيه، أدوات CLI ، خريطة الأيقونات، قائمة رفض رأس المنبع، ...                                       |
-| `shared/validation/`                                           | مخططات Zod ومساعدي التحقق من الصحة                                                                                                                  |
-| `shared/utils/`                                                | قاطع الدائرة، مصادقة مفتاح API، مهلات الجلب، إشارات الميزات، ...                                                                                    |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | البرامج الوسيطة للدخول إلى الدردشة، ومساعدي الشبكة، وخدمات العملاء، وخطافات React                                                                   |
+| طريق                                                           | غاية                                                                                                                                               |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | محرك السياسة                                                                                                                                       |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | القرارات الاحتياطية، سياسة الإغلاق، قواعد التكلفة                                                                                                  |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | ذاكرة التخزين المؤقت للحصة واستمرارية اللقطة                                                                                                       |
+| `domain/assessment/`                                           | التقييم النموذجي (المقيم، المصنف، المعالج الذاتي)                                                                                                  |
+| `server/authz/`                                                | خط أنابيب التفويض وحارس الطريق (`routeGuard.ts`) — راجع [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md)، [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS قرار الأصل و CORS — انظر [CORS.md](../security/CORS.md)                                                                              |
+| `server/ws/`                                                   | لوحة القيادة الحية لخادم WebSocket                                                                                                                 |
+| `shared/components/`                                           | مكونات لوحة المعلومات والمحولات عبر `packages/ui-kit` — راجع [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                  |
+| `shared/constants/`                                            | كتالوج الموفرين (`providers.ts`)، استراتيجيات التوجيه، أدوات CLI، خريطة الأيقونات، قائمة رفض رأس المنبع، ...                                       |
+| `shared/validation/`                                           | مخططات Zod ومساعدي التحقق من الصحة                                                                                                                 |
+| `shared/utils/`                                                | قاطع الدائرة، مصادقة مفتاح API، مهلات الجلب، إشارات الميزات، ...                                                                                   |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | البرامج الوسيطة للدخول إلى الدردشة، ومساعدي الشبكة، وخدمات العملاء، وخطافات React                                                                  |
 
 ---
 
@@ -557,11 +557,12 @@ scripts/
 
 ## `deploy/` — Kubernetes
 
-| طريق                                               | غاية                                                                                           |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | مخطط الخوذة (`Chart.yaml`، `values.yaml`، قوالب النشر، الخدمة، الدخول، PVC، Secret، configmap) |
-| `deploy/kubernetes/base/`                          | تخصيص القاعدة (مساحة الاسم، النشر، الخدمة، PVC، configmap، `secret.example.yaml`)              |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | التراكبات الخاصة بالمجموعة (الدخول، فئة التخزين، الموارد، المجسات)                             |
+| طريق                                               | غاية                                                                                            |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | مخطط الخوذة (`Chart.yaml`، `values.yaml`، قوالب النشر، الخدمة، الدخول، PVC، Secret، configmap)  |
+| `deploy/kubernetes/base/`                          | تخصيص القاعدة (مساحة الاسم، النشر، الخدمة، PVC، configmap، سياسة الشبكة، `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | التراكبات الخاصة بالمجموعة (فئة التخزين والموارد والمسابير)                                     |
+| `deploy/kubernetes/components/`                    | قم باختيار Ingress لـ ingress-nginx أو Traefik، ولكل منها قاعدة NetworkPolicy الخاصة بها        |
 
 انظر [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

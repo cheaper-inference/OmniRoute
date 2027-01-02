@@ -303,6 +303,8 @@ Sebaik sahaja penguatkuasaan bermula, kemas kini katalog langsung, promosi, tawa
 2. Masukkan kod yang dipaparkan di [github.com/login/device](https://github.com/login/device) dan benarkan peranti. Aliran peranti GitHub tidak meminta skop OAuth.
 3. OmniRoute menghantar token ke pelayan suapan Radar. Radar menyemak bintang anda dan mengembalikan pas yang ditandatangani. Papan pemuka mencuba semula penyegerakan apabila semakan berjaya dan penyegerakan didayakan. Jika Radar tidak dapat mencari bintang, bintangkan repositori dan pilih** Semak semula** atau gunakan `--recheck` untuk menggunakan semula token yang disimpan.
 
+Apabila `GET /health` terakhir melaporkan `mode` sebagai `off`, tiada bintang diperlukan. `omniroute radar star` dan `--recheck` berkata demikian dan keluar dengan kod 0, tanpa log masuk GitHub atau permintaan kepada Radar.
+
 OmniRoute memanggil `POST https://github.com/login/device/code` untuk meminta kod dan `POST https://github.com/login/oauth/access_token` untuk meninjau token. Radar mengendalikan semakan bintang repositori pada pelayan suapannya. Semasa penyegerakan, OmniRoute cuba memperbaharui pas hampir tamat tempoh atau selepas suapan melaporkan ia tamat tempoh.
 
 ### Penyimpanan dan penyingkiran
@@ -332,6 +334,8 @@ Laluan ini memerlukan pengesahan dan bendera `RADAR_ENABLED` yang didayakan.
 | `POST`   | `/api/radar/star/poll`    | Tinjauan untuk mendapatkan kebenaran dan sahkan bintang. |
 | `POST`   | `/api/radar/star/recheck` | Sahkan bintang menggunakan token yang disimpan.          |
 | `DELETE` | `/api/radar/star`         | Kosongkan kebenaran yang disimpan.                       |
+
+`start` dan `recheck` menjawab `409` dengan kod `star_not_required` apabila `mode` terakhir dilaporkan ialah `off`.
 
 ---
 

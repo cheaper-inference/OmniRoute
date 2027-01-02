@@ -313,13 +313,13 @@ saat yang paling buruk.
 
 ## Sumber (amalan terbaik industri)
 
-- Model Kematangan DevSecOps OWASP (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Bersih Semasa Anda Mengekod" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Penguncian Kualiti (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Penambahbaikan Kod Berterusan Menggunakan Penguncian (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- Laporan Keadaan DevOps DORA 2024 — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Amalan terbaik pengujian mutasi (Stryker) — https://stryker-mutator.io
-- Liputan sebagai antipola (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- 10 Risiko Utama OWASP untuk Aplikasi LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Pengujian kontrak (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Model Kematangan (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Bersihkan seperti Kod Anda" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Ratchets Kualiti (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Penambahbaikan Kod Berterusan Menggunakan Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Negeri DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Amalan terbaik ujian mutasi (Stryker) — <https://stryker-mutator.io>
+- Liputan sebagai anti-corak (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 untuk Aplikasi LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Ujian kontrak (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

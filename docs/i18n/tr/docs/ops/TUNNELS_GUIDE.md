@@ -174,37 +174,57 @@ Yanıt, atanan `publicUrl` (örn. `https://abcd-1234.ngrok-free.app`) içerir. �
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts`, yerel API portunu **Funnel** (Tailscale'in serve için genel internet çıkışı) aracılığıyla kullanıma açmak üzere sistemdeki `tailscale` CLI'ını yönetir. Kurulum, oturum açma, daemon başlatma, etkinleştirme ve devre dışı bırakma dahil olmak üzere yaşam döngüsünün tamamını destekler.
+`src/lib/tailscaleTunnel.ts` yerel API portunu açığa çıkarmak için `tailscale` CLI sistemini düzenler.** Huni** (Tailscale hizmet için genel internet çıkışı). Tüm yaşam döngüsünü destekler: yükleme, oturum açma, daemon başlatma, etkinleştirme, devre dışı bırakma.
 
-Uygulama, `tailscale funnel --bg <port>` komutunu (arka plan modu) çağırır. Genel URL, `https://<machine>.<tailnet>.ts.net/` biçimindedir.
+Uygulama `tailscale funnel --bg <port>` (arka plan modu) çağırır. Genel URL `https://<machine>.<tailnet>.ts.net/` şeklindedir.
 
-### Ön koşullar
+### Önkoşullar
 
-1. Tailscale'i kurun (veya bunu OmniRoute'a yaptırın — aşağıdaki `install` endpoint'ine bakın).
-2. Oturum açın (`tailscale login` veya OmniRoute'un `login` endpoint'i aracılığıyla).
-3. Tailscale yönetici konsolunda tailnet'iniz için Funnel'ı etkinleştirin:
+1. Tailscale yükleyin (veya OmniRoute yapmasına izin verin — aşağıdaki `install` uç noktasına bakın).
+2. Oturum açın (`tailscale login` veya OmniRoute `login` uç noktası aracılığıyla).
+3. Tailscale yönetici konsolunda kuyruk ağınız için Huniyi etkinleştirin:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linux ve macOS'te daemon'ın (`tailscaled`) denetlenmesi için `sudo` gerekir. POST endpoint'leri, isteğe bağlı bir `sudoPassword` alanını kabul eder; bu alan, çağrı süresince OmniRoute'un MITM parola önbelleğine (`getCachedPassword` / `setCachedPassword`) iletilir. Windows, `C:\Program Files\Tailscale\tailscale.exe` konumundaki varsayılan hizmet kurulumunu kullanır.
+Linux ve macOS arka plan programının (`tailscaled`) kontrol edilmesi için `sudo` ihtiyacı vardır. POST uç noktaları, çağrı süresince OmniRoute MITM parola önbelleğine (`getCachedPassword` / `setCachedPassword`) iletilen isteğe bağlı bir `sudoPassword` alanını kabul eder. Windows `C:\Program Files\Tailscale\tailscale.exe` adresindeki varsayılan hizmet kurulumunu kullanır.
 
-### REST endpoint'leri
+### Etkinleştirme ve Durdurma neleri değiştirir?
 
-Kurulum, oturum açma, daemon ve tünel ayrı işlemler olduğundan Tailscale, diğer backend'lerden daha kapsamlı bir arayüze sahiptir.
+OmniRoute Tailscale bir girişi yönetir: 443 numaralı bağlantı noktasındaki `/`, kendi API bağlantı noktasını işaret eder.
 
-| Endpoint                              | Yöntem | Amaç                                                                        |
-| ------------------------------------- | ------ | --------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Birleştirilmiş tünel durumu (`phase`, `tunnelUrl`, `apiUrl` vb.)            |
-| `/api/tunnels/tailscale/check`        | `GET`  | Alt düzey denetim: kurulu mu? Oturum açık mı? Daemon çalışıyor mu?          |
-| `/api/tunnels/tailscale/install`      | `POST` | Tailscale'i kur (SSE ile aktarılan ilerleme olayları) — Linux/macOS         |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Linux/macOS'te `tailscaled`'ı başlat                                        |
-| `/api/tunnels/tailscale/login`        | `POST` | Oturum açma akışını başlat; tarayıcıda açılacak `authUrl` değerini döndürür |
-| `/api/tunnels/tailscale/enable`       | `POST` | API portu için Funnel'ı başlat                                              |
-| `/api/tunnels/tailscale/disable`      | `POST` | Funnel'ı durdur                                                             |
+**Olanak vermek** bu girişi açar. 443 numaralı bağlantı noktası zaten başka bir Tailscale girişi tarafından kullanıldığında veya mevcut girişler okunamadığında `409` nedeni ile birlikte yanıt verir ve hiçbir şeyi değiştirmez.
 
-Tüm Tailscale endpoint'leri yönetim kimlik doğrulaması gerektirir (bkz. `routeUtils.ts ::
-requireTailscaleAuth`).
+**Durmak** bu girişi kapatır, ardından onaylamak için girişleri tekrar okur. Bu onaylanamıyorsa `500` yanıtını verir, tünel etkin olarak işaretlenmiş olarak kalır ve durumu `tailscale funnel status` ile kontrol edebilirsiniz. Cevabın iki alanı daha var:
 
-Etkinleştirme örneği:
+| Alan     | Değer            | Anlam                                                                                  |
+| -------- | ---------------- | -------------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Huni kapalı                                                                            |
+| `funnel` | `closed_port`    | Huni kapalı ve Huni artık 443 numaralı bağlantı noktasının tamamı için kapalı          |
+| `funnel` | `open_elsewhere` | OmniRoute girişi kapalı, ancak bir diğeri 443 numaralı bağlantı noktasını açık tutuyor |
+| `daemon` | `stopped`        | OmniRoute `tailscaled` başlamıştı ve bitti                                             |
+| `daemon` | `not_ours`       | OmniRoute `tailscaled` başlatmadı, dolayısıyla çalışmaya devam ediyor                  |
+| `daemon` | `needs_password` | OmniRoute `tailscaled` başlattı ancak durdurmak için `sudoPassword` ihtiyacı var       |
+| `daemon` | `unverified`     | OmniRoute `tailscaled` başlatıp bitirmediği kesin değil                                |
+| `daemon` | `kept_in_use`    | OmniRoute `tailscaled` başlattı ancak onun aracılığıyla başka bir şey sunuluyor        |
+
+Windows Tailscale tüm makinenin bir hizmetidir ve OmniRoute onu asla durdurmaz.
+
+### REST uç noktaları
+
+Tailscale diğer arka uçlardan daha zengin bir yüzeye sahiptir çünkü kurulum, oturum açma, arka plan programı ve tünel ayrı konulardır.
+
+| Uç nokta                              | Yöntem | Amaç                                                                   |
+| ------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Toplu tünel durumu (`phase`, `tunnelUrl`, `apiUrl` vb.)                |
+| `/api/tunnels/tailscale/check`        | `GET`  | Alt düzey kontrolü: kurulu mu? giriş yaptınız mı? daemon çalışıyor mu? |
+| `/api/tunnels/tailscale/install`      | `POST` | Tailscale (SSE akışlı ilerleme olayları) yükleyin — Linux/macOS        |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `tailscaled` Linux/macOS başlatın                                      |
+| `/api/tunnels/tailscale/login`        | `POST` | Giriş akışını başlatın; bir tarayıcıda açmak için `authUrl` döndürür   |
+| `/api/tunnels/tailscale/enable`       | `POST` | API bağlantı noktası için Dönüşüm Hunisini başlatın                    |
+| `/api/tunnels/tailscale/disable`      | `POST` | Huniyi Durdur                                                          |
+
+Tüm Tailscale uç noktaları yönetim kimlik doğrulaması gerektirir (bkz. `routeUtils.ts :: requireTailscaleAuth`).
+
+Örnek etkinleştirme:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -213,13 +233,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Funnel, yönetici konsolunda etkinleştirilmemişse yanıt, `funnelNotEnabled: true` değerinin yanı sıra tarayıcıda açılacak bir `enableUrl` içerir.
+Huni yönetici konsolunda etkinleştirilmemişse yanıt, `funnelNotEnabled: true` yanı sıra tarayıcıda açılacak bir `enableUrl` de içerir.
 
 ### İsteğe bağlı ortam değişkenleri
 
-| Değişken        | Amaç                                          |
-| --------------- | --------------------------------------------- |
-| `TAILSCALE_BIN` | `tailscale` ikili dosya yolunu geçersiz kılma |
+| Değişken        | Amaç                                  |
+| --------------- | ------------------------------------- |
+| `TAILSCALE_BIN` | `tailscale` ikili yolunu geçersiz kıl |
 
 ## Uç nokta özeti
 
@@ -290,15 +310,19 @@ OmniRoute ilk kullanımda otomatik yüklemeyi dener. Yükleme engellendiyse (kı
 
 ### "ngrok: kimlik doğrulama belirteci gerekli"
 
-`phase: "needs_auth"` hiçbir kimlik doğrulama belirtecinin bulunmadığı anlamına gelir. `NGROK_AUTHTOKEN` `.env` ayarlayın, kontrol paneli aracılığıyla yapılandırın veya bu makineden veya yerel ağından `authToken` POST gövdesine iletin.
+`phase: "needs_auth"` kimlik doğrulama belirtecinin bulunmadığı anlamına gelir. `NGROK_AUTHTOKEN` `.env` ayarlayın, kontrol paneli aracılığıyla yapılandırın veya bu makineden veya yerel ağından `authToken` POST gövdesine iletin.
 
 ### "kuyruk ölçeği: huni etkin değil"
 
 Etkinleştirme yanıtı `funnelNotEnabled: true` içerdiğinde, kuyruk ağınız için Huni devre dışı bırakılır. Döndürülen `enableUrl` (veya yönetici konsolu özellik sayfasını) açın ve Huni'yi açın.
 
+### "443 numaralı bağlantı noktası zaten başka bir Tailscale girişi tarafından kullanılıyor"
+
+443 numaralı bağlantı noktasını neyin kullandığını görmek için `tailscale serve status` çalıştırın. Bu girişi başka bir bağlantı noktasına taşıyın veya kapatın, ardından Dönüşüm Hunisini yeniden etkinleştirin.
+
 ### Tünel URL değişiklikleri OAuth kırıyor
 
-ngrok ayrılmış bir alan adı veya Tailscale Hunisi ile kullanın (her ikisi de düğüm başına kararlıdır). Cloudflare Hızlı Tünellerin tasarımı geçicidir ve uzun ömürlü OAuth geri aramaları için önerilmez.
+ngrok ayrılmış bir alanla veya Tailscale Funnel ile kullanın (her ikisi de düğüm başına kararlıdır). Cloudflare Hızlı Tünellerin tasarımı geçicidir ve uzun ömürlü OAuth geri aramaları için önerilmez.
 
 ### Tailscale için Linux/macOS izin reddedildi
 

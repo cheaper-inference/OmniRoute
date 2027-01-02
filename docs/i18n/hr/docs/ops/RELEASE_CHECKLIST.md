@@ -38,7 +38,16 @@ npm run test:e2e           # neobavezno, ali preporučeno
 
 **Jednokratna postavka (vlasnik):** npmjs.com → paket `omniroute` → postavke → _Trusted Publisher_ → GitHub: vlasnik `diegosouzapw`, repo `OmniRoute`, tijek rada `npm-publish.yml` (okruženje: nema). Dok to ne postoji, automatski korak ne uspijeva s `ENEEDAUTH`: ponovno slanje s `publish_mode=staged` (ispod) ili `direct`.
 
-Pošaljite `npm-publish.yml` na referencu kandidata sa `dry_run=true` da biste potvrdili njegovu arhivu i instalirali matricu bez objavljivanja. Sažetak izvođenja bilježi SHA-256.
+**Obavezno prije svake oznake:** pošalji `npm-publish.yml` sa `dry_run=true` na posljednjem predanju. Gradi, pakira, diže i instalira tarball na način na koji to radi objavljivanje, bez objavljivanja; sažetak izvođenja bilježi SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **zelena** znači da su `publish` i svaka `validate-npm-install` noga uspjeli i da su poslovi objavljivanja preskočeni.
+- **crveno** znači bez oznake: popravite granu za otpuštanje i uvježbajte novu glavu.
+- Probajte ponovo kada se otpremljena datoteka promijeni od probe ili kada je starija od 24 sata: `npm install` razrješava raspone ovisnosti na dan kada se pokrene.
+- Oznaka ide na commit `main`. Pokrenite `git fetch origin main`. Ako `git diff --name-only <rehearsed commit> origin/main` ispisuje datoteku koja se šalje, ponovite i `main` (`--ref main`).
 
 ### Postupno izdavanje (na zahtjev — `publish_mode=staged`)
 
@@ -47,7 +56,7 @@ Tijek rada npm-publish više ne objavljuje izravno: pokreće zapakirani tarball 
 **Tijek vlasnika nakon što tijek rada postane zelen:**
 
 1. `npm stage list omniroute` — pronađite ID faze (također ispisan u sažetku tijeka rada).
-2. Provjerite stupnjevite bajtove (preporučuje se): `npm stage download <id>`, zatim instalirajte preuzetu arhivu u privremeni prefiks i pokrenite je (`npm run check:pack-boot` automatizira isti paket → instalirajte → presudu o pokretanju u CI).
+2. Provjerite stupnjevane bajtove (preporučuje se): `npm stage download <id>`, zatim instalirajte preuzetu arhivu u privremeni prefiks i pokrenite je (`npm run check:pack-boot` automatizira isti paket → instalirajte → presudu o pokretanju u CI).
 3. `npm stage approve <id>` — 2FA prompt IS objavljivanje. `npm stage reject <id>` odbacuje.
 4. Mreža nakon objave: verifikator nakon objave (WS1.4 plana v3.8.49) instalira objavljenu verziju iz javnog registra u čisti spremnik i pokreće je.
 
@@ -57,7 +66,7 @@ Tijek rada npm-publish više ne objavljuje izravno: pokreće zapakirani tarball 
 
 **Knjiga slomljenog artefakta (nepromijenjeno):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kao zadani refleks (minute, reverzibilan); `npm unpublish` samo unutar 72h/no-dependents prozora i nikad kao prvi potez. Docker: nikada ne prepisivati oznaku verzije — vraćanje je ponovno usmjeravanje `latest` na posljednji dobar sažetak.
 
-**Docker Hub `latest` (potrebno na svakoj stabilnoj SemVer objavi):** tijek rada `docker-publish` mora označiti** oba** `X.Y.Z` i, kada se `should-promote-latest.sh` složi ovo je najviši stabilni SemVer, `:latest` s** isti sažetak** . Nakon posla: Hub `latest` digest jednak je novom SemVer digestu i `last_updated` premješten. Ne ostavljajte `:latest` na starijoj verziji dok bilješke o izdanju govore o popravcima koji postoje samo na git-u. Sastavite brzi početak korištenja `:latest`; GitOps bi trebao nastaviti pričvršćivati `X.Y.Z`. Pogledajte [Docker kanale izdanja](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
+**Docker Hub `latest` (potreban za svaku stabilnu SemVer objavu):** tijek rada `docker-publish` mora označiti** oba** `X.Y.Z` i, kada se `should-promote-latest.sh` složi ovo je najviši stabilni SemVer, `:latest` s** isti sažetak** . Nakon posla: Hub `latest` digest jednak je novom SemVer digestu i `last_updated` premješten. Ne ostavljajte `:latest` na starijoj verziji dok bilješke o izdanju govore o popravcima koji postoje samo na git-u. Sastavite brzi početak korištenja `:latest`; GitOps bi trebao nastaviti pričvršćivati `X.Y.Z`. Pogledajte [Docker kanale izdanja](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
 
 **repozitorij organizacije Docker Hub (`cheaperinference/omniroute`):** Docker Hub ne može premještati repozitorij između prostora imena, tako da `diegosouzapw/omniroute` čuva svoju povijest povlačenja i svako izdanje, a `mirror-org-dockerhub` posao `docker-publish` a kopira svaku izdanu verziju (i `:latest` kada je promaknut) iz `ghcr.io/cheaper-inference/omniroute` u repozitorij organizacije. Treba `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` tajne; bez njih posao ostaje zelen s upozorenjem "Docker Hub org mirror skipped" i ostali registri objavljuju normalno. Da biste tamo kasnije objavili izdanu verziju, pokrenite** Akcije → Zrcaljenje Docker slike na Docker Hub org → Run workflow** sa `version=X.Y.Z` (i `promote_latest` za najvišu stabilnu verziju): kopira postojeće slike, bez ponovne izgradnje. Pregled Docker čvorišta tog repozitorija postavljen je ručno: API koji ga uređuje odbija tokene za pristup organizaciji. Zalijepite sadržaj `deploy/dockerhub/README.md`, iste datoteke koju tijek rada objave šalje `diegosouzapw/omniroute`.
 
@@ -65,7 +74,7 @@ Isti tijek rada također kopira svako izdanje u naslijeđeni GHCR paket `ghcr.io
 
 ### Slika kandidata za smrznuto izdanje
 
-`docker-publish` preskače guranja u granu izdanja nakon što prestane biti zadana grana. Prije označavanja, ručno pokrenite** slika kandidata Docker** sa `ref` postavljenim na granu smrznutog izdanja ili potpuno uvrštavanje SHA. Tijek rada izrađuje sliku, testira prijavu i pristupne ključeve i prema zadanim postavkama čuva sliku kao trodnevni artefakt bez objavljivanja.
+`docker-publish` preskače guranja u granu izdanja nakon što prestane biti zadana grana. Prije označavanja, ručno pokrenite** slika kandidata Docker** sa `ref` postavljenim na granu za smrznuto izdanje ili punu predaju SHA. Tijek rada izrađuje sliku, provjerava prijavu i pristupne ključeve i prema zadanim postavkama čuva sliku kao artefakt za 3 dana bez objavljivanja.
 
 ### DigitalOcean Marketplace slika
 
@@ -107,7 +116,7 @@ matricu, bez ikakve oznake.
 
 ### Verzija & Dnevnik promjena
 
-- [ ] Pokreni `/version-bump-cc <patch|minor|major>` (vještina Claude koda)
+- [ ] Pokreni `/version-bump-cc <patch|minor|major>` (Claude Code vještina)
   - Kvrge `package.json`, `electron/package.json`
   - Regenerira `CHANGELOG.md` iz git obveza od zadnje oznake
   - Ažurira README.md značke
@@ -241,21 +250,40 @@ Pokrenite NOT `npm run build` nakon čega slijedi zasebni `npm run build:cli` za
 - [ ] `npm run build:release` uspijeva i `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` čisto — bez `app.__qa_backup`, `scripts/scratch`, `package-lock.json` ili drugih lokalnih ostataka
 - [ ] `dist/server.js` postoji nakon izgradnje
-- [ ] Izborni lokalni dim za pakirano vrijeme izvođenja: `npm run dev:candidate -- validate` nakon `npm run dev:candidate -- build` pokreće zapakirani tarball na izoliranom `DATA_DIR` i provjerava `/api/health` + `/v1/models` (pogledajte [Zlatni put doprinosa](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Izborni lokalni dim zapakirano vrijeme izvođenja: `npm run dev:candidate -- validate` nakon `npm run dev:candidate -- build` pokreće zapakirani tarball na izoliranom `DATA_DIR` i provjerava `/api/health` + `/v1/models` (pogledajte [Zlatni put doprinosa](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+
+<a id="tagging--release"></a>
 
 ### Označavanje i otpuštanje
 
-- [ ] Pokrenite `/generate-release-cc` (vještina Claude koda):
+- [ ] Prije spajanja izdanja PR: svaka noga od**Docker instalacijska provjera valjanosti** uspjelo naopako. Zatvaranjem PR poništavaju se izvođenja koja su još u redu čekanja ili su u tijeku
+- [ ] Prije oznake: `npm-publish.yml` proba (`dry_run=true`) je zelena za obvezivanje na oznaku ( [detalji](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Na glavi izdanja PR, `Lint`, `Build` i `Unit Tests` poslovi su završili kao `success`. `Gate / CI` također prolazi kada su preskočeni
+- [ ] Nakon spajanja pokrenite `git fetch origin main` i usporedite datoteke: `git diff --name-only <release PR head> origin/main`. Nema izlaza znači da `main` ima iste datoteke kao i PR. Prije oznake pričekajte svaki posao `main` pokretanja, jer se neki izvode samo tamo, kao što su `Ecosystem E2E` i `Electron Package Smoke`. Iznimka su `Unit Tests`, koji su već prošli PR, i poslovi koji ih trebaju: `Coverage`, `SonarQube`, `Gate / CI` i `CI Dashboard`. Pročitajte ih kada trčanje završi. Crveni posao zaustavlja oznaku dok je netko ne pročita. Bilo kakav izlaz znači čekanje cijele vožnje. U svakom slučaju, npm proba i Docker instalacije iznad ostaju potrebne
+- [ ] Pokreni `/generate-release-cc` (Claude Code vještina):
   - Stvara oznaku `vX.Y.Z`
   - Gura oznaku i granu
   - Otvara GitHub izdanje s tijelom dnevnika promjena
   - Priključuje Electron instalatere (ako su ugrađeni)
+
+Statistika izdanja dolazi iz `CHANGELOG.md` oznake, stoga provjerite ukupne vrijednosti prije označavanja. Tijelo sastavljeno prije posljednjeg mirenja može imati druge točke. Renderirajte obje datoteke zajedno** nakon označavanja** , i zaustaviti ako iscrtavanje ne uspije. Puna knjiga može premašiti GitHub-ovo ograničenje tijela od 125.000 znakova, tako da ide u privitak, a tijelo čuva odabranu skicu s označenom statistikom.
+
 - [ ] Ili ručno:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Treći argument je odabrani nacrt Markdowna: bilješke o nadogradnji, istaknuti dijelovi i zasluge. Bez njega, tijelo ima samo označenu statistiku i pokazivač na privitak.
+
+Koristite svježi izlazni direktorij. Nacrt mora sadržavati jedan `Release by the numbers` odjeljak s oba retka suradnika. Ako je prisutna njegova susjedna oznaka `Entries by type`, mora slijediti njezina tablica. Renderer zamjenjuje generirane tablice s označenom verzijom i zadržava okolne istaknute dijelove; nikad ne čita dnevnik promjena radnog stabla niti ponovno izračunava ukupne iznose doprinositelja. Pregledajte prikazano tijelo i sredstvo prije objavljivanja ili ažuriranja GitHub izdanja. Nemojte objavljivati prethodni nacrt.
 
 ### Rasporedi
 
@@ -275,11 +303,12 @@ Implementirajte vještine koristite lagani rsync tijek — no `npm pack`, no `np
 
 ### Nakon izdanja
 
-- [ ] Pokreni `/capture-release-evidences-cc` (vještina Claude koda)
+- [ ] Prije otvaranja PR koji vraća `main` u sljedeću granu izdanja, pokrenite pravilo kataloga s kojim će se suočiti PR. Pokrenite ga na vlastitoj grani PR(na grani izdanja ispisuje `SKIP`), sa `BASE_SHA` postavljenim na vrh grane izdanja: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, zatim ponovno sa `--catalog=cli`. Otvorite PR spreman za pregled, a ne kao nacrt
+- [ ] Pokreni `/capture-release-evidences-cc` (Claude Code vještina)
   - Snima WebP screenshots/recordings novih značajki
   - Prilaže se bilješkama o izdanju / postu na blogu
 - [ ] Ažurirajte GitHub rasprave / Discord s najavom izdanja
-- [ ] Otvorite prekretnicu za sljedeću verziju
+- [ ] Otvaranje prekretnice za sljedeću verziju
 - [ ] Ako je kritično: prikvačite raspravu ili objavite u `news.json` za banner unutar aplikacije
 
 ### Radarska javna lansirna vrata
@@ -335,34 +364,25 @@ Prije objave bilo kojeg izdanja koje uključuje promjene ugrađenih usluga provj
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` vraća `403 LOCAL_ONLY`
 - [ ] Odgovori s pogreškama iz `/api/services/*` ne sadržavaju `err.stack` ni apsolutne putanje datoteka
 
-## Provjere za v3.8.0+
+## v3.8.0 + provjere
 
-Prije objave bilo kojeg izdanja v3.8.x provjerite i sljedeće stavke:
+Prije slanja bilo kojeg izdanja v3.8.x provjerite ove dodatne stavke:
 
-- [ ] `omniroute --tray` pokreće se na sustavu macOS (systray2 je instaliran u `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` pokreće se na sustavu Linux (zahtijeva DISPLAY; razumljiva pogreška ako nije postavljen)
-- [ ] `omniroute --tray` pokreće se na sustavu Windows (PowerShell NotifyIcon, bez dodatnih binarnih datoteka)
-- [ ] `omniroute config tray enable` stvara unos za automatsko pokretanje; onemogućavanje ga uklanja
-- [ ] `npm install -g omniroute@<this-version>` izvršava postinstall bez fatalnog izlaza
-- [ ] Putanja ažuriranja zadržava neobavezne ovisnosti: `omniroute update --apply` i automatski program za ažuriranje
-      pokreću `npm install -g … --include=optional` kako bi `optionalDependencies` (better-sqlite3,
-      keytar, tls-client i llmlingua SLM skup: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) ostali prisutni nakon ažuriranja. Ultra SLM razina `modelPath` također zahtijeva
-      tinybert model, koji se pri prvoj upotrebi automatski preuzima u `${DATA_DIR}/models/llmlingua`. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) zatim smješta neobavezno zatvaranje SLM-a u
-      `dist/node_modules` kako bi radni proces razriješio JEDNU instancu `@huggingface/transformers` ^4.2.0
-      — samostalno praćenje uključuje samo transformers, a ne dinamički uvezene
-      neobavezne ovisnosti, pa bi bez toga radni proces učitao llmlingua-2 uz transformers iz korijena
-      i SLM razina bi neprimjetno prešla u način otvorenog neuspjeha.
-- [ ] `omniroute status` radi bez `.env` (putanja CLI tokena, samo povratna petlja)
-- [ ] `curl http://localhost:20128/api/shutdown` vraća 401 (ruta koja je uvijek zaštićena)
+- [ ] `omniroute --tray` se pokreće na macOS (systray2 instaliran u `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` se pokreće na Linux (zahtijeva DISPLAY; graciozna pogreška ako nije postavljeno)
+- [ ] `omniroute --tray` se pokreće na Windows (PowerShell NotifyIcon, bez dodatnih binarnih datoteka)
+- [ ] `omniroute config tray enable` stvara unos za automatsko pokretanje; onesposobi ga uklanja
+- [ ] `npm install -g omniroute@<this-version>` radi nakon instalacije bez kobnog izlaza
+- [ ] Putanja ažuriranja zadržava neobavezne deps: `omniroute update --apply` i program za automatsko ažuriranje pokreću `npm install -g … --include=optional` tako da `optionalDependencies` (better-sqlite3, keytar i llmlingua SLM stog: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) preživi ažuriranje. Niz ultra `modelPath` SLM također treba model tinybert koji se automatski preuzima na `${DATA_DIR}/models/llmlingua` pri prvoj upotrebi. Postinstall (`scripts/build/colocateOptionals.mjs`) zatim smješta SLM izborno zatvaranje u `dist/node_modules` tako da radnik razrješava SINGLE `@huggingface/transformers` ^4.3.2 instancu — samostalno praćenje povezuje samo transformatore, a ne dinamički uvezene opcije, tako da bi bez toga radnik učitao llmlingua-2 prema korijenskim transformatorima i SLM razina bi se tiho otvorila.
+- [ ] `omniroute status` radi bez `.env` (CLI tokena, samo povratna petlja)
+- [ ] `curl http://localhost:20128/api/shutdown` vraća 401 (uvijek zaštićena ruta)
 - [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vraća 401 (zaštita povratne petlje)
-- [ ] SQLite izvršno okruženje pri prvom pokretanju razrješava se na `bundled` (ugrađena binarna datoteka valjana je za platformu)
-- [ ] SQLite izvršno okruženje vraća se na `runtime` kada se izbriše `node_modules/better-sqlite3`
-- [ ] Pametni MCP filtar sažima stvarni izlaz `playwright-mcp browser_snapshot` (smanjenje ≥50%)
-- [ ] Svih 10 datoteka `skills/omniroute*/SKILL.md` javno su dostupne putem neobrađenog GitHub URL-a
-- [ ] Čarobnjak za uvođenje prikazuje korak obilaska razina „Kako radi” pri novom postavljanju
-- [ ] Widget pokrivenosti razina na početnoj nadzornoj ploči prikazuje broj konfiguriranih/aktivnih stavki
+- [ ] SQLite runtime rješava se u `bundled` pri prvom pokretanju (binarni paket vrijedi za platformu)
+- [ ] SQLite runtime vraća se na `runtime` kada se `node_modules/better-sqlite3` izbriše
+- [ ] Pametni MCP filtar komprimira stvarni `playwright-mcp browser_snapshot` izlaz (≥ smanjenje od 50%)
+- [ ] Svih 10 `skills/omniroute*/SKILL.md` datoteka javno je dostupno putem raw GitHub URL
+- [ ] Čarobnjak za integraciju prikazuje korak obilaska razine "Kako to radi" na novoj postavci
+- [ ] Widget pokrivenosti razine nadzorne ploče na početnoj stranici prikazuje configured/active brojeve
 
 ---
 
@@ -370,14 +390,14 @@ Prije objave bilo kojeg izdanja v3.8.x provjerite i sljedeće stavke:
 
 Nakon v3.8.59 sljedeća verzija je 3.9.0, a njen vrh postaje dvije dugovječne grane: `stable/v3` (linija v3 LTS, npm `latest`) i `develop` (v4, prebačeno na 4.0.0, npm `nightly`). branch/channel model, forward-port i oznake su u [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; plan je u [ROADMAP](../../ROADMAP.md) (faza 3). Rez se izvodi jednom; 3.8.58 uvježbava ga od kraja do kraja na rašljama, a 3.8.59 zatvara [GO/NO-GO popisom za provjeru](./LTS_GO_NO_GO.md).
 
-### Rad na suho (samo za čitanje, sigurno u svakom trenutku)
+### Rad na suho (samo za čitanje, siguran u svakom trenutku)
 
 ```bash
 npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` ne izvršava ništa: čita git i `gh` i ispisuje cijeli niz — preduvjeta (izvor rješava, izvorno spremište ima punu povijest — plitki klon ne može gurnuti `stable/v3`, strana koja prima odbacuje paket na prvom presađenom roditelju, tako da izrezuje iz punog klona ili `git fetch --unshallow origin` postoji prva — prethodna oznaka, `package.json` je ciljna verzija, problem `release-freeze` je otvoren, nema otvaranja `Release branch not green` problem na postojećoj grani izdanja — grana koja ne postoji javlja `?` nepoznato, nikad zeleno — omni-queue postavlja izdanje PRs (G11: `config/merge-queue/config.json` valjan, njegov `bases` upravlja granom izdanja, `mode` `live`, njegova oznaka postoji), `release/*` skup pravila i dalje blokira brisanje i prisilno guranje, a `stable/v3` i `develop` još ne postoje), dva koraka grane, koji okidači neaktivnog tijeka rada i `if:` uvjeti postaju istiniti (i koji ostaju ograničeni varijablom repozitorija ili prikvačeni na kanonsko spremište), očekivane dist-oznake (`latest` → 3.9.0, `next` i `nightly` prazni) i vraćanje. Izlaz `0` = `RESULT: READY`, `1` = preduvjet blokiranja nije uspio (`✗`), `2` = pogreška upotrebe. `--advisory <id,...>` degradira provjeru na upozorenje (`!`) bez skrivanja.
+`scripts/release/dry-run-lts-cut.mjs` ne izvršava ništa: čita git i `gh` i ispisuje cijeli slijed — preduvjeta (izvor rješava, izvorno spremište ima punu povijest — plitki klon ne može gurnuti `stable/v3`, strana koja prima odbacuje paket na prvom presađenom roditelju, tako da izrezuje iz punog klona ili `git fetch --unshallow origin` postoji prva — prethodna oznaka, `package.json` je ciljna verzija, problem `release-freeze` je otvoren, nema otvorenih `Release branch not green` problem na postojećoj grani izdanja — grana koja ne postoji javlja `?` nepoznato, nikad zeleno — omni-queue postavlja izdanje PRs (G11: `config/merge-queue/config.json` valjan, njegov `bases` upravlja granom izdanja, `mode` `live`, njegova oznaka postoji), `release/*` skup pravila i dalje blokira brisanje i prisilno guranje, a `stable/v3` i `develop` još ne postoje), dva koraka grane, koji okidači neaktivnog tijeka rada i `if:` uvjeti postaju istiniti (i koji ostaju ograničeni varijablom repozitorija ili prikvačeni na kanonsko spremište), očekivane dist-oznake (`latest` → 3.9.0, `next` i `nightly` prazni) i vraćanje. Izlaz `0` = `RESULT: READY`, `1` = preduvjet blokiranja nije uspio (`✗`), `2` = greška korištenja. `--advisory <id,...>` degradira provjeru na upozorenje (`!`) bez skrivanja.
 
 Pokrenite provjeru stvarnog rezanja dok je zamrzavanje izdanja 3.9.0 još uvijek otvoreno — grane se stvaraju nakon oznake i prije nego što faza 12c ukine zamrzavanje.
 
@@ -414,20 +434,20 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Izvođenje radi `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, pakira tarball, pokreće `npm run check:pack-boot` (lažne tajne, efemerni direktorij podataka), ponovno pakira i ne uspije osim ako sažetak nije identičan, zatim bilježi `artifact-identity.json` (glava SHA, baza SHA, hash datoteke zaključavanja, platforma, luk, čvor ABI, bundler, politika izgradnje — `scripts/release/artifact-identity.mjs`) i potvrđuje tarball u zasebnom poslu. Promicanje pregleda znači instalaciju tog tarballa: nikada ne iznova izgrađujte iz izvora.
+Izvođenje radi `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, pakira tarball, pokreće `npm run check:pack-boot` (lažne tajne, efemerni direktorij podataka), ponovno pakira i ne uspije osim ako sažetak nije identičan, zatim bilježi `artifact-identity.json` (glava SHA, baza SHA, hash datoteke zaključavanja, platforma, luk, čvor ABI, bundler, politika izgradnje — `scripts/release/artifact-identity.mjs`) i potvrđuje tarball u zasebnom poslu. Promicanje pregleda znači instalaciju tog tarballa: nikada ne iznova izgrađujte iz izvora.
 
 ### Rez (3.9.0, nakon GO)
 
 1. GO zabilježeno u [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` ispisuje `RESULT: READY`.
-3. Ručno izradite grane na `origin` s naredbama koje ispisuje — skripta odbija gurnuti u `origin`. Da biste ponovno upotrijebili pregledani razvojni obvezu, prvo pokrenite `--execute` probu na vrhu 3.9.0 protiv vaše vilice; ispisuje oba SHAs, a iste obveze se mogu gurnuti:
+3. Ručno izradite grane na `origin` s naredbama koje ispisuje — skripta odbija gurnuti u `origin`. Za ponovno korištenje pregledanog razvijanja, prvo pokrenite `--execute` probu na vrhu 3.9.0 nasuprot vašem forku; ispisuje oba SHAs, a iste obveze se mogu gurnuti:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
 4. Zaštitite `stable/v3` i `develop` (red za spajanje skupova pravila + ) prije nego prvi PR sleti.
-5. Uspavani tijekovi rada uključuju se postojanjem grana: `forward-port.yml` (push to `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) i `nightly-v4-build.yml` (builds `develop`). Prije pokretanja, postavite tajnu `secrets.FORWARD_PORT_TOKEN` repozitorija (tako da CI radi na forward-portu PRs); noćno objavljivanje ostaje isključeno sve dok vlasnik ne postavi varijablu repozitorija `vars.NIGHTLY_PUBLISH` na `true`, a npm Trusted Publishing prihvati `nightly-v4-build.yml`. Razlučivost kanala je `scripts/release/dist-tag.mjs`, isti razlučivač koji koristi `npm-publish.yml`.
+5. Uspavani tijekovi rada uključuju se postojanjem grana: `forward-port.yml` (push to `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) i `nightly-v4-build.yml` (builds `develop`). Prije pokretanja, postavite tajnu `secrets.FORWARD_PORT_TOKEN` repozitorija (tako da CI radi na forward-portu PRs); noćno objavljivanje ostaje isključeno sve dok vlasnik ne postavi varijablu repozitorija `vars.NIGHTLY_PUBLISH` na `true` i npm Trusted Publishing prihvati `nightly-v4-build.yml`. Razlučivost kanala je `scripts/release/dist-tag.mjs`, isti razlučivač koji koristi `npm-publish.yml`.
 6. Provjerite kanale: `npm view omniroute dist-tags --json` prikazuje `latest` = 3.9.0 i nema `next` / `nightly` dok se v4 ne objavi.
 7. Vraćanje, ako je potrebno: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` i `npm dist-tag add omniroute@3.8.59 latest`.
 

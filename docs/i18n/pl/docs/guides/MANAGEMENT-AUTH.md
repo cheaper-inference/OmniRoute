@@ -29,32 +29,36 @@ Powiązane: [Tryb zdalny](./REMOTE-MODE.md) (jak `oma_live_…` jest generowany 
 
 ---
 
-## Matryce zakresów
+## Macierze zakresu
 
-Zakresy zarządzania kluczami API i zakresy tokenów dostępu to różne słowniki.
-Zakresy narzędzi MCP to trzeci słownik, sprawdzany za pomocą `scopeMatches`, a nie żadnej z funkcji w poniższych tabelach. Porównanie:
-[Trzy przestrzenie nazw zakresów](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Zakresy zarządzania kluczami API i zakresy tokenów dostępu to różne słowniki. Zakresy narzędzi MCP to trzeci słownik, sprawdzany za pomocą `scopeMatches` a nie którejkolwiek funkcji w poniższych tabelach. Obok siebie: [trzy przestrzenie nazw zakresów](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
 ### Zakresy tokenów dostępu (`oma_live_…`)
 
-| Zakres  | Typowe operacje                                                                  |
-| ------- | -------------------------------------------------------------------------------- |
-| `read`  | Pobieranie list/statusów (GET), które token może zobaczyć                        |
-| `write` | Mutacje (tworzenie/aktualizacja/usuwanie) poniżej poziomu administratora         |
-| `admin` | Pełny zdalny CLI / token połączenia (domyślne hasło startowe znajduje się tutaj) |
+| Zakres  | Typowe operacje                                                             |
+| ------- | --------------------------------------------------------------------------- |
+| `read`  | List/status GETs, który token może zobaczyć                                 |
+| `write` | Mutacje (create/update/delete) poniżej admin                                |
+| `admin` | Pełny zdalny token CLI /connect (tutaj domyślne ustawienia ładowania hasła) |
 
-Token z zakresem `read` nie może wywołać trasy `write`. Kształt komunikatu środowiska wykonawczego:
-`Zakres tokenu dostępu '<have>' jest niewystarczający; wymagany jest '<need>'.`
+Token z `read` nie może wywołać trasy `write`. Kształt komunikatu w czasie wykonywania: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Te zmiany wymagają `admin` (`src/server/authz/accessScopes.ts` ma pełną listę):
+
+- połączenia dostawców (`/api/providers`) i niestandardowe węzły dostawców (`/api/provider-nodes`);
+- klucze API (`/api/keys`);
+- konfiguracja CLI zapisana na hoście serwera (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` i `backups`);
+- nowy adres serwera proxy lub miejsce docelowe eksportu dziennika, które zachowuje zapisane dane uwierzytelniające. Za pomocą `write` wyślij ponownie dane uwierzytelniające w tym samym żądaniu. Przekaźnik zawsze przechowuje swój token, więc nowy adres dla niego wymaga `admin`.
 
 ### Zakresy zarządzania kluczami API
 
-| Zakres   | Znaczenie                                                                   |
-| -------- | --------------------------------------------------------------------------- |
-| (none)   | Tylko wnioskowanie. Trasy zarządzania zwracają 403.                         |
-| `manage` | API zarządzania (ta sama brama co gałąź klucza API `requireManagementAuth`) |
-| `admin`  | Spełnia również `hasManageScope` (traktowany jako zdolny do zarządzania)    |
+| Zakres   | Oznaczający                                                                              |
+| -------- | ---------------------------------------------------------------------------------------- |
+| (nic)    | Tylko wnioskowanie. Trasy zarządzania zwracają 403.                                      |
+| `manage` | Zarządzanie API (ta sama brama co oddział klucza API `requireManagementAuth` )           |
+| `admin`  | Spełnia również wymagania `hasManageScope` (traktowane jako nadające się do zarządzania) |
 
-Włącz `manage` dla klucza w interfejsie użytkownika API Keys / API Manager. Nie używaj ponownie klucza klienta czatu do automatyzacji, chyba że celowo nadałeś ten zakres.
+Włącz `manage` na kluczu w API Keys / API Manager UI. Nie używaj ponownie klucza klienta czatu do automatyzacji, chyba że celowo przyznałeś taki zakres.
 
 ---
 

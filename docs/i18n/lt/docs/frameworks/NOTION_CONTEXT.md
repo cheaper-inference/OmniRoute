@@ -33,37 +33,27 @@ Integracija yra plonas, sustiprintas oficialios Notion REST API apvalkalas
 
 ## Sąranka
 
-Notion žetonui **nėra aplinkos kintamojo** — jis saugomas SQLite lentelėje `key_value`
-(vardų sritis `notion`, raktas `integration_token`) naudojant
-`src/lib/db/notion.ts`. Sukonfigūruokite jį galinio taško valdymo skydelio skirtuke
-**Konteksto šaltiniai** (`ObsidianSourceCard` gretimame komponente `NotionSourceCard`)
-arba naudodami nustatymų REST API.
+Yra** nėra aplinkos kintamojo** Notion prieigos raktui — jis saugomas SQLite `key_value` lentelėje (vardų erdvė `notion`, raktas `integration_token`) per `src/lib/db/notion.ts`. Konfigūruokite jį iš** Konteksto šaltiniai** Endpoint prietaisų skydelio skirtuką (`ObsidianSourceCard` brolis `NotionSourceCard`) arba per nustatymus REST API.
 
 > [!NOTE]
-> Žetonas yra **Notion vidinės integracijos žetonas**. Sukurkite integraciją adresu
-> <https://www.notion.com/my-integrations>, tada bendrinkite puslapius ir duomenų bazes,
-> kurias norite leisti OmniRoute pasiekti, su ta integracija (Notion leidimų modelis
-> pagrįstas bendrinimu, o ne visa darbo sritimi).
+> Žetonas yra a**Notion vidinės integracijos prieigos raktas** . Sukurkite integravimą <https://www.notion.com/my-integrations>, tada bendrinkite pages/databases kurį norite, kad OmniRoute pasiektų su ta integracija (Notion leidimo modelis yra pagrįstas bendrinimu, o ne visos darbo srities).
 
-### Konfigūravimas per REST
+### Konfigūruoti per REST
 
 ```bash
-# Išsaugoti ir patikrinti integracijos žetoną (POST patikrina atlikdama bandomąją paiešką)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Patikrinti ryšio būseną
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Atsijungti (pašalinamas išsaugotas žetonas)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Visiems trims metodams reikalingas valdymo skydelio autentifikavimas (`isAuthenticated`).
-Atliekant `POST`, OmniRoute išsaugo žetoną ir nedelsdamas paleidžia bandomąją paiešką,
-pateikiančią 1 rezultatą; jei Notion grąžina klaidos objektą, žetonas pašalinamas, o
-iškvieta nepavyksta ir grąžina `400`.
+Visiems trims metodams reikalingas prietaisų skydelio autentifikavimas (`isAuthenticated`). `POST` OmniRoute pirmiausia vykdo 1 rezultato bandomąją paiešką su nauju prieigos raktu. Jei Notion atsisako arba negali būti pasiekiamas, skambutis nepavyksta naudojant `400` ir jau išsaugotas prieigos raktas lieka vietoje. Tada galiojantis prieigos raktas pakeičia išsaugotą; jei jo negalima išsaugoti, skambutis nepavyksta naudojant `500`.
 
 ## MCP įrankiai (6)
 

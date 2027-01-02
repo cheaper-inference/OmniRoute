@@ -158,12 +158,9 @@ hufanya kazi bila huo.
 
 ## Muundo
 
-`subscription` na `thrifty` ni thamani za `AutoTier`, kwa hivyo zinaweza kuunganishwa na kila kategoria:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, na kadhalika. Vitambulisho viwili tambarare
-(`auto/subscription`, `auto/thrifty`) vinatangazwa katika `/v1/models` na dashibodi.
+`subscription` na `thrifty` ni maadili `AutoTier`, kwa hivyo hutunga na kila kategoria na kila [familia ya mfano](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, na kadhalika. Vitambulisho viwili bapa (`auto/subscription`, `auto/thrifty`) vinatangazwa katika `/v1/models` na dashibodi.
 
-Hakuna kitambulisho chochote kati ya hivyo kilicho katika ngazi ya kulipia, kwa hivyo `isPaidTierAutoId()` hurejesha `false` kwa vyote viwili na
-`auto/subscription` hubaki baada ya `hidePaidModels`.
+Wala kitambulisho hakilipi kiwango, kwa hivyo `isPaidTierAutoId()` hurejesha `false` kwa zote mbili na `auto/subscription` hubaki hai `hidePaidModels`.
 
 ## Mahali msimbo ulipo
 

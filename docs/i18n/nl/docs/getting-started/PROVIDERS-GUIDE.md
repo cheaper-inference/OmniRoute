@@ -8,22 +8,23 @@
 
 ---
 
-## Wat is een provider?
+## Wat is een aanbieder?
 
-Zie een provider als een **telecomprovider**. Net zoals je een telecomprovider nodig hebt om te bellen, heb je een AI-provider nodig om AI-modellen te gebruiken. OmniRoute is als een telefoon die met **alle providers** werkt — je kunt automatisch tussen providers wisselen.
+Denk aan een aanbieder als a** telefoonmaatschappij** . Net zoals je een telefoonmaatschappij nodig hebt om te kunnen bellen, heb je voor het gebruik van AI-modellen een AI aanbieder nodig. OmniRoute is als een telefoon waarmee je kunt werken** alle vervoerders** — kunt u er automatisch tussen schakelen.
 
-### Typen providers
+### Soorten aanbieders
 
-| Type            | Wat het is                    | Voorbeelden                     | Kosten                   |
-| --------------- | ----------------------------- | ------------------------------- | ------------------------ |
-| **Gratis**      | Geen betaling vereist         | Kiro, Pollinations              | $0                       |
-| **API-sleutel** | Je hebt een API-sleutel nodig | OpenAI, Anthropic, Google       | Betalen per gebruik      |
-| **OAuth**       | Inloggen met je account       | Claude Code, GitHub Copilot     | Abonnement               |
-| **Webcookie**   | Gebruikt je browsersessie     | ChatGPT Web (Codex), Gemini Web | $0 (gebruikt je account) |
+| Type            | Wat het is                         | Voorbeelden                     | Kosten                    |
+| --------------- | ---------------------------------- | ------------------------------- | ------------------------- |
+| **Vrij**        | Geen betaling vereist              | Kiro, bestuivingen              | $0                        |
+| **API sleutel** | Je hebt een API sleutel nodig      | OpenAI, Anthropic, Google       | Betaal per gebruik        |
+| **OAuth**       | Log in met uw account              | Claude Code, GitHub Copilot     | Abonnement                |
+| **Webcookie**   | Maakt gebruik van uw browsersessie | ChatGPT Web (Codex), Gemini Web | $ 0 (gebruikt uw account) |
 
-### Webcookieproviders
+### Aanbieders van webcookies
 
-Zie **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** voor algemene installatie-instructies, beperkingen, probleemoplossing en providerspecifieke richtlijnen voor authenticatie.
+Zien** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** voor algemene installatie-instructies, beperkingen, probleemoplossing en providerspecifieke authenticatierichtlijnen.
+
 ---
 
 ## Kimi API compatibiliteit
@@ -43,124 +44,119 @@ Deze providers gebruiken een API sleutelverbinding en hun chatmodellen hebben he
 - **LunaRoute** (`lunaroute/` of `lr/`) omvat chat, reacties, berichten, insluitingen, herrangschikking, audiotranscriptie, het genereren van afbeeldingen en het bewerken van afbeeldingen met één sleutel. `lunaroute/glm-5.3-flash` werkt bijvoorbeeld op `/v1/chat/completions`. Beeldbewerking accepteert maximaal 4 referentiebeelden. De beslismodellen staan vermeld onder [Getypte Beslissingen](../reference/API_REFERENCE.md#typed-decisions).
 - **ScaleDown** (`scaledown/`) biedt `scaledown/summarize` en `scaledown/extract` aan op `/v1/chat/completions`.
 
-## Snel aan de slag: verbind uw eerste provider
+## Snelle start: sluit uw eerste provider aan
 
-### Optionele configuratie van gratis providers bij de eerste uitvoering
+### Optionele eerste installatie via gratis provider
 
-De wizard voor de eerste uitvoering biedt een expliciete kaart **Gratis providers instellen**. De wizard leidt de huidige
-lijst met geschikte providers af uit OmniRoute's register van providers waarvoor geen authenticatie vereist is. Vervolgens kunt u elke
-provider controleren en deselecteren voordat u bevestigt. OmniRoute toont de waarschuwing van de provider en een link naar de website
-zodat u eerst de voorwaarden, privacy, beschikbaarheid en limieten van de externe partij kunt controleren.
+De wizard voor de eerste keer uitvoeren biedt een expliciete** Gratis providers instellen** kaart. Het leidt de huidige in aanmerking komende lijst af uit OmniRoute's no-auth providerregister, waarna u elke provider kunt bekijken en deselecteren voordat u bevestigt. OmniRoute toont de waarschuwing van de provider en een link naar zijn site, zodat u eerst de voorwaarden, privacy, beschikbaarheid en tarieflimieten van derden kunt bekijken.
 
-Deze actie is optioneel: bij het voltooien van de wizard worden nooit stilzwijgend verbindingen met gratis providers aangemaakt.
-Er worden alleen providers aangemaakt die nog ontbreken, bestaande aangepaste verbindingen blijven
-ongewijzigd en aangemaakte, reeds geconfigureerde en mislukte providers worden afzonderlijk gerapporteerd. Na een gedeeltelijk resultaat kunt u
-veilig alleen de mislukte providers opnieuw proberen.
+Deze actie is optioneel: als u de wizard voltooit, worden er nooit stille verbindingen met gratis providers tot stand gebracht. Het creëert alleen providers die nog ontbreken, laat bestaande aangepaste verbindingen onaangeroerd en maakt rapporten, reeds geconfigureerde en mislukte providers afzonderlijk. U kunt alleen de fouten veilig opnieuw proberen na een gedeeltelijk resultaat.
 
-### Optie A: gratis provider (geen creditcard)
+### Optie A: Gratis aanbieder (geen creditcard)
 
 1. Open het dashboard op `http://localhost:20128`
-2. Ga naar **Providers** → **Provider toevoegen**
-3. Selecteer een van deze gratis providers:
-   - **Kiro AI** — Gratis Claude-modellen (geen authenticatie nodig)
-   - **Pollinations** — Gratis GPT-5, Claude en Gemini (geen sleutel nodig)
-   - **LongCat** — 10 miljoen tokens gratis (eenmalige toekenning, account + KYC vereist)
-   - **Cloudflare AI** — Meer dan 50 modellen, 10.000 neuronen per dag
-   - **MLX Gemma 26B** — Lokaal Apple Silicon-model (~38,5 tok/s, ~15,9 GB RAM)
-   - **MLX Qwen 3.8 27B** — Lokaal Apple Silicon-model (~9,1 tok/s, ~13,1 GB RAM)
-4. Klik op **Verbinden**
-5. Klaar! U hebt nu gratis toegang tot AI.
+2. Ga naar** Aanbieders** →** Aanbieder toevoegen**
+3. Selecteer een van deze gratis aanbieders:
+   - **Kiro AI** — Gratis Claude modellen (geen auth nodig)
+   - **Bestuivingen** — Gratis GPT-5, Claude, Gemini (geen sleutel nodig)
+   - **LongCat** — 10 miljoen tokens gratis (eenmalige subsidie, vereist account + KYC)
+   - **Cloudflare AI** — 50 + modellen, 10K neurons/day
+   - **MLX Gemma 26B** — Lokaal Apple Silicon-model (~ 38,5 tok/s, ~ 15,9 GB RAM)
+   - **MLX Qwen 3.8 27B** — Lokaal Apple Silicon-model (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Klik** Verbinden**
+5. Klaar! Je hebt nu gratis AI toegang.
 
-### Optie B: provider met API-sleutel (betaald)
+### Optie B: API Key Provider (Betaald)
 
-1. Verkrijg een API-sleutel via de website van de provider:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
+1. Haal een API sleutel op via de website van de provider:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
 2. Open het dashboard op `http://localhost:20128`
-3. Ga naar **Providers** → **Provider toevoegen**
-4. Selecteer uw provider
-5. Plak uw API-sleutel
-6. Klik op **Verbinden**
-7. Klaar! U hebt nu toegang tot de modellen van die provider.
+3. Ga naar** Aanbieders** →** Aanbieder toevoegen**
+4. Selecteer uw aanbieder
+5. Plak uw API sleutel
+6. Klik** Verbinden**
+7. Klaar! U heeft nu toegang tot de modellen van die aanbieder.
 
-### Optie C: OAuth-provider (abonnement)
+### Optie C: OAuth Provider (Abonnement)
 
 1. Open het dashboard op `http://localhost:20128`
-2. Ga naar **Providers** → **Provider toevoegen**
-3. Selecteer uw provider (bijvoorbeeld Claude Code of GitHub Copilot)
-4. Klik op **Verbinden met OAuth**
-5. Meld u aan met uw account
-6. Klaar! U hebt nu toegang tot de modellen van uw abonnement.
+2. Ga naar** Aanbieders** →** Aanbieder toevoegen**
+3. Selecteer uw provider (bijv. Claude Code, GitHub Copilot)
+4. Klik** Neem contact op met OAuth**
+5. Log in met uw account
+6. Klaar! U heeft nu toegang tot uw abonnementsmodellen.
 
-### Optie D: lokale MLX-modellen (Apple Silicon)
+### Optie D: Lokale MLX modellen (Apple Silicon)
 
-Voor Apple Silicon-Macs met gedeeld geheugen ondersteunt OmniRoute verbindingen met lokale MLX-modellen die via `mlx-lm.server` worden uitgevoerd als reguliere, met OpenAI compatibele lokale providers.
+Voor Apple Silicon Macs met uniform geheugen ondersteunt OmniRoute het verbinden met lokale MLX modellen die via `mlx-lm.server` draaien als reguliere OpenAI-compatibele lokale providers.
 
 #### Vereisten
 
-- **Apple Silicon-Mac** (M1/M2/M3/M4) met bij voorkeur minimaal 24 GB gedeeld geheugen
-- **uv**-pakketbeheerder: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) met 24 GB + unified geheugen aanbevolen
+- **uv** pakketbeheerder: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Snel aan de slag
+#### Snel beginnen
 
-1. **Installeer afhankelijkheden**:
+1. **Installeer afhankelijkheden** :
 
    ```bash
-   # Installeer uv als dit nog niet is geïnstalleerd
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Installeer mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Start MLX-servers handmatig** (in afzonderlijke terminals):
+2. **Start MLX servers handmatig** (in aparte terminals):
 
    ```bash
-   # Terminal 1: Gemma 4 26B A4B IT-QAT (poort 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Terminal 2: Qwen 3.8 27B MLX Mixed (poort 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Maak verbinding via het OmniRoute-dashboard**:
-   - Ga naar **Providers** → **Provider toevoegen**
-   - Selecteer **MLX Gemma 26B** of **MLX Qwen 3.8 27B**
-   - Klik op **Verbinden** (geen API-sleutel nodig)
+3. **Maak verbinding in OmniRoute Dashboard** :
+   - Ga naar** Aanbieders** →** Aanbieder toevoegen**
+   - Selecteer**MLX Gemma 26B** of**MLX Qwen 3.8 27B**
+   - Klik** Verbinden** (geen API sleutel nodig)
 
-4. **Gebruik met OpenCode**:
+4. **Gebruik met OpenCode** :
+
    ```bash
-   # Configureer OpenCode voor gebruik met OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Gebruik MLX-modellen
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Geheugenbeheer
 
-**Belangrijk**: met 24 GB gedeeld geheugen kan er slechts **één groot MLX-model tegelijk worden uitgevoerd**.
+**Belangrijk** : Alleen met 24 GB uniform geheugen** er kan één groot MLX model tegelijk worden uitgevoerd** .
 
-- Gemma 26B: ~15,9 GB piekgeheugen
-- Qwen 3.8 27B: ~13,1 GB piekgeheugen
+- Gemma 26B: ~ 15,9 GB piekgeheugen
+- Qwen 3.8 27B: ~ 13,1 GB piekgeheugen
 
 U moet dit handmatig beheren:
 
 - Voer slechts één MLX-server tegelijk uit, of
 - Voer beide uit op afzonderlijke machines, of
-- Stop de ene voordat u de andere start
+- Stop het ene voordat je aan het andere begint
 
-OmniRoute beheert MLX-serverprocessen niet automatisch — het stuurt alleen verzoeken door naar de met OpenAI compatibele eindpunten die u configureert.
+OmniRoute beheert niet automatisch MLX serverprocessen. — stuurt alleen verzoeken door naar de OpenAI-compatibele eindpunten die u configureert.
 
-#### Ondersteuning voor functieaanroepen
+#### Ondersteuning voor tooloproepen
 
-Beide modellen ondersteunen met OpenAI compatibele functieaanroepen. Test dit met:
+Beide modellen ondersteunen OpenAI-compatibele tooloproepen. Testen met:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -173,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Probleemoplossing
+#### Problemen oplossen
 
-| Probleem                   | Oplossing                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Server start niet          | Controleer `uv run mlx_lm.server --help` en verifieer de model-ID's                                     |
-| Onvoldoende geheugen       | Zorg dat slechts één model wordt uitgevoerd; sluit andere apps; controleer Activiteitenweergave         |
-| Verbinding geweigerd       | Controleer of de server op de juiste poort (11435/11436) wordt uitgevoerd                               |
-| Trage antwoorden           | Bij het eerste verzoek wordt het model in het geheugen geladen (~30-60 s); volgende verzoeken zijn snel |
-| Functieaanroepen mislukken | Controleer of het model functies ondersteunt; controleer de OmniRoute-logboeken op omzettingsfouten     |
+| Probleem                   | Oplossing                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| Server wil niet starten    | Controleer `uv run mlx_lm.server --help` en verifieer model IDs                                   |
+| Geen geheugen meer         | Zorg ervoor dat er slechts één model actief is; sluit andere apps; controleer Activiteitenmonitor |
+| Verbinding geweigerd       | Controleer of de server op de juiste poort draait (11435/11436)                                   |
+| Trage reacties             | Eerste verzoek laadt model in geheugen (~ 30-60s); daaropvolgende verzoeken zijn snel             |
+| Gereedschapsoproep mislukt | Zorg ervoor dat het model tools ondersteunt; controleer OmniRoute-logboeken op vertaalfouten      |
 
 ---
 
@@ -272,76 +268,55 @@ Gebruik vervolgens `model: "auto"`. OmniRoute kiest dan automatisch de beste pro
 
 ---
 
-## Providerspecifieke configuratie
+## Provider-specifieke installatie
 
 ### OpenAI
 
-1. Verkrijg een API-sleutel: https://platform.openai.com/api-keys
-2. In OmniRoute: Providers → Add Provider → OpenAI
+1. Verkrijg API sleutel: <https://platform.openai.com/api-keys>
+2. In OmniRoute: Providers → Provider → OpenAI toevoegen
 3. Plak de API-sleutel → Connect
 
 ### Anthropic
 
-1. Verkrijg een API-sleutel: https://console.anthropic.com/
-2. In OmniRoute: Providers → Add Provider → Anthropic
+1. Verkrijg API sleutel: <https://console.anthropic.com/>
+2. In OmniRoute: Providers → Provider → Anthropic toevoegen
 3. Plak de API-sleutel → Connect
 
 ### Google (Gemini)
 
-1. Verkrijg een API-sleutel: https://aistudio.google.com/apikey
-2. In OmniRoute: Providers → Add Provider → Gemini
+1. Verkrijg API sleutel: <https://aistudio.google.com/apikey>
+2. In OmniRoute: Providers → Provider → Gemini toevoegen
 3. Plak de API-sleutel → Connect
 
 ### DeepSeek
 
-1. Verkrijg een API-sleutel: https://platform.deepseek.com/
-2. In OmniRoute: Providers → Add Provider → DeepSeek
+1. Verkrijg API sleutel: <https://platform.deepseek.com/>
+2. In OmniRoute: Providers → Provider → DeepSeek toevoegen
 3. Plak de API-sleutel → Connect
 
-### Qoder: kies het transport voor referenties
+### Qoder: kies het identificatietransport
 
-Qoder vereist referenties. De twee transportmethoden hebben verschillende mogelijkheden; alleen een modelnaam
-geeft niet aan wat een bepaalde verbinding kan doen.
+Qoder vereist inloggegevens. De twee transportschepen hebben verschillende mogelijkheden; een modelnaam alleen geeft niet aan wat een bepaalde verbinding kan doen.
 
-| Referentie                            | OmniRoute-transport                           | Toolaanroepen door de aanroeper                           | Streaming                                                                                  |
-| ------------------------------------- | --------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| PAT die begint met `pt-`              | Lokaal `qodercli`-proces op de OmniRoute-host | Niet ondersteund                                          | Gebufferd: SSE wordt pas verzonden nadat de CLI het volledige antwoord heeft geretourneerd |
-| Niet-PAT-toegangstoken of API-sleutel | DashScope OpenAI-compatibel HTTP-eindpunt     | Doorgegeven, afhankelijk van het upstreammodel/de sleutel | Upstream HTTP/SSE-pad                                                                      |
+| Referentie                            | OmniRoute vervoer                             | Bellerhulpmiddel bellen                                          | Streamen                                                                                     |
+| ------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| PAT beginnend met `pt-`               | Lokaal `qodercli` proces op de OmniRoute host | Niet ondersteund                                                 | Gebufferd: SSE wordt pas uitgezonden nadat de CLI het volledige antwoord heeft geretourneerd |
+| Niet-PAT-toegangstoken of API sleutel | DashScope OpenAI-compatibel HTTP eindpunt     | Er doorheen gegaan, onderworpen aan de stroomopwaartse model/key | Stroomopwaarts HTTP/SSE pad                                                                  |
 
-Installeer voor een PAT de Qoder CLI op dezelfde host of in dezelfde container als OmniRoute. Het uitvoerbare bestand
-moet vindbaar zijn als `qodercli`; stel anders `CLI_QODER_BIN` in op het pad naar het uitvoerbare bestand. Een CLI
-die alleen op de Docker-host is geïnstalleerd, is niet automatisch aanwezig in de container. Ontbrekende
-binaire bestanden veroorzaken een expliciete foutmelding die u naar de installatie- of padinstelling verwijst.
+Voor een PAT installeert u de Qoder CLI op dezelfde host of container als OmniRoute. Het uitvoerbare bestand moet detecteerbaar zijn als `qodercli`, of `CLI_QODER_BIN` instellen op het uitvoerbare pad. Een CLI die alleen op de Docker host is geïnstalleerd, is niet automatisch aanwezig in de container. Ontbrekende binaire bestanden produceren een expliciete fout die u naar de installatie- of padinstelling leidt.
 
-Het PAT-chatpad heeft een procestime-out van 45 seconden. Het zet het gesprek om in één
-prompt en roept de CLI aan in niet-streamende afdrukmodus. Het aanvragen van `stream: true` wijzigt
-de responsschil naar SSE; dit biedt geen incrementele upstreamlevering van tokens.
-Voor CLI-validatie/modelvermelding geldt een afzonderlijke time-out van 20 seconden. Dit zijn de huidige standaardwaarden
-in de code, geen configureerbare dashboardinstellingen.
+Het PAT-chatpad heeft een procestime-out van 45 seconden. Het vlakt het gesprek af tot een prompt en roept de CLI op in de niet-streaming afdrukmodus. Als u `stream: true` aanvraagt, wordt de antwoordenvelop gewijzigd in SSE; het biedt geen incrementele stroomopwaartse tokenlevering. CLI validation/model-lijst gebruikt een aparte time-out van 20 seconden. Dit zijn de huidige standaardcodes, geen configureerbare dashboardinstellingen.
 
-Gebruik PAT-verbindingen voor gewone chat. Agentaanvragen die `tools` of verouderde `functions`
-bevatten, sluiten PAT-accounts uit tijdens de selectie van referenties, inclusief vastgezette combinatiedoelen. Een gemengde
-Qoder-pool kan nog steeds het HTTP-account selecteren. Rechtstreekse aanroepen van de PAT-executor mislukken eveneens
-expliciet voordat de CLI wordt gestart, in plaats van tooldefinities stilzwijgend te negeren. Deze
-beperking heeft betrekking op tools die door de API-aanroeper worden aangeleverd, niet op interne tools die de Qoder
-CLI mogelijk zelf gebruikt. Een HTTP-sleutel garandeert niet dat elk model tools ondersteunt; de normale
-controles van modelmogelijkheden blijven van toepassing.
+Gebruik PAT verbindingen voor gewone chat. Agentverzoeken met `tools` of verouderde `functions` sluiten PAT accounts uit tijdens de selectie van inloggegevens, inclusief vastgezette combo-doelen. Een gemengde Qoder pool kan nog steeds zijn HTTP account selecteren. Directe aanroepen naar de PAT uitvoerder mislukken ook expliciet voordat de CLI wordt gestart, in plaats van stilzwijgend gereedschapsdefinities te laten vallen. Deze beperking heeft betrekking op tools die door de API beller worden geleverd, en niet op interne tools die de Qoder CLI zelf zou kunnen gebruiken. Een HTTP sleutel garandeert niet dat elk model tools ondersteunt; normale modelcapaciteitscontroles zijn nog steeds van toepassing.
 
-Browser-OAuth is alleen beschikbaar wanneer de beheerder alle vijf instellingen configureert:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` en `QODER_OAUTH_CLIENT_SECRET`. Deze zijn standaard leeg; een
-niet-geconfigureerde installatie moet een ondersteunde importmethode voor referenties gebruiken in plaats van aan te nemen
-dat de aanmeldingsstroom via de browser gereed is.
+Browser OAuth is alleen beschikbaar als de beheerder alle vijf de instellingen configureert: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` en `QODER_OAUTH_CLIENT_SECRET`. Ze zijn standaard leeg; een niet-geconfigureerde installatie moet een ondersteunde import van referenties gebruiken in plaats van aan te nemen dat de browseraanmeldingsstroom gereed is.
 
-Implementatiereferenties: [Qoder-executor](../../open-sse/executors/qoder.ts),
-[CLI-runtime](../../open-sse/services/qoderCli.ts) en
-[OAuth-configuratie](../../src/lib/oauth/constants/oauth.ts). Incrementele PAT-streaming
-en een configureerbare time-out zijn afzonderlijke verbeteringen; dit gedrag belooft deze niet.
+Implementatiereferenties: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts) en [OAuth configuratie](../../src/lib/oauth/constants/oauth.ts). Incrementele PAT-streaming en een configureerbare time-out zijn afzonderlijke verbeteringen; dit gedrag belooft hen niet.
 
 ### Groq
 
-1. Verkrijg een API-sleutel: https://console.groq.com/
-2. In OmniRoute: Providers → Add Provider → Groq
+1. Verkrijg API sleutel: <https://console.groq.com/>
+2. In OmniRoute: Providers → Provider → Groq toevoegen
 3. Plak de API-sleutel → Connect
 
 ---

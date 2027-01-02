@@ -407,15 +407,17 @@ Tafsiri za kawaida:
 
 ## Seva ya MCP
 
-`open-sse/mcp-server/` hutekeleza seva ya **Model Context Protocol**:
+`open-sse/mcp-server/` inatekeleza** Itifaki ya Muktadha wa Mfano** seva:
 
-- **Zana 110** (usimamizi wa watoa huduma, michanganyiko, kumbukumbu, akiba, mgandamizo, proksi, ujuzi, uundaji wa uzoefu kama mchezo, programu-jalizi, Notion, Obsidian, hazina ya ndani)
-- **Njia 3 za usafirishaji**: stdio, SSE, Streamable HTTP
-- **Mawanda 33** kwa ajili ya uidhinishaji wa kina
+- **Zana** (usimamizi wa mtoaji, mchanganyiko, kumbukumbu, akiba, mbano, proksi, ujuzi, uchezaji, programu-jalizi, Notion, Obsidian, ushirika wa ndani)
+- **3 husafirisha** : stdio, SSE, HTTP inayoweza kutiririka
+- **Mawanda** kwa uidhinishaji mzuri
 
-### Usajili wa Zana
+[MCP-SERVER.md](MCP-SERVER.md) ina hesabu ya zana ya sasa.
 
-Zana husajiliwa kama faili zinazojitegemea katika `open-sse/mcp-server/tools/`, ambapo kila moja husafirisha jina, schema, kidhibiti na wigo:
+### Usajili wa zana
+
+Zana zimesajiliwa kama faili za pekee katika `open-sse/mcp-server/tools/`, kila moja ikisafirisha jina, schema, kidhibiti, na upeo:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Njia za Usafirishaji
+### Usafirishaji
 
 ```ts
-// stdio (matumizi ya CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (utiririshaji unaotegemea HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP ya kisasa)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Uidhinishaji
 
-Kila mwito wa zana hupitia ukaguzi wa wigo (`open-sse/mcp-server/auth/`):
+Kila simu ya zana hupitia ukaguzi wa wigo (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

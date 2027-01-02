@@ -251,7 +251,7 @@ Request ──▶ quotaCheck()
 
 ## SenseNova токен план квота
 
-Стање плана SenseNova токена је изложено само на SenseNova конзоли, која одбија кључ за закључивање API. Да би га прочитао, OmniRoute је потребан токен за освежавање са пријављивања на конзолу (`signin.sensecore.cn`) ускладиштеног на вези. Без њега, квота се не приказује за везу.
+Стање плана SenseNova токена је изложено само на SenseNova конзоли, која одбија кључ за закључивање API. Да би га прочитао, OmniRoute је потребан токен за освежавање са пријављивања на конзолу (`signin.sensecore.cn`) ускладиштеног на вези. Без њега се не приказује квота за везу.
 
 **Које везе:** уграђени `sensenova` провајдер и прилагођене везе компатибилне са ОпенАИ или Антхропиц чији је `providerSpecificData.baseUrl` хост `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
@@ -260,7 +260,7 @@ Request ──▶ quotaCheck()
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 Подразумевано, историја коришћења се чува за** 90 дана** .
 
-Снимци квоте провајдера се засебно прегледају, са уграђеним прекидом од 90 дана. Сачувана вредност је замењује:** Снимци квоте (дана)** у подешавањима базе података прихвата од 1 до 365, а `retention.quotaSnapshots` у API прихвата од 1 до 3650. Свако чување на тој страници контролне табле такође чува вредност приказану у пољу.
+Снимци квоте провајдера се засебно прегледају, са уграђеним прекидом од 90 дана. Сачувана вредност је замењује:** Снимци квоте (дана)** у подешавањима базе података прихвата од 1 до 365, а `retention.quotaSnapshots` у API прихвата од 1 до 3650. Чување подешавања базе података на контролној табли такође чува вредност приказану у том пољу.
 
 ### Цлеануп
 

@@ -14,32 +14,22 @@
 pe àwọn endpoint ìṣàkóso láìjẹ́ pé onílò ní láti pèsè JWT tàbí
 ọ̀rọ̀ aṣínà ní gbogbo ìgbà tí a bá pè é.
 
-## Bí ó ṣe ń ṣiṣẹ́
+## Bi o ṣe n ṣiṣẹ
 
-1. `getMachineTokenSync()` ń ka ID ẹ̀rọ hardware nípasẹ̀ `node-machine-id`
-   (ó máa lo okun òfo bí èyí bá kùnà, èyí tí yóò mú ìfàṣẹsí CLI ṣiṣẹ́ mọ́).
-2. Ó ń ṣírò `HMAC-SHA256(machine_id, salt)`, ó sì ń dá digest hex oní-lẹ́tà-64
-   padà — àmì tí ó ṣeé tún ṣe ní ọ̀nà kan náà, tí kò ṣeé yí padà, tí a sì so mọ́ ẹ̀rọ yìí.
-3. CLI máa ń fi àmì náà ránṣẹ́ gẹ́gẹ́ bí `x-omniroute-cli-token` kìkì nígbà tí ibi
-   àfojúsùn tí a ti yanjú bá jẹ́ URL loopback tí a sọ ní kedere (`localhost`, `127.0.0.0/8`, tàbí
-   loopback IPv6). Àwọn ìbéèrè tí ó gbé àmì náà máa ń lo `redirect: error`, nítorí náà
-   ìdarípadà abẹ́lé kò lè fi í ránṣẹ́ sí origin mìíràn. Àwọn context jíjìn máa ń lo
-   àwọn access token tí a fi scope sí dípò rẹ̀. Tí kò bá ṣeé ṣe láti ṣe ìdásílẹ̀ náà, CLI kì í fi àkọlé náà sí,
-   `omniroute doctor` sì máa ń jabo ìkùnà náà dípò kí ó ka àmì òfo
-   sí èyí tí ó fẹsẹ̀ múlẹ̀.
-4. Server (`src/server/authz/policies/management.ts`) tún ń ṣírò
-   àmì tí a retí pẹ̀lú salt kan náà, ó sì ń fi wé e nípasẹ̀ `timingSafeEqual` láti
-   dènà ìyọjáde tí ó dá lórí àkókò.
+1. `getMachineTokenSync()` ka ẹrọ hardware ID nipasẹ `node-machine-id` (ṣubu pada si okun ti o ṣofo lori ikuna, pa auth CLI kuro).
+2. O ṣe iṣiro `HMAC-SHA256(machine_id, salt)` ati dapada 64-char hex digest — ni kikun ipinnu, ami ti kii ṣe iyipada ti a so mọ ẹrọ yii.
+3. CLI naa fi ami-ami ranṣẹ bi `x-omniroute-cli-token` nikan si olupin ẹrọ yii: loopback URL (`localhost`, `127.0.0.0/8`, tabi loopback IPv6) lori ibudo olupin yẹn. Iyẹn ni awọn ebute oko oju omi ni `PORT` (20128 nigbati ko ba ṣeto), `DASHBOARD_PORT` ati `API_PORT`, ati awọn ti olupin nṣiṣẹ kowe ni `<DATA_DIR>/server/.ports/`. Eto miiran le dahun lori eyikeyi ibudo miiran, nitorinaa lo bọtini API tabi agbegbe kan nibẹ. Aami ti o ṣeto ni `OMNIROUTE_CLI_TOKEN` lọ si eyikeyi loopback URL. Awọn ibeere ti o gbe ami ami naa lo `redirect: error`, nitorinaa àtúnjúwe agbegbe ko le fi ranṣẹ si orisun miiran. Awọn ipo isakoṣo latọna jijin lo awọn ami iraye si opin dipo. Ti itọsẹ ko ba si, CLI fi akọsori silẹ ati pe `omniroute doctor` ṣe ijabọ ikuna dipo titọju ami ti o ṣofo bi iwulo.
+4. Olupin naa (`src/server/authz/policies/management.ts`) ṣe iṣiro ami ti o nireti pẹlu iyọ kanna ati ṣe afiwe nipasẹ `timingSafeEqual` lati ṣe idiwọ isediwon orisun akoko.
 
-## Àwọn àbùdá ààbò
+## Awọn ohun-ini aabo
 
-| Àbùdá                             | Àlàyé                                                                                                                                                                                                      |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback nìkan**                | A máa gba á kìkì nígbà tí àmì ìjẹ́rìísí àdúgbò peer tí server gbẹ́kẹ̀ lé (tí a yọ láti inú àdírẹ́sì peer TCP gidi) bá sọ pé ó jẹ́ loopback. A kì í gbẹ́kẹ̀ lé àkọlé `Host` tí client lè ṣàkóso láti pinnu àdúgbò. |
-| **Ìfiwéra àkókò-àìyípadà**        | `crypto.timingSafeEqual` ń dènà àwọn ìkọlù àkókò.                                                                                                                                                          |
-| **Kò ṣeé yí padà**                | Àbájáde HMAC kò lè gba machine-id padà.                                                                                                                                                                    |
-| **Kò sí yíyọ ààbò `always` kọjá** | A máa ń ṣe àyẹ̀wò `isAlwaysProtectedPath()` ṣáájú àyẹ̀wò àmì CLI. `/api/shutdown` àti `/api/settings/database` máa ń nílò JWT nígbà gbogbo.                                                                  |
-| **Kò ṣeé kó jáde**                | A kì í kọ àmì náà sí disk, bẹ́ẹ̀ ni a kì í ṣe log rẹ̀.                                                                                                                                                        |
+| Ohun ini                              | Ẹ̀kúnrẹ́rẹ́                                                                                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-nikan**                    | Ti gba nikan nigbati aami-agbegbe ẹlẹgbẹ-agbegbe ti olupin ti o gbẹkẹle (ti o wa lati adirẹsi ẹlẹgbẹ TCP gidi) sọ loopback. Akọsori `Host` ti o ni idari alabara ko ni igbẹkẹle rara fun agbegbe. |
+| **Ibakan-akoko afiwe**                | `crypto.timingSafeEqual` ṣe idilọwọ awọn ikọlu akoko.                                                                                                                                             |
+| **Ti kii ṣe iyipada**                 | iṣẹjade HMAC ko le gba ẹrọ-id pada.                                                                                                                                                               |
+| **Lori awọn ọna `always` -protected** | Ti gba, gẹgẹ bi awọn ipa ọna iṣakoso miiran: a ṣayẹwo ami ami ṣaaju `isAlwaysProtectedPath()`, eyiti o tọju awọn ipa-ọna wọnyi nikan ni titiipa nigbati wiwọle ba jẹ alaabo.                      |
+| **Ti kii ṣe okeere**                  | Tokini ko kọ si disk tabi wọle.                                                                                                                                                                   |
 
 ## Salt àìyípadà (aláìlẹ́sẹ̀sẹ̀ fún fifi sori kọ̀ọ̀kan)
 
@@ -77,16 +67,18 @@ token CLI náà pátápátá; lẹ́yìn náà, gbogbo ààyè ìwọlé yóò n
 host tí ọ̀pọ̀ olùlò ń lò, a dámọ̀ràn èyí, nítorí `machine-id` jẹ́ ti ẹ̀rọ kọ̀ọ̀kan (kì í ṣe ti olùlò kọ̀ọ̀kan), olùlò
 mìíràn lórí host kan náà sì lè ṣírò token kan náà.
 
-## Àwọn fáìlì
+## Awọn faili
 
-| Fáìlì                                     | Ète                                        |
-| ----------------------------------------- | ------------------------------------------ |
-| `src/lib/machineToken.ts`                 | Ṣíṣẹ̀dá token (`getMachineTokenSync`)       |
-| `bin/cli/utils/cliToken.mjs`              | Ẹ̀dà ìṣirò kan náà ní ẹ̀gbẹ́ CLI              |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt aláìlétò fún ìfiṣelẹ̀ kọ̀ọ̀kan tí a tọ́jú |
-| `src/server/authz/headers.ts`             | Àìyípadà `CLI_TOKEN_HEADER`                |
-| `src/server/authz/policies/management.ts` | Ìfàṣẹ̀sí ní ẹ̀gbẹ́ server                     |
-| `src/server/authz/routeGuard.ts`          | Àyẹ̀wò host loopback (`isLoopbackHost`)     |
+| Faili                                     | Idi                                     |
+| ----------------------------------------- | --------------------------------------- |
+| `src/lib/machineToken.ts`                 | Itọjade àmi (`getMachineTokenSync`)     |
+| `bin/cli/utils/cliToken.mjs`              | CLI-ẹgbẹ digi ti kanna itọsẹ            |
+| `<DATA_DIR>/cli-token-salt.json`          | Ti o duro laileto fun-fi sori ẹrọ iyọ   |
+| `<DATA_DIR>/server/.ports/`               | Pid ati awọn ibudo ti awọn olupin nṣiṣẹ |
+| `src/lib/runtime/serverPortsFile.ts`      | Kọ awọn faili ni `server/.ports/`       |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` ibakan               |
+| `src/server/authz/policies/management.ts` | Ijẹrisi-ẹgbẹ olupin                     |
+| `src/server/authz/routeGuard.ts`          | Ṣayẹwo ogun loopback (`isLoopbackHost`) |
 
 ## Tún wo
 

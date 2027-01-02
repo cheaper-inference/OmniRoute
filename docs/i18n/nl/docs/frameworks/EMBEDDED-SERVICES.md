@@ -229,12 +229,12 @@ Installeer 9Router vanaf npm. Creëert `DATA_DIR/services/9router/` met zijn eig
 
 **Reacties:**
 
-| Status | Beschrijving                                                   |
-| ------ | -------------------------------------------------------------- |
-| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`         |
-| `400`  | Ongeldige verzoektekst (Zod -validatiefout)                    |
-| `409`  | Al aan het installeren (vergrendeld)                           |
-| `500`  | npm-installatie mislukt — zie `message` voor vriendelijke fout |
+| Status | Beschrijving                                                     |
+| ------ | ---------------------------------------------------------------- |
+| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`           |
+| `400`  | Ongeldige verzoektekst (Zod-validatiefout)                       |
+| `409`  | Al aan het installeren (vergrendeld)                             |
+| `500`  | npm install mislukt — zie `message` voor vriendschappelijke fout |
 
 **Opmerkingen:** Gebruikt `execFile('npm', [...])` — geen shell, geen interpolatie (harde regel #13). EACCES fouten worden weergegeven als vriendelijke berichten.
 
@@ -297,7 +297,7 @@ Equivalent aan `stop()` en vervolgens `start()` onder het bedieningsslot.
 
 #### `POST /api/services/9router/update`
 
-Werkt 9Router bij naar een nieuwere npm-versie. Als de service actief is, wordt deze eerst gestopt, wordt npm install uitgevoerd (waarbij de nieuwere versie ter plaatse wordt geïnstalleerd) en wordt de service vervolgens opnieuw gestart.
+Werkt 9Router bij naar een nieuwere npm-versie. Als de service actief is, wordt deze eerst gestopt, wordt npm install uitgevoerd (waarbij de nieuwere versie ter plaatse wordt geïnstalleerd) en vervolgens wordt de service opnieuw gestart.
 
 **Lichaam aanvragen** (allemaal optioneel):
 
@@ -317,7 +317,7 @@ Werkt 9Router bij naar een nieuwere npm-versie. Als de service actief is, wordt 
 
 #### `POST /api/services/9router/rotate-key`
 
-Genereert een nieuwe API sleutel voor 9Router, codeert deze in rust en start de service opnieuw (indien actief), zodat deze de nieuwe sleutel uit zijn omgeving ophaalt. De oude sleutel wordt onmiddellijk ongeldig verklaard.
+Genereert een nieuwe API sleutel voor 9Router, codeert deze in rust en start de service opnieuw (indien actief) zodat deze de nieuwe sleutel uit zijn omgeving ophaalt. De oude sleutel wordt onmiddellijk ongeldig verklaard.
 
 **Verzoek lichaam:** geen
 
@@ -386,7 +386,7 @@ Schakel de vlag voor automatisch starten om. Wanneer `enabled: true` start de se
 
 #### `GET /api/services/9router/logs`
 
-SSE stream van live logs van stdout/stderr -ringbuffer van 9Router.
+SSE stream van live logs van stdout/stderr-ringbuffer van 9Router.
 
 **Queryparameters:**
 
@@ -395,7 +395,7 @@ SSE stream van live logs van stdout/stderr -ringbuffer van 9Router.
 | `tail`   | `integer` | 200       | Hoeveel historische regels eerst verzenden (max. 1000)            |
 | `filter` | `string`  | geen      | Hoofdletterongevoelig substringfilter (geen regex — ReDoS-veilig) |
 
-**SSE -evenementen:**
+**SSE-evenementen:**
 
 | Evenement   | Gegevens    | Beschrijving                |
 | ----------- | ----------- | --------------------------- |
@@ -421,7 +421,7 @@ SSE stream van live logs van stdout/stderr -ringbuffer van 9Router.
 
 ### 4.2 CLIProxyAPI eindpunten (10 routes)
 
-CLIProxyAPI heeft dezelfde eindpuntvorm als 9Router minus `rotate-key`, plus `accounts`, `provider-expose` en `auto-restart-adopted`. Het ontvangt nu een speciale API -sleutel voor het datavlak die is geïnjecteerd bij het spawnen (`needsApiKey: true` in `bootstrap.ts`, gebruikt voor modelsynchronisatie); `status` bevat minder velden.
+CLIProxyAPI heeft dezelfde eindpuntvorm als 9Router minus `rotate-key`, plus `accounts`, `provider-expose` en `auto-restart-adopted`. Het ontvangt nu een speciale API-sleutel voor het datavlak die is geïnjecteerd bij het spawnen (`needsApiKey: true` in `bootstrap.ts`, gebruikt voor modelsynchronisatie); `status` bevat minder velden.
 
 | Methode | Pad                                 | Beschrijving                           |
 | ------- | ----------------------------------- | -------------------------------------- |
@@ -433,7 +433,7 @@ CLIProxyAPI heeft dezelfde eindpuntvorm als 9Router minus `rotate-key`, plus `ac
 | `GET`   | `/api/services/cliproxy/status`     | Live + DB status (geen `apiKeyMasked`) |
 | `POST`  | `/api/services/cliproxy/auto-start` | Schakel automatisch starten in         |
 
-Het gedeelde `GET /api/services/{name}/logs` -eindpunt (zie §4.1) werkt voor alle vier de diensten die gebruik maken van het `[name]` dynamische segment.
+Het gedeelde `GET /api/services/{name}/logs`-eindpunt (zie §4.1) werkt voor alle vier de diensten die gebruik maken van het `[name]` dynamische segment.
 
 ---
 
@@ -448,7 +448,7 @@ Mux heeft dezelfde eindpuntvorm als CLIProxyAPI — no `rotate-key` route in het
 | `POST`  | `/api/services/mux/stop`       | Stop Mux                                |
 | `POST`  | `/api/services/mux/restart`    | Start Mux opnieuw                       |
 | `POST`  | `/api/services/mux/update`     | Update naar een nieuwere npm-versie     |
-| `GET`   | `/api/services/mux/status`     | Live + DB -status                       |
+| `GET`   | `/api/services/mux/status`     | Live + DB-status                        |
 | `POST`  | `/api/services/mux/auto-start` | Schakel automatisch starten in          |
 
 ---
@@ -464,17 +464,27 @@ Bifrost is een Go AI-gateway relay-backend (`@maximhq/bifrost`). Het gebruikt de
 | `POST`  | `/api/services/bifrost/stop`       | Stop Bifrost                                                |
 | `POST`  | `/api/services/bifrost/restart`    | Start Bifrost opnieuw                                       |
 | `POST`  | `/api/services/bifrost/update`     | Update naar een nieuwere versie                             |
-| `GET`   | `/api/services/bifrost/status`     | Live + DB -status                                           |
+| `GET`   | `/api/services/bifrost/status`     | Live + DB-status                                            |
 | `POST`  | `/api/services/bifrost/auto-start` | Schakel automatisch starten in                              |
 | `GET`   | `/api/services/bifrost/logs`       | SSE logstaart (via gedeelde `[name]/logs` dynamische route) |
 
 **Bedrading routeren:** Wanneer `BIFROST_BASE_URL` is uitgeschakeld en de bewaakte Bifrost-instantie actief is, gebruikt `getBifrostRoutingConfig()` (in `routingBackend.ts`) automatisch `http://127.0.0.1:{port}` als de relay-basis URL. Expliciete `BIFROST_BASE_URL` env heeft altijd voorrang.
 
+**Verzoeken die in de native pijplijn blijven:** Bifrost kiest zijn eigen provideraccount. De verzoeken waarvoor de account of de administratie van OmniRoute nodig is, worden door OmniRoute zelf afgehandeld. Op `/v1/chat/completions` en `/v1/messages` dragen ze de header `X-Routing-Fallback: bifrost-ineligible`, ook wanneer `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- een redactieschakelaar staat aan (verzoek PII, antwoord PII of inloggegevens);
+- er is een globale pre-request hook of een plug-in actief;
+- de sleutel is uitgelogd, of het verzoek draagt `x-omniroute-no-log`;
+- het model is een combo of een `auto`-route, of de sleutel of het verzoek repareert een ander model;
+- de API sleutel heeft accounts toegestaan of geprefereerd, een uitgaande proxy, quotapools, een limiet op gelijktijdige sessies, een budget (zijn eigen budget, van zijn groep of van zijn team), een tokenlimiet, of een sleutelquotum per minuut of maandelijks.
+
+Voor een dergelijk verzoek is een provideraccount in OmniRoute nodig; een account dat alleen in de Bifrost-configuratie bestaat, dient dit niet. Modellen, eindpunten, planning en de verzoeklimieten van een sleutel worden gecontroleerd voordat de zijspan wordt aangeroepen.
+
 ---
 
 ### 4.5 Dario-eindpunten (12 routes)
 
-Dezelfde levenscyclusvorm als de andere services (`install`, `start`, `stop`, `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) plus een token-gated OAuth -besturingsvlak onder `admin/`: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`, `admin/login-complete` (allemaal achter `DARIO_ADMIN_TOKEN`).
+Dezelfde levenscyclusvorm als de andere services (`install`, `start`, `stop`, `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) plus een token-gated OAuth-besturingsvlak onder `admin/`: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start`, `admin/login-complete` (allemaal achter `DARIO_ADMIN_TOKEN`).
 
 ### 4.6 open-wa eindpunten (7 routes)
 
@@ -487,7 +497,7 @@ open-wa (`@open-wa/wa-automate`) stuurt een headless Chromium-instantie aan (via
 | `POST`  | `/api/services/openwa/stop`       | Stop open-wa                                                |
 | `POST`  | `/api/services/openwa/restart`    | Start open-wa opnieuw                                       |
 | `POST`  | `/api/services/openwa/update`     | Update naar een nieuwere versie                             |
-| `GET`   | `/api/services/openwa/status`     | Live + DB -status                                           |
+| `GET`   | `/api/services/openwa/status`     | Live + DB-status                                            |
 | `POST`  | `/api/services/openwa/auto-start` | Schakel automatisch starten in                              |
 | `GET`   | `/api/services/openwa/logs`       | SSE logstaart (via gedeelde `[name]/logs` dynamische route) |
 
@@ -499,7 +509,7 @@ open-wa (`@open-wa/wa-automate`) stuurt een headless Chromium-instantie aan (via
 
 ### 4.7 LLMLingua eindpunten (8 routes)
 
-LLMLingua is een `@atjsh/llmlingua-2` met snelle compressie-zijspanverpakking (echt ONNX -tokenclassificatiemodel, gedownload van Hugging Face bij de eerste `/compress` oproep). Het gebruikt dezelfde eindpuntvorm als Bifrost (geen API sleutel — `needsApiKey: false`, het verwerkt nooit inloggegevens).
+LLMLingua is een `@atjsh/llmlingua-2` met snelle compressie-zijspanverpakking (echt ONNX-tokenclassificatiemodel, gedownload van Hugging Face bij de eerste `/compress` oproep). Het gebruikt dezelfde eindpuntvorm als Bifrost (geen API sleutel — `needsApiKey: false`, het verwerkt nooit inloggegevens).
 
 | Methode | Pad                                            | Beschrijving                                                                                       |
 | ------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -508,7 +518,7 @@ LLMLingua is een `@atjsh/llmlingua-2` met snelle compressie-zijspanverpakking (e
 | `POST`  | `/api/services/llmlingua/stop`                 | Stop het zijspan                                                                                   |
 | `POST`  | `/api/services/llmlingua/restart`              | Start het zijspan opnieuw                                                                          |
 | `POST`  | `/api/services/llmlingua/update`               | Update naar de nieuwere pakketversie                                                               |
-| `GET`   | `/api/services/llmlingua/status`               | Live + DB -status                                                                                  |
+| `GET`   | `/api/services/llmlingua/status`               | Live + DB-status                                                                                   |
 | `POST`  | `/api/services/llmlingua/auto-start`           | Schakel automatisch starten in                                                                     |
 | `POST`  | `/api/services/llmlingua/auto-restart-adopted` | Schakel het automatisch opnieuw opstarten van een overgenomen (reeds bestaand) exemplaar in of uit |
 | `GET`   | `/api/services/llmlingua/logs`                 | SSE logstaart (via gedeelde `[name]/logs` dynamische route)                                        |
@@ -521,7 +531,7 @@ LLMLingua is een `@atjsh/llmlingua-2` met snelle compressie-zijspanverpakking (e
 
 ### 4.8 sing-box-eindpunten (8 routes)
 
-sing-box heeft dezelfde eindpuntvorm als Mux — geen `rotate-key` route, geen API -sleutelinjectie (`needsApiKey: false` in `bootstrap.ts`). Het wordt uitsluitend door de levenscyclus beheerd: nooit een routing/LLM provider. `install()` downloadt de officiële GitHub release binary (`SagerNet/sing-box`) voor de vastgezette versie (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) en verifieert de SHA256 aan de hand van een controlesom die in hetzelfde bestand is ingebakken voordat deze ooit naar schijf — wordt geschreven. Elke andere gevraagde versie wordt afgewezen.
+sing-box heeft dezelfde eindpuntvorm als Mux — geen `rotate-key` route, geen API-sleutelinjectie (`needsApiKey: false` in `bootstrap.ts`). Het wordt uitsluitend door de levenscyclus beheerd: nooit een routing/LLM provider. `install()` downloadt de officiële GitHub release binary (`SagerNet/sing-box`) voor de vastgezette versie (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) en verifieert de SHA256 aan de hand van een controlesom die in hetzelfde bestand is ingebakken voordat deze ooit naar schijf — wordt geschreven. Elke andere aangevraagde versie wordt afgewezen.
 
 | Methode | Pad                                          | Beschrijving                                                                          |
 | ------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -530,12 +540,12 @@ sing-box heeft dezelfde eindpuntvorm als Mux — geen `rotate-key` route, geen A
 | `POST`  | `/api/services/singbox/stop`                 | Stop met zingen                                                                       |
 | `POST`  | `/api/services/singbox/restart`              | Start Sing-Box opnieuw                                                                |
 | `POST`  | `/api/services/singbox/update`               | Re-verify/reinstall de vastgezette release                                            |
-| `GET`   | `/api/services/singbox/status`               | Live + DB -status                                                                     |
+| `GET`   | `/api/services/singbox/status`               | Live + DB-status                                                                      |
 | `POST`  | `/api/services/singbox/auto-start`           | Schakel automatisch starten in                                                        |
 | `POST`  | `/api/services/singbox/auto-restart-adopted` | Schakel automatisch opnieuw opstarten in voor een overgenomen (reeds bestaand) proces |
 | `GET`   | `/api/services/singbox/logs`                 | SSE logstaart (via gedeelde `[name]/logs` dynamische route)                           |
 
-**TPROXY -bedrading:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) schrijft `config.json` en start de supervisor voordat `applyTproxy()` de TPROXY -firewallregels installeert. Als de supervisor ontbreekt of er niet in slaagt `running` te bereiken, logt deze nu op foutniveau (in plaats van de fout stilletjes in te slikken), zodat een operator kan zien dat de TPROXY regels zijn toegepast zonder dat er een werkende luisteraar achter zit.
+**TPROXY-bedrading:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) schrijft `config.json` en start de supervisor voordat `applyTproxy()` de TPROXY-firewallregels installeert. Als de supervisor ontbreekt of er niet in slaagt `running` te bereiken, logt deze nu op foutniveau (in plaats van de fout stilletjes in te slikken), zodat een operator kan zien dat de TPROXY regels zijn toegepast zonder dat er een werkende luisteraar achter zit.
 
 ---
 
@@ -555,9 +565,7 @@ Deze proxy:
 - Verwijdert `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` uit het antwoord
 - Herschrijft HTML reacties om `<base href>` te injecteren en absolute paden te normaliseren (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket upgrades voor het ingebedde dashboard worden afgehandeld door een begeleidende server op een speciale poort (zie `src/lib/services/embedWsProxy.ts`).
-
-Elke upgrade wordt geautoriseerd voordat de tunnel wordt geopend, met dezelfde regels als de HTTP insluitingsroute: de peer moet loopback zijn zonder reverse-proxy forwarding header, een browser `Origin` moet een dashboardoorsprong zijn (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` breidt de loopback-standaardinstellingen uit), en de beller heeft een dashboardsessie of een API -sleutel voor managementbereik nodig, tenzij inloggen op het dashboard is uitgeschakeld.
+WebSocket upgrades voor het ingebedde dashboard worden afgehandeld door een begeleidende server op een speciale poort (zie `src/lib/services/embedWsProxy.ts`). Elke upgrade wordt geautoriseerd voordat de tunnel wordt geopend, met dezelfde regels als de HTTP insluitingsroute: de peer moet loopback zijn zonder reverse-proxy forwarding header, een browser `Origin` moet een dashboardoorsprong zijn (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` breidt de loopback-standaardinstellingen uit), en de beller heeft een dashboardsessie of een API-sleutel voor managementbereik nodig, tenzij inloggen op het dashboard is uitgeschakeld.
 
 **Beveiliging:** De embed proxy-routes zijn geclassificeerd onder `LOCAL_ONLY_API_PREFIXES` en zijn alleen bereikbaar via loopback. Een aanvaller die via een Cloudflare/Ngrok tunnel een JWT verkrijgt, kan geen toegang krijgen tot ingebedde services.
 

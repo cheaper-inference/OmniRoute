@@ -49,7 +49,7 @@ pẹ̀lú ọwọ́.
 
 ## 3. So wọle +
 
-1. Ninu dasibodu, ṣafikun asopọ kan fun**OpenAI Codex (Olupin-App)** . Ko si bọtini API tabi ami ami ti o nilo (o jẹ olupese ti ko si auth — sidecar ni auth).
+1. Ni dasibodu, fi asopọ kan kun fun**OpenAI Codex (Olupin-App)** . Ko si bọtini API tabi ami ami ti o nilo (o jẹ olupese ti ko si auth — sidecar ni auth).
 2. Ti o ba ti sidecar ká Codex CLI** ko sibẹsibẹ wole** , ijabọ ayẹwo ilera asopọ asopọ _" nṣiṣẹ ṣugbọn ko wọle" _ (kii ṣe aṣiṣe auth pupa). Lo** Wọle pẹlu ChatGPT** : eyi nṣiṣẹ ẹrọ Codex boṣewa-OAuth ninu ẹrọ aṣawakiri rẹ lẹhinna kọ `~/.codex/auth.json` sinu iwọn didun ti a pin nipasẹ** Waye afọwọsi** (iwọle kan naa n ṣe iranṣẹ mejeeji awọn olupese `codex` ati `codex-app-server` ).
 3. Ṣiṣe idanwo asopọ lẹhin wíwọlé. O nilo `/readyz` lati da HTTP 200 pada ati OmniRoute's WebSocket irinna lati wa. O ṣe iwadii `account/read` o si ṣe ijabọ ibeere iwọle ti CLI ba mọ pe o ti jade. Ṣiṣayẹwo iwe apamọ ti ko pari le tun fi alawọ ewe idanwo silẹ.
 
@@ -61,11 +61,27 @@ Dasibodu naa ko ṣe clobbers ni ilera ti o wa tẹlẹ `~/.codex/auth.json` —
 
 Atunto timo ko ni ko itutu agbaiye ipin agbegbe OmniRoute kuro fun asopọ nipasẹ aiyipada: itutu agbaiye nṣiṣẹ si opin rẹ. Tan asia ẹya `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` lati ko rẹ kuro, ati titiipa awoṣe idile iye Codex asopọ, ni kete ti kika tuntun lati daemon kanna ati awọn ijabọ akọọlẹ pe lilo lasan ni a gba laaye lẹẹkansi.
 
+### Awọn aṣẹ ṣiṣe nipasẹ Codex funrararẹ
+
+Nipa aiyipada Codex ko ṣiṣẹ awọn aṣẹ lori olupin olupin app: OmniRoute bẹrẹ gbogbo okun laisi agbegbe ipaniyan, nitorinaa Codex ko le ṣiṣe awọn aṣẹ tirẹ, ṣatunkọ awọn faili tabi ṣi awọn aworan nibẹ. Awọn irinṣẹ ti alabara rẹ ṣiṣẹ bi igbagbogbo. Eyi nilo Codex CLI 0.125.0 tabi tuntun lori olupin-app. CLI agbalagba kan kọju eto si ati tọju awọn irinṣẹ tirẹ wa. Eto naa ko ṣakoso awọn olupin MCP ti o ṣafikun si `config.toml` olupin-app tirẹ.
+
+Lati jẹ ki Codex ṣiṣe awọn aṣẹ nibẹ, ṣeto `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, tabi `codexAppServerAllowCommands: "true"` ni asopọ `providerSpecificData`. Gbogbo alabara ti o le lo olupese yii le lẹhinna ni ṣiṣe awọn aṣẹ, nitorinaa ṣiṣẹ olupin-app bi olumulo ti o le ka ohun ti awọn aṣẹ wọnyẹn nilo nikan.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (tabi `codexAppServerSandbox`) ṣeto awọn opin ti awọn aṣẹ wọnyẹn. Ko tan wọn tabi pa wọn:
+
+| Iye                            | Awọn aṣẹ wo ni o le ṣe                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `read-only`                    | Ka gbogbo faili ti olumulo app-server le ka. Kọ nkankan.                                           |
+| `workspace-write` _(aiyipada)_ | Kanna naa ka, ati kọ sinu iwe ilana iṣẹ (`OMNIROUTE_CODEX_APPSERVER_CWD`) ati awọn ilana igba diẹ. |
+| `danger-full-access`           | Ko si apoti iyanrin.                                                                               |
+
+Awọn okun jẹ ephemeral: Codex ko fi wọn pamọ sori disiki olupin app, nitorinaa `codex resume` ko rii wọn. Awọn ila ti a fipamọ nipasẹ ẹya OmniRoute iṣaaju duro lori disiki yẹn.
+
 ### Ipo itẹramọṣẹ
 
 Firanṣẹ `persistent_mode: true` (tabi `reasoning.effort: "persistent"`) si `POST /v1/responses` lati jẹ ki Tan kan ṣiṣẹ fun wakati 24. Olupin app naa gbọdọ ṣiṣẹ Codex CLI 0.178.0 tabi tuntun, wọle, ati ṣe atokọ `persistent` laarin awọn akitiyan atilẹyin awoṣe. Bibẹẹkọ ibeere naa kuna pẹlu koodu aṣiṣe `persistent_*` ṣaaju ki o to bẹrẹ.
 
-Lori ibeere ti kii ṣe ṣiṣanwọle, ṣafikun `background: true` lati gba id idahun pada lakoko titan naa n ṣiṣẹ. Lo id naa lati ka ipo naa, fagilee titan tabi darí rẹ. Wo [Ipilẹṣẹ ati awọn idahun Jubẹẹlo](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Firanṣẹ ibere pẹlu `stream: true`. Ibeere ti kii ṣe ṣiṣanwọle pẹlu `background: true` kuna pẹlu 502 lakoko ti o n tẹsiwaju ṣiṣiṣẹ, ati pe ṣiṣiṣẹ ko le ka, fagile tabi dari nipasẹ id sibẹsibẹ. Wo [Ipilẹṣẹ ati awọn idahun Jubẹẹlo](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Awọn oju iṣẹlẹ imuṣiṣẹ
 

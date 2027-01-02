@@ -10,20 +10,21 @@
 
 ## Sağlayıcı Nedir?
 
-Bir sağlayıcıyı **telefon operatörü** gibi düşünün. Arama yapmak için bir telefon operatörüne ihtiyaç duyduğunuz gibi, yapay zeka modellerini kullanmak için de bir yapay zeka sağlayıcısına ihtiyacınız vardır. OmniRoute, **tüm operatörlerle** çalışan bir telefon gibidir — aralarında otomatik olarak geçiş yapabilirsiniz.
+Bir sağlayıcıyı şöyle düşünün:** telefon operatörü** . Arama yapmak için nasıl bir telefon operatörüne ihtiyacınız varsa, AI modellerini kullanmak için de bir AI sağlayıcısına ihtiyacınız var. OmniRoute ile çalışan bir telefon gibidir** tüm operatörler** — arasında otomatik olarak geçiş yapabilirsiniz.
 
 ### Sağlayıcı Türleri
 
-| Tür              | Nedir                         | Örnekler                        | Maliyet                  |
-| ---------------- | ----------------------------- | ------------------------------- | ------------------------ |
-| **Ücretsiz**     | Ödeme gerekmez                | Kiro, Pollinations              | $0                       |
-| **API Anahtarı** | Bir API anahtarı gerekir      | OpenAI, Anthropic, Google       | Kullanım başına ödeme    |
-| **OAuth**        | Hesabınızla oturum açarsınız  | Claude Code, GitHub Copilot     | Abonelik                 |
-| **Web Çerezi**   | Tarayıcı oturumunuzu kullanır | ChatGPT Web (Codex), Gemini Web | $0 (hesabınızı kullanır) |
+| Tip              | Nedir                              | Örnekler                        | Maliyet                  |
+| ---------------- | ---------------------------------- | ------------------------------- | ------------------------ |
+| **Özgür**        | Ödeme gerekmez                     | Kiro, Tozlaşma                  | $0                       |
+| **API Anahtarı** | Bir API anahtarına ihtiyacınız var | OpenAI, Anthropic, Google       | Kullanım başına ödeme    |
+| **OAuth**        | Hesabınızla giriş yapın            | Claude Code, GitHub Copilot     | Abonelik                 |
+| **Web Çerezi**   | Tarayıcı oturumunuzu kullanır      | ChatGPT Web (Codex), Gemini Web | $0 (hesabınızı kullanır) |
 
-### Web Çerezi Sağlayıcıları
+### Web Çerez Sağlayıcıları
 
-Genel kurulum talimatları, sınırlamalar, sorun giderme ve sağlayıcıya özel kimlik doğrulama yönergeleri için **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** belgesine bakın.
+Görmek** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** genel kurulum talimatları, sınırlamalar, sorun giderme ve sağlayıcıya özel kimlik doğrulama kılavuzu için.
+
 ---
 
 ## Kimi API uyumluluğu
@@ -45,75 +46,69 @@ Bu sağlayıcılar API anahtar bağlantısı kullanıyor ve sohbet modellerinde 
 
 ## Hızlı Başlangıç: İlk Sağlayıcınızı Bağlayın
 
-### İsteğe bağlı ilk çalıştırmada ücretsiz sağlayıcı kurulumu
+### İsteğe bağlı ilk çalıştırma ücretsiz sağlayıcı kurulumu
 
-İlk çalıştırma sihirbazı açıkça belirtilen bir **Ücretsiz sağlayıcıları kur** kartı sunar. Mevcut
-uygun listeyi OmniRoute'un kimlik doğrulama gerektirmeyen sağlayıcı kayıt defterinden oluşturur ve ardından onaylamadan önce her
-sağlayıcıyı incelemenize ve seçimini kaldırmanıza olanak tanır. OmniRoute, önce üçüncü taraf koşullarını,
-gizlilik politikasını, kullanılabilirliği ve hız sınırlarını inceleyebilmeniz için sağlayıcının uyarı bildirimini ve sitesine yönlendiren bir bağlantıyı gösterir.
+İlk çalıştırma sihirbazı açık bir** Ücretsiz sağlayıcılar kurun** kart. Geçerli uygun listeyi OmniRoute kimlik doğrulaması olmayan sağlayıcı kayıt defterinden alır ve ardından onaylamadan önce her sağlayıcıyı inceleyip seçimini kaldırmanıza olanak tanır. OmniRoute sağlayıcının uyarı bildirimini ve sitesine bir bağlantı gösterir; böylece önce üçüncü taraf koşullarını, gizliliği, kullanılabilirliği ve ücret sınırlarını inceleyebilirsiniz.
 
-Bu işlem isteğe bağlıdır: sihirbazın tamamlanması hiçbir zaman ücretsiz sağlayıcı bağlantılarını sessizce oluşturmaz.
-Yalnızca hâlâ eksik olan sağlayıcıları oluşturur, mevcut özelleştirilmiş bağlantılara
-dokunmaz ve oluşturulan, zaten yapılandırılmış ve başarısız olan sağlayıcıları ayrı ayrı bildirir. Kısmi bir sonuçtan sonra
-yalnızca başarısız olanları güvenle yeniden deneyebilirsiniz.
+Bu eylem isteğe bağlıdır: Sihirbazı bitirmek hiçbir zaman ücretsiz sağlayıcı bağlantılarını sessizce oluşturmaz. Yalnızca hala eksik olan sağlayıcıları oluşturur, mevcut özelleştirilmiş bağlantılara dokunulmaz ve oluşturulan, önceden yapılandırılmış ve başarısız olan sağlayıcıları ayrı ayrı raporlar. Yalnızca kısmi bir sonuçtan sonra oluşan hataları güvenle yeniden deneyebilirsiniz.
 
-### Seçenek A: Ücretsiz Sağlayıcı (Kredi Kartı Gerekmez)
+### Seçenek A: Ücretsiz Sağlayıcı (Kredi Kartı Yok)
 
-1. `http://localhost:20128` adresindeki kontrol panelini açın
-2. **Sağlayıcılar** → **Sağlayıcı Ekle** bölümüne gidin
-3. Şu ücretsiz sağlayıcılardan birini seçin:
-   - **Kiro AI** — Ücretsiz Claude modelleri (kimlik doğrulama gerekmez)
-   - **Pollinations** — Ücretsiz GPT-5, Claude, Gemini (anahtar gerekmez)
-   - **LongCat** — 10M ücretsiz token (tek seferlik hibe, hesap + KYC gerekir)
-   - **Cloudflare AI** — 50+ model, günde 10K nöron
-   - **MLX Gemma 26B** — Yerel Apple Silicon modeli (~38.5 token/sn, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Yerel Apple Silicon modeli (~9.1 token/sn, ~13.1GB RAM)
-4. **Bağlan** seçeneğine tıklayın
-5. Tamamlandı! Artık ücretsiz yapay zekâ erişiminiz var.
+1. `http://localhost:20128` kontrol panelini açın
+2. Git** Sağlayıcılar** →** Sağlayıcı Ekle**
+3. Bu ücretsiz sağlayıcılardan birini seçin:
+   - **Kiro AI** — Ücretsiz Claude modelleri (kimlik doğrulamaya gerek yok)
+   - **Tozlaşma** — Ücretsiz GPT-5, Claude, Gemini (anahtara gerek yok)
+   - **LongCat** — 10 milyon jeton ücretsiz (tek seferlik hibe, + KYC hesabı gerektirir)
+   - **Cloudflare AI** — 50 + modelleri, 10K neurons/day
+   - **MLX Gemma 26B** — Yerel Apple Silicon modeli (~ 38,5 tok/s, ~ 15,9GB RAM)
+   - **MLX Qwen 3.8 27B** — Yerel Apple Silikon modeli (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Tıklamak** Bağlamak**
+5. Tamamlamak! Artık ücretsiz AI erişiminiz var.
 
-### Seçenek B: API Anahtarı Sağlayıcısı (Ücretli)
+### Seçenek B: API Anahtar Sağlayıcı (Ücretli)
 
 1. Sağlayıcının web sitesinden bir API anahtarı alın:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. `http://localhost:20128` adresindeki kontrol panelini açın
-3. **Sağlayıcılar** → **Sağlayıcı Ekle** bölümüne gidin
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. `http://localhost:20128` kontrol panelini açın
+3. Git** Sağlayıcılar** →** Sağlayıcı Ekle**
 4. Sağlayıcınızı seçin
 5. API anahtarınızı yapıştırın
-6. **Bağlan** seçeneğine tıklayın
-7. Tamamlandı! Artık bu sağlayıcının modellerine erişiminiz var.
+6. Tıklamak** Bağlamak**
+7. Tamamlamak! Artık bu sağlayıcının modellerine erişebilirsiniz.
 
 ### Seçenek C: OAuth Sağlayıcısı (Abonelik)
 
-1. `http://localhost:20128` adresindeki kontrol panelini açın
-2. **Sağlayıcılar** → **Sağlayıcı Ekle** bölümüne gidin
+1. `http://localhost:20128` kontrol panelini açın
+2. Git** Sağlayıcılar** →** Sağlayıcı Ekle**
 3. Sağlayıcınızı seçin (ör. Claude Code, GitHub Copilot)
-4. **OAuth ile Bağlan** seçeneğine tıklayın
-5. Hesabınızla oturum açın
-6. Tamamlandı! Artık aboneliğiniz kapsamındaki modellere erişiminiz var.
+4. Tıklamak** OAuth ile iletişime geç**
+5. Hesabınızla giriş yapın
+6. Tamamlamak! Artık abonelik modellerinize erişebilirsiniz.
 
 ### Seçenek D: Yerel MLX Modelleri (Apple Silicon)
 
-Birleşik belleğe sahip Apple Silicon Mac'ler için OmniRoute, `mlx-lm.server` aracılığıyla çalışan yerel MLX modellerine standart OpenAI uyumlu yerel sağlayıcılar olarak bağlanmayı destekler.
+Birleşik belleğe sahip Apple Silicon Mac'ler için OmniRoute, normal OpenAI uyumlu yerel sağlayıcılar olarak `mlx-lm.server` aracılığıyla çalışan yerel MLX modellerine bağlanmayı destekler.
 
-#### Ön Koşullar
+#### Önkoşullar
 
-- 24GB+ birleşik belleğe sahip **Apple Silicon Mac** (M1/M2/M3/M4) önerilir
-- **uv** paket yöneticisi: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silikon Mac** (M1/M2/M3/M4) 24 GB + birleşik belleğe sahip olması önerilir
+- **UV** paket yöneticisi: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Hızlı Başlangıç
 
-1. **Bağımlılıkları yükleyin**:
+1. **Bağımlılıkları yükle** :
 
    ```bash
-   # Henüz yüklü değilse uv'yi yükleyin
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # mlx-lm'yi yükleyin
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
@@ -127,36 +122,37 @@ Birleşik belleğe sahip Apple Silicon Mac'ler için OmniRoute, `mlx-lm.server` 
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **OmniRoute Kontrol Panelinde bağlanın**:
-   - **Sağlayıcılar** → **Sağlayıcı Ekle** bölümüne gidin
-   - **MLX Gemma 26B** veya **MLX Qwen 3.8 27B** seçeneğini belirleyin
-   - **Bağlan** seçeneğine tıklayın (API anahtarı gerekmez)
+3. **OmniRoute Dashboard'a bağlanın** :
+   - Git** Sağlayıcılar** →** Sağlayıcı Ekle**
+   - Seçme**MLX Gemma 26B** veya**MLX Qwen 3.8 27B**
+   - Tıklamak** Bağlamak** ( API anahtarına gerek yok)
 
-4. **OpenCode ile kullanın**:
+4. **OpenCode ile kullanın** :
+
    ```bash
-   # OpenCode'u OmniRoute'u kullanacak şekilde yapılandırın
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # MLX modellerini kullanın
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Bellek Yönetimi
 
-**Önemli**: 24GB birleşik bellekle aynı anda yalnızca **bir büyük MLX modeli çalışabilir**.
+**Önemli** : Yalnızca 24 GB birleşik bellekle** büyük bir MLX modeli aynı anda çalışabilir** .
 
-- Gemma 26B: ~15.9GB en yüksek bellek kullanımı
-- Qwen 3.8 27B: ~13.1GB en yüksek bellek kullanımı
+- Gemma 26B: ~ 15,9 GB maksimum bellek
+- Qwen 3.8 27B: ~ 13,1 GB maksimum bellek
 
-Bunu manuel olarak yönetmeniz gerekir:
+Bunu manuel olarak yönetmelisiniz:
 
 - Aynı anda yalnızca bir MLX sunucusu çalıştırın veya
-- İkisini ayrı makinelerde çalıştırın ya da
+- Her ikisini de ayrı makinelerde çalıştırın veya
 - Diğerini başlatmadan önce birini durdurun
 
-OmniRoute, MLX sunucu süreçlerini otomatik olarak yönetmez — yalnızca istekleri yapılandırdığınız OpenAI uyumlu uç noktalara yönlendirir.
+OmniRoute MLX sunucu işlemlerini otomatik olarak yönetmez — istekleri yalnızca yapılandırdığınız OpenAI uyumlu uç noktalara yönlendirir.
 
 #### Araç Çağırma Desteği
 
@@ -173,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Sorun Giderme
+#### Sorun giderme
 
-| Sorun                  | Çözüm                                                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Sunucu başlamıyor      | `uv run mlx_lm.server --help` komutunu kontrol edin ve model kimliklerini doğrulayın                        |
-| Bellek yetersiz        | Yalnızca bir modelin çalıştığından emin olun; diğer uygulamaları kapatın; Etkinlik Monitörü'nü kontrol edin |
-| Bağlantı reddedildi    | Sunucunun doğru portta (11435/11436) çalıştığını doğrulayın                                                 |
-| Yanıtlar yavaş         | İlk istek modeli belleğe yükler (~30-60sn); sonraki istekler hızlıdır                                       |
-| Araç çağırma başarısız | Modelin araçları desteklediğinden emin olun; çeviri hataları için OmniRoute günlüklerini kontrol edin       |
+| Sorun                         | Çözüm                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Sunucu başlamıyor             | `uv run mlx_lm.server --help` kontrol edin ve IDs modelini doğrulayın                                      |
+| Bellek yetersiz               | Yalnızca bir modelin çalıştığından emin olun; diğer uygulamaları kapatın; Etkinlik Monitörünü kontrol edin |
+| bağlantı reddedildi           | Sunucunun doğru bağlantı noktasında (11435/11436) çalıştığını doğrulayın                                   |
+| Yavaş yanıtlar                | İlk istek, modeli belleğe yükler (~ 30-60s); sonraki istekler hızlıdır                                     |
+| Araç çağırma başarısız oluyor | Modelin araçları desteklediğinden emin olun; çeviri hataları için OmniRoute günlüklerini kontrol edin      |
 
 ---
 
@@ -276,55 +272,52 @@ Ardından `model: "auto"` kullanın; OmniRoute her istek için en iyi sağlayıc
 
 ### OpenAI
 
-1. API anahtarını alın: https://platform.openai.com/api-keys
-2. OmniRoute içinde: Sağlayıcılar → Sağlayıcı Ekle → OpenAI
-3. API anahtarını yapıştırın → Bağlan
+1. API anahtarını alın: <https://platform.openai.com/api-keys>
+2. OmniRoute: Sağlayıcılar → Sağlayıcı Ekle → OpenAI
+3. API anahtarını yapıştırın → Connect
 
 ### Anthropic
 
-1. API anahtarını alın: https://console.anthropic.com/
-2. OmniRoute içinde: Sağlayıcılar → Sağlayıcı Ekle → Anthropic
-3. API anahtarını yapıştırın → Bağlan
+1. API anahtarını alın: <https://console.anthropic.com/>
+2. OmniRoute: Sağlayıcılar → Sağlayıcı Ekle → Anthropic
+3. API anahtarını yapıştırın → Connect
 
 ### Google (Gemini)
 
-1. API anahtarını alın: https://aistudio.google.com/apikey
-2. OmniRoute içinde: Sağlayıcılar → Sağlayıcı Ekle → Gemini
-3. API anahtarını yapıştırın → Bağlan
+1. API anahtarını alın: <https://aistudio.google.com/apikey>
+2. OmniRoute: Sağlayıcılar → Sağlayıcı Ekle → Gemini
+3. API anahtarını yapıştırın → Connect
 
 ### DeepSeek
 
-1. API anahtarını alın: https://platform.deepseek.com/
-2. OmniRoute içinde: Sağlayıcılar → Sağlayıcı Ekle → DeepSeek
-3. API anahtarını yapıştırın → Bağlan
+1. API anahtarını alın: <https://platform.deepseek.com/>
+2. OmniRoute: Sağlayıcılar → Sağlayıcı Ekle → DeepSeek
+3. API anahtarını yapıştırın → Connect
 
-### Qoder: kimlik bilgisi aktarım yöntemini seçin
+### Qoder: kimlik bilgisi aktarımını seçin
 
-Qoder, kimlik bilgileri gerektirir. İki aktarım yöntemi farklı yeteneklere sahiptir; yalnızca bir model adı, belirli bir bağlantının neler yapabileceğini göstermez.
+Qoder kimlik bilgileri gerektirir. İki nakliye aracının farklı yetenekleri vardır; model adı tek başına belirli bir bağlantının neler yapabileceğini tanımlamaz.
 
-| Kimlik bilgisi                                 | OmniRoute aktarım yöntemi                           | Çağıran tarafın araç çağrısı                          | Akış                                                                         |
-| ---------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `pt-` ile başlayan PAT                         | OmniRoute ana makinesindeki yerel `qodercli` işlemi | Desteklenmez                                          | Arabelleğe alınır: SSE yalnızca CLI tam yanıtı döndürdükten sonra gönderilir |
-| PAT olmayan erişim belirteci veya API anahtarı | DashScope OpenAI uyumlu HTTP uç noktası             | Üst modelin/anahtarın desteğine bağlı olarak iletilir | Üst HTTP/SSE yolu                                                            |
+| Kimlik bilgisi                              | OmniRoute taşımacılığı                               | Arayan aracı çağrısı                    | Akış                                                                      |
+| ------------------------------------------- | ---------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- |
+| `pt-` ile başlayan PAT                      | OmniRoute ana bilgisayarında yerel `qodercli` işlemi | Desteklenmiyor                          | Arabelleğe alındı: SSE yalnızca CLI tam yanıtı döndürdükten sonra yayılır |
+| PAT dışı erişim belirteci veya API anahtarı | DashScope OpenAI uyumlu HTTP uç noktası              | Yukarı akış model/key tabi olarak geçti | Yukarı akış HTTP/SSE yolu                                                 |
 
-PAT için Qoder CLI'ı OmniRoute ile aynı ana makineye veya container'a yükleyin. Yürütülebilir dosya `qodercli` olarak bulunabilir olmalı ya da `CLI_QODER_BIN` değerini yürütülebilir dosyanın yoluna ayarlamalısınız. Yalnızca Docker ana makinesine yüklenen bir CLI, container içinde otomatik olarak kullanılamaz. Eksik yürütülebilir dosyalar, sizi yükleme veya yol ayarına yönlendiren açık bir hata oluşturur.
+Bir PAT için Qoder CLI OmniRoute ile aynı ana bilgisayara veya kapsayıcıya yükleyin. Yürütülebilir dosyanın `qodercli` olarak keşfedilebilir olması veya `CLI_QODER_BIN` yürütülebilir yoluna ayarlaması gerekir. Yalnızca Docker ana bilgisayarına yüklenen bir CLI kapsayıcıda otomatik olarak mevcut değildir. Eksik ikili dosyalar, sizi kuruluma veya yol ayarına yönlendiren açık bir hata üretir.
 
-PAT sohbet yolunun işlem zaman aşımı 45 saniyedir. Konuşmayı tek bir isteme dönüştürür ve CLI'ı akışsız yazdırma modunda çağırır. `stream: true` istenmesi, yanıt zarfını SSE olarak değiştirir; üst kaynaktan artımlı belirteç iletimi sağlamaz. CLI doğrulaması/model listelemesi, 20 saniyelik ayrı bir zaman aşımı kullanır. Bunlar mevcut kod varsayılanlarıdır; yapılandırılabilir pano ayarları değildir.
+PAT sohbet yolunda 45 saniyelik bir işlem zaman aşımı vardır. Konuşmayı bir istem haline getirir ve akışsız yazdırma modunda CLI çağırır. `stream: true` isteğinde bulunulması yanıt zarfını SSE olarak değiştirir; artımlı yukarı akış belirteci teslimatı sağlamaz. CLI validation/model listesi ayrı bir 20 saniyelik zaman aşımı kullanır. Bunlar, yapılandırılabilir kontrol paneli ayarları değil, geçerli kod varsayılanlarıdır.
 
-PAT bağlantılarını düz sohbet için kullanın. `tools` veya eski `functions` taşıyan aracı istekleri, sabitlenmiş birleşik hedefler dâhil olmak üzere kimlik bilgisi seçimi sırasında PAT hesaplarını hariç tutar. Karma bir Qoder havuzu yine de HTTP hesabını seçebilir. PAT yürütücüsüne yapılan doğrudan çağrılar da araç tanımlarını sessizce yok saymak yerine CLI'ı başlatmadan önce açıkça başarısız olur. Bu kısıtlama, Qoder CLI'ın kendi içinde kullanabileceği araçlarla değil, API çağrısını yapan tarafın sağladığı araçlarla ilgilidir. Bir HTTP anahtarı, her modelin araçları desteklediğini garanti etmez; normal model yeteneği kontrolleri yine geçerlidir.
+Sade sohbet için PAT bağlantılarını kullanın. `tools` veya eski `functions` taşıyan aracı istekleri, sabitlenmiş kombo hedefler de dahil olmak üzere kimlik bilgisi seçimi sırasında PAT hesaplarını hariç tutar. Karma bir Qoder havuzu yine de HTTP hesabını seçebilir. PAT yürütücüsüne yapılan doğrudan çağrılar, araç tanımlarını sessizce bırakmak yerine CLI başlatılmadan önce açıkça başarısız olur. Bu kısıtlama, Qoder CLI kendisinin kullanabileceği herhangi bir dahili araçla değil, API arayanı tarafından sağlanan araçlarla ilgilidir. Bir HTTP anahtarı her modelin araçları desteklediğini garanti etmez; normal model yeterlilik kontrolleri hala geçerlidir.
 
-Tarayıcı OAuth'u yalnızca yönetici şu beş ayarın tamamını yapılandırdığında kullanılabilir: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` ve `QODER_OAUTH_CLIENT_SECRET`. Bunların varsayılan değerleri boştur; yapılandırılmamış bir kurulum, tarayıcıda oturum açma akışının hazır olduğunu varsaymak yerine desteklenen bir kimlik bilgisi içe aktarma yöntemini kullanmalıdır.
+Tarayıcı OAuth yalnızca yönetici beş ayarın tamamını yapılandırdığında kullanılabilir: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` ve `QODER_OAUTH_CLIENT_SECRET`. Varsayılan olarak boşturlar; yapılandırılmamış bir kurulum, tarayıcı oturum açma akışının hazır olduğunu varsaymak yerine, desteklenen bir kimlik bilgilerini içe aktarma kullanmalıdır.
 
-Uygulama referansları: [Qoder yürütücüsü](../../open-sse/executors/qoder.ts),
-[CLI çalışma zamanı](../../open-sse/services/qoderCli.ts) ve
-[OAuth yapılandırması](../../src/lib/oauth/constants/oauth.ts). Artımlı PAT akışı
-ve yapılandırılabilir zaman aşımı ayrı geliştirmelerdir; bu davranış bunların sağlanacağını taahhüt etmez.
+Uygulama referansları: [Qoder yürütücüsü](../../open-sse/executors/qoder.ts), [CLI çalışma zamanı](../../open-sse/services/qoderCli.ts) ve [OAuth yapılandırması](../../src/lib/oauth/constants/oauth.ts). Artımlı PAT akışı ve yapılandırılabilir zaman aşımı ayrı geliştirmelerdir; bu davranış onlara söz vermiyor.
 
 ### Groq
 
-1. API anahtarını alın: https://console.groq.com/
-2. OmniRoute içinde: Sağlayıcılar → Sağlayıcı Ekle → Groq
-3. API anahtarını yapıştırın → Bağlan
+1. API anahtarını alın: <https://console.groq.com/>
+2. OmniRoute: Sağlayıcılar → Sağlayıcı Ekle → Groq
+3. API anahtarını yapıştırın → Connect
 
 ---
 

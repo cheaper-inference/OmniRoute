@@ -37,13 +37,13 @@
 താഴെയുള്ള അഞ്ച് പ്രത്യേക വെബ്-കുക്കി ട്രാൻസ്പോർട്ടുകൾക്കുള്ള പങ്കിട്ട അഡാപ്റ്ററാണ്
 `open-sse/services/tlsClientBase.ts`. ഓരോ ലളിതമായ പ്രൊവൈഡർ റാപ്പറും ഒരു ബ്രൗസർ/OS പ്രൊഫൈൽ തിരഞ്ഞെടുക്കുന്നു. പ്രൊഫൈൽ + OS + നിർണയിച്ച പ്രോക്സി എന്നിവയെ കീ ആയി ഉപയോഗിച്ച്, `open-sse/utils/tlsClient.ts`-ലെ ഏക wreq റൺടൈം ലോഡറും ട്രാൻസ്പോർട്ട് പൂളും അഡാപ്റ്റർ ഉപയോഗിക്കുന്നു; അതേസമയം ഓരോ അഭ്യർത്ഥനയും `cookieMode: "ephemeral"` ഉപയോഗിക്കുന്നു. അതിനാൽ അക്കൗണ്ടുകളും അഭ്യർത്ഥനകളും ട്രാൻസ്പോർട്ട്-തലത്തിലുള്ള കണക്ഷനുകൾ പങ്കിടുന്നു, എന്നാൽ ഒരു wreq സെഷനോ കുക്കി ജാറോ ഒരിക്കലും പങ്കിടുന്നില്ല.
 
-| പ്രൊവൈഡർ   | പ്രൊഫൈൽ       | അനുകരിക്കുന്ന OS | സ്ട്രീം EOF നയം                         |
-| ---------- | ------------- | ---------------- | --------------------------------------- |
-| Claude     | `chrome_146`  | Linux            | `[DONE]` ഉൾപ്പെടുത്തുക                  |
-| Perplexity | `firefox_151` | macOS            | `event: end_of_stream` ഉൾപ്പെടുത്തുക    |
-| Grok       | `chrome_146`  | Linux            | `[DONE]` ഒഴിവാക്കുക                     |
-| Notion     | `chrome_146`  | Windows          | `[DONE]` ഉൾപ്പെടുത്തുക                  |
-| LMArena    | `chrome_146`  | Windows          | സെന്റിനൽ ഇല്ല; നേറ്റീവ് EOF-ൽ അടയ്ക്കുക |
+| പ്രൊവൈഡർ    | പ്രൊഫൈൽ        | അനുകരിക്കുന്ന OS | സ്ട്രീം EOF നയം                    |
+| ---------- | ------------- | ------------ | -------------------------------- |
+| Claude     | `chrome_146`  | Linux        | `[DONE]` ഉൾപ്പെടുത്തുക               |
+| Perplexity | `firefox_151` | macOS        | `event: end_of_stream` ഉൾപ്പെടുത്തുക |
+| Grok       | `chrome_146`  | Linux        | `[DONE]` ഒഴിവാക്കുക                |
+| Notion     | `chrome_146`  | Windows      | `[DONE]` ഉൾപ്പെടുത്തുക               |
+| LMArena    | `chrome_146`  | Windows      | സെന്റിനൽ ഇല്ല; നേറ്റീവ് EOF-ൽ അടയ്ക്കുക |
 
 - സ്ട്രീമിംഗ് നേറ്റീവ് റെസ്പോൺസ് `ReadableStream` നേരിട്ട് ഉപയോഗിക്കുന്നു; താൽക്കാലിക ഫയലോ സൈഡ്കാറോ
   സൃഷ്ടിക്കില്ല.
@@ -174,10 +174,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini മോഡലുകൾക്കായുള്ള അംഗീകൃത API ഇൻ്റർഫേസുകൾ.** Google അതിൻ്റെ APIs വഴി Gemini ലേക്ക് പ്രോഗ്രാമാറ്റിക് ആക്സസ് വാഗ്ദാനം ചെയ്യുന്നു, ഇത് സാധാരണ API-കീ ദാതാക്കളായി OmniRoute പിന്തുണയ്ക്കുന്നു:
 
-| ദാതാവിൻ്റെ ഐഡി | ഡാഷ്ബോർഡ് പേര്                | ക്രെഡൻഷ്യൽ                                                                                 |
-| -------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `gemini`       | Gemini (Google AI സ്റ്റുഡിയോ) | Google AI സ്റ്റുഡിയോയിൽ നിന്നുള്ള Gemini API കീ (സൗജന്യ ടയർ ലഭ്യമാണ്)                      |
-| `vertex`       | വെർട്ടക്സ് AI                 | സേവന അക്കൗണ്ട് JSON, OAuth ആക്സസ് ടോക്കൺ അല്ലെങ്കിൽ വെർട്ടെക്സ് എക്സ്പ്രസ് API കീ (Gemini) |
+| ദാതാവിൻ്റെ ഐഡി | ഡാഷ്ബോർഡ് പേര്                | ക്രെഡൻഷ്യൽ                                                                    |
+| ------------- | -------------------------- | --------------------------------------------------------------------------- |
+| `gemini`      | Gemini (Google AI സ്റ്റുഡിയോ) | Google AI സ്റ്റുഡിയോയിൽ നിന്നുള്ള Gemini API കീ (സൗജന്യ ടയർ ലഭ്യമാണ്)                |
+| `vertex`      | വെർട്ടക്സ് AI                 | സേവന അക്കൗണ്ട് JSON, OAuth ആക്സസ് ടോക്കൺ അല്ലെങ്കിൽ വെർട്ടെക്സ് എക്സ്പ്രസ് API കീ (Gemini) |
 
 ഈ ദാതാക്കൾ API ആക്സസിനായി ക്രെഡൻഷ്യലുകൾ Google പ്രശ്നങ്ങൾ ഉപയോഗിക്കുന്നു, Antigravity ഉൽപ്പന്ന സെഷനിൽ നിന്ന് വ്യത്യസ്തമായി. അവർ എല്ലാ ഉപയോഗവും അനുസരണമുള്ളതാക്കുകയോ നിർവ്വഹണത്തിൻ്റെ അപകടസാധ്യത നീക്കം ചെയ്യുകയോ ചെയ്യുന്നില്ല: ഓരോന്നിനും അതിൻ്റേതായ നിബന്ധനകളാൽ നിയന്ത്രിക്കപ്പെടുന്നു, അത് ഓപ്പറേറ്റർ അവരുടെ വിന്യാസത്തിനായി പരിശോധിക്കേണ്ടതുണ്ട്. ഉദാഹരണത്തിന്, യൂറോപ്യൻ ഇക്കണോമിക് ഏരിയ, സ്വിറ്റ്സർലൻഡ് അല്ലെങ്കിൽ യുണൈറ്റഡ് കിംഗ്ഡം എന്നിവിടങ്ങളിലെ ഉപയോക്താക്കൾക്ക് API ക്ലയൻ്റുകൾ ലഭ്യമാക്കുമ്പോൾ [Gemini API അധിക സേവന നിബന്ധനകൾ](https://ai.google.dev/gemini-api/terms) പണമടച്ചുള്ള സേവനങ്ങളെ മാത്രമേ അനുവദിക്കൂ, കൂടാതെ Google യുടെ ഉൽപ്പന്നങ്ങൾ മെച്ചപ്പെടുത്താൻ പണമടയ്ക്കാത്ത സേവനങ്ങളിലേക്ക് അയച്ച ഉള്ളടക്കം ഉപയോഗിച്ചേക്കാം. Vertex AI പകരം Google ക്ലൗഡ് നിബന്ധനകൾക്ക് കീഴിലാണ് ( [സേവന നിർദ്ദിഷ്ട നിബന്ധനകൾ](https://cloud.google.com/terms/service-terms) ). വിലനിർണ്ണയവും ക്വാട്ടയും ഒരു Antigravity സബ്സ്ക്രിപ്ഷനെക്കാൾ ആ API നിബന്ധനകൾ പിന്തുടരുന്നു.
 
@@ -234,62 +234,62 @@ env വഴി ഓരോ പ്രൊവൈഡറിനും ഇത് ടോഗ
 
 ## MITM പ്രോക്സി (Antigravity, Linux/macOS/Windows)
 
-`OPENAI_BASE_URL` വഴി ബൈനറികൾ റീഡയറക്ട് ചെയ്യാൻ കഴിയാത്ത CLI-കൾക്കായി, OmniRoute ഒരു ലോക്കൽ TLS-ടെർമിനേറ്റിംഗ് പ്രോക്സി പ്രവർത്തിപ്പിക്കുന്നു. എൻഡ്പോയിന്റുകൾ `src/app/api/cli-tools/antigravity-mitm/`-ന് കീഴിലാണ്.
+`OPENAI_BASE_URL` വഴി ബൈനറികൾ റീഡയറക്ട് ചെയ്യാൻ കഴിയാത്ത CLIs, OmniRoute ഒരു ലോക്കൽ TLS-ടെർമിനേറ്റിംഗ് പ്രോക്സി പ്രവർത്തിപ്പിക്കുന്നു. അവസാന പോയിൻ്റുകൾ `src/app/api/cli-tools/antigravity-mitm/` താഴെയാണ് ജീവിക്കുന്നത്.
 
-| രീതി   | എൻഡ്പോയിന്റ്                            | ഉദ്ദേശ്യം                                                   |
-| ------ | --------------------------------------- | ----------------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | നില — പ്രവർത്തിക്കുന്നുണ്ടോ, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM ആരംഭിക്കുക (`apiKey` + `sudoPassword` ആവശ്യമാണ്)       |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM നിർത്തുക                                               |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | മോഡൽ അപരനാമങ്ങൾ പട്ടികപ്പെടുത്തുക                           |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ഒരു ടൂളിനായുള്ള മോഡൽ അപരനാമങ്ങൾ സേവ് ചെയ്യുക                |
+| രീതി   | അവസാന പോയിൻ്റ്                            | ഉദ്ദേശം                                             |
+| ------ | --------------------------------------- | -------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | സ്റ്റാറ്റസ് — റണ്ണിംഗ്, pid, dnsConfigured, certExists   |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM ആരംഭിക്കുക ( `apiKey` + `sudoPassword` ആവശ്യമാണ്) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM നിർത്തുക                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | ലിസ്റ്റ് മോഡൽ അപരനാമങ്ങൾ                               |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ഒരു ഉപകരണത്തിനായി മോഡൽ അപരനാമങ്ങൾ സംരക്ഷിക്കുക           |
 
-ഇന്റർസെപ്റ്റ് ചെയ്യുന്ന ടാർഗറ്റ് ഹോസ്റ്റ്: **`daily-cloudcode-pa.googleapis.com`** (Antigravity-യുടെ അപ്സ്ട്രീം).
+ടാർഗെറ്റ് തടസ്സപ്പെടുത്തിയ ഹോസ്റ്റ്:**`daily-cloudcode-pa.googleapis.com`** (Antigravity ൻ്റെ അപ്സ്ട്രീം).
 
-### ആരംഭ ക്രമം (`src/mitm/manager.ts::startMitm`)
+### ആരംഭിക്കുന്ന ക്രമം (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned` വഴി സ്വയം ഒപ്പിട്ട സർട്ടിഫിക്കറ്റ് സൃഷ്ടിക്കുക (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. സിസ്റ്റം ട്രസ്റ്റ് സ്റ്റോറിൽ സർട്ടിഫിക്കറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുക — `cert/install.ts`
-3. `127.0.0.1 daily-cloudcode-pa.googleapis.com` എന്ന hosts എൻട്രി ചേർക്കുക — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ഡിഫോൾട്ട് `443`) സഹിതം `src/mitm/server.cjs` സ്പോൺ ചെയ്യുക
-5. PID `<DATA_DIR>/mitm/.mitm.pid`-ലേക്ക് സ്ഥിരമായി സംഭരിക്കുക
+1. `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` വഴി സ്വയം ഒപ്പിട്ട സർട്ടിഫിക്കറ്റ് സൃഷ്ടിക്കുക
+2. സിസ്റ്റം ട്രസ്റ്റ് സ്റ്റോർ — `cert/install.ts` ലേക്ക് സർട്ടിഫിക്കറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുക
+3. ഹോസ്റ്റ് എൻട്രി `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts` ചേർക്കുക
+4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (എല്ലായ്പ്പോഴും `443`) ഉപയോഗിച്ച് സ്പോൺ `src/mitm/server.cjs`
+5. PID മുതൽ `<DATA_DIR>/mitm/.mitm.pid` വരെ തുടരുക
 
 ### Linux ഡൈനാമിക് ട്രസ്റ്റ്-സ്റ്റോർ കണ്ടെത്തൽ — `cert/install.ts`
 
-`getLinuxCertConfig()` മുൻഗണനാ പട്ടികയിലൂടെ പരിശോധിച്ച് നിലവിലുള്ള ആദ്യത്തെ ഡയറക്ടറി തിരഞ്ഞെടുക്കുന്നു:
+`getLinuxCertConfig()` ഒരു മുൻഗണന ലിസ്റ്റ് നടത്തുകയും നിലവിലുള്ള ആദ്യത്തെ ഡയറക്ടറി തിരഞ്ഞെടുക്കുകയും ചെയ്യുന്നു:
 
-| ഡിസ്ട്രോ കുടുംബം         | ഡയറക്ടറി                                    | അപ്ഡേറ്റ് കമാൻഡ്         |
+| ഡിസ്ട്രോ കുടുംബം             | ഡയറക്ടറി                                     | കമാൻഡ് അപ്ഡേറ്റ് ചെയ്യുക       |
 | ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| ഡെബിയൻ / ഉബുണ്ടു            | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| കമാനം / CachyOS / മഞ്ചാരോ | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| ഫെഡോറ / RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-സർട്ടിഫിക്കറ്റ് ഫയൽനാമം: `omniroute-mitm.crt`. `getCertFingerprint()` വഴി ഫിംഗർപ്രിന്റ് പൊരുത്തപ്പെടുത്തുന്നു (DER-ന്റെ SHA-1).
+Cert ഫയലിൻ്റെ പേര്: `omniroute-mitm.crt`. `getCertFingerprint()` ( DER ൻ്റെSHA-1 ) വഴി ഫിംഗർപ്രിൻ്റ് പൊരുത്തം.
 
-കൂടാതെ, `certutil` ലഭ്യമാകുമ്പോൾ `updateNssDatabases()` ഓരോ ഉപയോക്താവിന്റെയും NSS DB-കളിൽ ഇൻസ്റ്റാൾ ചെയ്യുന്നു: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, എല്ലാ Firefox പ്രൊഫൈലുകളും (snap ഉൾപ്പെടെ), **`OmniRoute MITM Root CA`** എന്ന വിളിപ്പേരിന് കീഴിൽ.
+കൂടാതെ, `certutil` ലഭ്യമാകുമ്പോൾ ഓരോ ഉപയോക്താവിനും NSS DBs ലേക്ക് `updateNssDatabases()` ഇൻസ്റ്റാൾ ചെയ്യുന്നു: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, എല്ലാ ഫയർഫോക്സ് പ്രൊഫൈലുകളും (സ്നാപ്പ് ഉൾപ്പെടെ), വിളിപ്പേരിന് കീഴിൽ**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** ഉയർന്ന അധികാരമുള്ള PowerShell → `certutil -addstore Root`
+- **Windows:** ഉയർന്ന PowerShell → `certutil -addstore Root`
 
-### പ്രാമാണീകരണം
+### ഓത്ത്
 
-എല്ലാ MITM എൻഡ്പോയിന്റുകൾക്കും മാനേജ്മെന്റ് പ്രാമാണീകരണം (`requireCliToolsAuth`) ആവശ്യമാണ്. sudo പാസ്വേഡ് മൊഡ്യൂൾ സ്കോപ്പിൽ കാഷ് ചെയ്യപ്പെടുന്നു (`globalThis`-ൽ ഒരിക്കലുമല്ല), കൂടാതെ `stopMitm()`-ൽ മായ്ക്കപ്പെടുന്നു.
+എല്ലാ MITM എൻഡ് പോയിൻ്റുകൾക്കും മാനേജ്മെൻ്റ് ഓത്ത് (`requireCliToolsAuth`) ആവശ്യമാണ്. സുഡോ പാസ്വേഡ് മൊഡ്യൂൾ സ്കോപ്പിൽ (ഒരിക്കലും `globalThis`) കാഷെ ചെയ്യുകയും `stopMitm()` ൽ മായ്ക്കുകയും ചെയ്യുന്നു.
 
 ---
 
 ## ഉപയോക്തൃ-ഏജൻറ് — env vars (`.env.example` വിഭാഗം 12) അസാധുവാക്കുന്നു
 
-| വേരിയബിൾ            | സ്ഥിരസ്ഥിതി                                        |
-| ------------------- | -------------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`               |
-| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)`      |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                        |
-| `KIRO_USER_AGENT`   | _(സജ്ജീകരിച്ചിട്ടില്ല; ചുവടെയുള്ള കുറിപ്പ് കാണുക)_ |
-| `QODER_USER_AGENT`  | `Qoder-Cli`                                        |
-| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                                   |
+| വേരിയബിൾ            | സ്ഥിരസ്ഥിതി                                     |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(സജ്ജീകരിച്ചിട്ടില്ല; ചുവടെയുള്ള കുറിപ്പ് കാണുക)_       |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 ഡൈനാമിക് ലുക്ക്അപ്പ് വഴി `open-sse/executors/base.ts::buildHeaders()` ഉപയോഗിച്ചു.** ദാതാക്കൾ പുതിയ CLI പതിപ്പുകൾ പുറത്തിറക്കുമ്പോൾ ഇവ ബമ്പ് ചെയ്യുക** — പഴകിയ UA സ്ട്രിംഗുകൾ കാലഹരണപ്പെട്ട ക്ലയൻ്റുകളായി നിരസിക്കാൻ തുടങ്ങുന്നു.
 
@@ -297,17 +297,17 @@ Kiro അതിൻ്റെ ഐഡൻ്റിറ്റി `open-sse/shared/kiroI
 
 ## CLI അനുയോജ്യതാ മോഡ് ടോഗിളുകൾ (`.env.example` വിഭാഗം 13)
 
-| വേരിയബിൾ                   | പ്രഭാവം                                 |
-| -------------------------- | --------------------------------------- |
-| `CLI_COMPAT_CODEX=1`       | Codex ഫിംഗർപ്രിന്റ്                     |
-| `CLI_COMPAT_CLAUDE=1`      | claude-cli ഫിംഗർപ്രിന്റ്                |
-| `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat ഫിംഗർപ്രിന്റ്       |
-| `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity ഫിംഗർപ്രിന്റ്               |
-| `CLI_COMPAT_KIRO=1`        | Kiro                                    |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                                  |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                             |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                                |
-| `CLI_COMPAT_CLINE=1`       | Cline                                   |
+| വേരിയബിൾ                   | പ്രഭാവം                         |
+| -------------------------- | ------------------------------ |
+| `CLI_COMPAT_CODEX=1`       | Codex ഫിംഗർപ്രിന്റ്               |
+| `CLI_COMPAT_CLAUDE=1`      | claude-cli ഫിംഗർപ്രിന്റ്          |
+| `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat ഫിംഗർപ്രിന്റ് |
+| `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity ഫിംഗർപ്രിന്റ്         |
+| `CLI_COMPAT_KIRO=1`        | Kiro                           |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                         |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                    |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                       |
+| `CLI_COMPAT_CLINE=1`       | Cline                          |
 | `CLI_COMPAT_ALL=1`         | മുകളിലുള്ളവയെല്ലാം പ്രവർത്തനക്ഷമമാക്കുക |
 
 ദാതാവിന്റെ IP **എപ്പോഴും സംരക്ഷിക്കപ്പെടുന്നു** — ടോഗിൾ അഭ്യർത്ഥനയുടെ വയർ ഇമേജ് മാത്രമാണ് പുനഃക്രമീകരിക്കുന്നത്; അത് IP എഗ്രെസ് മാറ്റുന്നില്ല.

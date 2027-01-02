@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`፣ `--context` እና `--api-key` የ `omniroute` አማራጮች ናቸው። በትእዛዝህ ደግመህ አትገልጣቸው፡ ከላይ እንደተገለጸው ከ `cmd.optsWithGlobals()` አንብባቸው።
+
 ## የፕለጊን አውድ API
 
 ወደ `register(program, ctx)` የሚተላለፈው `ctx` ኦብጀክት፦

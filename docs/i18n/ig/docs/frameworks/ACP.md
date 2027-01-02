@@ -13,98 +13,66 @@ na idebanye agent ahaziri iche. Ndị a bụ ụzọ njikwa maka mpaghara naan�
 API ọha maka ịmalite process ma ọ bụ izipu prompt. `AcpManager` nke ime
 anaghị aghọ fallback nke HTTP provider na-akpaghị aka.
 
-## Nkwekọrịta ndị e debanyere
+## Nkwekọrịta edebanyere aha
 
-`config/cli-tools-manifest.json` bụ isi iyi eziokwu maka binary mmalite
-ndabara, argument, na mode backend. Registry na-ewepụta nkọwa ya
-site na manifest ahụ. A na-echekwa nsonaazụ nchọpụta na cache ruo sekọnd 60.
+`config/cli-tools-manifest.json` bụ isi iyi nke eziokwu maka ọnụọgụ mmalite, arụmụka, na ụdị azụ azụ. Ndebanye aha na-enweta nkọwa ya site na ngosipụta ahụ. A na-echekwa nchoputa maka sekọnd iri isii.
 
-- `acp`: nkwekọrịta Gemini na-amalite `gemini --experimental-acp` ma na-eji
-  ACP JSON-RPC nke newline kewara akparịta ụka site na TypeScript SDK gọọmentị.
-- `stdio-adapter`: nkwekọrịta ndị ọzọ e debanyere ka na-eji adapter ochie nke
-  na-anata ntinye site n'ahịrị ọhụrụ ma na-ewepụta nsonaazụ na stdout. Oge sekọnd abụọ
-  nke enweghị output na-egosi njedebe nzaghachi ya.
-  Adapter a **anaghị** akwado na CLI ndị ahụ nwere nkwado ACP nke e wuru n'ime ha.
+- `acp`: nkwekọrịta Gemini na-amalite `gemini --acp`. Ntinye Antigravity CLI iche (`agy`) na-enyocha `agy --version` wee malite `agy acp`. Ha abụọ na-eji ACP JSON-RPC nwere akara ọhụrụ site na TypeScript SDK gọọmentị.
+- `stdio-adapter`: Nkwekọrịta ndị ọzọ edebanyere aha na-ejigide ntinye ntinye ọhụrụ, stdout-output nkwụnye. Oge mmepụta nkeji nkeji abụọ na-akwụsị nzaghachi ya. Nke a nkwụnye eme** ọ bụghị** gosi nkwado ACP nwa afọ maka CLIs ndị ahụ.
 
-Gemini kọwara flag mmalite ahụ na [ntụaka CLI ya](https://geminicli.com/docs/cli/cli-reference/).
-Client na-eji [ACP SDK gọọmentị](https://github.com/agentclientprotocol/typescript-sdk)
-maka initialization, imepụta session, arịrịọ prompt, notification, na cancellation.
+Hụ akwụkwọ mmalite gọọmentị maka [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) na [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Onye ahịa na-eji [ACP SDK gọọmentị](https://github.com/agentclientprotocol/typescript-sdk) maka mmalite, imepụta nnọkọ, arịrịọ ngwa ngwa, ọkwa, na kagbuo.
 
-Nkọwa custom-agent ka bụ nkwekọrịta mmalite ndị administrator na-achịkwa.
-Idebanye binary na argument na-enye process ahụ ikike mmebe mpaghara nke user
-server; registration abụghị sandbox. Nnwale version na-anabata naanị
-executable e debanyere na flag version a ma ama.
+Nkọwa ndị nnọchi anya ahịa ka bụ nkwekọrịta mmalite nke onye nchịkwa na-achịkwa. Ịdenye ọnụọgụ abụọ na arụmụka na-enye ohere ịhazi ikike igbu onye ọrụ nke ihe nkesa; ndebanye aha abụghị igbe ájá. Nchọpụta ụdịdị na-anabata naanị executable edebanyere aha yana ọkọlọtọ ụdị amaara.
 
-## API mmalite nke ime
+## Mwepụta nke ime API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Nyefee naanị variable provider ndị e kenyere agent a n'ebumnuche.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Kọwaa project a", 120_000);
-  // Jiri response ahụ n'ime application kpọrọ ya.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` na-achọpụta executable na argument site na
-nkọwa e debanyere. Naanị nhọrọ caller bụ `cwd` na `env`; signature ochie
-`spawn(agentId, binary, args, env)` na executable override anaghị
-anabata. Manager a anaghị akwado nkwekọrịta mmalite HTTP.
+`spawn(agentId, options)` na-edozi executable na arụmụka sitere na nkọwa edebanyere aha wee nabata `cwd` na `env` dị ka nhọrọ mmalite ya. Koodu ngwa ntụkwasị obi nwere ike jiri `httpMcpServers` gafere arụmụka atọ dị iche yana nrụghachi ngwa ọrụ maka nnọkọ obodo. Onyinye ndabara efu. Onye nnọchite anya ga-akpọsa nkwado HTTP MCP tupu ọ nata nkọwa ihe nkesa ọ bụla na `session/new`. Onye njikwa ahụ na-ejide onyinye ahụ na mmalite ma jiri otu ụkpụrụ maka ịmepụta nnọkọ. mmalite Antigravity na-eji `--process-per-session` maka onyinye dị otú ahụ.
 
-Child na-eketa otu operating system, terminal, locale, na certificate
-allowlist ndị CLI launcher nwere. A naghị edepụta secret server/provider site na
-environment parent. A ga-enyerịrị credential CLI ahọrọ chọrọ
-n'ụzọ doro anya ma ọ bụ nye ha site na authentication mpaghara nke CLI ahụ.
-Child ka nwere ikike filesystem nke user mpaghara ma nwee ike ịgụ config nke ya.
+Nwatakịrị ahụ na-eketa otu sistemụ arụmọrụ, ọnụ, mpaghara na ndepụta ikike asambodo dị ka ndị mbido CLI. A naghị emepụtaghachi ihe nzuzo Server/provider site na gburugburu nne na nna. A ga-agaferịrị nzere nke CLI ahọpụtara n'ụzọ doro anya ma ọ bụ wepụta ya site na nyocha mpaghara CLI ahụ. Nwatakịrị ahụ ka nwere ikike sistemụ faịlụ onye ọrụ mpaghara ma nwee ike ịgụ nhazi nke ya.
 
-## Usoro ndụ na oke nke e wuru n'ime ya
+## okirikiri ndụ obodo na oke
 
-1. Malite binary e debanyere, mee initialization ACP, ma mepụta session nke gbadoro ụkwụ na
-   working directory ahọrọ. Initialization nwere oke sekọnd iri.
-2. Ziga prompt ma chịkọta notification ederede maka naanị session ahụ.
-   Mmecha bụ response RPC nke prompt, ọ bụghị oge stdout gbachiri nkịtị.
-3. Jiri otu deadline prompt, gụnyere initialization ọ bụla na-emechabeghị; ndabara
-   bụ sekọnd 120. A naghị anabata prompt na-aga n'otu oge n'ime otu process.
-4. Mgbe native timeout mere, nwaa `session/cancel` ma kwụsị process ahụ. Window
-   nwere oke 100 ms na-enye notification ohere ime flush tupu nkwụsị.
-5. Mechie state transport ma wepụ session mgbe initialization dara, mgbe
-   connection mechiri, process pụtara, ma ọ bụ caller kwụsịrị ya.
+1. Mepụta ọnụọgụ abụọ edebanyere aha, bido ACP, wee mepụta nnọkọ gbanyere mkpọrọgwụ na ndekọ ọrụ ahọpụtara. Mmalite nwere oke nkeji iri.
+2. Nyefee ngwa ngwa wee nakọta ọkwa ederede maka naanị nnọkọ ahụ. `sendPromptResult` weghachite ederede ewepụtara yana ihe kpatara akọwara na nzaghachi RPC nwa afọ. `sendPrompt` weghachite ederede maka azụ azụ ọ bụla.
+3. Jiri otu oge imecha ngwa ngwa, gụnyere mmalite ọ bụla emechabeghị; ndabara bụ 120 sekọnd. Ajụjụ mkpali ndị na-eme n'otu oge n'otu usoro ahụ.
+4. N'oge ezumike nwa amaala, nwaa `session/cancel` wee kwụsị usoro a. Window 100 ms nwere oke na-eme ka ngosi ahụ gbanye tupu akwụsị ya.
+5. Mechie steeti njem wee wepụ nnọkọ ahụ mgbe mmalite daa, njikọ ahụ mechie, usoro apụ, ma ọ bụ onye na-akpọ oku gburu ya.
 
-A naghị anabata arịrịọ ikike tool. A naghị akpọsa capability client
-filesystem ma ọ bụ terminal. Mmachibido ndị a anaghị etinye child binary
-n'onwe ya na sandbox ma ọ bụ dochie ntọala authorization nke CLI.
+Ajụjụ arịrịọ ikike ngwaọrụ. Ọ nweghị sistemụ faịlụ ma ọ bụ ikike ndị ahịa ọnụ anaghị agbasa. Mmachibido ndị a anaghị etinye igbe ọnụọgụ ụmụaka n'onwe ya ma ọ bụ dochie ntọala ikike nke CLI.
 
-Ma ederede native ma stdout/stderr ochie na-edobe ihe ruru 1 MiB nke mkpụrụedemede,
-na-echekwa output kachasị ọhụrụ yana ọkwa na e bepụrụ ya. Otu native wire
-frame nwere oke 2 MiB nke byte tupu SDK parsing. Buffer na-amalitegharị maka prompt ọ bụla.
+Ma ederede ala na ihe nketa stdout/stderr na-ejigide kacha 1 MiB nke mkpụrụedemede, na-eji ọkwa mkpọpu na-edobe mmepụta kacha ọhụrụ. Otu etiti waya nwa amaala nwere oke na 2 MiB nke bytes tupu SDK atụwa ya. Ntọgharị ihe nchekwa kwa ngwa ngwa.
 
-`kill(sessionId)` na-eziga SIGTERM, mesịa SIGKILL mgbe sekọnd ise gachara ma ọ bụrụ na process
-apụtabeghị. Legacy prompt timeout na-ahapụ listener na timer mana na-ahapụ
-session ka ọ dị maka prompt ọzọ; caller ka nwere ọrụ ịkpọ
-`kill()` ma ọ bụ `killAll()` mgbe ha mechara.
+`kill(sessionId)` na-eziga SIGTERM, wee SIGKILL mgbe sekọnd ise gachara ma ọ bụrụ na usoro apụbeghị. Oge ihe nketa na-ahapụ ndị na-ege ntị na ndị ngụ oge mana hapụ nnọkọ ahụ maka ngwa ngwa ọzọ; ndị na-akpọ oku na-anọgide na-ahụ maka `kill()` ma ọ bụ `killAll()` mgbe emechara.
 
-## Event na nyocha
+## Ihe omume na nyocha
 
-Manager na-ewepụta `stdout`, `stderr`, na `exit`, nke ọ bụla nwere `sessionId`.
-`sessionError` na-akọ transport error e mere ka ọ ghara ikpughe ozi nzuzo. A na-ewepụta event ndakọrịta `error`
-naanị mgbe o nwere subscriber, ka binary na-efu ghara
-ịkpata EventEmitter error a na-ejikwaghị.
+Onye njikwa ahụ na-ewepụta `stdout`, `stderr`, na `exit`, nke ọ bụla nwere `sessionId`. `sessionError` na-akọ njehie njem emezichara. A na-ewepụta mmemme `error` ndakọrịta naanị mgbe o nwere onye debanyere aha, yabụ ọnụọgụ abụọ na-efu enweghị ike ibute njehie EventEmitter na-enweghị njikwa.
 
-- `getSession(sessionId)` na-eweghachi session a na-achịkwa ma ọ bụ `undefined`.
-- `getActiveSessions()` anaghị agụnye session kwụsịrị ma ọ bụ ndị na-akwụsị.
-- `sendInput(sessionId, input)` dị naanị maka legacy adapter dị ndụ;
-  ACP native anaghị anabata raw input iji chebe stream JSON-RPC ya.
-- `killAll()` na-akwụsị session niile instance ahụ na-achịkwa.
+Ngwá ọrụ nhọrọ na-emelite ọkpụkpọ oku na-elele ọkwa `tool_call` na `tool_call_update` maka oge mmalite dị ugbu a. Mmelite ọ bụla na-ebu ngwá ọrụ ọkpụkpọ ID ma nwee ike ịgụnye nsonaazụ ma ọ bụ data njehie. Onye ọrụ na-eme oku ngwá ọrụ wee nata nsonaazụ ya ozugbo. Were ụgwọ akwụ ụgwọ niile a hụrụ ka data enweghị ntụkwasị obi.
+
+- `getSession(sessionId)` weghachite nnọkọ ma ọ bụ `undefined`.
+- `getActiveSessions()` na-ewepu oge nkwụsị ma ọ bụ nkwụsị.
+- `sendInput(sessionId, input)` dị naanị maka nkwụnye ihe nketa dị ndụ; nwa afọ ACP jụrụ ntinye raw iji chekwa iyi JSON-RPC ya.
+- `killAll()` na-akwụsị nnọkọ ọ bụla nke ihe atụ ahụ jisiri ike.
 
 ## Oke validation
 

@@ -229,19 +229,15 @@ OTel saņēmējs tos eksportē kā GenAI/OmniRoute laiduma atribūtus.
 
 Faili: `open-sse/services/routing/otel.ts`
 
-- No atkarībām brīvs OTLP/HTTP JSON eksportētājs (izmanto globālo `fetch`, bez
-  `@opentelemetry/*` SDK).
-- Laidumi atbilst GenAI semantiskajām konvencijām (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`), kā arī ietver OmniRoute maršrutēšanas
-  atribūtus (iznākums, statuss, ttft, atkārtotie mēģinājumi, rezerves variants).
-- `record()` tikai ievieto datus ierobežotā buferī (O(1)); fona taimeris
-  asinhroni iztukšo buferi, izmantojot `POST {endpoint}/v1/traces`. Pārslodzes gadījumā
-  vecākie notikumi tiek atmesti (`dropped` skaitītājs) — datu plaknei nekad netiek radīts
-  pretspiediens.
-- **Atspējots, ja nav konfigurēts.** Jāiestata `OMNIROUTE_OTEL_ENDPOINT` (vai
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); pretējā gadījumā saņēmējs netiek
-  reģistrēts un netiek izpildīts neviens OTel kods.
+- OTLP/HTTP JSON eksportētājs bez atkarības (izmanto globālo `fetch`, bez `@opentelemetry/*` SDK).
+- Laipumi atbilst GenAI semantiskajām konvencijām (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`), kā arī OmniRoute maršrutēšanas atribūtiem (rezultāts, statuss, ttft, atkārtojumi, atkāpšanās).
+- `gen_ai.usage.cache_read.input_tokens` un `gen_ai.usage.cache_creation.input_tokens` ir daļa no `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` ir daļa no `gen_ai.usage.output_tokens`. Laikposmā tie ir pieejami tikai tad, kad pakalpojumu sniedzējs par tiem ziņo.
+- `gen_ai.request.model` ir modeļa nosaukums, ko klients nosūtīja, piemēram, kombinētais nosaukums. `gen_ai.response.model` ir modelis, ko OmniRoute sauca. `omniroute.combo.name` ir kombinācija, kas novirzīja pieprasījumu. Šie nosaukumi ir tādi paši kā zvanu žurnālā OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Pieprasījums ar derīgu W3C `traceparent` galveni tiek pievienots zvanītāja izsekojamībai: diapazons izmanto šo izsekošanas ID, un zvanītāja diapazons ir tā vecāks. Citi pieprasījumi sāk jaunu izsekošanu.
+- `omniroute.attempt_id` identificē vienu mēģinājumu. `omniroute.correlation_id` ir `X-Correlation-Id` vērtība, ko klients saņēma un ko `call_logs.correlation_id` saglabā. Visi viena pieprasījuma atkāpšanās mēģinājumi to koplieto.
+- `record()` tikai iekļaujas ierobežotā buferī (O(1)); fona taimeris izskalo, izmantojot `POST {endpoint}/v1/traces` asinhroni. Pārslodzes gadījumā vecākie notikumi tiek atmesti (`dropped` skaitītājs) — nekad neizdara pretspiedienu datu plaknē.
+- `omniroute.client` ir klienta rīks, piemēram `claude-code`, `codex` vai `opencode`. `omniroute launch` sesijas pieprasījumam tas ir palaists rīks neatkarīgi no `User-Agent` galvenes teiktā. Citiem pieprasījumiem vērtība nāk no šīs galvenes ar mazajiem burtiem: `claude-code`, ja galvene sākas ar `claude-cli/` vai satur `claude-code` jebkur (arī komentārā), `codex` vai `opencode` ja galvene sākas ar šo nosaukumu, pretējā gadījumā pirmais produkta nosaukums, ne vairāk kā 40 rakstzīmes. Vērtība ir grupēšanas etiķete, nevis klienta pierādījums. Tiek eksportēta tikai šī vērtība, nevis pilna galvene.
+- **Atspējots, ja vien nav konfigurēts.** jāiestata `OMNIROUTE_OTEL_ENDPOINT` (vai `OTEL_EXPORTER_OTLP_ENDPOINT`); pretējā gadījumā izlietne nav reģistrēta un darbojas nulles OTel kods.
 
 ## 5. Izskaidrojamība
 

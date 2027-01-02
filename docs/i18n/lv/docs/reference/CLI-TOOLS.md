@@ -8,7 +8,7 @@ OmniRoute integrējas ar trīs CLI rīku kategorijām, kas izvietotas trīs īpa
 
 | Lapa           | Maršruts                | Koncepcija                                                                             | Skaitīt          |
 | -------------- | ----------------------- | -------------------------------------------------------------------------------------- | ---------------- |
-| **CLI kods**   | `/dashboard/cli-code`   | Kodēšanas rīki, kurus norādāt uz OmniRoute (klienta → CLI → OmniRoute → nodrošinātājs) | 26               |
+| **CLI kods**   | `/dashboard/cli-code`   | Kodēšanas rīki, kurus norādāt uz OmniRoute (klienta → CLI → OmniRoute → nodrošinātājs) | 25               |
 | **CLI aģenti** | `/dashboard/cli-agents` | Autonomie aģenti, uz kuriem norādāt OmniRoute (tā pati plūsma, plašāks darbības joma)  | 11               |
 | **ACP aģenti** | `/dashboard/acp-agents` | CLIs, ka OmniRoute parādās kā aizmugursistēma, izmantojot stdio/ACP (reverse flow)     | skatiet reģistru |
 
@@ -105,42 +105,45 @@ vienai saskarnei, bet ne pārējām, testu komplekts neizdodas, nevis ļauj neat
 
 ---
 
-## 1. CLI koda katalogs (28 rīki)
+## 1. CLI koda katalogs (30 rīki)
 
 Visi rīki, kas parādās `/dashboard/cli-code`. Tie, kuriem ir `baseUrlSupport: none` ir savienoti ar MITM vai manuālo ceļvedi, nevis pielāgotu bāzes URL:
 
 | id               | nosaukums                   | pārdevējs                 | baseUrlSupport | configType           | acpSpawnable |
 | ---------------- | --------------------------- | ------------------------- | -------------- | -------------------- | ------------ |
-| Klauds           | Claude kods                 | Anthropic                 | pilns          | env                  | taisnība     |
+| Klauds           | Claude Code                 | Anthropic                 | pilns          | env                  | taisnība     |
 | kodekss          | OpenAI Codex CLI            | OpenAI                    | pilns          | pasūtījuma           | taisnība     |
 | zcode            | ZCode (GLM kodēšanas plāns) | Z.ai                      | neviens        | pasūtījuma           | viltus       |
 | klīnika          | Cline                       | OSS (bijušais Klods Devs) | pilns          | pasūtījuma           | taisnība     |
 | kilogramu        | Kilo kods                   | Kilo-Org                  | pilns          | pasūtījuma           | viltus       |
 | roo              | Roo kods                    | Rū (OSS)                  | pilns          | ceļvedis             | viltus       |
 | turpināt         | Turpināt                    | turpināt.dev              | pilns          | ceļvedis             | viltus       |
-| palīgs           | Palīdzētājs                 | OSS (P. Gotjē)            | pilns          | ceļvedis             | taisnība     |
+| palīgs           | Palīgs                      | OSS (P. Gotjē)            | pilns          | ceļvedis             | taisnība     |
 | kalums           | ForgeCode                   | Antinomija HQ             | pilns          | pasūtījuma           | taisnība     |
 | jcode            | jcode                       | 1jehuang (OSS)            | pilns          | pasūtījuma           | viltus       |
 | deepseek-tui     | DeepSeek TUI                | Hanters Bouns (OSS)       | pilns          | pasūtījuma           | viltus       |
 | koda valis       | CodeWhale                   | Hmbown (OSS)              | pilns          | pasūtījuma           | viltus       |
 | atvērtais kods   | OpenCode                    | Anomālija (bijušais SST)  | pilns          | ceļvedis             | taisnība     |
-| droīds           | Rūpnīcas Droid              | Rūpnīcas AI               | daļēja         | ceļvedis             | viltus       |
+| droīds           | Factory Droid               | Rūpnīcas AI               | daļēja         | ceļvedis             | viltus       |
 | otrais pilots    | GitHub Copilot CLI          | GitHub/MS                 | pilns          | pasūtījuma           | viltus       |
 | kursors-klikšķis | Cursor CLI                  | Jebkura sfēra             | daļēja         | ceļvedis             | taisnība     |
 | smaka            | Smaka                       | leonardcsers (OSS)        | pilns          | pasūtījuma           | viltus       |
 | pi               | Pi (pi-kodēšanas aģents)    | M. Zehners (OSS)          | pilns          | pasūtījuma           | viltus       |
 | grok-būvēt       | Grok Build                  | xAI                       | pilns          | pasūtījuma           | viltus       |
-| simpātiju        | Sasmalciniet                | OSS (šarms)               | pilns          | pasūtījuma           | viltus       |
+| simpātiju        | Crush                       | OSS (šarms)               | pilns          | pasūtījuma           | viltus       |
 | qwen             | Qwen kods                   | Alibaba                   | pilns          | ceļvedis             | taisnība     |
 | openclaude       | OpenClaude                  | Gitlawb (OSS)             | pilns          | ceļvedis             | viltus       |
+| atomkods         | AtomCode                    | AtomGit (OSS)             | pilns          | ceļvedis             | viltus       |
+| mistral-vibe     | Mistral Vibe CLI            | Mistral AI                | pilns          | pasūtījuma           | taisnība     |
 | zed              | Zed                         | Zed Industries            | pilns          | ceļvedis             | viltus       |
 | kursors          | Cursor                      | Jebkura sfēra             | neviens        | ceļvedis             | viltus       |
 | antigravitācija  | Antigravity                 | Google                    | neviens        | mitm                 | viltus       |
-| hermes           | Hermess                     | Nous pētījums             | neviens        | ceļvedis             | viltus       |
+| hermes           | Hermes                      | Nous pētījums             | neviens        | ceļvedis             | viltus       |
 | kiro             | Kiro AI                     | Amazon                    | neviens        | mitm                 | viltus       |
 | pasūtījuma       | Pielāgots CLI               | —                         | pilns          | pasūtījuma celtnieks | viltus       |
 
 Rīki ar `baseUrlSupport: "partial"` informācijas paneļa kartē parāda emblēmu "⚠ Base URL parcial".
+
 ---
 
 ## 2. CLI aģentu katalogs (11 rīki)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ir vispirms API, un tāpēc tie darbojas pret aktīvo lokālo vai attālo kontekstu. Akreditācijas datu ievadei jāizmanto `--credential-stdin` vai `--credential-env`; `--dry-run --json` ziņo tikai par rediģētu presence/shape. `providers available` nolasa OmniRoute katalogu; `providers list/test/test-all/validate` saglabā savu vietējo SQLite uzvedību un neprasa, lai serveris darbotos.
+`providers add/import/auth/edit/remove` ir vispirms API, un tāpēc tie darbojas pret aktīvo lokālo vai attālo kontekstu. Akreditācijas datu ievadei jāizmanto `--credential-stdin` vai `--credential-env`; `--dry-run --json` ziņo tikai par rediģētu presence/shape. `providers available` nolasa OmniRoute katalogu; `providers list/test/test-all/validate` lasa šīs iekārtas datubāzi un neprasa, lai serveris darbotos. Informāciju par attālo serveri skatiet [sadaļā Komandas, kas paliek jūsu datorā](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Lai izveidotu pielāgotu ar OpenAI vai Anthropic saderīgu mezglu, pievienojiet akreditācijas datus mezglam ID, ko atgrieza `omniroute nodes add`, izmantojot `omniroute keys add "$NODE_ID" --stdin`. Tam ir nepieciešams darboties serveris un pārvaldības autentifikācija aktīvajam kontekstam. CLI izmanto `POST /api/providers`, kas apstiprina mezglu un kopē tā galapunkta iestatījumus savienojumā. Trūkstošs mezgls, autorizācijas kļūme vai nepieejams serveris atgriež kļūdu, neizveidojot lokālos rezerves akreditācijas datus.
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ir** tikai lokāli** (tiešā SQLite lasīšana, bez HTTP maršruta) un apzināti prints/writes** vienkāršs teksts** `apiKey`/`accessToken`/`refreshToken`/`idToken` vērtības — kas ir funkcija, nevis kļūda. Nekas netiek nolasīts no datu bāzes un nekas netiek atšifrēts bez `--force`. Stderr brīdinājuma reklāmkarogs vienmēr tiek izdrukāts, pirms tiek izdalīts kāds vienkāršs teksts. Nepieciešams iestatīt `STORAGE_ENCRYPTION_KEY`. Lauks, kuru neizdodas atšifrēt (novecojusi atslēga, bojāts šifrētais teksts), tiek ziņots kā `<field>DecryptFailed: true` nevis tiek pārtraukta visa eksportēšana vai pamatā esošās kļūdas noplūde.
+`auth export` ir** tikai lokāli** (tiešā SQLite lasīšana, bez HTTP maršruta) un apzināti prints/writes** vienkāršs teksts** `apiKey`/`accessToken`/`refreshToken`/`idToken` vērtības — kas ir funkcija, nevis kļūda. No datu bāzes nekas netiek nolasīts un nekas netiek atšifrēts bez `--force`. Stderr brīdinājuma reklāmkarogs vienmēr tiek izdrukāts, pirms tiek izdalīts kāds vienkāršs teksts. Nepieciešams iestatīt `STORAGE_ENCRYPTION_KEY`. Lauks, kuru neizdodas atšifrēt (novecojusi atslēga, bojāts šifrētais teksts), tiek ziņots kā `<field>DecryptFailed: true` nevis tiek pārtraukta visa eksportēšana vai pamatā esošās kļūdas noplūde.
 
 ### Citas apakškomandas
 

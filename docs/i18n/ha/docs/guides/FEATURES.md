@@ -10,38 +10,38 @@ Jagorar gani ga kowane sashe na allon kula da OmniRoute.
 
 ---
 
-## ✨ Muhimman Abubuwan v3.8.0
+## ✨ v3.8.0 Haskaka
 
-Zagayen v3.7.x → v3.8.0 ya ƙara sarrafa hanya ta atomatik ba tare da saiti ba, sabbin masu samarwa, hanyoyin OAuth, ingantaccen juriya, da ƙwarewar CLI mai matuƙar wadata. Manyan fasalulluka suna ƙasa — ana samun cikakkun bayanai a gaba cikin takardar da kuma ƙayyadaddun bayanan da aka haɗa.
+Zagayen v3.7.x → v3.8.0 ya kara da cewa sifili-config auto routing, sababbin masu samarwa, OAuth kwarara, juriya mai zurfi, da ƙwarewar CLI mai yawa. Fasalolin kanun labarai da ke ƙasa — cikakkun bayanai dalla-dalla a cikin takaddar kuma cikin ƙayyadaddun bayanai masu alaƙa.
 
-- 🤖 **Auto Combo / Sarrafa hanya ta atomatik ba tare da saiti ba** — yi amfani da prefix `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Injin ba da maki mai abubuwa 16 da kuma zaɓaɓɓun **fakitocin yanayi** guda 6 ne ke tallafa masa (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Mai samar da Command Code** (#2199) — rajista ta aji na farko tare da kasidar samfura da bin diddigin ƙayyadadden kaso
-- 🆕 **Mai samar da Z.AI** — sabon mai samar da matakin kyauta tare da alamun ƙayyadadden kaso
-- 🎬 **Faɗaɗa kafofin watsa labarai na KIE** — faɗaɗɗiyar kasida da ta haɗa da samfuran samar da bidiyo
-- 🔐 **Tabbatar da Devin** — Desktop yana shigo da maɓallin Devin API da yake akwai; CLI yana amfani da bayanan shiga na `devin auth login` na gida
-- 🆓 **Sabbin masu samarwa na kyauta guda 8** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Sarrafa hanya mai lura da manifest ta matakan W1–W4** — manifest na masu samarwa suna jagorantar zaɓen mataki mai nauyi
-- 🎨 **Cikakken daidaiton Cursor da OpenAI** — kiran kayan aiki, watsawa kai tsaye, da sarrafa zama daga farko har ƙarshe
-- 📊 **Amfani da tsarin Cursor Pro** — ana nuna bayanan ƙayyadadden kaso da zagaye a dashboard na iyakokin masu samarwa
-- ⚡ **Rarrabuwar matakan sabis / nazarin matakin sauri na Codex** — ganin yawan amfani na kowane mataki
-- 📌 **Tsayayyen sarrafa hanya na kowane zama** — zaman Codex suna manne wa asusu ɗaya tsakanin juyawa
-- 🔊 **Ingantawa ga Inworld TTS** — kasidun murya, watsawa kai tsaye, da inganta jinkiri
-- 🔑 **Tabbatarwa mara taga ta Kiro** — shiga ta wurin ma'ajiyar SQLite ta `kiro-cli` ta gida, ba sai da burauza ba
-- 📉 **Sa ido kan ƙayyadadden kaso da iyakar DeepSeek** — ana nuna amfani na kullum/wata-wata ta dashboard
-- 🔄 **Dabarar sarrafa hanya mai lura da sake saiti** — combos yanzu suna fifita asusun da tagar ƙayyadadden kasonsu za ta fi kusa sake farawa
-- ⏱️ **`fallbackDelayMs`** da **gano iyakar kayan aiki mai sauyawa** — daidaitaccen lokacin komawa madadin + iyakokin adadin kayan aiki na kowane mai samarwa
-- 🔧 **Rage matakin yanayin bango (Responses API)** — yana komawa yanayin aiki lokaci guda tare da tsararren gargaɗi idan tushe na sama ba ya goyon bayan binciken yanayin bango
-- 🚦 **Rarraba 429 na kowane mai samarwa** + maɓallin `useUpstream429BreakerHints` — ingantaccen halayen mai katsewa ta amfani da alamun iyakance ƙimar tushe na sama
-- 🩺 **Dashboard na lokutan dakatar da samfura** — lura da kullewar kowane samfuri da sake kunna shi da hannu daga UI
-- 🔒 **Gano takardar shaidar Linux ta MITM mai sauyawa** — yana aiki a Debian/Ubuntu, Fedora/RHEL, Arch, da sauran distros
-- 💻 **Rukunin ingantawa na CLI** — umarni sama da 20, ciki har da `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Gano samfurin embedding na Qdrant** — binciken samfurin ma'ajiyar vector ta atomatik
-- 🔑 **API Keys / Bearer keys masu ikon `manage`** — gudanar da ayyukan mai gudanarwa ta hanyar shirye-shirye ta API
-- 🏥 **Nazarin lafiyar makasudin combo** + **tsararren maginin combo** — lafiyar kowane makasudi da maginin UI don haɗa matakan `(provider, model, connection)`
-- 🤝 **Mai samar da GitLab Duo OAuth** — shiga da bayanan shaidar GitLab
-- 🧠 **Reasoning Replay Cache** — haɗaɗɗen adanawa na cikin ƙwaƙwalwa + SQLite na sawun tunani
+- 🤖** Auto Combo / Zero-config auto-routing** — yi amfani da prefixes `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. An goyi bayan ingin maki 16 da 6 curated** yanayin fakitin** (jigi-sauri, mai tanadin farashi, inganci-na farko, sada zumuncin layi, aminci-na farko, yanayin hargitsi)
+- 🆕** Mai ba da lambar umarni** (#2199) — rijistar aji na farko tare da kasidar samfuri da bin diddigin ƙididdiga
+- 🆕** Z.AI mai bayarwa** — sabon mai ba da matakin kyauta tare da alamomin ƙididdiga
+- 🎬**KIE kafofin watsa labarai fadada** — tsawaita kasida gami da samfuran tsara bidiyo
+- 🔐** tabbatar da Devin** — Desktop yana shigo da maɓallin Devin API mai wanzuwa; CLI yana amfani da takardun shaidar `devin auth login` na gida
+- 🆓** 8 sabbin masu samarwa kyauta** — LLM7, Lepton, UncloseAI, BazaarLink, Kammalawa, Enally, FreeTheAi, Lambar umarni
+- 🎯** Bayyanar-sane mai ba da hanya tsakanin hanyoyin sadarwa W1-W4** mai bada — yana bayyana zaɓin matakin matakin tuƙi
+- 🎨**Cursor cikakken OpenAI daidaici** kiran kayan aikin —, yawo, sarrafa zaman ƙarshen-zuwa-ƙarshe
+- 📊**Cursor Pro shirin amfani** Ƙididdigar — & bayanan sake zagayowar sun bayyana a cikin dashboard mai iyaka-iyaka
+- ⚡** Rushewar matakin sabis / Codex nazari mai sauri** — kowane matakin amfani ganuwa
+- 📌** Tsayawa ta kowane lokaci** zaman — Codex yana manne a asusu ɗaya tsakanin juyi
+- 🔊** Abubuwan haɓaka TTS na duniya** — catalogs murya, yawo, da haɓaka latency
+- 🔑**Kiro auth mara kai** shiga — ta wurin ajiyar `kiro-cli` SQLite na gida, ba a buƙatun mai bincike
+- 📉**DeepSeek keɓaɓɓu da saka idanu iyaka** An daily/monthly amfanin — ta hanyar dashboard
+- 🔄** Sake saiti-sane da dabarun sarrafa hanya** combos — yanzu sun gwammace asusu waɗanda taga keɓaɓɓun ke sake saitawa da wuri
+- ⏱️**`fallbackDelayMs`** kuma** m kayan aiki iyaka ganewa** — mafi kyawun lokacin fadowa + iyakoki-ƙidaya kowane mai bayarwa
+- 🔧** Lalacewar yanayin bango (Responses API)** — yana sauke `background: true` kuma yana amsa daidai lokacin da buƙatar ta wuce Ƙarshen Taɗi, kuma ya rubuta gargadi.
+- 🚦** Mai bayarwa 429 rarrabuwa** + `useUpstream429BreakerHints` juya — mafi kyawun halayen ɓarna ta amfani da alamun ƙayyadaddun ƙima
+- 🩺** Model cooldowns dashboard** — lura da kulle-kulle kowane samfuri kuma da hannu sake kunnawa daga UI
+- 🔒**MITM dynamic Linux cert ganowa** — yana aiki a fadin Debian/Ubuntu, Fedora/RHEL, Arch, da sauran distros
+- 💻**CLI haɓakawa suite** — 20 + umarni gami da `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant gano ƙirar ƙira** — bincike samfurin kantin sayar da vector atomatik
+- 🔑** Maɓallan API / Maɓallai masu ɗaukar nauyi tare da iyakar `manage`** — yana gudanar da ayyukan gudanarwa ta hanyar API
+- 🏥** Combo niyya nazarin lafiya** +** ginannen haɗakar magini** lafiyar — kowane-manufa & maginin UI don haɗa matakan `(provider, model, connection)`
+- 🤝**GitLab Duo OAuth bayarwa** — shiga tare da takardun shaidar GitLab
+- 🧠** Ma'anar Maimaitawa Cache** — hybrid in-memory + SQLite dagewar burbushin tunani
 
-📚 **Takardu masu alaƙa:** [Tsarin Skills](../frameworks/SKILLS.md) · [Tsarin Ƙwaƙwalwa](../frameworks/MEMORY.md) · [Wakilan Cloud](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Dokoki masu alaƙa:** [Tsarin Ƙwarewa](../frameworks/SKILLS.md) · [Tsarin Ƙwaƙwalwar](../frameworks/MEMORY.md) [Ƙwaƙwalwar Ƙwaƙwalwar Ƙwararrun Ƙwararrun Ƙwararrun](../frameworks/CLOUD_AGENT.md) [Ƙwararrun Ƙwararrun Yanar Gizo](../frameworks/WEBHOOKS.md) · Mahimman [Mahimman Ma'ajiyar Replay](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Hanyoyi huɗu don gano matsalolin fassarar API: **Filin Gwaji** (mai sauya tsari
 
 ---
 
-## 🎮 Filin Gwajin Samfuri _(v2.0.9+)_
+## filin wasan 🎮 Model _(v2.0.9 +)_
 
-Gwada kowane samfuri kai-tsaye daga dashboard. Zaɓi mai bayarwa, samfuri, da endpoint, rubuta prompts da Monaco Editor, watsa amsoshi a ainihin lokaci, dakatar a tsakiyar watsawa, sannan duba ma'aunin lokuta.
+Gwada kowane samfuri kai tsaye daga dashboard. Zaɓi mai bayarwa, samfuri, da ƙarshen ƙarshen, rubuta tsokaci tare da Editan Monaco, rafi raƙuman martani a cikin ainihin lokaci, soke tsakiyar rafi, da duba ma'auni na lokaci.
+
+### Duba fayil na gida
+
+Bude** Fayil ɗin Preview na filin →** a cikin sakin dashboard mai ɗauke da mai kallo. Mai lilo yana karanta fayil ɗin da aka zaɓa kawai. Duban sa ba zai taɓa aika shi zuwa ga mai bayarwa ba ko haɗa shi ga buƙatu. Ba a buƙatar ƙarin sabis ko samun damar adireshin gida.
+
+- Bude babban fayil ZIP kuma zaɓi memba don duba ta. Mai kallo yana karɓar har zuwa 8 MiB a kowace rumbun ajiya, shigarwar 256, 2 MiB kowane memba, 16 MiB jimlar faɗaɗa faɗaɗa da matsakaicin adadin matsawa mai ninki 100. Za'a iya buɗe tarihin gida ɗaya. Rufaffen, tsaga, ZIP64, gurɓatacce ko marasa tsaro ba su da tallafi.
+- Canza tsakanin** Tebur** kuma** Source** don fayilolin CSV da TSV. Dukansu ra'ayoyi ana karantawa kawai. Fayilolin rubutu dole ne su yi amfani da UTF-8 ko UTF-16 tare da alamar odar byte don UTF-16.
+- Don Markdown, yi amfani** Gyara** , sannan** Ajiye kwafi** . Kwafin yana adana ainihin rufaffiyar, alamar odar byte da ƙarshen layin da ke akwai. Sabbin layi suna amfani da layin farko da ke ƙarewa a cikin fayil ɗin. Samfotin yana duba kwafin kafin ka zaɓi wuri. Iyakar ita ce raka'o'in lambar UTF-16 262,144, ana kirga CRLF a matsayin biyu. Idan mai lilo ya fara saukewa, duba kwafin da aka zazzage kafin zubar da daftarin. Ajiye da aka soke ko gazawa ya bar asalin kuma gyaran ku yana nan. Zaɓin kallon Markdown kawai ya ci gaba. Share maɓallin ma'ajiyar gida `omniroute.playground.markdown-view` na rukunin yanar gizon don sake saita zaɓin.
+- PDF da HTML suna nuna abin nema, rubutu mai zaɓi. Mai kallo ya tsallake abun ciki mai aiki da kafofin watsa labarai da aka saka. An iyakance samfotin PDF zuwa shafuka 80 da haruffa 500,000. Sikanin hoto kawai yana buƙatar mai duba waje. Rufe samfoti don sakin fayil ɗin.
+
+### Duba bayanan hoton yanar gizo
+
+A ciki** filin wasa → API** , zaɓi** Martani** , samfurin ku da haɗin da aka ba da izini. Yi amfani da binciken hoto kawai lokacin da zaɓin hanyar yana goyan bayan ta. Editan baya kunna bincike ta atomatik. Mai bayarwa na iya cajin bincike. Don buƙatar tallafi, adana samfurin ku da shigar da ku kuma yi amfani da waɗannan [filayen da aka rubuta](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Hanyoyin haɗin hoto, da ake samu da taken da shafukan tushe suna bayyana sama da ɗan amsa. Bude hanyar haɗin gwiwa yana tuntuɓar wannan rukunin yanar gizon. Hanyar rubutu-kawai ba za ta iya dawo da hotuna ba. Cire zaɓuɓɓukan hoton kuma sakamakon ya haɗa da dakatar da buƙatar su. Don shigarwar hoto tare da cikakkun bayanan `original` da aka nema, dashboard ɗin yana ba da rahoton wani dalla-dalla daban-daban lokacin da mai bayarwa ya gano shigarwar iri ɗaya kuma ya ba da rahoton canji. Idan ba tare da wannan shaidar ainihin cikakken bayani ba ya wanzu. Babu wani fasalin da ya tabbatar da abin da takamaiman biyan kuɗi ke goyan bayan.
 
 ---
 

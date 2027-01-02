@@ -64,7 +64,7 @@ Seperti daftar lain di halaman ini, ini hanya mengubah iklan: setiap id tersembu
 
 ## Penyedia dalam nama model (`catalogProviderInName`)
 
-Boolean keikutsertaan, `false` secara default, untuk klien yang hanya menampilkan `name` model sehingga tidak dapat menentukan penyedia mana yang dirutekan baris (#20369, #4516). Jika `true`, `name` setiap baris penyedia dalam listingan publik diakhiri dengan ` · <Provider>`, misalnya `Claude Haiku 5.5 · OpenRouter`. Label ini memerlukan flag `MODEL_CATALOG_INCLUDE_NAMES` untuk diaktifkan, yang merupakan defaultnya. Ketika tanda tersebut dinonaktifkan, daftar akan menghapus `name` dari setiap baris, sehingga sufiks tidak muncul meskipun `catalogProviderInName` benar.
+Boolean keikutsertaan, `false` secara default, untuk klien yang hanya menampilkan `name` model sehingga tidak dapat menentukan penyedia mana yang dirutekan baris (#20369, #4516). Jika `true`, `name` setiap baris penyedia dalam daftar publik diakhiri dengan spasi diikuti oleh `· <Provider>`, misalnya `Claude Haiku 5.5 · OpenRouter`. Label ini memerlukan bendera `MODEL_CATALOG_INCLUDE_NAMES` untuk diaktifkan, yang merupakan defaultnya. Ketika tanda tersebut dinonaktifkan, daftar akan menghapus `name` dari setiap baris, sehingga sufiks tidak muncul meskipun `catalogProviderInName` benar.
 
 Aktifkan** Pengaturan → Perutean → Model daftar API** , atau dengan `PATCH /api/settings {"catalogProviderInName": true}`.
 

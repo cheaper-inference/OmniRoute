@@ -4,44 +4,44 @@
 
 ---
 
-Suuna **Claude Code'i** CLI (`claude`) OmniRoute'ile — lokaalsele või kaug-VPS-ile —
-mudelipõhiste profiilidega, järgides Codexi seadistust.
+Suunake**Claude Code** CLI (`claude`) OmniRoute — kohalikus või kaug- VPS — mudelipõhise profiiliga, peegeldades Codex seadistust. Kohaliku eelvaate, valitud muudatuste ja taastamise jaoks vaadake [teemat Vestluse alustamine või eraldi Giti tööpuu loomine](./CLAUDE-WORKTREES.md).
 
 ---
 
-## Kiirkäivitus
+## Kiire algus
 
 ```bash
-# Käivita Claude Code kohaliku OmniRoute'iga (tuvastab aktiivse konteksti automaatselt)
+# Launch Claude Code against a local OmniRoute (auto-detects the active context)
 omniroute launch
 
-# Kaug-OmniRoute'iga (pärast `omniroute connect <host>` käsku toimub see automaatselt)
-omniroute launch --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Against a remote OmniRoute (after `omniroute connect <host>`, this is automatic)
+omniroute launch --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# Genereeri mudelipõhised profiilid ja käivita seejärel üks neist
-omniroute setup-claude            # kirjutab faili ~/.claude/profiles/<name>/settings.json
-omniroute launch --profile glm52  # Claude Code kasutab mudelit glm/glm-5.2 OmniRoute'i kaudu
+# Generate per-model profiles, then launch one
+omniroute setup-claude            # writes ~/.claude/profiles/<name>/settings.json
+omniroute launch --profile glm52  # Claude Code using glm/glm-5.2 via OmniRoute
 ```
 
 ---
 
-## Kuidas Claude kood lüüsiga ühendub
+## Kuidas Claude Code lüüsiga ühendub
 
-Claude kood räägib**Anthropic Sõnumid API** ja on suunatud keskkonnamuutujatega kohandatud lõpp-punktile (sellel pole `--base-url` lippu):
+Claude Code räägib**Anthropic Messages API** ja see on suunatud keskkonnamuutujatega kohandatud lõpp-punktile (sellel pole `--base-url` lippu):
 
 | Muutuv                                       | Eesmärk                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_BASE_URL`                         | Lüüsi juur URL (Claude Kood lisab `/v1/messages`).** `/v1` järelliide puudub.**             |
+| `ANTHROPIC_BASE_URL`                         | Lüüsi juur URL (Claude Code lisab `/v1/messages`).** `/v1` järelliide puudub.**             |
 | `ANTHROPIC_AUTH_TOKEN`                       | Saadetud kui `Authorization: Bearer …` — kasutage oma OmniRoute juurdepääsuluba / API võtit |
 | `ANTHROPIC_API_KEY`                          | Alternatiiv: saadetud kui `x-api-key`. Kui mõlemad on seatud, võidab `ANTHROPIC_AUTH_TOKEN` |
 | `ANTHROPIC_MODEL`                            | Konkreetse mudeli sundimine (alistab `/model` valija vaikeseaded)                           |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → algne `/model` -valija loetleb `claude*` `/v1/models` `anthropic*` mudelid            |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → algne `/model`-valija loetleb `claude*` `/v1/models` `anthropic*` mudelid             |
 | `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Väljundlubade piiramine vastuse kohta (nt `65536`)                                          |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Automaatse tihendamise märgilävi                                                            |
+| `CLAUDE_CODE_MAX_CONTEXT_TOKENS`             | Tegelik konteksti aken žetoonides mudelist, mida Claude Code ei tunne                       |
 
-> Env vars loetakse** üks kord käivitamisel** — taaskäivitage Claude kood pärast nende muutmist.
+> Env vars loetakse** üks kord käivitamisel** — taaskäivitage Claude Code pärast nende muutmist.
 
-Fikseeritud stringi asemel pöörleva mandaadi puhul määrake `apiKeyHelper` in `~/.claude/settings.json` käsuks, mis prindib praeguse mandaadi stdout. Claude -kood salvestab oma väljundi vaikimisi viis minutit vahemällu (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` alistab selle) ja saadab väärtuse nii `Authorization: Bearer` kui ka `x-api-key`. Skript peab printima mandaadi ja miski muu — bänneriga kõrvuti ei vea abistajat versioonil 2.1.227 +.
+Fikseeritud stringi asemel pöörleva mandaadi puhul määrake `apiKeyHelper` in `~/.claude/settings.json` käsuks, mis prindib praeguse mandaadi stdout. Claude Code salvestab oma väljundi vaikimisi viis minutit vahemällu (`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` alistab selle) ja saadab väärtuse nii `Authorization: Bearer` kui ka `x-api-key`. Skript peab printima mandaadi ja miski muu — bänneriga kõrvuti ei vea abistajat versioonil 2.1.227 +.
 
 Entra ID SSO töötab nii: `scripts/cli/omniroute-sso.mjs token` prindib lühiajalise Entra juurdepääsuloa, mida OmniRoute kontrollib API võtme asemel. Vaata [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
 
@@ -55,12 +55,12 @@ OmniRoute rühmitab iga API võtme päringud rühmadesse** agentide istungid** j
 
 Mis salvestatakse ilma kliendi seadistamiseta:
 
-| Väli    | Allikas                                                                                                                                        |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Seanss  | `x-claude-code-session-id` päis (sama väärtus kui `metadata.user_id.session_id`), stabiilne seansi kohta                                       |
-| Projekt | `Primary working directory:` rida Claude kood saadab oma keskkonnateate; `.claude/worktrees/` all olevad tööpuu kaustad lahendavad hoidla nime |
-| Filiaal | `Current branch:` git staatusest Claude Kood saadab koos esimese sõnumiga                                                                      |
-| Klient  | `user-agent` (`claude-cli/<version>`)                                                                                                          |
+| Väli    | Allikas                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seanss  | `x-claude-code-session-id` päis (sama väärtus kui `metadata.user_id.session_id`), stabiilne seansi kohta                                          |
+| Projekt | `Primary working directory:` rida Claude Code saadab oma keskkonnas sõnumi; `.claude/worktrees/` all olevad tööpuu kaustad lahendavad hoidla nime |
+| Filiaal | `Current branch:` git staatusest saadab Claude Code esimese sõnumiga                                                                              |
+| Klient  | `user-agent` (`claude-cli/<version>`)                                                                                                             |
 
 Codex (`<environment_context><cwd>`) ja OpenCode (`x-opencode-session`) tuvastatakse samal viisil. Võtmed koos** no-log** lubatud säilitab ainult seansi ID ja päisega antud projektiväljad; midagi viipast loetut (tee, haru) ei salvestata.
 
@@ -75,7 +75,7 @@ Töökataloog erineb masinate vahel, seega võib sama hoidla kuvada erinevatel t
 
 Mõlemat loetakse ainult omistamiseks; neid ei edastata kunagi ülesvoolu pakkujale.
 
-`ANTHROPIC_CUSTOM_HEADERS` loetakse käivitamisel üks kord ja seadete failid salvestavad sõnalisi väärtusi, nii et arvutage see Claude -koodi käivitamisel. Lisage see kausta `~/.zshrc` või `~/.bashrc` ja jätkake `claude` käivitamist projekti kaustast:
+`ANTHROPIC_CUSTOM_HEADERS` loetakse käivitamisel üks kord ja seadete failid salvestavad literaalsed väärtused, nii et arvutage see Claude Code käivitamisel. Lisage see kausta `~/.zshrc` või `~/.bashrc` ja jätkake `claude` käivitamist projekti kaustast:
 
 ```bash
 claude() {
@@ -96,20 +96,25 @@ x-omniroute-project-repo: ${repo}}" command claude "$@"
 }
 ```
 
-Avaldis `sed` eemaldab kõik kaugseadmesse URL manustatud mandaadid, päringustringid ja fragmendid ning päised, mis on juba `ANTHROPIC_CUSTOM_HEADERS` jäävad alles. IDE laiendused käivitavad Claude koodi ilma teie kestata, nii et nende seansid langevad tagasi töökataloogi.
+Avaldis `sed` eemaldab kõik kaugseadmesse URL manustatud mandaadid, päringustringid ja fragmendid ning päised, mis on juba `ANTHROPIC_CUSTOM_HEADERS` jäävad alles. IDE laiendused käivitavad Claude Code ilma teie kestata, nii et nende seansid langevad tagasi töökataloogi.
+
+<a id="team-reports"></a>
+
+### Meeskonna aruanded
+
+**Analyticsi → meeskonnaaruanded** (`/dashboard/analytics/team-reports`) koondab need seansid kokku igaühe jaoks, kes haldab meeskonna API võtmeid: kulu, märgid, taotlused ja vead liikme kohta (API-võti), projekt, klient, pakkuja, mudel, konto ja päev ning seansiloend koos viimaste päringutega. Filtrid hõlmavad from/to kuupäeva-kellaaja akent, liiget, projekti, klienti, pakkujat ja kontot ning iga tabelit saab sortida ja eksportida CSV-vormingus.
+
+Team Reports nõuab sisselogimist, nagu Teams.
+
+Numbrid pärinevad üksikutest taotlustest, nii et ühelt pakkujalt teisele tagasi langenud seanss jagatakse mõlema vahel ja aken loendab ainult selles olevaid päringuid. Maksumus arvutatakse kehtiva hinnakujundustabeli tokenide arvu alusel. Samad andmed on saadaval juhtkonna helistajatele numbritel `GET /api/reports/summary`, `GET /api/reports/sessions`, `GET /api/reports/sessions/{id}` ja `GET /api/reports/export?type=…`.
 
 ---
 
-## Avastusaliased — mitte-Claude'i mudelite kuvamine `/model`-valijas
+## Discovery nimetab `/model` pickeris — pinnapealseid mitte-Claude'i mudeleid
 
-Claude Code'i lüüsi mudeliavastus loetleb ainult ID-sid, mis algavad eesliitega `claude`
-või `anthropic`, seega näitab sisseehitatud `/model`-valija koos väärtusega
-`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` tavaliselt **ainult** OmniRoute'i
-Claude'i/Anthropicu mudeleid — `kimi/kimi-k2.6` või `glm/glm-5.2` ei ilmu kunagi,
-kuigi need marsruutimisel tõrgeteta töötavad.
+Claude Code lüüsi mudeli avastus loetleb ainult ID-d, mis algavad tähega `claude` või `anthropic`, nii et `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` puhul näitab algne `/model` valija tavaliselt** ainult** OmniRoute Claude/Anthropic-mudelid — a `kimi/kimi-k2.6` või `glm/glm-5.2` ei ilmu kunagi, kuigi marsruutimine on hea.
 
-OmniRoute suudab iga lubatud mudeli (ja kombo) peegeldada `claude/…` ID alla, et see
-läbiks selle filtri ja ilmuks valijasse:
+OmniRoute võib peegeldada mis tahes lubatud mudelit (ja kombinatsiooni) `claude/…` ID all, nii et see läbib selle filtri ja kuvatakse valijas:
 
 ```
 kimi/kimi-k2.6            →  claude/kimi/kimi-k2.6      "Kimi K2.6 (OmniRoute)"
@@ -117,41 +122,23 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 <combo "custo-otimizado"> →  claude/combo/custo-otimizado
 ```
 
-Kui valite Claude Code'is mõne neist, eemaldab OmniRoute enne marsruutimist `claude/`
-ümbrise ja taastab tegeliku ID — ehtne `claude/<real-claude-model>` ID (tegelik
-Claude'i OAuth-i pakkuja) jäetakse alati puutumata.
+Kui valite rakenduses Claude Code ühe neist, eemaldab OmniRoute `claude/` ümbrise tagasi tegeliku ID-ga enne — marsruutimist. Ehtne `claude/<real-claude-model>` ID (tegelik Claude OAuth pakkuja) jääb alati puutumata.
 
-Vaikimisi peegeldatakse ainult põhi-ID-sid. Kui valikuline funktsioonilipp
-`CATALOG_MIRROR_REFINEMENTS_ENABLED` on sisse lülitatud, peegeldatakse kataloogis juba
-loetletud mõtlemispingutuse variante (nt `codex/gpt-6-sol-high`) nagu iga teist ID-d,
-nii et Claude Code saab valida konkreetse pingutustaseme, ja sisseehitatud `auto/*`
-ID-sid, mida päringutee ei suuda realiseerida, ei peegeldata. Seda, kas
-pingutusvariandid üldse loetletakse, määrab endiselt
-`OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — peegel ei lisa kunagi varianti, mida
-põhikataloogis pole.
+Vaikimisi peegeldatakse ainult baas-ID-sid. Kui `CATALOG_MIRROR_REFINEMENTS_ENABLED` funktsioonilipp on sisse lülitatud, peegeldatakse kataloogis juba loetletud arutluskäikude variante (nt `codex/gpt-6-sol-high`) nagu mis tahes muud ID-d, nii et Claude Code saab valida konkreetse pingutustaseme ja sisseehitatud `auto/*` ID-sid, mida päringu tee ei saa realiseerida, ei peegeldata. Seda, kas pingutusvariandid on üldse loetletud, reguleerib ikkagi `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — peegel ei lisa kunagi varianti, mida põhikataloogis pole.
 
-**See on vaikimisi välja lülitatud** ja seda juhitakse kolmetasemelise väravaga
-(kõige spetsiifilisem võidab), nii et tavaline OmniRoute ei kahekordista kunagi oma
-kataloogi klientide jaoks, kes Claude Code'i ei kasuta:
+**See on vaikimisi välja lülitatud** ja seda juhib kolmetasandiline värav (kõige spetsiifilisem võidab), nii et tavaline OmniRoute ei kahekordista kunagi oma kataloogi klientide jaoks, kes Claude Code ei kasuta:
 
-| Tase      | Kus                                                                          |
-| --------- | ---------------------------------------------------------------------------- |
-| Mudel     | Pakkuja detailleht → mudelipõhine lüliti „Expose in Claude Code"             |
-| Pakkuja   | Pakkuja detailleht → pakkuja taseme lüliti (katab kõik selle mudelid)        |
-| Globaalne | Seaded → Funktsioonilipud → `EXPOSE_CC_DISCOVERY_ALIASES` (vaikimisi väljas) |
+| Tase      | Kus                                                                             |
+| --------- | ------------------------------------------------------------------------------- |
+| Mudel     | Pakkuja üksikasjade leht → mudelite kohta „Kuva Claude Code”.                   |
+| Pakkuja   | Pakkuja üksikasjade leht → pakkuja taseme lüliti (hõlmab kõiki selle mudeleid)  |
+| Globaalne | Seaded → Funktsioonide lipud → `EXPOSE_CC_DISCOVERY_ALIASES` (vaikimisi väljas) |
 
-Keskkonnamuutuja `EXPOSE_CC_DISCOVERY_ALIASES` lülitab globaalse taseme jõuliselt
-sisse ja on tähtsam kui armatuurlaua seadistus (sel juhul kuvatakse
-funktsioonilippude ekraanil märge „active via environment variable"). Pakkuja- ja
-mudelipõhised lülitid täpsustavad sealt edasi — nt globaalne tase väljas + Kimi
-pakkuja sees paljastab ainult Kimi mudelid.
+Keskkonnamuutuja `EXPOSE_CC_DISCOVERY_ALIASES` sunnib globaalse taseme sisse lülitama ja on armatuurlaua alistamise suhtes ülimuslik (funktsiooni lippude ekraanil kuvatakse märkus "aktiivse keskkonnamuutuja kaudu", kui see seda tehakse). Pakkuja- ja mudelipõhised lülitid täpsustavad sealt — nt globaalne välja + Kimi pakkuja sees paljastab ainult Kimi mudelid.
 
-> ⚠️ **Kontekstiakna mittevastavus mitte-Claude'i mudelitel.** Claude Code eeldab
-> iga tundmatu ID puhul 200K kontekstiakent (see ei suuda tegelikku akent
-> `/v1/models` lõppunktist lugeda). Suurema aknaga mudeli (nt Kimi K2 256K) puhul
-> seadistage `CLAUDE_CODE_AUTO_COMPACT_WINDOW` mudeli tegelikust aknast madalamale
-> väärtusele, et automaatne tihendamine ei käivituks enneaegselt. Ülaltoodud
-> genereeritud profiilid teevad seda juba iga mudeli kohta.
+> ⚠️** Akende mittevastavus mitte-Claude'i mudelitel.** Alates versioonist 2.1.323 eeldab Claude Code 1M konteksti akent iga ID jaoks, mida ta ära ei tunne. Vanemad versioonid eeldasid 200K. Kui mudeli tegelik aken on väiksem, võib vestlus enne automaatse tihendamise algust sellest välja kasvada. Seadke `CLAUDE_CODE_MAX_CONTEXT_TOKENS` `settings.json` ploki `env` tegelikule aknale (nt `128000`): `omniroute launch` jätab kestas eksporditud väärtuse. Kui OmniRoute tunneb akent, loetleb `/v1/models` selle kui `context_length`. ID-de puhul, mis algavad tähega `claude-`, vajab see versiooni v2.1.324 või uuemat. ID-de puhul, mis sisaldavad `[1m]`, sellest muutujast üksi ei piisa: vaadake, [milliste ID-de puhul see kehtib](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to). Profiilid, mille `omniroute setup-claude` kirjutab, võtavad akna kataloogist või, kui ühtegi loendit pole, siis mõne mudeli sisseehitatud loendist. Nad määravad selle muutuja, kui see aken on alla 200 000. Igal muul juhul tihendavad nad 190 000 märgini ja jätavad selle määramata, seega määrake see ise, kui mudeli aken on sellest väiksem. Profiilide uuesti genereerimine käsuga või automaatse sünkroonimise kaudu kirjutab faili ümber ja lisab teie lisatud väärtuse.
+
+---
 
 ## Sissepääsuplokk armatuurlaual
 
@@ -169,13 +156,13 @@ Claude tööriistakaart (** Armatuurlaua → CLI kood** ) renderdab selle eksemp
 
 Alus URL on see, mille lahendab kaart (sealhulgas teie sisestatud kohandatud alistamine), juba normaliseeritud — ilma `/v1` järelliideta, ilma kaldkriipsuta.** Võtit ei renderdata kunagi** : plokk tarnib kohahoidja, nii et ekraanipilt või kleebitud katkend ei saa seda lekkida. Kleepige oma võti selle peale.
 
-Lisage `CLAUDE_CODE_AUTO_COMPACT_WINDOW` sama `env` ploki alla iga mudeli jaoks, mille tegelik konteksti aken ei ole 200 000 — Claude Kood eeldab 200 000 iga ID jaoks, mida see ei tuvasta, nii et vastasel juhul käivitub automaatne tihendamine vales kohas (vt hoiatust eelmises jaotises). Kui soovite, et plokk teie eest kirjutaks, täitke** Akende automaatne tihendamine (märgid, valikuline)** täisarvuga üle 0; kopeeritud koodilõik sisaldab siis muutujat. Väli algab tühjalt ja võtab ainult numbreid; 0 on märgistatud ja jäetakse katkendist välja.
+Kui mudeli tegelik konteksti aken on väiksem kui 1M, lisage selle aknaga `CLAUDE_CODE_MAX_CONTEXT_TOKENS` sama `env` ploki alla. Claude Code eeldab 1M iga tuvastamata ID kohta (vt hoiatust eelmises jaotises). Automaatse tihendamise käivitusaja valimiseks määrake `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Kui soovite, et plokk kirjutaks selle teie jaoks, täitke** Akende automaatne tihendamine (märgid, valikuline)** täisarvuga üle 0; kopeeritud koodilõik sisaldab siis muutujat. Väli algab tühjalt ja võtab ainult numbreid; 0 on märgistatud ja jäetakse katkendist välja.
 
 Allikas: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (puhas ehitaja, üksuse testitud), renderdas `ClaudeGatewayOnboardingBlock`.
 
 ### Kinnitage üks konto (valikuline)
 
-Iga Claude koodi päringu saatmiseks ühe kindla teenusepakkuja konto kaudu lisage `x-omniroute-connection` päis `ANTHROPIC_CUSTOM_HEADERS` kaudu samasse `env` plokki:
+Iga Claude Code päringu saatmiseks ühe kindla teenusepakkuja konto kaudu lisage `x-omniroute-connection` päis `ANTHROPIC_CUSTOM_HEADERS` kaudu samasse `env` plokki:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
@@ -187,13 +174,9 @@ Kopeerige pakkuja lehe ühendusreal olevalt `xxxxxxxx…` kiibilt ID. Pin kehtib
 
 ## Profiilid (`CLAUDE_CONFIG_DIR`)
 
-Claude Code'il **puuduvad sisseehitatud profiilifailid** (erinevalt Codexi failist `~/.codex/<name>.config.toml`).
-Tavapärane mehhanism on `CLAUDE_CONFIG_DIR` — iga profiili jaoks eraldi konfiguratsioonikataloog,
-millest igaühel on oma `settings.json`, identimisteave, ajalugu ja vahemälu.
+Claude Code on** natiivseid profiilifaile pole** (erinevalt Codex-st `~/.codex/<name>.config.toml`). Idiomaatiline mehhanism on `CLAUDE_CONFIG_DIR` — eraldi konfiguratsioonikataloog iga profiili kohta, millest igaühel on oma `settings.json`, volikirjad, ajalugu ja vahemälu.
 
-`omniroute setup-claude` hangib reaalajas `/v1/models` kataloogi ja kirjutab iga
-mudeli kohta ühe profiili asukohta `~/.claude/profiles/<name>/settings.json`, kasutades
-**samu nimesid nagu `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
+`omniroute setup-claude` tõmbab reaalajas `/v1/models` kataloogi ja kirjutab `~/.claude/profiles/<name>/settings.json` iga mudeli kohta ühe profiili, kasutades uuesti** samad nimed mis `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
 
 ```jsonc
 // ~/.claude/profiles/glm52/settings.json
@@ -210,39 +193,30 @@ mudeli kohta ühe profiili asukohta `~/.claude/profiles/<name>/settings.json`, k
 }
 ```
 
-> **Autentimistõendit ei kirjutata kunagi profiili.** Käivitage käsuga
-> `omniroute launch --profile <name>` (see sisestab aktiivsest kontekstist muutuja `ANTHROPIC_AUTH_TOKEN`)
-> või eksportige `ANTHROPIC_AUTH_TOKEN` ise ja käivitage
-> `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
+> **Profiilile ei kirjutata kunagi autentimisluba.** Käivitage `omniroute launch --profile <name>` (see sisestab `ANTHROPIC_AUTH_TOKEN` aktiivsest kontekstist) või eksportige `ANTHROPIC_AUTH_TOKEN` ise ja käivitage `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
 
-**Automaatne sünkroonimine pärast mudelite tuvastamist (valikuline).** OmniRoute saab need samad
-`~/.claude/profiles/<name>/settings.json` failid automaatselt uuesti genereerida, kui teenusepakkuja mudelite
-sünkroonimine muudab reaalajas kataloogi — nii saavad uued või ümbernimetatud mudelid profiilid ilma käsku
-uuesti käivitamata. See on **vaikimisi välja lülitatud**: lülitage see sisse **CLI Code'i töölaual** („CLI profiilide
-automaatne sünkroonimine” → Claude Code) või määrake `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (see arvestab ka
-muutujaga `CLI_ALLOW_CONFIG_WRITES`, mis on vaikimisi sisse lülitatud). Kui see on lubatud, kirjutatakse ainult profiilifaile;
-aktiivset/vaikimisi Claude'i konfiguratsiooni, autentimist ega faili `~/.claude/settings.json` ei muudeta kunagi.
+**Automaatne sünkroonimine pärast mudeli avastamist (lubatav).** OmniRoute saab need samad `~/.claude/profiles/<name>/settings.json` failid automaatselt uuesti genereerida, kui pakkuja mudeli sünkroonimine muudab reaalajas kataloogi — nii et new/renamed mudelid saavad profiilid käsku uuesti käivitamata. On küll** vaikimisi väljas** : lülitage see välja**CLI koodi armatuurlaud** ("CLI profiili automaatne sünkroonimine" → Claude Code) või määrake `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (see austab ka `CLI_ALLOW_CONFIG_WRITES`, vaikimisi sees). Kui see on lubatud, kirjutab see ainult profiilifaile; see ei muuda kunagi teie active/default Claude konfiguratsiooni, autentimist ega `~/.claude/settings.json`.
 
-### Profiilide genereerimine ja kasutamine
+### + genereerimine profiilide abil
 
 ```bash
-# Kohalik OmniRoute
+# The active context, or this machine when there is none
 omniroute setup-claude
 
-# Kaug-VPS (lisab VPS-i URL-i igasse profiili)
-omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Remote VPS (bakes the VPS URL into every profile)
+omniroute setup-claude --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# Ainult mõned teenusepakkujad
+# Only some providers
 omniroute setup-claude --only glm,kimi
 
-# Kirjuta profiilid ka kohaliku CLI teenusepakkujatele (zcode, auggie, devin-cli-agentic,
-# codex-app-server), mida selles hostis ei tuvastatud (kohaliku sihtmärgi puhul jäetakse vaikimisi vahele)
+# Also write profiles for local-CLI providers (zcode, auggie, devin-cli-agentic,
+# codex-app-server) not detected on this host (skipped by default for a local target)
 omniroute setup-claude --include-local
 
-# Eelvaade ilma kirjutamata
+# Preview without writing
 omniroute setup-claude --dry-run
 
-# Käivita profiil
+# Launch a profile
 omniroute launch --profile kimi-k27
 ```
 
@@ -276,23 +250,25 @@ lippe pole vaja. Konkreetse käivituse korral saab selle alistada lippudega `--r
 
 ### Edasilükatud tööriistade määratlused lükkas Anthropic tagasi
 
-Vestluse keskel olev `tool_addition`, mis sisaldab tööriista täielikku määratlust, nõuab Anthropic `inline-tools-2026-09-15` beetaversiooni. Kui OmniRoute saadab selle ploki ametlikule Anthropic Messagesi lõpp-punktile, säilitab see nõutava beetaversiooni lõpppäringul isegi siis, kui operaator konfigureerib muid beetatokeneid. See kehtib ka ühilduvate ühenduste kohta, mis osutavad otse Anthropic ametlikule lõpp-punktile. Viide päringus juba deklareeritud tööriistale võib selle asemel säilitada kliendi läbirääkimiste `mid-conversation-tool-changes-2026-07-01` beetaversiooni, mille OmniRoute edastab ainult ametlikule Anthropic sõnumite lõpp-punktile.
+Vestluse keskel olev `tool_addition`, mis sisaldab tööriista täielikku määratlust, nõuab Anthropic `inline-tools-2026-09-15` beetaversiooni. Kui OmniRoute saadab selle ploki ametlikule Anthropic Messages lõpp-punktile, säilitab see nõutava beetaversiooni lõplikul päringul isegi siis, kui operaator konfigureerib muid beetatokeneid. See kehtib ka ühilduvate ühenduste kohta, mis osutavad otse Anthropic ametlikule lõpp-punktile. Viide päringus juba deklareeritud tööriistale võib selle asemel säilitada kliendi läbirääkimiste `mid-conversation-tool-changes-2026-07-01` beetaversiooni, mille OmniRoute edastab ainult ametlikule Anthropic Messages lõpp-punktile.
 
 Kolmandate osapoolte Anthropic-ühilduvate lõpp-punktide puhul toetas OmniRoute edasisuunamine kliendi läbirääkimistega beetaversiooni, välja arvatud `mid-conversation-tool-changes-2026-07-01`, ega järelda taotlusest sisemiste tööriistade tuge. Saadavuse ja toetatud vormingute kohta vaadake [Anthropic vestluse keskel kasutatavate tööriistade muudatuste juhendit](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
 
-**Claude kood ignoreerib lüüsi** — kinnitage, `ANTHROPIC_BASE_URL` on** ei `/v1`** ja taaskäivitage `claude` (env loetakse käivitamisel üks kord). `omniroute launch` tegeleb sellega teie eest.
+**Claude Code ignoreerib väravat** — kinnitage, `ANTHROPIC_BASE_URL` on** ei `/v1`** ja taaskäivitage `claude` (env loetakse käivitamisel üks kord). `omniroute launch` tegeleb sellega teie eest.
 
-**`/model` valija on tühi / lüüsimudelid puuduvad** — vajab Claude koodi v2.1.219 + ja `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Valijas kuvatakse ainult `claude*` / `anthropic*` mudel IDs ; sundige `ANTHROPIC_MODEL=<id>` -ga mõnda muud mudelit (seda teevad profiilid).
+**`/model` valija on tühi / lüüsimudelid puuduvad** — vajab Claude Code v2.1.219 + ja `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Valijas kuvatakse ainult `claude*` / `anthropic*` mudel IDs ; sundige `ANTHROPIC_MODEL=<id>`-ga mõnda muud mudelit (seda teevad profiilid).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Kood saadab alati** eesliiteta** mudel IDs (nt `claude-opus-4-8`), nii et kui nii Claude -koodi (`cc/…`) kui ka Claude (`claude/…`) pakkujad on ühendatud, vastab tühi ID kahele marsruudile ja OmniRoute keeldub arvamast. Parandage see mõlemal viisil: kinnitage eesliitega ID koos `ANTHROPIC_MODEL=cc/claude-opus-4-8` või lülitage sisse** Vaikimisi Claude kood** — lüliti Claude -koodi pakkuja lehel või `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (vaikimisi välja lülitatud; vt [Keskkond](../reference/ENVIRONMENT.md) ) — mis suunab tühja `claude-*` IDs asemel Claude -koodi. Selged pakkuja eesliited võidavad alati. Kui kumbki pole ühendatud, vastab sidekriipsuga ID, nagu `claude-sonnet-4-6`, ka punktiirjoonega teiste pakkujate loendile (`claude-sonnet-4.6`): päringu saab üks seda teenindav aktiivne pakkuja. Kui mitu seda teevad, saab Anthropic selle, kui see on üks neist, ja vastasel juhul saab selle teenusepakkuja, mille olete kõigepealt ühendanud, ja teised on tõrkesihtmärgid ( [kuidas tühja mudeli ID valib oma pakkuja](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Sama millisekundi jooksul loodud ühendused säilitavad kataloogijärjekorra.
+**`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — teade Claude Code, mitte viga OmniRoute. Kombode ja muude ID-de puhul kuvatakse, mida Claude Code ei tea, ja päring saadetakse ikkagi selle ID-ga. Kui mudeli tegelik aken on väiksem kui 1M, määrake `CLAUDE_CODE_MAX_CONTEXT_TOKENS` sellele `env` plokis `settings.json` ja teade kaob. ID-del, mis algavad tähega `claude-` või sisaldavad `[1m]` on lisatingimused: vaadake** Akende mittevastavus** ülaltoodud hoiatus.
 
-**"automaatrežiim … see seanss ei ole sobilik" (klassifikaatori taotlused on arveldatud)** — automaatrežiimis Claude Code palub serveril vaadata üle oma mudelipäringutes ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) tehtud toimingud. Selleks on vaja `anthropic-beta` väärtust `dangerous-tool-use-2026-09-03` ja `safeguards` kehavälja, et jõuda Anthropic paarina, ja `safeguard_results` pluss ülesvoolu tööriistade kasutamise IDs et muutumatul kujul tagasi tulla. OmniRoute teeb seda siis, kui päring suunatakse algsele `claude` pakkujale või `anthropic-compatible-*` sõlmele, voogedastus või mitte (regressioonikaitse: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Teised sihtmärgid ei saa ülevaadet tagastada, nii et Claude Code naaseb oma klassifikaatori taotlustele ja kuvab teatise:
+**`400 Ambiguous model 'claude-…'`** — Claude Code saadab alati** eesliiteta** mudel IDs (nt `claude-opus-4-8`), nii et kui nii Claude Code (`cc/…`) kui ka Claude (`claude/…`) pakkujad on ühendatud, vastab tühi ID kahele marsruudile ja OmniRoute keeldub arvamast. Parandage see mõlemal viisil: kinnitage eesliitega ID koos `ANTHROPIC_MODEL=cc/claude-opus-4-8` või lülitage sisse**Claude Code vaikimisi** — lüliti Claude Code i pakkuja lehel või `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (vaikimisi välja lülitatud; vt [Keskkond](../reference/ENVIRONMENT.md) ) — mis suunab `claude-*` IDs asemel Claude Code. Selged pakkuja eesliited võidavad alati. Kui kumbki pole ühendatud, vastab sidekriipsuga ID, nagu `claude-sonnet-4-6`, ka punktiirjoonega teiste pakkujate loendile (`claude-sonnet-4.6`): päringu saab üks seda teenindav aktiivne pakkuja. Kui mitu seda teevad, saab Anthropic selle, kui see on üks neist, ja vastasel juhul saab selle teenusepakkuja, mille olete kõigepealt ühendanud, ja teised on tõrkesihtmärgid ( [kuidas tühja mudeli ID valib oma pakkuja](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Sama millisekundi jooksul loodud ühendused säilitavad kataloogijärjekorra.
+
+**"automaatrežiim … see seanss ei ole sobilik" (klassifikaatori taotlused on arveldatud)** — automaatrežiimis Claude Code palub serveril vaadata üle toimingud oma mudelipäringutes ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Selleks on vaja `anthropic-beta` väärtust `dangerous-tool-use-2026-09-03` ja `safeguards` kehavälja, et jõuda Anthropic paarina, ja `safeguard_results` pluss ülesvoolu tööriistade kasutamise IDs et muutumatul kujul tagasi tulla. OmniRoute teeb seda siis, kui päring suunatakse algsele `claude` pakkujale või `anthropic-compatible-*` sõlmele, voogedastus või mitte (regressioonikaitse: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Teised sihtmärgid ei saa ülevaadet tagastada, seega naaseb Claude Code oma klassifikaatori taotlustele ja kuvab teadet:
 
 - mitte-antroopse teenusepakkuja mudel või kombinatsioon, mis maandub ühele;
 - Claude'i koodiga ühilduv releesõlm (`anthropic-compatible-cc-*`), mis ehitab uuesti päringu keha ja ei kanna `safeguards`;
-- vanem OmniRoute, mis pärineb lubatud loendis olevatest beetaversioonidest, või Claude -koodi versioon, mis on allpool Anthropic lehel lüüsiseansside jaoks loetletud versiooni.
+- vanem OmniRoute, mis pärineb lubatud loendis olevatest beetaversioonidest, või Claude Code versioon, mis on allpool seda, mis Anthropic lehel lüüsiseansside jaoks on loetletud.
 
-Käivitage `/status` Claude Kood: the** Automaatrežiimi server** rida loeb `Enabled` kui serveri ülevaade on aktiivne. Seda, kas need taotlused esitatakse arveldamiseks, otsustab Anthropic, mitte OmniRoute.
+Käivitage `/status` Claude Code:** Automaatrežiimi server** rida loeb `Enabled` kui serveri ülevaade on aktiivne. Seda, kas need taotlused esitatakse arveldamiseks, otsustab Anthropic, mitte OmniRoute.
 
 **Auth vead** — profiilil pole märki. Kasutage `omniroute launch --profile` (sisestab selle) või eksportige `ANTHROPIC_AUTH_TOKEN`.
 

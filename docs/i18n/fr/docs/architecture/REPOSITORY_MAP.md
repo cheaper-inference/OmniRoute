@@ -75,7 +75,7 @@ Tous les fichiers suivis à la racine du référentiel (`git ls-files | grep -v 
 | Déposer     | But                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Source unique de vérité pour chaque assistant AI : conventions, contrôles de qualité, règles strictes |
-| `CLAUDE.md` | Deltas spécifiques au Code Claude ; importations `AGENTS.md`                                          |
+| `CLAUDE.md` | Claude Code deltas spécifiques ; importe du `AGENTS.md`                                               |
 | `GEMINI.md` | Deltas spécifiques aux Gémeaux ; renvoie à `AGENTS.md`                                                |
 
 Des guides imbriqués existent également à côté du code qu'ils décrivent : `open-sse/services/AGENTS.md` et `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Des guides imbriqués existent également à côté du code qu'ils décrivent : 
 | `eslint.complexity.config.mjs`            | Configuration autonome avec uniquement le noyau `complexity` + `max-lines-per-function` (utilisé par les tests)     |
 | `prettier.config.mjs` / `.prettierignore` | règles et exclusions Prettier                                                                                       |
 | `.editorconfig`                           | Paramètres par défaut de l'éditeur (indentation de 2 espaces)                                                       |
-| `.markdownlint.json`                      | Charpie de démarque consultative (`npm run lint:md`)                                                                |
+| `.markdownlint.json`                      | Lint de démarque consultatif (`npm run lint:md`), les fichiers sont ignorés dans `.markdownlint-cli2.jsonc`         |
 | `.vale.ini`                               | Lint prose consultatif (`npm run lint:prose`), vocabulaire en `.vale/`                                              |
 
 ### Tests, évaluation et couverture
@@ -557,11 +557,12 @@ Matrice complète : `CONTRIBUTING.md` → "Running Tests" et [COVERAGE_PLAN.md]
 
 ## `deploy/` — Kubernetes
 
-| Chemin                                             | But                                                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Graphique Helm (`Chart.yaml`, `values.yaml`, modèles de déploiement, service, entrée, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Base Kustomize (espace de noms, déploiement, service, PVC, configmap, `secret.example.yaml`)                  |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Superpositions spécifiques au cluster (entrée, classe de stockage, ressources, sondes)                        |
+| Chemin                                             | But                                                                                                            |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Graphique Helm (`Chart.yaml`, `values.yaml`, modèles de déploiement, service, entrée, PVC, secret, configmap)  |
+| `deploy/kubernetes/base/`                          | Base Kustomize (espace de noms, déploiement, service, PVC, configmap, politique réseau, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Superpositions spécifiques au cluster (classe de stockage, ressources, sondes)                                 |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress pour ingress-nginx ou Traefik, chacun avec sa règle d'autorisation NetworkPolicy                |
 
 Voir [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

@@ -122,43 +122,44 @@ const safe = String(err).split("\n")[0];
 
 ❌ **決して**`process.cwd()`、`__filename`、`__dirname`、または環境変数由来のパスを意図的にエラーメッセージへ含めないでください。サニタイザーは多層防御として絶対パスを処理しますが、そもそも呼び出し側でシステム構成を露呈するメッセージを作成してはなりません。
 
-## CI でのカバレッジ
+## CIでの報道
 
-`tests/unit/error-message-sanitization.test.ts` では、以下を検証します。
+`tests/unit/error-message-sanitization.test.ts`以下を強制します。
 
-- `/api/model-combo-mappings/*` 配下のすべてのルートが、4xx/5xx のレスポンスでサニタイズ済みの本文を返すこと。
-- `sanitizeErrorMessage` が複数行のスタックトレースを除去すること。
-- `sanitizeErrorMessage` が POSIX および Windows の絶対パスを `<path>` に置換すること。
-- `sanitizeErrorMessage` が `null`/`undefined`/`Error` インスタンスの入力を安全に処理すること。
-- `buildErrorBody` が、その `message` フィールドでスタックトレースを決して公開しないこと。
+- `/api/model-combo-mappings/*`のすべてのルートは、 4xx/5xx.でサニタイズされたボディを返します。
+- `sanitizeErrorMessage`複数行のスタック トレースを削除します。
+- `sanitizeErrorMessage`、 POSIXおよびWindows絶対パスを`<path>`に置き換えます。
+- `sanitizeErrorMessage` `null`/`undefined`/`Error`インスタンス入力を安全に処理します。
+- `buildErrorBody`、 `message`フィールドのスタック トレースを公開しません。
 
-新しいルートまたは executor を追加する場合は、このファイルのアサーションパターンをコピーしてください。カバレッジゲート（`npm run test:coverage`）では、ステートメント／行／関数／分岐について 60% 以上が必須です。そのため、エラーパスもカバーする必要があります。
+新しいルートまたはエグゼキュータを追加するときは、このファイルからアサーション パターンをコピーします。カバレッジ ゲート (`npm run test:coverage`) は、 ≥ 60% statements/lines/functions/branches —エラー パスをカバーする必要があることを強制します。
 
-### 静的ゲート：`npm run check:error-helper`
+### 静的ゲート: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` は、`open-sse/executors/`、`open-sse/handlers/`、`open-sse/mcp-server/`、およびすべての `src/app/api/**/route.ts` をスキャンし、捕捉した生のエラー（`err.message` / `err.stack`）または upstream の生の `body.error.message` が、クライアント向けの本文に到達していないかを検査します。
+`scripts/check/check-error-helper.mjs`、 `open-sse/executors/`、 `open-sse/handlers/`、 `open-sse/mcp-server/`およびすべての`src/app/api/**/route.ts`をスキャンして、生のキャッチ エラー (`err.message` / `err.stack`) またはクライアント側の本体に到達する生のアップストリーム`body.error.message`を探します。
 
-**信頼は呼び出し単位であり、決してファイル単位ではありません**（G-03、#15159）。以前のゲートは、`utils/error` パスからの import を 1 つでも検出するとファイル全体をスキップしていました。これは、呼び出し単位の危険に対してファイル単位の適用除外を行うものでした。正しい `import { sanitizeErrorMessage }` が 1 つあるだけで、そのファイル内の他のすべての sink が恒久的に除外され、その結果、実際の漏洩が発生したにもかかわらずチェックを通過していました。現在、行が信頼されるのは、認可された builder または sanitizer を実際に経由している場合のみです。
+**信頼は呼び出し範囲に限定され、ファイル範囲に限定されることはありません**(G-03、 #15159)。ゲートは、 `utils/error`パス—からのインポートを検出した瞬間に、ファイル スコープの除外が呼び出しスコープのハザードに適用されると、ファイル全体をスキップしていました。 1 つの正しい`import { sanitizeErrorMessage }`、ファイル内の他のすべてのシンクを永続的に免除します。これは、ライブ リークがグリーンで出荷される方法です。現在、回線は、認可されたビルダーまたはサニタイザーを実際にルーティングする場合にのみ信頼されます。
 
-| 行の形式                                                                                                             | 信頼されるか？    |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … を呼び出す             | はい              |
-| **このファイルが** `open-sse/utils/error` または `src/lib/api/errorResponse` から import した標準 builder を呼び出す | はい              |
-| 認可された builder が**複数行**で呼び出され、`message:` フィールドが後続行にある                                     | はい              |
-| 自身の本体でサニタイズを行う、ファイルローカルな `function errorResponse(...)` を呼び出す                            | はい              |
-| それ以外の場所に `err.message` / `err.stack` を転送する                                                              | **いいえ — 違反** |
+| 線の形状                                                                                                              | 信頼できる?           |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …を呼び出します           | はい                  |
+| 正規ビルダーを呼び出す**このファイルがインポートするもの**`open-sse/utils/error`または`src/lib/api/errorResponse`から | はい                  |
+| 認可されたビルダーと呼ばれます**複数行**したがって、 `message:`フィールドは後の行に配置されます。                     | はい                  |
+| ファイルローカル`function errorResponse(...)`を呼び出し、その本体がサニタイズします                                   | はい                  |
+| `err.message` / `err.stack`を他の場所に転送します                                                                     | **—違反はありません** |
 
-知っておくべき点が 2 つあります。
+知っておく価値のある 2 つの結果:
 
-- `errorResponse` を import しても、包括的に信頼されるわけではありません。独自の `errorResponse` を定義しているファイルは、引き続き呼び出し箇所でフラグが立ちます。これは、ゲートがファイル単位ではなくシンボル単位で信頼を解決するためです。`createErrorResponse` についても同様です。
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` の後に `error: body.error.message` を使用する形式は、`*-fetch.ts` executor 全体で使用されている**サニタイズ済み**のイディオムであり、フラグは立ちません。
+- `errorResponse`のインポートは、包括的な信頼ではありません。ゲートはファイルごとではなくシンボルごとに信頼を解決するため、独自の`errorResponse`を定義するファイルには依然として呼び出しサイトでフラグが立てられます。 `createErrorResponse`についても同じことが当てはまります。
+- `error: body.error.message` `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`続くのは、**消毒された**`*-fetch.ts` executor 全体で使用されるイディオムであり、フラグは立てられません。
 
-認可された builder モジュールは、`open-sse/utils/error.ts` と `src/lib/api/errorResponse.ts` の両方です。後者は、`open-sse` 外にある約 54 個のルートハンドラーで使用されており、両方の export をサニタイズします。
+認可されたビルダー モジュールは両方ともカウントされます: `open-sse/utils/error.ts`と`src/lib/api/errorResponse.ts`。 2 つ目は、 `open-sse`外部の~ 54 ルート ハンドラーが使用するもので、両方のエクスポートをサニタイズします。
 
-以下の 2 つの形式は**違反ではありません**が、以前はゲートによって漏洩として報告されていました。
+2 つの形状**ない**違反。どちらもかつてゲートが漏水として報告したものです。
 
-- **監査行**内の生のエラー — `saveCallLog({ error: err.message })`、`logToolCall(...)`、またはメッセージを最初に受け取る logger（`log.error("BATCHES", "sweep failed", { error: err.message })`）。後続行のクライアント向けレスポンスは、静的な `buildErrorBody` である場合があります。
-- **複数行**の認可された builder 呼び出し。ここでは、`message:` フィールド自体には builder の名前がまったく含まれていません。
+- 内部の生のエラー**監査行**— `saveCallLog({ error: err.message })`、 `logToolCall(...)`、または最初にメッセージを取得するロガー (`log.error("BATCHES", "sweep failed", { error: err.message })`)。次の行のクライアント側の応答は、静的な`buildErrorBody`である可能性があります。
+- ある**複数行**認可されたビルダー呼び出し`message:`フィールドにはビルダーがまったく指定されていません。
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -166,7 +167,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` は既存の違反を固定し、ゲートが_新しい_違反のみをブロックするようにします。違反が修正されると、`assertNoStale` が対応するエントリを自動的に削除するため、固定リストが形骸化することはありません。リグレッション防止テストは、`tests/unit/check-error-helper.test.ts` および `tests/unit/check-error-helper-call-scope.test.ts` です。
+`KNOWN_MISSING_ERROR_HELPER`既存の違反を凍結するので、ゲートは_新しい_違反のみをブロックします。 `assertNoStale`、違反が修正されると自動的にエントリを削除するため、フリーズが固まることはありません。回帰ガード: `tests/unit/check-error-helper.test.ts`および`tests/unit/check-error-helper-call-scope.test.ts`。
 
 ## 関連する制御
 

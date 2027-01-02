@@ -284,6 +284,8 @@ Ozugbo mmanye malitere, mmelite katalọgụ dị ndụ, nkwalite, onyinye na In
 2. Tinye koodu egosiri na [github.com/login/device](https://github.com/login/device) wee nye ngwaọrụ ahụ ikike. Ngwa mgbaba ngwaọrụ GitHub achọghị scopes OAuth.
 3. OmniRoute na-eziga token na ihe nkesa ndepụta Radar. Rada na-enyocha kpakpando gị wee weghachi akwụkwọ ikike mbinye aka. Dashboard ahụ na-emegharị mmekọrịta mgbe nlele ahụ ga-aga nke ọma wee kwado mmekọrịta. Ọ bụrụ na Rada enweghị ike ịhụ kpakpando, kpatụ ebe nchekwa wee họrọ** Lelee ọzọ** ma ọ bụ jiri `--recheck` ka ijikwa akara ngosi echekwara.
 
+Mgbe `GET /health` ikpeazụ kọrọ `mode` dị ka `off`, ọ dịghị kpakpando dị mkpa. `omniroute radar star` na `--recheck` kwuo ya wee jiri koodu 0 pụọ, na-enweghị nbanye GitHub ma ọ bụ arịrịọ maka Rada.
+
 OmniRoute na-akpọ `POST https://github.com/login/device/code` ka ọ rịọ koodu na `POST https://github.com/login/oauth/access_token` ka ọ mee ntuli aka maka akara ngosi. Rada na-ejikwa nlele-kpakpando nchekwa na sava ndepụta ya. N'oge mmekọrịta, OmniRoute na-anwa imeghari ngafe dị nso na njedebe ma ọ bụ ka ndepụta akụkọ kwuchara na ọ kubiela.
 
 ### Nchekwa na mwepụ
@@ -313,6 +315,8 @@ Jiri otu n'ime `--status`, `--forget`, ma ọ bụ `--recheck` kwa oku. Enwere i
 | `POST`   | `/api/radar/star/poll`    | Ntuli aka maka ikike wee nyochaa kpakpando.        |
 | `POST`   | `/api/radar/star/recheck` | Nyochaa kpakpando ahụ site na iji akara echekwara. |
 | `DELETE` | `/api/radar/star`         | Hichapụ ikike echekwara.                           |
+
+`start` na `recheck` zaa `409` jiri koodu `star_not_required` mgbe ikpeazụ kọrọ `mode` bụ `off`.
 
 ---
 

@@ -234,10 +234,15 @@ TTFT/ITL/kesintiye uğrama bilgileri `RoutingEvent` içine (`ttftMs`, `itlMs`) a
 
 Dosyalar: `open-sse/services/routing/otel.ts`
 
-- Bağımlılık içermeyen OTLP/HTTP JSON dışa aktarıcısı (global `fetch` kullanır, `@opentelemetry/*` SDK'sını kullanmaz).
-- Span'ler, GenAI semantik kurallarına (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ve OmniRoute yönlendirme özniteliklerine (sonuç, durum, ttft, yeniden denemeler, yedek seçeneğe geçiş) uyar.
-- `record()` yalnızca sınırlı bir tampona ekleme yapar (O(1)); bir arka plan zamanlayıcısı, `POST {endpoint}/v1/traces` aracılığıyla eşzamansız olarak boşaltım yapar. Aşırı yük altında en eski olaylar düşürülür (`dropped` sayacı) — veri düzlemine hiçbir zaman geri basınç uygulanmaz.
-- **Yapılandırılmadığı sürece devre dışıdır.** `OMNIROUTE_OTEL_ENDPOINT` (veya `OTEL_EXPORTER_OTLP_ENDPOINT`) ayarlanmalıdır; aksi hâlde sink kaydedilmez ve hiçbir OTel kodu çalışmaz.
+- Bağımlılık içermeyen OTLP/HTTP JSON dışa aktarıcı (global `fetch` kullanır, `@opentelemetry/*` SDK kullanmaz).
+- Yayılmalar, GenAI semantik kurallarına (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ve OmniRoute yönlendirme niteliklerine (sonuç, durum, ttft, yeniden denemeler, geri dönüş) uyar.
+- `gen_ai.usage.cache_read.input_tokens` ve `gen_ai.usage.cache_creation.input_tokens` `gen_ai.usage.input_tokens` bir parçasıdır. `gen_ai.usage.reasoning.output_tokens` `gen_ai.usage.output_tokens` bir parçasıdır. Bir yayılma alanı yalnızca sağlayıcı bunları bildirdiğinde bunlara sahip olur.
+- `gen_ai.request.model` istemcinin gönderdiği model adıdır; örneğin birleşik ad. `gen_ai.response.model` OmniRoute çağırdığı modeldir. `omniroute.combo.name` isteği yönlendiren kombinasyondur. Bu adlar, çağrı günlüğü OTLP aktarımındaki (`src/lib/logExport/destinations/otlpHttp.ts`) ile aynıdır.
+- Geçerli bir W3C `traceparent` başlığına sahip bir istek, arayanın izine katılır: yayılma bu izleme kimliğini kullanır ve arayanın yayılma alanını üst öğe olarak alır. Diğer istekler yeni bir iz başlatır.
+- `omniroute.attempt_id` bir girişimi tanımlar. `omniroute.correlation_id` istemcinin aldığı ve `call_logs.correlation_id` sakladığı `X-Correlation-Id` değeridir. Bir isteğin tüm geri dönüş girişimleri onu paylaşır.
+- `record()` yalnızca sınırlı bir ara belleğe (O(1)) sıraya girer; bir arka plan zamanlayıcısı `POST {endpoint}/v1/traces` aracılığıyla eşzamansız olarak temizlenir. Aşırı yük altında en eski olaylar bırakılır (`dropped` sayacı) — hiçbir zaman veri düzlemine geri baskı yapmaz.
+- `omniroute.client` istemci aracıdır; örneğin `claude-code`, `codex` veya `opencode`. Bir `omniroute launch` oturumundan gelen bir istek için, `User-Agent` başlığında ne söylenirse söylensin, başlatılan araçtır. Diğer istekler için, değer küçük harfle bu başlıktan gelir: başlık `claude-cli/` ile başlıyorsa veya herhangi bir yerde (yorumda da) `claude-code` içeriyorsa `claude-code`, başlık bu adla başlıyorsa `codex` veya `opencode`, aksi halde ilk ürün adı, en fazla 40 karakter. Değer, müşterinin kanıtı değil, gruplandırmaya yönelik bir etikettir. Yalnızca bu değer dışa aktarılır, hiçbir zaman tam başlık verilmez.
+- **Yapılandırılmadığı sürece devre dışıdır.** `OMNIROUTE_OTEL_ENDPOINT` (veya `OTEL_EXPORTER_OTLP_ENDPOINT`) ayarlanmalıdır; aksi halde havuz kaydedilmez ve sıfır OTel kodu çalıştırılır.
 
 ## 5. Açıklanabilirlik
 

@@ -113,8 +113,8 @@ Si vous ne pouvez pas terminer la connexion dans le navigateur :
 Les importations ne contenant qu’un jeton d’accès fonctionnent également, mais expireront sans jeton d’actualisation —
 effectuez une nouvelle importation lorsque la messagerie renvoie des erreurs d’authentification.
 
-## Voir aussi
+## En rapport
 
-- Instructions Docker pour Zed : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Référence externe pour la connexion de Cursor avec OpenCodex :
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker conseils: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Référence de connexion OpenCodex Cursor (externe) :
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

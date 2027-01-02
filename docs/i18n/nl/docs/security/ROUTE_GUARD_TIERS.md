@@ -27,7 +27,7 @@ Deze routes brengen onderliggende processen voort of voeren runtimecode uit. Doo
 | `/api/mcp/`                                                                                              | MCP server — spawnt stdio bridges + SSE handlers                                                         |
 | `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — voert willekeurige plug-incode uit                                                    |
 | `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Schrijvers per tool-instellingen die tool binaries/config op de host kunnen aanraken                     |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Dezelfde `getCliRuntimeStatus()` -spawn als de zes broers en zussen hierboven (GHSA-35fw-cv32-2373)      |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Dezelfde `getCliRuntimeStatus()`-spawn als de zes broers en zussen hierboven (GHSA-35fw-cv32-2373)       |
 | `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI inventarissondes — spawn `command -v` / `--version` per tool (GHSA-35fw-cv32-2373)                   |
 | `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proxy controle (spawns/points systeemproxy)                                             |
 | `/api/modality-bridge/video/`                                                                            | Strenge, vertrouwde loopback Video Bridge-runtime-sonde en interne extractiebrug                         |
@@ -35,13 +35,13 @@ Deze routes brengen onderliggende processen voort of voeren runtimecode uit. Doo
 | `/dashboard/providers/services/`                                                                         | Reverse proxy naar embedded-service UIs                                                                  |
 | `/api/tunnels/cloudflared`                                                                               | Installs/spawns het cloudflared binaire bestand                                                          |
 | `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls staart naar de gastheer                                                                |
-| `/api/copilot/`                                                                                          | Niet-geverifieerd LLM -stuurprogramma standaard alleen — CLI                                             |
+| `/api/copilot/`                                                                                          | Niet-geverifieerd LLM-stuurprogramma standaard alleen — CLI                                              |
 | `/api/tools/agent-bridge/`                                                                               | AgentBridge — spawnt MITM server + DNS bewerkingen                                                       |
 | `/api/tools/traffic-inspector/`                                                                          | Verkeersinspecteur — http-proxy luisteraar + systeemproxy                                                |
 | `/api/settings/mitm`                                                                                     | Maakt MITM onderschepping mogelijk (proxystatus op systeemniveau)                                        |
 | `/api/issue-agent/`                                                                                      | Uitgifteagent — brengt lokale tools tegen de repository voort                                            |
 | `/api/plugins/`, `/api/plugins`                                                                          | Plug-ins — load/execute via `worker_threads` + `child_process`                                           |
-| `/api/middleware/`                                                                                       | Gebruikersmiddleware — loads/executes operatorcode in verwerking                                         |
+| `/api/middleware/`                                                                                       | Gebruikersmiddleware — loads/executes-operatorcode in uitvoering                                         |
 | `/api/system/version`                                                                                    | Automatische update (alleen POST ; GET/HEAD/OPTIONS vrijgesteld) — spawnt `git checkout` + `npm install` |
 | `/api/db-backups/exportAll`                                                                              | Spawnt `tar` voor het exportarchief                                                                      |
 | `/api/local/`                                                                                            | Lokale draagraketten met 1 klik (Redis vandaag) — spawnt podman/docker                                   |
@@ -52,29 +52,29 @@ Deze routes brengen onderliggende processen voort of voeren runtimecode uit. Doo
 | `/api/oauth/cliproxy-import`                                                                             | Leest CLIProxyAPI authenticatiebestanden van de host en importeert ze als verbindingen                   |
 | `/api/skills/collect/`                                                                                   | Vaardigheden verzamelen — detects/installs lokale tooling                                                |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Registratie van vaardighedenhandler + uitvoering — bereik de sandboxcontainer spawn (GHSA-jx89)          |
-| `/api/discovery/`                                                                                        | Lokale network/provider -ontdekkingssondes                                                               |
+| `/api/discovery/`                                                                                        | Lokale network/provider-ontdekkingssondes                                                                |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Brengt een headful browser + VNC sessie voort voor interactieve logins                                   |
 | `/api/acp/agents`                                                                                        | ACP — ontdekt en brengt lokale CLI agentbinaire bestanden voort                                          |
 | `/api/resilience/connections`                                                                            | Veerkracht per account JSON (cooldown, breaker, lockout). Het dashboard HTML is niet alleen lokaal.      |
-| `/api/providers/cursor/agent-availability`                                                               | Dashboard-installatie-nudge-controle — spawnt `cursor-agent status --format json`                        |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard installeren-nudge controle — spawnt `cursor-agent status --format json`                        |
 | `/api/providers/{id}/login` (regex)                                                                      | Lanceert een headful Playwright Chromium voor inloggen op webcookies                                     |
 | `/api/providers/volcengine-plan/connect` (regex)                                                         | Handmatige headful flow + sessiegebaseerde phone/SMS automatische login (spawns Playwright)              |
 | `/api/providers/{id}/refresh-cursor` (regex)                                                             | Handmatige Cursor sessieverlenging — duwt `cursor-agent`                                                 |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnose van de lokale Codex CLI -installatie (brengt het binaire bestand voort)                         |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnose van de lokale Codex CLI-installatie (brengt het binaire bestand voort)                          |
 
 **Reactie op overtreding:** `403 LOCAL_ONLY`
 
 #### Beheer-scope-uitsplitsing
 
-Een subset van LOCAL_ONLY -paden MAY is ook toegankelijk vanuit niet-loopback als en alleen als het verzoek een `Authorization: Bearer <api-key>` bevat waarvan de metagegevens de `manage` scope (of `admin`) bevatten. De carve-out wordt expliciet per pad afgesloten via `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, dus de standaard voor elk nieuw LOCAL_ONLY -pad blijft strikte loopback. Niet-geverifieerde verzoeken en verzoeken met niet-beheersleutels worden nog steeds afgewezen met `403 LOCAL_ONLY`.
+Een subset van LOCAL_ONLY-paden MAY is ook toegankelijk vanuit niet-loopback als en alleen als het verzoek een `Authorization: Bearer <api-key>` bevat waarvan de metagegevens de `manage` scope (of `admin`) bevatten. De carve-out wordt expliciet per pad afgesloten via `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, dus de standaard voor elk nieuw LOCAL_ONLY-pad blijft strikte loopback. Niet-geverifieerde verzoeken en verzoeken met niet-beheersleutels worden nog steeds afgewezen met `403 LOCAL_ONLY`.
 
 De standaard omzeilbare voorvoegsels zijn `/api/mcp/` en `/api/resilience/connections`. De tweede is alleen-lezen JSON die niets voortbrengt; het staat op de lijst zodat Resilience > Connections op een extern dashboard (beheerd exemplaar, tunnel, reverse proxy) laadt voor een geverifieerde dashboardsessie of een `manage` sleutel, terwijl een anonieme externe beller nog steeds `403 LOCAL_ONLY` — krijgt, ook wanneer `requireLogin=false`. Een installatie die zijn eigen lijst heeft opgeslagen, behoudt die lijst. `/api/cli-tools/runtime/` en `/api/services/` zijn opzettelijk uitgesloten omdat ze willekeurige subprocessen kunnen voortbrengen (`npm install`, `node`), wat de exacte CVE klasse is die de LOCAL_ONLY laag moet voorkomen.
 
 #### Uitzonderingen op het gebied van de leesmethode
 
-Een paar LOCAL_ONLY -paden zijn alleen vrijgesteld voor `GET`/`HEAD`/`OPTIONS`, op basis van het exacte pad (`LOCAL_ONLY_API_GET_EXEMPTIONS`): het lezen voert geen spawn uit, de schrijfmethoden wel. `GET /api/skills/executions` is er één van — toont opgeslagen uitvoeringsrijen (twee SQLite lezingen), zodat Skills > Executions op een extern dashboard worden geladen, terwijl `POST /api/skills/executions`, dat een vaardigheid uitvoert en de spawn van de sandboxcontainer bereikt, alleen loopback blijft. Een vrijgestelde leesbewerking valt onder de MANAGEMENT laag.
+Een paar LOCAL_ONLY-paden zijn alleen vrijgesteld voor `GET`/`HEAD`/`OPTIONS`, op basis van het exacte pad (`LOCAL_ONLY_API_GET_EXEMPTIONS`): het lezen voert geen spawn uit, de schrijfmethoden wel. `GET /api/skills/executions` is er één van — toont opgeslagen uitvoeringsrijen (twee SQLite lezingen), zodat Skills > Executions op een extern dashboard worden geladen, terwijl `POST /api/skills/executions`, dat een vaardigheid uitvoert en de spawn van de sandboxcontainer bereikt, alleen loopback blijft. Een vrijgestelde leesbewerking valt onder de MANAGEMENT laag.
 
-**#7895 — `mcp:connect` smal toepassingsgebied:** de `/api/mcp/` carve-out ALSO accepteert een Bearer-sleutel die de smalle `mcp:connect` scope (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) vasthoudt, gecontroleerd via `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`. Dit is van toepassing op de MCP -transportroutes ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` in het beleid) — elke andere `/api/mcp/*` route, inclusief `/api/mcp/restart`, heeft `manage`/`admin` nodig. `mcp:connect` verleent niets op enige andere beheerroute (inclusief elk ander LOCAL_ONLY -bypass-voorvoegsel, mocht er ooit een worden toegevoegd), en het wordt opzettelijk uitgesloten van `MANAGEMENT_API_KEY_SCOPES`. Een sleutel met `manage`/`admin` passeert de carve-out nog steeds precies zoals voorheen; `mcp:connect` is een alternatief met lagere rechten voor externe MCP-bellers die geen brede beheertoegang nodig hebben.
+**#7895 — `mcp:connect` smal toepassingsgebied:** de `/api/mcp/` carve-out ALSO accepteert een Bearer-sleutel die de smalle `mcp:connect` scope (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) vasthoudt, gecontroleerd via `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`. Dit is van toepassing op de MCP-transportroutes ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` in het beleid) — elke andere `/api/mcp/*` route, inclusief `/api/mcp/restart`, heeft `manage`/`admin` nodig. `mcp:connect` verleent niets op enige andere beheerroute (inclusief elk ander LOCAL_ONLY-bypass-voorvoegsel, mocht er ooit een worden toegevoegd), en het wordt opzettelijk uitgesloten van `MANAGEMENT_API_KEY_SCOPES`. Een sleutel met `manage`/`admin` passeert de carve-out nog steeds precies zoals voorheen; `mcp:connect` is een alternatief met lagere rechten voor externe MCP-bellers die geen brede beheertoegang nodig hebben.
 
 | Verzoek                                             | Pad                                   | Resultaat              |
 | --------------------------------------------------- | ------------------------------------- | ---------------------- |
@@ -89,20 +89,20 @@ Een paar LOCAL_ONLY -paden zijn alleen vrijgesteld voor `GET`/`HEAD`/`OPTIONS`, 
 
 #### Begeleiding en auditing van operators
 
-Als je OmniRoute achter een reverse proxy of tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) uitvoert, beschermt de loopback-controle nog steeds de spawn-compatibele routes boven — Een verzoek waarvan het clientadres niet-loopback is, wordt afgewezen met `403 LOCAL_ONLY`** voordat de auth wordt uitgevoerd** , dus een gelekte JWT kan geen spawn bereiken. Er blijven twee verantwoordelijkheden van de exploitant bestaan:
+Als je OmniRoute achter een reverse proxy of tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) uitvoert, beschermt de loopback-controle nog steeds de spawn-compatibele routes boven — Een verzoek waarvan het clientadres niet-loopback is, wordt afgewezen met `403 LOCAL_ONLY`** voordat de auth wordt uitgevoerd** , dus een gelekte JWT kan geen spawn bereiken. Er blijven twee verantwoordelijkheden van de exploitant over:
 
 - **Repareer een 403 niet door de client IP als loopback te vervalsen.** Door `X-Forwarded-For: 127.0.0.1` in te stellen, of een proxy die het bronadres naar loopback herschrijft, wordt precies de RCE klasse opnieuw geopend die deze laag sluit. Stel de dashboard/API bloot via de proxy — nooit via de spawn-compatibele routes.
 - **Houd de omzeiling van het beheerbereik minimaal.** Standaard kunnen alleen `/api/mcp/` en de alleen-lezen `/api/resilience/connections` worden omzeild, en alleen met een `manage` -scoped API sleutel of een geverifieerde dashboardsessie. De `SPAWN_CAPABLE_PREFIXES` kan nooit worden toegevoegd aan de bypass-lijst — het zod-schema wijst ze af en `isLocalOnlyBypassableByManageScope` ontkent ze tijdens runtime (defence-in- depth), wat het dashboard bedoelt met "kan niet omzeilbaar worden gemaakt". Dezelfde deny-lijst bevat ook een paar LOCAL_ONLY routes die niet spawnen maar nooit op afstand bereikbaar mogen zijn: — `/api/oauth/kiro/auto-import` (leest host-local Kiro referentiebestanden), `/api/oauth/cliproxy-import` (leest de CLIProxyAPI auth-map op de host), `/api/discovery/` en `/api/issue-agent/`. De runtime snapshot-lader verwijdert dergelijke vermeldingen ook uit een rij met opgeslagen instellingen, en de oudere JSON import (`/api/settings/import-json`) schrijft nooit de bypass-sleutels. Elke `LOCAL_ONLY_API_PREFIXES` invoer moet in de weigeringslijst staan of worden beoordeeld als geschikt voor bypass (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Spawn-compatibele routes met dynamische segmenten en statische paden onder `/api/providers/` (bijv. `/login`, `/refresh-cursor`) worden gedekt door de regex-gebaseerde `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` metgezel in `src/shared/constants/spawnCapablePrefixes.ts`, niet door de platte `SPAWN_CAPABLE_PREFIXES` array — de platte array zou het volledige `/api/providers/` voorvoegsel moeten bestrijken om ze op te vangen, waardoor een routeboom op afstand van dashboards legitiem wordt gebruikt voor provider CRUD.
 
 **Toegang controleren** — om te verifiëren dat niets buiten de host deze routes bereikt:
 
-- Open de** Autorisatie-inventaris** op `/dashboard/settings/security`: het geeft de live LOCAL_ONLY -voorvoegsellijst weer, welke voorvoegsels omzeilbaar zijn, en de tijdens het compileren spawn-compatibele ("kan niet omzeilbaar worden gemaakt") ingesteld.
+- Open de** Autorisatie-inventaris** op `/dashboard/settings/security`: het geeft de live LOCAL_ONLY-voorvoegsellijst weer, welke voorvoegsels omzeilbaar zijn, en de tijdens het compileren spawn-compatibele ("kan niet omzeilbaar worden gemaakt") ingesteld.
 - Grep uw reverse-proxy/toegangslogboeken voor de bovenstaande voorvoegsels gecombineerd met een niet-loopback-clientadres. Elke treffer die `200` retourneert in plaats van `403 LOCAL_ONLY` betekent dat de proxy de echte client maskeert. IP — fix the proxy.
 - Een `403 LOCAL_ONLY` in de logbestanden van OmniRoute voor een van deze paden geeft aan dat de bewaker werkt zoals bedoeld, en geen fout die moet worden onderdrukt.
 
 #### Op afstand bereikbare routes met een sondepoort op de oproeplocatie
 
-Sommige routes moeten bereikbaar blijven vanaf een extern dashboard, maar voeren een probe aan de hostzijde uit (`which <binary>`, `<binary> --version`, `tailscale status --json`) voor lokale bellers. Ze zijn niet LOCAL_ONLY voor `GET`; in plaats daarvan leest de handler het vertrouwde peer-oordeel met `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) en voert de test alleen uit voor `loopback` / `lan` -bellers. Een `remote` aanroeper krijgt dezelfde antwoordvorm opgebouwd uit niet-spawning-bronnen (aanhoudende status, instellingen, fs-controles), met de vlag `probed: false`.
+Sommige routes moeten bereikbaar blijven vanaf een extern dashboard, maar voeren een probe aan de hostzijde uit (`which <binary>`, `<binary> --version`, `tailscale status --json`) voor lokale bellers. Ze zijn niet LOCAL_ONLY voor `GET`; in plaats daarvan leest de handler het vertrouwde peer-oordeel met `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) en voert de test alleen uit voor `loopback` / `lan`-bellers. Een `remote` aanroeper krijgt dezelfde antwoordvorm opgebouwd uit niet-spawning-bronnen (aanhoudende status, instellingen, fs-controles), gemarkeerd met `probed: false`.
 
 | Route                                                            | Sonde overgeslagen voor externe bellers                                            |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -119,7 +119,7 @@ Een nieuwe leesroute die de host onderzoekt, volgt hetzelfde patroon, of wordt r
 
 **Afgedwongen door:** `isAlwaysProtectedPath(path)` → `requireLogin=false` bypass overslaan** Omzeilen:** Geen wanneer `requireLogin=false`; JWT altijd vereist
 
-Deze routes zijn destructief of onomkeerbaar. Als je ze een 'geen wachtwoord'-installatie zou toestaan, zou dit betekenen dat iedereen op dezelfde LAN de database zou kunnen wissen of het serverproces zou kunnen beëindigen.
+Deze routes zijn destructief of onomkeerbaar. Als je ze een installatie zonder wachtwoord zou toestaan, zou dit betekenen dat iedereen op dezelfde LAN de database zou kunnen wissen of het serverproces zou kunnen beëindigen.
 
 | Pad                                       | Reden                                                        |
 | ----------------------------------------- | ------------------------------------------------------------ |
@@ -129,29 +129,40 @@ Deze routes zijn destructief of onomkeerbaar. Als je ze een 'geen wachtwoord'-in
 | `/api/settings/export-json`               | Exporteert de volledige instellingenblob (incl. geheimen)    |
 | `/api/settings/import-json`               | Vervangt de volledige instellingen-blob                      |
 | `/api/providers/health-autopilot/actions` | Voert herstelacties op de automatische piloot uit            |
-| `/api/settings/obsidian`                  | Mints herbruikbare WebDAV -credits voor elke kluisroot       |
+| `/api/settings/obsidian`                  | Mints herbruikbare WebDAV-credits voor elke kluisroot        |
 | `/api/relay/tokens`                       | Munt, vermeldt, bewerkt en trekt relaistokens in             |
+| `/api/cli/tokens`                         | Creëert, vermeldt en trekt CLI toegangstokens in             |
 | `/api/agent-skills/generate`              | Schrijft en snoeit vaardigheidsmappen op de host             |
 | `/api/skills/marketplace/install`         | Installeert een globale vaardigheid voor elke sleutel        |
 | `/api/skills/skillssh/install`            | Installeert een globale vaardigheid voor elke sleutel        |
-| `/api/cli-tools/apply`                    | Herschrijft de host- CLI -configuratie van de operator       |
-| `/api/cli-tools/guide-settings`           | Schrijft gidsgestuurde CLI -configuratiebestanden            |
+| `/api/cli-tools/apply`                    | Herschrijft de host- CLI-configuratie van de operator        |
+| `/api/cli-tools/guide-settings`           | Schrijft gidsgestuurde CLI-configuratiebestanden             |
 | `/api/cli-tools/hermes-agent-settings`    | Schrijft de Hermes-agentconfiguratie                         |
-| `/api/cli-tools/backups`                  | Herstelt en verwijdert CLI -configuratieback-ups             |
+| `/api/cli-tools/backups`                  | Herstelt en verwijdert CLI-configuratieback-ups              |
 | `/api/log-export`                         | Verzendt oproeplogboeken naar een geconfigureerde bestemming |
 | `/api/restart`                            | Start het serverproces opnieuw                               |
 
 **Reactie op overtreding:** `401 Authentication required`
 
-`/api/settings/obsidian` bedekt zijn `/webdav` kind: `POST` verwijst de WebDAV bestandsservice — die wordt bediend door de aangepaste knooppuntlaag vóór Next.js, buiten deze pijplijn — naar een door de beller gekozen root en echoot vers geslagen basisreferenties, `DELETE` roteert ze, en de bovenliggende `POST` slaat het Obsidian REST API token op. GHSA-62vw maskeerde alleen de onthulling van het `GET` -wachtwoord; de uitgifte bevond zich nog steeds op de fail-open-laag (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` weigert bovendien een kluis die zich in de gegevensmap bevindt of deze bevat.
+`/api/settings/obsidian` bedekt zijn `/webdav` kind: `POST` verwijst de WebDAV bestandsservice — die wordt bediend door de aangepaste knooppuntlaag vóór Next.js, buiten deze pijplijn — naar een door de beller gekozen root en echoot vers geslagen basisreferenties, `DELETE` roteert ze, en de bovenliggende `POST` slaat het Obsidian REST API token op. GHSA-62vw maskeerde alleen de onthulling van het `GET`-wachtwoord; de uitgifte bevond zich nog steeds op de fail-open-laag (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` weigert bovendien een kluis die zich in de gegevensmap bevindt of deze bevat.
 
 #### Het exporteren en herstellen van inloggegevens kan alleen door de operator worden gedaan
 
-Het niveau hierboven beslist alleen of _some_ credential vereist is. De routes die opgeslagen inloggegevens downloaden, voegen een tweede controle toe aan de handler: `GET /api/settings/export-json` (gedecodeerde providerverbindingen en onbewerkte API sleutels), `GET /api/db-backups/export` (het SQLite bestand) en `GET /api/db-backups/exportAll` (het volledige archief) roepen `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`) aan. Het accepteert een dashboardsessie, het lokale CLI onderwerp of een instantie waarbij inloggen is uitgeschakeld, en beantwoordt `403` op API sleutels van elk bereik (inclusief `manage` en `admin`) en op `oma_` toegangstokens. De destructieve tegenhangers hebben dezelfde grens: `POST /api/db-backups/import` (geüpload `.sqlite`, inclusief `dryRun=true` ), `POST /api/db-backups` (een opgeslagen back-up herstellen op basis van ID) en `POST /api/settings/import-json` (verouderd JSON -herstel) vervangen de live database of de hele settings/connections/API-key set, dus een machinereferentie kan ze ook niet activeren. Het vernietigen van herstelpunten heeft dezelfde grens: `DELETE /api/db-backups` (opschonen van — houdt de laatste N / drop ouder dan D dagen) en `PATCH /api/db-backups` (retentie-instellingen), omdat de aanhoudende retentie precies is wat `cleanupDbBackups()` toepast na elke automatische back-up (`src/lib/db/backup.ts`), dus een machinereferentie die `keepLatest: 1` zou kunnen redden, zou alles opschonen bij de volgende momentopname. Bij het weergeven en maken van back-ups (`GET`/`PUT /api/db-backups`) blijven de gewone beheerauthenticaties behouden. Synchronisatietokenuitgifte (`POST /api/sync/tokens`) gebruikt dezelfde helper, plus het vertrouwde loopback interne servicetoken.
+Het niveau hierboven beslist alleen of _some_ credential vereist is. De routes die opgeslagen inloggegevens downloaden, voegen een tweede controle toe aan de handler: `GET /api/settings/export-json` (gedecodeerde providerverbindingen en onbewerkte API sleutels), `GET /api/db-backups/export` (het SQLite bestand) en `GET /api/db-backups/exportAll` (het volledige archief) roepen `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`) aan. Het accepteert een dashboardsessie, het lokale CLI onderwerp of een instantie waarbij inloggen is uitgeschakeld, en beantwoordt `403` op API sleutels van elk bereik (inclusief `manage` en `admin`) en op `oma_` toegangstokens. De destructieve tegenhangers hebben dezelfde grens: `POST /api/db-backups/import` (geüpload `.sqlite`, inclusief `dryRun=true` ), `POST /api/db-backups` (een opgeslagen back-up herstellen op basis van ID) en `POST /api/settings/import-json` (verouderd JSON-herstel) vervangen de live database of de hele settings/connections/API-key set, dus een machinereferentie kan ze ook niet activeren. Het vernietigen van herstelpunten heeft dezelfde grens: `DELETE /api/db-backups` (opschonen van — houdt de laatste N / drop ouder dan D dagen) en `PATCH /api/db-backups` (retentie-instellingen), omdat de aanhoudende retentie precies is wat `cleanupDbBackups()` toepast na elke automatische back-up (`src/lib/db/backup.ts`), dus een machinereferentie die `keepLatest: 1` zou kunnen redden, zou alles opschonen bij de volgende momentopname. Bij het weergeven en maken van back-ups (`GET`/`PUT /api/db-backups`) blijven de gewone beheerauthenticaties behouden. Synchronisatietokenuitgifte (`POST /api/sync/tokens`) gebruikt dezelfde helper, plus het vertrouwde loopback interne servicetoken.
 
 ### Nieuw geïnstalleerde bootstrap is loopback-only — door echte peer, niet `Host`
 
-Als er geen beheerwachtwoord is geconfigureerd (en geen `INITIAL_PASSWORD`), houdt `isAuthRequired()` in `src/shared/utils/apiAuth.ts` de anonieme bootstrap open** alleen voor loopback-peers** . Loopback wordt bepaald op basis van de vertrouwde peer-signalen, in volgorde: de token-gestempelde echte TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, wat het beleid ziet), het eigen `AUTHZ_HEADER_PEER_LOCALITY` -oordeel van de pijplijn (wat route-handlers zien, alleen vertrouwd als `OMNIROUTE_PEER_STAMP_TOKEN` is ingesteld), of een echte socket-peer voor directe bellers. `Host` / `nextUrl.hostname` worden nooit geraadpleegd, en het schrijven van het eerste wachtwoord (`POST /api/settings/require-login`) valt onder dezelfde beperkingen en staat niet open voor elke netwerkpeer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` geeft zijn eigen `peerContext` -oordeel expliciet door, dus de headers van het ORIGINAL verzoek (pre-strip) beslissen hier nooit over.
+Als er geen beheerwachtwoord is geconfigureerd (en geen `INITIAL_PASSWORD`), houdt `isAuthRequired()` in `src/shared/utils/apiAuth.ts` de anonieme bootstrap open** alleen voor loopback-peers** . Loopback wordt bepaald op basis van de vertrouwde peer-signalen, in volgorde: de token-gestempelde echte TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, wat het beleid ziet), het eigen `AUTHZ_HEADER_PEER_LOCALITY`-oordeel van de pijplijn (wat route-handlers zien, alleen vertrouwd als `OMNIROUTE_PEER_STAMP_TOKEN` is ingesteld), of een echte socket-peer voor directe bellers. `Host` / `nextUrl.hostname` worden nooit geraadpleegd, en het schrijven van het eerste wachtwoord (`POST /api/settings/require-login`) valt onder dezelfde beperkingen en staat niet open voor elke netwerkpeer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` geeft zijn eigen `peerContext`-oordeel expliciet door, dus de headers van het ORIGINAL verzoek (pre-strip) beslissen hier nooit over.
+
+### Verzoeken die de server naar zichzelf stuurt
+
+Een oproep van de server naar een van de eigen beheerroutes heeft de interne markering nodig, die de app zelf toevoegt. Zonder de markering telt elke laag behalve de client API de oproep als extern:
+
+- `scripts/dev/peer-stamp.mjs` herkent de verbindingen die dit proces heeft geopend en stempelt het verzoek met `OWN_PROCESS_HEADER`, beschermd door hetzelfde token per proces als `PEER_IP_HEADER`. `peerContext.ts` antwoordt dan "niet loopback, niet LAN".
+- Code van de app die een van zijn eigen managementroutes aanroept, voegt `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), wat het merkteken is, toe en behoudt het lokale oordeel. Voeg het nooit toe aan een verzoek waarvan de beller het adres kan instellen. De API explorer voegt het ook toe: zijn verzoek gaat naar deze server en bevat het adres van de beller. Het teken is voor loopback en de IP-adressen van deze machine: wanneer `OMNIROUTE_BASE_URL` een hostnaam heeft, telt de oproep als extern.
+- Een client API route die een lokaal proces kan starten, leest `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Hetzelfde toegangspunt verwijdert de headers die alleen de authz-pijplijn schrijft, en antwoordt 400 op een pad met een `.` of `..` segment, letterlijk of procentgecodeerd. De herschrijvingen in `next.config.mjs` voor `/anthropic`, `/openai`, `/metrics`, `/debug` en `/.env` gebruiken een vaste bestemming.
 
 ### Niveau 3 — MANAGEMENT (standaard)
 
@@ -210,12 +221,13 @@ LOCAL_ONLY-route kan voldoen; de foutmodus van de authenticatiebackend retournee
 
 ## Bestanden
 
-| Bestand                                      | Doel                              |
-| -------------------------------------------- | --------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Constanten en hulpfuncties        |
-| `src/server/authz/policies/management.ts`    | Evaluatielogica                   |
-| `tests/unit/authz/routeGuard.test.ts`        | Unittests voor niveauhulpfuncties |
-| `tests/unit/authz/management-policy.test.ts` | Unittests voor evaluate()         |
+| Bestand                                      | Doel                                |
+| -------------------------------------------- | ----------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Constanten en helperfuncties        |
+| `src/server/authz/policies/management.ts`    | Evaluatielogica                     |
+| `scripts/dev/peer-stamp.mjs`                 | Vertrouwde stempels bij binnenkomst |
+| `tests/unit/authz/routeGuard.test.ts`        | Eenheidstests voor niveauhelpers    |
+| `tests/unit/authz/management-policy.test.ts` | Eenheidstests voor evalueren()      |
 
 ## Beveiligingslagen documenteren in OpenAPI
 

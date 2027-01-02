@@ -405,24 +405,26 @@ Veelvoorkomende vertalingen:
 
 ---
 
-## MCP-server
+## MCP server
 
-`open-sse/mcp-server/` implementeert de **Model Context Protocol**-server:
+`open-sse/mcp-server/` implementeert de** Modelcontextprotocol** server:
 
-- **110 tools** (providerbeheer, combinaties, geheugen, cache, compressie, proxy, vaardigheden, gamificatie, plug-ins, Notion, Obsidian, lokaal corpus)
-- **3 transportmethoden**: stdio, SSE, Streamable HTTP
-- **33 scopes** voor fijnmazige autorisatie
+- **Hulpmiddelen** (providerbeheer, combo's, geheugen, cache, compressie, proxy, vaardigheden, gamification, plug-ins, Notion, Obsidian, lokaal corpus)
+- **3 transporten** : stdio, SSE, streaming HTTP
+- **Bereik** voor fijnmazige autorisatie
 
-### Toolregistratie
+[MCP-SERVER.md](MCP-SERVER.md) heeft het huidige aantal gereedschappen.
 
-Tools worden geregistreerd als zelfstandige bestanden in `open-sse/mcp-server/tools/`, waarbij elk bestand een naam, schema, handler en scope exporteert:
+### Registratie van gereedschap
+
+Tools worden geregistreerd als zelfstandige bestanden in `open-sse/mcp-server/tools/`, waarbij elk een naam, schema, handler en bereik exporteert:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Momentopname van de systeemstatus ophalen",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Transportmethoden
+### Transporten
 
 ```ts
-// stdio (CLI-gebruik)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-gebaseerde streaming)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (moderne MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Autorisatie
 
-Elke toolaanroep wordt onderworpen aan scopecontroles (`open-sse/mcp-server/auth/`):
+Elke gereedschapsoproep doorloopt scopecontroles (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Onvoldoende scope");
+  throw new Error("Insufficient scope");
 }
 ```
 

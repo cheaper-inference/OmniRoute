@@ -12,12 +12,12 @@ Tato stránka dokumentuje dvě cesty static-config níže; oba generují stejnou
 
 ---
 
-## Cesta 1 — CLI generátor (bez instalace npm)
+## Generátor cesty 1 — CLI (bez npm install)
 
 Doporučeno pro koncové uživatele. Lodě se OmniRoute. Zapíše `opencode.json` na místo.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

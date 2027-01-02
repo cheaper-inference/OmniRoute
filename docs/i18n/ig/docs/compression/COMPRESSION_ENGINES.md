@@ -6,35 +6,35 @@
 
 Mkpachịkọta OmniRoute e wuru ya gburugburu nkwekọrịta injin. Ụdị nwere ike ịgba otu injin ozugbo (`caveman` ma ọ bụ `rtk`) ma ọ bụ usoro pipeline a chịkọtara ọnụ nke na-eme ọtụtụ injin n'usoro.
 
-## Ụdị
+## Ụdịdị
 
-| Ụdị          | Ụzọ injin                                                                           | Ntinye e bu n'obi                                 |
-| ------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `off`        | ọ dịghị                                                                             | Nchekwa ozugbo nke nkwanye                        |
-| `lite`       | Ndị enyemaka Caveman lite                                                           | Ndozi dị ala, na-arụ ọrụ mgbe niile               |
-| `standard`   | Caveman                                                                             | Mkpachịkọta nkwanye asụsụ eke                     |
-| `aggressive` | Caveman + ndị na-achịkọta akụkọ ihe mere eme/ngwaọrụ                                | Nzukọ nkata ogologo                               |
-| `ultra`      | Caveman + ndị enyemaka pruning                                                      | Mgbake oke ọnọdụ                                  |
-| `rtk`        | RTK                                                                                 | Nsonaazụ Terminal, shell, build, test, na git     |
-| `omniglyph`  | OmniGlyph                                                                           | Ọnọdụ dị ka onyonyo na waya onye na-enye ọrụ ala  |
-| `stacked`    | Pipeline. Nke ndabara arịrịọ bụ `session-dedup -> lite`. `rtk -> caveman` bụ nhọrọ. | Njikọta ndekọ ngwaọrụ na ederede, nchekwa kachasị |
+| Ụdị          | Ụzọ engine                                                                           | Ntinye ebu n'obi                                 |
+| ------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `off`        | onweghi                                                                              | Nchekwa ozugbo                                   |
+| `lite`       | Ndị enyemaka Caveman Lite                                                            | Obere ihe ize ndụ mgbe niile na-asachapụ         |
+| `standard`   | onye caveman                                                                         | Ngwa ngwa condensation nke asụsụ okike           |
+| `aggressive` | Caveman + history/tool nchịkọta                                                      | Oge mkparịta ụka ogologo                         |
+| `ultra`      | Caveman + ndị enyemaka kwachaa                                                       | Ihe mgbake-oke mgbake                            |
+| `rtk`        | RTK                                                                                  | Terminal, shei, wuo, nwale na mmepụta git        |
+| `omniglyph`  | OmniGlyph                                                                            | Onodu-dị ka onyonyo dị na waya onye na-eweta ala |
+| `stacked`    | Pipeline ahaziri. Profaịlụ Standard Savings profaịlụ na-eji `session-dedup -> lite`. | Ndekọ akụrụngwa agwakọta na prose, oke ego       |
 
-### Profaịlụ mkpachịkọta OmniGlyph
+### profaịlụ mkpakọ OmniGlyph
 
-Injin `omniglyph` (ngwugwu `omniglyph`, 1.4.0+) na-anabata profaịlụ semantic akpọrọ aha, edobere n'ụwa niile site na `omniglyph.profile` na ntọala mkpachịkọta ma ọ bụ site na nzọụkwụ ọ bụla site na nhazi nzọụkwụ nke pipeline ahụ a chịkọtara ọnụ:
+Injin `omniglyph` (ngwugwu `omniglyph`, 1.4.0 +) na-anabata profaịlụ nkọwa aha aha, nke edobere n'ụwa niile site na `omniglyph.profile` na ntọala mkpakọ ma ọ bụ kwa nzọụkwụ site na nhazi usoro pipeline.
 
-| Profaịlụ      | Oke                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `aggressive`  | Nke ndabara. Iwu akwụkwọ nnata e bipụtara tụrụ — sistemụ onyonyo, akwụkwọ ngwaọrụ na akụkọ ihe mere eme jupụtara   |
-| `balanced`    | Na-edebe ọnọdụ dị ndụ dị ka ọ dị, na-echebe ntụgharị 8 ikpeazụ, na-agbada akụkọ ihe mere eme ochie emechiri emechi |
-| `coding-safe` | Na-edebe ikike, schemas ngwaọrụ na nsonaazụ ngwaọrụ dị ndụ dị ka ọ dị, na-echebe ntụgharị 12 ikpeazụ               |
-| `passthrough` | Na-eduzi n'enweghị mgbanwe; a na-awụfe injin ahụ                                                                   |
+| Profaịlụ      | Oke                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Ọdabara. Iwu nke nnata ebipụtara tụrụ usoro onyonyo —, dọkụmentị ngwaọrụ na akụkọ ihe mere eme siri ike    |
+| `balanced`    | Na-eme ka steeti dị ndụ dị ka nwa afọ, na-echebe ntụgharị 8 ikpeazụ, daa akụkọ ihe mere eme mechiri emechi |
+| `coding-safe` | Na-edobe ikike, schemas ngwá ọrụ na mmepụta ngwá ọrụ dị ndụ, na-echebe ntụgharị 12 ikpeazụ                 |
+| `passthrough` | Ụzọ na-enweghị mgbanwe; awụliri igwe                                                                       |
 
-Profaịlụ ahụ bụ **elu ụlọ, ọ bụghị ala**: `mergeCompressionProfileOptions` n'ime ngwugwu ahụ jụrụ ikwe ka onye na-akpọ oku mepee ụzọ mfu profaịlụ ahụ mechiri, ya mere `preserveSystemPrompt: false` nke nzọụkwụ ọ bụla enweghị ike ịmegharị mkpachịkọta sistemụ n'okpuru `coding-safe`.
+Profaịlụ bụ a** uko ụlọ, ọ bụghị ala** : `mergeCompressionProfileOptions` n'ime ngwugwu jụrụ ikwe ka onye na-akpọ oku mebie ọzọ mechiri ụzọ na-efunahụ profaịlụ ahụ, yabụ `preserveSystemPrompt: false` nke ọ bụla enweghị ike ịmegharị mkpakọ sistemụ n'okpuru `coding-safe`.
 
-Atụnyere na codebase a: `coding-safe` na `balanced` na-ebuli `minCompressChars` ruo n'oke ya ma na-edebe sistemụ, schemas ngwaọrụ na nsonaazụ ngwaọrụ dị ka ọ dị, ya mere nnọkọ nke na-anakọtabeghị akụkọ ihe mere eme na-akwụsị na `below_min_chars` ma injin ahụ anaghị agbanwe ihe ọ bụla. Nke ahụ bụ ihe mere ndabara ji bụrụ `aggressive` kama ịbụ profaịlụ kachasị mma.
+Atụtara na codebase a: `coding-safe` na `balanced` na-ebuli `minCompressChars` ruo n'ókè ya ma debe usoro, atụmatụ ngwá ọrụ na nsonaazụ ngwá ọrụ, ya mere nnọkọ nke na-emebeghị akụkọ ihe mere eme na-akwụsị na `below_min_chars` na engine na-agbanwe ihe ọ bụla. Ọ bụ ya mere ndabara ji bụrụ `aggressive` karịa profaịlụ kacha dịrị nchebe.
 
-Ngwugwu ahụ na-edozi oke ihe nlereanya ya na profaịlụ ya site na nhazi gburugburu ya. OmniRoute anaghị enyefe mkpebi ahụ: ihe nkwụnye ahụ na-ejikọta ọnụ ụzọ ihe nlereanya na oke kachasị njedebe nke ngwugwu ahụ, ya mere ntọala gburugburu ebe obibi nwere ike naanị ime ka ndepụta ikike dị warara, ọ dịghị mgbe ọ ga-eme ka ọ gbasaa gafere akwụkwọ nnata OmniRoute tụrụ.
+Ngwungwu a na-edozi ụdị nke ya na profaịlụ site na nhazi gburugburu ya. OmniRoute anaghị ewepụta mkpebi ahụ: ihe nkwụnye ahụ na-atụnye ọnụ ụzọ ihe atụ ahụ n'ọnụ ụzọ kacha mma nke ngwugwu ahụ, yabụ ntọala gburugburu ebe obibi nwere ike belata naanị ndepụta ikike, ọ dịghị mgbe ọ gafechara nnata OmniRoute tụrụ atụ.
 
 ## Ndekọ engine
 
@@ -66,7 +66,7 @@ N'ofe Caveman, RTK, na LLMLingua-2, ụgbọ mmiri ndị na-edebanye aha na-ebug
 | oge-deup | `session-dedup`  | Mwepụ ntugharị n'ofe nke a na-agwa ọdịnaya (TokenMizer-sitere n'ike mmụọ nsọ): na-ewepụ ederede ahụrụla na ntụgharị mbụ nke otu nnọkọ.                                                |
 | agụ-agụ  | `read-lifecycle` | Wepụ, gbanyụọ ndabara. Na-adaba Gụọ ngwá ọrụ-nsonaazụ nke obere stub ozugbo na-emecha Read/Write metụrụ otu ụzọ ahụ aka. Ọnwụ na nhụsianya: ọ na-edegharị ozi nke ezigara na mbụ.     |
 
-**CCR weghachite-ntụziaka protocol (#8033):** oge mbụ CCR na-anọchi ≥ 1 ngọngọ na arịrịọ, engine na-akwadebe otu ozi `system` siri ike (na-eduga na `[CCR protocol]` sentinel) na-akụziri onye na-akpọ onye na-akpọ akara → ngwá ọrụ nkwekọrịta: ihe akara `[CCR retrieve hash=<24hex> chars=N]` pụtara, na a ghaghị depụtaghachi hash verbatim (ihe niile 24 hex characters — mis-copied a hashes `[dedup:ref sha=...]` akara pụtara "leghachi azụ n'akụkọ ihe mere eme", ọ bụghị "ịkpọ ngwá ọrụ". A na-agbanye ndetu ahụ** naanị mgbe `tools[]` onye na-akpọ oku na-akpọsa gosipụtara na ọ nwere ike iru `omniroute_ccr_retrieve` n'ezie** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — onye na-akpọ OpenAI dakọtara na enweghị ngwa ahụ anaghị enweta ntụziaka ịkpọ ihe ọ na-enweghị ike iru. A na-amanye ikike ikike site na inyocha akụkọ ihe mere eme nke sentinel tupu ịgbanye, ya mere arịrịọ ntụgharị ọtụtụ (nke na-emegharị ozi mbụ) anaghị etinye akwụkwọ ndetu otu ugboro n'otu oge.
+**CCR eweghachi-ntụziaka protocol (#8033):** mgbe mkpakọ na-ahapụ akara na arịrịọ, na ozi ma ọ bụ n'ime Claude `tool_result`, pipeline na-agbakwụnye otu ndetu usoro idempotent (na-eduga na `[CCR protocol]` sentinel). Ahụ Claude Messages na-enweta ya na njedebe nke ubi `system` dị elu; ahụ ndị ọzọ na-enweta ozi `system` na-eduga. Ya mere akara nke mbụ na mkparịta ụka na-agbanwe mmalite nke ngwa ngwa ma na-efu otu oghere cache ozugbo. Ihe ndetu ahụ na-akụziri onye na-akpọ onye na-akpọ akara → nkwekọrịta ngwá ọrụ: ihe akara `[CCR retrieve hash=<24hex> chars=N]` pụtara, na a ga-edepụtaghachi hash verbatim (ihe odide 24 hex — mis-copied hashes bụ ihe nwere ike ime ka "mkpọchi ahụghị" na-efunahụ), yana na akara `[dedup:ref sha=...]` pụtara "leghachi azụ n'akụkọ ihe mere eme", ọ bụghị "kpọọ ngwá ọrụ ahụ". A na-agbanye ndetu ahụ** naanị mgbe `tools[]` onye ọkpụkpọ ahụ kpọsara na-egosi na ọ nwere ike iru `omniroute_ccr_retrieve` n'ezie** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — onye na-akpọ OpenAI dakọtara na-enweghị ngwá ọrụ ahụ anaghị enweta ntụziaka ịkpọ ihe ọ na-enweghị ike iru. A na-amanye ikike ikike site na inyocha akụkọ ihe mere eme nke sentinel tupu ịgbanye, ya mere arịrịọ ntụgharị ọtụtụ (nke na-emegharị ozi mbụ) anaghị etinye akwụkwọ ndetu otu ugboro n'otu oge.
 
 ### Mkpa
 
@@ -77,13 +77,14 @@ Agbanyụrụ ntọala nzọụkwụ `compressToolResults` na ndabara. Nbanye nb
 Ụdị Caveman na-elekwasị anya na condensation semantic nke prose nkịtị:
 
 - na-echekwa ngọngọ koodu, URLs, JSON, ụzọ na data ahaziri; A na-echekwa koodu ahịrị ọtụtụ ahịrị enweghị mgbidi naanị mgbe ọtụtụ ahịrị ya dị ka koodu (`caveman.ts:241`)
-- na-ewepụ ihe ndochi, mgbochi, ihe gbara ya gburugburu, na nkebi okwu njikọ ọnụ
+- na-ewepụ ihe ndochi, nhazi ọkwa dị mma, ihe gbara ya gburugburu, na nkebi okwu njikọ ọnụ
+- na-edobe okwu nke obi abụọ ("ma eleghị anya", "Echere m nke ahụ") wee hapụ okwu ndị ahụ ozugbo ọ kwụsịrị naanị ya, ma e wezụga isiokwu na ndebiri.
 - na-akwado ngwugwu iwu faịlụ mara asụsụ na `open-sse/services/compression/rules/`
 - ka dị site na ụdị `standard`, `aggressive` na `ultra`
 
 Elu dashboard bụ `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman upstream na-akọ `~75%` obere mmepụta ihe, `65%` nkezi mmepụta ego na benchmark nwere oke `22-87%`, yana ngwa ntinye ntinye `~46%`. OmniRoute na-eji nọmba ntinye-akụkụ Caveman mgbe ị na-edekọ nchekwa ego prompt/context ; Ụdị mmepụta Caveman na-anọgide na-abụ njirimara nzaghachi-omume dị iche.
+Caveman upstream na-akọ `~75%` obere mmepụta ihe, `65%` nkezi mmepụta ego na benchmark nwere oke `22-87%`, yana ngwa ntinye ntinye `~46%`. OmniRoute na-eji nọmba ntinye-akụkụ Caveman mgbe ị na-edekọ nchekwa ego prompt/context ; Ụdị mmepụta Caveman ka bụ njirimara nzaghachi-akparamagwa dị iche.
 
 ## RTK
 
@@ -123,20 +124,23 @@ Ebe injin: `open-sse/services/compression/engines/llmlingua/`. Elu dashboard b�
 
 ### Ndabere na nhọrọ & wụnye ihe achọrọ
 
-Ngwunye ndị ọgbọ LLMLingua a na-egbutu ya bụ** nhọrọ** . A na-ekwupụta ngwugwu abụọ dị ka `optionalDependencies` na `package.json` ma debe ya** mpụga** site na mmepụta mmepụta (`scripts/build/prepublish.ts` anaghị ejikọta ha):
+Oge ngwungwu LLMLingua bụ** nhọrọ** . Ekwuwapụta ngwungwu atọ dị ka `optionalDependencies` na `package.json` ma debe ya** mpụga** site na mmepụta mmepụta (`scripts/build/prepublish.ts` anaghị ejikọta ha):
 
-| ngwugwu              | Ụdị (pin) | Ihe ndetu                                          |
-| -------------------- | --------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | ngwugwu ntinye; na-ekwupụta ndị ọzọ dị ka ndị ọgbọ |
-| `js-tiktoken`        | `^1.0.20` | Tokenizer                                          |
+| ngwugwu                     | Ụdị       | Ihe ndetu                                          |
+| --------------------------- | --------- | -------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | ngwugwu ntinye; na-ekwupụta ndị ọzọ dị ka ndị ọgbọ |
+| `@huggingface/transformers` | `^4.3.2`  | Na-ebu ma na-agba ụdị ONNX                         |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                          |
 
-A na-atụnye `@huggingface/transformers` na `^4.2.0` (nke a na-ekekọrịta ya na ụzọ ntinye mpaghara yana achọpụtara ya na ngwugwu kwụ ọtọ); `@atjsh/llmlingua-2@2.0.5` ndị ọgbọ na ya na `"^3.5.2 || ^4.0.0"`, yabụ a na-akwado ma Transformers.js v3 na v4. Ebe ọ bụ na 2.0.4, `@atjsh/llmlingua-2` anaghịzi achọ `@tensorflow/tfjs`, nke wepụrụ nnukwu otu onye ntinye aka (TensorFlow.js) na nchịkọta SLM. Naanị ngwungwu abụọ dị n'elu bụ ndị ọgbọ SLM a na-egbutu ya. Ọkọlọtọ `npm install` (dev) na-etinye nchịkọta nhọrọ na-akpaghị aka ma ọ bụrụ na ahapụghị ihe ndabere nhọrọ.
+A na-ekekọrịta `@huggingface/transformers` n'ụzọ ntinye nke mpaghara yana achọpụtara ya na ngwugwu kwụụrụ onwe ya. `@atjsh/llmlingua-2@3.0.0` ndị ọgbọ na ya na `^4.2.0`, yabụ na ọ naghị akwado Transformers.js v3. Ebe ọ bụ na 2.0.4, `@atjsh/llmlingua-2` anaghịzi achọ `@tensorflow/tfjs`, nke wepụrụ nnukwu otu ntinye aka (TensorFlow.js) na nchịkọta SLM. Ọkọlọtọ `npm install` (dev) na-etinye nchịkọta nhọrọ na-akpaghị aka ma ọ bụrụ na ahapụghị ihe ndabere nhọrọ.
 
-**Ihe kpatara na-achọ:** ngwugwu nke ebipụtara npm, ùkwù guzoro ọtọ, na ụgbọ ihe oyiyi Docker** na-enweghị** ndị a deps na-anọ ebughibu. Mgbe ha na-anọghị, ọnụ ụzọ adabere na onye ọrụ (a `@atjsh/llmlingua-2` resolve probe in `worker.ts`) daa na engine.** ada-emepe nkiti** — na-ahọpụta LLMLingua na-aghọ no-op (ederede eweghachiri agbanweghị, enweghị mperi abanyela). Iji mee ka ọ rụọ ọrụ n'ebe a kpachara, wụnye nchịkọta nhọrọ:
+**Ebe ha si:** onyonyo Docker ebipụtara gụnyere ngwugwu ndị a. Ngwungwu npm anaghị ebu ha n'ime: npm na-etinye ha n'akụkụ OmniRoute, ọ gwụla ma ewepụghị ndabere nhọrọ. Ihe nrụpụta kwụ ọtọ na-eṅomi ha site na mgbọrọgwụ `node_modules` mgbe etinyere ya ebe ahụ.
+
+Mgbe ha na-anọghị, ọnụ ụzọ adabere na onye ọrụ (a `@atjsh/llmlingua-2` resolve probe in `worker.ts`) daa na engine.** ada-emepe nkiti** — na-ahọpụta LLMLingua na-aghọ no-op (ederede eweghachiri na-agbanweghị, ọ nweghị njehie abanyela). Iji mee ka ọ rụọ ọrụ n'ebe a kpachara, wụnye nchịkọta nhọrọ:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Mwepụ `@tensorflow/tfjs` (2.0.4 +) na-ewepụ ~ 800 MB onye na-enye aka na mbụ — akara ụkwụ fọdụrụnụ bụ transformers.js + onnxruntime-node runtimes, gbakwunyere ụdị TinyBERT (~ 57 MB) ebudatara na mbụ (ọ bụghị site npm).
@@ -144,26 +148,26 @@ Mwepụ `@tensorflow/tfjs` (2.0.4 +) na-ewepụ ~ 800 MB onye na-enye aka na mb�
 Kwa gburugburu:
 
 - **Dev / `npm install`** — arụnyere na-akpaghị aka ma ọ bụrụ na ị gafere `--omit=optional` (ma ọ bụ `--no-optional`). Ọ nweghị ihe achọrọ.
-- **Global npm (`npm i -g omniroute`) / guzoro ọtọ** — na-agba ọsọ iwu wụnye n'elu n'ime ndekọ ngwugwu arụnyere, ma ọ bụ tinyegharịa na-ahapụghị deps nhọrọ.
-- **Docker** — tinye iwu wụnye na oyi akwa onyonyo ewepụtara; na-ebipụta image ụgbọ mmiri ebughibu site imewe.
+- **Global npm install / guzoro ọtọ** — na-agba ọsọ iwu wụnye n'elu n'ime ndekọ ngwugwu arụnyere, ma ọ bụ tinyegharịa na-ahapụghị deps nhọrọ.
+- **Docker** — onyonyo ebipụtara gụnyere ngwugwu, yabụ ọ nweghị ihe ịwụnye. A ka na-ebudata ụdị ahụ site na HuggingFace Hub na ojiji mbụ, belụsọ `modelPath` tụrụ na nnomi mpaghara.
 - **VPS (PM2)** — tinye n'ime `node_modules` ngwa ahụ, malitegharịa usoro ka onye ọrụ wee nyochaa ọnụ ụzọ ámá ahụ ọzọ.
-- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Iwu a na-enyocha ihe ndabere nwa amaala, na-ewu Next.js, wee na-agba `scripts/build/colocate-standalone.mjs` mgbe ihe nrụpụta gachara. Edemede colocation na-ejikọta onye ọrụ na esbuild wee depụta ihe ndabere nhọrọ ya n'ime osisi kwụ ọtọ n'ihi na akara Next.js na-ahapụ ha. Agba bụ nke nwere ike, injin ahụ anaghị emeghe mgbe ndabere ya na-anọghị.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Iwu a na-enyocha ndabere nke ala, na-ewu Next.js, wee na-agba `scripts/build/colocate-standalone.mjs` mgbe ihe nrụpụta gachara. Edemede colocation na-ejikọta onye ọrụ na esbuild wee depụta ihe ndabere nhọrọ ya n'ime osisi kwụ ọtọ n'ihi na akara Next.js na-ahapụ ha. Agba nwere ike, injin ahụ na-adakwa emeghe mgbe ndabere ya na-anọghị.
 
-**Chọpụta na ọ na-arụ ọrụ:** na LLMLingua ahọpụtara, ezigbo prose na-ebelata (njin ahụ kwụsịrị imeghe), na arịrịọ mbụ na-ebute nbudata ụdị n'ime `${DATA_DIR}/models/llmlingua`. Ọnụ ụzọ ámá na-ama ụma na-enyocha naanị `@atjsh/llmlingua-2` — ndị ọgbọ ndị ọzọ bụ ESM-naanị na `require.resolve` na-atụba ha ọbụna mgbe — dị ugbu a ka onye ọrụ ka na-emepe emepe ma ọ bụrụ na onye ọgbọ ọ bụla na-efu efu n'oge `import()`.
+**Chọpụta na ọ na-arụ ọrụ:** na LLMLingua ahọpụtara, ezigbo prose na-ebelata (njin ahụ kwụsịrị imeghe), na arịrịọ mbụ na-akpali nbudata ụdị n'ime `${DATA_DIR}/models/llmlingua`. Ọnụ ụzọ ámá na-ama ụma na-enyocha naanị `@atjsh/llmlingua-2` — ndị ọgbọ ndị ọzọ bụ ESM-naanị na `require.resolve` na-atụba ha ọbụna mgbe — dị ugbu a ka onye ọrụ ka na-emepe emepe ma ọ bụrụ na onye ọgbọ ọ bụla na-efu efu n'oge `import()`.
 
-## Pipelines Ndị E Kpokọtara
+## Pipeline tokọrọ
 
-Ụdị e kpokọtara na-agba usoro pipeline n'usoro. Nke ndabara bụ:
+Ụdị akwakọbara na-eme usoro tozuru etozu n'usoro pipeline. Mkpụrụ ahụ** Ego ọkọlọtọ** profaịlụ na-eji `session-dedup -> lite`. Nzọụkwụ na-efunahụ chọrọ ma ọ bụrụ na [ị gaferịrị arịrịọ ma ọ bụ nbanye dashboard](COMPRESSION_GUIDE.md#per-request-override). Maka ndekọ mkpọtụ na-agwakọta ya na prose verbose, nchịkọta ihe atụ bụ:
 
 ```txt
 rtk -> caveman
 ```
 
-Jiri nke a maka nnọkọ koodu-agent ebe ngwa ngwa na-ejikọta nsonaazụ iwu na ederede mmadụ ma ọ bụ onye enyemaka. RTK na-ebelata ndekọ ngwaọrụ na-eme mkpọtụ na mbụ, mgbe ahụ Caveman na-agbanye asụsụ okike fọdụrụnụ.
+Jiri nke a maka nnọkọ onye nnọchite koodu ebe ngwa ngwa na-ejikọta mmepụta iwu na usoro mmadụ ma ọ bụ onye enyemaka. RTK na-ebu ụzọ belata ndekọ ngwá ọrụ mkpọtụ, mgbe ahụ Caveman na-akpakọ asụsụ eke fọdụrụnụ.
 
-A na-ahazi usoro pipeline site na `stackedPipeline` na ntọala mkpakọ ma ọ bụ site na nchikota mkpakọ.
+A na-ahazi usoro pipeline na `stackedPipeline` na ntọala mkpakọ ma ọ bụ site na combos mkpakọ.
 
-Mgbe igwe abụọ ahụ belatara otu ibu ruru eru, nchekwa na-agbakọta:
+Mgbe engines abụọ ahụ belatara otu ụgwọ ọrụ tozuru oke, mkpokọta ego:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

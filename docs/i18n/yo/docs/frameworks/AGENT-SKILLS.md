@@ -85,23 +85,25 @@ Olùpilẹ̀ṣẹ̀ náà ń pa àkóónú tó wà láàárín `<!-- skill:cust
 
 ---
 
-## Ìṣàwárí REST API
+## REST API Awari
 
-| Ojú-ọ̀nà                      | Ọ̀nà  | Àpèjúwe                                                               | Ìfàṣẹsí |
-| :--------------------------- | :--- | :-------------------------------------------------------------------- | :------ |
-| `/api/agent-skills`          | GET  | Ṣàkójọ katalọ́ọ̀gù (`?category=api\|cli\|config&area=<area>` jẹ́ àṣàyàn) | kò sí   |
-| `/api/agent-skills/{id}`     | GET  | Gba metadata ọgbọ́n kan ṣoṣo                                           | kò sí   |
-| `/api/agent-skills/{id}/raw` | GET  | Fa SKILL.md gẹ́gẹ́ bí `text/markdown`                                   | kò sí   |
-| `/api/agent-skills/coverage` | GET  | Àwọn ìṣirò ìborí (iye fáìlì SKILL.md tí ó wà)                         | kò sí   |
-| `/api/agent-skills/generate` | POST | Mú olùpilẹ̀ṣẹ̀ ṣiṣẹ́ (dryRun/prune/onlyIds)                              | ìṣàkóso |
+| Opin ipari                   | Ọna  | Apejuwe                                                          | Òótọ́    |
+| :--------------------------- | :--- | :--------------------------------------------------------------- | :------ |
+| `/api/agent-skills`          | GET  | Katalogi atokọ (aṣayan `?category=api\|cli\|config&area=<area>`) | isakoso |
+| `/api/agent-skills/{id}`     | GET  | Gba metadata olorijori ẹyọkan                                    | isakoso |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md bi `text/markdown`                                      | isakoso |
+| `/api/agent-skills/coverage` | GET  | Awọn iṣiro agbegbe (awọn faili SKILL.md melo ni o wa)            | isakoso |
+| `/api/agent-skills/generate` | POST | Olupilẹṣẹ okunfa (dryRun/prune/onlyIds)                          | isakoso |
 
-Àpẹẹrẹ — ṣàkójọ gbogbo àwọn ọgbọ́n API:
+Nigbati iwọle dasibodu ba wa ni pipa, awọn ọna GET mẹrin wa ni sisi ati pe `generate` tun nilo ijẹrisi. Nigbati wiwọle ba wa ni titan, ṣafikun `-H "Authorization: Bearer YOUR_KEY"` si awọn apẹẹrẹ `GET /api/agent-skills` ninu itọsọna yii, pẹlu bọtini API ti o ni aaye `manage`. Apẹẹrẹ GitHub ko nilo bọtini. Fi bọtini ranṣẹ si ẹrọ miiran nikan lori HTTPS.
+
+Apeere — ṣe atokọ gbogbo awọn ọgbọn API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Àpẹẹrẹ — fa SKILL.md kan ṣoṣo:
+Apẹẹrẹ — mu SKILL.md ẹyọkan:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Wo [A2A-SERVER.md](./A2A-SERVER.md) fún àwọn àlàyé ìlànà.
 
 ### Ogbon API (23)
 
-| ID                     | Agbegbe           | Ojuami titẹsi                               |
-| :--------------------- | :---------------- | :------------------------------------------ |
-| `omni-auth`            | afọwọsi           | Auth + igba isakoso                         |
-| `omni-providers`       | awọn olupese      | Isakoso asopọ olupese                       |
-| `omni-models`          | awọn awoṣe        | Katalogi awoṣe ati awọn agbara              |
-| `omni-combos-routing`  | combos- afisona   | Konbo afisona ogbon                         |
-| `omni-api-keys`        | api-bọtini        | API isakoso bọtini                          |
-| `omni-usage-logs`      | lilo-àkọọlẹ       | Lilo ati iye owo àkọọlẹ                     |
-| `omni-budget`          | isuna             | Awọn oluso isuna                            |
-| `omni-settings`        | eto               | Eto agbaye                                  |
-| `omni-proxies`         | awọn aṣoju        | Aṣoju pool isakoso                          |
-| `omni-cache`           | kaṣe              | Kaṣe kiakia + atunmọ                        |
-| `omni-compression`     | funmorawon        | Awọn enjini funmorawon ọrọ                  |
-| `omni-context-rtk`     | o tọ-rtk          | RTK funmorawon                              |
-| `omni-resilience`      | resilience        | Circuit breakers + cooldowns                |
-| `omni-cli-tools`       | cli-irinṣẹ        | CLI irinṣẹ REST aṣoju                       |
-| `omni-tunnels`         | tunnels           | Eefin isakoso                               |
-| `omni-sync-cloud`      | ìsiṣẹpọ-awọsanma  | Awọsanma amuṣiṣẹpọ                          |
-| `omni-db-backups`      | db-afẹyinti       | Awọn afẹyinti aaye data                     |
-| `omni-webhooks`        | webhooks          | Webhook iṣẹlẹ dispatcher                    |
-| `omni-mcp`             | mcp               | olupin MCP (awọn irinṣẹ 110, awọn gbigbe 3) |
-| `omni-agents-a2a`      | agents-a2a        | A2A aṣoju Ilana                             |
-| `omni-version-manager` | version-oluṣakoso | Ẹya ati iṣakoso imudojuiwọn                 |
-| `omni-inference`       | itọkasi           | Itọkasi taara / awọn ipari                  |
+| ID                     | Agbegbe           | Ojuami titẹsi                        |
+| :--------------------- | :---------------- | :----------------------------------- |
+| `omni-auth`            | afọwọsi           | Auth + igba isakoso                  |
+| `omni-providers`       | awọn olupese      | Isakoso asopọ olupese                |
+| `omni-models`          | awọn awoṣe        | Katalogi awoṣe ati awọn agbara       |
+| `omni-combos-routing`  | combos- afisona   | Konbo afisona ogbon                  |
+| `omni-api-keys`        | api-bọtini        | API isakoso bọtini                   |
+| `omni-usage-logs`      | lilo-àkọọlẹ       | Lilo ati iye owo àkọọlẹ              |
+| `omni-budget`          | isuna             | Awọn oluso isuna                     |
+| `omni-settings`        | eto               | Eto agbaye                           |
+| `omni-proxies`         | awọn aṣoju        | Aṣoju pool isakoso                   |
+| `omni-cache`           | kaṣe              | Kaṣe kiakia + atunmọ                 |
+| `omni-compression`     | funmorawon        | Awọn enjini funmorawon ọrọ           |
+| `omni-context-rtk`     | o tọ-rtk          | RTK funmorawon                       |
+| `omni-resilience`      | resilience        | Circuit breakers + cooldowns         |
+| `omni-cli-tools`       | cli-irinṣẹ        | CLI irinṣẹ REST aṣoju                |
+| `omni-tunnels`         | tunnels           | Eefin isakoso                        |
+| `omni-sync-cloud`      | ìsiṣẹpọ-awọsanma  | Awọsanma amuṣiṣẹpọ                   |
+| `omni-db-backups`      | db-afẹyinti       | Awọn afẹyinti aaye data              |
+| `omni-webhooks`        | webhooks          | Webhook iṣẹlẹ dispatcher             |
+| `omni-mcp`             | mcp               | olupin MCP (stdio, SSE, ṣiṣan HTTP ) |
+| `omni-agents-a2a`      | agents-a2a        | A2A aṣoju Ilana                      |
+| `omni-version-manager` | version-oluṣakoso | Ẹya ati iṣakoso imudojuiwọn          |
+| `omni-inference`       | itọkasi           | Itọkasi taara / awọn ipari           |
 
 ### Awọn ogbon CLI (21)
 
@@ -212,10 +214,10 @@ Wo [A2A-SERVER.md](./A2A-SERVER.md) fún àwọn àlàyé ìlànà.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Awari nipasẹ MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

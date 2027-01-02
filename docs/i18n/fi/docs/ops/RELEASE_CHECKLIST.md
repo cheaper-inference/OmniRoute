@@ -36,13 +36,22 @@ npm run test:e2e           # valinnainen mutta suositeltava
 
 `npm-publish.yml` julkaisee** npm Trusted Publishing (OIDC)** oletusarvoisesti: `stage-npm` työ (github-isännöity) vaihtaa GitHub:n id-tunnuksen lyhytaikaiseen npm-valtuutukseen kyseiselle suoritukselle. — ei pitkäaikaista npm-tunnusta arkiston salaisuuksissa, ei 2FA-kehotetta, alkuperä liitetty. Tämä on ohittaa npm-sanktiot nyt, kun tunnukset, jotka ohittavat 2FA:n, poistetaan käytöstä; se palauttaa projektin täysin automaattisen kulun v3.8.48:aan asti säilyttäen samalla WS1.3 -takuun (vuotanut merkki ei voi julkaista yksin — tä ei ole).
 
-**Kertakäyttöinen asennus (omistaja):** npmjs.com → -paketti `omniroute` → Asetukset → _Trusted Publisher_ → GitHub: omistaja `diegosouzapw`, repo `OmniRoute`, työnkulku `npm-publish.yml` (ympäristö: ei mitään). Kunnes se on olemassa, automaattinen vaihe epäonnistuu komennolla `ENEEDAUTH`: lähetä uudelleen komennolla `publish_mode=staged` (alla) tai `direct`.
+**Kertakäyttöinen asennus (omistaja):** npmjs.com →-paketti `omniroute` → Asetukset → _Trusted Publisher_ → GitHub: omistaja `diegosouzapw`, repo `OmniRoute`, työnkulku `npm-publish.yml` (ympäristö: ei mitään). Kunnes se on olemassa, automaattinen vaihe epäonnistuu komennolla `ENEEDAUTH`: lähetä uudelleen komennolla `publish_mode=staged` (alla) tai `direct`.
 
-Lähetä `npm-publish.yml` ehdokasviitteeseen `dry_run=true` :llä vahvistaaksesi sen tarballin ja asentaaksesi matriisin julkaisematta. Ajon yhteenveto tallentaa SHA-256.
+**Pakollinen ennen jokaista tagia:** lähetä `npm-publish.yml` `dry_run=true` llä viimeisen vahvistuksen yhteydessä. Se rakentaa, pakkaa, käynnistää ja asentaa tarballin julkaisun tavalla, julkaisematta; ajon yhteenveto tallentaa SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Vihreä** tarkoittaa, että `publish` ja jokainen `validate-npm-install`-osuus onnistui ja julkaisutyöt ohitettiin.
+- **Punainen** tarkoittaa ei tagia: korjaa julkaisuhaara ja harjoittele uutta päätä.
+- Harjoittele uudelleen, kun lähetetty tiedosto on muuttunut harjoituksen jälkeen tai kun se on yli 24 tuntia vanha: `npm install` ratkaisee riippuvuusalueet suorituspäivänä.
+- Tunniste menee `main` n sitomiseen. Suorita `git fetch origin main`. Jos `git diff --name-only <rehearsed commit> origin/main` listaa tiedoston, joka lähetetään, harjoittele myös `main` (`--ref main`).
 
 ### Vaiheittainen julkaisu (pyynnöstä — `publish_mode=staged`)
 
-npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarballin (`check:pack-boot`) ja suorittaa sitten `npm stage publish` — -toiminnon tarkat tavut, jotka on pysäköity rekisteriin,** ei asennettavissa** kunnes omistaja hyväksyy. Ihmisen 2FA-portti siirtyi AFTER todistetta, ei ennen sitä.
+npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarballin (`check:pack-boot`) ja suorittaa sitten `npm stage publish` —-toiminnon tarkat tavut, jotka on pysäköity rekisteriin,** ei asennettavissa** kunnes omistaja hyväksyy. Ihmisen 2FA-portti siirtyi AFTER todistetta, ei ennen sitä.
 
 **Omistajan kulku sen jälkeen, kun työnkulku muuttuu vihreäksi:**
 
@@ -55,17 +64,17 @@ npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarb
 
 **Kertakovettuminen (omistaja, npmjs.com):** määritä Trusted Publisher `omniroute` :lle vain vaiheessa -tilassa, jotta vuotanut pitkäikäinen tunnus ei voi `npm publish` suoraan mistä tahansa, missä — CI voi vain näyttää; vain omistajan 2FA-julkaisut.
 
-**Rikkoutuneiden esineiden ohjekirja (ennallaan):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` oletusrefleksinä (minuutit, käännettävä); `npm unpublish` vain 72h/no-dependents ikkunan sisällä eikä koskaan ensimmäisenä liikkeenä. Docker: älä koskaan kirjoita versiota uudelleen. — -palautus osoittaa `latest` uudelleen viimeiseen hyvään tiivistelmään.
+**Rikkoutuneiden esineiden ohjekirja (ennallaan):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` oletusrefleksinä (minuutit, käännettävä); `npm unpublish` vain 72h/no-dependents ikkunan sisällä eikä koskaan ensimmäisenä liikkeenä. Docker: älä koskaan kirjoita versiota uudelleen. —-palautus osoittaa `latest` uudelleen viimeiseen hyvään tiivistelmään.
 
-**Docker Hub `latest` (pakollinen jokaisessa vakaassa SemVer julkaisussa):** `docker-publish` työnkulussa on oltava tunniste** molemmat** `X.Y.Z` ja kun `should-promote-latest.sh` on samaa mieltä, tämä on korkein vakaa SemVer, `:latest`** sama tiivistelmä** . Työn jälkeen: Hub `latest` digest on yhtä suuri kuin uusi SemVer digest ja `last_updated` siirretty. Älä jätä `:latest` ää vanhempaan koontiversioon, kun julkaisutiedot puhuvat vain gitissä olevista korjauksista. Luo pikakäynnistykset käytä `:latest`; GitOps pitäisi jatkaa `X.Y.Z` kiinnittämistä. Katso [Docker -vapautuskanavat](../guides/DOCKER_GUIDE.md#release-channels) ja #10317.
+**Docker Hub `latest` (pakollinen jokaisessa vakaassa SemVer julkaisussa):** `docker-publish` työnkulussa on oltava tunniste** molemmat** `X.Y.Z` ja kun `should-promote-latest.sh` on samaa mieltä, tämä on korkein vakaa SemVer, `:latest`** sama tiivistelmä** . Työn jälkeen: Hub `latest` digest on yhtä suuri kuin uusi SemVer digest ja `last_updated` siirretty. Älä jätä `:latest` ää vanhempaan koontiversioon, kun julkaisutiedot puhuvat vain gitissä olevista korjauksista. Luo pikakäynnistykset käytä `:latest`; GitOps pitäisi jatkaa `X.Y.Z` kiinnittämistä. Katso [Docker-vapautuskanavat](../guides/DOCKER_GUIDE.md#release-channels) ja #10317.
 
-**Docker Hub -organisaation tietovarasto (`cheaperinference/omniroute`):** Docker Hub ei voi siirtää arkistoa nimiavaruuksien välillä, joten `diegosouzapw/omniroute` säilyttää vetohistoriansa ja jokaisen julkaisun, ja `docker-publish` :n `mirror-org-dockerhub` -työ kopioi jokaisen julkaistun version (ja `:latest` ylennyksen yhteydessä) `ghcr.io/cheaper-inference/omniroute` :sta organisaation arkistoon. Se tarvitsee `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` salaisuudet; ilman niitä työ pysyy vihreänä "Docker Hub org -peili ohitettu" -varoituksen kanssa ja muut rekisterit julkaistaan normaalisti. Jos haluat julkaista julkaistun version siellä myöhemmin, suorita** Toiminnot → Peilaa Docker -kuva Docker Hubiin org → Suorita työnkulku** `version=X.Y.Z` llä (ja `promote_latest` korkeimmalle vakaalle versiolle): se kopioi olemassa olevat kuvat, ei uudelleenrakentamista. Tämän arkiston Docker Hub -yleiskatsaus on asetettu käsin: sitä muokkaava API hylkää organisaation käyttöoikeudet. Liitä `deploy/dockerhub/README.md`:n sisältö, sama tiedosto, jonka julkaisutyönkulku lähettää `diegosouzapw/omniroute`:lle.
+**Docker Hub -organisaation tietovarasto (`cheaperinference/omniroute`):** Docker Hub ei voi siirtää arkistoa nimiavaruuksien välillä, joten `diegosouzapw/omniroute` säilyttää vetohistoriansa ja jokaisen julkaisun, ja `docker-publish` :n `mirror-org-dockerhub`-työ kopioi jokaisen julkaistun version (ja `:latest` ylennyksen yhteydessä) `ghcr.io/cheaper-inference/omniroute` :sta organisaation arkistoon. Se tarvitsee `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` salaisuudet; ilman niitä työ pysyy vihreänä "Docker Hub org -peili ohitettu" -varoituksen kanssa ja muut rekisterit julkaistaan normaalisti. Jos haluat julkaista julkaistun version siellä myöhemmin, suorita** Toiminnot → Peilaa Docker-kuva Docker Hub -organisaatioon → Suorita työnkulku** `version=X.Y.Z` llä (ja `promote_latest` korkeimmalle vakaalle versiolle): se kopioi olemassa olevat kuvat, ei uudelleenrakentamista. Tämän arkiston Docker Hub -yleiskatsaus on asetettu käsin: sitä muokkaava API hylkää organisaation käyttöoikeudet. Liitä `deploy/dockerhub/README.md`:n sisältö, sama tiedosto, jonka julkaisutyönkulku lähettää `diegosouzapw/omniroute`:lle.
 
-Sama työnkulku kopioi myös jokaisen julkaisun vanhaan GHCR pakettiin `ghcr.io/diegosouzapw/omniroute` 30.6.2027 asti, joten siihen edelleen kiinnitetyt asennukset päivittyvät jatkuvasti. sen hakemistossa on "siirretty `ghcr.io/cheaper-inference/omniroute`" -kuvaus. Se tarvitsee `GHCR_LEGACY_TOKEN` salaisuuden (perinteinen henkilökohtainen `diegosouzapw` -pääsytunnus, jossa on `write:packages`); ilman sitä työ ohitetaan "Vanha GHCR peili ohitettu" -varoituksen kanssa.
+Sama työnkulku kopioi myös jokaisen julkaisun vanhaan GHCR pakettiin `ghcr.io/diegosouzapw/omniroute` 30.6.2027 asti, joten siihen edelleen kiinnitetyt asennukset päivittyvät jatkuvasti. sen hakemistossa on "siirretty `ghcr.io/cheaper-inference/omniroute`" -kuvaus. Se tarvitsee `GHCR_LEGACY_TOKEN` salaisuuden (perinteinen henkilökohtainen `diegosouzapw`-pääsytunnus, jossa on `write:packages`); ilman sitä työ ohitetaan "Vanha GHCR peili ohitettu" -varoituksen kanssa.
 
 ### Ehdokaskuva jäädytettyyn julkaisuun
 
-`docker-publish` ohittaa työnnät vapautushaaraan, kun se lakkaa olemasta oletushaara. Suorita manuaalisesti ennen merkitsemistä**Docker ehdokaskuva** jossa `ref` on asetettu jäädytettyyn julkaisuhaaran tai täyden vahvistuksen SHA. Työnkulku rakentaa kuvan, savutestaa sisäänkirjautumisen ja salasanat ja pitää kuvan oletusarvoisesti kolmen päivän ajettavana artefaktina julkaisematta sitä.
+`docker-publish` ohittaa työnnät vapautushaaraan, kun se lakkaa olemasta oletushaara. Suorita manuaalisesti ennen merkitsemistä**Docker ehdokaskuva** kun `ref` on asetettu jäädytettyyn julkaisuhaaran tai täysimittaiseen vahvistukseen SHA. Työnkulku rakentaa kuvan, savutestaa sisäänkirjautumisen ja salasanat ja pitää kuvan oletusarvoisesti 3 päivän ajon artefaktina julkaisematta sitä.
 
 ### DigitalOcean Marketplace -kuva
 
@@ -102,19 +111,19 @@ automaattisesti ilman tunnistetta.
 - [ ] Kaikki tähän julkaisuun kohdistetut PRs on yhdistetty `release/vX.Y.0`:hen
 - [ ] Kaikki tämän version avoimet Linear/issue tuotteet suljetaan tai siirretään seuraavaan virstanpylvääseen
 - [ ] CI vihreä `release/vX.Y.0` haarassa
-- [ ] Ei `TODO(release)` -merkkejä koodissa: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Ei `TODO(release)`-merkkejä koodissa: `grep -r "TODO(release)" src/ open-sse/`
 - [ ] Docker `runtime-os` peruskuva ajan tasalla (tällä hetkellä `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versio ja muutosloki
 
-- [ ] Suorita `/version-bump-cc <patch|minor|major>` (Claude -kooditaito)
+- [ ] Juokse `/version-bump-cc <patch|minor|major>` (Claude Code taito)
   - Kolhut `package.json`, `electron/package.json`
   - Luo `CHANGELOG.md` uudelleen git-sitoumuksista viimeisen tagin jälkeen
-  - Päivitykset README.md -merkit
+  - Päivitykset README.md-merkit
 - [ ] Tarkista CHANGELOG.md manuaalisesti ja puhdista vahvistusviestit tarvittaessa
-- [ ] Varmista, että uusin semver-osio `CHANGELOG.md` vastaa `package.json` -versiota
+- [ ] Varmista, että uusin semver-osio `CHANGELOG.md` vastaa `package.json`-versiota
 - [ ] Pidä `## [Unreleased]` ensimmäisenä muutoslokin osana tulevaa työtä varten
-- [ ] Päivitä `docs/openapi.yaml` → `info.version` on sama kuin `package.json` -versio
+- [ ] Päivitä `docs/openapi.yaml` → `info.version` on sama kuin `package.json`-versio
 
 ### Koodin laatu
 
@@ -134,7 +143,7 @@ automaattisesti ilman tunnistetta.
 - [ ] `npm run test:integration` — pass (jos muutokset kosketa DB / käsittelijät)
 - [ ] `npm run test:combo:matrix` — pass (yhdistelmästrategiamatriisi: todistaa kaikkien 22 julkisen reititysstrategian valintapäätökset deterministisesti; suorita, kun kosketat yhdistelmäreititystä, strategian ratkaisua tai varalogiikkaa)
 - [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (aidattu todellinen ylävirran savu; saa vain luku -tilassa olevan DB vedoksen VPS `root@192.168.0.15`:stä; osuu oikeisiin palveluntarjoajiin, maksaa krediittejä; ei koskaan toimi CI ssä; ohittaa puhtaasti ilman porttia)
-- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 HTTP -skenaariota live `.15` palvelinta vastaan tavallisen Node ESM kautta; vaatii `ssh root@192.168.0.15`; creates/deletes vain `__live_test__*` komboja; osuu oikeisiin palveluntarjoajiin; ei koskaan toimi CI ssä)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 HTTP-skenaariota live `.15` palvelinta vastaan tavallisen Node ESM kautta; vaatii `ssh root@192.168.0.15`; creates/deletes vain `__live_test__*` komboja; osuu oikeisiin palveluntarjoajiin; ei koskaan toimi CI ssä)
 - [ ] `npm run test:e2e` — pass (UI muutokset)
 - [ ] `npm run test:protocols:e2e` — pass (MCP/A2A muutokset)
 - [ ] `npm run test:ecosystem` — pass
@@ -144,7 +153,7 @@ automaattisesti ilman tunnistetta.
 Husky-koukut elävät `.husky/` ja toimivat automaattisesti git-toiminnoissa.
 
 - **ennakkositoumus:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** nopeat deterministiset portit — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktivoitu 13.6.2026). Sulkee tarkoituksella pois `test:unit` (hidas; CI `test-unit` -työn kattaa).
+- **pre-push:** nopeat deterministiset portit — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktivoitu 13.6.2026). Sulkee tarkoituksella pois `test:unit` (hidas; CI `test-unit`-työn kattaa).
   - Suorita `npm run test:unit` manuaalisesti ennen irrotushaarojen työntämistä.
 
 Jos koukku epäonnistuu: korjaa taustalla oleva ongelma, älä ohita `--no-verify`.
@@ -163,7 +172,7 @@ Rikolliset muutokset: lisää `BREAKING CHANGE:` -alatunniste tai `!` laajuuden 
 
 - [ ] `npm run check:docs-sync` -passit (automaattisesti suoritettava ennakkositouttaminen)
 - [ ] `npm run check:docs-all` kulkee. Sen neuvoa-antava `check:deprecated-versions` merkitsee versiot, jotka on nimenomaisesti liitetty OmniRoute (3.6.x ja aikaisemmat), ja jättää päivämäärät huomiotta.
-- [ ] `npm run check:env-doc-sync` poistuu 0 — -koodi ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env sopimus on ehjä
+- [ ] `npm run check:env-doc-sync` poistuu 0 —-koodi ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env sopimus on ehjä
 - [ ] `npm run check:doc-links` irtautuu 0 — ei rikkinäisiä sisäisiä arvostusviittauksia uudelleenjärjestelyn jälkeen
 - [ ] `docs/architecture/ARCHITECTURE.md` arvosteli storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` tarkistettu env var:n ja toiminnallisen driftin varalta
@@ -175,7 +184,7 @@ Rikolliset muutokset: lisää `BREAKING CHANGE:` -alatunniste tai `!` laajuuden 
 
 ### i18n
 
-- [ ] `npm run i18n:check` poistuu 0:sta — -käännöstilasta (`.i18n-state.json`) synkronoituna lähdedokumenttien kanssa (ei ajautuneita lähteitä tiukassa tilassa; varoitustilan neuvonta hyväksytään viime hetken dokumenttien korjauksissa, mutta sen tulee olla 0 ennen tunnisteen lisäämistä)
+- [ ] `npm run i18n:check` poistuu 0:sta —-käännöstilasta (`.i18n-state.json`) synkronoituna lähdedokumenttien kanssa (ei ajautuneita lähteitä tiukassa tilassa; varoitustilan neuvonta hyväksytään viime hetken dokumenttien korjauksissa, mutta sen tulee olla 0 ennen tunnisteen lisäämistä)
 - [ ] `npm run i18n:check-ui-coverage` poistuu 0 — jokaisesta UI alueesta 80 %:n peittotasolla tai sen yläpuolella
 - [ ] `npm run i18n:sync-ui:dry` ilmoittaa 0 puuttuvasta avaimesta kaikilla 66 kohdealueella (jokainen kieli paitsi `en` lähde)
 - [ ] Jos lähde-englanninkielisiä asiakirjoja on muutettu, suorita `npm run i18n:run` (vaatii `OMNIROUTE_TRANSLATION_API_KEY` n `.env` ssä) ennen taggaamista
@@ -193,7 +202,7 @@ Rikolliset muutokset: lisää `BREAKING CHANGE:` -alatunniste tai `!` laajuuden 
 
 ### Palveluntarjoajaluettelo (Zod-validoitu)
 
-- [ ] `src/shared/constants/providers.ts` Zod -skeema on voimassa lataushetkellä
+- [ ] `src/shared/constants/providers.ts` Zod-skeema on voimassa lataushetkellä
   - [ ] Kaikilla palveluntarjoajilla on pakolliset kentät (`id`, `label`, `kind` jne.)
   - [ ] `freeNote` tarjotaan uusille ilmaisille palveluntarjoajille
   - [ ] OAuth palveluntarjoajilla on `oauthConfig` rekisteröity `src/lib/oauth/constants/oauth.ts`
@@ -210,7 +219,7 @@ Jos `electron/` muuttui:
 - [ ] Rakenne on testattu vähintään yhdelle seuraavista: `:win`, `:mac`, `:linux`
 - [ ] Koodin allekirjoitussertifikaatit eivät ole vanhentuneet (jos allekirjoitetaan)
 - [ ] `electron/package.json` versio vastaa juuri `package.json`
-- [ ] Automaattisen päivityksen kanavaosoitin päivitetään, jos vapautetaan `stable`
+- [ ] Automaattisen päivityksen kanavan osoitin päivitetään, jos se vapautetaan `stable`
 
 ### Rakenna asettelu
 
@@ -222,7 +231,7 @@ Arkisto käyttää kolmea erillistä tuloshakemistoa — koskaan sekoita niitä:
 | `.build/` | Rakenna välituotteet — `next build` -lähtö (`distDir`)         | Ei (huomioon jätetty) |
 | `dist/`   | Toimitettava npm-nippu — jonka on koonnut `assembleStandalone` | Ei (huomioon jätetty) |
 
-> **Käyttäjän huomautus:** kauko- VPS -kuvahakemisto säilyy `/usr/lib/node_modules/omniroute/app/`. Vain** repossa** koontilähtö siirretty (`app/` → `dist/`). Käyttöönottotaidot rsync `dist/` sisällön etä- `app/` dir — ei vaadi VPS polun muutoksia.
+> **Käyttäjän huomautus:** kauko- VPS-kuvahakemisto säilyy `/usr/lib/node_modules/omniroute/app/`. Vain** repossa** koontilähtö siirretty (`app/` → `dist/`). Käyttöönottotaidot rsync `dist/` sisällön etä- `app/` dir — ei vaadi VPS polun muutoksia.
 
 **Yhden rakennuksen virtaus:**
 
@@ -243,19 +252,38 @@ Suorita NOT `npm run build` ja sen jälkeen erillinen `npm run build:cli` — k�
 - [ ] `dist/server.js` on olemassa rakentamisen jälkeen
 - [ ] Valinnainen paikallinen paketoitu ajonaikainen savu: `npm run dev:candidate -- validate` sen jälkeen, kun `npm run dev:candidate -- build` käynnistää pakatun tarballin eristetylle `DATA_DIR` lle ja tarkistaa `/api/health` + `/v1/models` (katso [Kultainen polku](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ).
 
+<a id="tagging--release"></a>
+
 ### Merkintä ja julkaisu
 
-- [ ] Suorita `/generate-release-cc` (Claude -kooditaito):
+- [ ] Ennen yhdistämistä julkaisu PR: jokainen jalka**Docker-asennuksen vahvistus** onnistui päälaelleen. PR n sulkeminen peruuttaa ajot, jotka se on edelleen jonossa tai käynnissä
+- [ ] Ennen tunnistetta: `npm-publish.yml`-harjoitus (`dry_run=true`) on vihreä merkinnälle sitoutumiselle ( [yksityiskohdat](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Julkaisussa PR:n päässä `Lint`, `Build` ja `Unit Tests` työt päättyivät `success`:ksi. `Gate / CI` menee myös ohi, kun ne ohitettiin
+- [ ] Suorita yhdistämisen jälkeen `git fetch origin main` ja vertaa tiedostoja: `git diff --name-only <release PR head> origin/main`. Ei tulostetta tarkoittaa, että `main` on samat tiedostot kuin PR. Odota ennen tunnistetta jokaista `main` ajon työtä, koska jotkut toimivat vain siellä, kuten `Ecosystem E2E` ja `Electron Package Smoke`. Poikkeuksena ovat `Unit Tests`, joka on jo siirtänyt PR, ja niitä tarvitsevat työt: `Coverage`, `SonarQube`, `Gate / CI` ja `CI Dashboard`. Lue ne, kun juoksu päättyy. Punainen työ pysäyttää tunnisteen, kunnes joku lukee sen. Mikä tahansa tulos tarkoittaa koko ajon odottamista. Joka tapauksessa npm-harjoitus ja yllä olevat Docker-asennukset ovat pakollisia
+- [ ] Suorita `/generate-release-cc` (Claude Code taito):
   - Luo tunnisteen `vX.Y.Z`
   - Työntää tagia ja haaraa
   - Avaa GitHub julkaisun muutoslokin rungolla
-  - Kiinnittää Electron -asentimet (jos rakennettu)
+  - Kiinnittää Electron-asentimet (jos rakennettu)
+
+Julkaisutilastot tulevat tunnisteen `CHANGELOG.md`, joten tarkista sen kokonaismäärät ennen merkitsemistä. Ennen viimeistä sovintoa laaditulla elimellä voi olla muitakin arvoja. Renderöi molemmat tiedostot yhdessä** merkinnän jälkeen** ja lopeta, jos renderöinti epäonnistuu. Täysi reskontra voi ylittää GitHub:n 125 000 merkin rungon rajan, joten se menee liitteeseen ja runko säilyttää kuratoidun luonnoksen merkityillä tilastoilla.
+
 - [ ] Tai manuaalisesti:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Kolmas argumentti on kuratoitu Markdown-luonnos: päivitysmuistiinpanot, kohokohdat ja hyvitykset. Ilman sitä rungossa on vain merkityt tilastot ja osoitin liitteeseen.
+
+Käytä uutta tulostushakemistoa. Luonnoksessa on oltava yksi `Release by the numbers` osio, jossa on molemmat kirjoittajarivit. Jos sen vieressä on `Entries by type` -tarra, sen jälkeen on oltava sen taulukko. Renderöijä korvaa luodut taulukot tunnisteversiolla ja säilyttää ympäröivät korostukset; se ei koskaan lue työpuun muutoslokia tai laske uudelleen osallistujien kokonaismäärää. Tarkista renderöity runko ja sisältö ennen GitHub julkaisun julkaisemista tai päivittämistä. Älä julkaise aikaisempaa luonnosta.
 
 ### Ota käyttöön
 
@@ -266,16 +294,17 @@ Ota käyttöön taidot käyttämällä kevyttä rsync-virtausta — no `npm pack
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — molemmat
 - [ ] Vahvista `dist/BUILD_SHA` == `git rev-parse --short HEAD` ennen käyttöönottoa
-- [ ] Rakennuksen on suoritettava siellä, missä `node_modules` on todellinen (pääkassa tai `npm ci`'d -työpuu — NOT symlinkitetty työpuu)
+- [ ] Koonnoksen on suoritettava siellä, missä `node_modules` on todellinen (pääkassa tai `npm ci`'d -työpuu — NOT symbolinen työpuu)
 - [ ] Savutestin käyttöön otettu esiintymä:
   - Avaa `/dashboard/health` → tarkista versiomerkkijono, joka vastaa julkaisua
   - Suorita `/v1/chat/completions` pyyntö tunnettua palveluntarjoajaa vastaan
-  - Varmista, että `/api/monitoring/health` palauttaa `CLOSED` -katkaisijat
-  - Vahvista, että MCP -kuljetukset vastaavat (`/mcp` HTTP, `/mcp-sse` SSE)
+  - Varmista, että `/api/monitoring/health` palauttaa `CLOSED`-katkaisijat
+  - Vahvista, että MCP-kuljetukset vastaavat (`/mcp` HTTP, `/mcp-sse` SSE)
 
 ### Julkaisun jälkeinen
 
-- [ ] Suorita `/capture-release-evidences-cc` (Claude -kooditaito)
+- [ ] Ennen kuin avaat PR, joka tuo `main` takaisin seuraavaan julkaisuhaaran, suorita PR kohtaama luettelosääntö. Suorita se PR:n omalla haaralla (julkaisuhaaralla se tulostaa `SKIP`), `BASE_SHA` asetettuna vapautushaaran kärkeen: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, sitten taas `--catalog=cli`. Avaa PR valmis tarkistettavaksi, älä luonnoksena
+- [ ] Juokse `/capture-release-evidences-cc` (Claude Code taito)
   - Tallentaa WebP screenshots/recordings uusia ominaisuuksia
   - Liitteet julkaisumuistiinpanoihin / blogikirjoitukseen
 - [ ] Päivitä GitHub Discussions / Discord julkaisuilmoituksella
@@ -286,14 +315,14 @@ Ota käyttöön taidot käyttämällä kevyttä rsync-virtausta — no `npm pack
 
 Tutka-ilmoitus on tarkoituksella sitoutunut `active: false`. Aktivointi on erillinen muutos sen jälkeen, kun jokainen alla oleva kohta on todistettu:
 
-- [ ] Kaikki pinotut tutka PRs on yhdistetty ja vapautuskärjen CI on vihreä
-- [ ] Ota käyttöön ja varmista, että tutkanäytöt ovat näkyvissä oletuksena ja syötteiden synkronointi pysyy käyttämättömänä, kunnes otat käyttöön
+- [ ] Kaikki pinottu Radar PRs on yhdistetty ja vapautuskärjen CI on vihreä
+- [ ] Ota käyttöön ja varmista, että tutkanäytöt ovat oletuksena näkyvissä ja että syötteiden synkronointi pysyy käyttämättömänä, kunnes otat käyttöön
 - [ ] Smoke `GET /planos`, `/termos`, `/privacidade` ja `/reembolso` nimetyllä tutka-isännällä
 - [ ] Levyoperaattori identity/contact/address ja omistajan hyväksymä oikeudellinen tarkistus yksityisessä palvelussa
 - [ ] Harjoitus Stripe Checkout ja allekirjoitettu webhook vain testitilassa
 - [ ] Käytä yhtä salattua tapahtumasähköpostin toimitusta hyväksytyllä sender/domain
 - [ ] Todista varmuuskopion palautus ja yksi valvottu, budjetilla rajoitettu tutkimusajo
-- [ ] Hyväksy BRL/PIX -arviointikäytäntö ennen lahjoitustodistusten hyväksymistä
+- [ ] Hyväksy BRL/PIX-arviointikäytäntö ennen lahjoitustodistusten hyväksymistä
 - [ ] Ota julkinen Checkout käyttöön vain edeltävien porttien jälkeen ja aktivoi sitten uusi `news.json` ID
 - [ ] Varmista, että Home-banneri käyttää lokalisoitua kopiota ja uusi ID tulee uudelleen näkyviin, kun vanhempi ID on hylätty
 
@@ -335,40 +364,31 @@ Ennen minkään upotettujen palveluiden muutoksia sisältävän julkaisun toimit
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` palauttaa `403 LOCAL_ONLY`
 - [ ] Polun `/api/services/*` virhevastaukset eivät sisällä `err.stack`-arvoa tai absoluuttisia tiedostopolkuja
 
-## v3.8.0+:n tarkistukset
+## v3.8.0 + tarkistaa
 
-Ennen minkään v3.8.x-julkaisun toimittamista varmista lisäksi seuraavat asiat:
+Ennen kuin lähetät minkä tahansa v3.8.x-julkaisun, tarkista nämä lisäkohdat:
 
-- [ ] `omniroute --tray` käynnistyy macOS:ssä (systray2 asennettuna hakemistoon `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` käynnistyy Linuxissa (vaatii DISPLAY-muuttujan; hallittu virhe, jos sitä ei ole asetettu)
-- [ ] `omniroute --tray` käynnistyy Windowsissa (PowerShell NotifyIcon, ei ylimääräisiä binääritiedostoja)
-- [ ] `omniroute config tray enable` luo automaattisen käynnistyksen merkinnän; käytöstä poistaminen poistaa sen
-- [ ] `npm install -g omniroute@<this-version>` suorittaa asennuksen jälkeisen vaiheen ilman kohtalokasta poistumista
-- [ ] Päivityspolku säilyttää valinnaiset riippuvuudet: `omniroute update --apply` ja automaattinen päivitystoiminto
-      suorittavat komennon `npm install -g … --include=optional`, jotta `optionalDependencies`-riippuvuudet (better-sqlite3,
-      keytar, tls-client sekä llmlingua SLM -pino: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) säilyvät päivityksen jälkeen. Ultra-tason `modelPath` SLM tarvitsee myös
-      tinybert-mallin, joka ladataan automaattisesti hakemistoon `${DATA_DIR}/models/llmlingua` ensimmäisellä käyttökerralla. Asennuksen jälkeinen vaihe
-      (`scripts/build/colocateOptionals.mjs`) sijoittaa sitten SLM:n valinnaisten riippuvuuksien sulkeuman rinnakkain hakemistoon
-      `dist/node_modules`, jotta työntekijäprosessi löytää YHDEN `@huggingface/transformers` ^4.2.0
-      -instanssin — erillinen jäljitys niputtaa vain transformers-paketin, ei dynaamisesti tuotuja
-      valinnaisia riippuvuuksia, joten ilman tätä työntekijäprosessi lataisi llmlingua-2:n juuritason transformers-pakettia vasten
-      ja SLM-taso epäonnistuisi huomaamattomasti avoimeen tilaan.
-- [ ] `omniroute status` toimii ilman `.env`-tiedostoa (CLI-tunnuksen polku, vain loopback)
+- [ ] `omniroute --tray` käynnistyy macOS ssä (systray2 asennettuna `~/.omniroute/runtime/`:hen)
+- [ ] `omniroute --tray` käynnistyy Linux ssä (vaatii DISPLAY; hieno virhe, jos sitä ei ole asetettu)
+- [ ] `omniroute --tray` saappaat Windows ssä (PowerShell NotifyIcon, ei ylimääräisiä binaareja)
+- [ ] `omniroute config tray enable` luo automaattisen käynnistyksen merkinnän; Poista käytöstä poistaa sen
+- [ ] `npm install -g omniroute@<this-version>` suorittaa asennuksen jälkeen ilman kohtalokasta poistumista
+- [ ] Päivityspolku pitää valinnaiset deps:t: `omniroute update --apply` ja automaattinen päivitysohjelma suorittavat `npm install -g … --include=optional`, joten `optionalDependencies` (better-sqlite3, keytar ja llmlingua SLM-pino: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) selviävät päivityksestä. Ultra `modelPath` SLM-taso tarvitsee myös Tinybert-mallin, joka ladataan automaattisesti `${DATA_DIR}/models/llmlingua` ensimmäisellä käyttökerralla. Postinstall (`scripts/build/colocateOptionals.mjs`) paikantaa sitten valinnaisen SLM-sulkemisen `dist/node_modules` ään, jotta työntekijä ratkaisee SINGLE `@huggingface/transformers` ^4.3.2 -esiintymän — itsenäinen jäljitys niputtaa vain muuntajia, ei dynaamisesti tuotuja valinnaisia, joten ilman tätä työntekijä lataa llmlingua-2 SLM tie
+- [ ] `omniroute status` toimii ilman `.env` (CLI-merkkipolku, vain silmukka)
 - [ ] `curl http://localhost:20128/api/shutdown` palauttaa 401 (aina suojattu reitti)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` palauttaa 401 (loopback-suojaus)
-- [ ] SQLite-ajonaikainen ympäristö käyttää arvoa `bundled` ensimmäisellä suorituskerralla (niputettu binääritiedosto kelpaa alustalle)
-- [ ] SQLite-ajonaikainen ympäristö vaihtaa arvoon `runtime`, kun `node_modules/better-sqlite3` poistetaan
-- [ ] Älykäs MCP-suodatin pakkaa todellisen `playwright-mcp browser_snapshot` -tulosteen (vähintään 50 %:n pienennys)
-- [ ] Kaikki 10 `skills/omniroute*/SKILL.md`-tiedostoa ovat julkisesti haettavissa GitHubin raw-URL-osoitteen kautta
-- [ ] Käyttöönottoavustaja näyttää tuoreessa määrityksessä "Näin se toimii" -tasoesittelyvaiheen
-- [ ] Aloitusnäkymän tasokattavuuden pienoisohjelma näyttää määritettyjen ja aktiivisten määrät
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` palauttaa 401 (loopback-suoja)
+- [ ] SQLite-ajoaika muuttuu `bundled` :ksi ensimmäisellä kerralla (paketti binaari, joka on voimassa alustalle)
+- [ ] SQLite ajoaika laskee takaisin `runtime` ksi, kun `node_modules/better-sqlite3` poistetaan
+- [ ] Älykäs MCP suodatin pakkaa todellisen `playwright-mcp browser_snapshot` -lähdön (≥ 50 % alennus)
+- [ ] Kaikki 10 `skills/omniroute*/SKILL.md`-tiedostoa ovat julkisesti haettavissa raaka GitHub URL kautta
+- [ ] Ohjattu käyttöönottotoiminto näyttää How It Works -tasokierroksen vaiheen uudessa asennuksessa
+- [ ] Etusivun kojelaudan kattavuuswidget näyttää configured/active-määrät
 
 ---
 
-## 3.9.0 LTS -leikkaus (harjoitettu 3.8.58)
+## 3.9.0 LTS-leikkaus (harjoitettu 3.8.58)
 
-V3.8.59:n jälkeen seuraava versio on 3.9.0, ja sen kärjestä tulee kaksi pitkäikäistä haaraa: `stable/v3` (v3 LTS -linja, npm `latest`) ja `develop` (v4, 4.0.0, npm `nightly`). branch/channel malli, eteenpäin suuntautuva portti ja tarrat ovat muodossa [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; suunnitelma on [ROADMAP](../../ROADMAP.md) :ssa (vaihe 3). Leikkaus suoritetaan kerran; 3.8.58 harjoittelee sen päästä päähän haarukalla ja 3.8.59 päättää [GO/NO-GO tarkistuslistalla](./LTS_GO_NO_GO.md).
+V3.8.59:n jälkeen seuraava versio on 3.9.0, ja sen kärjestä tulee kaksi pitkäikäistä haaraa: `stable/v3` (v3 LTS-linja, npm `latest`) ja `develop` (v4, 4.0.0, npm `nightly`). branch/channel malli, eteenpäin suuntautuva portti ja tarrat ovat muodossa [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; suunnitelma on [ROADMAP](../../ROADMAP.md) :ssa (vaihe 3). Leikkaus suoritetaan kerran; 3.8.58 harjoittelee sen päästä päähän haarukalla ja 3.8.59 päättää [GO/NO-GO tarkistuslistalla](./LTS_GO_NO_GO.md).
 
 ### Kuivakäynti (vain luku, turvallinen milloin tahansa)
 
@@ -377,7 +397,7 @@ npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` ei suorita mitään: se lukee git ja `gh` ja tulostaa koko sekvenssin — -ehdot (lähde ratkaisee, lähdearkistolla on täysi historia — matala klooni ei voi työntää `stable/v3`, vastaanottava puoli hylkää paketin ensimmäisellä siirretyllä vanhemmalla, joten leikataan aiemmasta kloonista tai `git fetch --unshallow origin` on olemassa ensin — versio ongelma on avoin, ei avointa `release-freeze` -ongelmaa olemassa olevassa julkaisuhaarassa `Release branch not green` haara — jota ei ole olemassa `package.json` ilmoittaa `?` tuntematon, ei koskaan vihreä — omni-queue laskeutuu julkaisuun PRs (G11: `config/merge-queue/config.json` valid, sen `bases` hallitsee julkaisuhaaraa, `mode` `live`, sen nimiö on olemassa ja `release/*` -pushs anddeleet edelleen). `stable/v3` ei ole vielä olemassa), kaksi haaravaihetta, jotka lepotilan työnkulun laukaisevat ja `develop` `if:` ehdot muuttuvat todeksi (ja jotka pysyvät arkistomuuttujan porteilla tai kiinnitettyinä kanoniseen arkistoon), odotetut dist-tagit (`latest` → 3.9.0, `next` ja `nightly` tyhjä) ja palautus. Poistu `0` = `RESULT: READY`, `1` = a estoehto epäonnistui (`✗`), `2` = käyttövirhe. `--advisory <id,...>` alentaa shekin varoitukseksi (`!`) piilottamatta sitä.
+`scripts/release/dry-run-lts-cut.mjs` ei suorita mitään: se lukee git ja `gh` ja tulostaa koko sekvenssin —-ehdot (lähde ratkaisee, lähdearkistolla on täysi historia — matala klooni ei voi työntää `stable/v3`, vastaanottava puoli hylkää paketin ensimmäisellä siirretyllä vanhemmalla, joten leikataan aiemmasta kloonista tai `git fetch --unshallow origin` on olemassa ensin — versio ongelma on avoin, ei avointa `release-freeze`-ongelmaa olemassa olevassa julkaisuhaarassa `Release branch not green` haara — jota ei ole olemassa `package.json` ilmoittaa `?` tuntematon, ei koskaan vihreä — omni-queue laskeutuu julkaisuun PRs (G11: `config/merge-queue/config.json` valid, sen `bases` hallitsee julkaisuhaaraa, `mode` `live`, sen nimiö on olemassa ja `release/*`-pushs anddeleet edelleen). `stable/v3` ei ole vielä olemassa), kaksi haaravaihetta, jotka lepotilan työnkulun laukaisevat ja `develop` `if:` ehdot muuttuvat todeksi (ja jotka pysyvät arkistomuuttujan porteilla tai kiinnitettyinä kanoniseen arkistoon), odotetut dist-tagit (`latest` → 3.9.0, `next` ja `nightly` tyhjä) ja palautus. Poistu `0` = `RESULT: READY`, `1` = a estoehto epäonnistui (`✗`), `2` = käyttövirhe. `--advisory <id,...>` alentaa shekin varoitukseksi (`!`) piilottamatta sitä.
 
 Suorita todellisen leikkauksen kuivaajo, kun 3.9.0:n vapautusjäädytys on vielä auki — oksat luodaan tagin jälkeen ja ennen kuin vaihe 12c nostaa jäädytyksen.
 
@@ -400,11 +420,11 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Kehitysbump commit on rakennettu git-putkistolla (työpuuhun ei kosketa) ja se tekee samat viisi tiedostoa kuin cycl-open commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` ja `docs/openapi.yaml`. `[4.0.0]` CHANGELOG -osio ja sen i18n-peilit avataan `develop` ssa jälkeenpäin, ennen sen ensimmäistä PR. Käsikirjoitus ei koskaan muutu npm dist-tags — harjoittelee niitä scratch-paketissa.
+Kehitysbump commit on rakennettu git-putkistolla (työpuuhun ei kosketa) ja se tekee samat viisi tiedostoa kuin cycl-open commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` ja `docs/openapi.yaml`. `[4.0.0]` CHANGELOG-osio ja sen i18n-peilit avataan `develop` ssa jälkeenpäin, ennen sen ensimmäistä PR. Käsikirjoitus ei koskaan muutu npm dist-tags — harjoittelee niitä scratch-paketissa.
 
 ### PR preview artefakti (koonti kerran, mainosta samoja tavuja)
 
-`.github/workflows/preview-artifact.yml` rakentaa yhden tuotantotarballin PR -päästä ja vahvistaa sen tarkan koontiversion (#8084 slice (a)). Vain saman arkiston PRs ; mitään ei julkaista.
+`.github/workflows/preview-artifact.yml` rakentaa yhden tuotantotarballin PR-päästä ja vahvistaa sen tarkan koontiversion (#8084 slice (a)). Vain saman arkiston PRs ; mitään ei julkaista.
 
 ```bash
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
@@ -414,13 +434,13 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Suoritus suorittaa `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, pakkaa tarballin, suorittaa `npm run check:pack-boot` (väärennössalaisuudet, lyhytaikainen datahakemisto), pakkaa uudelleen ja epäonnistuu, ellei tiivistelmä ole identtinen, sitten tallentaa `artifact-identity.json` (head SHA, base SHA, lockfile build, no policy ABI, de platformz, qler, q `scripts/release/artifact-identity.mjs` — ja todistaa tarballin erillisessä työssä. Esikatselun edistäminen tarkoittaa tarballin asentamista: älä koskaan rakenna uudelleen lähteestä.
+Ajo suorittaa `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, pakkaa tarballin, suorittaa `npm run check:pack-boot` (väärennössalaisuudet, lyhytaikainen datakansio), pakkaa uudelleen ja epäonnistuu, ellei tiivistelmä ole identtinen, sitten tallentaa `artifact-identity.json` (head SHA, base SHA, ABI, lockfi arch, rakentaa käytäntö — `scripts/release/artifact-identity.mjs`) ja todistaa tarballin erillisessä työssä. Esikatselun edistäminen tarkoittaa kyseisen tarballin asentamista: älä koskaan rakenna uudelleen lähteestä.
 
 ### Leikkaus (3.9.0, GO jälkeen)
 
 1. GO tallennettu muodossa [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` tulostaa `RESULT: READY`.
-3. Luo `origin` haarat käsin komennoilla kuiva-ajo tulostaa — komentosarja kieltäytyy työntämästä tiedostoon `origin`. Jos haluat käyttää tarkistettua kehityssitoumusta uudelleen, suorita `--execute` -harjoitus 3.9.0-kärjellä ensin haarukkaa vasten; se tulostaa molemmat SHAs ja samat commits voidaan työntää:
+3. Luo `origin` haarat käsin komennoilla kuiva-ajo tulostaa — komentosarja kieltäytyy työntämästä tiedostoon `origin`. Jos haluat käyttää tarkistettua kehityssitoumusta uudelleen, suorita `--execute`-harjoitus 3.9.0-kärjellä ensin haarukkaa vasten; se tulostaa molemmat SHAs ja samat commits voidaan työntää:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop

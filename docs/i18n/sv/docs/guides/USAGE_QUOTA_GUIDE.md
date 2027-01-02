@@ -163,7 +163,7 @@ För modeller utan prisdata använder OmniRoute i stället en **uppskattad kostn
 | `90d`    | Senaste 90 dagarna             | Kvartalsanalys                |
 | `ytd`    | Sedan 1 januari innevarande år | Årlig budgetuppföljning       |
 | `all`    | Hela tiden                     | Livstidsstatistik             |
-| `custom` | Användardefinierad start/end   | Revisioner, ad-hoc-frågor     |
+| `custom` | Användardefinierad start/end   | Revisioner, ad hoc-frågor     |
 
 ### Dashboard-widgets beräknade
 
@@ -173,7 +173,7 @@ För alla datumintervall beräknar analyslagret:
 | ------------------------- | --------------------------------------------------------------------- |
 | **Sammanfattningskort**   | Totala förfrågningar, total kostnad, totala tokens, framgångsfrekvens |
 | **Dagligt trenddiagram**  | Kostar + tokens per dag, staplade efter modell                        |
-| **Aktivitetsvärmekarta**  | Hour-of-day × veckodag rutnät, färg = förfrågningsräkning             |
+| **Aktivitetsvärmekarta**  | Hour-of-day × dag-i-vecka rutnät, färg = förfrågningsräkning          |
 | **Modelluppdelning**      | Cirkeldiagram över kostnad per modell                                 |
 | **Leverantörsuppdelning** | Stapeldiagram över förfrågningar per leverantör                       |
 | **Topp API nycklar**      | Tabell över topp 10 nycklar efter kostnad                             |
@@ -241,7 +241,7 @@ Request ──▶ quotaCheck()
 | `resetAt` | När fönstret återställs |
 | `createdAt` | När ögonblicksbilden togs |
 
-Ögonblicksbilder tas** på varje begäran** som använder kostnaden > 0 och används för att:
+Ögonblicksbilder tas** på varje begäran** som använder > 0-kostnad och används för att:
 
 - Återge kvotförloppsindikatorn i instrumentpanelen
 - Visa trenddiagram för 30-dagarskvoter
@@ -260,11 +260,11 @@ Saldot för SenseNova Token Plan exponeras endast av SenseNova konsolen, som avv
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` och `sensenovaAccessToken` är listade i `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), så de krypteras i vila och tas bort från leverantörens API -svar.
+`sensenovaRefreshToken` och `sensenovaAccessToken` är listade i `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), så de krypteras i vila och tas bort från leverantörens API-svar.
 
 **Vad händer härnäst** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter plan kvot
 
-OpenAdapter -anslutningar visar deras plankvot i** Användningsgränser för → leverantörer** , läs från `https://api.openadapter.in/v1/usage` med samma API nyckel som chatt (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporterar procentsatser, inte antal förfrågningar, för fyra fönster: 5-timmars, dagligen, veckovis och månadsvis. Det dagliga fönstret visas endast och tar aldrig ett konto från routing. En anslutning med en anpassad bas URL på en annan värd visar ingen kvot, eftersom dess nyckel aldrig skickas till OpenAdapter.
+OpenAdapter-anslutningar visar deras plankvot i** Användningsgränser för → leverantörer** , läs från `https://api.openadapter.in/v1/usage` med samma API nyckel som chatt (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporterar procentsatser, inte antal förfrågningar, för fyra fönster: 5-timmars, dagligen, veckovis och månadsvis. Det dagliga fönstret visas endast och tar aldrig ett konto från routing. En anslutning med en anpassad bas URL på en annan värd visar ingen kvot, eftersom dess nyckel aldrig skickas till OpenAdapter.
 
 ---
 
@@ -354,7 +354,7 @@ Användningsdata nås via instrumentpanelen eller MCP verktygen, inte direkta RE
 
 ## MCP Verktyg
 
-Två MCP -verktyg exponerar användningsdata för agenter (se `open-sse/mcp-server/tools/`):
+Två MCP-verktyg exponerar användningsdata för agenter (se `open-sse/mcp-server/tools/`):
 
 | Verktyg                 | Beskrivning                                                 |
 | ----------------------- | ----------------------------------------------------------- |
@@ -382,7 +382,7 @@ Lagring av användningshistorik konfigureras via databasinställningarna i UI el
 
 Som standard behålls användningshistorik för** 90 dagar** .
 
-Ögonblicksbilder av leverantörskvoter sopas separat, med en inbyggd cut-off på 90 dagar. Ett sparat värde ersätter det:** Kvotsögonblicksbilder (dagar)** i Databasinställningar accepterar 1 till 365, och `retention.quotaSnapshots` i API accepterar 1 till 3650. Alla sparar på den instrumentpanelsidan lagrar också värdet som visas i fältet.
+Ögonblicksbilder av leverantörskvoter sopas separat, med en inbyggd cut-off på 90 dagar. Ett sparat värde ersätter det:** Kvotsögonblicksbilder (dagar)** i databasinställningarna accepterar 1 till 365, och `retention.quotaSnapshots` i API accepterar 1 till 3650. Om du sparar databasinställningarna i instrumentpanelen lagras också värdet som visas i det fältet.
 
 ### Rengöring
 
@@ -390,7 +390,7 @@ Gamla poster rensas upp av `src/lib/db/cleanup.ts`:
 
 - Utlöst av cron-processen i bakgrunden
 - Tar bort poster från `usage_history` som är äldre än den konfigurerade `usageHistory` retentionsinställningen
-- Håller raderna en löpande USD -gräns per nyckel per nyckel eller input/output -tokengräns som fortfarande räknas, även när retentionsinställningen är kortare än den gränsens fönster
+- Håller raderna en löpande USD-gräns per nyckel per nyckel eller input/output-tokengräns som fortfarande räknas, även när retentionsinställningen är kortare än den gränsens fönster
 
 ### Lagringsuppskattning
 
@@ -474,15 +474,15 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### "Uppteckningar saknas"
 
-- Kontrollera DB lagringsinställningar under Dashboard → Databas → Cleanup — gamla poster raderas av den periodiska rensningsuppgiften (`src/lib/db/cleanup.ts`)
-- Kontrollera efter fel i `src/lib/db/usage*.ts` — DB skrivfel loggas men dyker inte upp
+- Kontrollera DB-lagringsinställningarna under Dashboard → Databas → Cleanup — gamla poster raderas av den periodiska rensningsuppgiften (`src/lib/db/cleanup.ts`)
+- Kontrollera om det finns fel i `src/lib/db/usage*.ts` — DB skrivfel loggas men dyker inte upp
 - Verifiera att begäran faktiskt nådde `chatCore` — check combo routing
 
 ### "Kvoten tillämpas inte"
 
 - Kontrollera nyckelns `quotaLimit` inställning
 - Kontrollera `quotaWindow` är korrekt inställt
-- Leta efter `quotaSnapshots` -poster — de ska skapas vid varje begäran
+- Leta efter `quotaSnapshots`-poster — de ska skapas vid varje begäran
 
 ---
 

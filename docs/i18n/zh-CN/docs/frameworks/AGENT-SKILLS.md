@@ -85,23 +85,25 @@ description: "管理提供者连接：添加、测试、轮换和移除凭据。
 
 ---
 
-## REST API 发现
+## REST API发现
 
-| 端点                         | 方法 | 描述                                                      | 认证     |
-| :--------------------------- | :--- | :-------------------------------------------------------- | :------- |
-| `/api/agent-skills`          | GET  | 列出目录（可选 `?category=api\|cli\|config&area=<area>`） | 无       |
-| `/api/agent-skills/{id}`     | GET  | 获取单个技能的元数据                                      | 无       |
-| `/api/agent-skills/{id}/raw` | GET  | 以 `text/markdown` 格式获取 SKILL.md                      | 无       |
-| `/api/agent-skills/coverage` | GET  | 覆盖率统计（存在多少个 SKILL.md 文件）                    | 无       |
-| `/api/agent-skills/generate` | POST | 触发生成器（dryRun/prune/onlyIds）                        | 管理权限 |
+| 端点                         | 方法 | 描述                                                     | 授权 |
+| :--------------------------- | :--- | :------------------------------------------------------- | :--- |
+| `/api/agent-skills`          | GET  | 列出目录（可选`?category=api\|cli\|config&area=<area>`） | 管理 |
+| `/api/agent-skills/{id}`     | GET  | 获取单一技能元数据                                       | 管理 |
+| `/api/agent-skills/{id}/raw` | GET  | 获取SKILL.md为`text/markdown`                            | 管理 |
+| `/api/agent-skills/coverage` | GET  | 覆盖率统计（存在多少个SKILL.md文件）                     | 管理 |
+| `/api/agent-skills/generate` | POST | 触发发生器（dryRun/prune/onlyIds）                       | 管理 |
 
-示例 — 列出所有 API 技能：
+当仪表板登录关闭时，四个GET路由打开， `generate`仍然需要身份验证。当登录打开时，将`-H "Authorization: Bearer YOUR_KEY"`添加到本指南中的`GET /api/agent-skills`示例中，并使用具有`manage`范围的API密钥。 GitHub示例不需要密钥。仅通过HTTPS将密钥发送到另一台机器。
+
+示例—列出所有API技能：
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-示例 — 获取单个 SKILL.md：
+示例—获取单个SKILL.md：
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ A2A 技能 `list-capabilities` 以 markdown 表格构件的形式返回完整的
 | `omni-sync-cloud`      | 同步云     | 云同步                            |
 | `omni-db-backups`      | 数据库备份 | 数据库备份                        |
 | `omni-webhooks`        | 网络钩子   | Webhook 事件调度程序              |
-| `omni-mcp`             | MCP        | MCP服务器（110 个工具，3 个传输） |
+| `omni-mcp`             | MCP        | MCP服务器（stdio、 SSE、 HTTP流） |
 | `omni-agents-a2a`      | agents-a2a | A2A代理协议                       |
 | `omni-version-manager` | 版本管理器 | 版本和更新管理                    |
 | `omni-inference`       | 推理       | 直接推理/完成                     |
@@ -212,10 +214,10 @@ A2A 技能 `list-capabilities` 以 markdown 表格构件的形式返回完整的
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2.通过MCP发现
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

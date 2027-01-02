@@ -8,22 +8,23 @@
 
 ---
 
-## O que é um fornecedor?
+## O que é um prestador?
 
-Pense num fornecedor como uma **operadora de telecomunicações**. Tal como precisa de uma operadora para fazer chamadas, precisa de um fornecedor de IA para utilizar modelos de IA. O OmniRoute é como um telemóvel que funciona com **todas as operadoras** — pode alternar automaticamente entre elas.
+Pense num provedor como um** operadora de telecomunicações** . Assim como precisa de uma operadora telefónica para fazer chamadas, precisa de um fornecedor AI para utilizar os modelos AI. OmniRoute é como um telefone que funciona com** todas as operadoras** — pode alternar entre eles automaticamente.
 
 ### Tipos de fornecedores
 
-| Tipo              | O que é                           | Exemplos                        | Custo                    |
-| ----------------- | --------------------------------- | ------------------------------- | ------------------------ |
-| **Gratuito**      | Não requer pagamento              | Kiro, Pollinations              | $0                       |
-| **Chave de API**  | É necessária uma chave de API     | OpenAI, Anthropic, Google       | Pagamento por utilização |
-| **OAuth**         | Início de sessão com a sua conta  | Claude Code, GitHub Copilot     | Subscrição               |
-| **Cookie da Web** | Utiliza a sua sessão do navegador | ChatGPT Web (Codex), Gemini Web | $0 (utiliza a sua conta) |
+| Tipo              | O que é                     | Exemplos                        | Custo                    |
+| ----------------- | --------------------------- | ------------------------------- | ------------------------ |
+| **Livre**         | Não é necessário pagamento  | Kiro, Polinizações              | $0                       |
+| **API**           | Precisa de uma chave API    | OpenAI, Anthropic, Google       | Pague por utilização     |
+| **OAuth**         | Faça login com a sua conta  | Claude Code, GitHub Copilot     | Subscrição               |
+| **Cookie da Web** | Usa a sessão do seu browser | ChatGPT Web (Codex), Gemini Web | $0 (utiliza a sua conta) |
 
-### Fornecedores com cookies da Web
+### Fornecedores de cookies da web
 
-Consulte **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** para obter instruções gerais de configuração, limitações, resolução de problemas e orientações de autenticação específicas de cada fornecedor.
+Ver** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** para obter instruções gerais de configuração, limitações, resolução de problemas e orientações de autenticação específicas do fornecedor.
+
 ---
 
 ## Compatibilidade Kimi API
@@ -43,118 +44,119 @@ Estes fornecedores utilizam uma ligação chave API e os seus modelos de chat pr
 - **LunaRoute** (`lunaroute/` ou `lr/`) abrange o chat, respostas, mensagens, incorporações, reclassificação, transcrição de áudio, geração e edição de imagens com uma chave. Por exemplo, `lunaroute/glm-5.3-flash` funciona em `/v1/chat/completions`. A edição de imagem aceita até 4 imagens de referência. Os seus modelos de decisão estão listados em [Decisões Digitadas](../reference/API_REFERENCE.md#typed-decisions).
 - **ScaleDown** (`scaledown/`) oferece `scaledown/summarize` e `scaledown/extract` em `/v1/chat/completions`.
 
-## Início Rápido: Ligue o Seu Primeiro Fornecedor
+## Início rápido: ligue o seu primeiro fornecedor
 
-### Configuração opcional de fornecedores gratuitos na primeira execução
+### Configuração opcional de fornecedor gratuito na primeira execução
 
-O assistente da primeira execução apresenta um cartão explícito **Configurar fornecedores gratuitos**. Este obtém a lista atual de fornecedores elegíveis a partir do registo de fornecedores sem autenticação do OmniRoute e permite-lhe rever e desmarcar cada fornecedor antes de confirmar. O OmniRoute apresenta o aviso de precaução do fornecedor e uma ligação para o respetivo site, para que possa primeiro analisar os termos, a privacidade, a disponibilidade e os limites de utilização de terceiros.
+O assistente de primeira execução oferece uma explicação explícita** Configurar fornecedores gratuitos** cartão. Deriva a lista elegível atual do registo de fornecedores sem autenticação OmniRoute e permite rever e desmarcar cada fornecedor antes de confirmar. OmniRoute mostra o aviso de cautela do fornecedor e um link para o seu website para que possa rever primeiro os termos, privacidade, disponibilidade e limites de taxas de terceiros.
 
-Esta ação é opcional: concluir o assistente nunca cria silenciosamente ligações a fornecedores gratuitos. Cria apenas os fornecedores que ainda estão em falta, mantém inalteradas as ligações existentes personalizadas e comunica individualmente os fornecedores criados, já configurados e com falhas. Após um resultado parcial, pode voltar a tentar apenas os que falharam em segurança.
+Esta ação é opcional: terminar o assistente nunca cria ligações de fornecedor gratuito silenciosamente. Cria apenas fornecedores que ainda estão em falta, deixa intactas as ligações personalizadas existentes e reporta fornecedores criados, já configurados e com falha individualmente. Pode tentar novamente com segurança apenas as falhas após um resultado parcial.
 
-### Opção A: Fornecedor Gratuito (Sem Cartão de Crédito)
+### Opção A: fornecedor gratuito (sem cartão de crédito)
 
-1. Abra o painel de controlo em `http://localhost:20128`
-2. Aceda a **Fornecedores** → **Adicionar Fornecedor**
+1. Abra o painel em `http://localhost:20128`
+2. Vá para** Provedores** →** Adicionar provedor**
 3. Selecione um destes fornecedores gratuitos:
-   - **Kiro AI** — Modelos Claude gratuitos (não requer autenticação)
-   - **Pollinations** — GPT-5, Claude e Gemini gratuitos (não requer chave)
-   - **LongCat** — 10 milhões de tokens gratuitos (atribuição única, requer conta + KYC)
-   - **Cloudflare AI** — Mais de 50 modelos, 10 mil neurónios/dia
-   - **MLX Gemma 26B** — Modelo local para Apple Silicon (~38,5 tokens/s, ~15,9 GB de RAM)
-   - **MLX Qwen 3.8 27B** — Modelo local para Apple Silicon (~9,1 tokens/s, ~13,1 GB de RAM)
-4. Clique em **Ligar**
-5. Concluído! Tem agora acesso gratuito a IA.
+   - **Kiro AI** — Modelos Claude gratuitos (sem necessidade de autenticação)
+   - **Polinizações** — Grátis GPT-5, Claude, Gemini (não é necessária chave)
+   - **LongCat** — 10 milhões de tokens grátis (concessão única, requer conta + KYC)
+   - **Cloudflare AI** modelos — 50 +, 10K neurons/day
+   - **MLX Gemma 26B** Modelo local Apple Silicon — (~ 38,5 tok/s, ~ 15,9 GB RAM)
+   - **MLX Qwen 3,8 27B** Modelo local Apple Silicon — (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Clique** Ligar**
+5. Feito! Agora tem acesso gratuito AI.
 
-### Opção B: Fornecedor com Chave de API (Pago)
+### Opção B: fornecedor de chaves API (pago)
 
-1. Obtenha uma chave de API no site do fornecedor:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Abra o painel de controlo em `http://localhost:20128`
-3. Aceda a **Fornecedores** → **Adicionar Fornecedor**
+1. Obtenha uma chave API no site do fornecedor:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Abra o painel em `http://localhost:20128`
+3. Vá para** Provedores** →** Adicionar provedor**
 4. Selecione o seu fornecedor
-5. Cole a sua chave de API
-6. Clique em **Ligar**
-7. Concluído! Tem agora acesso aos modelos desse fornecedor.
+5. Cole a sua chave API
+6. Clique** Ligar**
+7. Feito! Agora tem acesso aos modelos desse fornecedor.
 
-### Opção C: Fornecedor OAuth (Subscrição)
+### Opção C: Fornecedor OAuth (assinatura)
 
-1. Abra o painel de controlo em `http://localhost:20128`
-2. Aceda a **Fornecedores** → **Adicionar Fornecedor**
+1. Abra o painel em `http://localhost:20128`
+2. Vá para** Provedores** →** Adicionar provedor**
 3. Selecione o seu fornecedor (por exemplo, Claude Code, GitHub Copilot)
-4. Clique em **Ligar com OAuth**
-5. Inicie sessão com a sua conta
-6. Concluído! Tem agora acesso aos modelos da sua subscrição.
+4. Clique** Ligue-se com OAuth**
+5. Faça login com a sua conta
+6. Feito! Agora tem acesso aos seus modelos de subscrição.
 
-### Opção D: Modelos MLX Locais (Apple Silicon)
+### Opção D: Modelos MLX locais (Apple Silicon)
 
-Para Macs com Apple Silicon e memória unificada, o OmniRoute permite estabelecer ligação a modelos MLX locais em execução através de `mlx-lm.server` como fornecedores locais normais compatíveis com a OpenAI.
+Para Apple Silicon Macs com memória unificada, OmniRoute suporta a ligação a modelos MLX locais executados através do `mlx-lm.server` como fornecedores locais regulares compatíveis com OpenAI.
 
 #### Pré-requisitos
 
-- **Mac com Apple Silicon** (M1/M2/M3/M4), sendo recomendados 24 GB ou mais de memória unificada
-- Gestor de pacotes **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silício Mac** (M1/M2/M3/M4) com memória unificada + de 24 GB recomendada
+- **UV** gestor de pacotes: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Início Rápido
+#### Início rápido
 
-1. **Instale as dependências**:
+1. **Instalar dependências** :
 
    ```bash
-   # Instale o uv, caso ainda não esteja instalado
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Instale o mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Inicie manualmente os servidores MLX** (em terminais separados):
+2. **Inicie os servidores MLX manualmente** (em terminais separados):
 
    ```bash
-   # Terminal 1: Gemma 4 26B A4B IT-QAT (porta 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Terminal 2: Qwen 3.8 27B MLX Mixed (porta 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Estabeleça ligação no Painel de Controlo do OmniRoute**:
-   - Aceda a **Fornecedores** → **Adicionar Fornecedor**
-   - Selecione **MLX Gemma 26B** ou **MLX Qwen 3.8 27B**
-   - Clique em **Ligar** (não requer chave de API)
+3. **Ligue-se no painel OmniRoute** :
+   - Vá para** Provedores** →** Adicionar provedor**
+   - Selecionar**MLX Gemma 26B** ou**MLX Qwen 3.8 27B**
+   - Clique** Ligar** (não é necessária chave API )
 
-4. **Utilize com o OpenCode**:
+4. **Usar com OpenCode** :
+
    ```bash
-   # Configure o OpenCode para utilizar o OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Utilize os modelos MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Gestão de Memória
+#### Gestão de memória
 
-**Importante**: Com 24 GB de memória unificada, apenas **um modelo MLX de grandes dimensões pode ser executado de cada vez**.
+**Importante** : Com memória unificada de 24 GB, apenas** um modelo MLX grande pode ser executado de cada vez** .
 
-- Gemma 26B: ~15,9 GB de memória máxima
-- Qwen 3.8 27B: ~13,1 GB de memória máxima
+- Gemma 26B: memória de pico ~ 15,9 GB
+- Qwen 3.8 27B: ~ 13,1 GB de memória de pico
 
-Tem de gerir esta situação manualmente:
+Deve gerir isso manualmente:
 
-- Execute apenas um servidor MLX de cada vez, ou
-- Execute ambos em máquinas separadas, ou
-- Pare um antes de iniciar o outro
+- Execute apenas um servidor MLX de cada vez ou
+- Execute ambos em máquinas separadas ou
+- Pare um antes de começar o outro
 
-O OmniRoute não gere automaticamente os processos dos servidores MLX — apenas encaminha os pedidos para os endpoints compatíveis com a OpenAI que configurar.
+OmniRoute does not automatically manage MLX server processes — it only routes requests to the OpenAI-compatible endpoints you configure.
 
-#### Suporte para Chamadas de Ferramentas
+#### Suporte para chamada de ferramentas
 
-Ambos os modelos suportam chamadas de ferramentas compatíveis com a OpenAI. Teste com:
+Ambos os modelos suportam chamadas de ferramentas compatíveis com OpenAI. Teste com:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -162,20 +164,20 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "mlx-gemma/gemma-4-26b",
-    "messages": [{"role": "user", "content": "Quanto é 2+2? Utilize a ferramenta de cálculo."}],
-    "tools": [{"type": "function", "function": {"name": "calculator", "description": "Calcular", "parameters": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}}]
+    "messages": [{"role": "user", "content": "What is 2+2? Use the calculator tool."}],
+    "tools": [{"type": "function", "function": {"name": "calculator", "description": "Calculate", "parameters": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}}]
   }'
 ```
 
-#### Resolução de Problemas
+#### Solução de problemas
 
-| Problema                       | Solução                                                                                                               |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| O servidor não inicia          | Consulte `uv run mlx_lm.server --help` e verifique os IDs dos modelos                                                 |
-| Memória insuficiente           | Certifique-se de que apenas um modelo está em execução; feche outras aplicações; consulte o Monitor de Atividade      |
-| Ligação recusada               | Verifique se o servidor está em execução na porta correta (11435/11436)                                               |
-| Respostas lentas               | O primeiro pedido carrega o modelo para a memória (~30-60 s); os pedidos seguintes são rápidos                        |
-| A chamada de ferramentas falha | Certifique-se de que o modelo suporta ferramentas; consulte os registos do OmniRoute para verificar erros de tradução |
+| Problema                      | Solução                                                                                                        |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| O servidor não inicia         | Verifique `uv run mlx_lm.server --help` e verifique o modelo IDs                                               |
+| Sem memória                   | Certifique-se de que apenas um modelo é executado; feche outros aplicativos; verifique o Monitor de atividades |
+| Ligação recusada              | Verifique se o servidor está a correr na porta correcta (11435/11436)                                          |
+| Respostas lentas              | O primeiro pedido carrega o modelo para a memória (~ 30-60s); As solicitações subsequentes são rápidas         |
+| A chamada da ferramenta falha | Garantir que o modelo suporta ferramentas; verifique os registos OmniRoute em busca de erros de tradução       |
 
 ---
 
@@ -270,73 +272,52 @@ Em seguida, utilize `model: "auto"` e o OmniRoute escolherá automaticamente o m
 
 ### OpenAI
 
-1. Obtenha a chave de API: https://platform.openai.com/api-keys
-2. No OmniRoute: Fornecedores → Adicionar fornecedor → OpenAI
-3. Cole a chave de API → Ligar
+1. Obtenha a chave API : <https://platform.openai.com/api-keys>
+2. Em OmniRoute: Fornecedores → Adicionar Fornecedor → OpenAI
+3. Cole a chave API → Connect
 
 ### Anthropic
 
-1. Obtenha a chave de API: https://console.anthropic.com/
-2. No OmniRoute: Fornecedores → Adicionar fornecedor → Anthropic
-3. Cole a chave de API → Ligar
+1. Obtenha a chave API : <https://console.anthropic.com/>
+2. Em OmniRoute: Fornecedores → Adicionar Fornecedor → Anthropic
+3. Cole a chave API → Connect
 
 ### Google (Gemini)
 
-1. Obtenha a chave de API: https://aistudio.google.com/apikey
-2. No OmniRoute: Fornecedores → Adicionar fornecedor → Gemini
-3. Cole a chave de API → Ligar
+1. Obtenha a chave API : <https://aistudio.google.com/apikey>
+2. Em OmniRoute: Fornecedores → Adicionar Fornecedor → Gemini
+3. Cole a chave API → Connect
 
 ### DeepSeek
 
-1. Obtenha a chave de API: https://platform.deepseek.com/
-2. No OmniRoute: Fornecedores → Adicionar fornecedor → DeepSeek
-3. Cole a chave de API → Ligar
+1. Obtenha a chave API : <https://platform.deepseek.com/>
+2. Em OmniRoute: Fornecedores → Adicionar Fornecedor → DeepSeek
+3. Cole a chave API → Connect
 
 ### Qoder: escolha o transporte de credenciais
 
-O Qoder requer credenciais. Os seus dois transportes têm capacidades diferentes; o nome de um modelo
-por si só não identifica o que uma determinada ligação consegue fazer.
+Qoder requer credenciais. Os seus dois transportes possuem capacidades diferentes; o nome do modelo por si só não identifica o que uma ligação específica pode fazer.
 
-| Credencial                                       | Transporte do OmniRoute                             | Chamadas de ferramentas pelo cliente              | Streaming                                                                  |
-| ------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
-| PAT começando por `pt-`                          | Processo `qodercli` local no anfitrião do OmniRoute | Não suportadas                                    | Em buffer: o SSE só é emitido depois de a CLI devolver a resposta completa |
-| Token de acesso que não seja PAT ou chave de API | Endpoint HTTP compatível com OpenAI do DashScope    | Encaminhadas, sujeitas ao modelo/chave a montante | Caminho HTTP/SSE a montante                                                |
+| Credencial                           | transporte OmniRoute                          | Chamada da ferramenta de chamada        | Transmissão                                                          |
+| ------------------------------------ | --------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| PAT começando por `pt-`              | Processo `qodercli` local no host OmniRoute   | Não compatível                          | Buffered: SSE é emitido apenas após CLI devolver a resposta completa |
+| Token de acesso não PAT ou chave API | Endpoint HTTP compatível com DashScope OpenAI | Aprovado, sujeito ao model/key upstream | Caminho HTTP/SSE upstream                                            |
 
-Para uma PAT, instale a CLI do Qoder no mesmo anfitrião ou contentor que o OmniRoute. O executável
-tem de poder ser encontrado como `qodercli`; em alternativa, defina `CLI_QODER_BIN` como o respetivo caminho. Uma CLI
-instalada apenas no anfitrião do Docker não fica automaticamente disponível no contentor. A ausência
-dos binários produz um erro explícito que indica a instalação ou a definição do caminho.
+Para um PAT, instale o Qoder CLI no mesmo host ou contentor que OmniRoute. O executável deve ser detetável como `qodercli` ou definir `CLI_QODER_BIN` como o seu caminho executável. Um CLI instalado apenas no host Docker não está automaticamente presente no contentor. Os binários em falta produzem um erro explícito direcionando-o para a instalação ou configuração do caminho.
 
-O caminho de chat com PAT tem um tempo limite de processo de 45 segundos. Converte a conversa num
-único prompt e invoca a CLI no modo de impressão sem streaming. Pedir `stream: true` altera
-o formato da resposta para SSE; não fornece a entrega incremental de tokens a montante.
-A validação pela CLI/listagem de modelos utiliza um tempo limite separado de 20 segundos. Estes são os valores predefinidos
-atuais do código, não definições configuráveis no painel.
+O caminho do chat PAT tem um tempo limite de processo de 45 segundos. Nivela a conversa num prompt e invoca o CLI no modo de impressão sem streaming. Solicitar `stream: true` altera o envelope de resposta para SSE; não fornece entrega incremental de token upstream. A listagem CLI validation/model utiliza um tempo limite separado de 20 segundos. Estes são padrões de código atuais, não definições configuráveis do painel.
 
-Utilize ligações PAT para chat simples. Os pedidos de agente que incluam `tools` ou `functions`
-legadas excluem as contas PAT durante a seleção de credenciais, incluindo alvos de combinação fixados. Um conjunto
-misto do Qoder ainda pode selecionar a respetiva conta HTTP. As chamadas diretas ao executor PAT também falham
-explicitamente antes de iniciar a CLI, em vez de ignorarem silenciosamente as definições de ferramentas. Esta
-restrição diz respeito às ferramentas fornecidas pelo cliente da API, não a quaisquer ferramentas internas que a CLI do Qoder
-possa utilizar. Uma chave HTTP não garante que todos os modelos suportem ferramentas; continuam a aplicar-se
-as verificações normais das capacidades do modelo.
+Utilize ligações PAT para chat simples. Os pedidos de agente que transportam `tools` ou `functions` herdado eliminam as contas PAT durante a seleção de credenciais, incluindo destinos combinados fixados. Um pool Qoder misto pode ainda selecionar a sua conta HTTP. As chamadas diretas ao executor PAT também falham explicitamente antes de iniciar o CLI em vez de eliminar silenciosamente as definições da ferramenta. Esta restrição diz respeito às ferramentas fornecidas pelo chamador API, e não a quaisquer ferramentas internas que o Qoder CLI possa utilizar. Uma chave HTTP não garante que todos os modelos suportem ferramentas; as verificações normais de capacidade do modelo ainda se aplicam.
 
-O OAuth através do navegador só está disponível quando o administrador configura as cinco definições:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` e `QODER_OAUTH_CLIENT_SECRET`. Por predefinição, estão vazias; uma
-instalação não configurada deve utilizar uma importação de credenciais suportada, em vez de presumir
-que o fluxo de início de sessão através do navegador está pronto.
+O browser OAuth só está disponível quando o administrador define todas as cinco definições: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` e `QODER_OAUTH_CLIENT_SECRET`. O padrão é vazio; uma instalação não configurada deve utilizar uma importação de credenciais suportada em vez de assumir que o fluxo de início de sessão do browser está pronto.
 
-Referências de implementação: [executor do Qoder](../../open-sse/executors/qoder.ts),
-[ambiente de execução da CLI](../../open-sse/services/qoderCli.ts) e
-[configuração do OAuth](../../src/lib/oauth/constants/oauth.ts). O streaming incremental com PAT
-e um tempo limite configurável são melhorias separadas; este comportamento não as garante.
+Referências de implementação: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts) e [OAuth configuration](../../src/lib/oauth/constants/oauth.ts). O streaming incremental PAT e um tempo limite configurável são melhorias separadas; este comportamento não os promete.
 
 ### Groq
 
-1. Obtenha a chave de API: https://console.groq.com/
-2. No OmniRoute: Fornecedores → Adicionar fornecedor → Groq
-3. Cole a chave de API → Ligar
+1. Obtenha a chave API : <https://console.groq.com/>
+2. Em OmniRoute: Fornecedores → Adicionar Fornecedor → Groq
+3. Cole a chave API → Connect
 
 ---
 

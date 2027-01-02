@@ -171,7 +171,7 @@ Obsegi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -229,7 +229,7 @@ Opombe o kritju:
 
 Preden odprete PR, uporabite [Zlato pot prispevka](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), da zaženete fokusirano zanko za tisto, kar ste spremenili. Celoten nabor enot (razdeljen v CI, glejte [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dno pokritosti in raglja (glejte »Opombe o pokritosti« zgoraj) ter produkcijska zgradba so odgovornost CI— ki jih izvajate lokalno, ne doda nobenega signala, ki vam ga preverjanja PR že ne bodo dala, na manjših strojih pa lahko nasiči gostitelja (#8084):
 
-- Zaženite testne datoteke, ki pokrivajo vašo spremembo: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Zaženite testne datoteke, ki pokrivajo vašo spremembo: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Zaženite `npm run lint`
 - Vključite ali posodobite avtomatizirane teste v isti PR vsakič, ko se spremeni produkcijska koda
 - V datotekah `node:test` postavite vsak `await` najvišje ravni (kot je `await import(...)`) pred prvi `test()` / `describe()`: pod `--test-force-exit` se testi, registrirani po njem, ne morejo tiho nikoli zagnati (#18045; uveljavi `npm run check:test-tla-order`)
@@ -241,7 +241,7 @@ Trenutno stanje testa:** 122 testnih datotek enote** pokrivanje:
 - Prevajalci ponudnikov in pretvorba formatov
 - Omejitev hitrosti, odklopnik in odpornost
 - Semantični predpomnilnik, idempotenca, sledenje napredku
-- Operacije baze podatkov in shema (21 modulov DB )
+- Operacije baze podatkov in shema
 - tokovi OAuth in avtentikacija
 - validacija končne točke API (Zod v4)
 - orodja strežnika MCP in uveljavljanje obsega
@@ -298,7 +298,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -316,7 +316,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -408,7 +408,7 @@ Napišite teste enot v `tests/unit/`, ki zajemajo najmanj:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Odprite PR in dodajte `Closes #<issue>` njegovemu opisu.

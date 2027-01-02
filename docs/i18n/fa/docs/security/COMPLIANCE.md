@@ -10,74 +10,59 @@ OmniRoute اقدامات اداری، رویدادهای احراز هویت، �
 
 پیاده سازی در `src/lib/compliance/index.ts` (T-43 — "کنترل های انطباق") و `src/lib/compliance/providerAudit.ts` زندگی می کند. ممیزی مینویسد هرگز پرتاب نمیشود: در صورت شکست، تماس بیصدا بلعیده میشود، بنابراین گزارش حسابرسی نمیتواند جریان درخواست اصلی را بشکند.
 
-## چه چیزهایی ثبت میشوند
+## آنچه ثبت می شود
 
-### رویدادهای ممیزی اداری (`audit_log`)
+### رویدادهای حسابرسی اداری (`audit_log`)
 
-هر فراخوانی `logAuditEvent({ action, actor, target, details, ... })` یک
-ردیف تولید میکند. رشتههای action از الگوی `domain.verb` (یا
-`domain.verb.outcome`) پیروی میکنند. انواع action تأییدشده در کد شامل موارد
-زیر هستند:
+هر تماس به `logAuditEvent({ action, actor, target, details, ... })` یک ردیف ایجاد می کند. رشته های اکشن از الگوی `domain.verb` (یا `domain.verb.outcome`) پیروی می کنند. انواع اقدامات درون درختی تایید شده عبارتند از:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| اقدام                                | منبع                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-هر ورودی شامل `action`، `actor` (بهصورت پیشفرض برابر با `"system"`)،
-`target`، `details`/`metadata` (با قالب JSON)، `ip_address`، `resource_type`،
-`status`، `request_id` و `timestamp` است. کلیدهای حساس (`apiKey`،
-`accessToken`، `refreshToken`، `password`، هر چیزی مطابق با
-`*token`/`*secret`/`*apikey` و موارد مشابه) پیش از نوشتن ردیف، بهصورت بازگشتی
-با `"[redacted]"` جایگزین میشوند.
+هر ورودی `action`، `actor` (پیشفرض به `"system"`)، `target`، `details`/`metadata` (JSON)، `ip_address`، `resource_type`، `status`، `request_id`، و `timestamp` را میگیرد. کلیدهای حساس (`apiKey`، `accessToken`، `refreshToken`، `password`، هر چیزی که با `*token`/`*secret`/`*apikey` و غیره مطابقت داشته باشد) قبل از نوشتن ردیف به صورت بازگشتی به `"[redacted]"` تبدیل میشوند.
 
-ردیفهای `api_key.auth.touch`، فراداده و خواندنهای موفق مربوط به کلید API
-(GET/HEAD) را ثبت میکنند که هرگز به گزارش درخواست نمیرسند: کدام کلید، چه
-زمانی و مسیر نرمالشده؛ این موارد بهصورت تجمیعی ثبت شده و تعدادشان به ۱٬۰۰۰
-ردیف محدود میشود. کلیدهای دارای `noLog` و کلید محیطی نادیده گرفته میشوند.
-نشانی IP و user-agent فراخواننده فقط زمانی اضافه میشوند که feature flag
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` فعال باشد (بهصورت پیشفرض غیرفعال است).
+ردیفهای `api_key.auth.touch` ابردادههای موفق کلید API و خواندههای اکتشافی (GET/HEAD) را ثبت میکنند که هرگز به گزارش درخواست نمیرسند: کدام کلید، چه زمانی، و مسیر نرمالشده، ادغام شده و در 1000 ردیف محدود شده است. کلیدهای دارای `noLog` و کلید محیطی حذف می شوند. آدرس IP تماسگیرنده و عامل کاربر فقط زمانی اضافه میشوند که پرچم ویژگی `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` روشن باشد (به طور پیشفرض خاموش).
 
-### فراخوانیهای ابزار MCP (`mcp_tool_audit`)
+### فراخوانی ابزار MCP (`mcp_tool_audit`)
 
-هر فراخوانی ابزار MCP از طریق
-`open-sse/mcp-server/audit.ts` یک ردیف مینویسد. طرحواره (برگرفته از
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+هر فراخوانی ابزار MCP یک ردیف از طریق `open-sse/mcp-server/audit.ts` می نویسد. طرحواره (از `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Column           | Notes                             |
+| ستون             | یادداشت ها                        |
 | ---------------- | --------------------------------- |
 | `id`             | افزایش خودکار                     |
 | `tool_name`      | شناسه ابزار MCP                   |
-| `input_hash`     | sha256 ورودی (بدون ذخیره payload) |
-| `output_summary` | خلاصه کوتاه و کوتاهشده            |
-| `duration_ms`    | زمان سپریشده                      |
-| `api_key_id`     | فراخواننده (nullable)             |
+| `input_hash`     | ورودی sha256 (بدون بار ذخیره شده) |
+| `output_summary` | خلاصه کوتاه و کوتاه               |
+| `duration_ms`    | زمان دیوار                        |
+| `api_key_id`     | تماس گیرنده (غیرقابل استفاده)     |
 | `success`        | `1` / `0`                         |
-| `error_code`     | کد خطای نهایی هنگام شکست          |
+| `error_code`     | کد خطای ترمینال در صورت خرابی     |
 | `created_at`     | مهر زمانی ISO                     |
 
-### گزارشهای درخواست / استفاده
+### گزارش های درخواست / استفاده
 
-این موارد، دادههای تلهمتری عملیاتی هستند (و دقیقاً ممیزی اداری محسوب
-نمیشوند)، اما از همان خط لوله نگهداری استفاده میکنند:
+اینها تله متری عملیاتی هستند (نه کاملاً حسابرسی مدیریتی) اما خط لوله حفظ یکسانی دارند:
 
-- `usage_history` — خلاصهسازی استفاده بهازای هر درخواست
-- `call_logs` — گزارش کامل هر درخواست (مشمول سقف ردیف، مطابق توضیحات زیر)
-- `proxy_logs` — گزارش ترافیک پراکسی (مشمول سقف ردیف)
-- `request_detail_logs` — گزارش جزئیات قدیمی درخواست (در صورت وجود همچنان پاکسازی میشود)
+- جمع آوری استفاده از `usage_history` — در هر درخواست
+- `call_logs` — گزارش کامل به ازای هر درخواست (با توجه به سرپوش ردیف، به زیر مراجعه کنید)
+- گزارش ترافیک پراکسی `proxy_logs` — (مطابق با محدودیت ردیف)
+- ثبت درخواست تفصیلی میراث `request_detail_logs` — (در صورت وجود همچنان هرس می شود)
 
 ## شِمای ذخیرهسازی
 
@@ -105,18 +90,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## نگهداری و پاکسازی
 
-دو پنجره نگهداری جداگانه در نظر گرفته شده است:
+کنترلهای محیطی برای حفظ گزارش و محدودیتهای ردیف عبارتند از:
 
-| Env var                     | پیش فرض  | اعمال می شود                                                      |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | تریم کلاهک ردیفی برای `call_logs`                                 |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | تریم کلاهک ردیفی برای `proxy_logs`                                |
+| Env var                     | پیش فرض  | اعمال می شود                                     |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | تریم کلاهک ردیفی برای `call_logs`                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | تریم کلاهک ردیفی برای `proxy_logs`               |
 
-`cleanupExpiredLogs()` پاس حفظ را اجرا می کند. پس از راهاندازی سرور از `src/instrumentation-node.ts` بدون انتظار برنامهریزی میشود، بنابراین راهاندازی منتظر نمیماند تا یک بک لاگ بزرگ منقضی شده `usage_history` جمعآوری و حذف شود. پاس در پسزمینه یک روز UTC به ازای هر عبارت اجرا میشود و بین روزها حاصل میشود (مجموعه و حذف هر روز همچنان به صورت همزمان در SQLite اجرا میشود)، و پاس حفظ برنامهریزیشده به جای همپوشانی، پشت سر آن سریال میشود. هر اجرا یک رویداد ممیزی `compliance.cleanup` را با تعداد حذف هر جدول ثبت میکند، و پاس سابقه استفاده یک خط پیشرفت را در هر روز حذف شده ثبت میکند. برای جلوگیری از قفل نوشتن طولانی، برش لاگ پروکسی به صورت دستهای (`BATCH_SIZE = 5000`) انجام میشود. ردیف های منقضی شده `call_logs` و ردیف های بالای سرپوش `call_logs` هر بار 500 حذف می شوند. پاس پس از هر یک از این دستهها به حلقه رویداد تسلیم میشود، بنابراین درخواستها در این بین ارائه میشوند.
+راهاندازی و پاکسازی تاریخچه استفاده برنامهریزیشده هر دو از `retention.usageHistory` استفاده میکنند که در صورت نیاز برای پوشش پنجرههای محدود استفاده فعال گسترش مییابد. اگر مجوز راهاندازی نتواند آن خطمشی را بخواند، حذف سابقه استفاده را رد میکند.
 
-پاکسازی دستی تاریخچه درخواست جدا از نگهداری است. صفحه Request Logs `POST /api/settings/purge-request-history` را فراخوانی می کند که `call_logs`، `request_detail_logs` قدیمی و مصنوعات درخواست محلی را در `${DATA_DIR}/call_logs/` حذف می کند.
+`cleanupExpiredLogs()` پاس حفظ را اجرا می کند. پس از راهاندازی سرور از `src/instrumentation-node.ts` بدون انتظار برنامهریزی میشود، بنابراین راهاندازی منتظر نمیماند تا یک بک لاگ بزرگ منقضی شده `usage_history` جمعآوری و حذف شود. پاس در پسزمینه یک روز UTC به ازای هر عبارت اجرا میشود و بین روزها حاصل میشود (مجموعه و حذف هر روز همچنان به صورت همزمان در SQLite اجرا میشود)، و پاس حفظ برنامهریزیشده به جای همپوشانی، پشت سر آن سریال میشود. هر اجرا یک رویداد ممیزی `compliance.cleanup` را با تعداد حذف هر جدول ثبت میکند و پاس سابقه استفاده یک خط پیشرفت را در هر روز حذف شده ثبت میکند. برای جلوگیری از قفل نوشتن طولانی، برش لاگ پروکسی به صورت دستهای (`BATCH_SIZE = 5000`) انجام میشود. ردیفهای `call_logs` منقضی شده و ردیفهای بالای سرپوش `call_logs` هر بار ۵۰۰ حذف میشوند. پاس پس از هر یک از این دستهها به حلقه رویداد تسلیم میشود، بنابراین درخواستها در این بین ارائه میشوند.
+
+پاکسازی تاریخچه درخواست دستی از حفظ جدا است. صفحه Request Logs `POST /api/settings/purge-request-history` را فراخوانی میکند که `call_logs`، `request_detail_logs` قدیمی و آرتیفکتهای درخواست محلی را تحت `${DATA_DIR}/call_logs/` حذف میکند.
 
 پیشفرضها در `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) تعریف میشوند.
 
@@ -150,28 +137,24 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| نقطه پایانی                 | متد   | توضیحات                                          | احراز هویت |
-| --------------------------- | ----- | ------------------------------------------------ | ---------- |
-| `/api/compliance/audit-log` | `GET` | ورودیهای صفحهبندیشده ممیزی مدیر همراه با فیلترها | management |
-| `/api/mcp/audit`            | `GET` | ورودیهای صفحهبندیشده ممیزی ابزار MCP             | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | آمار تجمیعشده ممیزی MCP                          | (open-sse) |
+| نقطه پایانی                 | روش   | توضیحات                                         | احراز هویت |
+| --------------------------- | ----- | ----------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET` | ورودی های حسابرسی مدیریت صفحه بندی شده با فیلتر | مدیریت     |
+| `/api/mcp/audit`            | `GET` | ورودی های حسابرسی ابزار MCP صفحه بندی شده       | (sse باز)  |
+| `/api/mcp/audit/stats`      | `GET` | مجموع آمار ممیزی MCP                            | (sse باز)  |
 
-در حال حاضر هیچ نقطه پایانی برای خروجی CSV ارائه نمیشود — دادهها را از داشبورد صادر کنید یا
-پایگاه داده SQLite را مستقیماً پرسوجو کنید.
+هیچ نقطه پایانی صادرات CSV امروز ارسال نمی شود صادرات — از داشبورد یا پرس و جو از پایگاه داده SQLite به طور مستقیم.
 
-### پرسوجوی `/api/compliance/audit-log`
+### استعلام `/api/compliance/audit-log`
 
-پارامترهای پرسوجوی پشتیبانیشده (همگی اختیاری هستند و تمام فیلترهای متنی از
-تطبیق `LIKE %value%` استفاده میکنند):
+پارامترهای پرس و جو پشتیبانی شده (همه اختیاری هستند، همه از تطبیق `LIKE %value%` برای فیلترهای متن استفاده می کنند):
 
-- `action`، `actor`، `target`، `resourceType` (یا `resource_type`)،
-  `status`، `requestId` (یا `request_id`)
-- `from` / `since`، `to` / `until` — برچسبهای زمانی ISO
-- `limit` (پیشفرض `50`، حداقل `1`، حداکثر `500`)
+- `action`، `actor`، `target`، `resourceType` (یا `resource_type`)، `status`، `requestId` (یا `request_id`)
+- `from` / `since`، `to` / `until` — ISO مُهرهای زمانی، یا تاریخ به تنهایی (`YYYY-MM-DD`). یک تاریخ به تنهایی از نیمه شب UTC در `from` / `since` شروع می شود و تمام روز را شامل می شود، به UTC، به `to` / `until`
+- `limit` (پیشفرض `50`، min `1`، حداکثر `500`)
 - `offset` (پیشفرض `0`، حداکثر `10_000`)
 
-پاسخ یک آرایه JSON است. فراداده صفحهبندی در هدرها بازگردانده میشود:
-`x-total-count`، `x-page-limit`، `x-page-offset`.
+پاسخ یک آرایه JSON است. ابرداده صفحهبندی در سرصفحهها بازگردانده میشود: `x-total-count`، `x-page-limit`، `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

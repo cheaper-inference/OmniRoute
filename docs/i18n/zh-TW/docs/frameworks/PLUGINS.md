@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`、 `--context`和`--api-key`是`omniroute`的選項。不要在命令中再次聲明它們：從`cmd.optsWithGlobals()`讀取它們，如上所述。
+
 ## 外掛程式內容 API
 
 傳遞給 `register(program, ctx)` 的 `ctx` 物件：

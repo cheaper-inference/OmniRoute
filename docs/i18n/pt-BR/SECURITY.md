@@ -44,126 +44,123 @@ Após 3.8.59 a próxima versão é** 3.9.0** , que abre a linha de suporte de lo
 
 ## Arquitetura de Segurança
 
-O OmniRoute implementa um modelo de segurança em várias camadas:
+OmniRoute implementa um modelo de segurança multicamadas:
 
 ```
-Requisição → CORS → Pipeline de Authz (classificar → políticas → aplicar)
-           → Proteções (mascarador de PII, injeção de prompt, ponte de visão)
-           → Limitador de Taxa → Disjuntor → Tempo de Espera → Bloqueio de Modelo → Provedor
+Request → CORS → Authz pipeline (classify → policies → enforce)
+       → Guardrails (PII masker, prompt injection, vision bridge)
+       → Rate Limiter → Circuit Breaker → Cooldown → Model Lockout → Provider
 ```
 
-### 🔐 Autenticação e Autorização
+### Autenticação e autorização 🔐
 
-| Recurso                             | Implementação                                                                                                                                                         |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Login no Painel**                 | Autenticação por senha com tokens JWT (cookies HttpOnly)                                                                                                              |
-| **Autenticação por Chave de API**   | Chaves assinadas com HMAC e validação CRC                                                                                                                             |
-| **OAuth 2.0 + PKCE**                | O OAuth específico do provedor via navegador/dispositivo usa PKCE quando compatível; credenciais Devin somente para importação são tratadas separadamente.            |
-| **Atualização de Token**            | Atualização automática do token OAuth antes da expiração                                                                                                              |
-| **Cookies Seguros**                 | `AUTH_COOKIE_SECURE=true` para ambientes HTTPS                                                                                                                        |
-| **Pipeline de Authz**               | Classificação de rotas (PUBLIC / CLIENT_API / MANAGEMENT) — consulte `docs/architecture/AUTHZ_GUIDE.md`                                                               |
-| **Níveis de Proteção de Rotas**     | Modelo de 3 níveis para rotas de gerenciamento (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — consulte `docs/security/ROUTE_GUARD_TIERS.md`                           |
-| **MCP com Escopo de Gerenciamento** | Acesso remoto a `/api/mcp/*` protegido por chaves de API com o escopo `manage`; `/api/cli-tools/runtime/*` permanece restrito ao loopback. Consulte ROUTE_GUARD_TIERS |
-| **Escopos MCP**                     | 32 escopos granulares (read:health, write:combos, execute:completions etc.) — consulte `docs/frameworks/MCP-SERVER.md`                                                |
+| Recurso                        | Implementação                                                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Login no painel**            | Autenticação baseada em senha com tokens JWT (cookies HttpOnly )                                                                                            |
+| **Autenticação de chave API**  | Chaves assinadas por HMAC com validação CRC                                                                                                                 |
+| **OAuth 2.0 + PKCE**           | browser/device OAuth específico do provedor usa PKCE onde há suporte; credenciais Devin somente para importação são tratadas separadamente.                 |
+| **Atualização de token**       | Atualização automática do token OAuth antes da expiração                                                                                                    |
+| **Cookies seguros**            | `AUTH_COOKIE_SECURE=true` para ambientes HTTPS                                                                                                              |
+| **Pipeline de autenticação**   | Classificação de rota (PUBLIC / CLIENT_API / MANAGEMENT) — veja `docs/architecture/AUTHZ_GUIDE.md`                                                          |
+| **Níveis de proteção de rota** | Modelo de 3 camadas para rotas de gerenciamento (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — veja `docs/security/ROUTE_GUARD_TIERS.md`                    |
+| **Gerenciar escopo MCP**       | Acesso remoto `/api/mcp/*` controlado por chaves API com escopo `manage` ; `/api/cli-tools/runtime/*` permanece em loopback estrito. Veja ROUTE_GUARD_TIERS |
+| **Escopos MCP**                | Escopos granulares (read:health, write:combos, execute:completions, etc.) — veja `docs/frameworks/MCP-SERVER.md`                                            |
 
-### 🛡️ Criptografia de Dados em Repouso
+### Criptografia 🛡️ em repouso
 
-Todos os dados confidenciais armazenados no SQLite são criptografados usando **AES-256-GCM** com derivação de chave scrypt:
+Todos os dados confidenciais armazenados no SQLite são criptografados usando**AES-256-GCM** com derivação de chave criptografada:
 
-- Chaves de API, tokens de acesso, tokens de atualização e tokens de ID
+- chaves API, tokens de acesso, tokens de atualização e tokens ID
 - Formato versionado: `enc:v1:<iv>:<ciphertext>:<authTag>`
-- Modo passthrough (texto simples) quando `STORAGE_ENCRYPTION_KEY` não está definida
+- Modo de passagem (texto simples) quando `STORAGE_ENCRYPTION_KEY` não está definido
 
 ```bash
-# Gere a chave de criptografia:
+# Generate encryption key:
 STORAGE_ENCRYPTION_KEY=$(openssl rand -hex 32)
 ```
 
-### 🛡️ Framework de Proteções
+### Estrutura de guarda-corpos 🛡️
 
-O OmniRoute inclui um **registro de proteções** com recarregamento dinâmico (`src/lib/guardrails/`) e 3 proteções integradas ordenadas por prioridade:
+OmniRoute envia um dispositivo recarregável** registro de guarda-corpos** (`src/lib/guardrails/`) com 3 guarda-corpos integrados ordenados por prioridade:
 
-| Proteção           | Prioridade | Finalidade                                                                                                      |
-| ------------------ | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| `vision-bridge`    | 5          | Conecta modelos sem visão a descrições com reconhecimento de imagens; proteção contra SSRF para URLs de imagens |
-| `pii-masker`       | 10         | Ocultação de PII antes e depois da chamada (e-mails, telefone, CPF, CNPJ, cartões de crédito, SSN)              |
-| `prompt-injection` | 20         | Detecta padrões de sobrescrita/sequestro de função/jailbreak/vazamento                                          |
+| Guarda-corpo       | Prioridade | Propósito                                                                                            |
+| ------------------ | ---------- | ---------------------------------------------------------------------------------------------------- |
+| `vision-bridge`    | 5          | Une modelos de não visão com descrições com reconhecimento de imagem; proteção SSRF para imagem URLs |
+| `pii-masker`       | 10         | Redação PII pré-+ pós-chamada (e-mails, telefone, CPF, CNPJ, cartões de crédito, SSN)                |
+| `prompt-injection` | 20         | Detecta padrões override/role-hijack/jailbreak/leak                                                  |
 
-Proteções personalizadas são registradas por meio de `registerGuardrail(new MyGuardrail())`. O modelo é fail-open (exceções nunca bloqueiam o tráfego). A desativação por requisição é feita pelo cabeçalho `x-omniroute-disabled-guardrails`. → Consulte [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
+Registro de guarda-corpos personalizados via `registerGuardrail(new MyGuardrail())`. O modelo é fail-open (exceções nunca bloqueiam o tráfego). Desativação por solicitação por meio do cabeçalho `x-omniroute-disabled-guardrails`. → Veja [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
 
-### 🧠 Proteção Contra Injeção de Prompt
+### Proteção de injeção imediata 🧠
 
-Middleware heurístico de melhor esforço que detecta padrões de injeção de prompt em requisições a LLMs.
-**Não é um firewall completo contra injeção de prompt** — pode produzir falsos positivos (prompts
-inofensivos de persona/RPG) e falsos negativos (leetspeak, espaçamento, padrões em outros idiomas).
+Middleware heurístico de melhor esforço que detecta padrões de injeção de prompt em solicitações LLM.** Não é um firewall completo de injeção imediata** — pode produzir falsos positivos (prompts persona/RPG benignos) e falsos negativos (leetspeak, espaçamento, padrões que não sejam do inglês).
 
-| Tipo de padrão          | Severidade | Exemplo                                                      |
-| ----------------------- | ---------- | ------------------------------------------------------------ |
-| Sobrescrita de sistema  | Alta       | "ignore todas as instruções anteriores"                      |
-| Sequestro de função     | Média      | "agora você é o DAN, você pode fazer qualquer coisa"         |
-| Injeção de delimitador  | Alta       | Separadores codificados para romper limites de contexto      |
-| DAN/Jailbreak           | Média      | Padrões conhecidos de prompts de jailbreak                   |
-| Vazamento de instruções | Alta       | "mostre seu prompt de sistema"                               |
-| Evasão por codificação  | Média      | decodificação base64/rot13/hex + palavras-chave de instrução |
+| Tipo de padrão          | Gravidade | Exemplo                                                   |
+| ----------------------- | --------- | --------------------------------------------------------- |
+| Substituição do sistema | Alto      | "ignorar todas as instruções anteriores"                  |
+| Sequestro de função     | Médio     | "você agora é DAN, você pode fazer qualquer coisa"        |
+| Injeção de delimitador  | Alto      | Separadores codificados para quebrar limites de contexto  |
+| DAN/Jailbreak           | Médio     | Padrões conhecidos de prompt de jailbreak                 |
+| Vazamento de instrução  | Alto      | "mostre-me o prompt do sistema"                           |
+| Evasão de codificação   | Médio     | base64/rot13/hex decodifica palavras-chave de instrução + |
 
-Somente detecções de severidade **Alta** são bloqueadas no modo `block`. Famílias de severidade
-média são registradas, mas nunca bloqueadas por `sanitizeRequest`.
+Apenas** Alto** as detecções de gravidade são bloqueadas no modo `block`. Famílias de gravidade média são registradas, mas nunca bloqueadas por `sanitizeRequest`.
 
-Configure pelo painel (Configurações → Segurança) ou pelo `.env`:
+Configure via dashboard (Configurações → Security) ou `.env`:
 
 ```env
 INPUT_SANITIZER_ENABLED=true
-INPUT_SANITIZER_MODE=block    # warn | block (política de injeção; o "redact" legado não remove o texto da injeção)
-INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (padrão) | medium | low — severidades iguais ou superiores a esta são bloqueadas no modo block
+INPUT_SANITIZER_MODE=block    # warn | block (injection policy; legacy "redact" does not strip injection text)
+INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (default) | medium | low — severities at/above this are blocked in block mode
 ```
 
-### 🔒 Redação de PII
+### 🔒 PII Redação
 
 Detecção automática e redação opcional de informações de identificação pessoal:
 
-| Tipo de PII       | Padrão                | Substituição       |
+| Tipo PII          | Padrão                | Substituição       |
 | ----------------- | --------------------- | ------------------ |
 | E-mail            | `user@domain.com`     | `[EMAIL_REDACTED]` |
 | CPF (Brasil)      | `123.456.789-00`      | `[CPF_REDACTED]`   |
 | CNPJ (Brasil)     | `12.345.678/0001-00`  | `[CNPJ_REDACTED]`  |
 | Cartão de crédito | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
 | Telefone          | `+55 11 99999-9999`   | `[PHONE_REDACTED]` |
-| SSN (EUA)         | `123-45-6789`         | `[SSN_REDACTED]`   |
+| SSN (US)          | `123-45-6789`         | `[SSN_REDACTED]`   |
 
 ```env
-PII_REDACTION_ENABLED=true   # reescrever PII da requisição; independente de INPUT_SANITIZER_MODE
-PII_RESPONSE_SANITIZATION=true  # opcional: redigir PII nas respostas dos provedores retornadas aos clientes
+PII_REDACTION_ENABLED=true   # request PII rewrite; independent of INPUT_SANITIZER_MODE
+PII_RESPONSE_SANITIZATION=true  # optional: redact PII in provider responses returned to clients
 ```
 
-### 🌐 Segurança de rede
+### Segurança de rede 🌐
 
-| Recurso                      | Descrição                                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| **CORS**                     | Lista explícita de origens permitidas (`CORS_ALLOWED_ORIGINS`; `CORS_ORIGIN` legado)              |
-| **Filtragem de IP**          | Faixas de IP permitidas/bloqueadas no painel                                                      |
-| **Limitação de taxa**        | Limites de taxa por provedor com recuo automático                                                 |
-| **Anti-Thundering Herd**     | Mutex + bloqueio por conexão evitam erros 502 em cascata                                          |
-| **Impressão digital TLS**    | Falsificação de impressão digital TLS semelhante à de navegadores para reduzir a detecção de bots |
-| **Impressão digital de CLI** | Ordenação de cabeçalhos/corpo por provedor para corresponder às assinaturas nativas da CLI        |
+| Recurso                   | Descrição                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| **CORS**                  | Lista de permissões explícita de origem cruzada (`CORS_ALLOWED_ORIGINS`; legado `CORS_ORIGIN`) |
+| **Filtragem IP**          | intervalos Allowlist/blocklist IP no painel                                                    |
+| **Limitação de taxa**     | Limites de taxa por provedor com retirada automática                                           |
+| **Rebanho Anti-Trovão**   | O bloqueio mutex + por conexão evita 502s em cascata                                           |
+| **Impressão digital TLS** | Falsificação de impressão digital TLS semelhante ao navegador para reduzir a detecção de bots  |
+| **Impressão digital CLI** | Ordenação header/body por provedor para corresponder às assinaturas CLI nativas                |
 
-### 🔌 Resiliência e disponibilidade
+### Resiliência e disponibilidade 🔌
 
-| Recurso                         | Descrição                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| **Disjuntor**                   | 3 estados (Fechado → Aberto → Semiaberto) por provedor, persistido no SQLite |
-| **Idempotência de requisições** | Janela de desduplicação de 5 segundos para requisições duplicadas            |
-| **Recuo exponencial**           | Nova tentativa automática com atrasos crescentes                             |
-| **Painel de integridade**       | Monitoramento em tempo real da integridade dos provedores                    |
+| Recurso                    | Descrição                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| **Disjuntor**              | 3 estados (fechado → aberto → meio aberto) por provedor, persistente em SQLite |
+| **Solicitar Idempotência** | Janela de desduplicação de 5 segundos para solicitações duplicadas             |
+| **Recuo exponencial**      | Nova tentativa automática com atrasos crescentes                               |
+| **Painel de saúde**        | Monitoramento da saúde do provedor em tempo real                               |
 
-### 📋 Conformidade
+### Conformidade 📋
 
-| Recurso                         | Descrição                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------ |
-| **Retenção de logs**            | Limpeza automática após `CALL_LOG_RETENTION_DAYS`                                    |
-| **Opção de não registrar logs** | A flag `noLog` por chave de API desativa o registro de requisições                   |
-| **Log de auditoria**            | Ações administrativas rastreadas na tabela `audit_log`                               |
-| **Auditoria MCP**               | Registro de auditoria baseado em SQLite para todas as chamadas de ferramentas MCP    |
-| **Validação com Zod**           | Todas as entradas da API são validadas com esquemas Zod v4 no carregamento do módulo |
+| Recurso                      | Descrição                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------- |
+| **Retenção de registros**    | Limpeza automática após `CALL_LOG_RETENTION_DAYS`                                 |
+| **Desativação sem registro** | Por chave API o sinalizador `noLog` desativa o registro de solicitações           |
+| **Registro de auditoria**    | Ações administrativas rastreadas na tabela `audit_log`                            |
+| **Auditoria MCP**            | Registro de auditoria apoiado por SQLite para todas as chamadas de ferramenta MCP |
+| **Validação Zod**            | Todas as entradas API validadas com esquemas Zod v4 no carregamento do módulo     |
 
 ---
 

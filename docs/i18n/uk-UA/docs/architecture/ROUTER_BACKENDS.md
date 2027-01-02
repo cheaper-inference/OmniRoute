@@ -74,11 +74,11 @@
 
 ## Сервер маршрутизації ретрансляції Axis B — (сторона відправлення)
 
-Лише проксі-шлях ретрансляції `/api/v1/relay/chat/completions` вибирає серверну частину відправлення; основна поверхня `/api/v1/chat/completions` ніколи не звертається до `routingBackend.ts`.
+Проксі-шлях ретрансляції `/api/v1/relay/chat/completions` вибирає серверну частину відправлення. `/v1/chat/completions` і `/v1/messages` зчитують однакові параметри через `src/shared/services/bifrost/bifrostRouting.ts` і зберігають деякі запити на рідному конвеєрі: див. [Кінцеві точки Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Вибір** (`resolveRelayRoutingBackend`): один глобальний перемикач env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Якщо не встановлено, `auto` коли Bifrost налаштовано,+ увімкнено, інакше `ts`.
 - **Поведінка:**
-  - `bifrost` (примусово): збій Bifrost → жорсткий `502`, без резервного варіанту.
+  - `bifrost` (примусово): збій Bifrost → жорсткий `502`, без резервного варіанту. Запит, який залишається рідним (увімкнено перемикач редагування, або агент-охоронець відмовив би клієнту), обслуговується рідним конвеєром.
   - `auto`: спробуй Біфрост, на failure/cooldown тихо провалиться на рідну.
   - `ts` / post-fallback: власний конвеєр `open-sse` translator/executor.
 - **Зарядка:** per-`baseUrl` відмова відновлення в `bifrostCooldown.ts`.

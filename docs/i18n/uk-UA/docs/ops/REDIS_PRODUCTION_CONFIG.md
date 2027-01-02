@@ -76,8 +76,8 @@ const redis = new Redis(REDIS_URL, {
 
 **Ключові компроміси:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — надає перевагу для виробництва, тому тимчасові перезапуски Redis не призводять до негайної помилки кожного запиту. Резервне копіювання в пам’яті в `checkRateLimit()` поглинає шлях відмови.
-- `lazyConnect: true` — уникає залежності запуску від того, що Redis працює до того, як сервер почне приймати з’єднання.
+- `maxRetriesPerRequest: null` + `retryStrategy` — надає перевагу для виробництва, тому тимчасові перезапуски Redis не призводять до негайної помилки кожного запиту. Резервне копіювання в пам'яті в `checkRateLimit()` поглинає шлях відмови.
+- `lazyConnect: true` — уникає залежності запуску від роботи Redis до того, як сервер почне приймати з’єднання.
 - `enableAutoPipelining: true` — зменшує зворотні передачі для одночасних перевірок обмеження швидкості; вигідно при > 50 RPS на одне підключення.
 
 ### 2. Конфігурація сервера Redis (`redis.conf`)
@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Налаштування створення Docker
 
-Prod compose (`docker-compose.prod.yml`) використовує `redis:8.8.5-alpine`. додати:
+Prod compose (`docker-compose.prod.yml`) використовує `redis:8.8.6-alpine`. додати:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -153,14 +153,14 @@ redis:
 Ключові показники, на які варто звернути увагу:
 
 - **Вигнані ключі / сек** — якщо постійно не дорівнює нулю, збільшити `maxmemory`
-- **Заблоковані клієнти** — відмінний від нуля передбачає повільні сценарії Lua або високу конкуренцію
+- **Заблоковані клієнти** — відмінне від нуля передбачає повільні сценарії Lua або високу конкуренцію
 - **Відхилені підключення** — обмеження з'єднання досягнуто; рідко при 20 підключеннях
 
 ### 6. Redis-сумісні сервери
 
-Будь-який сервер, який тут використовується, повинен запускати сценарії Lua: обмежувач швидкості становить один `EVAL`. На сервері без Lua `checkRateLimit()` реєструє `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` і підраховує для кожного процесу, тому кожна репліка встановлює обмеження самостійно. Спільне сховище спорідненості сеансу (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) також зчитує та оновлює піни за допомогою `EVAL`; без Lua він реєструє `[SESSION_AFFINITY] Redis error; falling back to SQLite.`, і кожна репліка зберігає власні шпильки. Інші робочі навантаження використовують прості команди (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, хеші та набори), а серверна частина Redis семантичного кешу не надсилає команди `FT.*`.
+Будь-який сервер, який тут використовується, повинен запускати сценарії Lua: обмежувач швидкості становить один `EVAL`. На сервері без Lua `checkRateLimit()` реєструє `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` і підраховує для кожного процесу, тому кожна репліка самостійно встановлює обмеження. Спільне сховище спорідненості сеансу (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) також зчитує та оновлює піни за допомогою `EVAL`; без Lua він реєструє `[SESSION_AFFINITY] Redis error; falling back to SQLite.`, і кожна репліка зберігає власні шпильки. Інші робочі навантаження використовують прості команди (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, хеші та набори), а серверна частина Redis семантичного кешу не надсилає команди `FT.*`.
 
-Перевірено за допомогою OmniRoute 3.8.52: KiviDB 1.2.0 із зображенням Lua (`kividb/kividb:v1.2.0-lua`). Обмежувач швидкості (включаючи другий процес, який спільно використовує лічильники), кеш автентифікації, сховище квот, автоматичний вимикач розігріву, сховище семантичного кешу та запит `/v1/chat/completions` через обробник чату пройшли 18 із 19 перевірок, які проходять у Redis 8.10.3. Той, який відрізняється: `INCRBYFLOAT` зберігає `0.1 + 0.2` як `0.30000000000000004` де Redis зберігає `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Сховище квот аналізує обидва за допомогою `parseFloat`, але ці два числа відрізняються останніми цифрами, тому порівняння, яке потрапляє точно на межу квоти, може вийти по-різному. Сховище афінності сеансу не було частиною цього запуску. ( [налаштування](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [результати](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Перевірено за допомогою OmniRoute 3.8.52: KiviDB 1.2.0 із зображенням Lua (`kividb/kividb:v1.2.0-lua`). Обмежувач швидкості (включаючи другий процес, який спільно використовує лічильники), кеш автентифікації, сховище квот, автоматичний вимикач розігріву, сховище семантичного кешу та запит `/v1/chat/completions` через обробник чату пройшли 18 із 19 перевірок, які проходять у Redis 8.10.3. Той, який відрізняється: `INCRBYFLOAT` зберігає `0.1 + 0.2` як `0.30000000000000004` де Redis зберігає `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Сховище квот аналізує обидва за допомогою `parseFloat`, але ці два числа відрізняються останніми цифрами, тому порівняння, яке потрапляє точно на межу квоти, може вийти по-різному. Сховище схожості сеансу не було частиною цього запуску. ( [налаштування](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [результати](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Резервний кеш автентифікації — Redis→SQLite                                          |
 | `src/lib/quota/redisQuotaStore.ts` | Окремий клієнт Redis для додаткового зберігання квот                                 |
 | `src/lib/quota/storeFactory.ts`    | Перемикання між драйверами квот `sqlite` та `redis`                                  |
-| `docker-compose.prod.yml`          | Контейнер Prod Redis (зображення `redis:8.8.5-alpine`)                               |
+| `docker-compose.prod.yml`          | Контейнер Prod Redis (зображення `redis:8.8.6-alpine`)                               |
 | `.env.example`                     | Redis env vars документація                                                          |
 | `src/app/api/local/redis/`         | маршрути API для оркестровки контейнера розробника                                   |
 | `bin/cli/commands/redis.mjs`       | Команди CLI для оркестровки контейнера розробника                                    |

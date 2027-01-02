@@ -784,19 +784,18 @@ Bealach → Réamheitilt CORS → Bailíochtú an choirp (Zod) → Fíordheimhni
 
 ## Uirlisí MCP (8)
 
-Cláraithe in `open-sse/mcp-server/` in éineacht leis na huirlisí atá ann cheana. Faoi raon feidhme
-an cheada `gamification`.
+Cláraithe i [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Dearbhaíonn an chlárlann `read:gamification` do na huirlisí léite agus `write:gamification` le haghaidh aistriú agus cruthú cuireadh. Marcálann `?` ionchur is féidir a fhágáil ar lár.
 
-| Uirlis                     | Cur síos                                                     | Scéimre Ionchuir             |           |
-| -------------------------- | ------------------------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | Faigh clár ceannairí do raon/tréimhse                        | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Faigh rang an ghlaoiteora agus a chomharsana                 | `{ scope }`                  |
-| `gamification_profile`     | Faigh achoimre ar XP, leibhéal, teideal agus sraith          | `{}`                         |
-| `gamification_badges`      | Liostaigh suaitheantais tuillte nó gach sainmhíniú           | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Seol comharthaí chuig úsáideoir eile                         | `{ to, amount }`             |
-| `gamification_invite`      | Gin nó liostaigh cóid chuiridh                               | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Liostaigh nó ceangail freastalaithe pobail                   | `{ action, token? }`         |
-| `gamification_anomalies`   | Féach ar thuairiscí aimhrialtachtaí (raon feidhme riarthóra) | `{ limit?, since? }`         |
+| Uirlis                     | Cur síos                                                                              | Scéimre ionchuir                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Faigh rátálacha ceannairí le haghaidh raon feidhme                                    | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; réamhshocraithe `global`), `limit?` (uimhir, 1–100; réamhshocraithe 50) |
+| `gamification_rank`        | Faigh céim eochair API i raon feidhme an chláir cheannaire                            | `apiKeyId` (teaghrán), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; `global` réamhshocraithe )                       |
+| `gamification_profile`     | Faigh XP, leibhéal, teideal, stríoc agus suaitheantais le haghaidh eochair API        | `apiKeyId` (teaghrán)                                                                                                                   |
+| `gamification_badges`      | Liostaigh sainmhínithe suaitheantais nó suaitheantais tuillte le haghaidh eochair API | `apiKeyId?` (teaghrán), `category?` (teaghrán)                                                                                          |
+| `gamification_transfer`    | Aistrigh comharthaí idir eochracha API                                                | `fromApiKeyId` (teaghrán), `toApiKeyId` (teaghrán), `amount` (uimhir dhearfach), `reason?` (teaghrán)                                   |
+| `gamification_invite`      | Cruthaigh comhartha cuirí le haghaidh nasc freastalaí                                 | `apiKeyId` (teaghrán), `serverUrl?` (teaghrán), `maxUses?` (uimhir dhearfach; réamhshocraithe 1)                                        |
+| `gamification_servers`     | Liostaigh freastalaithe pobail nasctha                                                | `{}`                                                                                                                                    |
+| `gamification_anomalies`   | Faigh gníomhaíocht XP aimhrialta bratach (riarthóir amháin)                           | `{}`                                                                                                                                    |
 
 ---
 

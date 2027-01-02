@@ -170,7 +170,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -228,7 +228,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Նախքան PR բացելը, օգտագործեք [Contribution Golden Path-ը](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ՝ ձեր փոխածի համար կենտրոնացված օղակը գործարկելու համար: Ամբողջ միավորի փաթեթը (հատված CI ով, տե՛ս [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ծածկույթի հատակը և զրահը (տես վերևում գտնվող «Ծածկույթի նշումները») և արտադրության կառուցումը CI ի պատասխանատվությունն է, — դրանք տեղական գործարկելը ազդանշան չի տալիս, որ PR ստուգումները արդեն չեն տա ձեզ, իսկ ավելի փոքր մեքենաներում այն կարող է հագեցնել հյուրընկալողը (#8084):
 
-- Գործարկեք փորձնական ֆայլերը, որոնք ծածկում են ձեր փոփոխությունը՝ `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Գործարկեք փորձնական ֆայլերը, որոնք ծածկում են ձեր փոփոխությունը՝ `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Run `npm run lint`
 - Ներառեք կամ թարմացրեք ավտոմատ թեստերը նույն PR ում, երբ արտադրության ծածկագիրը փոխվում է
 - `node:test` ֆայլերում դրեք ամեն վերին մակարդակի `await` (օրինակ՝ `await import(...)`) առաջին `test()` / `describe()` առաջ: `--test-force-exit` տակ, այն հետո գրանցված թեստերը երբեք չեն կարող լուռ գործարկել (#18045, ուժի մեջ է `npm run check:test-tla-order` կողմից)
@@ -240,7 +240,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - Մատակարարի թարգմանիչներ և ձևաչափի փոխակերպում
 - Փոխարժեքի սահմանափակում, անջատիչ և ճկունություն
 - Իմաստային քեշ, անզորություն, առաջընթացի հետևում
-- Տվյալների բազայի գործառնություններ և սխեման (21 DB մոդուլ)
+- Տվյալների բազայի գործառնություններ և սխեման
 - OAuth հոսքերը և նույնականացումը
 - API վերջնակետի վավերացում (Zod v4)
 - MCP սերվերի գործիքներ և շրջանակի կիրարկում
@@ -296,7 +296,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -314,7 +314,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -392,7 +392,7 @@ docs/
 ## Ամրագրեք անվճար պլանը 10 րոպեում
 
 1. Բացեք մատակարարի պաշտոնական էջը: Պատճենեք նախադասությունը կամ JSON դաշտը, որը ցույց է տալիս փոփոխությունը:
-2. Գտեք տողը `open-sse/config/freeModelCatalog.data.ts` ում: Անհրաժեշտության դեպքում թարմացրեք `monthlyTokens`, `freeType` կամ IDs : Թարմացրեք `// evidence:` մեկնաբանությունը URL ով, ամսաթվով և մեջբերումով: Սահմանեք `FREE_CATALOG_CURATED_AT` ամսաթիվը, երբ ստուգել եք աղբյուրը:
+2. Գտեք տողը `open-sse/config/freeModelCatalog.data.ts` ում: Անհրաժեշտության դեպքում թարմացրեք `monthlyTokens`, `freeType` կամ IDs ը: Թարմացրեք `// evidence:` մեկնաբանությունը URL ով, ամսաթվով և մեջբերումով: Սահմանեք `FREE_CATALOG_CURATED_AT` ամսաթիվը, երբ ստուգել եք աղբյուրը:
 3. Մի շարքի համար, որը դեռևս տրամադրում է անվճար մուտք, գործարկեք օգնականը թարմացված մատակարարի և մոդելի IDs ի և URL պաշտոնական աղբյուրի հետ:
 
    ```bash
@@ -406,7 +406,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Բացեք PR ն և ավելացրեք `Closes #<issue>` դրա նկարագրությանը:

@@ -171,7 +171,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -213,13 +213,13 @@ npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robi
 npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Awọn akọsilẹ agbegbe:
+Awọn akọsilẹ ibora:
 
 - `npm run test:coverage` ko `coverage/` kuro ṣaaju ṣiṣe `c8`. O ṣe iwọn agbegbe orisun fun suite idanwo ẹyọkan akọkọ, yọkuro `tests/**`, ati pẹlu `open-sse/**`.
 - Awọn asia `--check-coverage` rẹ fi agbara mu 60% statements/lines/functions/branches. Iyẹn ni ilẹ pipe ti Ofin Lile 9 ni [`AGENTS.md`](../../../AGENTS.md), kii ṣe igi ti o pinnu ibeere fa.
 - Pẹpẹ ìdènà ni ratchet agbegbe: awọn metiriki `coverage.*` ni [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), ṣe idajọ nipasẹ CI** Ibora** ṣayẹwo. Ka awọn iye lọwọlọwọ lati faili yẹn, kii ṣe lati doc kan: itusilẹ naa mu wọn pọ pẹlu `npm run quality:ratchet -- --update`. Ṣiṣe ti o kọja ilẹ 60% tun le kuna ratchet naa.
 - Lori ẹrọ idagbasoke aṣoju kan monolithic `npm run test:coverage` le ma pari. Gbogbo suite kọ awọn mewa ti gigabytes ti agbegbe V8 aise, ati `c8` ṣe agbo gbogbo rẹ ni ipari ṣiṣe. CI ko ṣiṣe ni ọna naa. Shard ọkọọkan ṣe agbo agbegbe ti ara rẹ, ati pe iṣẹ Ibora daapọ awọn abajade shard sinu ijabọ kan ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), awọn apakan “agbegbe Unit: merged per shard” ati “Rachet agbegbe n ṣiṣẹ ni `test-coverage`”).
-- Lati ka abajade ti o pinnu ibeere fifa, ṣii rẹ** Ibora** ṣayẹwo. Akopọ iṣẹ n gbe ijabọ agbegbe ati abajade ratchet, ati pe `coverage-report` artifact di `coverage-summary.json` ati `coverage-report.md`. Iṣẹ naa nṣiṣẹ nikan nigbati gbogbo apakan shard ran ati kọja. Lori ibeere iyaworan, lori ibeere fifa CI ṣe ipinlẹ bi ko ni iyipada koodu, tabi lẹhin shard pupa kan,** Ibora** fihan bi skipped, pẹlu ko si Lakotan tabi artifact. Lori ibeere ti kii ṣe iyasilẹ ti o yipada koodu ati ṣiṣi lati ẹka kan ti ibi ipamọ yii, awọn**PR Coverage Comment** ise posts iroyin bi a ọrọìwòye. Nigbati Ibo ko ṣiṣẹ, asọye yẹn sọ pe ohun-ọṣọ agbegbe ko si.
+- Lati ka abajade ti o pinnu ibeere fifa, ṣii rẹ** Ibora** ṣayẹwo. Akopọ iṣẹ n gbe ijabọ agbegbe ati abajade ratchet, ati pe `coverage-report` artifact di `coverage-summary.json` ati `coverage-report.md`. Awọn ise nṣiṣẹ nikan nigbati gbogbo kuro shard ran ati ki o koja. Lori ibeere iyaworan, lori ibeere fifa CI ṣe ipinlẹ bi ko ni iyipada koodu, tabi lẹhin shard pupa kan,** Ibora** fihan bi skipped, pẹlu ko si Lakotan tabi artifact. Lori ibeere ti kii ṣe iyasilẹ ti o yipada koodu ati ṣiṣi lati ẹka kan ti ibi ipamọ yii, awọn**PR Coverage Comment** ise posts iroyin bi a ọrọìwòye. Nigbati Ibo ko ṣiṣẹ, asọye yẹn sọ pe ohun-ọṣọ agbegbe ko si.
 - Ti PR ba yi koodu iṣelọpọ pada ni `src/`, `open-sse/`, `electron/`, tabi `bin/`, o gbọdọ ṣafikun tabi ṣe imudojuiwọn awọn idanwo adaṣe ni PR kanna
 - `npm run coverage:report` ṣe atẹjade ijabọ faili-nipasẹ-faili alaye lati ṣiṣe agbegbe tuntun
 - `npm run test:coverage:legacy` ṣe itọju metiriki agbalagba fun lafiwe itan
@@ -229,7 +229,7 @@ Awọn akọsilẹ agbegbe:
 
 Ṣaaju ki o to ṣii PR kan, lo [Ọna goolu ti Idasi](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) lati ṣiṣẹ lupu idojukọ fun ohun ti o yipada. Awọn ni kikun kuro suite (sharded ni CI, wo [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, awọn agbegbe pakà ati ratchet (wo "Ideri awọn akọsilẹ" loke), ati awọn gbóògì Kọ ni o wa CI's ojuse — nṣiṣẹ wọn tibile ko si ifihan agbara awọn PR sọwedowo yoo ko tẹlẹ fun o, ati lori kere ero o le saturate awọn ogun (#8084):
 
-- Ṣiṣe awọn faili idanwo ti o bo iyipada rẹ: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Ṣiṣe awọn faili idanwo ti o bo iyipada rẹ: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Ṣiṣe `npm run lint`
 - Ṣafikun tabi ṣe imudojuiwọn awọn idanwo adaṣe ni PR kanna nigbakugba ti koodu iṣelọpọ ba yipada
 - Ninu awọn faili `node:test`, fi gbogbo `await` ipele oke (gẹgẹbi `await import(...)`) ṣaaju akọkọ `test()` / `describe()`: labẹ `--test-force-exit`, awọn idanwo ti a forukọsilẹ lẹhin ti ko le dakẹ rara (#18045; ti fi agbara mu nipasẹ `npm run check:test-tla-order`)
@@ -240,8 +240,8 @@ Ipo idanwo lọwọlọwọ:** 122 kuro igbeyewo awọn faili** ibora:
 
 - Awọn onitumọ olupese ati iyipada ọna kika
 - Idiwọn oṣuwọn, fifọ Circuit, ati resilience
-- Kaṣe atunmọ, arapotency, ipasẹ ilọsiwaju
-- Awọn iṣẹ ṣiṣe aaye data ati ero (awọn modulu DB 21)
+- kaṣe atunmọ, idempotency, ipasẹ ilọsiwaju
+- Awọn iṣẹ aaye data ati ero
 - OAuth óę ati ìfàṣẹsí
 - API afọwọsi ipari ipari (Zod v4)
 - MCP olupin irinṣẹ ati imuse dopin
@@ -298,7 +298,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -316,7 +316,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -408,7 +408,7 @@ Kọ àwọn unit test sínú `tests/unit/` tí yóò kéré tán bo:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Ṣii PR ki o ṣafikun `Closes #<issue>` si apejuwe rẹ.

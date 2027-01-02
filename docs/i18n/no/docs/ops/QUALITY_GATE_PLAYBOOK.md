@@ -269,13 +269,13 @@ verst tenkelige tidspunkt.
 
 ## Kilder (beste praksis i bransjen)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube «Clean as You Code» — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Kvalitetssperrer (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Kontinuerlig kodeforbedring ved hjelp av trinnvis heving (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Beste praksis for mutasjonstesting (Stryker) — https://stryker-mutator.io
-- Dekningsgrad som antimønster (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 for LLM-applikasjoner (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Kontraktstesting (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Forfallsmodell (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorekort / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Kvalitetskraller (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Kontinuerlig kodeforbedring ved å bruke Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Tilstanden til DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Beste praksis for mutasjonstesting (Stryker) — <https://stryker-mutator.io>
+- Dekning som anti-mønster (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Topp 10 for LLM applikasjoner (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Kontraktstesting (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

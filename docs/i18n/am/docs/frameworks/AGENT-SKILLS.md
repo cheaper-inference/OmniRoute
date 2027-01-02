@@ -85,23 +85,25 @@ description: "የአቅራቢ ግንኙነቶችን ያስተዳድሩ፦ ምስ
 
 ---
 
-## የREST API ማግኛ
+## REST API ግኝት
 
-| መጨረሻ ነጥብ                     | ዘዴ   | መግለጫ                                                        | ማረጋገጫ  |
-| :--------------------------- | :--- | :---------------------------------------------------------- | :----- |
-| `/api/agent-skills`          | GET  | ካታሎግን ይዘርዝሩ (አማራጭ `?category=api\|cli\|config&area=<area>`) | የለም    |
-| `/api/agent-skills/{id}`     | GET  | የአንድ ክህሎት ሜታዳታን ያግኙ                                         | የለም    |
-| `/api/agent-skills/{id}/raw` | GET  | SKILL.mdን እንደ `text/markdown` ያምጡ                           | የለም    |
-| `/api/agent-skills/coverage` | GET  | የሽፋን ስታቲስቲክስ (ምን ያህል የSKILL.md ፋይሎች እንዳሉ)                   | የለም    |
-| `/api/agent-skills/generate` | POST | አመንጪውን ያስነሱ (dryRun/prune/onlyIds)                          | አስተዳደር |
+| የመጨረሻ ነጥብ                    | ዘዴ   | መግለጫ                                                      | እውነት   |
+| :--------------------------- | :--- | :-------------------------------------------------------- | :----- |
+| `/api/agent-skills`          | GET  | ዝርዝር ካታሎግ (አማራጭ `?category=api\|cli\|config&area=<area>`) | አስተዳደር |
+| `/api/agent-skills/{id}`     | GET  | ነጠላ ክህሎት ሜታዳታ ያግኙ                                         | አስተዳደር |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md እንደ `text/markdown` አምጣ                          | አስተዳደር |
+| `/api/agent-skills/coverage` | GET  | የሽፋን ስታቲስቲክስ (ምን ያህል SKILL.md ፋይሎች አሉ)                    | አስተዳደር |
+| `/api/agent-skills/generate` | POST | ቀስቅሴ ጀነሬተር (dryRun/prune/onlyIds)                         | አስተዳደር |
 
-ምሳሌ — ሁሉንም የAPI ክህሎቶች ይዘርዝሩ፦
+የዳሽቦርድ መግቢያ ሲጠፋ፣ አራቱ GET መንገዶች ክፍት ናቸው እና `generate` አሁንም ማረጋገጥን ይፈልጋል። መግባቱ ሲበራ፣ በዚህ መመሪያ ውስጥ `-H "Authorization: Bearer YOUR_KEY"` ወደ `GET /api/agent-skills` ምሳሌዎች ያክሉ፣ `manage` ወሰን ባለው የ API ቁልፍ። የ GitHub ምሳሌ ቁልፍ አያስፈልገውም። ቁልፉን ወደ ሌላ ማሽን በ HTTPS ብቻ ይላኩ።
+
+ምሳሌ — ሁሉንም API ችሎታዎች ይዘረዝራል
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-ምሳሌ — አንድ SKILL.md ያምጡ፦
+ምሳሌ — አንድ ነጠላ SKILL.md አምጡ
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ### API ችሎታ (23)
 
-| ID                     | አካባቢ                | የመግቢያ ነጥብ                         |
-| :--------------------- | :------------------ | :-------------------------------- |
-| `omni-auth`            | ኦውት                 | Auth + ክፍለ ጊዜ አስተዳደር              |
-| `omni-providers`       | አቅራቢዎች              | የአቅራቢ ግንኙነት አስተዳደር                |
-| `omni-models`          | ሞዴሎች                | የሞዴል ካታሎግ እና ችሎታዎች                |
-| `omni-combos-routing`  | combos-መንገድ         | ጥምር የማዞሪያ ስልቶች                    |
-| `omni-api-keys`        | api-keys            | API ቁልፍ አስተዳደር                    |
-| `omni-usage-logs`      | የአጠቃቀም-ምዝግብ ማስታወሻዎች | የአጠቃቀም እና የወጪ ምዝግብ ማስታወሻዎች        |
-| `omni-budget`          | በጀት                 | የበጀት ጠባቂዎች                        |
-| `omni-settings`        | ቅንብሮች               | ዓለም አቀፍ ቅንብሮች                     |
-| `omni-proxies`         | ፕሮክሲዎች              | ተኪ ገንዳ አስተዳደር                     |
-| `omni-cache`           | መሸጎጫ                | የትርጉም + ፈጣን መሸጎጫ                  |
-| `omni-compression`     | መጭመቅ                | የአውድ መጭመቂያ ሞተሮች                   |
-| `omni-context-rtk`     | አውድ-rtk             | RTK መጭመቂያ                         |
-| `omni-resilience`      | የመቋቋም ችሎታ           | የወረዳ የሚላተም + cooldowns            |
-| `omni-cli-tools`       | cli-መሳሪያዎች          | CLI መሳሪያዎች REST proxy             |
-| `omni-tunnels`         | ዋሻዎች                | ዋሻ አስተዳደር                         |
-| `omni-sync-cloud`      | ማመሳሰል-ደመና           | የደመና ማመሳሰል                        |
-| `omni-db-backups`      | db-ምትኬዎች            | የውሂብ ጎታ ምትኬዎች                     |
-| `omni-webhooks`        | የድር መንጠቆዎች          | Webhook ክስተት ላኪ                   |
-| `omni-mcp`             | mcp                 | MCP አገልጋይ (110 መሳሪያዎች ፣ 3 ማጓጓዣዎች) |
-| `omni-agents-a2a`      | agents-a2a          | A2A ወኪል ፕሮቶኮል                     |
-| `omni-version-manager` | ስሪት-አቀናባሪ           | ስሪት እና የዝማኔ አስተዳደር                |
-| `omni-inference`       | ማመዛዘን               | ቀጥተኛ ማጠቃለያ / ማጠናቀቅ                |
+| ID                     | አካባቢ                | የመግቢያ ነጥብ                        |
+| :--------------------- | :------------------ | :------------------------------- |
+| `omni-auth`            | ኦውት                 | Auth + ክፍለ ጊዜ አስተዳደር             |
+| `omni-providers`       | አቅራቢዎች              | የአቅራቢ ግንኙነት አስተዳደር               |
+| `omni-models`          | ሞዴሎች                | የሞዴል ካታሎግ እና ችሎታዎች               |
+| `omni-combos-routing`  | combos-መንገድ         | ጥምር የማዞሪያ ስልቶች                   |
+| `omni-api-keys`        | api-keys            | API ቁልፍ አስተዳደር                   |
+| `omni-usage-logs`      | የአጠቃቀም-ምዝግብ ማስታወሻዎች | የአጠቃቀም እና የወጪ ምዝግብ ማስታወሻዎች       |
+| `omni-budget`          | በጀት                 | የበጀት ጠባቂዎች                       |
+| `omni-settings`        | ቅንብሮች               | ዓለም አቀፍ ቅንብሮች                    |
+| `omni-proxies`         | ፕሮክሲዎች              | ተኪ ገንዳ አስተዳደር                    |
+| `omni-cache`           | መሸጎጫ                | የትርጉም + ፈጣን መሸጎጫ                 |
+| `omni-compression`     | መጭመቅ                | የአውድ መጭመቂያ ሞተሮች                  |
+| `omni-context-rtk`     | አውድ-rtk             | RTK መጭመቂያ                        |
+| `omni-resilience`      | የመቋቋም ችሎታ           | የወረዳ የሚላተም + cooldowns           |
+| `omni-cli-tools`       | cli-መሳሪያዎች          | CLI መሳሪያዎች REST proxy            |
+| `omni-tunnels`         | ዋሻዎች                | ዋሻ አስተዳደር                        |
+| `omni-sync-cloud`      | ማመሳሰል-ደመና           | የደመና ማመሳሰል                       |
+| `omni-db-backups`      | db-ምትኬዎች            | የውሂብ ጎታ ምትኬዎች                    |
+| `omni-webhooks`        | የድር መንጠቆዎች          | Webhook ክስተት ላኪ                  |
+| `omni-mcp`             | mcp                 | MCP አገልጋይ (stdio፣ SSE፣ HTTP ዥረት) |
+| `omni-agents-a2a`      | agents-a2a          | A2A ወኪል ፕሮቶኮል                    |
+| `omni-version-manager` | ስሪት-አቀናባሪ           | ስሪት እና የዝማኔ አስተዳደር               |
+| `omni-inference`       | ማመዛዘን               | ቀጥተኛ ማጠቃለያ / ማጠናቀቅ               |
 
 ### CLI ችሎታ (21)
 
@@ -212,10 +214,10 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. በ MCP በኩል ማግኘት
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

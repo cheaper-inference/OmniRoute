@@ -113,8 +113,8 @@ OmniRoute винаги предоставя **`auto`** в каталога (по
 Импортирането само на токен за достъп продължава да работи, но токенът ще изтече без токен за опресняване —
 импортирайте го отново, когато чатът започне да връща грешки при удостоверяване.
 
-## Свързани материали
+## Свързани
 
-- Указания за Zed в Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Справка за влизане в Cursor чрез OpenCodex (външен ресурс):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker ръководство: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- справка за влизане в OpenCodex Cursor (външна):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

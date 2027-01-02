@@ -102,44 +102,46 @@ Ní bhíonn seachfhreastalaí aistriúcháin ar leith de dhíth ort riamh agus O
 
 > **Is é `wire_api` an réamhshocrú** — is é `"responses"` luach réamhshocraithe an réimse agus is féidir é a fhágáil ar lár go hiomlán ó `config.toml`. Ná socraigh go sainráite é ach amháin má tá tú ag taifeadadh na hintinne.
 
-## Fuinneog chomhthéacs agus dlúthú
+## Fuinneog comhthéacs agus dhlúthú
 
-### Réimsí cumraíochta comharthaí
+### Réimsí cumraíochta comhartha
 
-| Réimse                           | Cur síos                                                                                                                                                                                                                  |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Buiséad iomlán comharthaí don tsamhail ghníomhach. Socraigh é de réir theorainn fhógartha na samhla.                                                                                                                      |
-| `model_auto_compact_token_limit` | Tairseach a thionscnaíonn dlúthú uathoibríoch na staire. **Uasmhéid: 90% de `model_context_window`** — déantar neamhaird gan rabhadh de luachanna os cionn 90%.                                                           |
-| `tool_output_token_limit`        | Teorainn ar na comharthaí a stóráiltear in aghaidh aschur glao uirlise sa stair. Cuireann sé cosc ar fhreagra mór aonair ó uirlis an fhuinneog a líonadh. **Ní hé seo an t-aschur uasta** — is teorainn stórála staire é. |
-| `compact_prompt`                 | Sárú inlíne ar an leid chórais a úsáidtear le linn dlúthaithe (v0.138+).                                                                                                                                                  |
+| Réimse                           | Cur síos                                                                                                                                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Buiséad comhartha iomlán don tsamhail ghníomhach. Socraithe go dtí teorainn fhógraithe an mhúnla.                                                                                                          |
+| `model_auto_compact_token_limit` | Tairseach a spreagann dhlúthú staire uathoibríoch.** Uasmhéid: 90% de `model_context_window`** Ní thugtar aird go ciúin ar luachanna — os cionn 90%.                                                       |
+| `tool_output_token_limit`        | Teorainn ar chomharthaí arna stóráil in aghaidh aschur glao uirlise sa stair. Cosc ar fhreagairt uirlis mhór amháin ó líonadh na fuinneoige.** Ní hé seo an t-aschur uasta** — is caipín stórála staire é. |
+| `compact_prompt`                 | Sárú inlíne don leid córais a úsáideadh le linn balcadh (v0.138 +).                                                                                                                                        |
 
-> **Nóta faoi `model_max_output_tokens`**: **Ní cuid de scéimre cumraíochta Codex CLI é** an réimse seo (níl sé i mbunachar cód Codex Rust). Déantar neamhaird gan rabhadh de má shocraítear é. Ná bí ag brath air — úsáid `tool_output_token_limit` chun an méid aschuir uirlise a stóráiltear sa stair a rialú.
+> **Nóta ar `model_max_output_tokens`** : Tá an réimse seo** nach cuid den scéimre cumraíochta Codex CLI** (as láthair ón Codex Rust codebase). Déantar neamhaird de go ciúin má shocraítear é. Ná bí ag brath air — úsáid as `tool_output_token_limit` chun an méid aschuir uirlisí a stóráiltear sa stair a rialú.
 
-### Fuinneoga comhthéacs de réir samhla
+### Comhthéacs fuinneoga de réir samhail
 
-| Samhail                              | Aitheantas OmniRoute                 | Fuinneog chomhthéacs          | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ----------------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k iontaofa (1M ar a mhéad) | 350,000        | 32,768              |
-| Kimi K2.7 (réasúnú)                  | `kmc/kimi-k2.7`                      | 131,072                       | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                       | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (réasúnú)          | `glm/glm-5.2`                        | 131,072                       | 112,000        | 32,768              |
-| MiMo V2.5 Pro (réasúnú)              | `opencode-go/mimo-v2.5-pro`          | 131,072                       | 112,000        | 32,768              |
-| Qwen 3.7 Plus (réasúnú)              | `opencode-go/qwen3.7-plus`           | 32,768                        | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                       | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                     | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                       | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                        | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                        | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                        | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                        | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                     | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                       | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                       | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                       | 220,000        | 16,384              |
+| Múnla                                | OmniRoute ID                         | Fuinneog comhthéacs    | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ---------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k iontaofa (1M max) | 350,000        | 32,768              |
+| Kimi K2.7 (ag smaoineamh)            | `kmc/kimi-k2.7`                      | 131,072                | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-uas (ag smaoineamh)    | `glm/glm-5.2`                        | 131,072                | 112,000        | 32,768              |
+| MiMo V2.5 Pro (ag smaoineamh)        | `opencode-go/mimo-v2.5-pro`          | 131,072                | 112,000        | 32,768              |
+| Qwen 3.7 Plus (ag smaoineamh)        | `opencode-go/qwen3.7-plus`           | 32,768                 | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000              | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                 | 28,000         | 16,384              |
+| Nemotron 3 OllamaCloud               | `ollamacloud/nemotron-3-super`       | 32,768                 | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                 | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                 | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000              | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                | 112,000        | 16,384              |
+| Mistral Mór is déanaí                | `mistral/mistral-large-latest`       | 262,144                | 220,000        | 16,384              |
 
-> **Foirmle dlúthaithe:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Ní athraíonn luachanna os cionn 20k an truicear dlúthaithe.
+> **Foirmle comhdhlúthúcháin:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Ní athraíonn luachanna os cionn 20k an truicear balcadh.
 
-> **Riail ghinearálta:** socraigh `model_auto_compact_token_limit` ag 85–88% de `model_context_window`. Ná téigh os cionn 90% riamh — déantar neamhaird de gan rabhadh.
+<!-- -->
+
+> **Riail ordóg:** socraigh `model_auto_compact_token_limit` go 85–88% de `model_context_window`. Ná téigh os cionn 90% — go ciúin neamhaird.
 
 ---
 
@@ -155,6 +157,22 @@ Ní bhíonn seachfhreastalaí aistriúcháin ar leith de dhíth ort riamh agus O
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini   |
 
 Úsáideann soláthraithe eile a réimír féin (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — meaitseálann an réimír ailias an tsoláthraí in OmniRoute.
+
+---
+
+## Mód Cód agus ilghníomhaire do mhúnlaí soláthraithe eile
+
+Sa chatalóg samhlacha a thugann OmniRoute do Codex (`/v1/models?catalog=codex`, agus an comhad scríofa ón gcárta Codex ), ní thairgeann ach samhlacha `codex/*` Mód Cód agus ilghníomhaire. Faigheann samhlacha eile uirlisí simplí-bhlaosc, toisc nach féidir le cuid acu na huirlisí Mód Cóid a úsáid.
+
+Má láimhseálann samhail iad go maith, rogha an diúltaithe le sárú `code_mode`. Teastaíonn logáil isteach bainistíochta nó eochair don iarratas:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Bain úsáid as `auto/cheap` mar an sprioc don bhealach uathoibríoch sin, agus `combo/<name>` le haghaidh teaglama nó le haghaidh gnáth `auto`. Chun é a chealú, seol `DELETE` leis an `target` agus `key` céanna mar pharaiméadair fiosrúcháin. Cuir an cárta Codex i bhfeidhm arís má léann Codex an catalóg ó chomhad.
 
 ---
 
@@ -272,45 +290,34 @@ codex -p chat     # cx/gpt-5.5, gan iarracht socraithe (réamhshocrú an fhreast
 
 ## Próifílí a ghiniúint go huathoibríoch le `omniroute setup-codex`
 
-Má ritheann tú OmniRoute ar VPS, is féidir leat comhaid phróifíle a ghiniúint go huathoibríoch ón gcatalóg bheo samhlacha:
+Má ritheann tú OmniRoute ar VPS, is féidir leat comhaid phróifíle a ghiniúint go huathoibríoch ó chatalóg na samhla beo:
 
 ```bash
-# Ó VPS (úsáideann sé OmniRoute áitiúil ar phort 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Ó aon ríomhaire — treoraigh chuig do VPS é
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Réamhamharc gan comhaid a scríobh
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Ná gin ach próifílí GLM agus Kimi
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Scríobh chuig eolaire saincheaptha
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Faigheann an t-ordú `/v1/models`, úsáideann sé próifílí mionchoigeartaithe le haghaidh samhlacha aitheanta, téann sé i muinín meiteashonraí na catalóige le haghaidh samhlacha téacs comhoiriúnacha eile, agus scríobhann sé `~/.codex/<name>.config.toml` do gach ceann acu. Tá sé idéimitheach — is féidir é a rith arís go sábháilte.
+Faigheann an t-ordú `/v1/models`, úsáideann sé próifílí tiúnta do mhúnlaí aitheanta, titeann sé ar ais go dtí meiteashonraí catalóg do mhúnlaí téacs comhoiriúnacha eile, agus scríobhann `~/.codex/<name>.config.toml` do gach ceann acu. Idepotent — sábháilte a ath-reáchtáil.
 
-Mura bhfuil sainmhíniú `model_providers.omniroute` sa bhunchomhad `config.toml`, cuireann
-`setup-codex` follasach an sainmhíniú sin san áireamh i ngach forleagan ginte, agus úsáid á baint as an
-gcríochphointe áitiúil nó cianda roghnaithe. Fágann sé an bunchomhad gan athrú. Faightear sainmhíniú
-soláthraí atá ann cheana le hoidhreacht, lena n-áirítear a chríochphointe agus a shocruithe fíordheimhnithe. Cuireann
-TOML neamhbhailí sa bhunchomhad stop leis an nginiúint sula scríobhtar próifílí.
+Mura bhfuil aon sainmhíniú `model_providers.omniroute` ag an mbonn `config.toml`, áiríonn `setup-codex` sainráite an sainmhíniú sin i ngach forleagan ginte, ag baint úsáide as an críochphointe áitiúil nó cianda roghnaithe. Fágann sé an bunchomhad gan athrú. Faightear sainmhíniú soláthraí reatha le hoidhreacht, lena n-áirítear críochphointe agus socruithe fíordheimhnithe. Cuireann bonn neamhbhailí TOML stop le giniúint roimh phróifílí a scríobh.
 
-Nuair a sholáthraíonn tú `--api-key` nó `OMNIROUTE_API_KEY`, tagraíonn soláthraí nuashainithe do
-`env_key = "OMNIROUTE_API_KEY"`; ní shábháiltear ná ní phriontáiltear an eochair féin sa
-réamhamharc choíche. Socraigh an athróg sin sa timpeallacht ina seolann tú Codex. Gan
-eochair sholáthraithe, níl aon riachtanas eochrach sa sainmhíniú nua, le haghaidh ásc OmniRoute
-atá cumraithe chun glacadh le hiarratais neamhfhíordheimhnithe.
+Nuair a sholáthraíonn tú `--api-key` nó `OMNIROUTE_API_KEY`, tagraíonn soláthraí nua-shainithe do `env_key = "OMNIROUTE_API_KEY"`; ní dhéantar an eochair féin a shábháil ná a phriontáil sa réamhamharc. Socraigh an athróg sin sa timpeallacht ina seolann tú Codex. Gan eochair soláthraithe, níl aon phríomhriachtanas leis an sainmhíniú nua, mar shampla OmniRoute atá cumraithe chun glacadh le hiarratais neamhdheimhnithe.
 
-Caomhnaíonn uathshioncronú roghnach na catalóige a bhfuil cur síos air thíos sainmhínithe soláthraí atá
-i bhforleagan cheana féin ach ní chuireann sé socruithe nua soláthraí ar bun; cumraigh an soláthraí
-ar dtús le socrú follasach nó leis an deais. Fágtar socruithe soláthraí atá ann cheana ar lár
-ó réamhamhairc rith thirim toisc go bhféadfadh dintiúir arna mbainistiú ag an oibreoir a bheith iontu.
+Leis an gcatalóg rogha an diúltaithe a shioncronú go huathoibríoch, caomhnaíonn sé sainmhínithe an tsoláthraí i bhforleagan cheana féin ach ní bhunaítear socruithe soláthraí nua; cumraigh an soláthraí ar dtús leis an socrú sainráite nó leis an deais. Fágtar socruithe soláthraithe atá ann faoi láthair ar lár ó réamhamharcanna tirime toisc go bhféadfadh go bhfuil dintiúir arna mbainistiú ag oibreoir iontu.
 
-Is féidir le OmniRoute na comhaid phróifíle chéanna seo a **uathshioncronú** freisin tar éis d’fhionnachtain/iompórtáil rathúil samhlacha soláthraí an chatalóg bheo a athrú. Tá sé seo **roghnach agus múchta de réir réamhshocraithe**: scoránaigh é ón **deais CLI Code** ("Uathshioncronú próifílí CLI" → Codex), nó socraigh `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (urramaíonn sé `CLI_ALLOW_CONFIG_WRITES` freisin, atá casta air de réir réamhshocraithe). Nuair atá sé cumasaithe, ní scríobhann sé ach comhaid phróifíle ar leith `~/.codex/*.config.toml`; ní athraíonn sé an comhad gníomhach/réamhshocraithe `~/.codex/config.toml`, socruithe Codex-lb, fíordheimhniú ná roghnú soláthraí choíche.
+Is féidir le OmniRoute freisin** uathshioncronú** na comhaid phróifíl chéanna seo tar éis múnla soláthraí rathúil discovery/import a athrú ar an gcatalóg beo. Tá sé seo** rogha an diúltaithe agus as de réir réamhshocraithe** : scoránaigh ón** Painéal na nIonstraimí cód CLI** (" próifíl CLI auto-sync" → Codex), nó socraigh `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ómós sé freisin `CLI_ALLOW_CONFIG_WRITES`, ar aghaidh de réir réamhshocraithe). Nuair a bhíonn sé cumasaithe ní scríobhann sé ach comhaid phróifíle `~/.codex/*.config.toml` ar leith; ní athraíonn sé na socruithe active/default `~/.codex/config.toml`, Codex-lb, an t-údar, nó an rogha soláthraí.
 
 ---
 
@@ -469,16 +476,16 @@ Laistigh de sheisiún idirghníomhach:
 
 ## Tascanna fadtréimhseacha
 
-Is féidir le dhá mhainneachtain OmniRoute seisiúin Codex CLI -uair an chloig a sabotage go ciúin. Níl an dá shuíomh Codex CLI — ar an taobh OmniRoute ach an oiread. Is minic a bhuaileann úsáideoirí a aistríonn cumraíocht ó sheachvótálaithe in aghaidh an tsrutha a phionna cuntais agus a dhíchumasaíonn gearrthacha díomhaoin an dá cheann agus a thugann i gcrích OmniRoute “ní féidir leo seisiún fada a chothú.”
+Is féidir le dhá mhainneachtain OmniRoute seisiúin Codex CLI-uair an chloig a sabotage go ciúin. Níl an dá shuíomh Codex CLI — ar an taobh OmniRoute ach an oiread. Is minic a bhuaileann úsáideoirí a aistríonn cumraíocht ó sheachvótálaithe in aghaidh an tsrutha a phionna cuntais agus a dhíchumasaíonn gearrthacha díomhaoin an dá cheann agus a thugann i gcrích OmniRoute “ní féidir leo seisiún fada a chothú.”
 
 | Siomptóim                                                                              | Cúis dócha                                                                            | cnag                     |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
 | Coinníonn an seisiún cuntais a aistriú / cailltear leanúnachas taisce pras idir casadh | Cleamhnas an tseisiúin TTL is `0` (míchumas)                                          | `sessionAffinityTtlMs`   |
-| Faigheann nasc bás ar bhonn lár na réasúnaíochta gan aon leid ar fáil don chliaint     | Sruthán faire díomhaoin fired tar éis 10 nóiméad gan aon smután in aghaidh an tsrutha | `STREAM_IDLE_TIMEOUT_MS` |
+| Faigheann nasc bás i lár an réasúnaithe agus níl aon leid ar fáil don chliaint         | Sruthán faire díomhaoin fired tar éis 10 nóiméad gan aon smután in aghaidh an tsrutha | `STREAM_IDLE_TIMEOUT_MS` |
 
 Pléanna gaolmhara: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (titeann tasc fada), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (cén fáth a mainneachtainí cleamhnas). Rianú: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
-### 1. Cleamhnas seisiúin — pin comhrá amháin le cuntas amháin
+### 1. Cleamhnas an tseisiúin — pin comhrá amháin le cuntas amháin
 
 **Réamhshocrú:** `sessionAffinityTtlMs = 0` (faoi mhíchumas).
 
@@ -489,7 +496,9 @@ Pléanna gaolmhara: [#7126](https://github.com/cheaper-inference/OmniRoute/discu
 
 > Athainmnithe in #7274 ón Codex-amháin `codexSessionAffinityTtlMs`. Glactar leis an eochair oidhreachta fós mar ailias inléite amháin; ba cheart do chumraíochtaí nua `sessionAffinityTtlMs` a úsáid . Baineann cleamhnas anois le** ar bith** soláthraí nuair a bhíonn an TTL thuas `0`, ní hamháin Codex — féach cleamhnas Seisiún [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →.
 
-> **Qoder agus soláthraithe eile.** Tá an socrú domhanda agus coinnítear an bioráin in aghaidh an tsoláthraí, mar sin coinníonn TTL thuas `0` cuntas Qoder amháin le haghaidh seisiún amháin. Tógann OmniRoute an eochair seisiúin ó cheanntásc seisiúin (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), ón gcorp (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), nó eile ó hash den chéad teachtaireacht úsáideora. Leis an TTL ag `0` (an réamhshocrú), is féidir le teaglama gach cas a sheoladh chuig cuntas Qoder difriúil, agus cailleann cas a bhogann go cuntas eile taisce pras an chéad cheann. Ar an iompar PAT cuireann OmniRoute tús le próiseas nua `qodercli` do gach iarratas, mar sin coinníonn cleamhnas an cuntas ach ní seisiún cliant Qoder. Féach [Qoder sa Treoir do Sholáthraithe](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+<!-- -->
+
+> **Qoder agus soláthraithe eile.** Tá an socrú domhanda agus coinnítear an bioráin in aghaidh an tsoláthraí, mar sin coinníonn TTL os cionn `0` cuntas Qoder amháin le haghaidh seisiún amháin. Tógann OmniRoute an eochair seisiúin ó cheanntásc seisiúin (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), ón gcorp (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), nó eile ó hash den chéad teachtaireacht úsáideora. Leis an TTL ag `0` (an réamhshocrú), is féidir le teaglama gach cas a sheoladh chuig cuntas Qoder difriúil, agus cailleann cas a bhogann go cuntas eile taisce pras an chéad cheann. Ar an iompar PAT tosaíonn OmniRoute próiseas `qodercli` nua do gach iarratas, mar sin coinníonn cleamhnas an cuntas ach ní seisiún cliant Qoder é. Féach [Qoder sa Treoir do Sholáthraithe](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Cad a bhriseann nuair a fhanann sé ag 0**
 
@@ -505,7 +514,7 @@ Socraigh an TTL** os cionn an fhad a bhfuiltear ag súil leis ón mballa don tas
 | Thar oíche / ~ 12h   | `43200` (12 uair)           | `43200000`             |
 | Lá iomlán            | `86400` (24h, uasmhéid)     | `86400000`             |
 
-Tá rogha an diúltaithe d’aon ghnó: b’fhearr leis an gcleamhnas a dhíchumasú ualach-chothromú trasna cuntas; rud a chumasaíonn sé i bhfabhar leanúnachais ar feadh seisiún fada gníomhairí amháin. Déanann an treoir seo** nach bhfuil** athraigh an réamhshocraithe — ní mór d'oibreoirí atá ag rith tascanna fada Codex tarraingt isteach.
+Tá rogha an diúltaithe d’aon ghnó: b’fhearr leis an gcleamhnas a dhíchumasú ualach-chothromú trasna cuntas; rud a chumasaíonn sé i bhfabhar leanúnachais ar feadh seisiún fada gníomhairí amháin. Déanann an treoir seo** nach bhfuil** athraigh na hoibreoirí — réamhshocraithe a ritheann tascanna fada Codex ní mór diúltaithe isteach.
 
 ### 2. Sruth am istigh díomhaoin — ná maraíonn casadh réasúnaíochta ciúine
 
@@ -513,9 +522,9 @@ Tá rogha an diúltaithe d’aon ghnó: b’fhearr leis an gcleamhnas a dhíchum
 
 **Cad a bhriseann ag an réamhshocraithe**
 
-Casadh réasúnaíochta / uirlis Codex a fhanann ina thost ar feadh níos mó ná 10 nóiméad le** gan smután in aghaidh srutha fíor** atá dúnta i bhfeidhm ag an faire díomhaoin SSE (`open-sse/utils/stream.ts`). Is minic a fheiceann an cliant titim nasc lom — a mheaitseáil “stoptha go huathoibríoch gan aon fhógra.”
+Casadh réasúnaíochta / uirlis Codex a fhanann ina thost ar feadh níos mó ná 10 nóiméad le** gan smután in aghaidh srutha fíor** atá dúnta i bhfeidhm ag an faire díomhaoin SSE (`open-sse/utils/stream.ts`). Is minic a fheiceann an cliant titim nasc lom — ag teacht le “stopadh go huathoibríoch gan aon fhógra.”
 
-Sonraí criticiúla: OmniRoute's sintéiseach SSE** ní athshocraíonn buille croí** an clog díomhaoin. Ní dhéantar ach smután coirp in aghaidh an tsrutha a nuashonrú `lastChunkTime`. Breathnaíonn samhail chiúin atá fós ag “smaoineamh” mar an gcéanna le samhail in aghaidh an tsrutha stoptha ó thaobh an faireora de.
+Sonraí ríthábhachtacha: OmniRoute's sintéiseach SSE** ní athshocraíonn buille croí** an clog díomhaoin. Ní dhéantar ach smután coirp in aghaidh an tsrutha a nuashonrú `lastChunkTime`. Breathnaíonn samhail chiúin atá fós “ag smaoineamh” mar an gcéanna le samhail stoptha in aghaidh an tsrutha ó dhearcadh an mhaoir faire.
 
 Neamhghníomhaíocht choirp ghaolmhar Undici: `FETCH_BODY_TIMEOUT_MS` (réamhshocraithe freisin go dtí an bonnlíne 10 nóiméad céanna; díchumasaíonn `0` é). Maidir le sruthú, ní chlúdaíonn `FETCH_TIMEOUT_MS` ach socrú naisc / na chéad cheanntásca — nuair a bhíonn an sruth gníomhach, tá stallaí á rialú ag `STREAM_IDLE_TIMEOUT_MS` agus `FETCH_BODY_TIMEOUT_MS`.
 

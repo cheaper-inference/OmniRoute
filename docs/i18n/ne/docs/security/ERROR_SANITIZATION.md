@@ -130,41 +130,42 @@ const safe = String(err).split("\n")[0];
 
 ## CI मा कभरेज
 
-`tests/unit/error-message-sanitization.test.ts` ले निम्न कुराहरू सुनिश्चित गर्छ:
+`tests/unit/error-message-sanitization.test.ts` लागू गर्दछ:
 
-- `/api/model-combo-mappings/*` अन्तर्गतका प्रत्येक route ले 4xx/5xx मा sanitize गरिएका body हरू फर्काउँछन्।
-- `sanitizeErrorMessage` ले बहु-पङ्क्तीय stack trace हरू हटाउँछ।
-- `sanitizeErrorMessage` ले POSIX र Windows का absolute path हरूलाई `<path>` ले प्रतिस्थापन गर्छ।
-- `sanitizeErrorMessage` ले `null`/`undefined`/`Error` instance input हरूलाई सुरक्षित रूपमा सम्हाल्छ।
-- `buildErrorBody` ले आफ्नो `message` field मा stack trace कहिल्यै उजागर गर्दैन।
+- `/api/model-combo-mappings/*` अन्तर्गत प्रत्येक मार्गले 4xx/5xx. मा सरसफाइ गरिएका शरीरहरू फर्काउँछ
+- `sanitizeErrorMessage` बहु-लाइन स्ट्याक ट्रेसहरू स्ट्रिप गर्दछ।
+- `sanitizeErrorMessage` POSIX र Windows निरपेक्ष मार्गहरू `<path>` सँग प्रतिस्थापन गर्दछ।
+- `sanitizeErrorMessage` `null`/`undefined`/`Error` उदाहरण इनपुटहरू सुरक्षित रूपमा ह्यान्डल गर्दछ।
+- `buildErrorBody` यसको `message` फिल्डमा स्ट्याक ट्रेसहरू कहिल्यै खुलासा गर्दैन।
 
-नयाँ route वा executor थप्दा, यस file बाट assertion को ढाँचा प्रतिलिपि गर्नुहोस्। Coverage gate (`npm run test:coverage`) ले statements/lines/functions/branches मा ≥60% अनिवार्य गर्छ — error path हरू कभर हुनैपर्छ।
+नयाँ मार्ग वा एक्जिक्युटर थप्दा, यो फाइलबाट दावी ढाँचा प्रतिलिपि गर्नुहोस्। कभरेज गेट (`npm run test:coverage`) ले ≥ 60% statements/lines/functions/branches — त्रुटि मार्गहरू कभर गर्नुपर्छ।
 
-### Static gate: `npm run check:error-helper`
+### स्थिर गेट: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` ले `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` र प्रत्येक `src/app/api/**/route.ts` लाई raw रूपमा catch गरिएको error (`err.message` / `err.stack`) वा raw upstream `body.error.message` client-facing body सम्म पुगेको छ कि भनेर scan गर्छ।
+`scripts/check/check-error-helper.mjs` `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` र प्रत्येक `src/app/api/**/route.ts` लाई कच्चा समातिएको त्रुटि (`err.message` / `err.stack`) वा कच्चा अपस्ट्रीम `body.error.message` ग्राहक-मुखी निकायमा पुगेर स्क्यान गर्दछ।
 
-**विश्वास call-scoped हुन्छ, file-scoped कहिल्यै हुँदैन** (G-03, #15159)। पहिले gate ले `utils/error` path बाट कुनै पनि import देख्नेबित्तिकै पूरै file छोड्थ्यो — call-scoped जोखिममा file-scoped छुट लागू गरिएको थियो। एउटा सही `import { sanitizeErrorMessage }` ले file का अन्य सबै sink लाई स्थायी रूपमा छुट दिन्थ्यो, र यसरी वास्तविक leak हरियो अवस्थामा ship भयो। अब कुनै line वास्तवमै स्वीकृत builder वा sanitizer मार्फत गएमा मात्र विश्वसनीय मानिन्छ:
+**ट्रस्ट कल-स्कोप गरिएको छ, कहिल्यै फाइल-स्कोप गरिएको छैन** (G-03, #15159)। गेटले `utils/error` पथ — बाट कुनै पनि आयात देख्ने क्षणमा पूरै फाइल छोड्न प्रयोग गर्‍यो। एउटा फाइल-स्कोप गरिएको छुट कल-स्कोप गरिएको खतरामा लागू हुन्छ। एउटा सही `import { sanitizeErrorMessage }` स्थायी रूपमा फाइलमा प्रत्येक अन्य सिंकलाई माफ गर्यो, जुन कसरी लाइभ लीक हरियो पठाइयो। अब एक लाइन मात्र विश्वास गरिन्छ जब यो वास्तव मा एक स्वीकृत बिल्डर वा सेनिटाइजर मार्फत मार्ग गर्दछ:
 
-| Line को स्वरूप                                                                                                | विश्वसनीय?          |
-| ------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … call गर्छ       | हो                  |
-| यो file ले `open-sse/utils/error` वा `src/lib/api/errorResponse` बाट import गरेको canonical builder call गर्छ | हो                  |
-| स्वीकृत builder **बहु-पङ्क्तीय** रूपमा call गरिएको छ, त्यसैले `message:` field पछिल्लो line मा छ              | हो                  |
-| आफ्नै body ले sanitize गर्ने file-local `function errorResponse(...)` call गर्छ                               | हो                  |
-| `err.message` / `err.stack` अन्यत्र forward गर्छ                                                              | **होइन — उल्लङ्घन** |
+| रेखा आकार                                                                                                      | विश्वसनीय?       |
+| ------------------------------------------------------------------------------------------------------------- | --------------- |
+| कल `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …              | हो              |
+| क्यानोनिकल बिल्डरलाई कल गर्दछ** कि यो फाइल आयात गर्दछ** `open-sse/utils/error` वा `src/lib/api/errorResponse` बाट | हो              |
+| एक स्वीकृत निर्माणकर्ता भनिन्छ** बहु-लाइन** , त्यसैले `message:` फिल्ड पछिको लाइनमा बस्छ                                 | हो              |
+| फाइल-स्थानीय `function errorResponse(...)` लाई कल गर्दछ जसको आफ्नै शरीर सफा हुन्छ                                   | हो              |
+| फर्वार्ड `err.message` / `err.stack` कहिँ पनि                                                                    | **कुनै — उल्लङ्घन** |
 
-जान्न लायक दुई परिणाम:
+जान्न लायक दुई परिणामहरू:
 
-- `errorResponse` import गर्नु भनेको समग्र विश्वास होइन। आफ्नै `errorResponse` परिभाषित गर्ने file लाई call site मा अझै flag गरिन्छ, किनभने gate ले विश्वासलाई प्रति symbol resolve गर्छ, प्रति file होइन। यही कुरा `createErrorResponse` मा पनि लागू हुन्छ।
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` पछि `error: body.error.message` प्रयोग गर्नु `*-fetch.ts` executor हरूमा व्यापक रूपमा प्रयोग हुने **sanitized** idiom हो र यसलाई flag गरिँदैन।
+- `errorResponse` आयात गर्नु भनेको _not_ blanket trust हो। एउटा फाइल जसले यसको आफ्नै `errorResponse` परिभाषित गर्दछ अझै पनि कल साइटमा फ्ल्याग हुन्छ, किनभने गेटले प्रति प्रतीक विश्वासलाई समाधान गर्छ, प्रति फाइल होइन। `createErrorResponse` को लागि पनि त्यस्तै हो।
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` पछि `error: body.error.message` छ** सेनिटाइज गरिएको** `*-fetch.ts` निष्पादकहरूमा प्रयोग गरिएको idiom र फ्ल्याग गरिएको छैन।
 
-दुवै स्वीकृत builder module गणना हुन्छन्: `open-sse/utils/error.ts` र `src/lib/api/errorResponse.ts`। दोस्रोचाहिँ `open-sse` बाहिरका करिब 54 वटा route handler ले प्रयोग गर्छन्, र यसले आफ्ना दुवै export लाई sanitize गर्छ।
+दुबै स्वीकृत बिल्डर मोड्युलहरू गणना: `open-sse/utils/error.ts` र `src/lib/api/errorResponse.ts`। दोस्रो भनेको `open-sse` बाहिरका ~ 54 रूट ह्यान्डलरहरूले प्रयोग गर्ने कुरा हो, र यसले आफ्ना दुवै निर्यातहरूलाई सेनिटाइज गर्छ।
 
-तलका दुई स्वरूप **उल्लङ्घन होइनन्**, यद्यपि gate ले पहिले दुवैलाई leak का रूपमा report गरेको थियो:
+दुईवटा आकृतिहरू छन्** होइन** उल्लङ्घनहरू, जसमध्ये दुबै गेटले एक पटक चुहावटको रूपमा रिपोर्ट गरेको थियो:
 
-- **audit row** भित्रको raw error — `saveCallLog({ error: err.message })`, `logToolCall(...)`, वा पहिले message लिने logger (`log.error("BATCHES", "sweep failed", { error: err.message })`)। त्यसपछिका line हरूमा रहेको client-facing response static `buildErrorBody` हुन सक्छ।
-- **बहु-पङ्क्तीय** स्वीकृत builder call, जहाँ `message:` field मा कुनै builder को नाम हुँदैन:
+- भित्र एक कच्चा त्रुटि** लेखापरीक्षण पङ्क्ति** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, वा लगर जसले पहिले सन्देश लिन्छ (`log.error("BATCHES", "sweep failed", { error: err.message })`)। अर्को लाइनहरूमा ग्राहक-अनुहार प्रतिक्रिया एक स्थिर `buildErrorBody` हुन सक्छ।
+- a** बहु-लाइन** स्वीकृत बिल्डर कल, जहाँ `message:` फिल्डमा कुनै पनि बिल्डरको नाम छैन:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` ले पहिलेबाट रहेका उल्लङ्घनहरू freeze गर्छ, जसले गर्दा gate ले _नयाँ_ उल्लङ्घनहरूलाई मात्र रोक्छ। उल्लङ्घन समाधान भएपछि `assertNoStale` ले entry स्वतः हटाउँछ, त्यसैले freeze स्थायी रूपमा जमेर बस्न सक्दैन। Regression guard हरू: `tests/unit/check-error-helper.test.ts` र `tests/unit/check-error-helper-call-scope.test.ts`।
+`KNOWN_MISSING_ERROR_HELPER` पूर्व-अवस्थित उल्लङ्घनहरूलाई फ्रिज गर्दछ त्यसैले गेटले _new_ लाई मात्र रोक्छ। `assertNoStale` एक पटक यसको उल्लङ्घन निश्चित भएपछि प्रविष्टि स्वचालित रूपमा ड्रप गर्दछ, त्यसैले फ्रिज ओसीफाइ गर्न सक्दैन। रिग्रेसन गार्डहरू: `tests/unit/check-error-helper.test.ts` र `tests/unit/check-error-helper-call-scope.test.ts`।
 
 ## सम्बन्धित नियन्त्रणहरू
 

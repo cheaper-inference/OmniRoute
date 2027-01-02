@@ -85,23 +85,25 @@ description: "管理提供者連線：新增、測試、輪替及移除認證資
 
 ---
 
-## REST API 探索
+## REST API發現
 
-| 端點                         | 方法 | 說明                                                        | 驗證 |
-| :--------------------------- | :--- | :---------------------------------------------------------- | :--- |
-| `/api/agent-skills`          | GET  | 列出目錄（可選用 `?category=api\|cli\|config&area=<area>`） | 無   |
-| `/api/agent-skills/{id}`     | GET  | 取得單一技能的中繼資料                                      | 無   |
-| `/api/agent-skills/{id}/raw` | GET  | 以 `text/markdown` 格式擷取 SKILL.md                        | 無   |
-| `/api/agent-skills/coverage` | GET  | 涵蓋率統計（現有 SKILL.md 檔案數量）                        | 無   |
-| `/api/agent-skills/generate` | POST | 觸發產生器（dryRun/prune/onlyIds）                          | 管理 |
+| 端點                         | 方法 | 描述                                                     | 授權 |
+| :--------------------------- | :--- | :------------------------------------------------------- | :--- |
+| `/api/agent-skills`          | GET  | 列出目錄（可選`?category=api\|cli\|config&area=<area>`） | 管理 |
+| `/api/agent-skills/{id}`     | GET  | 取得單一技能元數據                                       | 管理 |
+| `/api/agent-skills/{id}/raw` | GET  | 取得SKILL.md為`text/markdown`                            | 管理 |
+| `/api/agent-skills/coverage` | GET  | 覆蓋率統計（存在多少個SKILL.md檔）                       | 管理 |
+| `/api/agent-skills/generate` | POST | 觸發發生器（dryRun/prune/onlyIds）                       | 管理 |
 
-範例 — 列出所有 API 技能：
+當儀表板登入關閉時，四個GET路由打開， `generate`仍然需要身份驗證。當登入開啟時，將`-H "Authorization: Bearer YOUR_KEY"`新增至本指南中的`GET /api/agent-skills`範例中，並使用具有`manage`範圍的API鑰。 GitHub範例不需要密鑰。僅透過HTTPS將密鑰發送到另一台機器。
+
+範例—列出所有API技能：
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-範例 — 擷取單一 SKILL.md：
+範例—取得單一SKILL.md：
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ A2A 技能 `list-capabilities` 會以 Markdown 表格成品傳回完整的 45 �
 | `omni-sync-cloud`      | 同步雲     | 雲端同步                          |
 | `omni-db-backups`      | 資料庫備份 | 資料庫備份                        |
 | `omni-webhooks`        | 網路鉤子   | Webhook 事件調度程序              |
-| `omni-mcp`             | MCP        | MCP伺服器（110 個工具，3 個傳輸） |
+| `omni-mcp`             | MCP        | MCP伺服器（stdio、 SSE、 HTTP流） |
 | `omni-agents-a2a`      | agents-a2a | A2A代理協議                       |
 | `omni-version-manager` | 版本管理器 | 版本和更新管理                    |
 | `omni-inference`       | 推理       | 直接推理/完成                     |
@@ -200,9 +202,9 @@ A2A 技能 `list-capabilities` 會以 Markdown 表格成品傳回完整的 45 �
 
 ### 配置工作流程 (1)
 
-| ID                 | 區域           | 切入點                           |
-| :----------------- | :------------- | :------------------------------- |
-| `config-codex-cli` | 配置-codex-cli | Codex CLI configuration workflow |
+| ID                 | 區域           | 切入點                |
+| :----------------- | :------------- | :-------------------- |
+| `config-codex-cli` | 配置-codex-cli | Codex CLI配置工作流程 |
 
 ---
 
@@ -212,10 +214,10 @@ A2A 技能 `list-capabilities` 會以 Markdown 表格成品傳回完整的 45 �
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2.透過MCP發現
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

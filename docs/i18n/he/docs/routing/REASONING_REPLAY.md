@@ -40,16 +40,16 @@ Turn N+1 (client sends follow-up):
 
 ערכי קריאת כלי מאוחסנים תחת `buildToolCallCacheKey()`, תקציר של היקף הבקשה, הספק והמודל ומזהה הקריאה של הכלי, כך שאותו מזהה המשמש מפתח API, הפעלה או יעד אחר אינו בוחר או מחליף את הערך. ההיקף מגיע מ- `buildReasoningCacheScope()`: מזהה מפתח API, בתוספת מפתח ההפעלה כאשר לבקשה יש אחד. עמודת `tool_call_id` ולוח המחוונים מציגים אפוא תקציר זה עבור ערכים אלה. לכידה והפעלה חוזרת שניהם משתמשים בזהות provider/model המבוקשת, לפני כינויים של מחזור חיים או נורמליזציה של וריאציות מאמץ משנים את המודל במעלה הזרם, כך ששני הצדדים מפתחים ומאמתים את אותה ערך.
 
-סיבובי עוזר רגילים (ללא כלים) מסומנים בצורה שונה: `buildAssistantMessageCacheKey()` מעכל את היקף הפגישה, הספק והמודל, בתוספת התמליל המנורמל בפורמט OpenAI עד לאותו תור, מכיוון ש- DeepSeek דורש את ההיגיון של _כל_ פנייה קודמת ברגע ש- `tools` קיים. עבור יעדי Responses-API (לדוגמה `opencode-go/deepseek-v4-flash`, מנותב ל- `/responses`) הגוף במעלה הזרם נושא `input`, לא `messages`, אז `translateRequest()` (`open-sse/translator/index.ts`) מדווח על תמליל הציר שהוא עיכל באמצעות אפשרות התקשרות חוזרת ואתרי הלכידה מעכלים את אותו תמליל. אישור ההשמעה החוזר של Responses פועל על ציר OpenAI עבור כל פורמט מקור, כך שגם לקוחות Anthropic Messages (Claude → OpenAI → Responses) מושמעים מחדש.
+סיבובי עוזר רגילים (ללא כלים) מסומנים בצורה שונה: `buildAssistantMessageCacheKey()` מעכל את היקף הפגישה, הספק והמודל, בתוספת התמליל המנורמל בפורמט OpenAI עד לאותו תור, מכיוון ש- DeepSeek דורש את ההיגיון של _כל_ פנייה קודמת ברגע ש- `tools` קיים. עבור יעדי Responses-API (לדוגמה `opencode-go/deepseek-v4-flash`, מנותב ל- `/responses`) הגוף במעלה הזרם נושא `input`, לא `messages`, אז `translateRequest()` (`open-sse/translator/index.ts`) מדווח על תמליל הציר שהוא עיכל באמצעות אפשרות התקשרות חוזרת ואתרי הלכידה מעכלים את אותו תמליל. אישור ההשמעה החוזר של התגובות פועל על ציר OpenAI עבור כל פורמט מקור, כך שגם לקוחות Anthropic Messages (Claude → OpenAI → Responses) מושמעים מחדש.
 
 ## אחסון — זיכרון היברידי + SQLite
 
 הנתיב החם משתמש ב- `Map` בזיכרון (LRU-by-creation) המגובה בטבלת SQLite להתאוששות מהתרסקות ולראות לוח המחוונים.
 
-| שִׁכבָה | יישום                                       | מַטָרָה                                     |
-| ------- | ------------------------------------------- | ------------------------------------------- |
-| זֵכֶר   | `Map` `open-sse/services/reasoningCache.ts` | חיפושים מהירים, פינוי המבוגר ביותר בגיל 200 |
-| DB      | שולחן `reasoning_cache` (`src/lib/db/`)     | נמשך לאורך אתחול מחדש, מניע סטטיסטיקות      |
+| שִׁכבָה | יישום                                       | מַטָרָה                                        |
+| ---- | ------------------------------------------- | ------------------------------------------- |
+| זֵכֶר  | `Map` `open-sse/services/reasoningCache.ts` | חיפושים מהירים, פינוי המבוגר ביותר בגיל 200 |
+| DB   | שולחן `reasoning_cache` (`src/lib/db/`)     | נמשך לאורך אתחול מחדש, מניע סטטיסטיקות      |
 
 כותבים הולכים לשניהם. קריאות מתייעצות תחילה בזיכרון, ואז נופלים בחזרה ל- DB (היטים DB מקודמים בחזרה לזיכרון). כשלי DB אינם קטלניים — המטמון בזיכרון ממשיך לשרת את הנתיב החם.
 
@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; גרסאות `-nothink` לא נכללות)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -114,13 +115,13 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 המטמון חושף שתי נקודות קצה תחת `src/app/api/cache/reasoning/route.ts`. שניהם דורשים אימות ניהול (`isAuthenticated` מ- `@/shared/utils/apiAuth`).
 
-| שִׁיטָה | נקודת קצה                                                 | תֵאוּר                                       |
-| ------- | --------------------------------------------------------- | -------------------------------------------- |
-| GET     | `/api/cache/reasoning`                                    | סטטיסטיקה + מעומדים                          |
-| GET     | `/api/cache/reasoning?provider=deepseek&model=...&limit=` | רישום מסונן (`limit` clamped to `[1, 200]`)  |
-| DELETE  | `/api/cache/reasoning`                                    | נקה הכל (זיכרון + DB) ואפס את ספירת hit/miss |
-| DELETE  | `/api/cache/reasoning?provider=deepseek`                  | נקה רק ערכים עבור ספק אחד                    |
-| DELETE  | `/api/cache/reasoning?toolCallId=call_abc`                | מחק ערך בודד                                 |
+| שִׁיטָה   | נקודת קצה                                                 | תֵאוּר                                         |
+| ------ | --------------------------------------------------------- | -------------------------------------------- |
+| GET    | `/api/cache/reasoning`                                    | סטטיסטיקה + מעומדים                          |
+| GET    | `/api/cache/reasoning?provider=deepseek&model=...&limit=` | רישום מסונן (`limit` clamped to `[1, 200]`)  |
+| DELETE | `/api/cache/reasoning`                                    | נקה הכל (זיכרון + DB) ואפס את ספירת hit/miss |
+| DELETE | `/api/cache/reasoning?provider=deepseek`                  | נקה רק ערכים עבור ספק אחד                    |
+| DELETE | `/api/cache/reasoning?toolCallId=call_abc`                | מחק ערך בודד                                 |
 
 **צורת תגובה של GET :**
 
@@ -161,7 +162,8 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 - **הערת שדרוג:** ערכים שנמשכו לפני שינוי מרחב השמות provider/model משתמשים בתקציר הקודם ואינם תואמים עוד; הם נשארים ב- SQLite עד TTL של ה-2 שעות שלהם יפוג ולאחר מכן הם מנוקים.
 - **אין נימוקים, אין מטמון:** `cacheReasoningFromAssistantMessage` מחזירה `0` כאשר להודעת המסייע אין שדה `reasoning_content` / `reasoning`, כך שתגובות שאינן חושבות עולות דבר.
 - **גם הכתיבה סגורה:** שני אתרי השיחות ב- `chatCore.ts` (לא סטרימינג וסטרימינג) קוראים `cacheReasoningFromAssistantMessage()` רק כאשר `requiresReasoningReplay(provider, model)` הוא `true` — אותו ערך הבדיקה בצד הקריאה. התקנות שלעולם לא נוגעות בספק החוזר מפסיקות לשלם עבור הכתיבה, עדכון האינדקס וה- try/catch על כל תגובה נושאת היגיון.
-- **ספקים לא קפדניים:** כאשר `requiresReasoningReplay` הוא `false` ופורמט היעד הוא OpenAI, המתרגם** רצועות** כל שדה `reasoning_content` מהודעות יוצאות — OpenAI השלמת צ'אט אינו מקבל זאת.
+- **ספקים לא קפדניים:** כאשר `requiresReasoningReplay` הוא `false` ופורמט היעד הוא OpenAI, המתרגם** רצועות** כל שדה `reasoning_content` מהודעות יוצאות — OpenAI Chat Completions אינו מקבל זאת.
+- **שימור אופורטוניסטי של Qwen4:** ברירת המחדל של `preserve_thinking` של Qwen4 מופעלת, ו- NVIDIA/Inferway קבל `reasoning_content` הדהוד בחזרה בסיבובי הכלים הבאים. מודלים אלה שומרים על היגיון אמיתי client/translated או נלכד בהיסטוריית הכלים בפורמט OpenAI ומשחזרים חשיבה בקובץ שמור בהיסטוריית הכלים של Claude-target, בעוד שגרסאות `-nothink` נשארות לא נכללות ומארחים לא קפדניים לא מקבלים שום מציין מיקום סינתטי בהחמצת מטמון עבור כל פורמט היעד.
 
 ## Muse Opaque-Reasoning Ownership
 

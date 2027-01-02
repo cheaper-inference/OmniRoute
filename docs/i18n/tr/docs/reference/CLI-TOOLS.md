@@ -8,7 +8,7 @@ OmniRoute üç özel kontrol paneli sayfasına yayılmış üç kategorideki CLI
 
 | Sayfa                | Rota                    | Konsept                                                                               | Saymak                |
 | -------------------- | ----------------------- | ------------------------------------------------------------------------------------- | --------------------- |
-| **CLI Kodu**         | `/dashboard/cli-code`   | OmniRoute işaret ettiğiniz kodlama araçları (İstemci → CLI → OmniRoute → Sağlayıcısı) | 26                    |
+| **CLI Kodu**         | `/dashboard/cli-code`   | OmniRoute işaret ettiğiniz kodlama araçları (İstemci → CLI → OmniRoute → Sağlayıcısı) | 25                    |
 | **CLI Temsilcileri** | `/dashboard/cli-agents` | OmniRoute işaret ettiğiniz otonom aracılar (aynı akış, daha geniş kapsam)             | 11                    |
 | **ACP Temsilcileri** | `/dashboard/acp-agents` | OmniRoute stdio/ACP aracılığıyla arka uç olarak ortaya çıktığı CLIs (ters akış)       | kayıt defterine bakın |
 
@@ -105,34 +105,36 @@ yüzeye eklenip diğerlerine eklenmeyen bir hedef, sessizce sapmaya yol açmak y
 
 ---
 
-## 1. CLI Code Kataloğu (28 araç)
+## 1. CLI Code Kataloğu (30 araç)
 
 `/dashboard/cli-code` görünen tüm araçlar. `baseUrlSupport: none` sahip olanlar, özel bir taban URL yerine MITM veya manuel kılavuz aracılığıyla bağlanır:
 
 | İD                | isim                      | satıcı                | baseUrlSupport | configType      | acpSpawnable |
 | ----------------- | ------------------------- | --------------------- | -------------- | --------------- | ------------ |
-| Claude            | Claude Kodu               | Anthropic             | tam dolu       | çevre           | doğru        |
+| Claude            | Claude Code               | Anthropic             | tam dolu       | çevre           | doğru        |
 | kodeks            | OpenAI Codex CLI          | OpenAI                | tam dolu       | gelenek         | doğru        |
 | zcode             | ZCode (GLM Kodlama Planı) | Zai                   | hiçbiri        | gelenek         | YANLIŞ       |
 | çizgi             | Cline                     | OSS (eski Claude Dev) | tam dolu       | gelenek         | doğru        |
 | kilo              | Kilo Kodu                 | Kilo-Org              | tam dolu       | gelenek         | YANLIŞ       |
 | ro                | Roo Kodu                  | Roo (OSS)             | tam dolu       | rehber          | YANLIŞ       |
 | devam etmek       | Devam etmek               | devam.dev             | tam dolu       | rehber          | YANLIŞ       |
-| yardımcı          | Yardımcı                  | OSS (P. Gauthier)     | tam dolu       | rehber          | doğru        |
+| yardımcı          | yardımcı                  | OSS (P. Gauthier)     | tam dolu       | rehber          | doğru        |
 | dövmek            | ForgeCode                 | Antinomi HQ           | tam dolu       | gelenek         | doğru        |
 | jcode             | jcode                     | 1jehuang (OSS)        | tam dolu       | gelenek         | YANLIŞ       |
 | derin arama-tui   | DeepSeek TUI              | Avcı Yay (OSS)        | tam dolu       | gelenek         | YANLIŞ       |
 | kod balinası      | CodeWhale                 | Hmbown (OSS)          | tam dolu       | gelenek         | YANLIŞ       |
 | açık kod          | OpenCode                  | Anormallik (eski SST) | tam dolu       | rehber          | doğru        |
-| droid             | Fabrika Droidi            | Fabrika AI            | kısmi          | rehber          | YANLIŞ       |
+| droid             | Factory Droid             | Fabrika AI            | kısmi          | rehber          | YANLIŞ       |
 | yardımcı pilot    | GitHub Copilot CLI        | GitHub/MS             | tam dolu       | gelenek         | YANLIŞ       |
 | imleç-cli         | Cursor CLI                | Herhangi bir küre     | kısmi          | rehber          | doğru        |
 | kokusu            | koku                      | leonardcser (OSS)     | tam dolu       | gelenek         | YANLIŞ       |
 | pi                | Pi (pi-kodlama aracısı)   | M. Zechner (OSS)      | tam dolu       | gelenek         | YANLIŞ       |
 | Grok yapımı       | Grok Yapı                 | xAI                   | tam dolu       | gelenek         | YANLIŞ       |
-| ezmek             | Ezmek                     | OSS (Cazibe)          | tam dolu       | gelenek         | YANLIŞ       |
+| ezmek             | Crush                     | OSS (Cazibe)          | tam dolu       | gelenek         | YANLIŞ       |
 | Qwen              | Qwen Kodu                 | Alibaba               | tam dolu       | rehber          | doğru        |
 | Açık claude       | OpenClaude                | Gitlawb (OSS)         | tam dolu       | rehber          | YANLIŞ       |
+| atom kodu         | AtomCode                  | AtomGit (OSS)         | tam dolu       | rehber          | YANLIŞ       |
+| mistral havası    | Mistral Vibe CLI          | Mistral AI            | tam dolu       | gelenek         | doğru        |
 | zed               | Zed                       | Zed endüstrileri      | tam dolu       | rehber          | YANLIŞ       |
 | imleç             | Cursor                    | Herhangi bir küre     | hiçbiri        | rehber          | YANLIŞ       |
 | yerçekimine karşı | Antigravity               | Google                | hiçbiri        | evet            | YANLIŞ       |
@@ -141,6 +143,7 @@ yüzeye eklenip diğerlerine eklenmeyen bir hedef, sessizce sapmaya yol açmak y
 | gelenek           | Özel CLI                  | —                     | tam dolu       | özel oluşturucu | YANLIŞ       |
 
 `baseUrlSupport: "partial"` içeren araçlar, kontrol paneli kartında "⚠ Base URL parcial" rozetini gösterir.
+
 ---
 
 ## 2. CLI Acenteler Kataloğu (11 araç)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API önceliklidir ve bu nedenle etkin yerel veya uzak bağlama karşı çalışır. Kimlik bilgisi girişi `--credential-stdin` veya `--credential-env` kullanmalıdır; `--dry-run --json` yalnızca düzeltilmiş raporları bildirir presence/shape. `providers available` OmniRoute kataloğunu okur; `providers list/test/test-all/validate` yerel SQLite davranışını korur ve sunucunun çalışmasını gerektirmez.
+`providers add/import/auth/edit/remove` API önceliklidir ve bu nedenle etkin yerel veya uzak bağlama karşı çalışır. Kimlik bilgisi girişi `--credential-stdin` veya `--credential-env` kullanmalıdır; `--dry-run --json` yalnızca düzeltilmiş raporları bildirir presence/shape. `providers available` OmniRoute kataloğunu okur; `providers list/test/test-all/validate` bu makinenin veritabanını okur ve sunucunun çalışmasını gerektirmez. Uzak bir sunucu için bkz. [Makinenizde kalan komutlar](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 OpenAI uyumlu veya Antropik uyumlu özel bir düğüm için, kimlik bilgilerini `omniroute keys add "$NODE_ID" --stdin` kullanarak `omniroute nodes add` tarafından döndürülen ID düğümüne ekleyin. Bu, aktif bağlam için çalışan bir sunucu ve yönetim kimlik doğrulaması gerektirir. CLI, düğümü doğrulayan ve uç nokta ayarlarını bağlantıya kopyalayan `POST /api/providers` kullanır. Eksik bir düğüm, yetkilendirme hatası veya kullanılamayan bir sunucu, yerel bir geri dönüş kimlik bilgisi oluşturulmadan bir hata döndürür.
 

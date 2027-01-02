@@ -42,7 +42,7 @@
 
 অপমানজনক, হয়রানি, বা অন্যথায় অগ্রহণযোগ্য আচরণের ঘটনাগুলি এখানে একটি ব্যক্তিগত নিরাপত্তা পরামর্শক খোলার মাধ্যমে প্রয়োগের জন্য দায়ী সম্প্রদায়ের নেতাদের কাছে রিপোর্ট করা যেতে পারে
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-অথবা diegosouza.pw@outlook.com এ রক্ষণাবেক্ষণকারীকে ইমেল করে। নিরাপত্তা-সংবেদনশীল ঘটনার জন্য, [`SECURITY.md`](SECURITY.md) দেখুন। সমস্ত অভিযোগ পর্যালোচনা করা হবে এবং দ্রুত এবং ন্যায্যভাবে তদন্ত করা হবে।
+অথবা <diegosouza.pw@outlook.com> এ রক্ষণাবেক্ষণকারীকে ইমেল করে। নিরাপত্তা-সংবেদনশীল ঘটনার জন্য, [`SECURITY.md`](SECURITY.md) দেখুন। সমস্ত অভিযোগ পর্যালোচনা করা হবে এবং দ্রুত এবং ন্যায্যভাবে তদন্ত করা হবে।
 
 সমস্ত সম্প্রদায়ের নেতারা যে কোনও ঘটনার প্রতিবেদকের গোপনীয়তা এবং সুরক্ষাকে সম্মান করতে বাধ্য।
 
@@ -74,17 +74,15 @@
 
 **পরিণতি**: কমিউনিটির মধ্যে যেকোনো ধরনের প্রকাশ্য যোগাযোগে স্থায়ী নিষেধাজ্ঞা।
 
-## Attribution
+## অ্যাট্রিবিউশন
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+এই আচরণবিধি [Contributor Covenant][homepage], সংস্করণ 2.1 থেকে অভিযোজিত হয়েছে, এখানে উপলব্ধ
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+কমিউনিটি ইমপ্যাক্ট নির্দেশিকা [Mozilla এর আচরণবিধি প্রয়োগকারী মই](https://github.com/mozilla/diversity) দ্বারা অনুপ্রাণিত হয়েছিল৷
 
-[homepage]: https://www.contributor-covenant.org
+[হোমপৃষ্ঠা]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+এই আচরণবিধি সম্পর্কে সাধারণ প্রশ্নের উত্তরের জন্য, FAQ এ দেখুন
+<https://www.contributor-covenant.org/faq> অনুবাদ পাওয়া যায় এখানে
+<https://www.contributor-covenant.org/translations>.

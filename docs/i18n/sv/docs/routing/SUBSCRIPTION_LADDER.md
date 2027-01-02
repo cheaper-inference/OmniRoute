@@ -138,12 +138,9 @@ fungerar utan den.
 
 ## Sammansättning
 
-`subscription` och `thrifty` är `AutoTier`-värden, så de kan kombineras med varje kategori:
-`auto/coding:thrifty`, `auto/reasoning:subscription` och så vidare. De två platta id:na
-(`auto/subscription`, `auto/thrifty`) visas i `/v1/models` och på instrumentpanelen.
+`subscription` och `thrifty` är `AutoTier` värden, så de sammanställs med varje kategori och varje [modellfamilj](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, och så vidare. De två platta ID:n (`auto/subscription`, `auto/thrifty`) annonseras i `/v1/models` och instrumentpanelen.
 
-Inget av id:na tillhör en betalnivå, så `isPaidTierAutoId()` returnerar `false` för båda och
-`auto/subscription` finns kvar när `hidePaidModels` används.
+Inget id är betald, så `isPaidTierAutoId()` returnerar `false` för båda och `auto/subscription` överlever `hidePaidModels`.
 
 ## Var koden finns
 

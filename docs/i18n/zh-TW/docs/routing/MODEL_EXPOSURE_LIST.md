@@ -64,7 +64,7 @@
 
 ## 模型名稱中的提供者 (`catalogProviderInName`)
 
-默认情况下选择加入的布尔值`false` ，适用于仅显示模型的`name`的客户端，因此无法判断行路由到哪个提供者（#20369、 #4516）。當它是`true`，公共清單中每個提供者行的`name`都以` · <Provider>`結尾，例如`Claude Haiku 5.5 · OpenRouter`。此標籤需要啟用`MODEL_CATALOG_INCLUDE_NAMES`標誌，這是其預設值。當該標誌停用時，清單將從每一行中刪除`name` ，因此即使`catalogProviderInName`為 true，後綴也不會出現。
+預設選擇加入的布林值`false`，適用於僅顯示模型的`name`的客戶端，因此無法判斷行路由到哪個提供者（#20369、 #4516）。當它是`true`時，公共清單中每個提供者行的`name`都以空格結尾，後面跟著`· <Provider>`，例如`Claude Haiku 5.5 · OpenRouter`。此標籤需要啟用`MODEL_CATALOG_INCLUDE_NAMES`標誌，這是其預設值。當停用該標誌時，清單將從每一行中刪除`name`，因此即使`catalogProviderInName`為 true，後綴也不會出現。
 
 切換它**設定→路由→型號API列表**，或使用`PATCH /api/settings {"catalogProviderInName": true}`。
 

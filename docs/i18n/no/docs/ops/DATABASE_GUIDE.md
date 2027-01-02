@@ -4,15 +4,15 @@
 
 ---
 
-> **Kort fortalt**: OmniRoute bruker **SQLite med WAL-journalføring** som sitt primære datalager, med **AES-256-GCM**-kryptering av sensitive felt ved lagring. Denne veiledningen dekker skjemaet, migreringer, sikkerhetskopiering/gjenoppretting og driftsprosedyrer.
+> **TL;DR** : OmniRoute bruker**SQLite med WAL journalføring** som sin primære butikk, med**AES-256-GCM** kryptering i hvile for sensitive felt. Denne veiledningen dekker skjema, migreringer, backup/recovery og operasjonelle runbooks.
 
 **Kilder:**
 
-- `src/lib/db/core.ts` — singleton-instans + SCHEMA_SQL (17 basistabeller)
-- `src/lib/db/migrationRunner.ts` — versjonerte migreringer
-- `src/lib/db/migrations/` — 167 versjonerte SQL-filer
-- `src/lib/db/encryption.ts` — hjelpefunksjoner for kryptering
-- `src/lib/db/backup.ts` — eksport/import av sikkerhetskopier
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (grunntabeller)
+- `src/lib/db/migrationRunner.ts` — versjonerte migrasjoner
+- `src/lib/db/migrations/` — versjonerte SQL-filer
+- `src/lib/db/encryption.ts` — krypteringshjelpere
+- `src/lib/db/backup.ts` — backup export/import
 - `src/lib/db/healthCheck.ts` — helsediagnostikk
 
 ---
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## Arkitektur for domenemoduler
+## Domenemodularkitektur
 
-OmniRoutes database har **110 TypeScript-moduler på toppnivå** i `src/lib/db/`. Hver domenemodul:
+OmniRoute databasekode lever i TypeScript-moduler på toppnivå i `src/lib/db/`. Hver domenemodul:
 
-- Eier én eller flere bestemte tabeller
-- Eksporterer typede CRUD-funksjoner
-- Bruker aldri tabellene til en annen modul
-- Bruker `getDbInstance()` fra `core.ts` for å få tilgang til databasen
+- Eier ett eller flere spesifikke bord
+- Eksporterer skrevne CRUD funksjoner
+- Rør aldri en annen moduls bord
+- Bruker `getDbInstance()` fra `core.ts` for å få tilgang til DB
 
-### De 110 databasemodulene på toppnivå
+### Toppnivå DB-moduler
 
-OmniRoute har **110 TypeScript-filer på toppnivå** i `src/lib/db/`. Nedenfor vises et utvalg av kjernemodulene. Se katalogoppføringen for hele listen:
+Nedenfor er et utvalg av kjernemoduler; se `src/lib/db/` katalogen for den komplette listen:
 
-| Modul                   | Tabeller                                                       | Ansvar                                                                         |
-| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `providers.ts`          | `provider_connections`                                         | Registrering og legitimasjon for leverandører via OAuth/API-nøkkel             |
-| `models.ts`             | `key_value` (modelldata)                                       | Modelldefinisjoner, funksjonalitet og prising                                  |
-| `combos.ts`             | `combos`                                                       | Konfigurasjon og rekkefølge for kombinasjonsruting                             |
-| `apiKeys.ts`            | `api_keys`                                                     | Livssyklus for API-nøkler, omfang og kvotesporing                              |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Systemkonfigurasjon og delt nøkkel/verdi-lager                                 |
-| `backup.ts`             | —                                                              | Operasjoner for eksport og import av sikkerhetskopier                          |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Proxy-konfigurasjoner og rutingsregler                                         |
-| `prompts.ts`            | `prompt_templates`                                             | Gjenbrukbare ledetekstmaler og versjonering                                    |
-| `webhooks.ts`           | `webhooks`                                                     | Hendelsesdrevne webhook-abonnementer og logger                                 |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Revisjonslogging per forespørsel (valgfritt, stort volum)                      |
-| `domainState.ts`        | `domain_*` (5 tabeller)                                        | Domenebudsjetter, kretsbrytere, sperringer, reservekjeder og kostnadshistorikk |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Hvitelistede API-nøkler for MCP/A2A                                            |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historisk kvotebruk                                                            |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Tilordning av modeller til standardkombinasjoner                               |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Vedvarende CLI-spesifikk tilstand                                              |
-| `encryption.ts`         | —                                                              | Hjelpefunksjoner for kryptering/dekryptering av felt                           |
-| `readCache.ts`          | —                                                              | Hurtigbuffer i minnet for leseintensive operasjoner                            |
-| `secrets.ts`            | `key_value` (krypterte oppføringer)                            | Kryptert lagring av hemmeligheter                                              |
-| `stateReset.ts`         | —                                                              | Sletting/tilbakestilling av databasetilstand for testing                       |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Øktkontekst for overlevering mellom agenter                                    |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Brukssporing                                                                   |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Komprimeringskonfigurasjon                                                     |
+| Modul                   | Tabeller                                                       | Ansvar                                                                       |
+| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API nøkkelleverandørs registrering og legitimasjon                     |
+| `models.ts`             | `key_value` (modelldata)                                       | Modelldefinisjoner, muligheter, prissetting                                  |
+| `combos.ts`             | `combos`                                                       | Combo routing konfigurasjoner og bestilling                                  |
+| `apiKeys.ts`            | `api_keys`                                                     | API nøkkel livssyklus, omfang, kvotesporing                                  |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Systemkonfigurasjon og delt KV butikk                                        |
+| `backup.ts`             | —                                                              | Sikkerhetskopier export/import-operasjoner                                   |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Proxy-konfigurasjoner og rutingsregler                                       |
+| `prompts.ts`            | `prompt_templates`                                             | Gjenbrukbare spørsmålsmaler, versjonskontroll                                |
+| `webhooks.ts`           | `webhooks`                                                     | Hendelsesdrevne webhook-abonnementer og logger                               |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Revisjonslogging per forespørsel (valgfritt, høyt volum)                     |
+| `domainState.ts`        | `domain_*`                                                     | Domenebudsjetter, effektbrytere, lockouter, reservekjeder, kostnadshistorikk |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Hvitelistede API-nøkler for MCP/A2A                                          |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historisk kvotebruk                                                          |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Tilordne modeller til kombinasjonsstandarder                                 |
+| `cliToolState.ts`       | `cli_tool_state`                                               | CLI-spesifikk vedvarende tilstand                                            |
+| `encryption.ts`         | —                                                              | Hjelpere for encrypting/decrypting felt                                      |
+| `readCache.ts`          | —                                                              | In-memory cache for lesetunge operasjoner                                    |
+| `secrets.ts`            | `key_value` (krypterte oppføringer)                            | Kryptert hemmelig lagring                                                    |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB tilstand for testing                                           |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Øktkontekst for agentoverlevering                                            |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Brukssporing                                                                 |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Komprimeringskonfigurasjon                                                   |
 
 ### Modulgrenser
 
-En grunnleggende arkitekturregel er: **Moduler får ikke direkte tilgang til hverandres tabeller**. For å arbeide med data fra en annen modul må du importere funksjonen fra den aktuelle modulen.
+En kjerne arkitektonisk regel:** moduler har ikke direkte tilgang til hverandres tabeller** . For å jobbe med en annen moduls data, importer funksjonen fra den modulen.
 
 ```ts
-// ❌ FEIL: direkte SQL fra en annen modul
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ RIKTIG: bruk funksjonen fra providers-modulen
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Denne regelen håndheves gjennom kodegjennomgang — det finnes ingen statisk kontroll, men brudd blir påpekt.
+Denne regelen håndheves av kodegjennomgang — det er ingen statisk sjekk, men brudd er flagget.
 
 ---
 
-## Grunnskjema (17 tabeller)
+## Grunnskjema
 
-`core.ts` definerer de 17 grunntabellene i `SCHEMA_SQL`. Disse opprettes av migreringen `001_initial_schema.sql` og utgjør kjerneskjemaet.
+`core.ts` definerer basistabellene i `SCHEMA_SQL` og oppretter dem når den åpner databasen, før migreringene kjøres. Migrering `001_initial_schema.sql` er derfor registrert som allerede brukt.
 
-### Kjernetabeller (opprettet i den innledende migreringen)
+### Kjernetabeller
 
-| Tabell                     | Formål                                        | Nøkkelkolonner                                                          |
-| -------------------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Leverandørlegitimasjon (kryptert)             | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Rutinginformasjon for leverandørnoder         | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Generelt nøkkel-verdi-lager                   | `namespace`, `key`, `value`                                             |
-| `combos`                   | Definisjoner av rutingskombinasjoner          | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | API-nøkler for gatewayen                      | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Databasemetadata                              | `key`, `value`                                                          |
-| `usage_history`            | Oppføringer over forespørselsbruk             | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Forespørselsnyttelaster og svar               | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Logger for proxyforespørsler                  | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Kjeder fra modell til leverandør              | `model`, `chain`                                                        |
-| `domain_budgets`           | Forbruksbudsjetter per domene                 | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Historikk over tilbakestilling av budsjett    | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Kostnadssporing per domene                    | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Tilstand for hastighetsbegrensning per domene | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Kretsbrytertilstand per domene                | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Hurtigbuffer for LLM-svar                     | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Historiske kvoteøyeblikksbilder               | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Bord                       | Hensikt                              | Nøkkelkolonner                                                          |
+| -------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| `provider_connections`     | Leverandørlegitimasjon (kryptert)    | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Informasjon om leverandørnoderuting  | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Generell KV-butikk                   | `namespace`, `key`, `value`                                             |
+| `combos`                   | Ruting combo definisjoner            | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API-nøkler for gatewayen             | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Database metadata                    | `key`, `value`                                                          |
+| `usage_history`            | Be om bruksoppføringer               | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Be om nyttelast og svar              | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Logger for proxy-forespørsel         | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Modell-til-leverandør-kjeder         | `model`, `chain`                                                        |
+| `domain_budgets`           | Utgiftsbudsjetter per domene         | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Logg for tilbakestilling av budsjett | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Kostnadssporing per domene           | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Domenehastighetsgrensetilstand       | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Strømbrytertilstand per domene       | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM svarbuffer                       | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Historiske kvoteøyeblikksbilder      | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API nøkkel maler                     | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Ytterligere tabeller (lagt til av senere migreringer)
+### Ytterligere tabeller (lagt til ved senere migreringer)
 
-Senere migreringer legger til tabeller som:
+Etterfølgende migreringer legger til tabeller som:
 
-- `cli_tool_state` (migrering 011) — tilstand for CLI-verktøy
-- `mcp_*`-tabeller — revisjon av MCP-server
-- `a2a_*`-tabeller — A2A-oppgavetilstand
-- `usage_*`-tabeller — brukssporing
-- `plugin_*`-tabeller — system for programtillegg
-- `skill_executions` — historikk over ferdighetskjøringer
-- `memory_*`-tabeller — minnesystem
-- `compression_*`-tabeller — komprimeringssystem
-- `webhook_*`-tabeller — leveringslogg for webhooks
-- `acp_*`-tabeller — Agent Client Protocol
-- `oneproxy_*`-tabeller — 1proxy-markedsplass
-- `proxy_assignments` — proxytilordninger til virkeområder
-- `detailed_call_artifacts` — metadata for kalloggartefakter
-- `quota_alert_history` — revisjonshistorikk for kvotevarsler
-- `command_code_auth_sessions` — OAuth-økter for Command Code
+- `cli_tool_state` (migrering 011) — CLI verktøytilstand
+- `mcp_*` tabeller — MCP server revisjon
+- `a2a_*` tabeller — A2A-oppgavetilstand
+- `usage_*` tabeller —-brukssporing
+- `plugin_*` tabeller — plugin system
+- `skill_executions` — ferdighetsutførelseshistorie
+- `memory_*` tabeller — minnesystem
+- `compression_*` tabeller —-komprimeringssystem
+- `webhook_*` tabeller — webhook leveringslogg
+- `acp_*` tabeller — Agent Client Protocol
+- `oneproxy_*` tabeller — 1proxy markedsplass
+- `proxy_assignments` — proxy scope bindinger
+- `detailed_call_artifacts` — anropslogg artefakter metadata
+- `quota_alert_history` — kvotevarslingsrevisjon
+- `command_code_auth_sessions` — Kommandokode OAuth økter
 
-Den fullstendige listen over rundt 30+ tabeller finnes i `src/lib/db/migrations/`.
+Den fullstendige listen over tabeller er i `src/lib/db/migrations/`.
 
 ---
 
@@ -412,67 +413,68 @@ Bufferen ugyldiggjøres ved hver skriving til den tilsvarende tabellen.
 ### Manuell sikkerhetskopiering
 
 ```bash
-# Bruk CLI-verktøyet til å opprette en lokal sikkerhetskopi
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Eller via API-et
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Sikkerhetskopifilen inneholder:
+Sikkerhetskopien inkluderer:
 
-- Alle databasetabeller (serialisert til JSON)
-- Artefakter fra kallloggen (base64-kodet, valgfritt)
-- Innstillinger + hemmeligheter (kryptert)
-- Programtilleggskonfigurasjon
+- Alle DB tabeller (serialisert til JSON)
+- Anropsloggartefakter (base64-encoded, valgfritt)
+- Innstillinger + secrets (kryptert)
+- Plugin-konfigurasjon
 
-### Gjenoppretting
+### Restaurere
 
 ```bash
 # Via CLI
 omniroute restore pre-migration
 
-# Via API-et
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Advarsel**: Gjenoppretting overskriver hele databasen. Stopp alle klienter først.
+> **Advarsel** : Gjenopprett overskriver hele DB. Stopp klienter og andre prosesser som bruker denne datakatalogen, inkludert standby-forekomster, før du starter en gjenoppretting eller import av SQLite sikkerhetskopi. Hold disse prosessene stoppet til operasjonen er fullført.
+
+Den elektroniske gjenopprettingen (`POST /api/db-backups`) og SQLite-importen (`POST /api/db-backups/import`) returnerer HTTP 409 hvis de oppdager en annen tilkobling ved å bruke den opprinnelige SQLite databasen i WAL modus (skrive-ahead-logg). Dette er en beste-innsats-sjekk, ikke en eksklusiv lås på tvers av filerstatningen. Det kan gå glipp av en prosess som har åpnet filen, men som ikke har kjørt sin første SQL-setning, eller en som åpner filen etter den siste kontrollen. Den er ikke tilgjengelig for ikke-WAL-filer eller `sql.js` driveren. En vellykket gjenoppretting eller import er ikke et bevis på at andre prosesser ble stoppet.
 
 ### Automatiserte sikkerhetskopier
 
 ```bash
-# Aktiver automatiske daglige sikkerhetskopier via CLI-verktøyet
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Tidsplanen kjøres på serversiden av en bakgrunnsjobb som kjører hvert 30. sekund
-(standard) og evaluerer cron-uttrykket mot serverens lokale tid.
+Tidsplanen utføres på serversiden av en bakgrunnsjobb som tikker hvert 30. sekund (standard) og evaluerer cron-uttrykket mot lokal servertid.
 
-| Variabel                                    | Standardverdi | Beskrivelse                                                                                                             |
-| ------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`       | Intervall i ms (min. `5000`). Må være kortere enn 60 s for å treffe det samsvarende cron-minuttet på en pålitelig måte. |
+| Variabel                                    | Misligholde | Beskrivelse                                                                                                            |
+| ------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`     | Kryssintervall i ms (min `5000`). Må være kortere enn 60 s for å lande pålitelig innenfor det matchende cron-minuttet. |
 
-### Aktiv SQLite-sikkerhetskopiering
+### SQLite Hot Backup
 
-For sikkerhetskopiering uten nedetid av en database som er i bruk:
+For null nedetid backup av en live DB:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Dette bruker SQLite sitt API for sikkerhetskopiering på nett — trygt å kjøre mens OmniRoute kjører.
+Denne bruker SQLite online backup API — safe til å kjøre mens OmniRoute kjører.
 
 ---
 
 ## Ytelsesjustering
 
-### WAL -modus
+### WAL-modus
 
 WAL er aktivert som standard. For høyskrivende arbeidsbelastninger bør du vurdere:
 
@@ -480,7 +482,7 @@ WAL er aktivert som standard. For høyskrivende arbeidsbelastninger bør du vurd
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute setter ikke `journal_size_limit`. Et sjekkpunkt flytter WAL rammer inn i hovedfilen, men WAL filen beholder sin største tildelte størrelse. `OMNIROUTE_WAL_GUARD_MAX_MB` vakten varsler og kjører kun `wal_checkpoint(RESTART)`; det er ikke en hette på diskstørrelse.
+OmniRoute setter ikke `journal_size_limit`. Et sjekkpunkt flytter WAL rammer inn i hovedfilen, men WAL filen beholder sin største tildelte størrelse. `OMNIROUTE_WAL_GUARD_MAX_MB` vakten varsler og kjører bare `wal_checkpoint(RESTART)`, som den hopper over mens en helsesjekk, `VACUUM` eller read-arbeider har filen åpen; det er ikke en hette på diskstørrelse.
 
 ### Indekser
 
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Kjør månedlig under lite trafikkerte vinduer. (WAL modus reduserer behovet, men eliminerer det ikke.)
 
+Serveren kjører også `VACUUM` selv, på lagringssideplanen eller fra knappen (`src/lib/db/vacuumScheduler.ts`). En full `VACUUM` kjører i en underordnet prosess, så forespørsler og `/healthz` fortsetter å fungere, men SQLite holder skrivelåsen til den slutter:** skriver mislykkes i mellomtiden** , inkludert brukshistorikk, forespørselslogger og innstillinger. På grunn av det:
+
+- Oppdatert legitimasjon, token-grensebruk, budsjettforbruk og nedkjøling eller siste feil for en konto lagres når `VACUUM` slutter. Inntil da teller ikke en grense denne bruken, og en konto som avviste en forespørsel kan prøves på nytt av den neste.
+- USD-grensene per nøkkel leser brukshistorikken. Dens skriving blir forsøkt på nytt i omtrent 30 sekunder og deretter droppet, så det meste av bruk fra en lengre `VACUUM` teller aldri mot dem.
+- Den siste bruken av en konto eller API nøkkel, sesjonstilhørighetspinnen og modellen en kombinasjon brukt i en økt lagres ikke, så round-robin kan velge den samme kontoen igjen.
+- Etter en `401` venter en forespørsel opptil 30 sekunder på `VACUUM` før den prøver neste konto.
+- En forespørsel som inneholder en eksklusiv tilkoblingsleieavtale mislykkes, fordi leieavtalen ikke kan kontrolleres.
+- OAuth oppdateringer holdes tilbake under en `VACUUM`, fordi noen tilbydere godtar hvert oppdateringstoken bare én gang, og det nye kunne ikke lagres. En konto hvis tilgangstoken utløper i mellomtiden, kan ikke brukes før `VACUUM` slutter.
+- En `VACUUM` stoppes etter 24 timer. SQLite forkaster deretter den delvise gjenoppbyggingen.
+- På en database på 128 MiB eller mer starter planen aldri en full `VACUUM`. Den logger en advarsel og lar forespørselen vente. Start den fra lagringssiden i et stille vindu, eller kjør den offline med serveren stoppet, som ikke mister noen skriving. Siden ber om bekreftelse først.
+- En database som allerede er `auto_vacuum = INCREMENTAL`, uten noen annen modus lagret, trenger ingen full `VACUUM`; tidsplanen tar tilbake en avgrenset gruppe med sider i alle størrelser.
+- Lagring av en annen `auto_vacuum` modus gjenoppbygger ikke filen. Endringen registreres og brukes av neste fulle `VACUUM`; Inntil da viser Lagringssiden modusen filen fortsatt bruker. Slik konverterer du en stor database offline:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- En ny sidestørrelse brukes på lagre bare under 128 MiB.
+
+Tillat ledig diskplass på omtrent det dobbelte av databasestørrelsen, for SQLite midlertidige kopi og WAL.
+
 ---
 
-## Tilstandskontroll
+## Helsesjekk
 
-`src/lib/db/healthCheck.ts` tilbyr **tilstandsdiagnostikk på databasenivå**:
+`src/lib/db/healthCheck.ts` gir** Helsediagnostikk på DB-nivå** :
 
-Begge verbene krever autentisering (`401` ellers). `GET` utfører bare diagnostikk; `POST` kjører den
-samme kontrollen med `autoRepair` aktivert.
+Begge verb krever autentisering (`401` ellers). bare `GET`-diagnoser; `POST` kjører den samme sjekken med `autoRepair` aktivert.
 
 ```bash
-GET  /api/db/health   # utfør diagnostikk
-POST /api/db/health   # utfør diagnostikk + reparasjon
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Responsen er `DbHealthCheckResult` som produseres av `runDbHealthCheck()`
-(`src/lib/db/healthCheck.ts`):
+Responsen er `DbHealthCheckResult` produsert av `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Responsen er `DbHealthCheckResult` som produseres av `runDbHealthCheck()`
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Domenebudsjetter refererte til API-nøkler som ikke lenger finnes.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,37 +575,39 @@ Responsen er `DbHealthCheckResult` som produseres av `runDbHealthCheck()`
 }
 ```
 
-| Felt              | Betydning                                                                                                                                                        |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `true` når `issues` er tom. `driver` påvirker aldri denne verdien.                                                                                               |
-| `issues[].type`   | Én av `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                           |
-| `repairedCount`   | Rader som ble reparert under denne kjøringen; alltid `0` når `autoRepair` er false.                                                                              |
-| `backupCreated`   | Om det ble tatt en sikkerhetskopi før reparasjonen.                                                                                                              |
-| `checkedAt`       | ISO-tidsstempel som deles av kjøringen og eventuelle reparasjonsmerknader den skriver.                                                                           |
-| `driver.name`     | SQLite-driveren som betjener databasen som kontrolleres.                                                                                                         |
-| `driver.degraded` | `true` når skriveoperasjoner ikke sikkerhetskopieres varig av databasefilen — `sql.js`-WASM-reserveløsningen (lagring av hele filen) eller en database i minnet. |
+| Felt              | Betydning                                                                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` når `issues` er tom. `driver` påvirker det aldri.                                                                                |
+| `issues[].type`   | En av `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                  |
+| `repairedCount`   | Rader reparert under denne kjøringen; alltid `0` når `autoRepair` er falsk.                                                             |
+| `backupCreated`   | Om en sikkerhetskopi ble tatt før reparasjon.                                                                                           |
+| `checkedAt`       | ISO tidsstempel deles av kjøringen og av ethvert reparasjonsnotat den skriver.                                                          |
+| `driver.name`     | SQLite driveren som betjener den sjekkede databasen.                                                                                    |
+| `driver.degraded` | `true` når skriving ikke er varig støttet av databasefilen — `sql.js` WASM fallback (hele filen persistens) eller en database i minnet. |
 
-Den samme nyttelasten returneres av MCP-verktøyet `omniroute_db_health_check`.
+Den samme nyttelasten returneres av `omniroute_db_health_check` MCP verktøyet.
+
+Sjekken kjører også ved oppstart og, som standard, hver 6. time. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` endrer intervallet; `0` slår av den periodiske kontrollen. Bortsett fra ved oppstart på en database under 128 MiB, kjører den i en underordnet prosess og stoppes etter 30 minutter. `sql.js` reserve- og minnedatabasene har ingen underordnet prosess: der blokkerer sjekken serveren og har ingen tidsbegrensning. En `sql.js` database uansett størrelse kontrolleres før den første forespørselen, med mindre `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` er på. Loggen viser start, databasestørrelse, varighet og eventuelle problemer som ble funnet. En sikkerhetskopigjenoppretting avvises mens en sjekk eller en `VACUUM` kjører.
 
 Kjør `PRAGMA integrity_check` for å oppdage korrupsjon:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Skal skrive ut: ok
+# Should print: ok
 ```
 
-Hvis den returnerer noe annet enn `ok`, må du **umiddelbart slutte å bruke databasen** og gjenopprette fra en sikkerhetskopi.
+Hvis den returnerer noe annet enn `ok`,** slutte å bruke databasen umiddelbart** og gjenopprett fra sikkerhetskopi.
 
 ---
 
 ## Katastrofegjenoppretting
 
-### Scenario 1: WAL-filen er tapt
+### Scenario 1: WAL fil tapt
 
-`-wal`-filen mangler, men `-shm` og hoveddatabasen er intakte:
+`-wal` filen mangler, men `-shm` og main DB er intakte:
 
 ```bash
-# Gjenopprettes automatisk ved neste åpning
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -596,35 +619,47 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenario 2: Hoveddatabasefilen er skadet
+### Scenario 2: Hoved DB-fil ødelagt
 
-Gjenopprett fra sikkerhetskopi:
+Når OmniRoute ikke kan lese `storage.sqlite`, gir den nytt navn til filen til `storage.sqlite.probe-failed-<timestamp>`, slutter å åpne databasen og navngir den filen i feilen. Ingenting blir slettet, og ingen tom database tar dens plass.
+
+Hvis du har en sikkerhetskopi laget med `omniroute backup create` eller `omniroute backup auto enable`, stopp OmniRoute og gjenopprett den:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` laster bare ned et fullstendig `.tar.gz`-arkiv fra en kjørende server
-(`GET /api/db-backups/exportAll`, operatørlegitimasjon kreves); den gjenoppretter ikke noe.
-
-### Scenario 3: Krypteringsnøkkelen er tapt
-
-**Ingen gjenoppretting er mulig** uten nøkkelen. De krypterte feltene er uleselige. Legg til alle leverandører på nytt manuelt med ny legitimasjon.
-
-> **Risikoreduserende tiltak**: Sikkerhetskopier alltid krypteringsnøkkelen separat, helst i en passordbehandler eller KMS.
-
-### Scenario 4: Disken er full
-
-SQLite returnerer `SQLITE_FULL`-feil. Frigjør diskplass, og kjør deretter:
+Ellers bruker du en av de automatiske kopiene som serveren beholder i `db_backups/`. Feilen navngir den nyeste som åpnes og har data. Med OmniRoute stoppet:
 
 ```bash
-# Opprett et kontrollpunkt for WAL for å frigjøre plass
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Behold `storage.sqlite.probe-failed-*` filen til du har sjekket dataene dine. For å starte med en tom database i stedet, flytt filen til en annen mappe og start OmniRoute.
+
+`omniroute sync pull [outPath]` laster bare ned et fullstendig `.tar.gz`-arkiv fra en kjørende server (`GET /api/db-backups/exportAll`, operatørlegitimasjon kreves); den gjenoppretter ikke noe.
+
+### Scenario 3: Krypteringsnøkkel mistet
+
+**Ingen gjenoppretting mulig** uten nøkkel. De krypterte feltene er uleselige. Legg til alle leverandører manuelt med ny påloggingsinformasjon.
+
+> **Redusering** : Sikkerhetskopier alltid krypteringsnøkkelen separat, ideelt sett i en passordbehandling eller KMS.
+
+### Scenario 4: Disk full
+
+SQLite vil returnere `SQLITE_FULL` feil. Frigjør diskplass, så:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Vanlige operasjoner
+## Felles operasjoner
 
 ### Inspiser en tabell
 
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Tilbakestill (slett) alle data
+### Tilbakestill (tørk) alle data
 
 ```bash
-# Stopp OmniRoute først
+# Stop OmniRoute first
 omniroute stop
 
-# Slett databasefilen
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Start på nytt (oppretter en tom database på nytt)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-For en **selektiv** tilbakestilling (behold leverandører, slett bruksdata):
+For en** selektiv** tilbakestill (behold leverandører, tørk bruk):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Eksporter én tabell
+### Eksporter enkelttabell
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -723,6 +758,6 @@ For å forhindre dette bør du alltid teste migreringer på en kopi først.
 ## Se også
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — brukstabeller
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — tilstandsovervåking
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — utgivelsesflyt
-- Kilde: `src/lib/db/` (80+ filer, ~25K kodelinjer)
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — helseovervåking
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — frigjøringsflyt
+- Kilde: `src/lib/db/`

@@ -26,32 +26,34 @@ Berkaitan: [Mod Jauh](./REMOTE-MODE.md) (bagaimana `oma_live_…` dicetak untuk 
 
 ## Matriks skop
 
-Skop pengurusan kunci API dan skop token akses adalah perbendaharaan kata yang berbeza.
-Skop alat MCP adalah perbendaharaan kata ketiga, diperiksa dengan `scopeMatches` dan bukannya
-mana-mana fungsi dalam jadual di bawah. Bersebelahan:
-[Tiga ruang nama skop](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Skop pengurusan kunci API dan skop token akses ialah perbendaharaan kata yang berbeza. skop alat MCP ialah perbendaharaan kata ketiga, disemak dengan `scopeMatches` dan bukannya salah satu fungsi dalam jadual di bawah. Bersebelahan: [Tiga ruang nama skop](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
 ### Skop Token Akses (`oma_live_…`)
 
 | Skop    | Operasi biasa                                                        |
 | ------- | -------------------------------------------------------------------- |
-| `read`  | Senarai/status GET yang dibenarkan untuk dilihat oleh token          |
-| `write` | Mutasi (cipta/kemas kini/padam) di bawah pentadbir                   |
-| `admin` | CLI jauh penuh / token sambung (lalai bootstrap kata laluan di sini) |
+| `read`  | List/status GETs yang token dibenarkan untuk melihat                 |
+| `write` | Mutasi (create/update/delete) di bawah admin                         |
+| `admin` | CLI jauh penuh / token sambung (kata laluan bootstrap lalai di sini) |
 
-Token dengan `read` tidak boleh memanggil laluan `write`. Bentuk mesej masa jalan:
-`Skop token akses '<have>' tidak mencukupi; '<need>' diperlukan.`
+Token dengan `read` tidak boleh memanggil laluan `write`. Bentuk mesej masa jalan: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Perubahan ini memerlukan `admin` (`src/server/authz/accessScopes.ts` mempunyai senarai penuh):
+
+- sambungan pembekal (`/api/providers`) dan nod pembekal tersuai (`/api/provider-nodes`);
+- kekunci API (`/api/keys`);
+- konfigurasi CLI ditulis pada hos pelayan (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` dan `backups`);
+- alamat baharu untuk proksi atau destinasi eksport log yang menyimpan bukti kelayakannya yang disimpan. Dengan `write`, hantar kelayakan sekali lagi dalam permintaan yang sama. Geganti sentiasa menyimpan tokennya, jadi alamat baharu untuknya memerlukan `admin`.
 
 ### Skop pengurusan kunci API
 
-| Skop     | Maksud                                                                               |
-| -------- | ------------------------------------------------------------------------------------ |
-| (tiada)  | Inferens sahaja. Laluan pengurusan mengembalikan 403.                                |
-| `manage` | API Pengurusan (gerbang yang sama dengan cawangan kunci API `requireManagementAuth`) |
-| `admin`  | Juga memenuhi `hasManageScope` (dianggap berkemampuan pengurusan)                    |
+| Skop     | Maknanya                                                                            |
+| -------- | ----------------------------------------------------------------------------------- |
+| (tiada)  | Inferens sahaja. Laluan pengurusan kembali 403.                                     |
+| `manage` | API pengurusan (pintu yang sama dengan cawangan kunci API `requireManagementAuth` ) |
+| `admin`  | Juga memuaskan `hasManageScope` (dilayan sebagai berkemampuan pengurusan)           |
 
-Dayakan `manage` pada kunci dalam UI Kunci API / Pengurus API. Jangan gunakan semula
-kunci klien sembang untuk automasi melainkan anda sengaja memberikan skop tersebut.
+Dayakan `manage` pada kekunci dalam API Keys / API Manager UI. Jangan gunakan semula kunci klien sembang untuk automasi melainkan anda sengaja memberikan skop itu.
 
 ---
 

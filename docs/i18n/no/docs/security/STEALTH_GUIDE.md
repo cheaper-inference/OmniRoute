@@ -241,51 +241,53 @@ Aktiver eller deaktiver per leverandør via miljøvariabler (se nedenfor). Når 
 
 ---
 
-## MITM-proxy (Antigravity, Linux/macOS/Windows)
+## MITM proxy (Antigravity, Linux/macOS/Windows)
 
-For CLI-verktøy der binærfilene ikke kan omdirigeres via `OPENAI_BASE_URL`, kjører OmniRoute en lokal TLS-terminerende proxy. Endepunktene ligger under `src/app/api/cli-tools/antigravity-mitm/`.
+For CLIs hvis binærfiler ikke kan omdirigeres via `OPENAI_BASE_URL`, kjører OmniRoute en lokal TLS-terminerende proxy. Endepunkter lever under `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Metode | Endepunkt                               | Formål                                          |
+| Metode | Endepunkt                               | Hensikt                                         |
 | ------ | --------------------------------------- | ----------------------------------------------- |
 | GET    | `/api/cli-tools/antigravity-mitm`       | Status — kjører, pid, dnsConfigured, certExists |
 | POST   | `/api/cli-tools/antigravity-mitm`       | Start MITM (krever `apiKey` + `sudoPassword`)   |
 | DELETE | `/api/cli-tools/antigravity-mitm`       | Stopp MITM                                      |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Vis modellaliaser                               |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | List opp modellaliaser                          |
 | PUT    | `/api/cli-tools/antigravity-mitm/alias` | Lagre modellaliaser for et verktøy              |
 
-Avskåret målvert: **`daily-cloudcode-pa.googleapis.com`** (Antigravity sin oppstrømstjeneste).
+Målfanget vert:**`daily-cloudcode-pa.googleapis.com`** (Antigravity er oppstrøms).
 
-### Oppstartssekvens (`src/mitm/manager.ts::startMitm`)
+### Startsekvens (`src/mitm/manager.ts::startMitm`)
 
-1. Generer et selvsignert sertifikat via `selfsigned` (RSA-2048, SHA-256, 1 år) — `cert/generate.ts`
-2. Installer sertifikatet i systemets klareringslager — `cert/install.ts`
-3. Legg til hosts-oppføringen `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Start `src/mitm/server.cjs` med `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (standardverdi `443`)
-5. Lagre PID i `<DATA_DIR>/mitm/.mitm.pid`
+1. Generer selvsignert sertifikat via `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Installer cert til system trust store — `cert/install.ts`
+3. Legg til vertsoppføring `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` med `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (alltid `443`)
+5. Vedvarer PID til `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dynamisk oppdagelse av klareringslager på Linux — `cert/install.ts`
+### Linux dynamisk trust-store-deteksjon — `cert/install.ts`
 
-`getLinuxCertConfig()` går gjennom en prioritert liste og velger den første eksisterende katalogen:
+`getLinuxCertConfig()` går en prioritetsliste og velger den første eksisterende katalogen:
 
-| Distribusjonsfamilie     | Katalog                                     | Oppdateringskommando     |
+| Distro familie           | Katalog                                     | Oppdater kommando        |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Sertifikatets filnavn: `omniroute-mitm.crt`. Fingeravtrykk sammenlignes via `getCertFingerprint()` (SHA-1 av DER).
+Sertifikatfilnavn: `omniroute-mitm.crt`. Fingeravtrykksmatch via `getCertFingerprint()` (SHA-1 av DER).
 
-I tillegg installerer `updateNssDatabases()` sertifikatet i NSS-databaser per bruker når `certutil` er tilgjengelig: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, alle Firefox-profiler (inkludert snap), under kallenavnet **`OmniRoute MITM Root CA`**.
+I tillegg installeres `updateNssDatabases()` i NSS DBs per bruker når `certutil` er tilgjengelig: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, alle Firefox-profiler (inkludert snap), under kallenavnet**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** privilegert PowerShell → `certutil -addstore Root`
+- **Windows:** forhøyet PowerShell → `certutil -addstore Root`
 
-### Autentisering
+### Auth
 
-Alle MITM-endepunkter krever administrasjonsautentisering (`requireCliToolsAuth`). Sudo-passordet bufres i modulens omfang (aldri `globalThis`) og slettes ved `stopMitm()`.
+Alle MITM endepunkter krever administrasjonsgodkjenning (`requireCliToolsAuth`). Sudo-passordet bufres i modulomfang (aldri `globalThis`) og slettes på `stopMitm()`.
+
+---
 
 ## User-Agent overstyrer — env vars (`.env.example` seksjon 12)
 

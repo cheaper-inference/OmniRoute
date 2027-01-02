@@ -35,7 +35,7 @@ Ang dalawang profile na ito ay mga **opsyon sa scale-out para sa mga deployment 
 
 | Serbisyo | Imahe                   | Mga daungan | Mga Tala                                               |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; patuloy na dami ng `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW index; patuloy na dami ng `omniroute-qdrant-data` |
 
 **Pag-activate:** i-flip `qdrantEnabled = true` sa Mga Setting UI** o** itakda ang `QDRANT_HOST=qdrant` env. Tingnan ang [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) para sa mga panuntunan sa pangunguna (talahanayan ng mga setting → env var → default).
 

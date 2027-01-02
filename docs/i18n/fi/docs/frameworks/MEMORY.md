@@ -459,45 +459,43 @@ menetys on yksisuuntaista: alkuperäinen teksti korvataan.
 
 ## REST API
 
-Kaikki päätepisteet edellyttävät hallinnan todennusta (`requireManagementAuth`).
+Kaikki päätepisteet vaativat hallinnan todennuksen (`requireManagementAuth`).
 
-### Muistin keskeiset päätepisteet (nykyiset + päivitetyt)
+### Ydinmuistin päätepisteet (olemassa oleva + päivitetty)
 
-| Menetelmä | Polku                | Kuvaus                                                                                                                                                                                                                       |
-| --------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`     | `/api/memory`        | Sivutettu luettelo suodattimilla: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Vastaus sisältää kentät `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                  |
-| `POST`    | `/api/memory`        | Luo tietueen (Zod-validoidut kentät: `content`, `key`, valinnaiset `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Kutsuu `createMemory()`-funktiota, joka tekee upsert-operaation avainparilla `(apiKeyId, key)` |
-| `GET`     | `/api/memory/[id]`   | Hakee yksittäisen tietueen UUID-tunnisteella                                                                                                                                                                                 |
-| `PUT`     | `/api/memory/[id]`   | Päivittää tietueen kentät (`type`, `key`, `content`, `metadata`). Runko: `MemoryUpdatePutSchema`. Synkronoi myös vektorin, jos upotuksen lähde on käytettävissä.                                                             |
-| `DELETE`  | `/api/memory/[id]`   | Poistaa tietueen sekä myös sen `vec_memories`-taulusta (D15) ja mahdollisuuksien mukaan Qdrantista. Palauttaa 404:n, jos tietuetta ei löydy.                                                                                 |
-| `GET`     | `/api/memory/health` | Suorittaa `verifyExtractionPipeline("health-check")`-toiminnon — edestakainen luonti→luettelointi→poisto-testi. Palauttaa `{working, latencyMs, error?}`                                                                     |
+| Menetelmä | Polku                | Kuvaus                                                                                                                                                                                                                                                                                                 |
+| --------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`     | `/api/memory`        | Sivutettu luettelo suodattimilla: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Vastaus sisältää `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                   |
+| `POST`    | `/api/memory`        | Luo merkintä (Zod-validoitu: `content`, `key`, valinnainen `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Kutsuu `createMemory()` ta, joka kytkeytyy `(apiKeyId, key)`                                                                                                                     |
+| `GET`     | `/api/memory/[id]`   | Hae yksittäinen merkintä tekijältä UUID                                                                                                                                                                                                                                                                |
+| `PUT`     | `/api/memory/[id]`   | Päivitä syöttökentät (`type`, `key`, `content`, `metadata`, `apiKeyId`). Runko: `MemoryUpdatePutSchema`. Synkronoi myös vektorin, jos upotuslähde on saatavilla. Palauttaa 400, kun `apiKeyId` ei ole olemassa oleva avain, ja 409, kun uusi `apiKeyId` tai `key` vastaa saman avaimen toista muistia. |
+| `DELETE`  | `/api/memory/[id]`   | Poista merkintä; poistaa myös `vec_memories` (D15) ja Qdrant best-effortista. Palauttaa 404, kun se puuttuu.                                                                                                                                                                                           |
+| `GET`     | `/api/memory/health` | Suorittaa `verifyExtractionPipeline("health-check")` — edestakaisen matkan luo → luettelon → delete. Palauttaa `{working, latencyMs, error?}`                                                                                                                                                          |
 
-### Muistimoottorin uudet päätepisteet (suunnitelma 21)
+### Uudet muistimoottorin päätepisteet (suunnitelma 21)
 
-| Menetelmä | Polku                             | Kuvaus                                                                                                                                                                                     |
-| --------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST`    | `/api/memory/retrieve-preview`    | `retrieveMemories`-toiminnon kuivaharjoittelu — palauttaa pisteiden, tason ja tunnistemäärän mukaan järjestetyt tulokset. Runko: `RetrievePreviewSchema`. EI lisää tai muokkaa muisteja.   |
-| `GET`     | `/api/memory/embedding-providers` | Luettelee upotusmalleja tarjoavat palveluntarjoajat ja ilmoittaa, mille niistä on määritetty API-avain.                                                                                    |
-| `GET`     | `/api/memory/engine-status`       | Palauttaa moottorin täydellisen tilan: avainsanataso, upotuksen määritys, vektorivaraston tilastot, Qdrantin kunto ja uudelleenjärjestelyn määritykset. Muoto: `MemoryEngineStatusSchema`. |
-| `POST`    | `/api/memory/summarize`           | Käynnistää muistin tiivistämisen manuaalisesti. Runko: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Palauttaa `{candidates, tokensSaved}`.                            |
-| `POST`    | `/api/memory/reindex`             | Käynnistää vektoreiden uudelleenindeksoinnin muisteille, joiden `needs_reindex=1`. Runko: `MemoryReindexSchema` (`force`). Palauttaa `{started, pending}`.                                 |
+| Menetelmä | Polku                             | Kuvaus                                                                                                                                                                      |
+| --------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`    | `/api/memory/retrieve-preview`    | `retrieveMemories` — :n kuiva-ajo palauttaa paremmuusjärjestyksen tulosten, tasojen ja merkkien kanssa. Runko: `RetrievePreviewSchema`. Lisääkö tai muokkaa NOT muistoja.   |
+| `GET`     | `/api/memory/embedding-providers` | Luettelo palveluntarjoajat, joilla on upotusmalleja, osoittaen, millä on määritetty API avain.                                                                              |
+| `GET`     | `/api/memory/engine-status`       | Palauttaa täyden moottorin tilan: avainsanataso, upotusresoluutio, vektorivaraston tilastot, Qdrant terveys, uudelleensijoitusasetukset. Muoto: `MemoryEngineStatusSchema`. |
+| `POST`    | `/api/memory/summarize`           | Käynnistä muistin pakkaaminen manuaalisesti. Runko: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Palauttaa `{candidates, tokensSaved}`.                |
+| `POST`    | `/api/memory/reindex`             | Liipaisuvektorin uudelleenindeksi muistoille `needs_reindex=1`. Runko: `MemoryReindexSchema` (`force`). Palauttaa `{started, pending}`.                                     |
 
-### Asetusten päätepisteet
+### Asetukset päätepisteet
 
-| Menetelmä | Polku                                   | Kuvaus                                                                                                        |
-| --------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `GET`     | `/api/settings/memory`                  | Nykyinen normalisoitu `MemorySettingsExtended` (7 uutta kenttää + vanhat kentät)                              |
-| `PUT`     | `/api/settings/memory`                  | Päivittää minkä tahansa `MemorySettingsExtendedSchema`-skeeman kentän (yhteensä 12 kenttää)                   |
-| `GET`     | `/api/settings/qdrant`                  | Nykyiset Qdrant-asetukset (`QdrantSettingsSchema`)                                                            |
-| `PUT`     | `/api/settings/qdrant`                  | Päivittää Qdrant-asetukset. Runko: `QdrantSettingsUpdateSchema`. `apiKey` = tyhjä merkkijono poistaa avaimen. |
-| `GET`     | `/api/settings/qdrant/health`           | Elossaolotarkistus määritettyä Qdrant-instanssia vasten. Palauttaa `QdrantHealthResultSchema`-muodon.         |
-| `POST`    | `/api/settings/qdrant/search`           | Semanttisen haun testi Qdrantia vasten. Runko: `QdrantSearchSchema` (`query`, `topK`).                        |
-| `POST`    | `/api/settings/qdrant/cleanup`          | Poistaa Qdrantista vanhentuneiden tai vanhojen muistien pisteet.                                              |
-| `GET`     | `/api/settings/qdrant/embedding-models` | Luettelee Qdrantille saatavilla olevat upotusmallit.                                                          |
+| Menetelmä | Polku                                   | Kuvaus                                                                                                      |
+| --------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET`     | `/api/settings/memory`                  | Nykyinen normalisoitu `MemorySettingsExtended` (7 uutta kenttää + legacy)                                   |
+| `PUT`     | `/api/settings/memory`                  | Päivitä mikä tahansa kenttä `MemorySettingsExtendedSchema` (yhteensä 12 kenttää)                            |
+| `GET`     | `/api/settings/qdrant`                  | Nykyiset Qdrant-asetukset (`QdrantSettingsSchema`)                                                          |
+| `PUT`     | `/api/settings/qdrant`                  | Päivitä Qdrant-asetukset. Runko: `QdrantSettingsUpdateSchema`. `apiKey` = tyhjä merkkijono poistaa avaimen. |
+| `GET`     | `/api/settings/qdrant/health`           | Elävyyden mittaus määritettyä Qdrant instanssia vastaan. Palauttaa `QdrantHealthResultSchema`.              |
+| `POST`    | `/api/settings/qdrant/search`           | Semanttinen hakutesti Qdrant vastaan. Runko: `QdrantSearchSchema` (`query`, `topK`).                        |
+| `POST`    | `/api/settings/qdrant/cleanup`          | Poista vanhentuneiden/vanhojen muistojen Qdrant pisteet.                                                    |
+| `GET`     | `/api/settings/qdrant/embedding-models` | Luettelo Qdrant saatavilla olevat upotusmallit.                                                             |
 
-`/api/memory`-luettelokysely tukee joko `page`-pohjaista sivutusta
-(`parsePaginationParams`) **tai** suoraa `offset`-arvoa — kun `offset` on annettu, se
-on ensisijainen, ja vastauksen muotoa varten lasketaan johdettu `page`-arvo.
+`/api/memory`-luettelokysely tukee joko `page` -based-sivutusta (`parsePaginationParams`)** tai** raaka `offset` — kun `offset` on läsnä, se on etusijalla ja johdettu `page` lasketaan vastemuodolle.
 
 ## MCP-työkalut (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -517,45 +515,39 @@ metadata?}` → toimii `createMemory()`-funktion kääreenä. Hyväksyy vain nel
 
 Katso siirtoa ja käyttöaluetta koskevat tiedot tiedostosta [MCP-SERVER.md](./MCP-SERVER.md).
 
-## Hallintapaneeli (Memory Studio)
+## Kojelauta (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` on nyt **kolmen välilehden Studio**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` on nyt a** 3-välilehden studio** :
 
-### Välilehti: Muistit
+### Välilehti: Muistot
 
-- Konseptikortti (kutistettava "Näin se toimii" -selite).
-- Reaaliaikainen luettelo, haku ja sivutus (300 ms:n viiveellä).
-- Tyyppisuodatin (`factual` / `episodic` / `procedural` / `semantic` / kaikki).
-- Muistin lisäysikkuna (avain, sisältö, tyyppi).
-- Muokkaus suoraan rivillä (kynäpainike → `PUT /api/memory/[id]`).
-- Poisto riveittäin (vahvistusikkunalla).
-- Nykyisen sivun JSON-vienti; JSON-tuonti tiedostovalitsimella.
+- Konseptikortti (kokoontaitettava "Kuinka se toimii" -selitys).
+- Reaaliaikainen luettelo, haku ja sivutus (poistettu 300 ms).
+- Kirjoita suodatin (`factual` / `episodic` / `procedural` / `semantic` / kaikki).
+- Lisämuistimodaali (avain, sisältö, tyyppi).
+- Muokkaa tekstiin (kynäpainike → `PUT /api/memory/[id]`).
+- "Assign key" -painike muisteissa, joita mikään olemassa oleva API-avain ei omista (`PUT /api/memory/[id]` ja `apiKeyId`).
+- Poista riviltä (vahvistusikkunassa).
+- JSON nykyisen sivun vienti; JSON tuonti tiedostovalitsimella.
 - Tilastokortit: `totalEntries`, `tokensUsed`, `hitRate`.
-- "Tiivistä vanhat" -painike → `POST /api/memory/summarize` (ensin suoritettava kuivaharjoittelu näyttää
-  ehdokkaiden määrän, minkä jälkeen toiminto vahvistetaan).
-- Vihreä/punainen kuntopiste, jonka tilaa ohjaa `GET /api/memory/health`.
+- "Tyhjennä vanha" -painike → `POST /api/memory/summarize` (kuivaajossa näyttää ensin ehdokkaiden määrän ja sitten vahvistaa).
+- green/red-terveyspiste, jota `GET /api/memory/health` ajaa.
 
-### Välilehti: Kokeiluympäristö
+### Välilehti: Leikkikenttä
 
-- Kyselykenttä + strategian valitsin (Tarkka / Semanttinen / Hybridi) + tokenbudjetti.
-- "Simuloi" → `POST /api/memory/retrieve-preview` — näyttää järjestetyt tulokset sekä
-  `score`-, `tier`-, `tokens`-, `vecScore`- ja `ftsScore`-arvot.
-- Ratkaisupaneeli, joka näyttää käytetyn upotuslähteen / vektoritietovaraston sekä
-  sen, tapahtuiko varamenetelmään siirtyminen.
+- Kyselysyötteen + strategian valitsin (tarkka / semanttinen / hybridi) +-tunnuksen budjetti.
+- "Simulointi" → `POST /api/memory/retrieve-preview` — näyttää paremmuusjärjestykseen merkityt tulokset, joissa on `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Resoluutiopaneeli, joka näyttää, mitä upotuslähdettä/vektorisäilöä käytettiin ja tapahtuiko varmuuskopiointi.
 
 ### Välilehti: Moottori
 
-- Moottorin tilapaneeli (avainsanan FTS5-merkki, upotusmerkki, vektoritietovaraston merkki,
-  Qdrantin kuntomerkki ja uudelleenjärjestelyn merkki).
-- "Indeksoi uudelleen nyt" -painike → `POST /api/memory/reindex`.
-- Upotuslähteen valitsin (automaattinen / etä / staattinen / transformers + valintakytkimet).
-- Qdrant-määrityskortti (käyttöönottokytkin, isäntä/portti/kokoelma/avain, yhteystesti,
-  semanttisen haun testi, puhdistus).
-- Uudelleenjärjestelyn määrityskortti (käyttöönottokytkin, palveluntarjoajan/mallin valitsin).
+- Moottorin tilapaneeli (avainsana FTS5 siru, upotussiru, vektorimuistisiru, Qdrant terveyssiru, uudelleensijoitussiru).
+- "Indeksoi uudelleen" -painike → `POST /api/memory/reindex`.
+- Upotuslähteen valitsin (automaattinen / kaukosäädin / staattinen / muuntajat + vaihtaa).
+- Qdrant-asetuskortti (ota käyttöön, host/port/collection/key, testaa yhteys, semanttinen hakutesti, puhdistus).
+- Järjestä asetuskortti uudelleen (käytössä vaihto, provider/model valitsin).
 
-Muisti- ja Qdrant-asetukset ovat myös kohdassa
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`)
-vanhaa/yleistä asetuspintaa varten.
+Muisti ja Qdrant-asetukset ovat myös `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) alla legacy/global-asetuspinnalle.
 
 ## Välimuisti
 

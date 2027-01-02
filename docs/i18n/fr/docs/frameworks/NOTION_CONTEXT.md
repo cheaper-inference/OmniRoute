@@ -30,37 +30,29 @@ L’intégration est une surcouche légère et renforcée de l’API REST offici
   `NotionTimeoutError`.
 - **Assainissement des messages** supprimant les fragments ressemblant à des traces de pile avant leur affichage.
 
-## Configuration
+## Installation
 
-Il n’existe **aucune variable d’environnement** pour le jeton Notion — celui-ci est stocké dans la
-table SQLite `key_value` (espace de noms `notion`, clé `integration_token`) via
-`src/lib/db/notion.ts`. Configurez-le depuis l’onglet **Sources de contexte** du tableau de bord
-du point de terminaison (`NotionSourceCard`, voisin de `ObsidianSourceCard`), ou via l’API REST des paramètres.
+Il y a** pas de variable d'environnement** pour le jeton Notion — il est stocké dans la table SQLite `key_value` (espace de noms `notion`, clé `integration_token`) via `src/lib/db/notion.ts`. Configurez-le à partir du** Sources contextuelles** du tableau de bord Endpoint ( le frère de `ObsidianSourceCard` `NotionSourceCard`), ou via les paramètres REST API.
 
 > [!NOTE]
-> Le jeton est un **jeton d’intégration interne Notion**. Créez une intégration sur
-> <https://www.notion.com/my-integrations>, puis partagez avec cette intégration les pages/bases de données auxquelles
-> OmniRoute doit accéder (le modèle d’autorisation de Notion repose sur le partage,
-> et non sur un accès à l’ensemble de l’espace de travail).
+> Le jeton est un** jeton d'intégration interne Notion** . Créez une intégration sur <https://www.notion.com/my-integrations>, puis partagez le pages/databases vous souhaitez que OmniRoute accède avec cette intégration (le modèle d'autorisation de Notion est basé sur le partage et non à l'échelle de l'espace de travail).
 
-### Configuration via REST
+### Configurer via REST
 
 ```bash
-# Enregistrer et valider le jeton d’intégration (POST le valide en effectuant une recherche de test)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Vérifier l’état de la connexion
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Se déconnecter (supprime le jeton stocké)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Les trois méthodes nécessitent une authentification au tableau de bord (`isAuthenticated`). Lors d’une requête `POST`,
-OmniRoute enregistre le jeton et exécute immédiatement une recherche de test limitée à 1 résultat ; si Notion
-renvoie un objet d’erreur, le jeton est supprimé et l’appel échoue avec le code `400`.
+Les trois méthodes nécessitent une authentification par tableau de bord (`isAuthenticated`). Sur `POST`, OmniRoute exécute d'abord une recherche test à 1 résultat avec le nouveau jeton. Si Notion le refuse ou n'est pas joignable, l'appel échoue avec `400` et le token déjà enregistré reste en place. Un jeton valide remplace alors celui enregistré ; s'il ne peut pas être stocké, l'appel échoue avec `500`.
 
 ## outils MCP (6)
 

@@ -782,21 +782,20 @@ Route → CORS preflight → Body validation (Zod) → Auth (extractApiKey)
 
 ---
 
-## Alat MCP (8)
+## MCP Alat (8)
 
-Terdaftar di `open-sse/mcp-server/` bersama alat yang sudah ada. Berada dalam cakupan
-izin `gamification`.
+Terdaftar di [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Registri mendeklarasikan `read:gamification` untuk alat baca dan `write:gamification` untuk transfer dan pembuatan undangan. `?` menandai masukan yang dapat dihilangkan.
 
-| Alat                       | Deskripsi                                               | Skema Input                  |           |
-| -------------------------- | ------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Mendapatkan papan peringkat untuk cakupan/periode       | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Mendapatkan peringkat pemanggil dan tetangganya         | `{ scope }`                  |
-| `gamification_profile`     | Mendapatkan ringkasan XP, level, gelar, dan rentetan    | `{}`                         |
-| `gamification_badges`      | Mencantumkan lencana yang diperoleh atau semua definisi | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Mengirim token kepada pengguna lain                     | `{ to, amount }`             |
-| `gamification_invite`      | Membuat atau mencantumkan kode undangan                 | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Mencantumkan atau menghubungkan server komunitas        | `{ action, token? }`         |
-| `gamification_anomalies`   | Melihat laporan anomali (cakupan admin)                 | `{ limit?, since? }`         |
+| Alat                       | Keterangan                                                             | Skema Masukan                                                                                                          |
+| -------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Dapatkan peringkat papan peringkat untuk suatu cakupan                 | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`), `limit?` (angka, 1–100; default 50) |
+| `gamification_rank`        | Dapatkan peringkat kunci API dalam cakupan papan peringkat             | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`)                 |
+| `gamification_profile`     | Dapatkan XP, level, judul, coretan, dan lencana untuk kunci API        | `apiKeyId` (tali)                                                                                                      |
+| `gamification_badges`      | Cantumkan definisi lencana atau lencana yang diperoleh untuk kunci API | `apiKeyId?` (string), `category?` (string)                                                                             |
+| `gamification_transfer`    | Transfer token antar kunci API                                         | `fromApiKeyId` (string), `toApiKeyId` (string), `amount` (bilangan positif), `reason?` (string)                        |
+| `gamification_invite`      | Buat token undangan untuk koneksi server                               | `apiKeyId` (string), `serverUrl?` (string), `maxUses?` (bilangan positif; default 1)                                   |
+| `gamification_servers`     | Daftar server komunitas yang terhubung                                 | `{}`                                                                                                                   |
+| `gamification_anomalies`   | Dapatkan aktivitas XP anomali yang ditandai (khusus admin)             | `{}`                                                                                                                   |
 
 ---
 

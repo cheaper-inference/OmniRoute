@@ -16,99 +16,64 @@ varumehhanismiks.
 
 ## Registreeritud lepingud
 
-`config/cli-tools-manifest.json` on sisseehitatud käivitusbinaaride, argumentide
-ja taustsüsteemirežiimide tõeallikas. Register tuletab oma definitsioonid sellest
-manifestist. Tuvastamist puhverdatakse 60 sekundit.
+`config/cli-tools-manifest.json` on sisseehitatud käivitusbinaarfailide, argumentide ja taustarežiimide tõeallikas. Registri määratlused tuletatakse sellest manifestist. Tuvastamist hoitakse vahemällu 60 sekundit.
 
-- `acp`: Gemini leping käivitab `gemini --experimental-acp` ja suhtleb ametliku
-  TypeScript SDK kaudu reavahetustega eraldatud ACP JSON-RPC sõnumitega.
-- `stdio-adapter`: teised registreeritud lepingud säilitavad pärandadapteri,
-  mis kasutab reapõhist sisendit ja standardväljundit. Kahesekundiline väljundi
-  jõudeolekuperiood lõpetab vastuse. See adapter **ei** kinnita nende CLI-de
-  natiivse ACP toe olemasolu.
+- `acp`: Gemini leping käivitab `gemini --acp`. Eraldi Antigravity CLI kirje (`agy`) uurib `agy --version` ja käivitab `agy acp`. Mõlemad kasutavad reavahetusega eraldatud ACP JSON-RPC-d ametliku TypeScript SDK kaudu.
+- `stdio-adapter`: muud registreeritud lepingud säilitavad pärandreavahetuse sisendi, stdout-väljundi adapteri. Kahesekundiline väljundi jõudeoleku periood lõpetab reageerimise. See adapter teeb seda** mitte** sertifitseerima nende CLIs natiivse ACP toe.
 
-Gemini dokumenteerib käivituslipu oma [CLI viitedokumentatsioonis](https://geminicli.com/docs/cli/cli-reference/).
-Klient kasutab [ametlikku ACP SDK-d](https://github.com/agentclientprotocol/typescript-sdk)
-lähtestamiseks, seansi loomiseks, viibapäringuteks, teavitusteks ja tühistamiseks.
+Vaadake [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) ja [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) ametlikku käivitamisdokumentatsiooni. Klient kasutab [ametlikku ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) initsialiseerimiseks, seansi loomiseks, viipade päringute, teavituste ja tühistamise jaoks.
 
-Kohandatud agentide definitsioonid jäävad administraatori hallatavateks
-käivituslepinguteks. Binaarfaili ja argumentide registreerimine annab sellele
-protsessile serveri kasutaja kohalikud käivitusõigused; registreerimine ei ole
-liivakast. Versioonikontrollid aktsepteerivad ainult registreeritud täitmisfaili
-ja tunnustatud versioonilippu.
+Kohandatud agendi määratlused jäävad administraatori kontrollitavateks käivituslepinguteks. Kahendkoodi ja argumentide registreerimine, mis töötlevad serverikasutaja kohalikke täitmisõigusi; registreerimine ei ole liivakast. Versiooniproovid aktsepteerivad ainult registreeritud käivitatavat faili ja tunnustatud versiooni lippu.
 
-## Sisemine käivitus-API
+## Sisemine käivitus API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Edasta ainult sellele agendile teadlikult määratud pakkuja muutujad.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Selgita seda projekti", 120_000);
-  // Töötle vastust kutsuvas rakenduses.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` leiab täitmisfaili ja argumendid registreeritud
-definitsioonist. Ainsad kutsuja valikud on `cwd` ja `env`; vana
-`spawn(agentId, binary, args, env)` signatuur ja täitmisfaili alistamised
-lükatakse tagasi. See haldur ei toeta HTTP-käivituslepinguid.
+`spawn(agentId, options)` lahendab käivitatava faili ja argumendid registreeritud definitsioonist ning aktsepteerib käivitusvalikutena `cwd` ja `env`. Usaldusväärne rakenduse kood võib edastada eraldi kolmanda argumendi koos `httpMcpServers` ja tööriistavärskenduse tagasihelistamisega algseansi jaoks. Vaikimisi toetus on tühi. Agent peab reklaamima HTTP MCP tuge, enne kui ta saab `session/new` mis tahes serverikirjeldusi. Haldur hõivab toetuse käivitamisel ja kasutab seansi loomisel samu väärtusi. Antigravity käivitamisel kasutatakse sellise toetuse jaoks `--process-per-session`.
 
-Alamprotsess pärib samad operatsioonisüsteemi, terminali, lokaadi ja sertifikaatide
-lubatud loendi sätted nagu CLI-käivitajad. Serveri või pakkuja saladusi
-vanemprotsessi keskkonnast ei kopeerita. Valitud CLI-le vajalikud mandaadid tuleb
-selgesõnaliselt edastada või anda selle CLI enda kohaliku autentimise kaudu.
-Alamprotsessil säilivad siiski kohaliku kasutaja failisüsteemiõigused ja see võib
-lugeda oma konfiguratsiooni.
+Laps pärib sama operatsioonisüsteemi, terminali, lokaadi ja sertifikaatide lubatud loendi nagu CLI käivitusprogrammid. Server/provider saladusi ei kopeerita vanemkeskkonnast. Valitud CLI jaoks vajalikud mandaadid tuleb edastada selgesõnaliselt või edastada selle CLI enda kohaliku autentimise kaudu. Lapsel on endiselt kohaliku kasutaja failisüsteemi õigused ja ta võib lugeda oma konfiguratsiooni.
 
-## Natiivne elutsükkel ja piirangud
+## Algne elutsükkel ja piirangud
 
-1. Käivita registreeritud binaarfail, lähtesta ACP ja loo valitud töökataloogis
-   juurseanss. Lähtestamise ajalimiit on kümme sekundit.
-2. Saada viip ja kogu ainult selle seansi tekstiteavitused. Lõpetamise määrab
-   viiba RPC-vastus, mitte standardväljundi vaikuse periood.
-3. Kasuta üht viiba tähtaega, mis hõlmab ka lõpetamata lähtestamist; vaikeväärtus
-   on 120 sekundit. Samaaegsed viibad samas protsessis lükatakse tagasi.
-4. Natiivse ajalõpu korral proovi käsku `session/cancel` ja lõpeta protsess.
-   Piiratud 100 ms aken võimaldab teavituse enne lõpetamist välja saata.
-5. Sulge transpordi olek ja eemalda seanss, kui lähtestamine nurjub, ühendus
-   sulgub, protsess väljub või kutsuja selle lõpetab.
+1. Looge registreeritud binaarfail, lähtestage ACP ja looge valitud töökataloogis juurdunud seanss. Initsialiseerimisel on kümne sekundi piirang.
+2. Esitage viip ja koguge tekstteatisi ainult selle seansi kohta. `sendPromptResult` tagastab jäädvustatud teksti ja natiivses RPC vastuses teatatud põhjuse. `sendPrompt` tagastab teksti kummagi taustaprogrammi jaoks.
+3. Kasutage üht kiiret tähtaega, sealhulgas lõpetamata lähtestamist; vaikimisi on 120 sekundit. Sama protsessi samaaegsed viibad lükatakse tagasi.
+4. Natiivse ajalõpu korral proovige `session/cancel` ja lõpetage protsess. Piiratud 100 ms aken laseb teatisel enne lõpetamist loputada.
+5. Sulgege transpordi olek ja eemaldage seanss, kui lähtestamine ebaõnnestub, ühendus sulgub, protsess väljub või helistaja selle tapab.
 
-Tööriistade loataotlused lükatakse tagasi. Failisüsteemi ega terminalikliendi
-võimekusi ei reklaamita. Need piirangud ei paiguta alamprotsessi ennast liivakasti
-ega asenda CLI enda autoriseerimissätteid.
+Tööriista lubade taotlused on tagasi lükatud. Failisüsteemi ega terminali kliendi võimalusi ei reklaamita. Need piirangud ei muuda alambinaarfaili liivakasti ega asenda CLI enda autoriseerimisseadeid.
 
-Nii natiivse teksti kui ka pärand-stdout/stderr-i puhul säilitatakse kõige rohkem
-1 MiB jagu märke, hoides alles uusima väljundi koos kärpimisteatega. Ühe natiivse
-sidekaadri suurus on enne SDK-poolset sõelumist piiratud 2 MiB baidiga. Puhvrid
-lähtestatakse iga viiba jaoks.
+Nii algtekst kui ka pärand stdout/stderr säilitavad maksimaalselt 1 MiB tähemärki, säilitades uusima väljundi koos kärpimisteatisega. Individuaalne natiivne traatkaader on enne SDK sõelumist piiratud 2 MiB baidiga. Puhvrid lähtestatakse iga viipa kohta.
 
-`kill(sessionId)` saadab SIGTERM-i ning viie sekundi pärast SIGKILL-i, kui
-protsess pole väljunud. Pärandviipade ajalõpud vabastavad kuularid ja taimerid,
-kuid jätavad seansi järgmise viiba jaoks kättesaadavaks; kutsujad vastutavad
-pärast lõpetamist endiselt `kill()` või `killAll()` kutsumise eest.
+`kill(sessionId)` saadab SIGTERM, seejärel SIGKILL viie sekundi pärast, kui protsess ei ole väljunud. Pärandviiba ajalõpud vabastavad kuulajad ja taimerid, kuid jätavad seansi teise viipa jaoks kättesaadavaks; Pärast lõpetamist vastutavad helistajad `kill()` või `killAll()` eest.
 
-## Sündmused ja oleku kontrollimine
+## Üritused ja ülevaatus
 
-Haldur väljastab sündmused `stdout`, `stderr` ja `exit`, millest igaüks sisaldab
-välja `sessionId`. `sessionError` teatab puhastatud transpordiveast.
-Ühilduvussündmus `error` väljastatakse ainult siis, kui sellel on tellija, et
-puuduv binaarfail ei saaks põhjustada käsitlemata EventEmitteri viga.
+Haldur väljastab `stdout`, `stderr` ja `exit`, millest igaühel on `sessionId`. `sessionError` teatab desinfitseeritud transpordiveast. Ühilduvuse `error` sündmus väljastatakse ainult siis, kui sellel on abonent, nii et puuduv kahendfail ei saa põhjustada töötlemata EventEmitter tõrget.
 
-- `getSession(sessionId)` tagastab hallatava seansi või `undefined`.
-- `getActiveSessions()` välistab peatatud või peatamisel olevad seansid.
-- `sendInput(sessionId, input)` on saadaval ainult töötava pärandadapteri jaoks;
-  natiivne ACP lükkab toorsisendi tagasi, et kaitsta oma JSON-RPC voogu.
-- `killAll()` lõpetab kõik selle eksemplari hallatavad seansid.
+Valikuline tööriistavärskenduse tagasihelistamine jälgib `tool_call` ja `tool_call_update` teatisi algava seansi praeguse käigu kohta. Iga värskendus kannab tööriistakutset ID ja võib sisaldada tulemuse või vea andmeid. Töötaja teeb tööriistakõne ja saab selle tulemuse otse vastu. Käsitlege kõiki vaadeldud kasulikke koormusi ebausaldusväärsete andmetena.
+
+- `getSession(sessionId)` tagastab hallatud seansi või `undefined`.
+- `getActiveSessions()` välistab peatatud või peatatud seansid.
+- `sendInput(sessionId, input)` on saadaval ainult reaalajas pärandadapteri jaoks; native ACP lükkab toorsisendi tagasi, et kaitsta oma JSON-RPC voogu.
+- `killAll()` lõpetab iga selle eksemplari hallatava seansi.
 
 ## Valideerimise piirid
 

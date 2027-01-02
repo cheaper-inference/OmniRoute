@@ -59,13 +59,29 @@ Het dashboard ondermijnt nooit een gezonde bestaande `~/.codex/auth.json` — he
 
 Open** Gebruik → Providerlimieten** om de gebruiksperioden van het ingelogde Codex App Server-account, het betaalde tegoed en het geresettegoed te bekijken indien verstrekt door Codex. Dit werkt ook voor Codex verbindingen die expliciet zijn geconfigureerd om het App Server-transport te gebruiken. Meld u aan bij het dashboard en selecteer en bevestig vervolgens een banktegoed in de kredietkiezer om de gebruikslimieten van het App Server-account opnieuw in te stellen. API klanten hebben een managementreferentie nodig om banktegoeden te vermelden of in te wisselen. App Server-versies of -accounts waarin de gegevens over het opnieuw instellen van het krediet ontbreken, kunnen een telling weergeven zonder een reset aan te bieden.
 
-Een bevestigde reset wist OmniRoute's lokale quota-afkoelperiode voor de verbinding niet standaard: de afkoelperiode loopt tot het einde. Schakel de `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -functievlag in om deze te wissen, en de Codex quota-family model-vergrendeling van de verbinding, zodra een nieuwe lezing van dezelfde daemon en hetzelfde account meldt dat normaal gebruik weer is toegestaan.
+Een bevestigde reset wist OmniRoute's lokale quota-afkoelperiode voor de verbinding niet standaard: de afkoelperiode loopt tot het einde. Schakel de `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`-functievlag in om deze te wissen, en de Codex quota-family model-vergrendeling van de verbinding, zodra een nieuwe lezing van dezelfde daemon en hetzelfde account meldt dat normaal gebruik weer is toegestaan.
+
+### Commando's uitgevoerd door Codex zelf
+
+Standaard voert Codex geen opdrachten uit op de app-serverhost: OmniRoute start elke thread zonder een uitvoeringsomgeving, dus Codex kan daar geen eigen opdrachten uitvoeren, bestanden bewerken of afbeeldingen openen. De tools van uw klant werken zoals u gewend bent. Hiervoor is Codex CLI 0.125.0 of nieuwer nodig op de app-server. Een oudere CLI negeert de instelling en houdt zijn eigen tools beschikbaar. De instelling heeft geen invloed op MCP servers die u toevoegt aan de eigen `config.toml` van de app-server.
+
+Om Codex daar opdrachten te laten uitvoeren, stelt `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` of `codexAppServerAllowCommands: "true"` in de `providerSpecificData` van de verbinding in. Elke client die deze provider kan gebruiken, kan vervolgens opdrachten laten uitvoeren, dus voer de app-server uit als een gebruiker die alleen kan lezen wat die opdrachten nodig hebben.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (of `codexAppServerSandbox`) stelt de limieten van die opdrachten in. Het schakelt ze niet in of uit:
+
+| Waarde                          | Wat commando's kunnen doen                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `read-only`                     | Lees elk bestand dat de app-servergebruiker kan lezen. Schrijf niets.                             |
+| `workspace-write` _(standaard)_ | Hetzelfde leest en schrijft in de werkmap (`OMNIROUTE_CODEX_APPSERVER_CWD`) en tijdelijke mappen. |
+| `danger-full-access`            | Geen zandbak.                                                                                     |
+
+Threads zijn kortstondig: Codex bewaart ze niet op de schijf van de app-server, dus `codex resume` vindt ze niet. Threads die door een eerdere OmniRoute versie zijn opgeslagen, blijven op die schijf staan.
 
 ### Aanhoudende modus
 
 Stuur `persistent_mode: true` (of `reasoning.effort: "persistent"`) naar `POST /v1/responses` om een beurt maximaal 24 uur te laten duren. De app-server moet Codex CLI 0.178.0 of nieuwer draaien, aangemeld zijn en `persistent` vermelden als een van de ondersteunde inspanningen van het model. Anders mislukt het verzoek met een `persistent_*` foutcode voordat de beurt begint.
 
-Voeg bij een niet-streamingverzoek `background: true` toe om een antwoord-ID terug te krijgen terwijl de beurt doorgaat. Gebruik dat ID om de status te lezen, de beurt te annuleren of te sturen. Zie [Achtergrond- en aanhoudende reacties](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Verstuur het verzoek met `stream: true`. Een niet-streaming verzoek met `background: true` mislukt met 502 terwijl de beurt blijft lopen, en een lopende beurt kan nog niet door id worden gelezen, geannuleerd of gestuurd. Zie [Achtergrond en aanhoudende reacties](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Implementatiescenario's
 

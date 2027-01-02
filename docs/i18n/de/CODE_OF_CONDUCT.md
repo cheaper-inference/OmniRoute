@@ -59,7 +59,7 @@ Vertretung bei einer Online- oder Offline-Veranstaltung.
 
 Fälle von missbräuchlichem, belästigendem oder anderweitig inakzeptablem Verhalten können den für die Durchsetzung zuständigen Gemeindevorstehern gemeldet werden, indem eine private Sicherheitsberatung unter eröffnet wird
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-oder per E-Mail an den Betreuer unter diegosouza.pw@outlook.com. Informationen zu sicherheitsrelevanten Vorfällen finden Sie [`SECURITY.md`](SECURITY.md). Alle Beschwerden werden zeitnah und fair geprüft und untersucht.
+oder indem Sie eine E-Mail an den Betreuer unter <diegosouza.pw@outlook.com> senden. Informationen zu sicherheitsrelevanten Vorfällen finden Sie unter [`SECURITY.md`](SECURITY.md). Alle Beschwerden werden zeitnah und fair geprüft und untersucht.
 
 Alle Gemeindevorsteher sind verpflichtet, die Privatsphäre und Sicherheit des Melders eines Vorfalls zu respektieren.
 
@@ -91,17 +91,15 @@ Die Verantwortlichen der Community werden diese Richtlinien zu den Auswirkungen 
 
 **Konsequenz**: Ein dauerhafter Ausschluss von jeglicher öffentlicher Interaktion innerhalb der Community.
 
-## Attribution
+## Namensnennung
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Dieser Verhaltenskodex basiert auf der [Contributor Covenant][homepage]-Version 2.1, verfügbar unter
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Die Community Impact Guidelines wurden von [Mozillas Code of Conduct Enforcement Ladder](https://github.com/mozilla/diversity) inspiriert.
 
-[homepage]: https://www.contributor-covenant.org
+[Homepage]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Antworten auf häufig gestellte Fragen zu diesem Verhaltenskodex finden Sie im FAQ unter
+<https://www.contributor-covenant.org/faq>. Übersetzungen finden Sie unter
+<https://www.contributor-covenant.org/translations>.

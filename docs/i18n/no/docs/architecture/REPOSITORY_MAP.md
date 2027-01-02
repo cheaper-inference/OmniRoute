@@ -75,7 +75,7 @@ Alle sporede filer ved depotroten (`git ls-files | grep -v /`), gruppert etter f
 | Fil         | Hensikt                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Enkelt kilde til sannhet for hver AI assistent: konvensjoner, kvalitetsporter, harde regler |
-| `CLAUDE.md` | Claude-kodespesifikke deltaer; importerer `AGENTS.md`                                       |
+| `CLAUDE.md` | Claude Code-spesifikke deltaer; importerer `AGENTS.md`                                      |
 | `GEMINI.md` | Gemini-spesifikke deltaer; peker tilbake til `AGENTS.md`                                    |
 
 Nestede guider finnes også ved siden av koden de beskriver: `open-sse/services/AGENTS.md` og `src/lib/db/AGENTS.md`.
@@ -114,9 +114,9 @@ Nestede guider finnes også ved siden av koden de beskriver: `open-sse/services/
 | `eslint.config.mjs`                       | Main ESLint flat config (`npm run lint`, med `config/quality/eslint-suppressions.json`)                        |
 | `eslint.complexity-ratchets.config.mjs`   | Frittstående konfigurasjon som brukes av skrallene for kompleksitet og kognitiv kompleksitet i ett ESLint pass |
 | `eslint.complexity.config.mjs`            | Frittstående konfigurasjon med bare kjernen `complexity` + `max-lines-per-function` (brukes av tester)         |
-| `prettier.config.mjs` / `.prettierignore` | Prettier -regler og unntak                                                                                     |
+| `prettier.config.mjs` / `.prettierignore` | Prettier-regler og unntak                                                                                      |
 | `.editorconfig`                           | Redaktørstandarder (innrykk med to mellomrom)                                                                  |
-| `.markdownlint.json`                      | Rådgivende markdown lo (`npm run lint:md`)                                                                     |
+| `.markdownlint.json`                      | Rådgivende markdown lint (`npm run lint:md`), filer den hopper over i `.markdownlint-cli2.jsonc`               |
 | `.vale.ini`                               | Rådgivende prosa lo (`npm run lint:prose`), vokabular i `.vale/`                                               |
 
 ### Tester, evaluering og dekning
@@ -148,19 +148,19 @@ Nestede guider finnes også ved siden av koden de beskriver: `open-sse/services/
 
 ### Sikkerhet, forsyningskjede og depotroboter
 
-| Fil                                          | Hensikt                                                                          |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| `.gitleaks.toml`                             | gitleaks hemmelige skanningsregler og godkjenningslister                         |
-| `.trivyignore`                               | Undertrykkelse av akseptert risiko for skanning av beholderbilde                 |
-| `.zizmor.yml`                                | zizmor GitHub Handlinger security-audit config                                   |
-| `socket.yml`                                 | Socket.dev app-konfigurasjon (sti ignorerer; ikke en CI -port)                   |
-| `sonar-project.properties`                   | SonarQube/SonarCloud prosjekt konfig                                             |
-| `knip.json`                                  | Knip ubrukt files/exports/deps config (feeds `npm run check:dead-code`)          |
-| `.size-limit.json`                           | Budsjetter i buntstørrelse                                                       |
-| `.mergify.yml`                               | Slå sammen flette-kø konfig                                                      |
-| `.coderabbit.yaml`                           | CodeRabbit gjennomgå konfig                                                      |
-| `.cbmignore`                                 | Ignorer listen for codebase-memory-mcp-kodeindeksen                              |
-| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorer regler, LF -linjeavslutninger for skript, kanoniske forfatteridentiteter |
+| Fil                                          | Hensikt                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gitleaks hemmelige skanningsregler og godkjenningslister                        |
+| `.trivyignore`                               | Undertrykkelse av akseptert risiko for skanning av beholderbilde                |
+| `.zizmor.yml`                                | zizmor GitHub Handlinger security-audit config                                  |
+| `socket.yml`                                 | Socket.dev app-konfigurasjon (sti ignorerer; ikke en CI-port)                   |
+| `sonar-project.properties`                   | SonarQube/SonarCloud prosjekt konfig                                            |
+| `knip.json`                                  | Knip ubrukt files/exports/deps config (feeds `npm run check:dead-code`)         |
+| `.size-limit.json`                           | Budsjetter i buntstørrelse                                                      |
+| `.mergify.yml`                               | Slå sammen flette-kø konfig                                                     |
+| `.coderabbit.yaml`                           | CodeRabbit gjennomgå konfig                                                     |
+| `.cbmignore`                                 | Ignorer listen for codebase-memory-mcp-kodeindeksen                             |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorer regler, LF-linjeavslutninger for skript, kanoniske forfatteridentiteter |
 
 ### Miljømaler, tilstand og feeder
 
@@ -175,7 +175,7 @@ Nestede guider finnes også ved siden av koden de beskriver: `open-sse/services/
 
 ---
 
-## `src/` — Next.js -applikasjon
+## `src/` — Next.js-applikasjon
 
 Omtrent 4550 sporede filer. Banealias `@/*` → `src/*`.
 
@@ -220,10 +220,10 @@ src/
 | `app/(dashboard)/dashboard/`                                        | Én mappe per dashbordseksjon (leverandører, kombinasjoner, logger, bruk, kostnader, cache, komprimering, minne, lekeplass, søkeverktøy, innstillinger, verktøy, …)                                   |
 | `app/(dashboard)/home/`                                             | Hjem-skjermen og dens widgets                                                                                                                                                                        |
 | `app/docs/`                                                         | Dokumentviser som gjengir Fumadocs-delene oppført i `source.config.ts`                                                                                                                               |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rotoppsett, rotoppføring (omdirigeringer), PWA -manifest, global CSS                                                                                                                                 |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rotoppsett, rotoppføring (omdirigeringer), PWA-manifest, global CSS                                                                                                                                  |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Feilgrenser og fallbacks                                                                                                                                                                             |
 
-API -ruter følger `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) og [API_REFERENCE.md](../reference/API_REFERENCE.md).
+API-ruter følger `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) og [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
 Radarskjermene er synlige som standard. Innmatingssynkronisering starter etter samtykke fra Radar- eller Free Tiers-skjermen. Se [Radaraktivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
@@ -262,14 +262,14 @@ Toppnivåmoduler som er verdt å vite:
 
 ### `src/lib/db/` — database
 
-| Sti                   | Hensikt                                                                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                |
-| `db/migrations/`      | Nummererte, idempotente `.sql` -migrasjoner (291 filer i skrivende stund; `check-migration-numbering.mjs` -vaktnummerering) |
-| `db/migrationRunner/` | Migrasjonsløper                                                                                                             |
-| `db/adapters/`        | SQLite driveradaptere (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
-| `db/repositories/`    | SQLite -depotimplementeringer (kombinasjoner, forhåndsinnstillinger for lekeplass, rutingkonfigurasjon)                     |
-| `db/<domain>.ts`      | Omtrent 231 domenemoduler (leverandører, kombinasjoner, apiKeys, innstillinger, bruk, …) — importerer alltid disse direkte  |
+| Sti                   | Hensikt                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                               |
+| `db/migrations/`      | Nummererte, idempotente `.sql`-migrasjoner (291 filer i skrivende stund; `check-migration-numbering.mjs`-vaktnummerering)  |
+| `db/migrationRunner/` | Migrasjonsløper                                                                                                            |
+| `db/adapters/`        | SQLite driveradaptere (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                    |
+| `db/repositories/`    | SQLite-depotimplementeringer (kombinasjoner, forhåndsinnstillinger for lekeplass, rutingkonfigurasjon)                     |
+| `db/<domain>.ts`      | Omtrent 231 domenemoduler (leverandører, kombinasjoner, apiKeys, innstillinger, bruk, …) — importerer alltid disse direkte |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -283,10 +283,10 @@ Toppnivåmoduler som er verdt å vite:
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS origin-oppløsning og CORS — se [CORS.md](../security/CORS.md)                                                                           |
 | `server/ws/`                                                   | Live dashboard WebSocket server                                                                                                                       |
 | `shared/components/`                                           | Dashboardkomponenter og adaptere over `packages/ui-kit` — se [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                     |
-| `shared/constants/`                                            | Leverandørkatalog (`providers.ts`), rutingstrategier, CLI -verktøy, ikonkart, oppstrøms header-avvisningsliste, …                                     |
-| `shared/validation/`                                           | Zod -skjemaer og valideringshjelpere                                                                                                                  |
+| `shared/constants/`                                            | Leverandørkatalog (`providers.ts`), rutingstrategier, CLI-verktøy, ikonkart, oppstrøms header-avvisningsliste, …                                      |
+| `shared/validation/`                                           | Zod-skjemaer og valideringshjelpere                                                                                                                   |
 | `shared/utils/`                                                | Kretsbryter, API-nøkkelautentisering, hentetidsavbrudd, funksjonsflagg, …                                                                             |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatopptak mellomvare, nettverkshjelpere, klienttjenester, React -kroker                                                                              |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatopptak mellomvare, nettverkshjelpere, klienttjenester, React-kroker                                                                               |
 
 ---
 
@@ -560,8 +560,9 @@ Full matrise: `CONTRIBUTING.md` → "Running Tests" og [COVERAGE_PLAN.md](../ops
 | Sti                                                | Hensikt                                                                                                    |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Rordiagram (`Chart.yaml`, `values.yaml`, maler for distribusjon, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Tilpass base (navneområde, distribusjon, tjeneste, PVC, configmap, `secret.example.yaml`)                  |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klyngespesifikke overlegg (inngang, lagringsklasse, ressurser, sonder)                                     |
+| `deploy/kubernetes/base/`                          | Tilpass base (navneområde, distribusjon, tjeneste, PVC, configmap, nettverkspolicy, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klyngespesifikke overlegg (lagringsklasse, ressurser, sonder)                                              |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress for ingress-nginx eller Traefik, hver med sin NetworkPolicy allow-regel                     |
 
 Se [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

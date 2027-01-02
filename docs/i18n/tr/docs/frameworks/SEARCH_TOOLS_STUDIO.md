@@ -54,7 +54,7 @@ Mevcut `SearchForm` + `ResultsPanel` + `RerankPanel` bir sekmeye dönüştürür
 - → gönder → render `ScrapeResult.tsx` getir.
 - `ScrapeResult` markdown önizlemesini oluşturur + ham geçiş.
 - Cap: if yanıt gövdesi >** 256 KB** , UI, `(truncated, view raw)` gösterir ve Monako modunda (D21) ham olarak açılır.
-- Meta veri paneli: sağlayıcı (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), gecikme, maliyet, yanıt boyutu, bağlantı sayısı.
+- Meta veri paneli: sağlayıcı ( `open-sse/config/webFetchProviders.ts` `WEB_FETCH_PROVIDERS` biri), gecikme, maliyet, yanıt boyutu, bağlantı sayısı.
 - `useScrapeFetch.ts` kancasını kullanır.
 
 ### Karşılaştır Sekmesi
@@ -99,7 +99,36 @@ Aynı query/URL şu ana kadar çalıştırır:** Paralel olarak 4 sağlayıcı**
 
 ## Sağlayıcı Kataloğu
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Arama ve Kazıma
+
+Referansları bulmak ve [Context.dev](https://docs.context.dev/keyless) aracılığıyla genel bir sayfayı okumak için `contextdev-search` seçin. Her iki rota da doğrudan Context.dev'i çağırır. Yalnızca açıkça seçildiklerinde çalışırlar ve AI/ML API Araç Kutusu bağlantısını kullanmazlar. Yalnızca genel sorguları ve URLs kullanın. Yukarı akış, arama terimlerini ve filtreleri veya sayfa URL ve oluşturma seçeneklerini alır.
+
+OmniRoute yerel olarak çalışırken bu istekleri deneyin. Ağ geçidiniz kimlik doğrulama gerektiriyorsa, her iki komuta da olağan istemci yetkilendirme başlığını ekleyin.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+İlk yanıt `results` altındaki kaynakları listeliyor. Bunlardan birini okumak için ikinci örnekteki URL `url` ile değiştirin ve `content` ile `metadata` inceleyin.
+
+| Operasyon                                                             | Context.dev anahtarı olmadan                                | Context.dev anahtarıyla                   |
+| --------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------- |
+| [Aramak](https://docs.context.dev/api-reference/web-scraping/search)  | Hız sınırlı web araması, 10 sonuca kadar                    | Web veya haberler, 100'e kadar sonuç      |
+| [Kazımak](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML veya HTML yerel olarak çıkarılan bağlantılar | Ayrıca ekran görüntüleri ve seçici bekler |
+
+Bir anahtarı kullanmak için altına bir Context.dev bağlantısı ekleyin.** Arama Sağlayıcıları** `/dashboard/providers`. [Bir anahtar alın](https://www.context.dev/dashboard/api-keys) ve ağ geçidinde saklayın. Doğrulama tek sonuçlu bir arama çalıştırır. Anahtarlı istekler doğrulama da dahil olmak üzere kredi tüketebilir. Anahtarlı bir arama için ağ geçidi, Context.dev'in raporladığı kredileri, diğer planlar için bir tahmin olan 1.000 başına 2 ABD doları tutarında kullandıkça öde fiyatı üzerinden kaydeder. Sayfa okumaları fiyatlandırılmadan kaydedilir.
+
+Anahtar olmadan, aramalar ve sayfa okumalar, hizmeti denemeye yönelik bir günlük kotayı paylaşır. Bittiğinde OmniRoute, anahtarsız istekleri HTTP 429 ile yanıtlar ve 00:00 UTC kadar Context.dev'i tekrar aramaz. Anahtarlı istekler geri alınmaz.
+
+Arama aynı zamanda `contextdev` takma adını da kabul eder. En fazla 500 karakter uzunluğunda sorgular kullanın; `language`, `time_range` ve `filters.include_domains` veya `filters.exclude_domains`. News, dahil edilen en fazla 3 alan adından ( `country` veya `language`) yalnızca birini kabul eder ve bir kombinasyona HTTP 400 yanıt verir. Hariç tutulan ana bilgisayarları yerel olarak filtreler. Sayısal uzaklıklar desteklenmez. Bir sayfanın tamamını okumak için, derinliği 0 olan getirme rotasını kullanın. Metni 100.000 karakterle ve yukarı akış yanıtlarını 4 MiB ile sınırlandırır. `links` formatı, `links` tekilleştirilmiş URLs döndürür. Ekran görüntüsü, `screenshot_url` içindeki bir URL verisidir.
+
+**Context.dev'in olmadığı bir sürüme geri dönmeden önce** , kayıtlı aramayı inceleyin ve `contextdev-search` veya `contextdev` takma adını kullanan kombinasyonları getirin. Daha eski bir sürüm, bu hedefi sessizce atlayabilir ve isteği, kombinasyondaki başka bir sağlayıcıya gönderebilir. Uyumlu bir hedef kalmazsa istek HTTP 400 ile başarısız olabilir. Sürüm düşürmeden önce, etkilenen arayanları onaylı sağlayıcılarla bir komboya geçirin veya duraklatın. Geri alma işleminden sonra, her birleşimi hassas olmayan bir sorgu veya genel URL ile test edin ve trafiği devam ettirmeden önce bunu hangi sağlayıcının işlediğini doğrulayın. Değiştirilmemiş bir Context.dev hedefi yeniden etkin hale gelebileceğinden, yükseltme sırasında kaydedilen kombinasyonları yeniden kontrol edin.
 
 ### DeepSeek Ara ve Getir
 
@@ -117,7 +146,7 @@ Boş olmayan her başarılı yukarı akış isteğinin maliyeti** 0,00075$** , s
 
 `ProviderCatalog.tsx` `GET /api/search/providers` tam sağlayıcı listesini gösterir (F4'te getirme sağlayıcılarını içerecek şekilde genişletilmiştir):
 
-| `kind` | `"search"` (24 sağlayıcı) veya `"fetch"` (firecrawl, jina-okuyucu, tavily-arama, minik balık, çevik arama, herhangi bir arama-arama, paralel arama, keskinleştirilebilir arama) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` `open-sse/config/searchRegistry.ts`) veya `"fetch"` ( `open-sse/config/webFetchProviders.ts` `WEB_FETCH_PROVIDERS` ) |
 
 Durum:** istek zamanında türetilmiştir** kimlik bilgilerinin mevcut olup olmadığını ve tüm anahtarların şu anda beklemede olup olmadığını kontrol ederek.
 
@@ -141,10 +170,10 @@ Bu özellik için yalnızca bir arka uç değişikliğine ihtiyaç vardı:
 
 `src/app/api/search/providers/route.ts` şu şekilde genişletildi:
 
-- Dizideki her getirme sağlayıcısını (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) ekleyin.
+- Dizideki her getirme sağlayıcısını ( `open-sse/config/webFetchProviders.ts` `WEB_FETCH_PROVIDERS` ) ekleyin.
 - Her öğeye `kind: "search" | "fetch"` ekleyin.
 - Canlı kimlik bilgisi durumundan türetilen `status: "configured" | "missing" | "rate_limited"` ekleyin.
-- Mevcut alanların ( —, `name`, vb `id`) değişmeden geriye dönük uyumluluğunu koruyun.
+- — alanların (`id`, `name`, vb.) geriye dönük uyumluluğunu değiştirmeden koruyun.
 
 ---
 

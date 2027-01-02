@@ -12,49 +12,49 @@ Cloudflare ମାଧ୍ୟମରେ ପରିଚାଳିତ ଡୋମେନ୍ 
 
 ## ପୂର୍ବାବଶ୍ୟକତାଗୁଡ଼ିକ
 
-| ଆଇଟମ୍      | ସର୍ବନିମ୍ନ             | ସୁପାରିସକୃତ       |
-| ---------- | --------------------- | ---------------- |
-| **CPU**    | 1 vCPU                | 2 vCPU           |
-| **RAM**    | 1 GB                  | 2 GB             |
-| **ଡିସ୍କ**  | 10 GB SSD             | 25 GB SSD        |
-| **OS**     | Ubuntu 22.04 LTS      | Ubuntu 24.04 LTS |
-| **ଡୋମେନ୍** | Cloudflareରେ ପଞ୍ଜୀକୃତ | —                |
-| **Docker** | Docker Engine 24+     | Docker 27+       |
+| ଆଇଟମ୍       | ସର୍ବନିମ୍ନ              | ସୁପାରିସକୃତ          |
+| ---------- | ------------------- | ---------------- |
+| **CPU**    | 1 vCPU              | 2 vCPU           |
+| **RAM**    | 1 GB                | 2 GB             |
+| **ଡିସ୍କ**    | 10 GB SSD           | 25 GB SSD        |
+| **OS**     | Ubuntu 22.04 LTS    | Ubuntu 24.04 LTS |
+| **ଡୋମେନ୍**  | Cloudflareରେ ପଞ୍ଜୀକୃତ | —                |
+| **Docker** | Docker Engine 24+   | Docker 27+       |
 
 **ପରୀକ୍ଷିତ ପ୍ରଦାନକାରୀମାନେ**: Akamai (Linode), DigitalOcean, Vultr, Hetzner, AWS Lightsail.
 
 ---
 
-## 1. VM ବିନ୍ୟାସ କରନ୍ତୁ
+## 1। VM କୁ ବିନ୍ୟାସ କରନ୍ତୁ।
 
-### 1.1 ଇନଷ୍ଟାନ୍ସ ସୃଷ୍ଟି କରନ୍ତୁ
+### 1.1 ଉଦାହରଣ ସୃଷ୍ଟି କରନ୍ତୁ।
 
-ଆପଣଙ୍କ ପସନ୍ଦର VPS ପ୍ରଦାନକାରୀଙ୍କଠାରେ:
+ଆପଣଙ୍କର ପସନ୍ଦିତ VPS ପ୍ରଦାନକାରୀ ଉପରେ:
 
-- Ubuntu 24.04 LTS ବାଛନ୍ତୁ
-- ସର୍ବନିମ୍ନ ପ୍ଲାନ୍ (1 vCPU / 1 GB RAM) ବାଛନ୍ତୁ
-- ଏକ ଶକ୍ତିଶାଳୀ root ପାସୱାର୍ଡ ସେଟ୍ କରନ୍ତୁ କିମ୍ବା SSH key ବିନ୍ୟାସ କରନ୍ତୁ
-- **ସାର୍ବଜନୀନ IP** ଟିପ୍ପଣୀ କରି ରଖନ୍ତୁ (ଉଦାହରଣସ୍ୱରୂପ, `203.0.113.10`)
+- ଉବୁଣ୍ଟୁ 24.04 LTS ବାଛନ୍ତୁ।
+- ସର୍ବନିମ୍ନ ଯୋଜନା ଚୟନ କରନ୍ତୁ (1 vCPU / 1 GB RAM)
+- ଏକ ଶକ୍ତିଶାଳୀ ମୂଳ ପାସୱାର୍ଡ ସେଟ୍ କରନ୍ତୁ କିମ୍ବା SSH କି କୁ ବିନ୍ୟାସ କରନ୍ତୁ।
+- ଟିପନ୍ତୁ।** ସର୍ବସାଧାରଣ IP** (ଉଦାହରଣ ସ୍ୱରୂପ, `203.0.113.10`)
 
-### 1.2 SSH ମାଧ୍ୟମରେ ସଂଯୋଗ କରନ୍ତୁ
+### 1.2 SSH ମାଧ୍ୟମରେ ସଂଯୋଗ କରନ୍ତୁ।
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 ସିଷ୍ଟମ୍ ଅଦ୍ୟତନ କରନ୍ତୁ
+### 1.3 ତନ୍ତ୍ରକୁ ଅଦ୍ୟତନ କରନ୍ତୁ
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Docker ଇନଷ୍ଟଲ୍ କରନ୍ତୁ
+### 1.4 Docker ସଂସ୍ଥାପନ କରନ୍ତୁ।
 
 ```bash
-# ନିର୍ଭରଶୀଳତାଗୁଡ଼ିକ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# ଅଧିକୃତ Docker ରିପୋଜିଟୋରୀ ଯୋଡ଼ନ୍ତୁ
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginx ଇନଷ୍ଟଲ୍ କରନ୍ତୁ
+### 1.5 nginx ସଂସ୍ଥାପନ କରନ୍ତୁ।
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 ଫାୟାରୱାଲ୍ (UFW) ବିନ୍ୟାସ କରନ୍ତୁ
+### 1.6 ଫାୟାରୱାଲ୍ (UFW) କୁ ବିନ୍ୟାସ କରନ୍ତୁ।
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (ପୁନଃନିର୍ଦ୍ଦେଶ)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **ପରାମର୍ଶ**: ସର୍ବାଧିକ ସୁରକ୍ଷା ପାଇଁ, ପୋର୍ଟ 80 ଏବଂ 443କୁ କେବଳ Cloudflare IPଗୁଡ଼ିକ ପାଇଁ ସୀମିତ କରନ୍ତୁ। [ଉନ୍ନତ ସୁରକ୍ଷା](#advanced-security) ବିଭାଗ ଦେଖନ୍ତୁ।
+> **ଟିପ୍ପଣୀ** : ସର୍ବାଧିକ ସୁରକ୍ଷା ପାଇଁ, ପୋର୍ଟଗୁଡିକ 80 ଏବଂ 443 କୁ କେବଳ Cloudflare IPs ରେ ସୀମିତ କରନ୍ତୁ। [ଉନ୍ନତ ସୁରକ୍ଷା](#6-advanced-security) ବିଭାଗ nginx ରେ ବିଶ୍ୱସ୍ତ ପ୍ରକ୍ସି ଠିକଣାଗୁଡ଼ିକୁ ବିନ୍ୟାସ କରେ, କିନ୍ତୁ ଏହି ପୋର୍ଟଗୁଡିକରେ ପ୍ରବେଶକୁ ସୀମିତ କରେ ନାହିଁ। ସେହି ଫାୟାରୱାଲ ପ୍ରତିବନ୍ଧକକୁ ପୃଥକ ଭାବରେ ପ୍ରୟୋଗ କରନ୍ତୁ।
 
 ---
 
@@ -270,9 +270,9 @@ nginx -t && systemctl reload nginx
 
 Cloudflare ଡ୍ୟାସବୋର୍ଡ → DNS ରେ:
 
-| ପ୍ରକାର | ନାମ    | ବିଷୟବସ୍ତୁ              | ପ୍ରକ୍ସି          |
-| ------ | ------ | ---------------------- | ---------------- |
-| A      | `llms` | `203.0.113.10` (VM IP) | ✅ ପ୍ରକ୍ସି ହୋଇଛି |
+| ପ୍ରକାର | ନାମ    | ବିଷୟବସ୍ତୁ                 | ପ୍ରକ୍ସି         |
+| ----- | ------ | ---------------------- | ------------ |
+| A     | `llms` | `203.0.113.10` (VM IP) | ✅ ପ୍ରକ୍ସି ହୋଇଛି |
 
 ### 4.2 SSL ବିନ୍ୟାସ କରନ୍ତୁ
 
@@ -414,10 +414,10 @@ npx wrangler deploy
 
 ## ପୋର୍ଟ ସାରାଂଶ
 
-| ପୋର୍ଟ | ସେବା        | ପ୍ରବେଶ                          |
-| ----- | ----------- | ------------------------------- |
-| 22    | SSH         | ସାର୍ବଜନୀନ (fail2ban ସହିତ)       |
-| 80    | nginx HTTP  | ପୁନଃନିର୍ଦ୍ଦେଶ → HTTPS           |
+| ପୋର୍ଟ  | ସେବା        | ପ୍ରବେଶ                          |
+| ----- | ----------- | ------------------------------ |
+| 22    | SSH         | ସାର୍ବଜନୀନ (fail2ban ସହିତ)        |
+| 80    | nginx HTTP  | ପୁନଃନିର୍ଦ୍ଦେଶ → HTTPS              |
 | 443   | nginx HTTPS | Cloudflare Proxy ମାଧ୍ୟମରେ       |
 | 20128 | OmniRoute   | କେବଳ Localhost (nginx ମାଧ୍ୟମରେ) |
 

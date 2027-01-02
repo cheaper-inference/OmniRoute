@@ -237,51 +237,51 @@ Tan-an tàbí pa á fún olùpèsè kọ̀ọ̀kan nípasẹ̀ env (wo ìsàlẹ
 
 ---
 
-## MITM Proxy (Antigravity, Linux/macOS/Windows)
+## MITM aṣoju (Antigravity, Linux/macOS/Windows)
 
-Fún àwọn CLI tí a kò lè darí fáìlì aláṣẹ wọn padà nípasẹ̀ `OPENAI_BASE_URL`, OmniRoute ń ṣiṣẹ́ aṣojú agbègbè kan tí ń fòpin sí TLS. Àwọn endpoint wà lábẹ́ `src/app/api/cli-tools/antigravity-mitm/`.
+Fun CLIs ti awọn alakomeji rẹ ko le ṣe darí nipasẹ `OPENAI_BASE_URL`, OmniRoute nṣiṣẹ aṣoju TLS ti agbegbe kan. Awọn aaye ipari n gbe labẹ `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Ọ̀nà    | Endpoint                                | Ìdí                                             |
-| ------ | --------------------------------------- | ----------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Ipò — ń ṣiṣẹ́, pid, dnsConfigured, certExists    |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Bẹ̀rẹ̀ MITM (ó nílò `apiKey` + `sudoPassword`)    |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Dá MITM dúró                                    |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Ṣàkójọ àwọn orúkọ-àpèjúwe model                 |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Fi àwọn orúkọ-àpèjúwe model pamọ́ fún irinṣẹ́ kan |
+| Ọna    | Opin ojuami                             | Idi                                          |
+| ------ | --------------------------------------- | -------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Ipo — nṣiṣẹ, pid, dnsConfigured, certExists  |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Bẹrẹ MITM (nbeere `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Duro MITM                                    |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Akojọ aliases awoṣe                          |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Fi awọn inagijẹ awoṣe pamọ fun irinṣẹ kan    |
 
-Olùgbàlejò àfojúsùn tí a dá ọ̀nà rẹ̀ dúró: **`daily-cloudcode-pa.googleapis.com`** (upstream Antigravity).
+Olugbalejo ti a da si ibi-afẹde:**`daily-cloudcode-pa.googleapis.com`** (Antigravity's oke).
 
-### Ìtòlẹ́sẹẹsẹ ìbẹ̀rẹ̀ (`src/mitm/manager.ts::startMitm`)
+### Bẹrẹ lẹsẹsẹ (`src/mitm/manager.ts::startMitm`)
 
-1. Ṣẹ̀dá cert tí a fọwọ́ sí fúnra rẹ̀ nípasẹ̀ `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. Fi cert sí ibi ìpamọ́ ìgbẹ́kẹ̀lé ètò — `cert/install.ts`
-3. Ṣàfikún àkọsílẹ̀ hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Ṣe spawn `src/mitm/server.cjs` pẹ̀lú `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (àiyipada `443`)
-5. Fi PID pamọ́ sí `<DATA_DIR>/mitm/.mitm.pid`
+1. Ṣẹda ijẹrisi ti ara ẹni nipasẹ `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Fi iwe-ẹri sori ẹrọ si ile itaja igbekele eto — `cert/install.ts`
+3. Ṣafikun titẹsi awọn ọmọ-ogun `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` pẹlu `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (nigbagbogbo `443`)
+5. Tẹsiwaju PID si `<DATA_DIR>/mitm/.mitm.pid`
 
-### Ìṣàwárí ibi ìpamọ́ ìgbẹ́kẹ̀lé aláyípadà Linux — `cert/install.ts`
+### iṣawari ibi-itaja igbẹkẹle Linux ti o ni agbara — `cert/install.ts`
 
-`getLinuxCertConfig()` ń kọjá àtòjọ ààyò, ó sì yan directory àkọ́kọ́ tí ó wà:
+`getLinuxCertConfig()` rin atokọ pataki kan ati mu ilana akọkọ ti o wa tẹlẹ:
 
-| Ìdílé distro             | Directory                                   | Àṣẹ ìmúdójúìwọ̀n          |
+| Idile Distro             | Itọsọna                                     | Àṣẹ imudojuiwọn          |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Orúkọ fáìlì cert: `omniroute-mitm.crt`. Ìbáramu àmì-ìdánimọ̀ nípasẹ̀ `getCertFingerprint()` (SHA-1 ti DER).
+Orukọ faili ijẹrisi: `omniroute-mitm.crt`. Baramu ika ika nipasẹ `getCertFingerprint()` (SHA-1 ti DER).
 
-Ní àfikún, `updateNssDatabases()` ń fi sí àwọn NSS DB ti aṣàmúlò kọ̀ọ̀kan nígbà tí `certutil` bá wà: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, gbogbo àwọn prófáìlì Firefox (títí kan snap), lábẹ́ orúkọ ìnagijẹ **`OmniRoute MITM Root CA`**.
+Ni afikun, `updateNssDatabases()` nfi sori ẹrọ fun olumulo kọọkan NSS DBs nigbati `certutil` wa: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, gbogbo awọn profaili Firefox (pẹlu snap), labẹ oruko apeso**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell pẹ̀lú àṣẹ gíga → `certutil -addstore Root`
+- **Windows:** igbega PowerShell → `certutil -addstore Root`
 
-### Ìfàṣẹsí
+### Òótọ́
 
-Gbogbo àwọn endpoint MITM nílò ìfàṣẹsí ìṣàkóso (`requireCliToolsAuth`). Ọ̀rọ̀ aṣínà sudo ni a ń fi pamọ́ fún ìgbà díẹ̀ nínú àyè module (kì í ṣe `globalThis` láé), a sì ń pa á rẹ́ nígbà `stopMitm()`.
+Gbogbo awọn aaye ipari MITM nilo auth iṣakoso (`requireCliToolsAuth`). Ọrọigbaniwọle sudo ti wa ni ipamọ ni iwọn module (ma ṣe `globalThis`) ati nu lori `stopMitm()`.
 
 ---
 

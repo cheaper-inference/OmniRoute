@@ -8,12 +8,12 @@
 
 Redis হল একটি** ঐচ্ছিক, নরম নির্ভরতা** OmniRoute — এ অ্যাপ্লিকেশনটি সুন্দরভাবে হ্রাস পায় (ইন-মেমরি ফলব্যাক) যখন Redis অনুপলব্ধ থাকে। উৎপাদনে, Redis টিউনিং চারটি স্বতন্ত্র কাজের চাপের জন্য বিলম্ব কমায়:
 
-| কাজের চাপ                 | ড্রাইভার                      | ক্লায়েন্ট ফ্যাক্টরি                            | কী প্যাটার্ন                                   |
-| ------------------------- | ----------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| হার সীমিত                 | `rateLimiter.ts`              | `getRedisClient()` — অলস `ioredis` singleton    | `<prefix>rl:*` Lua-পারমাণবিক হার সীমা উইন্ডো   |
-| প্রমাণ ক্যাশে             | `apiKeys.ts`                  | `rateLimiter` এর ক্লায়েন্ট পুনরায় ব্যবহার করে | TTL এর সাথে`<prefix>auth:api_key:<sha256>`     |
-| কোটার দোকান               | `redisQuotaStore.ts`          | আলাদা `getRedisClient(url)` singleton           | `<prefix>quota:*` কনফিগারযোগ্য প্রতি-দৃষ্টান্ত |
-| ওয়ার্মআপ সার্কিট ব্রেকার | `redisCircuitBreakerStore.ts` | `circuitBreakerFactory.ts` তে আলাদা ক্লায়েন্ট  | `<prefix>warmup:cb:<connectionId>`             |
+| কাজের চাপ             | ড্রাইভার                       | ক্লায়েন্ট ফ্যাক্টরি                              | কী প্যাটার্ন                                  |
+| --------------------- | ----------------------------- | -------------------------------------------- | ------------------------------------------- |
+| হার সীমিত             | `rateLimiter.ts`              | `getRedisClient()` — অলস `ioredis` singleton | `<prefix>rl:*` Lua-পারমাণবিক হার সীমা উইন্ডো |
+| প্রমাণ ক্যাশে           | `apiKeys.ts`                  | `rateLimiter` এর ক্লায়েন্ট পুনরায় ব্যবহার করে    | TTL এর সাথে`<prefix>auth:api_key:<sha256>`  |
+| কোটার দোকান           | `redisQuotaStore.ts`          | আলাদা `getRedisClient(url)` singleton        | `<prefix>quota:*` কনফিগারযোগ্য প্রতি-দৃষ্টান্ত   |
+| ওয়ার্মআপ সার্কিট ব্রেকার | `redisCircuitBreakerStore.ts` | `circuitBreakerFactory.ts` তে আলাদা ক্লায়েন্ট  | `<prefix>warmup:cb:<connectionId>`          |
 
 চারটি কাজের চাপই একটি নেমস্পেস উপসর্গ ভাগ করে যাতে OmniRoute একটি একক Redis উদাহরণে (যেমন `127.0.0.1:6379`) অন্যান্য অ্যাপের সাথে সহ-অস্তিত্ব করতে পারে। [কী নেমস্পেসিং](#key-namespacing) দেখুন।
 
@@ -21,18 +21,18 @@ Redis হল একটি** ঐচ্ছিক, নরম নির্ভরত�
 
 ## বর্তমান কনফিগারেশন (কোড ডিফল্ট)
 
-| সেটিং                           | মান                                                 | যেখানে                                                                                |
-| ------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `REDIS_URL` env var             | `redis://redis:6379` (কম্পোজ), ঐচ্ছিক               | `rateLimiter.ts:5`, `.env.example`                                                    |
-| `REDIS_KEY_PREFIX` env var      | `omniroute:` (ডিফল্ট)                               | `rateLimiter.ts`, `redisQuotaStore.ts`, `redisCircuitBreakerStore.ts`, `.env.example` |
-| `QUOTA_STORE_REDIS_URL` env var | আলাদা, `REDIS_URL` থেকে আলাদা হতে পারে              | `quota/storeFactory.ts`                                                               |
-| `QUOTA_STORE_DRIVER`            | `"sqlite"` (ডিফল্ট), `"redis"` ঐচ্ছিক               | `quota/storeFactory.ts`                                                               |
-| ioredis `maxRetriesPerRequest`  | `3`                                                 | `rateLimiter.ts` ক্লায়েন্ট সৃষ্টি                                                    |
-| `enableReadyCheck`              | সেট করা নেই (ioredis ডিফল্ট: `true`)                | —                                                                                     |
-| `lazyConnect`                   | সেট করা নেই (ioredis ডিফল্ট: `false`)               | —                                                                                     |
-| `retryStrategy`                 | সেট করা হয়নি (ioredis ডিফল্ট: 200ms বেস, সূচকীয়)  | —                                                                                     |
-| TLS / পাসওয়ার্ড / DB সূচক      | **কনফিগার করা হয়নি**                               | —                                                                                     |
-| সেন্টিনেল / ক্লাস্টার           | **কনফিগার করা হয়নি** শুধুমাত্র — স্বতন্ত্র একক-নোড | —                                                                                     |
+| সেটিং                           | মান                                            | যেখানে                                                                                |
+| ------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `REDIS_URL` env var             | `redis://redis:6379` (কম্পোজ), ঐচ্ছিক            | `rateLimiter.ts:5`, `.env.example`                                                    |
+| `REDIS_KEY_PREFIX` env var      | `omniroute:` (ডিফল্ট)                           | `rateLimiter.ts`, `redisQuotaStore.ts`, `redisCircuitBreakerStore.ts`, `.env.example` |
+| `QUOTA_STORE_REDIS_URL` env var | আলাদা, `REDIS_URL` থেকে আলাদা হতে পারে         | `quota/storeFactory.ts`                                                               |
+| `QUOTA_STORE_DRIVER`            | `"sqlite"` (ডিফল্ট), `"redis"` ঐচ্ছিক            | `quota/storeFactory.ts`                                                               |
+| ioredis `maxRetriesPerRequest`  | `3`                                            | `rateLimiter.ts` ক্লায়েন্ট সৃষ্টি                                                         |
+| `enableReadyCheck`              | সেট করা নেই (ioredis ডিফল্ট: `true`)            | —                                                                                     |
+| `lazyConnect`                   | সেট করা নেই (ioredis ডিফল্ট: `false`)           | —                                                                                     |
+| `retryStrategy`                 | সেট করা হয়নি (ioredis ডিফল্ট: 200ms বেস, সূচকীয়) | —                                                                                     |
+| TLS / পাসওয়ার্ড / DB সূচক         | **কনফিগার করা হয়নি**                           | —                                                                                     |
+| সেন্টিনেল / ক্লাস্টার              | **কনফিগার করা হয়নি** শুধুমাত্র — স্বতন্ত্র একক-নোড   | —                                                                                     |
 
 ---
 
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker রচনা সেটিংস
 
-প্রোড কম্পোজ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` ব্যবহার করে। যোগ করুন:
+প্রোড কম্পোজ (`docker-compose.prod.yml`) `redis:8.8.6-alpine` ব্যবহার করে। যোগ করুন:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -191,13 +191,13 @@ flowchart LR
 
 ## তথ্যসূত্র
 
-| ফাইল                               | উদ্দেশ্য                                                               |
-| ---------------------------------- | ---------------------------------------------------------------------- |
+| ফাইল                               | উদ্দেশ্য                                                       |
+| ---------------------------------- | ------------------------------------------------------------ |
 | `src/shared/utils/rateLimiter.ts`  | প্রাথমিক Redis ক্লায়েন্ট, লুয়া রেট-লিমিট স্ক্রিপ্ট, ইন-মেমরি ফলব্যাক |
-| `src/lib/db/apiKeys.ts`            | ক্যাশে — Redis→SQLite ফলব্যাক                                          |
-| `src/lib/quota/redisQuotaStore.ts` | ঐচ্ছিক কোটা স্টোরের জন্য আলাদা Redis ক্লায়েন্ট                        |
-| `src/lib/quota/storeFactory.ts`    | `sqlite` এবং `redis` কোটা ড্রাইভারের মধ্যে স্যুইচ করে                  |
-| `docker-compose.prod.yml`          | Prod Redis ধারক (ছবি `redis:8.8.5-alpine`)                             |
-| `.env.example`                     | Redis env vars ডকুমেন্টেশন                                             |
-| `src/app/api/local/redis/`         | দেব কন্টেইনার অর্কেস্ট্রেশনের জন্য API রুট                             |
-| `bin/cli/commands/redis.mjs`       | ডেভ কন্টেইনার অর্কেস্ট্রেশনের জন্য CLI কমান্ড                          |
+| `src/lib/db/apiKeys.ts`            | ক্যাশে — Redis→SQLite ফলব্যাক                                  |
+| `src/lib/quota/redisQuotaStore.ts` | ঐচ্ছিক কোটা স্টোরের জন্য আলাদা Redis ক্লায়েন্ট                    |
+| `src/lib/quota/storeFactory.ts`    | `sqlite` এবং `redis` কোটা ড্রাইভারের মধ্যে স্যুইচ করে            |
+| `docker-compose.prod.yml`          | Prod Redis ধারক (ছবি `redis:8.8.6-alpine`)                   |
+| `.env.example`                     | Redis env vars ডকুমেন্টেশন                                     |
+| `src/app/api/local/redis/`         | দেব কন্টেইনার অর্কেস্ট্রেশনের জন্য API রুট                         |
+| `bin/cli/commands/redis.mjs`       | ডেভ কন্টেইনার অর্কেস্ট্রেশনের জন্য CLI কমান্ড                      |

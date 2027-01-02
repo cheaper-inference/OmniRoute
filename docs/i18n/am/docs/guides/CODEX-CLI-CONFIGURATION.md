@@ -104,44 +104,46 @@ OmniRouteን ሲጠቀሙ የተለየ translation proxy ፈጽሞ አያስፈ�
 
 ---
 
-## የአውድ መስኮት እና ማጠቃለል
+## የአውድ መስኮት እና መጨናነቅ
 
-### የቶከን ውቅር መስኮች
+### የማስመሰያ ውቅረት መስኮች
 
-| መስክ                              | መግለጫ                                                                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `model_context_window`           | ለገቢር ሞዴሉ አጠቃላይ የቶከን በጀት። ሞዴሉ በይፋ ባስታወቀው ገደብ ላይ ያዘጋጁት።                                                                                |
-| `model_auto_compact_token_limit` | የታሪክ ራስ-ሰር ማጠቃለልን የሚያስጀምር ገደብ። **ከፍተኛው፦ ከ`model_context_window` 90%** — ከ90% በላይ ያሉ እሴቶች ያለማሳወቂያ ችላ ይባላሉ።                            |
-| `tool_output_token_limit`        | በታሪክ ውስጥ ለእያንዳንዱ የመሣሪያ ጥሪ ውጤት የሚከማቹ ቶከኖች ገደብ። አንድ ትልቅ የመሣሪያ ምላሽ መስኮቱን እንዳይሞላ ይከላከላል። **ይህ ከፍተኛው የውጤት መጠን አይደለም** — የታሪክ ማከማቻ ገደብ ነው። |
-| `compact_prompt`                 | በማጠቃለል ወቅት ጥቅም ላይ ለሚውለው የስርዓት መጠየቂያ የመስመር ውስጥ መሻሪያ (v0.138+)።                                                                        |
+| መስክ                              | መግለጫ                                                                                                                       |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | ለንቁ ሞዴል አጠቃላይ ማስመሰያ በጀት። ወደ ሞዴል ማስታወቂያ ገደብ አዘጋጅ።                                                                           |
+| `model_auto_compact_token_limit` | ራስ-ሰር ታሪክ መጨናነቅን የሚቀሰቅስ ገደብ።** ከፍተኛ፡ 90% `model_context_window`** ከ90% በላይ የሆኑ — እሴቶች በፀጥታ ችላ ይባላሉ።                        |
+| `tool_output_token_limit`        | በታሪክ ውስጥ በእያንዳንዱ የጥሪ ውፅዓት የተከማቹ ቶከኖችን ያዙ። አንድ ትልቅ መሳሪያ ምላሽ መስኮቱን እንዳይሞላ ይከላከላል.** ይህ ከፍተኛው ውጤት አይደለም።** — የታሪክ ማከማቻ ካፕ ነው። |
+| `compact_prompt`                 | በጥቅል ወቅት ጥቅም ላይ የዋለውን የስርዓት መጠየቂያ በመስመር መሻር (v0.138 +)።                                                                    |
 
-> **ስለ `model_max_output_tokens` ማስታወሻ**፦ ይህ መስክ **የCodex CLI ውቅር መርሃግብር አካል አይደለም** (በCodex Rust ኮድ ማከማቻ ውስጥ የለም)። ከተዘጋጀ ያለማሳወቂያ ችላ ይባላል። በእሱ ላይ አይመኩ — በታሪክ ውስጥ የሚከማቸውን የመሣሪያ ውጤት መጠን ለመቆጣጠር `tool_output_token_limit`ን ይጠቀሙ።
+> **`model_max_output_tokens` ላይ ማስታወሻ** ይህ መስክ ነው።** የ Codex CLI ውቅር ንድፍ አካል አይደለም።** (ከ Codex Rust codebase የለም)። ከተዋቀረ በጸጥታ ችላ ይባላል። በእሱ ላይ አትመኑ — ምን ያህል የመሳሪያ ውፅዓት በታሪክ ውስጥ እንደሚከማች ለመቆጣጠር `tool_output_token_limit` ይጠቀሙ።
 
-### በሞዴል የተከፋፈሉ የአውድ መስኮቶች
+### የአውድ መስኮቶች በአምሳያው
 
 | ሞዴል                                  | OmniRoute ID                         | የአውድ መስኮት             | `auto_compact` | `tool_output_limit` |
 | ------------------------------------ | ------------------------------------ | --------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k አስተማማኝ (1M ከፍተኛ) | 350,000        | 32,768              |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k አስተማማኝ (1ሚ ከፍተኛ) | 350,000        | 32,768              |
 | Kimi K2.7 (ማሰብ)                      | `kmc/kimi-k2.7`                      | 131,072               | 112,000        | 32,768              |
 | Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072               | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (ማሰብ)              | `glm/glm-5.2`                        | 131,072               | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-ከፍተኛ (ማሰብ)             | `glm/glm-5.2`                        | 131,072               | 112,000        | 32,768              |
 | MiMo V2.5 Pro (ማሰብ)                  | `opencode-go/mimo-v2.5-pro`          | 131,072               | 112,000        | 32,768              |
 | Qwen 3.7 Plus (ማሰብ)                  | `opencode-go/qwen3.7-plus`           | 32,768                | 28,000         | 16,384              |
 | DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072               | 112,000        | 32,768              |
 | DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000             | 900,000        | 65,536              |
 | MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072               | 112,000        | 32,768              |
 | Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                | 28,000         | 16,384              |
+| Nemotron 3 ሱፐር (OllamaCloud)         | `ollamacloud/nemotron-3-super`       | 32,768                | 28,000         | 16,384              |
 | GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                | 56,000         | 16,384              |
+| DeepSeek V4 ፍላሽ (OllamaCloud)        | `ollamacloud/deepseek-v4-flash`      | 65,536                | 56,000         | 16,384              |
 | Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000             | 850,000        | 32,768              |
 | GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072               | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072               | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144               | 220,000        | 16,384              |
+| GLM-4.7 ብልጭታ                         | `glm/glm-4.7-flash`                  | 131,072               | 112,000        | 16,384              |
+| Mistral ትልቅ የቅርብ                     | `mistral/mistral-large-latest`       | 262,144               | 220,000        | 16,384              |
 
-> **የማጠቃለል ቀመር፦** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`። ከ20k በላይ ያሉ እሴቶች የማጠቃለል ማስጀመሪያውን አይቀይሩም።
+> **የተጨመቀ ቀመር፡** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. ከ 20k በላይ የሆኑ እሴቶች የመጨመቂያ ቀስቅሴን አይለውጡም።
 
-> **አጠቃላይ መመሪያ፦** `model_auto_compact_token_limit`ን ከ`model_context_window` 85–88% ላይ ያዘጋጁ። ፈጽሞ ከ90% በላይ አያድርጉት — ያለማሳወቂያ ችላ ይባላል።
+<!-- -->
+
+> **ዋና ደንብ፡-** `model_auto_compact_token_limit` ወደ 85-88% `model_context_window` ያቀናብሩ። በዝምታ ችላ ተብለህ ከ90% — በላይ አትሂድ።
 
 ---
 
@@ -157,6 +159,22 @@ OmniRouteን ሲጠቀሙ የተለየ translation proxy ፈጽሞ አያስፈ�
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 ሌሎች አቅራቢዎች የየራሳቸውን ቅድመ ቅጥያ (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) ይጠቀማሉ — ቅድመ ቅጥያው ከOmniRoute አቅራቢ ተለዋጭ ስም ጋር ይዛመዳል።
+
+---
+
+## ኮድ ሁነታ እና ባለብዙ ወኪል ለሌሎች አቅራቢዎች ሞዴሎች
+
+OmniRoute ለ Codex (`/v1/models?catalog=codex` እና ከ Codex ካርድ የተፃፈው ፋይል) በሚሰጠው የሞዴል ካታሎግ ውስጥ፣ `codex/*` ሞዴሎች ብቻ ኮድ ሞድ እና ባለብዙ ወኪል ይሰጣሉ። ሌሎች ሞዴሎች ግልጽ የሆኑ የሼል መሳሪያዎችን ያገኛሉ, ምክንያቱም አንዳንዶቹ የ Code Mode መሳሪያዎችን መጠቀም አይችሉም.
+
+አንድ ሞዴል በደንብ ከተያዛቸው, በ `code_mode` override ይምረጡት. ጥያቄው የአስተዳደር መግቢያ ወይም ቁልፍ ያስፈልገዋል፡-
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+ለዚያ አውቶማቲክ መንገድ `auto/cheap` ዒላማ አድርጋችሁ፣ እና `combo/<name>` ለኮምቦ ወይም ለቀላል `auto` ይጠቀሙ። እሱን ለመቀልበስ `DELETE` ከተመሳሳዩ `target` እና `key` ጋር እንደ መጠይቅ ግቤቶች ይላኩ። Codex ካታሎጉን ከፋይል ካነበበ የ Codex ካርዱን እንደገና ይተግብሩ።
 
 ---
 
@@ -272,47 +290,36 @@ codex -p chat     # cx/gpt-5.5, ምንም ጥረት አልተቀመጠም (የ�
 
 ---
 
-## `omniroute setup-codex`ን በመጠቀም ፕሮፋይሎችን በራስ-ሰር ማመንጨት
+## በ `omniroute setup-codex` በራስ ሰር መገለጫዎችን በማመንጨት ላይ
 
-OmniRouteን በVPS ላይ ካስኬዱ፣ ከቀጥታው የሞዴል ካታሎግ የፕሮፋይል ፋይሎችን በራስ-ሰር ማመንጨት ይችላሉ፦
+OmniRoute በ VPS ላይ ካሄዱ፣ ከቀጥታ ሞዴል ካታሎግ የመገለጫ ፋይሎችን በራስ-ማመንጨት ይችላሉ።
 
 ```bash
-# ከVPS (በፖርት 20128 ላይ ያለውን አካባቢያዊ OmniRoute ይጠቀማል)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# ከማንኛውም ማሽን — ወደ VPSዎ ያመልክቱ
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# ፋይሎችን ሳይጽፉ ቅድመ-እይታ ያድርጉ
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# የGLM እና Kimi ፕሮፋይሎችን ብቻ ያመንጩ
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# ወደ ብጁ ማውጫ ይጻፉ
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-ትዕዛዙ `/v1/models`ን ያመጣል፣ ለሚታወቁ ሞዴሎች የተስተካከሉ ፕሮፋይሎችን ይጠቀማል፣ ለሌሎች ተኳዃኝ የጽሑፍ ሞዴሎች ወደ ካታሎግ ሜታዳታ ይመለሳል፣ እና ለእያንዳንዱ `~/.codex/<name>.config.toml`ን ይጽፋል። ኢድምፖተንት ነው — እንደገና ማስኬድ ደህንነቱ የተጠበቀ ነው።
+ትዕዛዙ `/v1/models` ያመጣል፣ ለታወቁ ሞዴሎች የተስተካከሉ መገለጫዎችን ይጠቀማል፣ ወደ ካታሎግ ሜታዳታ ለሌሎች ተኳዃኝ የጽሑፍ ሞዴሎች ይወድቃል እና ለእያንዳንዱ `~/.codex/<name>.config.toml` ይጽፋል። እንደገና ለማስኬድ የማይመች — ደህንነቱ የተጠበቀ።
 
-መሠረታዊው `config.toml` የ`model_providers.omniroute` ትርጉም ከሌለው፣ ግልጽ
-`setup-codex` የተመረጠውን አካባቢያዊ ወይም የርቀት መጨረሻ ነጥብ በመጠቀም ይህን ትርጉም
-በእያንዳንዱ በሚመነጭ ተደራቢ ውቅር ውስጥ ያካትታል። መሠረታዊውን ፋይል ሳይቀይር ይተወዋል። ነባር የአቅራቢ
-ትርጉም የመጨረሻ ነጥቡን እና የማረጋገጫ ቅንብሮቹን ጨምሮ ይወረሳል። ልክ ያልሆነ
-መሠረታዊ TOML ፕሮፋይሎች ከመጻፋቸው በፊት ማመንጨቱን ያቆማል።
+ቤዝ `config.toml` ምንም `model_providers.omniroute` ፍቺ ከሌለው፣ ግልጽ `setup-codex` ያንን ፍቺ በእያንዳንዱ በተፈጠረው ተደራቢ ውስጥ ያካትታል፣ የተመረጠውን የአካባቢ ወይም የርቀት የመጨረሻ ነጥብ በመጠቀም። የመሠረቱ ፋይል ሳይለወጥ ይተዋል. ነባር የአቅራቢዎች ፍቺ ይወርሳል፣የመጨረሻ ነጥቡን እና የማረጋገጫ ቅንጅቶቹንም ጨምሮ። ልክ ያልሆነ ቤዝ TOML መገለጫዎችን ከመፃፍ በፊት መፈጠርን ያቆማል።
 
-`--api-key` ወይም `OMNIROUTE_API_KEY`ን ሲያቀርቡ፣ አዲስ የተገለጸ አቅራቢ
-`env_key = "OMNIROUTE_API_KEY"`ን ይጠቅሳል፤ ቁልፉ ራሱ ፈጽሞ አይቀመጥም ወይም በቅድመ-እይታው
-ውስጥ አይታተምም። Codexን በሚያስጀምሩበት አካባቢ ያንን ተለዋዋጭ ያዘጋጁ። ቁልፍ
-ካላቀረቡ፣ ማረጋገጫ የማይፈልጉ ጥያቄዎችን እንዲቀበል ለተዋቀረ OmniRoute አዲሱ ትርጉም
-የቁልፍ መስፈርት አይኖረውም።
+`--api-key` ወይም `OMNIROUTE_API_KEY` ሲያቀርቡ፣ አዲስ የተገለጸ አቅራቢ `env_key = "OMNIROUTE_API_KEY"` ን ያመለክታል። ቁልፉ ራሱ በጭራሽ አይቀመጥም ወይም በቅድመ-እይታ ውስጥ አይታተምም. Codex በሚያስጀምሩበት አካባቢ ውስጥ ያንን ተለዋዋጭ ያዘጋጁ። ያለ የቀረበ ቁልፍ አዲሱ ትርጉም ምንም ቁልፍ መስፈርት የለውም፣ ለ OmniRoute ምሳሌ ያልተረጋገጡ ጥያቄዎችን ለመቀበል የተዋቀረ ነው።
 
-ከታች የተገለጸው በምርጫ የሚነቃ የካታሎግ ራስ-ሰር ማመሳሰል ቀድሞ
-በተደራቢ ውቅር ውስጥ ያሉ የአቅራቢ ትርጉሞችን ይጠብቃል፣ ነገር ግን አዲስ የአቅራቢ ቅንብሮችን
-አያስጀምርም፤ መጀመሪያ አቅራቢውን በግልጽ ማዋቀር ወይም በዳሽቦርዱ በኩል ያዋቅሩ። ነባር የአቅራቢ ቅንብሮች
-በኦፕሬተር የሚተዳደሩ ማረጋገጫዎችን ሊይዙ ስለሚችሉ ከደረቅ-ሙከራ ቅድመ-እይታዎች ይቀራሉ።
+ከዚህ በታች የተገለፀው የመርጦ መግቢያ ካታሎግ ራስ-አመሳስል የአቅራቢዎችን ትርጉሞች በተደራቢነት ያስቀምጣቸዋል ነገር ግን አዲስ የአቅራቢ ቅንብሮችን አያነሳም። አቅራቢውን በመጀመሪያ በግልፅ ማዋቀር ወይም ዳሽቦርድ ያዋቅሩት። ነባር የአቅራቢ ቅንጅቶች ከደረቁ ቅድመ-እይታዎች ተትተዋል ምክንያቱም በኦፕሬተር የሚተዳደሩ ምስክርነቶችን ሊይዙ ይችላሉ።
 
-የአቅራቢ ሞዴል ፍለጋ/ማስመጣት በተሳካ ሁኔታ የቀጥታውን ካታሎግ ከቀየረ በኋላ፣ OmniRoute እነዚህን ተመሳሳይ የፕሮፋይል ፋይሎች **በራስ-ሰር ማመሳሰል** ይችላል። ይህ **በምርጫ የሚነቃ ሲሆን በነባሪነት ጠፍቷል**፦ ከ**CLI Code ዳሽቦርድ** ("የCLI ፕሮፋይል ራስ-ሰር ማመሳሰል" → Codex) ያብሩት፣ ወይም `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true`ን ያዘጋጁ (`CLI_ALLOW_CONFIG_WRITES`ንም ያከብራል፣ ይህም በነባሪነት በርቷል)። ሲነቃ የተለዩ `~/.codex/*.config.toml` የፕሮፋይል ፋይሎችን ብቻ ይጽፋል፤ ንቁ/ነባሪውን `~/.codex/config.toml`፣ የCodex-lb ቅንብሮችን፣ ማረጋገጫን ወይም የአቅራቢ ምርጫን ፈጽሞ አይቀይርም።
+OmniRoute እንዲሁ ይችላል።** ራስ-አመሳስል** ከተሳካ አቅራቢ ሞዴል discovery/import በኋላ እነዚህ ተመሳሳይ የመገለጫ ፋይሎች የቀጥታ ካታሎጉን ይለውጣሉ። ይህ ነው** በነባሪ መርጦ ውጣ** : ከ ቀይር**CLI ኮድ ዳሽቦርድ** ("CLI መገለጫ ራስ-አመሳስል" → Codex)፣ ወይም `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` አቀናብር (እንዲሁም `CLI_ALLOW_CONFIG_WRITES` ን ያከብራል፣ በነባሪ)። ሲነቃ የተለየ `~/.codex/*.config.toml` መገለጫ ፋይሎችን ብቻ ይጽፋል; የ active/default `~/.codex/config.toml`፣ Codex-lb መቼቶችን፣authን፣ ወይም የአቅራቢ ምርጫን በፍጹም አይለውጠውም።
 
 ---
 
@@ -491,6 +498,8 @@ codex debug models --bundled       # አብሮ የታሸገውን የሞዴል �
 
 > ከኮዴክስ-ብቻ `codexSessionAffinityTtlMs` በ #7274 ተሰይሟል። የቅርስ ቁልፍ አሁንም እንደ ተነባቢ-ብቻ ተለዋጭ ስም ተቀባይነት አለው; አዲስ ውቅሮች `sessionAffinityTtlMs` መጠቀም አለባቸው. ዝምድና አሁን ተፈጻሚ ይሆናል።** ማንኛውም** አቅራቢው አንዴ TTL `0` በላይ ከሆነ፣ Codex — ብቻ ሳይሆን [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → የክፍለ ጊዜ ዝምድናን ይመልከቱ።
 
+<!-- -->
+
 > **Qoder እና ሌሎች አቅራቢዎች.** መቼቱ ዓለም አቀፋዊ ነው እና ፒኑ በእያንዳንዱ አቅራቢ ነው የሚቀመጠው፣ ስለዚህ TTL `0` በላይ ለአንድ ክፍለ ጊዜ አንድ Qoder መለያ ይይዛል። OmniRoute የክፍለ ጊዜ ቁልፉን ከአንድ ክፍለ ራስጌ (`x-session-id`፣ `x-codex-session-id`፣ `x-omniroute-session`፣ `x-claude-code-session-id`)፣ ከሰውነት (`metadata.session_id`፣ `conversation_id`፣ `session_id`፣ `prompt_cache_key`) ወይም ሌላ ከመጀመሪያው ተጠቃሚ መልእክት ሃሽ ይወስዳል። TTL በ `0` (ነባሪው)፣ ጥምር እያንዳንዱን ተራ ወደተለየ Qoder መለያ መላክ ይችላል፣ እና ወደ ሌላ መለያ የሚሸጋገር መታጠፍ የመጀመርያውን ፈጣን መሸጎጫ ያጣል። በ PAT ማጓጓዣ OmniRoute ለእያንዳንዱ ጥያቄ አዲስ `qodercli` ሂደት ይጀምራል፣ስለዚህ ዝምድና መለያውን ያስቀምጣል ነገርግን የ Qoder ደንበኛ ክፍለ ጊዜ አይደለም። [በአቅራቢዎች መመሪያ ውስጥ Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) ይመልከቱ።
 
 **0 ላይ ሲቆይ ምን ይሰበራል።**
@@ -561,7 +570,7 @@ FETCH_BODY_TIMEOUT_MS=0
 | `sessionAffinityTtlMs`   | `0` (ጠፍቷል)        | **አይ** — መርጦ መግባቱን ይቀጥላል (የሎድ-ማመጣጠን እና ቀጣይነት፤ ውይይት #5718 ይመልከቱ)         |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 ደቂቃ) | **አይ** — ለአጠቃላይ ትራፊክ 10 ደቂቃዎች ይቀራል; ረጅም Codex ኦፕሬተሮች ያነሱታል ወይም ያሰናክሉታል። |
 
-በነባሪነት በአለምአቀፍ ደረጃ መገልበጥ Codex ብቻ ሳይሆን ለእያንዳንዱ የአብነት ደንበኛ ባህሪን ይለውጣል። እንቡጦቹን በሰነድ; ግልጽ የኦፕሬተር ውሳኔ ሌላ እስኪል ድረስ ነባሪዎችን ብቻውን ይተዉት።
+በነባሪነት በአለምአቀፍ ደረጃ መገልበጥ Codex ብቻ ሳይሆን ለእያንዳንዱ የአብነት ደንበኛ ባህሪን ይለውጣል። እንቡጦቹን ይመዝግቡ; ግልጽ የኦፕሬተር ውሳኔ ሌላ እስኪል ድረስ ነባሪዎችን ብቻውን ይተዉት።
 
 ### የስራ ፈት መቆራረጥን መመርመር
 

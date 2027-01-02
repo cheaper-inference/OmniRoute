@@ -4,13 +4,15 @@
 
 ---
 
-> **为每个代理将出站流量固定到单一 IP 地址族——`auto`、`ipv4` 或 `ipv6`——从而确保仅支持 IPv6 的出口绝不会悄然回退并泄漏到 IPv4。**
+> **将出站流量固定到每个代理的单个IP系列— `auto`、 `ipv4`或`ipv6` —，因此IPv6-only出口永远不会默默地泄漏回IPv4。**
 
-> **事实来源：** `open-sse/utils/proxyFamily.ts`、`open-sse/utils/proxyDispatcher.ts`、`open-sse/utils/proxyFetch.ts`、`open-sse/utils/socksConnectorWithFamily.ts`、`open-sse/utils/proxyFamilyResolve.ts`、`src/shared/validation/schemas.ts`、`src/lib/db/proxies.ts`、`src/lib/db/upstreamProxy.ts`、`src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute 允许每个代理携带一条**地址族出口指令**。默认情况下，由操作系统选择 IPv4 或 IPv6（双栈，“Happy Eyeballs”）。当你将该指令设置为 `ipv4` 或 `ipv6` 时，OmniRoute 会将通过该代理建立的每个连接固定到所选地址族，并且会**以关闭方式失败**，而不是回退到另一个地址族。
+> **事实来源：** `open-sse/utils/proxyFamily.ts`、 `open-sse/utils/proxyDispatcher.ts`、 `open-sse/utils/proxyFetch.ts`、 `open-sse/utils/socksConnectorWithFamily.ts`、 `open-sse/utils/proxyFamilyResolve.ts`、 `src/shared/validation/schemas.ts`、 `src/lib/db/proxies.ts`、 `src/lib/db/upstreamProxy.ts`、 `src/lib/db/migrations/099_proxy_family.sql`
 
-本页介绍该指令是什么、为什么需要它、在哪里配置它，以及运行时如何解析它。
+OmniRoute让每个代理携带一个**地址族出口指令**。默认情况下， OS选择IPv4或IPv6 （双栈，“Happy Eyeballs”）。当您将指令设置为`ipv4`或`ipv6`， OmniRoute将通过该代理的每个连接固定到所选系列，并且**关闭失败**而不是回到另一个家庭。
+
+此页面记录了指令是什么、它存在的原因、配置它的位置以及运行时如何解析它。
 
 ---
 

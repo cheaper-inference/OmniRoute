@@ -28,34 +28,36 @@ Související informace: [Vzdálený režim](./REMOTE-MODE.md) (jak se vytvář�
 
 ---
 
-## Matice rozsahů oprávnění
+## Rozsahové matice
 
-Rozsahy oprávnění pro správu API klíčů a rozsahy oprávnění přístupových tokenů používají odlišné terminologie.
-Rozsahy oprávnění nástrojů MCP představují třetí terminologii a kontrolují se pomocí `scopeMatches`, nikoli
-pomocí funkcí uvedených v tabulkách níže. Porovnání:
-[Tři jmenné prostory rozsahů oprávnění](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Rozsahy správy klíčů API a rozsahy přístupových tokenů jsou různé slovníky. Rozsahy nástrojů MCP jsou třetím slovníkem, který se kontroluje pomocí `scopeMatches` spíše než pomocí kterékoli funkce v tabulkách níže. Vedle sebe: [Tři obory názvů](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Rozsahy oprávnění přístupových tokenů (`oma_live_…`)
+### Rozsahy přístupových tokenů (`oma_live_…`)
 
-| Rozsah oprávnění | Typické operace                                                                |
-| ---------------- | ------------------------------------------------------------------------------ |
-| `read`           | Výpisy a stavové požadavky GET, které smí token zobrazit                       |
-| `write`          | Změny (vytvoření/aktualizace/odstranění) pod úrovní správce                    |
-| `admin`          | Úplné vzdálené CLI / token pro připojení (výchozí pro prvotní nastavení hesla) |
+| Rozsah  | Typické operace                                                    |
+| ------- | ------------------------------------------------------------------ |
+| `read`  | List/status GETs, které má token povoleno vidět                    |
+| `write` | Mutace (create/update/delete) pod admin                            |
+| `admin` | Úplný vzdálený token CLI / připojení (zde výchozí bootstrap hesla) |
 
-Token s oprávněním `read` nemůže volat trasu vyžadující `write`. Formát zprávy za běhu:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Token se `read` nemůže volat trasu `write`. Tvar zprávy za běhu: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Rozsahy oprávnění pro správu API klíčů
+Tyto změny vyžadují `admin` (`src/server/authz/accessScopes.ts` má úplný seznam):
 
-| Rozsah oprávnění | Význam                                                                        |
-| ---------------- | ----------------------------------------------------------------------------- |
-| (žádný)          | Pouze inference. Trasy pro správu vracejí stav 403.                           |
-| `manage`         | API pro správu (stejná kontrola jako větev API klíče `requireManagementAuth`) |
-| `admin`          | Splňuje také `hasManageScope` (považuje se za schopný provádět správu)        |
+- připojení poskytovatelů (`/api/providers`) a vlastní uzly poskytovatelů (`/api/provider-nodes`);
+- klávesy API (`/api/keys`);
+- konfigurace CLI zapsaná na hostitelském serveru (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` a `backups`);
+- novou adresu pro proxy nebo cíl exportu protokolu, který si uchovává své uložené přihlašovací údaje. Pomocí `write` odešlete pověření znovu ve stejné žádosti. Relé si vždy ponechává svůj token, takže jeho nová adresa potřebuje `admin`.
 
-Povolte pro klíč oprávnění `manage` v uživatelském rozhraní API Keys / API Manager. Nepoužívejte znovu
-klíč chatovacího klienta pro automatizaci, pokud jste mu tento rozsah oprávnění výslovně neudělili.
+### Rozsahy správy klíčů API
+
+| Rozsah   | Význam                                                                      |
+| -------- | --------------------------------------------------------------------------- |
+| (žádný)  | Pouze usuzovat. Trasy řízení se vracejí 403.                                |
+| `manage` | Management API (stejná brána jako větev klíče API `requireManagementAuth` ) |
+| `admin`  | Splňuje také `hasManageScope` (zacházeno jako schopné správy)               |
+
+Povolte `manage` na klíči v API Keys/ API Manager UI. Nepoužívejte znovu klíč klienta chatu pro automatizaci, pokud jste tento rozsah záměrně neudělili.
 
 ---
 
@@ -131,20 +133,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Aktuální chyby za běhu (nevypisujte tajné údaje)
+## Aktuální chyby běhového prostředí (neozývat tajné informace)
 
-| Situace                                        | Typický stav | Zpráva (bez citlivých údajů)                                                  |
-| ---------------------------------------------- | ------------ | ----------------------------------------------------------------------------- |
-| Chybějící přihlašovací údaj                    | 401          | `Je vyžadováno ověření`                                                       |
-| Neplatný/prošlý `oma_live_…`                   | 401          | `Neplatný nebo prošlý přístupový token`                                       |
-| Platný klíč API bez oprávnění `manage`/`admin` | 403          | `Klíči API chybí rozsah 'manage'. Povolte jej na řídicím panelu API Keys.`    |
-| Neplatný běžný klíč API na trase pro správu    | 403          | `Neplatný token pro správu`                                                   |
-| Příliš nízký rozsah přístupového tokenu        | 403          | `Rozsah přístupového tokenu '<have>' není dostatečný; je vyžadován '<need>'.` |
+| Situace                                    | Typický stav | Zpráva (vyčištěná)                                                   |
+| ------------------------------------------ | ------------ | -------------------------------------------------------------------- |
+| Žádné pověření                             | 401          | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`               | 401          | `Invalid or expired access token`                                    |
+| Platný klíč API bez `manage`/`admin`       | 403          | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Neplatný běžný klíč API na trase správy    | 403          | `Invalid management token`                                           |
+| Rozsah přístupového tokenu je příliš nízký | 403          | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-„Neplatný token pro správu“ znamená, že nosný token **nebyl** přijat jako
-přihlašovací údaj pro správu. Nesděluje vám, kterou rodinu tokenů máte vytvořit. Použijte tabulku výše:
-klíče pro inferenci potřebují rozsah `manage`; vzdálené CLI potřebuje `oma_live_…`; řídicí panel
-používá soubor cookie relace.
+"Neplatný token správy" znamená, že nositel byl** ne** přijat jako pověření vedení. To ano** ne** řekni, kterou rodinu razit. Použijte výše uvedenou tabulku: inferenční klíče potřebují rozsah `manage` ; vzdálené CLI potřebuje `oma_live_…`; řídicí panel používá soubor cookie relace.
 
 ---
 

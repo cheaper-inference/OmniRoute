@@ -9,33 +9,33 @@ Khả năng nén của OmniRoute được xây dựng dựa trên các hợp đ�
 
 ## Chế độ
 
-| Chế độ       | Đường dẫn công cụ                                                                    | Đầu vào dự kiến                                             |
-| ------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `off`        | không có                                                                             | Bảo toàn lời nhắc chính xác                                 |
-| `lite`       | Các trình trợ giúp Caveman lite                                                      | Dọn dẹp luôn bật, rủi ro thấp                               |
-| `standard`   | Caveman                                                                              | Cô đọng lời nhắc ngôn ngữ tự nhiên                          |
-| `aggressive` | Caveman + bộ tóm tắt lịch sử/công cụ                                                 | Các phiên trò chuyện dài                                    |
-| `ultra`      | Caveman + các trình trợ giúp cắt tỉa                                                 | Phục hồi giới hạn ngữ cảnh                                  |
-| `rtk`        | RTK                                                                                  | Đầu ra của Terminal, shell, build, test và git              |
-| `omniglyph`  | OmniGlyph                                                                            | Ngữ cảnh dưới dạng hình ảnh trên đường dây nhà cung cấp gốc |
-| `stacked`    | Pipeline. Mặc định yêu cầu là `session-dedup -> lite`. `rtk -> caveman` là tùy chọn. | Nhật ký công cụ và văn xuôi hỗn hợp, tiết kiệm tối đa       |
+| Cách thức    | Đường dẫn động cơ                                                                                  | Đầu vào dự kiến                                           |
+| ------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `off`        | không có                                                                                           | Bảo quản kịp thời chính xác                               |
+| `lite`       | Người trợ giúp nhẹ nhàng của Caveman                                                               | Dọn dẹp luôn có rủi ro thấp                               |
+| `standard`   | người thượng cổ                                                                                    | Ngưng tụ nhanh chóng bằng ngôn ngữ tự nhiên               |
+| `aggressive` | Tóm tắt Caveman + history/tool                                                                     | Những buổi trò chuyện dài                                 |
+| `ultra`      | Người trợ giúp cắt tỉa Caveman +                                                                   | Phục hồi giới hạn ngữ cảnh                                |
+| `rtk`        | RTK                                                                                                | Đầu ra terminal, shell, build, test và git                |
+| `omniglyph`  | OmniGlyph                                                                                          | Ngữ cảnh dưới dạng hình ảnh trên dây của nhà cung cấp gốc |
+| `stacked`    | Đường ống được cấu hình. Hồ sơ Tiết kiệm Tiêu chuẩn được gieo mầm sử dụng `session-dedup -> lite`. | Nhật ký công cụ hỗn hợp và văn xuôi, tiết kiệm tối đa     |
 
-### Hồ sơ nén OmniGlyph
+### hồ sơ nén OmniGlyph
 
-Công cụ `omniglyph` (gói `omniglyph`, 1.4.0+) chấp nhận một hồ sơ ngữ nghĩa được đặt tên, được thiết lập toàn cục thông qua `omniglyph.profile` trong cài đặt nén hoặc theo từng bước thông qua cấu hình bước của pipeline xếp chồng:
+Công cụ `omniglyph` (gói `omniglyph`, 1.4.0 +) chấp nhận cấu hình ngữ nghĩa được đặt tên, được đặt trên toàn cầu thông qua `omniglyph.profile` trong cài đặt nén hoặc mỗi bước thông qua cấu hình bước của đường ống xếp chồng:
 
-| Hồ sơ         | Ranh giới                                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Mặc định. Chính sách mà các biên lai đã công bố đo lường — hệ thống hình ảnh, tài liệu công cụ và lịch sử dày đặc |
-| `balanced`    | Giữ trạng thái trực tiếp nguyên bản, bảo vệ 8 lượt cuối cùng, thu gọn lịch sử đã đóng cũ hơn                      |
-| `coding-safe` | Giữ quyền hạn, lược đồ công cụ và đầu ra công cụ trực tiếp nguyên bản, bảo vệ 12 lượt cuối cùng                   |
-| `passthrough` | Định tuyến mà không biến đổi; công cụ bị bỏ qua                                                                   |
+| Hồ sơ         | ranh giới                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Mặc định. Chính sách biên lai được công bố đã đo lường hệ thống hình ảnh —, tài liệu công cụ và lịch sử dày đặc |
+| `balanced`    | Giữ nguyên trạng thái trực tiếp, bảo vệ 8 lượt cuối cùng, thu gọn lịch sử đóng cũ hơn                           |
+| `coding-safe` | Giữ nguyên quyền, lược đồ công cụ và đầu ra công cụ trực tiếp, bảo vệ 12 lượt cuối cùng                         |
+| `passthrough` | Các tuyến đường không chuyển đổi; động cơ bị bỏ qua                                                             |
 
-Hồ sơ là một **ngưỡng trên, không phải ngưỡng dưới**: `mergeCompressionProfileOptions` trong gói từ chối cho phép người gọi ghi đè mở lại một kênh mất mát mà hồ sơ đã đóng, vì vậy `preserveSystemPrompt: false` theo từng bước không thể bật lại tính năng nén hệ thống dưới `coding-safe`.
+Hồ sơ là một** trần chứ không phải sàn** : `mergeCompressionProfileOptions` trong gói từ chối cho phép người gọi ghi đè mở lại làn đường bị mất mà hồ sơ đã đóng, do đó `preserveSystemPrompt: false` mỗi bước không thể kích hoạt lại tính năng nén hệ thống trong `coding-safe`.
 
-Được đo lường trên cơ sở mã này: `coding-safe` và `balanced` nâng `minCompressChars` lên mức tối đa và giữ nguyên hệ thống, lược đồ công cụ và kết quả công cụ, vì vậy một phiên chưa tích lũy lịch sử sẽ dừng lại ở `below_min_chars` và công cụ không biến đổi gì. Đó là lý do tại sao mặc định là `aggressive` thay vì hồ sơ an toàn nhất.
+Được đo lường trên cơ sở mã này: `coding-safe` và `balanced` tăng `minCompressChars` lên mức tối đa và giữ nguyên hệ thống, lược đồ công cụ và kết quả công cụ, do đó, một phiên chưa tích lũy lịch sử vẫn dừng ở `below_min_chars` và công cụ không biến đổi gì. Đó là lý do tại sao mặc định là `aggressive` chứ không phải hồ sơ an toàn nhất.
 
-Gói giải quyết phạm vi mô hình và hồ sơ của riêng nó từ cấu hình môi trường. OmniRoute không bao giờ ủy quyền quyết định: bộ điều hợp ghim cổng mô hình vào phạm vi hạn chế nhất của gói, vì vậy cài đặt môi trường máy chủ chỉ có thể thu hẹp danh sách cho phép, không bao giờ mở rộng nó vượt quá các biên lai được đo lường của OmniRoute.
+Gói này giải quyết phạm vi và hồ sơ mô hình của chính nó từ cấu hình môi trường của nó. OmniRoute không bao giờ ủy quyền quyết định: bộ điều hợp ghim cổng mô hình vào phạm vi hạn chế nhất của gói, do đó, cài đặt môi trường máy chủ chỉ có thể thu hẹp danh sách cho phép, không bao giờ mở rộng danh sách này vượt quá biên nhận đo được của OmniRoute.
 
 ## Đăng ký động cơ
 
@@ -64,10 +64,10 @@ Ngoài Caveman, RTK và LLMLingua-2, cơ quan đăng ký còn cung cấp một s
 | CCR                   | `ccr`            | Nội dung-Nén-Truy xuất (H4): thay thế các khối văn bản liền kề lớn bằng các tham chiếu có địa chỉ nội dung, do đó các khối repeated/large được gửi một lần và được tham chiếu sau đó.                                            |
 | khoảng không trên đầu | `headroom`       | SmartCrusher (H3 + N5): nén dạng bảng không mất dữ liệu của các tải trọng mảng JSON đồng nhất thành dạng `[N rows]` cột.                                                                                                         |
 | chất ion hóa          | `ionizer`        | lấy mẫu hàng Head/middle/tail cho các khối đồng nhất rất lớn, lưu trữ phần giữa được tách ra dưới dạng tham chiếu có địa chỉ nội dung CCR.                                                                                       |
-| phiên bản bị loại bỏ  | `session-dedup`  | Sao chép chéo theo địa chỉ nội dung (lấy cảm hứng từ TokenMizer): bỏ qua văn bản đã thấy trong các phiên trước đó của cùng một phiên.                                                                                            |
+| phiên bị loại bỏ      | `session-dedup`  | Sao chép chéo theo địa chỉ nội dung (lấy cảm hứng từ TokenMizer): bỏ qua văn bản đã thấy trong các phiên trước đó của cùng một phiên.                                                                                            |
 | vòng đời đọc          | `read-lifecycle` | Chọn tham gia, tắt mặc định. Thu gọn kết quả của công cụ Đọc thành một sơ khai ngắn sau khi Read/Write hoàn toàn sau đó chạm vào cùng một đường dẫn. Mất mát và ngữ nghĩa: nó viết lại một tin nhắn đã được gửi ở lượt trước đó. |
 
-**lệnh truy xuất giao thức CCR (#8033):** Lần đầu tiên CCR thay thế khối ≥ 1 trong một yêu cầu, công cụ sẽ thêm vào trước một thông báo `system` bình thường (dẫn đầu với `[CCR protocol]` trọng điểm) dạy cho người gọi hợp đồng công cụ đánh dấu → : điểm đánh dấu `[CCR retrieve hash=<24hex> chars=N]` nghĩa là gì, hàm băm phải được sao chép nguyên văn (tất cả 24 ký tự hex mà các giá trị băm — sao chép sai có thể là nguyên nhân dẫn đến lỗi "không tìm thấy khối") và điểm đánh dấu `[dedup:ref sha=...]` có nghĩa là "nhìn lại history", chứ không phải "gọi công cụ". Ghi chú được tiêm** chỉ khi `tools[]` được quảng cáo của người gọi chứng minh rằng nó thực sự có thể đạt tới `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` trong `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — một trình gọi đơn giản tương thích với OpenAI mà không có công cụ đó sẽ không bao giờ nhận được hướng dẫn gọi thứ gì đó mà nó không thể tiếp cận được. Tính bình thường được thực thi bằng cách quét lịch sử tin nhắn để tìm trọng điểm trước khi đưa vào, do đó, các yêu cầu nhiều lượt (phát lại các tin nhắn trước đó) không xếp chồng ghi chú một lần mỗi lượt.
+**lệnh truy xuất giao thức CCR (#8033):** khi quá trình nén để lại một điểm đánh dấu trong một yêu cầu, trong một tin nhắn hoặc bên trong Claude `tool_result`, quy trình sẽ thêm một ghi chú hệ thống bình thường duy nhất (dẫn đầu bằng `[CCR protocol]` trọng điểm). Phần thân Claude Messages nhận được nó ở cuối trường `system` cấp cao nhất; các cơ thể khác nhận được thông điệp `system` dẫn đầu. Do đó, điểm đánh dấu đầu tiên trong cuộc trò chuyện sẽ thay đổi thời điểm bắt đầu của lời nhắc và khiến bạn bỏ lỡ một bộ đệm nhắc nhở. Ghi chú dạy cho người gọi hợp đồng công cụ đánh dấu → : điểm đánh dấu `[CCR retrieve hash=<24hex> chars=N]` nghĩa là gì, hàm băm phải được sao chép nguyên văn (tất cả 24 ký tự hex — băm bị sao chép sai có thể là nguyên nhân dẫn đến lỗi "không tìm thấy khối") và điểm đánh dấu `[dedup:ref sha=...]` có nghĩa là "xem lại lịch sử" chứ không phải "gọi công cụ". Ghi chú được tiêm** chỉ khi `tools[]` được quảng cáo của người gọi chứng minh rằng nó thực sự có thể đạt tới `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — một trình gọi đơn giản tương thích với OpenAI mà không có công cụ đó sẽ không bao giờ nhận được hướng dẫn gọi thứ gì đó mà nó không thể tiếp cận được. Tính bình thường được thực thi bằng cách quét lịch sử tin nhắn để tìm trọng điểm trước khi đưa vào, do đó, các yêu cầu nhiều lượt (phát lại các tin nhắn trước đó) không xếp chồng ghi chú một lần mỗi lượt.
 
 ### Mức độ liên quan
 
@@ -77,8 +77,9 @@ Cài đặt bước `compressToolResults` bị tắt theo mặc định. Việc 
 
 Chế độ thượng cổ tập trung vào việc cô đọng ngữ nghĩa của văn xuôi thông thường:
 
-- bảo tồn các khối mã có rào chắn, URLs, JSON, đường dẫn và dữ liệu có cấu trúc; Mã nhiều dòng không có rào chắn chỉ được bảo vệ khi phần lớn các dòng của nó trông giống mã (`caveman.ts:241`)
-- loại bỏ phần bổ sung, phòng ngừa rủi ro, bối cảnh lặp lại và cụm từ liên kết dài dòng
+- bảo tồn các khối mã có rào chắn, URLs, JSON, đường dẫn và dữ liệu có cấu trúc; Mã nhiều dòng không có rào chắn chỉ được bảo vệ khi phần lớn các dòng của nó trông giống như mã (`caveman.ts:241`)
+- loại bỏ phần bổ sung, cách trình bày lịch sự, ngữ cảnh lặp lại và cách diễn đạt liên kết dài dòng
+- giữ lại các từ nghi ngờ ("có lẽ", "tôi nghĩ vậy") và để lại các từ ngay sau câu phủ định, ngoại trừ mạo từ và từ viết tắt
 - hỗ trợ các gói quy tắc tệp nhận biết ngôn ngữ trong `open-sse/services/compression/rules/`
 - vẫn có sẵn thông qua các chế độ `standard`, `aggressive` và `ultra` cũ
 
@@ -124,20 +125,23 @@ Mô hình mặc định là**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingb
 
 ### Phụ thuộc tùy chọn & cài đặt theo yêu cầu
 
-Ngăn xếp ngang hàng thời gian chạy LLMLingua có thể cắt bớt là** không bắt buộc** . Hai gói được khai báo là `optionalDependencies` trong `package.json` và được giữ** bên ngoài** bởi bản dựng sản xuất (`scripts/build/prepublish.ts` không gói chúng):
+Ngăn xếp thời gian chạy LLMLingua là** không bắt buộc** . Ba gói được khai báo là `optionalDependencies` trong `package.json` và được giữ** bên ngoài** bởi bản dựng sản xuất (`scripts/build/prepublish.ts` không gói chúng):
 
-| Bưu kiện             | Phiên bản (pin) | Ghi chú                                               |
-| -------------------- | --------------- | ----------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Gói đầu vào; tuyên bố những người khác là đồng nghiệp |
-| `js-tiktoken`        | `^1.0.20`       | Mã thông báo                                          |
+| Bưu kiện                    | Phiên bản | Ghi chú                                               |
+| --------------------------- | --------- | ----------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Gói đầu vào; tuyên bố những người khác là đồng nghiệp |
+| `@huggingface/transformers` | `^4.3.2`  | Tải và chạy mô hình ONNX                              |
+| `js-tiktoken`               | `^1.0.20` | Mã thông báo                                          |
 
-`@huggingface/transformers` được ghim tại `^4.2.0` (được chia sẻ với đường dẫn nhúng cục bộ và cũng được truy tìm vào gói độc lập); `@atjsh/llmlingua-2@2.0.5` ngang hàng với nó với `"^3.5.2 || ^4.0.0"`, vì vậy cả Transformers.js v3 và v4 đều được hỗ trợ. Kể từ phiên bản 2.0.4, `@atjsh/llmlingua-2` không còn yêu cầu `@tensorflow/tfjs` nữa, điều này đã loại bỏ thành phần đóng góp lớn nhất (TensorFlow.js) khỏi ngăn xếp SLM. Chỉ có hai gói ở trên là các gói SLM có thể cắt tỉa được. `npm install` (dev) tiêu chuẩn sẽ tự động cài đặt ngăn xếp tùy chọn trừ khi bỏ qua các phần phụ thuộc tùy chọn.
+`@huggingface/transformers` được chia sẻ với đường dẫn nhúng cục bộ và cũng được truy tìm vào gói độc lập. `@atjsh/llmlingua-2@3.0.0` ngang hàng với nó với `^4.2.0`, vì vậy nó không còn hỗ trợ Transformers.js v3 nữa. Kể từ phiên bản 2.0.4, `@atjsh/llmlingua-2` không còn yêu cầu `@tensorflow/tfjs` nữa, điều này đã loại bỏ thành phần đóng góp lớn nhất (TensorFlow.js) khỏi ngăn xếp SLM. `npm install` (dev) tiêu chuẩn sẽ tự động cài đặt ngăn xếp tùy chọn trừ khi bỏ qua các phần phụ thuộc tùy chọn.
 
-**Tại sao theo yêu cầu:** gói được xuất bản npm, gói độc lập và tàu hình ảnh Docker** không có** những thứ này để giữ dáng thon gọn. Khi chúng vắng mặt, cổng phụ thuộc của công nhân (đầu dò giải quyết `@atjsh/llmlingua-2` trong `worker.ts`) không thành công và động cơ** không mở được âm thầm** — việc chọn LLMLingua sẽ trở thành không hoạt động (văn bản được trả về không thay đổi, không có lỗi được ghi lại). Để kích hoạt nó trong môi trường được cắt bớt, hãy cài đặt ngăn xếp tùy chọn:
+**Họ đến từ đâu:** hình ảnh Docker được xuất bản bao gồm các gói này. Gói npm không mang chúng bên trong: npm cài đặt chúng bên cạnh OmniRoute, trừ khi bỏ qua các phần phụ thuộc tùy chọn. Bản dựng độc lập sao chép chúng từ `node_modules` gốc khi chúng được cài đặt ở đó.
+
+Khi họ vắng mặt, cổng phụ thuộc của công nhân (một đầu dò giải quyết `@atjsh/llmlingua-2` trong `worker.ts`) không thành công và động cơ** không mở được âm thầm** — việc chọn LLMLingua trở thành không hoạt động (văn bản được trả về không thay đổi, không có lỗi được ghi lại). Để kích hoạt nó trong môi trường được cắt bớt, hãy cài đặt ngăn xếp tùy chọn:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Việc loại bỏ `@tensorflow/tfjs` (2.0.4 +) sẽ loại bỏ — đóng góp ~ 800 MB chiếm ưu thế trước đó, dấu chân còn lại là thời gian chạy nút transformers.js + onnxruntime, cộng với mô hình TinyBERT (~ 57 MB) được tải xuống ở lần sử dụng đầu tiên (không qua npm).
@@ -145,26 +149,26 @@ Việc loại bỏ `@tensorflow/tfjs` (2.0.4 +) sẽ loại bỏ — đóng góp
 Mỗi môi trường:
 
 - **Dev / `npm install`** — được cài đặt tự động trừ khi bạn vượt qua `--omit=optional` (hoặc `--no-optional`). Không cần hành động.
-- **Npm toàn cầu (`npm i -g omniroute`) / độc lập** — chạy lệnh cài đặt ở trên bên trong thư mục gói đã cài đặt hoặc cài đặt lại mà không bỏ qua các phần tùy chọn.
-- **Docker** — thêm lệnh cài đặt vào lớp hình ảnh dẫn xuất; hình ảnh được công bố có thiết kế mỏng.
-- **VPS (PM2)** — cài đặt vào `node_modules` của ứng dụng, sau đó khởi động lại quy trình để nhân viên thăm dò lại cổng.
+- **npm install toàn cầu / độc lập** — chạy lệnh cài đặt ở trên bên trong thư mục gói đã cài đặt hoặc cài đặt lại mà không bỏ qua các phần tùy chọn.
+- **Docker** — hình ảnh được xuất bản bao gồm các gói nên không cần cài đặt gì. Mô hình vẫn được tải xuống từ HuggingFace Hub trong lần sử dụng đầu tiên, trừ khi `modelPath` trỏ đến một bản sao cục bộ.
+- **VPS (PM2)** cài đặt — vào `node_modules` của ứng dụng, sau đó khởi động lại quy trình để nhân viên thăm dò lại cổng.
 - **Next.js độc lập (`npm run build` → `.build/next/standalone/server.js`)** . Lệnh kiểm tra các phần phụ thuộc gốc, xây dựng Next.js, sau đó chạy `scripts/build/colocate-standalone.mjs` sau khi quá trình xây dựng thành công. Tập lệnh colocation gói trình chạy với esbuild và sao chép các phần phụ thuộc tùy chọn của nó vào cây độc lập vì dấu vết Next.js bỏ qua chúng. Colocation không có tác dụng và công cụ không mở được khi không có phần phụ thuộc của nó.
 
 **Xác minh nó đang hoạt động:** với LLMLingua được chọn, văn xuôi thực sự thực sự co lại (động cơ dừng mở không thành công) và yêu cầu đầu tiên kích hoạt tải xuống mô hình vào `${DATA_DIR}/models/llmlingua`. Cổng cố tình chỉ thăm dò `@atjsh/llmlingua-2` — các đồng nghiệp khác chỉ có ESM và `require.resolve` ném vào chúng ngay cả khi có —, vì vậy nhân viên vẫn không mở được nếu bất kỳ đồng nghiệp nào thực sự bị thiếu tại thời điểm `import()`.
 
-## Pipeline Xếp chồng
+## Đường ống xếp chồng lên nhau
 
-Chế độ xếp chồng chạy các bước pipeline theo thứ tự. Mặc định là:
+Chế độ xếp chồng chạy các bước đủ điều kiện theo thứ tự quy trình. Hạt giống** Tiết kiệm tiêu chuẩn** hồ sơ sử dụng `session-dedup -> lite`. Các bước bị mất yêu cầu [ghi đè yêu cầu hoặc chọn tham gia trang tổng quan](COMPRESSION_GUIDE.md#per-request-override). Đối với các nhật ký ồn ào trộn lẫn với văn xuôi dài dòng, một ngăn xếp ví dụ là:
 
 ```txt
 rtk -> caveman
 ```
 
-Sử dụng chế độ này cho các phiên coding-agent mà prompt kết hợp đầu ra lệnh với văn bản do người dùng hoặc trợ lý tạo ra. RTK giảm các nhật ký công cụ nhiều nhiễu trước, sau đó Caveman nén phần ngôn ngữ tự nhiên còn lại.
+Sử dụng tính năng này cho các phiên tác nhân mã hóa trong đó lời nhắc kết hợp đầu ra lệnh với văn xuôi của con người hoặc trợ lý. RTK trước tiên giảm tiếng ồn của nhật ký công cụ, sau đó Caveman nén ngôn ngữ tự nhiên còn lại.
 
-Các bước pipeline được cấu hình bằng `stackedPipeline` trong cài đặt nén hoặc thông qua các tổ hợp nén.
+Các bước quy trình được định cấu hình bằng `stackedPipeline` trong cài đặt nén hoặc thông qua các tổ hợp nén.
 
-Khi cả hai engine cùng giảm một payload đủ điều kiện, mức tiết kiệm sẽ được cộng dồn:
+Khi cả hai động cơ đều giảm tải trọng đủ điều kiện như nhau, mức tiết kiệm sẽ tăng lên:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

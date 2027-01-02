@@ -170,37 +170,57 @@ Phản hồi bao gồm `publicUrl` được chỉ định (ví dụ `https://abc
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` điều phối CLI hệ thống `tailscale` để công khai cổng API cục bộ qua **Funnel** (cổng ra internet công cộng của Tailscale dành cho serve). Thành phần này hỗ trợ toàn bộ vòng đời: cài đặt, đăng nhập, khởi động daemon, bật và tắt.
+`src/lib/tailscaleTunnel.ts` điều phối hệ thống `tailscale` CLI để hiển thị cổng API cục bộ thông qua** Kênh** (đầu ra internet công cộng của Tailscale để phục vụ). Nó hỗ trợ toàn bộ vòng đời: cài đặt, đăng nhập, khởi động daemon, bật, tắt.
 
-Phần triển khai gọi `tailscale funnel --bg <port>` (chế độ nền). URL công khai có dạng `https://<machine>.<tailnet>.ts.net/`.
+Việc triển khai gọi `tailscale funnel --bg <port>` (chế độ nền). URL công khai có hình dạng `https://<machine>.<tailnet>.ts.net/`.
 
 ### Điều kiện tiên quyết
 
-1. Cài đặt Tailscale (hoặc để OmniRoute thực hiện — xem endpoint `install` bên dưới).
-2. Đăng nhập (`tailscale login` hoặc qua endpoint `login` của OmniRoute).
-3. Bật Funnel cho tailnet của bạn trong bảng điều khiển quản trị Tailscale:
+1. Cài đặt Tailscale (hoặc để OmniRoute làm việc đó — xem điểm cuối `install` bên dưới).
+2. Đăng nhập (`tailscale login` hoặc qua điểm cuối `login` của OmniRoute).
+3. Bật Kênh cho tailnet của bạn trong bảng điều khiển dành cho quản trị viên Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Trên Linux và macOS, daemon (`tailscaled`) yêu cầu `sudo` để điều khiển. Các endpoint POST chấp nhận trường `sudoPassword` tùy chọn, trường này được chuyển tiếp đến bộ nhớ đệm mật khẩu MITM của OmniRoute (`getCachedPassword` / `setCachedPassword`) trong suốt thời gian xử lý lệnh gọi. Windows sử dụng bản cài đặt dịch vụ mặc định tại `C:\Program Files\Tailscale\tailscale.exe`.
+Trên Linux và macOS, daemon (`tailscaled`) yêu cầu `sudo` điều khiển. Điểm cuối POST chấp nhận trường `sudoPassword` tùy chọn được chuyển tiếp đến bộ đệm mật khẩu MITM của OmniRoute(`getCachedPassword` / `setCachedPassword`) trong suốt thời gian của cuộc gọi. Windows sử dụng cài đặt dịch vụ mặc định tại `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Các endpoint REST
+### Những gì kích hoạt và dừng thay đổi
 
-Tailscale có giao diện phong phú hơn các backend khác vì việc cài đặt, đăng nhập, daemon và đường hầm là các phần riêng biệt.
+OmniRoute quản lý một mục trong Tailscale: `/` trên cổng 443, trỏ đến cổng API của chính nó.
 
-| Endpoint                              | Phương thức | Mục đích                                                                     |
-| ------------------------------------- | ----------- | ---------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`       | Trạng thái đường hầm tổng hợp (`phase`, `tunnelUrl`, `apiUrl`, v.v.)         |
-| `/api/tunnels/tailscale/check`        | `GET`       | Kiểm tra cấp thấp hơn: đã cài đặt? đã đăng nhập? daemon đang chạy?           |
-| `/api/tunnels/tailscale/install`      | `POST`      | Cài đặt Tailscale (các sự kiện tiến trình được truyền qua SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST`      | Khởi động `tailscaled` trên Linux/macOS                                      |
-| `/api/tunnels/tailscale/login`        | `POST`      | Bắt đầu quy trình đăng nhập; trả về `authUrl` để mở trong trình duyệt        |
-| `/api/tunnels/tailscale/enable`       | `POST`      | Khởi động Funnel cho cổng API                                                |
-| `/api/tunnels/tailscale/disable`      | `POST`      | Dừng Funnel                                                                  |
+**Cho phép** mở mục đó. Khi cổng 443 đã được sử dụng bởi một mục nhập Tailscale khác hoặc khi không thể đọc được các mục nhập hiện tại, nó sẽ trả lời `409` kèm theo lý do và không thay đổi gì.
 
-Tất cả các endpoint Tailscale đều yêu cầu xác thực quản lý (xem `routeUtils.ts ::
-requireTailscaleAuth`).
+**Dừng lại** đóng mục nhập đó, sau đó đọc lại các mục nhập để xác nhận nó. Nếu điều đó không thể được xác nhận, nó sẽ trả lời `500`, đường hầm vẫn được đánh dấu là đã bật và bạn có thể kiểm tra trạng thái bằng `tailscale funnel status`. Câu trả lời có thêm hai trường:
 
-Ví dụ bật:
+| Cánh đồng | Giá trị          | Nghĩa                                                                           |
+| --------- | ---------------- | ------------------------------------------------------------------------------- |
+| `funnel`  | `closed`         | Kênh đã đóng                                                                    |
+| `funnel`  | `closed_port`    | Kênh đã đóng và Kênh hiện đã tắt cho toàn bộ cổng 443                           |
+| `funnel`  | `open_elsewhere` | Mục nhập của OmniRoute đã bị đóng, nhưng một mục khác vẫn giữ cổng 443 mở       |
+| `daemon`  | `stopped`        | OmniRoute đã bắt đầu `tailscaled` và nó đã kết thúc                             |
+| `daemon`  | `not_ours`       | OmniRoute không khởi động `tailscaled` nên nó vẫn chạy                          |
+| `daemon`  | `needs_password` | OmniRoute đã bắt đầu `tailscaled`, nhưng cần `sudoPassword` để dừng nó          |
+| `daemon`  | `unverified`     | Không chắc chắn rằng OmniRoute đã bắt đầu `tailscaled` hay nó đã kết thúc       |
+| `daemon`  | `kept_in_use`    | OmniRoute đã bắt đầu `tailscaled`, nhưng một thứ khác được phục vụ thông qua nó |
+
+Trên Windows, Tailscale là dịch vụ của toàn bộ máy và OmniRoute không bao giờ dừng nó.
+
+### điểm cuối REST
+
+Tailscale có bề mặt phong phú hơn các chương trình phụ trợ khác vì việc cài đặt, đăng nhập, daemon và đường hầm là những mối quan tâm riêng biệt.
+
+| Điểm cuối                             | Phương pháp | Mục đích                                                                 |
+| ------------------------------------- | ----------- | ------------------------------------------------------------------------ |
+| `/api/tunnels/tailscale`              | `GET`       | Trạng thái đường hầm tổng hợp (`phase`, `tunnelUrl`, `apiUrl`, v.v.)     |
+| `/api/tunnels/tailscale/check`        | `GET`       | Kiểm tra cấp độ thấp hơn: đã cài đặt? đăng nhập? daemon đang chạy?       |
+| `/api/tunnels/tailscale/install`      | `POST`      | Cài đặt Tailscale (Sự kiện tiến trình phát trực tuyến SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST`      | Bắt đầu `tailscaled` trên Linux/macOS                                    |
+| `/api/tunnels/tailscale/login`        | `POST`      | Bắt đầu luồng đăng nhập; trả về `authUrl` để mở trong trình duyệt        |
+| `/api/tunnels/tailscale/enable`       | `POST`      | Bắt đầu Kênh cho cổng API                                                |
+| `/api/tunnels/tailscale/disable`      | `POST`      | Dừng kênh                                                                |
+
+Tất cả các điểm cuối Tailscale đều yêu cầu xác thực quản lý (xem `routeUtils.ts :: requireTailscaleAuth`).
+
+Ví dụ kích hoạt:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -209,13 +229,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Nếu Funnel chưa được bật trong bảng điều khiển quản trị, phản hồi sẽ bao gồm `funnelNotEnabled: true` cùng với `enableUrl` để mở trong trình duyệt.
+Nếu Kênh không được bật trong bảng điều khiển dành cho quản trị viên thì phản hồi sẽ bao gồm `funnelNotEnabled: true` cộng với `enableUrl` để mở trong trình duyệt.
 
-### Các biến môi trường tùy chọn
+### Các biến env tùy chọn
 
-| Biến            | Mục đích                                  |
-| --------------- | ----------------------------------------- |
-| `TAILSCALE_BIN` | Ghi đè đường dẫn tệp nhị phân `tailscale` |
+| Biến            | Mục đích                              |
+| --------------- | ------------------------------------- |
+| `TAILSCALE_BIN` | Ghi đè đường dẫn nhị phân `tailscale` |
 
 ## Tóm tắt điểm cuối
 
@@ -287,11 +307,15 @@ OmniRoute cố gắng tự động cài đặt trong lần sử dụng đầu ti
 
 ### "tailscale: kênh chưa được bật"
 
-Khi phản hồi bật bao gồm `funnelNotEnabled: true`, Kênh sẽ bị tắt cho tailnet của bạn. Mở `enableUrl` được trả về (hoặc trang tính năng của bảng điều khiển dành cho quản trị viên) và bật Kênh.
+Khi phản hồi bật bao gồm `funnelNotEnabled: true`, Kênh sẽ bị tắt đối với tailnet của bạn. Mở `enableUrl` được trả về (hoặc trang tính năng của bảng điều khiển dành cho quản trị viên) và bật Kênh.
+
+### "Cổng 443 đã được sử dụng bởi một mục Tailscale khác"
+
+Chạy `tailscale serve status` để xem cổng nào sử dụng cổng 443. Di chuyển mục đó sang cổng khác hoặc tắt nó đi, sau đó bật lại Kênh.
 
 ### Đường hầm URL thay đổi phá vỡ OAuth
 
-Sử dụng ngrok với miền dành riêng hoặc Kênh Tailscale (cả hai đều ổn định trên mỗi nút). Đường hầm nhanh Cloudflare theo thiết kế là phù du và không được khuyến nghị cho các lệnh gọi lại OAuth tồn tại lâu dài.
+Sử dụng ngrok với miền dành riêng hoặc Tailscale Funnel (cả hai đều ổn định trên mỗi nút). Đường hầm nhanh Cloudflare theo thiết kế là phù du và không được khuyến nghị cho các lệnh gọi lại OAuth tồn tại lâu dài.
 
 ### Quyền bị từ chối trên Linux/macOS cho Tailscale
 

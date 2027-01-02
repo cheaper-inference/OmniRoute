@@ -164,14 +164,11 @@ trinn sortert, men aldri begrenset. Fra og med v3.8.51 godtas innstillingen `run
 skjemaet, men håndheves IKKE ennå — behandle den som reservert konfigurasjon, ikke som et aktivt utgiftstak. Sortering av trinn, kvotebasert uttømming og gjeninntreden etter tilbakestilling
 fungerer uten den.
 
-## Sammensetning
+## Komposisjon
 
-`subscription` og `thrifty` er `AutoTier`-verdier, så de kan kombineres med alle kategorier:
-`auto/coding:thrifty`, `auto/reasoning:subscription` og så videre. De to flate ID-ene
-(`auto/subscription`, `auto/thrifty`) annonseres i `/v1/models` og kontrollpanelet.
+`subscription` og `thrifty` er `AutoTier` verdier, så de komponerer med hver kategori og hver [modellfamilie](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, og så videre. De to flate ID-ene (`auto/subscription`, `auto/thrifty`) annonseres i `/v1/models` og dashbordet.
 
-Ingen av ID-ene tilhører et betalt nivå, så `isPaidTierAutoId()` returnerer `false` for begge, og
-`auto/subscription` påvirkes ikke av `hidePaidModels`.
+Ingen av ID-ene er betalt-lag, så `isPaidTierAutoId()` returnerer `false` for begge og `auto/subscription` overlever `hidePaidModels`.
 
 ## Hvor koden befinner seg
 

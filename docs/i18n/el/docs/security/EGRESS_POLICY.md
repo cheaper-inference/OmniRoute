@@ -4,13 +4,15 @@
 
 ---
 
-> **Καρφιτσώστε την εξερχόμενη κίνηση σε μία οικογένεια IP — `auto`, `ipv4` ή `ipv6` — ανά διακομιστή μεσολάβησης, ώστε μια έξοδος αποκλειστικά μέσω IPv6 να μη διαρρέει ποτέ σιωπηρά πίσω στο IPv4.**
+> **Καρφιτσώστε την εξερχόμενη κίνηση σε μία οικογένεια IP — `auto`, `ipv4` ή `ipv6` — ανά διακομιστή μεσολάβησης, έτσι ώστε μια έξοδος IPv6-only να μην διαρρέει ποτέ ξανά στο IPv4.**
 
-> **Πηγή αλήθειας:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-Το OmniRoute επιτρέπει σε κάθε διακομιστή μεσολάβησης να διαθέτει μια **οδηγία οικογένειας διευθύνσεων για την εξερχόμενη κίνηση**. Από προεπιλογή, το λειτουργικό σύστημα επιλέγει IPv4 ή IPv6 (διπλή στοίβα, «Happy Eyeballs»). Όταν ορίζετε την οδηγία σε `ipv4` ή `ipv6`, το OmniRoute καρφιτσώνει κάθε σύνδεση μέσω αυτού του διακομιστή μεσολάβησης στην επιλεγμένη οικογένεια και **αποτυγχάνει με ασφάλεια**, αντί να επιστρέψει στην άλλη οικογένεια.
+> **Πηγή της αλήθειας:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Αυτή η σελίδα τεκμηριώνει τι είναι η οδηγία, γιατί υπάρχει, πού τη ρυθμίζετε και πώς επιλύεται κατά την εκτέλεση.
+OmniRoute επιτρέπει σε κάθε διακομιστή μεσολάβησης να φέρει ένα** Οδηγία εξόδου διεύθυνσης-οικογένειας** . Από προεπιλογή το OS επιλέγει IPv4 ή IPv6 (διπλή στοίβα, "Happy Eyeballs"). Όταν ορίζετε την οδηγία σε `ipv4` ή `ipv6`, OmniRoute καρφιτσώνει κάθε σύνδεση μέσω αυτού του διακομιστή μεσολάβησης στην επιλεγμένη οικογένεια και** αποτυγχάνει κλειστό** αντί να πέσει πίσω στην άλλη οικογένεια.
+
+Αυτή η σελίδα τεκμηριώνει τι είναι η οδηγία, γιατί υπάρχει, πού τη ρυθμίζετε και πώς το επιλύει ο χρόνος εκτέλεσης.
 
 ---
 

@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Lokálne, vygenerované alebo súkromné cesty (všetky gitignorované, nikdy nepotvrdené, nie sú ďalej popísané):
+Miestne, vygenerované alebo súkromné cesty (všetky gitignorované, nikdy nepotvrdené, bližšie nepopísané):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Všetky sledované súbory v koreňovom adresári úložiska (`git ls-files | gr
 | Súbor       | Účel                                                                                     |
 | ----------- | ---------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Jediný zdroj pravdy pre každého asistenta AI : konvencie, kvalitné brány, tvrdé pravidlá |
-| `CLAUDE.md` | delty špecifické pre Claudeov kód; dovoz `AGENTS.md`                                     |
+| `CLAUDE.md` | Claude Code– špecifické delty; dovoz `AGENTS.md`                                         |
 | `GEMINI.md` | delty špecifické pre Blížencov; body späť na `AGENTS.md`                                 |
 
 Vedľa kódu, ktorý popisujú, existujú aj vnorené vodidlá: `open-sse/services/AGENTS.md` a `src/lib/db/AGENTS.md`.
@@ -99,7 +99,7 @@ Vedľa kódu, ktorý popisujú, existujú aj vnorené vodidlá: `open-sse/servic
 | `tsconfig.json`                           | Základná konfigurácia TypeScript a aliasy cesty (`@/*`, `@omniroute/open-sse`) |
 | `tsconfig.typecheck-core.json`            | `npm run typecheck:core` plátok                                                |
 | `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (prísne `noImplicitAny`) plátok            |
-| `tsconfig.typecheck-api.json`             | Slice API-route typecheck (`scripts/check/check-api-typecheck.mjs`)            |
+| `tsconfig.typecheck-api.json`             | Typová kontrola rozhrania API (`scripts/check/check-api-typecheck.mjs`)        |
 | `tsconfig.typecheck-dashboard.json`       | Slice kontroly typu informačného panela (`npm run check:dashboard-typecheck`)  |
 | `tsconfig.build.json`                     | Typová kontrola výroby (`npm run typecheck:build`, `check:build-typecheck`)    |
 | `tsconfig.mitm.json`                      | konfigurácia zostavy MITM ktorú používa `scripts/build/buildMitm.mjs`          |
@@ -116,7 +116,7 @@ Vedľa kódu, ktorý popisujú, existujú aj vnorené vodidlá: `open-sse/servic
 | `eslint.complexity.config.mjs`            | Samostatná konfigurácia iba s jadrom `complexity` + `max-lines-per-function` (používané testami)        |
 | `prettier.config.mjs` / `.prettierignore` | pravidlá a výnimky Prettier                                                                             |
 | `.editorconfig`                           | Predvolené nastavenia editora (2-medzerové odsadenie)                                                   |
-| `.markdownlint.json`                      | Prachové vlákna (`npm run lint:md`)                                                                     |
+| `.markdownlint.json`                      | Poradný markdown lint (`npm run lint:md`), súbory preskakuje v `.markdownlint-cli2.jsonc`               |
 | `.vale.ini`                               | Poradenská próza lint (`npm run lint:prose`), slovná zásoba v `.vale/`                                  |
 
 ### Testy, hodnotenie a pokrytie
@@ -246,7 +246,7 @@ Zhruba 90 podpriečinkov plus asi 90 modulov najvyššej úrovne. Hlavné skupin
 | Pozorovateľnosť a export  | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
 | integrácia CLI a IDE      | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
 | Kontextové zdroje         | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
-| Ďalšie funkcie            | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
+| Ďalšie vlastnosti         | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
 Moduly najvyššej úrovne, ktoré stojí za to poznať:
 
@@ -559,11 +559,12 @@ Približne 9 670 sledovaných súborov. Testovacie súbory patria sem, nie do ko
 
 ## `deploy/` — Kubernetes
 
-| Cesta                                              | Účel                                                                                                          |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, šablóny pre nasadenie, služba, vstup, PVC, tajné, konfiguračná mapa) |
-| `deploy/kubernetes/base/`                          | Prispôsobiť základňu (názvový priestor, nasadenie, služba, PVC, konfiguračná mapa, `secret.example.yaml`)     |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrytia špecifické pre klaster (vstup, trieda úložiska, zdroje, sondy)                                      |
+| Cesta                                              | Účel                                                                                                                        |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, šablóny pre nasadenie, služba, vstup, PVC, tajné, konfiguračná mapa)               |
+| `deploy/kubernetes/base/`                          | Prispôsobiť základňu (názvový priestor, nasadenie, služba, PVC, konfiguračná mapa, sieťová politika, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrytia špecifické pre klaster (trieda úložiska, zdroje, sondy)                                                           |
+| `deploy/kubernetes/components/`                    | Prihlásiť Ingress pre ingress-nginx alebo Traefik, každý so svojím pravidlom povolenia NetworkPolicy                        |
 
 Pozri [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

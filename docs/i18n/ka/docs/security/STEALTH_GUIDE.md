@@ -251,49 +251,49 @@ interface CliFingerprint {
 
 ## MITM პროქსი (Antigravity, Linux/macOS/Windows)
 
-იმ CLI-ებისთვის, რომელთა ბინარული ფაილების გადამისამართებაც `OPENAI_BASE_URL`-ის მეშვეობით შეუძლებელია, OmniRoute უშვებს ლოკალურ TLS-ტერმინირებად პროქსის. საბოლოო წერტილები მდებარეობს `src/app/api/cli-tools/antigravity-mitm/`-ის ქვეშ.
+CLIs სთვის, რომლის ორობითი ფაილების გადამისამართება შეუძლებელია `OPENAI_BASE_URL` ით, OmniRoute აწარმოებს ლოკალურ TLS-ტერმინატორ პროქსის. ბოლო წერტილები ცხოვრობს `src/app/api/cli-tools/antigravity-mitm/` ქვეშ.
 
-| მეთოდი | საბოლოო წერტილი                         | დანიშნულება                                           |
-| ------ | --------------------------------------- | ----------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | სტატუსი — გაშვებულია, pid, dnsConfigured, certExists  |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM-ის გაშვება (საჭიროებს `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM-ის გაჩერება                                      |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | მოდელის ფსევდონიმების სიის მიღება                     |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ხელსაწყოსთვის მოდელის ფსევდონიმების შენახვა           |
+| მეთოდი | ბოლო წერტილი                            | მიზანი                                              |
+| ------ | --------------------------------------- | --------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | სტატუსი — გაშვებული, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | დაწყება MITM (საჭიროებს `apiKey` + `sudoPassword`)  |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | შეაჩერე MITM                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | ჩამოთვალეთ მოდელის მეტსახელები                      |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | შეინახეთ მოდელის მეტსახელები ხელსაწყოებისთვის       |
 
-გადაჭერილი სამიზნე ჰოსტი: **`daily-cloudcode-pa.googleapis.com`** (Antigravity-ის ზედა დონის სერვისი).
+სამიზნე დაჭერილი მასპინძელი:**`daily-cloudcode-pa.googleapis.com`** (Antigravity ის ზემოთ).
 
-### გაშვების თანმიმდევრობა (`src/mitm/manager.ts::startMitm`)
+### დაწყების თანმიმდევრობა (`src/mitm/manager.ts::startMitm`)
 
-1. თვითხელმოწერილი სერტიფიკატის გენერირება `selfsigned`-ის მეშვეობით (RSA-2048, SHA-256, 1 წელი) — `cert/generate.ts`
-2. სერტიფიკატის დაყენება სისტემის სანდო სერტიფიკატების საცავში — `cert/install.ts`
-3. ჰოსტების ჩანაწერის `127.0.0.1 daily-cloudcode-pa.googleapis.com` დამატება — `dns/dnsConfig.ts`
-4. `src/mitm/server.cjs`-ის გაშვება `ROUTER_API_KEY` + `MITM_LOCAL_PORT`-ით (ნაგულისხმევი მნიშვნელობაა `443`)
-5. PID-ის შენახვა `<DATA_DIR>/mitm/.mitm.pid`-ში
+1. შექმენით ხელმოწერილი სერტიფიკატი `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` მეშვეობით
+2. დააინსტალირეთ სერთიფიკატი სისტემის ნდობის მაღაზიაში — `cert/install.ts`
+3. დაამატეთ მასპინძლების ჩანაწერი `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. ქვირითის `src/mitm/server.cjs` `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ყოველთვის `443`)
+5. გაგრძელდეს PID to `<DATA_DIR>/mitm/.mitm.pid`
 
-### Linux-ის სანდო სერტიფიკატების საცავის დინამიკური აღმოჩენა — `cert/install.ts`
+### Linux დინამიური ნდობის მაღაზიის გამოვლენა — `cert/install.ts`
 
-`getLinuxCertConfig()` ამოწმებს პრიორიტეტულ სიას და ირჩევს პირველ არსებულ დირექტორიას:
+`getLinuxCertConfig()` დადის პრიორიტეტების სიაში და ირჩევს პირველ არსებულ დირექტორიას:
 
-| დისტრიბუტივების ოჯახი    | დირექტორია                                  | განახლების ბრძანება      |
+| დისტროს ოჯახი            | დირექტორია                                  | განახლების ბრძანება      |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| არქი / CachyOS / მანჯარო | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-სერტიფიკატის ფაილის სახელი: `omniroute-mitm.crt`. თითის ანაბეჭდის დამთხვევა ხდება `getCertFingerprint()`-ის მეშვეობით (DER-ის SHA-1).
+სერთიფიკატის ფაილის სახელი: `omniroute-mitm.crt`. თითის ანაბეჭდის დამთხვევა `getCertFingerprint()` საშუალებით (SHA-1 of DER).
 
-დამატებით, როდესაც `certutil` ხელმისაწვდომია, `updateNssDatabases()` სერტიფიკატს აყენებს თითოეული მომხმარებლის NSS მონაცემთა ბაზებში: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, Firefox-ის ყველა პროფილში (snap-ის ჩათვლით), მეტსახელით **`OmniRoute MITM Root CA`**.
+გარდა ამისა, `updateNssDatabases()` დაინსტალირდება თითო მომხმარებლის NSS DBs ში, როდესაც `certutil` ხელმისაწვდომია: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, Firefox-ის ყველა პროფილები (მათ შორის snap), მეტსახელის ქვეშ**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** ადმინისტრატორის უფლებებით გაშვებული PowerShell → `certutil -addstore Root`
+- **Windows:** ამაღლებული PowerShell → `certutil -addstore Root`
 
-### ავთენტიფიკაცია
+### ავტორიზაცია
 
-MITM-ის ყველა საბოლოო წერტილი მოითხოვს მართვის ავთენტიფიკაციას (`requireCliToolsAuth`). sudo-ს პაროლი ინახება მოდულის ხედვის არეში (არასოდეს `globalThis`-ში) და იშლება `stopMitm()`-ის გამოძახებისას.
+ყველა MITM ბოლო წერტილი მოითხოვს მენეჯმენტის ავტორიზაციას (`requireCliToolsAuth`). sudo პაროლი ინახება მოდულის ფარგლებში (არასდროს `globalThis`) და გასუფთავებულია `stopMitm()` ზე.
 
 ---
 

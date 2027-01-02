@@ -6,11 +6,13 @@
 
 > **TL;DR** — trois commandes, un point de terminaison local, zéro frais mensuels. Pas de facturation SaaS, pas d'isolation multi-tenant, pas de saut de traitement rapide hébergé. Vos invites vont directement au fournisseur que vous choisissez.
 
+<!-- -->
+
 > **Remarque sur les versions :** ce flux s'applique à partir de** v3.8.51** sur. Les deux fichiers qu'il utilise (`docker-compose.selfhost.yml` et `.env.selfhost.example`) ne sont pas dans la version 3.8.50 ni dans aucune balise antérieure. Sur la version 3.8.50, utilisez plutôt le [flux `docker run` à conteneur unique dans le Guide Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute livre un `docker-compose.yml` sophistiqué avec des profils (`base`, `
 - ~ 2 GB RAM gratuit (voir [Dimensionnement](#sizing-the-container) ).
 - Une clé API de fournisseur de n'importe quel fournisseur pris en charge (OpenAI, Anthropic, Google ou l'un des [79 fournisseurs avec accès gratuit](./FREE-TIERS-GUIDE.md) ).
 
-Aucune chaîne d'outils de construction, aucun nœud, aucun clone git requis : vous téléchargez deux fichiers (le fichier de composition et le modèle d'environnement, étape 1) et l'image est extraite.
+Aucune chaîne d'outils de construction, aucun nœud, aucun git clone requis : vous téléchargez deux fichiers (le fichier de composition et le modèle d'environnement, étape 1) et l'image est extraite.
 
 ---
 
 ## Étape 1 — Configurer (1 min)
 
-Téléchargez les deux fichiers auto-hébergés dans un répertoire vide, épinglé à la balise release, et créez votre `.env` à partir du modèle :
+Téléchargez les deux fichiers auto-hébergés dans un répertoire vide et créez votre `.env` à partir du modèle. La branche `main` contient la dernière version :
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Vous travaillez à partir d'un clone git de la version 3.8.51 ou ultérieure ? Les deux fichiers se trouvent à la racine du dépôt ; exécutez simplement le `cp`.)
+(Vous travaillez à partir d'un git clone de v3.8.51 ou version ultérieure ? Les deux fichiers se trouvent à la racine du dépôt ; exécutez simplement le `cp`.)
 
 Le fichier de composition lit**`./.env` à côté de `docker-compose.selfhost.yml`** (`env_file: .env`). C'est le cas** pas** read `~/.omniroute/.env`: ce fichier appartient à l'installation npm CLI (commande `omniroute`, voir [Construction binaire locale](#local-binary-build-optional) ) et n'a aucun effet sur le flux Docker.
 
@@ -84,7 +86,7 @@ Les autres variables (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Extrait `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressé) et `redis:8.8.5-alpine`, démarre les deux et attend que Redis soit sain avant de démarrer l'application.
+Extrait `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressé) et `redis:8.8.6-alpine`, démarre les deux et attend que Redis soit sain avant de démarrer l'application.
 
 ### Étape 3 — Vérifier (30 s)
 
@@ -151,7 +153,7 @@ La mémoire est un plafond de tas V8 ; les tampons natifs (SQLite, ONNX, better
 Vous préférez un binaire à Docker? Le package npm est le même code :
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **Ne pas** retournez `APP_BIND_HOST=0.0.0.0` pendant que `REQUIRE_API_KEY=false`. Cela publie un proxy `/v1` ouvert sur chaque interface LAN/WAN — permettant à n'importe qui sur le réseau de graver les quotas de votre fournisseur. L'ordre est fixé :
 
-1. Définissez `REQUIRE_API_KEY=true` dans `.env`.
+1. Définissez `REQUIRE_API_KEY=true` dans `.env`, puis redémarrez OmniRoute: il ne lit ce fichier qu'au démarrage. Avec Docker Compose, exécutez à nouveau `docker compose -f docker-compose.selfhost.yml up -d`, car `docker restart` conserve l'ancienne valeur.
 2. Créez le mot de passe de connexion dans l'assistant d'intégration (voir ci-dessus) et connectez-vous.
 3. _Seulement alors_ définissez `APP_BIND_HOST=0.0.0.0` (ou placez un proxy inverse avec application d'authentification devant et conservez le bouclage).
 
@@ -183,19 +185,43 @@ Pour le domaine TLS / a, exécutez Caddy ou Traefik devant et laissez `APP_BIND_
 ## Données, sauvegardes et réinitialisations
 
 - **Répertoire des données** : `./data` (lié-monté à `/app/data`). Toutes les clés SQLite DBs, les migrations, la piste d'audit et les clés de fournisseur cryptées se trouvent ici.
-- **Sauvegardes** : la sauvegarde automatique SQLite est activée par défaut (`DISABLE_SQLITE_AUTO_BACKUP` n'est pas défini, → est activé). Pour un instantané manuel :
+- **Sauvegardes** : la sauvegarde automatique SQLite est activée par défaut (`DISABLE_SQLITE_AUTO_BACKUP` n'est pas défini, → est activé). Pour une sauvegarde manuelle, ouvrez** Paramètres** →** Général** →** Stockage** dans le tableau de bord et cliquez sur** Sauvegarder maintenant** .** Afficher les sauvegardes** sur la même carte en restaure un, et** Exporter la base de données** télécharge une copie à conserver sur une autre machine.** Importer la base de données** charges qui copient.
+
+  La copie seule ne récupère pas les informations d'identification de votre fournisseur. Ils sont cryptés et la clé est dans `./data/server.env`, que OmniRoute crée au premier démarrage. Conservez ce fichier avec la copie, dans un endroit privé, car il déverrouille les informations d'identification. Si vous définissez `STORAGE_ENCRYPTION_KEY` dans `.env`, conservez plutôt cette valeur.
+
+  Si vous exécutez Compose à partir d'un clone du référentiel, deux scripts sauvegardent et restaurent à partir de l'hôte. Arrêtez OmniRoute avant d'exécuter l'un ou l'autre :
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Restaurer avec `./bin/restore-data.sh`.
-- **Réinitialiser le mot de passe du tableau de bord** :
+
+  Pour sauvegarder :
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Pour restaurer :
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Puis relancez OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Si vous aviez besoin `sudo` pour les scripts, exécutez `sudo chown -R 1000:1000 ./data` avant de le démarrer (voir l'entrée `EACCES` dans [Problèmes courants](#common-issues) ).
+
+- **Réinitialiser le mot de passe du tableau de bord** (v3.8.57 ou version ultérieure) :
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Réinitialiser les politiques** (routing/failover/quota aux paramètres d'usine):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Quelques secondes plus tard, vous pourrez vous connecter avec le nouveau mot de passe. Pour les images plus anciennes, npm et l'application de bureau, consultez [Mot de passe oublié du tableau de bord](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Pour le domaine TLS / a, exécutez Caddy ou Traefik devant et laissez `APP_BIND_
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Les fichiers auto-hébergés ne se trouvent pas dans votre répertoire actuel. Téléchargez-les d'abord (voir [Étape 1](#step-1--configure-1-min) ); ils sont expédiés à partir de la v3.8.51, donc les URLs épinglés par balise n'existent pas pour la v3.8.50 ou une version antérieure. Sur la version 3.8.50, utilisez le [flux `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Les fichiers auto-hébergés ne se trouvent pas dans votre répertoire actuel. Téléchargez-les d'abord (voir [Étape 1](#step-1--configure-1-min) ). Ils sont pour la version 3.8.51 et ultérieure. Sur la version 3.8.50, utilisez le [flux `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Deux façons de résoudre ce problème, sans modifier la valeur par défaut docu
 - **`chown` le répertoire hôte** à l'utilisateur du conteneur afin que le montage de liaison soit accessible en écriture. L'image s'exécute en tant qu'utilisateur `node` (UID/GID 1000) : `sudo chown -R 1000:1000 ./data`.
 - **Opter pour un volume nommé géré par Docker** au lieu du montage de liaison : dans `docker-compose.selfhost.yml`, commentez la ligne `- ./data:/app/data` et décommentez l'alternative `- omniroute-data:/app/data` juste en dessous, ainsi que l'entrée `omniroute-data:` sous le niveau supérieur `volumes:`. Notez que cela change l'emplacement de vos données :
   - un nouveau volume nommé démarre** vide** — sur une installation existante, copiez d'abord `./data` dedans, sinon OmniRoute démarrera en tant que nouvelle instance ;
-  - `bin/snapshot-data.sh` et `bin/restore-data.sh` read/write `./data` directement sur l'hôte, ils ne verront donc pas le contenu d'un volume nommé à moins que vous ne le sauvegardiez séparément, par exemple :
+  - `bin/snapshot-data.sh` et `bin/restore-data.sh` fonctionnent sur un répertoire de l'hôte, ils ne voient donc pas de volume nommé. Sauvegardez-le séparément, par exemple :
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -263,7 +289,7 @@ Deux façons de résoudre ce problème, sans modifier la valeur par défaut docu
 <summary>Les fournisseurs de cookies Web (Gemini Web, Claude Turnstile) échouent avec
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-L'image `base` est livrée sans Chromium. La composition auto-hébergée utilise l'image `base` publiée. Pour les fournisseurs de cookies Web, passez à la composition complète avec le profil `web` (qui regroupe Playwright/Chromium) :
+L'image `base` est livrée sans Chrome. La composition auto-hébergée utilise l'image `base` publiée. Pour les fournisseurs de cookies Web, passez à la composition complète avec le profil `web` (qui regroupe Playwright/Chromium) :
 
 ```bash
 docker compose --profile web up -d
@@ -302,7 +328,7 @@ Avant d'exposer au-delà du bouclage :
 - [ ] `APP_BIND_HOST` est parti sur `127.0.0.1` _sauf_ derrière un proxy chargé de l'authentification
 - [ ] TLS terminé par Caddy/Traefik/Cloudflare devant (jamais HTTP clair sur WAN)
 - [ ] Redis n'est pas publié sur l'hôte (la composition auto-hôte l'applique déjà)
-- [ ] volume `./data` sauvegardé régulièrement (`bin/snapshot-data.sh`)
+- [ ] `./data` sauvegardé régulièrement, avec sa clé de chiffrement (voir [Données, sauvegardes et réinitialisations](#data-backups-and-resets) )
 - [ ] Clés du fournisseur alternées selon la propre politique du fournisseur
 
 Pour la dimension complète de l'audit de la chaîne d'approvisionnement/de l'image/des dépendances, voir [SECURITY.md](../../SECURITY.md) et [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
@@ -312,7 +338,7 @@ Pour la dimension complète de l'audit de la chaîne d'approvisionnement/de l'im
 ## En rapport
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) profils —, Caddy HTTPS, tunnels, balises d'image
-- Chemin [de démarrage rapide](./QUICK-START.md) — 3 minutes pour les nouveaux utilisateurs
-- [Guide des niveaux gratuits](./FREE-TIERS-GUIDE.md) — 79 fournisseurs avec accès gratuit
+- [Démarrage rapide](./QUICK-START.md) — 3 minutes pour les nouveaux utilisateurs
+- [Guide des niveaux gratuits](./FREE-TIERS-GUIDE.md) Fournisseurs — 79 avec accès gratuit
 - [Guide des fournisseurs](./PROVIDERS-GUIDE.md) — connectant et configurant les fournisseurs
 - [Dépannage d'](../guides/TROUBLESHOOTING.md) une résolution plus approfondie du problème —

@@ -78,7 +78,7 @@ const redis = new Redis(REDIS_URL, {
 
 - `maxRetriesPerRequest: null` + `retryStrategy` —運用環境で優先されるため、一時的なRedis再起動によってすべてのリクエストがすぐに失敗することはありません。 `checkRateLimit()`のメモリ内フォールバックは障害パスを吸収します。
 - `lazyConnect: true` —サーバーが接続の受け入れを開始する前に起動しているRedisに対する起動の依存関係を回避します。
-- `enableAutoPipelining: true` — 、同時レート制限チェックのラウンドトリップを削減します。単一接続で> 50 RPSの場合に有益です。
+- `enableAutoPipelining: true` —、同時レート制限チェックのラウンドトリップを削減します。単一接続で> 50 RPSの場合に有益です。
 
 ### 2. Redisサーバー構成 (`redis.conf`)
 
@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker作成設定
 
-prod compose (`docker-compose.prod.yml`) は`redis:8.8.5-alpine`を使用します。追加：
+prod compose (`docker-compose.prod.yml`) は`redis:8.8.6-alpine`を使用します。追加：
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -183,13 +183,13 @@ flowchart LR
 
 ## 参考文献
 
-| ファイル                           | 目的                                                                          |
-| ---------------------------------- | ----------------------------------------------------------------------------- |
-| `src/shared/utils/rateLimiter.ts`  | プライマリRedisクライアント、Lua レート制限スクリプト、メモリ内フォールバック |
-| `src/lib/db/apiKeys.ts`            | 認証キャッシュ— Redis→SQLiteフォールバック                                    |
-| `src/lib/quota/redisQuotaStore.ts` | オプションのクォータ ストア用に個別のRedisクライアント                        |
-| `src/lib/quota/storeFactory.ts`    | `sqlite`と`redis`クォータ ドライバー間の切り替え                              |
-| `docker-compose.prod.yml`          | Prod Redisコンテナー (イメージ`redis:8.8.5-alpine`)                           |
-| `.env.example`                     | Redis env vars ドキュメント                                                   |
-| `src/app/api/local/redis/`         | 開発コンテナ オーケストレーション用のAPIルート                                |
-| `bin/cli/commands/redis.mjs`       | 開発コンテナ オーケストレーション用のCLIコマンド                              |
+| ファイル                           | 目的                                                                             |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | プライマリRedisクライアント、Lua レート制限スクリプト、インメモリ フォールバック |
+| `src/lib/db/apiKeys.ts`            | 認証キャッシュ— Redis→SQLiteフォールバック                                       |
+| `src/lib/quota/redisQuotaStore.ts` | オプションのクォータ ストア用に個別のRedisクライアント                           |
+| `src/lib/quota/storeFactory.ts`    | `sqlite`と`redis`クォータ ドライバー間の切り替え                                 |
+| `docker-compose.prod.yml`          | Prod Redisコンテナー (イメージ`redis:8.8.6-alpine`)                              |
+| `.env.example`                     | Redis env vars ドキュメント                                                      |
+| `src/app/api/local/redis/`         | 開発コンテナ オーケストレーション用のAPIルート                                   |
+| `bin/cli/commands/redis.mjs`       | 開発コンテナ オーケストレーション用のCLIコマンド                                 |

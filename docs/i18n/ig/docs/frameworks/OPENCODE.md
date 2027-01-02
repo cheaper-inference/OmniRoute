@@ -17,7 +17,7 @@ Ibe a na-edekọ ụzọ abụọ static-config n'okpuru; ha abụọ na-emepụ
 Akwadoro maka ndị ọrụ njedebe. Ụgbọ mmiri na OmniRoute. Na-ede `opencode.json` na ebe.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

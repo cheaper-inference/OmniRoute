@@ -177,17 +177,21 @@ Turējās līdz `<DATA_DIR>/server.env`. `DATA_DIR` atrisina:
 
 ## Vides failu meklēšana
 
-Pirms servera izveidošanas tiek izvēlēts galvenais process (`getPreferredEnvFilePath()` in `electron/main.js`).** viens** `.env` fails: pirmais no tiem, kas pastāv.
+Pirms servera izveidošanas tiek izvēlēts galvenais process (`readEnvFile()` in `electron/lib/envFileRules.js`).** viens** `.env` fails: pirmais no tiem, kas pastāv.
 
 1. `$DATA_DIR/.env`, kad `DATA_DIR` ir iestatīts vidē, ar kuru lietotne tika palaista.
 2. `<resolved DATA_DIR>/.env`, izmantojot tos pašus noklusējuma iestatījumus kā iepriekš: `%APPDATA%\omniroute\.env` uz Windows, `$XDG_CONFIG_HOME/omniroute/.env` vai `~/.omniroute/.env` uz Linux un macOS.
-3. `.env` procesa darba direktorijā.
+3. `.env` procesa darba direktorijā, mape, no kuras tika atvērta lietotne.
 
-Galvenais process nolasa tikai šo failu; vēlākie kandidāti netiek apvienoti. Pēc tam servera vide tiek veidota ar šādu prioritāti (vispirms augstākā):
+Pirmie divi var iestatīt katru mainīgo. Trešajā tiek ievērots tas pats noteikums kā komandrindai: tā var iestatīt tikai `REQUIRE_API_KEY` (lai to ieslēgtu), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` un `FORCE_COLOR`. Ja tajā ir citas rindas, ziņojumā tās tiek nosauktas un tiek parādīts fails, uz kuru tās pārvietot. Bezgalvu režīmā nosaukumi nonāk tikai žurnālā. Ja viena no rindām ir `DATA_DIR`, ierakstiet pilnu šīs mapes ceļu jaunajā failā.
+
+Galvenais process nolasa tikai izvēlēto failu; vēlākie kandidāti netiek apvienoti. Pēc tam servera vide tiek veidota ar šādu prioritāti (vispirms augstākā):
 
 1. Electron procesa vide (mainīgie, kas mantoti no jebkuras lietotnes palaišanas).
 2. Atlasītais `.env` fails.
 3. `<DATA_DIR>/server.env` (iepriekš minētie sāknēšanas noslēpumi).
+
+Tukša vērtība nekad neaizstāj vērtību no zemāka līmeņa, tāpēc `JWT_SECRET=` `.env.example` kopijā atstāj saglabāto noslēpumu lietošanā.
 
 Procesa vide tiek tverta, kad lietotne tiek startēta, tāpēc sistēmas vai lietotāja vides mainīgais, kas iestatīts lietojumprogrammas darbības laikā (tostarp, kamēr tas atrodas teknē pēc loga aizvēršanas), nesasniedz serveri, kamēr lietotne nav pilnībā aizvērta un palaists atkārtoti. Izpildlaika pogām, piemēram, `CONTEXT_LENGTH_<PROVIDER>` (skatiet [sadaļu Vides mainīgie: konteksta garums katram nodrošinātājam](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), dodiet priekšroku `.env` failam, pēc tam pilnībā aizveriet (paplāte,** Iziet** ) un atsākt.
 
@@ -197,6 +201,15 @@ Procesa vide tiek tverta, kad lietotne tiek startēta, tāpēc sistēmas vai lie
 - macOS: `titleBarStyle: "hiddenInset"`, luksofors pie `{ x: 16, y: 16 }`.
 - Windows/Linux: vietējā virsrakstjosla.
 - Aizvērt poga samazina paplāti; paplātes izvēlnē ir** Atveriet OmniRoute** ,** Atveriet informācijas paneli** (ārējā pārlūkprogramma),** Servera ports** apakšizvēlne,** Pārbaudiet atjauninājumus** ,** Iziet** .
+
+### Skriešana bez loga
+
+Palaidiet lietotni ar `--headless`, lai palaistu tās serveri bez loga un ikonas. Tas neatver pārlūkprogrammu jūsu vietā: atveriet informācijas paneli vietnē `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` arī izslēdz informācijas paneli (skatiet [Bezgalvas režīms](./HEADLESS.md) ).
+
+- **Uzrakstiet tieši `true`.** Serveris un CLI pieņem arī `1`, `yes` un `on`. Lietojumprogrammā šīs vērtības atver logu uz `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Iestatiet to vidē, no kuras tiek palaista lietotne.** `.env` fails sasniedz serveri, bet ne logu, tāpēc tiek parādīta tā pati kļūda, pat ja `true`.
+- **Lai pārbaudītu, vai tas darbojas,** atvērt `http://127.0.0.1:20128/api/monitoring/health`. Atkārtoti palaižot lietotni, nekas netiek rādīts.
+- **Lai to apturētu,** izmantojiet termināli, ar kuru tika palaists lietotne. Bez paplātes nav** Iziet** izvēlnē, un lietotne tur izdrukā `Press Ctrl+C to terminate the process.` kad tās serveris ir gatavs.
 
 ## Satura drošības politika
 

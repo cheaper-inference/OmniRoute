@@ -177,19 +177,23 @@ Vedvarte å `<DATA_DIR>/server.env`. `DATA_DIR` løser seg til:
 
 ## Oppslag i miljøfil
 
-Før gyting av serveren, velger hovedprosessen (`getPreferredEnvFilePath()` in `electron/main.js`).** en** `.env` -fil: den første av disse som finnes.
+Før gyting av serveren, velger hovedprosessen (`readEnvFile()` in `electron/lib/envFileRules.js`).** en** `.env`-fil: den første av disse som finnes.
 
 1. `$DATA_DIR/.env`, når `DATA_DIR` er satt i miljøet appen ble lansert med.
-2. `<resolved DATA_DIR>/.env`, med de samme standardinnstillingene som ovenfor: `%APPDATA%\omniroute\.env` på Windows, `$XDG_CONFIG_HOME/omniroute/.env` eller `~/.omniroute/.env` på Linux og macOS.
-3. `.env` i prosessens arbeidskatalog.
+2. `<resolved DATA_DIR>/.env`, med samme standardverdier som ovenfor: `%APPDATA%\omniroute\.env` på Windows, `$XDG_CONFIG_HOME/omniroute/.env` eller `~/.omniroute/.env` på Linux og macOS.
+3. `.env` i prosessens arbeidskatalog, mappen appen ble åpnet fra.
 
-Hovedprosessen leser bare den filen; senere kandidater slås ikke sammen. Servermiljøet bygges da med denne prioritet (høyest først):
+De to første kan angi hver variabel. Den tredje følger samme regel som kommandolinjen: den kan bare sette `REQUIRE_API_KEY` (for å slå den på), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` og `FORCE_COLOR`. Når den har andre linjer, navngir en melding dem og viser filen de skal flyttes til. I hodeløs modus går navnene kun til loggen. Hvis en av linjene er `DATA_DIR`, skriv hele banen til den mappen i den nye filen.
 
-1. Electron -prosessmiljøet (variabler arvet fra det som lanserte appen).
+Hovedprosessen leser bare filen den valgte; senere kandidater slås ikke sammen. Servermiljøet bygges da med denne prioritet (høyest først):
+
+1. Electron-prosessmiljøet (variabler arvet fra det som lanserte appen).
 2. Den valgte `.env` filen.
 3. `<DATA_DIR>/server.env` (bootstrap-hemmelighetene ovenfor).
 
-Prosessmiljøet fanges opp når appen starter, så en system- eller brukermiljøvariabel satt mens appen kjører (inkludert mens den ligger i skuffen etter at vinduet er lukket) når ikke serveren før appen er fullstendig avsluttet og relansert. For kjøretidsknapper som `CONTEXT_LENGTH_<PROVIDER>` (se [Miljøvariabler: Per-leverandør kontekstlengde](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), foretrekk `.env` filen, og avslutt deretter helt (skuff,** Slutte** ) og relansere.
+En tom verdi erstatter aldri en fra et lavere nivå, så `JWT_SECRET=` i en kopi av `.env.example` lar den lagrede hemmeligheten være i bruk.
+
+Prosessmiljøet fanges opp når appen starter, så en system- eller brukermiljøvariabel satt mens appen kjører (inkludert mens den ligger i skuffen etter at vinduet er lukket) når ikke serveren før appen er helt avsluttet og relansert. For kjøretidsknapper som `CONTEXT_LENGTH_<PROVIDER>` (se [Miljøvariabler: Per-leverandør kontekstlengde](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), foretrekk `.env` filen, og avslut deretter helt (skuff,** Slutte** ) og relanser.
 
 ## Vindu og brett
 
@@ -197,6 +201,15 @@ Prosessmiljøet fanges opp når appen starter, så en system- eller brukermiljø
 - macOS: `titleBarStyle: "hiddenInset"`, trafikklys ved `{ x: 16, y: 16 }`.
 - Windows/Linux: opprinnelig tittellinje.
 - Lukk-knappen minimerer til skuffen; brettmenyen har** Åpne OmniRoute** ,** Åpne Dashboard** (ekstern nettleser),** Serverport** undermeny,** Se etter oppdateringer** ,** Slutte** .
+
+### Løper uten vindu
+
+Start appen med `--headless` for å kjøre serveren uten vindu og uten skuffikon. Det åpner ikke en nettleser for deg: åpne dashbordet på `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` slår også av dashbordet (se [Headless Mode](./HEADLESS.md) ).
+
+- **Skriv nøyaktig `true`.** Serveren og CLI aksepterer også `1`, `yes` og `on`. I appen åpner disse verdiene vinduet på `{"error":"dashboard disabled (headless)"}`, en `404`.
+- **Sett den i miljøet appen startes fra.** En `.env` fil når serveren, men ikke vinduet, så den samme feilen vises, selv med `true`.
+- **For å sjekke at den kjører,** åpne `http://127.0.0.1:20128/api/monitoring/health`. Å starte appen igjen viser ingenting.
+- **For å stoppe det,** bruk terminalen som startet appen. Uten brett er det ingen** Slutte** menyen, og appen skriver ut `Press Ctrl+C to terminate the process.` der når serveren er klar.
 
 ## Innholdssikkerhetspolicy
 
@@ -317,7 +330,7 @@ npm run electron:build:win
 
 ### Linux
 
-AppImage -signering er valgfritt — sett `LINUX_GPG_KEY` hvis signering.
+AppImage-signering er valgfritt — sett `LINUX_GPG_KEY` hvis signering.
 
 ## Distribusjon
 

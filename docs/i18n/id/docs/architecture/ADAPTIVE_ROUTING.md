@@ -226,23 +226,19 @@ yang dihubungkan ke `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/status interrupted dialirkan ke `RoutingEvent` (`ttftMs`, `itlMs`) dan
 diekspor sebagai atribut span GenAI/OmniRoute oleh sink OTel.
 
-## 4. Observabilitas OpenTelemetry / GenAI
+## 4. observabilitas OpenTelemetry / GenAI
 
 File: `open-sse/services/routing/otel.ts`
 
-- Eksportir OTLP/HTTP JSON tanpa dependensi (menggunakan `fetch` global, tanpa
-  SDK `@opentelemetry/*`).
-- Span mengikuti konvensi semantik GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) serta atribut perutean
-  OmniRoute (hasil, status, ttft, percobaan ulang, fallback).
-- `record()` hanya memasukkan data ke dalam buffer terbatas (O(1)); timer latar
-  belakang melakukan flush secara asinkron melalui `POST {endpoint}/v1/traces`.
-  Saat beban berlebih, event terlama dibuang (penghitung `dropped`) — tidak pernah
-  memberikan backpressure pada bidang data.
-- **Dinonaktifkan kecuali dikonfigurasi.** `OMNIROUTE_OTEL_ENDPOINT` (atau
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) harus ditetapkan; jika tidak, sink tidak
-  didaftarkan dan tidak ada kode OTel yang dijalankan.
+- Eksportir OTLP/HTTP JSON bebas ketergantungan (menggunakan `fetch` global, tanpa `@opentelemetry/*` SDK).
+- Rentang mengikuti konvensi semantik GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ditambah atribut perutean OmniRoute (hasil, status, ttft, percobaan ulang, fallback).
+- `gen_ai.usage.cache_read.input_tokens` dan `gen_ai.usage.cache_creation.input_tokens` adalah bagian dari `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` adalah bagian dari `gen_ai.usage.output_tokens`. Suatu rentang hanya memilikinya ketika penyedia melaporkannya.
+- `gen_ai.request.model` adalah nama model yang dikirimkan klien, misalnya nama kombo. `gen_ai.response.model` adalah model yang disebut OmniRoute. `omniroute.combo.name` adalah kombo yang merutekan permintaan. Nama-nama ini sama dengan log panggilan OTLP ekspor (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Permintaan dengan header W3C `traceparent` yang valid bergabung dengan jejak pemanggil: rentang menggunakan id pelacakan tersebut dan memiliki rentang pemanggil sebagai induknya. Permintaan lain memulai penelusuran baru.
+- `omniroute.attempt_id` mengidentifikasi satu upaya. `omniroute.correlation_id` adalah nilai `X-Correlation-Id` yang diterima klien dan disimpan `call_logs.correlation_id`. Semua upaya fallback dari satu permintaan membagikannya.
+- `record()` hanya masuk ke dalam buffer terbatas (O(1)); pengatur waktu latar belakang mengalir melalui `POST {endpoint}/v1/traces` secara asinkron. Di bawah beban berlebih, peristiwa terlama akan dihilangkan ( penghitung `dropped` ) — tidak pernah memberikan tekanan balik pada bidang data.
+- `omniroute.client` adalah alat klien, misalnya `claude-code`, `codex` atau `opencode`. Untuk permintaan dari sesi `omniroute launch`, ini adalah alat yang diluncurkan, apa pun yang tertulis di header `User-Agent`. Untuk permintaan lainnya, nilainya berasal dari header tersebut, dalam huruf kecil: `claude-code` jika header dimulai dengan `claude-cli/` atau berisi `claude-code` di mana saja (juga di komentar), `codex` atau `opencode` jika header dimulai dengan nama tersebut, jika tidak, nama produk pertama, maksimal 40 karakter. Nilainya adalah label untuk pengelompokan, bukan bukti klien. Hanya nilai ini yang diekspor, tidak pernah header lengkapnya.
+- **Dinonaktifkan kecuali dikonfigurasi.** `OMNIROUTE_OTEL_ENDPOINT` (atau `OTEL_EXPORTER_OTLP_ENDPOINT`) harus disetel; jika tidak, wastafel tidak terdaftar dan kode OTel nol dijalankan.
 
 ## 5. Penjelasan
 

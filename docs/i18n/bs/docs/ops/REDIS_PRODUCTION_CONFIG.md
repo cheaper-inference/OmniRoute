@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) koristi `redis:8.8.5-alpine`. dodati:
+Prod compose (`docker-compose.prod.yml`) koristi `redis:8.8.6-alpine`. dodati:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -158,7 +158,7 @@ Ključni pokazatelji za gledanje:
 
 ### 6. Redis-kompatibilni serveri
 
-Svaki server koji se koristi ovdje mora izvoditi Lua skripte: limitator brzine je jedan `EVAL`. Na serveru bez Lua-e, `checkRateLimit()` evidentira `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` i broji po procesu, tako da svaka replika sama postavlja ograničenje. Opt-in dijeljeno skladište afiniteta sesije (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) također čita i ažurira pinove pomoću `EVAL`; bez Lua-e on evidentira `[SESSION_AFFINITY] Redis error; falling back to SQLite.` i svaka replika zadržava svoje pinove. Ostala radna opterećenja koriste obične komande (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, heševe i skupove), a Redis pozadina semantičke keš memorije ne šalje `FT.*` komande.
+Svaki server koji se koristi ovdje mora izvoditi Lua skripte: limitator brzine je jedan `EVAL`. Na serveru bez Lua-e, `checkRateLimit()` evidentira `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` i broji po procesu, tako da svaka replika sama nameće ograničenje. Opt-in dijeljeno skladište afiniteta sesije (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) također čita i ažurira pinove pomoću `EVAL`; bez Lua-e on evidentira `[SESSION_AFFINITY] Redis error; falling back to SQLite.` i svaka replika zadržava svoje pinove. Ostala radna opterećenja koriste obične komande (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, heševe i skupove), a Redis pozadina semantičke keš memorije ne šalje `FT.*` komande.
 
 Testirano sa OmniRoute 3.8.52: KiviDB 1.2.0 sa svojom Lua slikom (`kividb/kividb:v1.2.0-lua`). Ograničivač brzine (uključujući drugi proces koji dijeli brojače), keš auth, spremište kvote, prekidač za zagrijavanje, spremište semantičke keš memorije i `/v1/chat/completions` zahtjev kroz rukovalac razgovora prošao je 18 od 19 provjera koje prolaze na Redis 8.10.3. Onaj koji se razlikuje: `INCRBYFLOAT` pohranjuje `0.1 + 0.2` kao `0.30000000000000004` gdje Redis pohranjuje `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Skladište kvota analizira oba pomoću `parseFloat`, ali se dva broja razlikuju u posljednjim znamenkama, tako da poređenje koje pada točno na granicu kvote može ispasti drugačije. Skladište afiniteta sesije nije bilo dio tog pokretanja. ( [postavka](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [rezultati](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite rezervni                                                 |
 | `src/lib/quota/redisQuotaStore.ts` | Odvojeni Redis klijent za opciono skladište kvota                                  |
 | `src/lib/quota/storeFactory.ts`    | Prebacuje između `sqlite` i `redis` upravljačkih programa kvote                    |
-| `docker-compose.prod.yml`          | Prod Redis kontejner (slika `redis:8.8.5-alpine`)                                  |
+| `docker-compose.prod.yml`          | Prod Redis kontejner (slika `redis:8.8.6-alpine`)                                  |
 | `.env.example`                     | Redis env vars dokumentacija                                                       |
 | `src/app/api/local/redis/`         | API rute za orkestraciju dev kontejnera                                            |
 | `bin/cli/commands/redis.mjs`       | CLI naredbe za orkestraciju dev kontejnera                                         |

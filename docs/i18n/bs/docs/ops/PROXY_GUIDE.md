@@ -19,7 +19,7 @@ OmniRoute uključuje sistem za upravljanje proxy-jima sa svim funkcijama koji va
 - [Proxy sistem na 4 nivoa](#4-level-proxy-system)
 - [Proxy registar (CRUD)](#proxy-registry-crud)
 - [1proxy Free Marketplace](#1proxy-free-proxy-marketplace)
-- [Proxy Rotation](#proxy-rotation)
+- [Proxy Rotation](#rotation-strategies)
 - [Anti-Detection & Stealth](#anti-detection--stealth)
 - [Upstream Proxy Modes](#upstream-proxy-modes)
 - [Dashboard UI](#dashboard-ui)

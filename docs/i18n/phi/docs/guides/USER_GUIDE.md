@@ -12,22 +12,22 @@ Kumpletong gabay para sa pag-configure ng mga provider, paggawa ng mga combo, pa
 
 ## Talaan ng mga Nilalaman
 
-- [Buod ng Pagpepresyo](#-pricing-at-a-glance)
-- [Mga Gamit](#-use-cases)
-- [Pag-setup ng Provider](#-provider-setup)
-- [Integrasyon ng CLI](#-cli-integration)
-- [Pag-deploy](#-deployment)
-- [Mga Available na Model](#-available-models)
-- [Mga Advanced na Feature](#-advanced-features)
-- [Awtomatikong Pag-route (Walang configuration)](#-auto-routing-zero-config)
-- [Integrasyon ng MCP at A2A](#-mcp--a2a-integration)
-- [Sistema ng mga Skill](#-skills-system)
+- [Pagpepresyo sa isang Sulyap](#-pricing-at-a-glance)
+- [Use Cases](#-use-cases)
+- [Setup ng Provider](#-provider-setup)
+- [CLI Pagsasama](#-cli-integration)
+- [Deployment](#-deployment)
+- [Mga Magagamit na Modelo](#-available-models)
+- [Mga Advanced na Tampok](#-advanced-features)
+- [Auto-Routing (Zero-config)](#-auto-routing-zero-config)
+- [Pagsasama MCP at A2A](#-mcp--a2a-integration)
+- [Sistema ng Kasanayan](#-skills-system)
 - [Sistema ng Memorya](#-memory-system)
 - [Mga Webhook](#-webhooks)
-- [Mga Cloud Agent](#-cloud-agents)
-- [Pamamahala sa Pamamagitan ng Programa](#-programmatic-management)
-- [Internal na CLI](#-internal-cli)
-- [Desktop Application (Electron)](#-desktop-application-electron)
+- [Mga Ahente ng Cloud](#️-cloud-agents)
+- [Pamamahala ng Programa](#️-programmatic-management)
+- [Panloob na CLI](#-internal-cli)
+- [Desktop Application (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -252,9 +252,11 @@ Mga modelo: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 Maaari mong muling ayusin ang mga combo card nang direkta** Dashboard → Combos** sa pamamagitan ng pag-drag sa hawakan sa bawat card. Ang order ay naka-imbak sa SQLite at naibalik sa reload.
 
+Para sa isang combo na walang mga target sa Chat, ipinapakita ng card nito ang bilang ng mga target na na-configure para sa bawat rutang hindi walang laman na kakayahan. Magbubukas ang pag-edit sa Chat kung mayroon itong mga target, o sa unang na-configure na kakayahan kung hindi man. Sa Guided mode, ipinapakita ng yugto ng Steps ang mga target ng napiling ruta; ang mga kakayahan sa paglipat mula sa Steps ay nagpapanatili sa yugtong iyon na bukas.
+
 ### Maghanap ng provider, modelo, o account
 
-Sa Gumawa o Mag-edit ng Combo, ang step-by-step na Provider, Modelo, Account, at mga picker ng combo-reference ay may kasamang lokal na field sa paghahanap. Maghanap ayon sa ipinapakitang pangalan, identifier, alias ng provider, o pinagmulan ng modelo, pagkatapos ay i-click ang isang resulta o gamitin ang mga arrow key at Enter. Ang maramihang mga termino para sa paghahanap ay dapat magkatugma. Ang pag-clear sa paghahanap o pagpindot sa Escape ay hindi nagbabago sa napiling halaga.
+Sa Gumawa o Mag-edit ng Combo, ang step-by-step na Provider, Modelo, Account, at mga picker ng combo-reference ay may kasamang lokal na field sa paghahanap. Maghanap ayon sa ipinapakitang pangalan, identifier, alias ng provider, o pinagmulan ng modelo, pagkatapos ay mag-click sa isang resulta o gamitin ang mga arrow key at Enter. Ang maramihang mga termino para sa paghahanap ay dapat magkatugma. Ang pag-clear sa paghahanap o pagpindot sa Escape ay hindi nagbabago sa napiling halaga.
 
 Ang awtomatikong pagpipilian sa account ay mananatiling nakikita habang naghahanap. Ang opsyonal na listahan ng paghihigpit sa account nito ay may hiwalay na filter: ang mga napiling account sa labas ng mga nakikitang resulta ay mananatiling napili, at kasama sa bilang ang mga ito. Hindi mahahanap ang mga nakatagong email fragment habang naka-on ang privacy ng email. Idagdag ang hakbang at i-save ang combo gaya ng dati; Ang pag-type ng query ay hindi nagse-save o sumusubok ng anuman.
 
@@ -369,7 +371,7 @@ Modelo: cc/claude-opus-4-7
 ### Global npm install (Inirerekomenda)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -420,7 +422,7 @@ Paganahin ang startup sa susunod na pag-login sa makina:
 omniroute autostart enable
 ```
 
-Gumagamit ang auto-start ng tray mode sa macOS, Windows, at graphical Linux session. Ang walang ulo na Linux ay gumagamit ng umiiral na serbisyo ng user ng systemd.
+Ang awtomatikong pagsisimula ay gumagamit ng tray mode sa macOS, Windows, at graphical Linux session. Ang walang ulo na Linux ay gumagamit ng umiiral na serbisyo ng user ng systemd.
 
 Huwag paganahin ang pagsisimula sa pag-login:
 
@@ -509,7 +511,7 @@ Para sa host-integrated mode na may mga CLI binary, tingnan ang seksyong Docker 
 
 ### Walang bisa Linux (xbps-src)
 
-Ang mga gumagamit ng void Linux ay maaaring mag-package at mag-install ng OmniRoute nang native gamit ang `xbps-src` cross-compilation framework. I-automate nito ang Node.js standalone na build kasama ng mga kinakailangang `better-sqlite3` native bindings.
+Ang mga gumagamit ng void Linux ay maaaring mag-package at mag-install ng OmniRoute nang native gamit ang `xbps-src` cross-compilation framework. I-automate nito ang Node.js standalone na build kasama ang mga kinakailangang `better-sqlite3` native bindings.
 
 <details>
 <summary><b>Tingnan ang template ng xbps-src</b></summary>
@@ -536,60 +538,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -597,11 +599,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -609,29 +611,29 @@ post_install() {
 
 ### Mga variable ng kapaligiran
 
-| Variable                                       | Default                                                | Paglalarawan                                                                                                                                                  |
-| ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                                   | _(auto-generated)_                                     | JWT signing secret — awtomatikong nabuo sa unang pagtakbo at nagpatuloy sa `server.env`; itakda ito nang tahasan kapag ang direktoryo ng data ay panandalian  |
-| `INITIAL_PASSWORD`                             | _(unset)_                                              | Unang login password. Walang laman sa `.env.example`, kaya magsisimula ang mga pag-install npm/source nang walang isa at hinihiling ito ng onboarding wizard  |
-| `DATA_DIR`                                     | `~/.omniroute`                                         | Direktoryo ng data (db, paggamit, mga log)                                                                                                                    |
-| `PORT`                                         | default na framework                                   | Port ng serbisyo (`20128` sa mga halimbawa)                                                                                                                   |
-| `HOSTNAME`                                     | default na framework                                   | Bind host (Docker defaults to `0.0.0.0`)                                                                                                                      |
-| `NODE_ENV`                                     | default na runtime                                     | Itakda ang `production` para sa pag-deploy                                                                                                                    |
-| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                               | Ang pampublikong base URL ay lumabas sa dashboard at nakalantad sa server (pinapalitan ang legacy `BASE_URL`)                                                 |
-| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                | Cloud sync endpoint base URL (pinapalitan ang legacy `CLOUD_URL`)                                                                                             |
-| `API_KEY_SECRET`                               | _(auto-generated)_                                     | HMAC secret para sa mga nabuong API key na awtomatikong nabuo ang — sa unang pagtakbo at nagpatuloy sa `server.env`                                           |
-| `REQUIRE_API_KEY`                              | `false`                                                | Ipatupad ang Bearer API key sa `/v1/*`                                                                                                                        |
-| `ALLOW_API_KEY_REVEAL`                         | `false`                                                | Pahintulutan ang mga na-authenticate na user ng dashboard na ipakita ang buong nakaimbak na API key value on demand                                           |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                   | Server-side refresh cadence para sa naka-cache na data ng Mga Limitasyon ng Provider; Ang mga UI refresh button ay nagti-trigger pa rin ng manual sync        |
-| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(sinusundan `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Server-side refresh cadence para sa naka-cache na data ng Provider Limits sa API-key (non-OAuth) na mga koneksyon; ang unset ay sumusunod sa pagitan ng OAuth |
-| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                | Huwag paganahin ang mga awtomatikong SQLite snapshot bago writes/import/restore; gumagana pa rin ang mga manual backup                                        |
-| `APP_LOG_TO_FILE`                              | `true`                                                 | Pinapagana ang application at audit log output sa disk                                                                                                        |
-| `AUTH_COOKIE_SECURE`                           | `false`                                                | Pilitin ang `Secure` auth cookie (sa likod ng HTTPS reverse proxy)                                                                                            |
-| `CLOUDFLARED_BIN`                              | hindi nakatakda                                        | Gumamit ng kasalukuyang `cloudflared` binary sa halip na pinamamahalaang pag-download                                                                         |
-| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                | Transport para sa pinamamahalaang Quick Tunnels (`http2`, `quic`, o `auto`)                                                                                   |
-| `OMNIROUTE_MEMORY_MB`                          | `512`                                                  | Node.js heap na limitasyon sa MB                                                                                                                              |
-| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                   | Max prompt cache entry                                                                                                                                        |
-| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                  | Max semantic cache na mga entry                                                                                                                               |
+| Variable                                       | Default                                                | Paglalarawan                                                                                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(auto-generated)_                                     | JWT signing secret — awtomatikong nabuo sa unang pagtakbo at nagpatuloy sa `server.env`; itakda ito nang tahasan kapag ang direktoryo ng data ay panandalian        |
+| `INITIAL_PASSWORD`                             | _(unset)_                                              | Unang password sa pag-login. Walang laman sa `.env.example`, kaya magsisimula ang mga pag-install npm/source nang walang isa at hinihiling ito ng onboarding wizard |
+| `DATA_DIR`                                     | `~/.omniroute`                                         | Direktoryo ng data (db, paggamit, mga log)                                                                                                                          |
+| `PORT`                                         | default na framework                                   | Port ng serbisyo (`20128` sa mga halimbawa)                                                                                                                         |
+| `HOSTNAME`                                     | default na framework                                   | Bind host (Docker defaults to `0.0.0.0`)                                                                                                                            |
+| `NODE_ENV`                                     | default na runtime                                     | Itakda ang `production` para sa pag-deploy                                                                                                                          |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                               | Ang pampublikong base URL ay lumabas sa dashboard at nakalantad sa server (pinapalitan ang legacy `BASE_URL`)                                                       |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                | Cloud sync endpoint base URL (pinapalitan ang legacy `CLOUD_URL`)                                                                                                   |
+| `API_KEY_SECRET`                               | _(auto-generated)_                                     | HMAC secret para sa mga nabuong API key na awtomatikong nabuo ang — sa unang pagtakbo at nagpatuloy sa `server.env`                                                 |
+| `REQUIRE_API_KEY`                              | `false`                                                | Ipatupad ang Bearer API key sa `/v1/*`                                                                                                                              |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                | Pahintulutan ang mga na-authenticate na user ng dashboard na ipakita ang buong nakaimbak na API key value on demand                                                 |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                   | Server-side refresh cadence para sa naka-cache na data ng Mga Limitasyon ng Provider; Ang mga UI refresh button ay nagti-trigger pa rin ng manual sync              |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(sinusundan `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Server-side refresh cadence para sa naka-cache na data ng Provider Limits sa API-key (non-OAuth) na mga koneksyon; ang unset ay sumusunod sa pagitan ng OAuth       |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                | Huwag paganahin ang mga awtomatikong SQLite snapshot bago writes/import/restore; gumagana pa rin ang mga manual backup                                              |
+| `APP_LOG_TO_FILE`                              | `true`                                                 | Pinapagana ang application at audit log output sa disk                                                                                                              |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                | Pilitin ang `Secure` auth cookie (sa likod ng HTTPS reverse proxy)                                                                                                  |
+| `CLOUDFLARED_BIN`                              | hindi nakatakda                                        | Gumamit ng kasalukuyang `cloudflared` binary sa halip na pinamamahalaang pag-download                                                                               |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                | Transport para sa pinamamahalaang Quick Tunnels (`http2`, `quic`, o `auto`)                                                                                         |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                  | Node.js heap na limitasyon sa MB                                                                                                                                    |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                   | Max prompt cache entry                                                                                                                                              |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                  | Max semantic cache na mga entry                                                                                                                                     |
 
 Para sa buong environment variable reference, tingnan ang [README](../README.md).
 
@@ -670,7 +672,7 @@ Para sa buong environment variable reference, tingnan ang [README](../README.md)
 
 **Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (retire 2027-04-30; use `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
-**Pagkalito (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Open-source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (libre), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -688,7 +690,7 @@ Para sa buong environment variable reference, tingnan ang [README](../README.md)
 
 **Gemini (Google Cloud `gemini/`)** : Naka-sync nang live sa bawat API key mula sa Google — walang static na listahan. Ikonekta ang isang susi** Mga Provider ng Dashboard →** pagkatapos ay gamitin** Mga Magagamit na Modelo** upang i-import ang kasalukuyang catalog (hal. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI na may Default na Kredensyal ng Application
+### Vertex AI na may Default na Kredensyal ng Application
 
 Naka-off ADC bilang default. Itakda muna `OMNIROUTE_VERTEX_ADC=true` sa server: hinahayaan nito ang walang key na koneksyon sa Vertex na gamitin ang sariling Google Cloud na pagkakakilanlan ng OmniRoute host.
 
@@ -705,9 +707,9 @@ Ang isang ibinigay na API key o kredensyal ng account ng serbisyo ay mauuna. Kap
 
 Ang proyekto ng koneksyon ay nangunguna sa `GOOGLE_CLOUD_PROJECT` at `GCLOUD_PROJECT`. Kung walang nakatakda, ang isang service account file o ang Google Cloud runtime ay maaaring magbigay ng proyekto nito. Ang isang gcloud user ADC file ay maaaring magtakda ng quota project nang hiwalay sa Vertex resource project. Tingnan ang [Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) at [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
 
-**Iba pang mga katugmang provider** (pinili): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `deepinfra` pamamagitan ng `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research` `reka`, `volcengine`, `ai21`, `gigachat`. Ang bawat isa ay nagpapanatili ng sarili nitong listahan ng modelo sa `providerRegistry.ts` at maaaring awtomatikong i-sync kapag ang provider ay naglantad ng `/models` endpoint.
+**Iba pang mga katugmang provider** (pinili): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `deepinfra` pamamagitan ng `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research` `reka`, `volcengine`, `ai21`, `gigachat`. Ang bawat isa ay nagpapanatili ng sarili nitong listahan ng modelo sa `providerRegistry.ts` at maaaring i-auto-sync kapag ang provider ay naglantad ng `/models` endpoint.
 
-**Tandaan sa modelong IDs:** OmniRoute ay gumagamit ng provider-native IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ang ilang IDs ay may kasamang mga may tuldok na bersyon dahil iyon ang inaasahan ng upstream API sa kanila. Kung ang isang modelo ay hindi nakalista sa itaas, patakbuhin `omniroute models --search <term>` o pindutin `GET /api/models/catalog` upang kumpirmahin ang availability.
+**Tandaan sa modelong IDs:** OmniRoute ay gumagamit ng provider-native IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ang ilang IDs ay may kasamang mga tuldok-tuldok na bersyon dahil iyon ang inaasahan sa kanila ng upstream API. Kung ang isang modelo ay hindi nakalista sa itaas, patakbuhin `omniroute models --search <term>` o pindutin `GET /api/models/catalog` upang kumpirmahin ang availability.
 
 </details>
 
@@ -738,9 +740,19 @@ Mga Tala:
 
 ### Built-in na Anthropic na may custom na Messages endpoint
 
-Upang magpadala ng built-in**Anthropic** API-key na koneksyon sa pamamagitan ng gateway, i-edit ang koneksyon, pumili** Advanced: i-override ang base URL** , at ilagay ang kumpletong Messages endpoint ng gateway, halimbawa `https://gateway.example/v1/messages?deployment=blue`. Ginagamit OmniRoute ang URL na iyon para sa mga kahilingan at para sa pagsusuri ng koneksyon. Nagdaragdag lamang ito ng `beta=true` kapag ang query ay walang `beta` parameter at iniiwan ang natitirang query bilang nakasulat, kaya ang isang nilagdaang URL ay patuloy na gumagana. Ang isang URL na hindi nag-parse, o na hindi `http` o `https`, ay nabigo sa kahilingan sa halip na bumalik sa `api.anthropic.com`.
+Upang magpadala ng built-in**Anthropic** API-key na koneksyon sa pamamagitan ng gateway, i-edit ang koneksyon, pumili** Advanced: i-override ang base URL** , at ilagay ang kumpletong Messages endpoint ng gateway, halimbawa `https://gateway.example/v1/messages?deployment=blue`. Ginagamit OmniRoute ang URL na iyon para sa mga kahilingan at para sa pagsusuri ng koneksyon. Nagdaragdag lamang ito ng `beta=true` kapag walang `beta` parameter ang query at iniiwan ang natitirang query bilang nakasulat, kaya patuloy na gumagana ang isang nilagdaang URL. Ang isang URL na hindi nag-parse, o na hindi `http` o `https`, ay nabigo sa kahilingan sa halip na bumalik sa `api.anthropic.com`.
 
-Nalalapat lang ang endpoint sa mga API key. Ang isang Claude OAuth token (`sk-ant-oat…`) sa koneksyon na ito ay nagpapanatili ng sariling endpoint ni Anthropic. Ang mga token ng setup ay nabibilang sa provider ng Claude Code, tingnan [ang Claude Code na may `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Nalalapat lang ang endpoint sa mga API key. Ang isang Claude OAuth token (`sk-ant-oat…`) sa koneksyon na ito ay nagpapanatili ng sariling endpoint ni Anthropic. Ang mga token ng setup ay nabibilang sa Claude Code provider, tingnan [Claude Code na may `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon Bedrock guardrails
+
+Upang maglapat ng Bedrock guardrail sa bawat kahilingan sa chat ng isang koneksyon, ilagay ang mga key na ito sa `providerSpecificData` nito (halimbawa sa pamamagitan `PUT /api/providers/{id}`). Ang dashboard ay walang field para sa kanila:
+
+- `guardrailIdentifier`: ang guardrail ID o ARN. Kung wala ito, walang ipapadalang guardrail.
+- `guardrailVersion`: ang bersyon na gagamitin. Ang default ay `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` o `enabled_full`. Ito ay opsyonal.
+
+Sinasaklaw ng guardrail ang chat, mayroon man o walang streaming. Hindi nito sinasaklaw ang mga pag-embed.
 
 ### Custom na OpenAI-Compatible Provider
 
@@ -767,11 +779,11 @@ Pumili ng natatanging prefix (`mygw`, `acme-proxy`). Kung nabigo ang mga kahilin
 
 #### Mga opsyon sa gateway sa bawat koneksyon
 
-Ang mga key na ito ay napupunta sa `providerSpecificData` ng isang koneksyon (halimbawa sa pamamagitan ng `PUT /api/providers/{id}`):
+Napupunta ang mga key na ito sa `providerSpecificData` ng isang koneksyon (halimbawa sa pamamagitan `PUT /api/providers/{id}`):
 
 - `toolNameMaxLength` (integer, 1–1024) — para sa OpenAI chat-format compatible na koneksyon na ang gateway ay tinatanggihan ang mahabang pangalan ng tool. Ang mas mahahabang pangalan ay ipinapadala bilang maiikling alyas at ibinabalik sa tugon. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go at Muse Code ay may mga pangalan nang alias na higit sa 64 na character na walang setting. Pinapalitan ng value ng koneksyon ang default ng Azure OpenAI / Azure AI Foundry (isang Azure na koneksyon sa likod ng mas mahigpit na gateway) at nagtatakda ng limitasyon para sa custom na katugmang node; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go at Muse Code ay pinapanatili ang kanilang limitasyon sa pagpapatala at huwag pansinin ito.
 - `quotaEndpoint` — ang quota/credits endpoint ng gateway, basahin para sa dashboard quota strip at quota-aware na pagruruta. Gumagana sa parehong OpenAI- at Anthropic-compatible na koneksyon; ang buong hugis ay nakadokumento sa `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: itakda ito sa `"openai-format"` upang mapanatili ang mga marker `cache_control` ng kliyente sa mga kahilingan sa OpenAI-format, para sa mga upstream na tumatanggap sa kanila tulad ng mga proxy na tugma LiteLLM o Anthropic. Naka-off ito bilang default. Ang mga koneksyon na katugma sa OpenAI ay mayroon din nito sa dashboard, bilang** Passthrough ng kontrol sa cache** sa mga dialog na Magdagdag at Mag-edit ng koneksyon. Ang pagpipiliang iyon ay hindi sapat sa sarili nitong. Sa** Client Cache Control** sa awtomatiko (ang default), ang mga marker ay pinananatili lamang para sa mga kahilingan ng Claude Code, at kapag ang koneksyon ay nagtakda rin `cache.supportsPromptCaching` sa `true`, tulad ng sa halimbawa sa ibaba. Upang panatilihin ang mga ito para sa bawat kliyente, pumili** Palaging Ingatan** sa halip. Pinapalitan `PUT` ang buong `cache` object, kaya ipadala ang parehong mga key.
+- `cache.cacheControlPassthrough`: itakda ito sa `"openai-format"` upang mapanatili ang mga marker `cache_control` ng kliyente sa mga kahilingan sa OpenAI-format, para sa mga upstream na tumatanggap sa kanila tulad ng mga proxy na tugma LiteLLM o Anthropic. Naka-off ito bilang default. Ang mga koneksyon na katugma sa OpenAI ay mayroon din nito sa dashboard, bilang** Passthrough ng kontrol sa cache** sa mga dialog na Magdagdag at Mag-edit ng koneksyon. Ang pagpipiliang iyon ay hindi sapat sa sarili nitong. Sa** Client Cache Control** sa awtomatiko (ang default), ang mga marker ay pinananatili lamang kapag ang koneksyon ay nagtakda din ng `cache.supportsPromptCaching` sa `true`, tulad ng sa halimbawa sa ibaba. Para panatilihing wala ang key na iyon, hayaang naka-on at nakatakda ang passthrough** Client Cache Control** sa** Palaging Ingatan** . Pinapalitan `PUT` ang buong `cache` object, kaya ipadala ang parehong mga key.
 
 ```json
 {
@@ -789,7 +801,7 @@ Ang mga key na ito ay napupunta sa `providerSpecificData` ng isang koneksyon (ha
 
 ### Pagkakadena OmniRoute Mga Kapantay
 
-Ang isa pang OmniRoute gateway ay maaaring idagdag bilang a** Custom na OpenAI-compatible** provider. Gamitin ang `/v1` base na URL ng peer at isang dedikadong API key na may pinakamababang pribilehiyo na ibinigay ng peer na iyon.
+Ang isa pang OmniRoute gateway ay maaaring idagdag bilang a** Custom na OpenAI-compatible** provider. Gamitin ang `/v1` base na URL ng peer at isang nakalaang, pinakakaunting pribilehiyong API key na ibinigay ng peer na iyon.
 
 Para sa reciprocal o multi-hop chain, paganahin ang opt-in loop guard sa bawat gateway:
 
@@ -807,7 +819,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Ang mga kahilingan lang na ipinadala sa isang tahasang pinahihintulutang peer URL ang makakatanggap ng `X-OmniRoute-Peer-Trace` header. Tinatanggihan ng gateway ang paulit-ulit na pagkakataon ID o naubos na hop na badyet na may HTTP `508 Loop Detected`; Ang mga ordinaryong upstream provider ay hindi tumatanggap ng peer metadata.
+Ang mga kahilingan lang na ipinadala sa isang tahasang pinahihintulutang peer URL ang makakatanggap ng `X-OmniRoute-Peer-Trace` header. Tinatanggihan ng gateway ang paulit-ulit na instance ID o naubos na hop budget na may HTTP `508 Loop Detected`; Ang mga ordinaryong upstream provider ay hindi tumatanggap ng peer metadata.
 
 Ang peer chaining ay hindi pagtitiklop ng database o host failover. Ang bawat gateway ay nagpapanatili ng independiyenteng estado SQLite, mga cache, mga counter ng rate, at mga session. Gumamit ng reverse proxy na sinusuri sa kalusugan o failover ng kliyente para sa availability active/passive o active/active, at huwag na huwag mag-mount ng isang database SQLite sa maraming mga tumatakbong OmniRoute instance.
 
@@ -852,19 +864,19 @@ Ibinabalik ang mga modelong nakapangkat ayon sa provider na may mga uri (`chat`,
 ### Cloud Sync
 
 - I-sync ang mga provider, combo, at setting sa mga device
-- Awtomatikong pag-sync sa background na may timeout + -fast
+- Awtomatikong pag-sync sa background na may timeout +-fast
 - Mas gusto ang server-side `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` sa produksyon
 
 ### Cloudflare Mabilis na Tunnel
 
-- Available sa** Dashboard → Endpoints** para sa Docker at iba pang self-hosted deployment
-- Lumilikha ng pansamantalang `https://*.trycloudflare.com` URL na nagpapasa sa iyong kasalukuyang OpenAI-compatible `/v1` endpoint
+- Available sa** Dashboard → Endpoints** para sa Docker at iba pang self-host na deployment
+- Gumagawa ng pansamantalang `https://*.trycloudflare.com` URL na nagpapasa sa iyong kasalukuyang OpenAI-compatible `/v1` endpoint
 - Unang paganahin ang pag-install ng `cloudflared` lamang kapag kinakailangan; sa paglaon ay magsisimula muli ang paggamit ng parehong pinamamahalaang binary
 - Ang Mga Mabilisang Tunnel ay hindi awtomatikong nire-restore pagkatapos mag-restart ang isang OmniRoute o container; muling paganahin ang mga ito mula sa dashboard kung kinakailangan
 - Ang tunnel URLs ay ephemeral at nagbabago sa tuwing stop/start mo ang tunnel
 - Default ang Managed Quick Tunnels sa HTTP/2 transport para maiwasan ang maingay na QUIC UDP buffer na babala sa mga pinipigilang container
 - Itakda ang `CLOUDFLARED_PROTOCOL=quic` o `auto` kung gusto mong i-override ang pinamamahalaang pagpipilian sa transportasyon
-- Itakda ang `CLOUDFLARED_BIN` kung mas gusto mong gumamit ng naka-preinstall na `cloudflared` binary sa halip na ang pinamamahalaang pag-download
+- Itakda ang `CLOUDFLARED_BIN` kung mas gusto mong gumamit ng paunang naka-install `cloudflared` binary sa halip na ang pinamamahalaang pag-download
 - Cloudflare Quick Tunnel, Tailscale Funnel, at ngrok Tunnel panel ay maaaring ipakita o itago sa** Mga Setting → Hitsura** . Ang pagtatago ng isang panel ay hindi humihinto sa isang tumatakbong lagusan.
 
 ### LLM Gateway Intelligence (Phase 9)
@@ -890,7 +902,7 @@ I-access sa pamamagitan ng** Tagasalin ng Dashboard →** . I-debug at i-visuali
 
 - I-debug kung bakit nabigo ang isang partikular na kumbinasyon client/provider
 - I-verify na ang mga tag ng pag-iisip, mga tawag sa tool, at mga prompt ng system ay naisalin nang tama
-- Ihambing ang mga pagkakaiba sa format sa pagitan ng OpenAI, Claude, Gemini, at Mga Tugon API na format
+- Ihambing ang mga pagkakaiba sa format sa pagitan ng OpenAI, Claude, Gemini, at Responses API na mga format
 
 ---
 
@@ -1036,6 +1048,7 @@ Ipinapatupad ng OmniRoute ang pagiging matatag sa antas ng provider na may liman
    - **Base Cooldown** — Default na cooldown window para sa muling pagsubok na upstream na mga pagkabigo
    - **Gumamit ng Upstream Retry Hint** Pinarangalan — ang makapangyarihang `Retry-After` o i-reset ang mga pahiwatig kapag ibinigay
    - **Max Backoff Steps** — Maximum exponential backoff level para sa mga paulit-ulit na pagkabigo
+
 3. **Tagapagbigay ng Circuit Breaker** — Sinusubaybayan ang mga end-to-end na pagkabigo ng provider, minarkahan ang isang provider na pinababa sa na-configure na threshold ng babala, at binubuksan ang breaker kapag naabot ang na-configure na threshold ng pagkabigo:
    - **Degradation Threshold** — Magkasunod na pagkabigo ng provider bago ipasok `DEGRADED`
    - **Threshold ng Pagkabigo** — Magkasunod na pagkabigo ng provider bago ipasok `OPEN`
@@ -1045,7 +1058,7 @@ Ipinapatupad ng OmniRoute ang pagiging matatag sa antas ng provider na may liman
    - **OPEN** Ang — Provider ay pansamantalang hinarangan pagkatapos ng paulit-ulit na pagkabigo
    - **HALF_OPEN** — Pagsusuri kung nakabawi na ang provider
 
-   Nananatili ang mga limitasyon sa rate ng `429` na saklaw ng koneksyon** Cooldown ng Koneksyon** at huwag ibilang sa tagapagbigay breaker.
+   Nananatili ang mga limitasyon sa rate ng `429` na saklaw ng koneksyon** Cooldown ng Koneksyon** at huwag ibilang sa tagapagbigay ng breaker.
 
    Ang provider breaker runtime state ay ipinapakita sa** Dashboard → Health** lamang.
 
@@ -1085,7 +1098,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Mga Kaso ng Paggamit:**
 
-- I-migrate OmniRoute sa pagitan ng mga makina
+- Ilipat ang OmniRoute sa pagitan ng mga makina
 - Gumawa ng mga panlabas na backup para sa pagbawi ng kalamidad
 - Magbahagi ng mga configuration sa pagitan ng mga miyembro ng team (i-export ang lahat → share archive)
 
@@ -1145,10 +1158,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ay ang katutubong ruta ng Deepgram at nangangailangan ng Deepgram API key. Kung OpenRouter lang ang naka-configure, gamitin `openrouter/deepgram/nova-3`.
+Pinipili ng prefix ang provider. Kapag walang susi ang provider na iyon, mapupunta ang kahilingan sa unang konektadong provider na naglilista ng parehong modelo, kaya dumaan `deepgram/nova-3` sa OpenRouter kung may key lang OpenRouter.
 
 **Speech-to-Text (transkripsyon)** provider:
 
@@ -1159,6 +1172,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (Parakeet, Canary)
 - `huggingface/` (mga variant ng bulong)
 - `qwen/`
+- `lemonfox/` (Bulong large-v3)
+- `speechflow/` (binabasa ang audio bilang Ingles maliban kung ang kahilingan ay pinangalanan ang isang wika)
+- `voicegain/` (hanggang 60 segundo ng audio)
+- `google-cloud-speech/` (mga isang minuto ng audio, at walang MP3)
 
 **Text-to-Speech (`POST /v1/audio/speech`)** provider:
 
@@ -1170,12 +1187,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (bawat modelo maliban sa `tts-ai/kokoro` ay nangangailangan ng `voice` sa kahilingan)
 
 Mga sinusuportahang format ng audio para sa transkripsyon: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Ang mga format ng output TTS ay nakasalalay sa provider (mp3, wav, opus, pcm, mulaw).
 
@@ -1198,7 +1217,7 @@ Maaaring itakda ang mga default na global combo** Mga Setting ng Dashboard → �
 
 Ang mga zero-latency combo optimization ay opt-in. umalis** Zero-latency optimizations** hindi pinagana upang pigilan ang mga feature na ito ng latency na makipagkarera sa mga fallback na target, paglaktaw sa mga target batay sa kasaysayan TTFT, o pag-compress ng mga fallback na kahilingan; ang pagpapagana nito ay nagbibigay-daan sa naka-configure na hedging, predictive TTFT skips, at proactive fallback compression na i-trade routing/request fidelity para sa mas mababang tail latency.
 
-Huwag paganahin** Reasoning token buffer** kapag ang mga upstream provider ay nangangailangan ng mahigpit na mga limitasyon `max_tokens` / `maxOutputTokens`. Kapag naka-enable, ang combo routing ay nagdaragdag lamang ng reasoning-model headroom para sa mga modelong may kilalang output cap at iniiwan ang limitasyon ng token ng kliyente na hindi nagbabago kapag ang ligtas na buffered na halaga ay lalampas sa cap na iyon. Kung ang limitasyon ng kliyente ay lampas na sa kilalang cap, i-clamp ito ng OmniRoute sa cap na iyon bago ipadala ang upstream na kahilingan.
+Huwag paganahin** Reasoning token buffer** kapag ang mga upstream provider ay nangangailangan ng mahigpit na mga limitasyon `max_tokens` / `maxOutputTokens`. Kapag naka-enable, ang combo routing ay nagdaragdag lamang ng reasoning-model headroom para sa mga modelong may kilalang output cap at iniiwan ang limitasyon ng token ng kliyente na hindi nagbabago kapag ang ligtas na buffered na halaga ay lalampas sa cap na iyon. Kung lampas na sa kilalang cap ang limitasyon ng kliyente, i-clamp ito ng OmniRoute sa cap na iyon bago ipadala ang upstream na kahilingan.
 
 ---
 
@@ -1250,19 +1269,19 @@ Ang auto-router ay ganap na inilalarawan sa [AUTO-COMBO.md](../routing/AUTO-COMB
 
 ---
 
-## 🔌 Integrasyon ng MCP at A2A
+## 🔌 MCP at A2A Pagsasama
 
-Ang OmniRoute ay parehong **MCP server** (Model Context Protocol) at **A2A server** (Agent-to-Agent JSON-RPC 2.0). Maaaring direktang tawagin ng anumang MCP-compatible na IDE o agent host ang mga tool ng OmniRoute — walang kinakailangang karagdagang wrapper.
+OmniRoute ay parehong isang**MCP server** (Model Context Protocol) at isang**A2A server** (Agent-to-Agent JSON-RPC 2.0). Anumang MCP-compatible IDE o host ng ahente ay maaaring tumawag ng OmniRoute tool nang direkta — walang kinakailangang karagdagang wrapper.
 
-### Mga transport ng MCP
+### MCP transports
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Streamable HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (para sa mga IDE plugin na mas gustong gumamit ng stdio)
+- **Streamable HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (para sa mga IDE plugin na mas gusto ang stdio)
 
-### Ikonekta ang Claude Desktop
+### Ikonekta Claude Desktop
 
-I-edit ang `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o ang katumbas nito sa Windows/Linux:
+I-edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o ang katumbas sa Windows/Linux:
 
 ```json
 {
@@ -1275,13 +1294,13 @@ I-edit ang `~/Library/Application Support/Claude/claude_desktop_config.json` (ma
 }
 ```
 
-### Ikonekta ang Cursor / Continue / VS Code MCP
+### Ikonekta ang Cursor / Magpatuloy / VS Code MCP
 
-Gamitin ang SSE URL na `http://localhost:20128/api/mcp/sse` at isang Bearer API key na binuo sa **Dashboard → API Keys**.
+Gamitin ang SSE URL `http://localhost:20128/api/mcp/sse` at isang Bearer API key na nabuo sa** Dashboard → API Keys** .
 
-### Mga scope
+### Saklaw
 
-Kasalukuyang tumutukoy ang MCP ng 32 pinangalanang scope. Maaaring limitahan ang bawat Bearer key sa mga partikular na scope — tingnan ang [MCP-SERVER.md](../frameworks/MCP-SERVER.md) para sa opisyal na imbentaryo ng mga scope at tool, at ang [A2A-SERVER.md](../frameworks/A2A-SERVER.md) para sa JSON-RPC schema.
+Tinutukoy MCP ang mga pinangalanang saklaw. Ang bawat Bearer key ay maaaring limitado sa mga partikular na saklaw — tingnan [MCP-SERVER.md](../frameworks/MCP-SERVER.md) para sa awtoritatibong saklaw at imbentaryo ng tool at [A2A-SERVER.md](../frameworks/A2A-SERVER.md) para sa JSON-RPC schema.
 
 ---
 

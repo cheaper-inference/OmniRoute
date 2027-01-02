@@ -10,73 +10,59 @@
 
 التنفيذ موجود في `src/lib/compliance/index.ts` (T-43 — "ضوابط الامتثال") و `src/lib/compliance/providerAudit.ts`. لا يتم طرح عمليات كتابة التدقيق مطلقًا: في حالة حدوث أي فشل، يتم ابتلاع المكالمة بصمت، لذا لا يمكن أن يؤدي تسجيل التدقيق إلى قطع تدفق الطلب الرئيسي.
 
-## ما الذي يتم تسجيله
+## ما يتم تسجيله
 
 ### أحداث التدقيق الإداري (`audit_log`)
 
-ينتج عن كل استدعاء للدالة `logAuditEvent({ action, actor, target, details, ... })`
-صف واحد. تتبع سلاسل الإجراءات نمط `domain.verb` (أو `domain.verb.outcome`).
-وتشمل أنواع الإجراءات المؤكدة داخل شجرة المصدر ما يلي:
+كل استدعاء ل `logAuditEvent({ action, actor, target, details, ... })` ينتج عنه صف واحد. تتبع سلاسل الإجراء نمط `domain.verb` (أو `domain.verb.outcome`). تتضمن أنواع الإجراءات المؤكدة داخل الشجرة ما يلي:
 
-| الإجراء                              | المصدر                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| فعل                                  | مصدر                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-يسجل كل إدخال `action` و`actor` (تكون قيمته الافتراضية `"system"`)
-و`target` و`details`/`metadata` (بتنسيق JSON) و`ip_address` و`resource_type` و`status`
-و`request_id` و`timestamp`. وتجري إعادة حجب المفاتيح الحساسة بشكل متكرر
-(`apiKey` و`accessToken` و`refreshToken` و`password` وأي شيء يطابق
-`*token`/`*secret`/`*apikey` وغير ذلك) واستبدالها بـ `"[redacted]"`
-قبل كتابة الصف.
+يلتقط كل إدخال `action` `actor` (الافتراضي `"system"`) و `target` `details`/`metadata` (JSON) و `ip_address` `resource_type` `status` و `request_id` و `timestamp`. يتم تنقيح المفاتيح الحساسة (`apiKey` و `accessToken` و `refreshToken` و `password` وأي شيء يطابق `*token`/`*secret`/`*apikey` وما إلى ذلك) بشكل متكرر إلى `"[redacted]"` قبل كتابة الصف.
 
-تسجل الصفوف `api_key.auth.touch` عمليات القراءة الناجحة لبيانات API key الوصفية
-وعمليات الاكتشاف (GET/HEAD) التي لا تصل أبدًا إلى سجل الطلبات: أي مفتاح استُخدم،
-ومتى، والمسار المطبع، مع دمج الإدخالات ووضع حد أقصى لها يبلغ 1,000 صف.
-ويتم تخطي المفاتيح التي تحتوي على `noLog` ومفتاح البيئة. ولا يُضاف عنوان IP
-للمستدعي ووكيل المستخدم إلا عند تفعيل علامة الميزة
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (وهي متوقفة افتراضيًا).
+تسجل صفوف `api_key.auth.touch` البيانات الوصفية الناجحة لمفتاح واجهة برمجة التطبيقات (API) وقراءات الاكتشاف (GET/HEAD) التي لا تصل أبدًا إلى سجل الطلب: أي مفتاح، ومتى، والمسار الطبيعي، تم دمجه وتغطية 1000 صف. يتم تخطي المفاتيح التي تحتوي على `noLog` ومفتاح البيئة. تتم إضافة عنوان IP الخاص بالمتصل ووكيل المستخدم فقط عندما تكون علامة ميزة `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` قيد التشغيل (متوقفة عن التشغيل بشكل افتراضي).
 
-### استدعاءات أدوات MCP (`mcp_tool_audit`)
+### استدعاءات أداة MCP (`mcp_tool_audit`)
 
-يكتب كل استدعاء لأداة MCP صفًا عبر
-`open-sse/mcp-server/audit.ts`. المخطط (من
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+كل استدعاء لأداة MCP يكتب صفًا من خلال `open-sse/mcp-server/audit.ts`. المخطط (من `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| العمود           | الملاحظات                                 |
-| ---------------- | ----------------------------------------- |
-| `id`             | زيادة تلقائية                             |
-| `tool_name`      | معرّف أداة MCP                            |
-| `input_hash`     | تجزئة sha256 للإدخال (لا تُخزَّن الحمولة) |
-| `output_summary` | ملخص قصير ومقتطع                          |
-| `duration_ms`    | الزمن الفعلي المنقضي                      |
-| `api_key_id`     | المستدعي (قابل لقيمة فارغة)               |
-| `success`        | `1` / `0`                                 |
-| `error_code`     | رمز الخطأ النهائي عند الفشل               |
-| `created_at`     | طابع زمني بتنسيق ISO                      |
+| عمود             | ملحوظات                                 |
+| ---------------- | --------------------------------------- |
+| `id`             | زيادة تلقائية                           |
+| `tool_name`      | معرف أداة MCP                           |
+| `input_hash`     | sha256 من الإدخال (لا توجد حمولة مخزنة) |
+| `output_summary` | ملخص قصير ومقتطع                        |
+| `duration_ms`    | وقت الجدار                              |
+| `api_key_id`     | المتصل (لاغية)                          |
+| `success`        | `1` / `0`                               |
+| `error_code`     | رمز الخطأ الطرفي عند الفشل              |
+| `created_at`     | الطابع الزمني ISO                       |
 
-### سجلات الطلبات / الاستخدام
+### سجلات الطلب/الاستخدام
 
-هذه بيانات قياس تشغيلية (وليست تدقيقًا إداريًا صارمًا)، لكنها تشترك في
-مسار الاحتفاظ نفسه:
+هذه عبارة عن قياس تشغيلي عن بعد (ليس تدقيقًا إداريًا صارمًا) ولكنها تشترك في نفس مسار الاحتفاظ:
 
-- `usage_history` — تجميع استخدام لكل طلب
-- `call_logs` — سجل كامل لكل طلب (خاضع لحد الصفوف، راجع أدناه)
-- `proxy_logs` — سجل حركة مرور الوكيل (خاضع لحد الصفوف)
-- `request_detail_logs` — سجل طلبات تفصيلي قديم (تتم تنقيته إذا كان موجودًا)
+- `usage_history` — تجميع الاستخدام لكل طلب
+- `call_logs` — سجل كامل لكل طلب (يخضع لغطاء الصف، انظر أدناه)
+- سجل مرور وكيل `proxy_logs` — (يخضع لغطاء الصف)
+- سجل الطلبات التفصيلي القديم `request_detail_logs` — (لا يزال يتم تقليمه إذا كان موجودًا)
 
 ## مخطط التخزين
 
@@ -104,18 +90,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## الاحتفاظ والتنظيف
 
-يتم تكريم نافذتين منفصلتين للاحتفاظ:
+عناصر التحكم في البيئة للاحتفاظ بالسجل وحدود الصفوف هي:
 
-| البيئة فار                  | تقصير    | ينطبق على                                                         |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | تقليم غطاء الصف لـ `call_logs`                                    |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | تقليم غطاء الصف لـ `proxy_logs`                                   |
+| البيئة فار                  | تقصير    | ينطبق على                                        |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | تقليم غطاء الصف لـ `call_logs`                   |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | تقليم غطاء الصف لـ `proxy_logs`                  |
+
+يستخدم كل من بدء التشغيل وتنظيف سجل الاستخدام المجدول `retention.usageHistory`، ويتم توسيعه حسب الحاجة لتغطية النوافذ ذات الحد الأقصى للاستخدام النشط. إذا لم يتمكن تصريح بدء التشغيل من قراءة هذه السياسة، فإنه يتخطى حذف سجل الاستخدام.
 
 يقوم `cleanupExpiredLogs()` بتشغيل بطاقة الاحتفاظ. تمت جدولته بعد بدء تشغيل الخادم من `src/instrumentation-node.ts` دون انتظار، لذلك لا ينتظر بدء التشغيل حتى يتم تجميع وحذف تراكمات `usage_history` الكبيرة منتهية الصلاحية. يتم تشغيل التمرير في الخلفية يومًا UTC لكل عبارة وينتج بين الأيام (لا يزال يتم تنفيذ التجميع والحذف لكل يوم بشكل متزامن على SQLite)، ويتم إجراء تسلسل لتمرير الاستبقاء المجدول خلفه بدلاً من التداخل. تقوم كل عملية تشغيل بتسجيل حدث تدقيق `compliance.cleanup` مع عدد الحذف لكل جدول، ويسجل ممر محفوظات الاستخدام سطر تقدم واحدًا لكل يوم محذوف. يتم قطع سجل الوكيل على دفعات (`BATCH_SIZE = 5000`) لتجنب أقفال الكتابة الطويلة. يتم حذف صفوف `call_logs` منتهية الصلاحية والصفوف الموجودة فوق الحد الأقصى `call_logs` بمقدار 500 في المرة الواحدة. يؤدي المرور إلى حلقة الحدث بعد كل مجموعة من هذه الدُفعات، لذلك يتم تقديم الطلبات بينهما.
 
-التنظيف اليدوي لسجل الطلبات منفصل عن الاحتفاظ. تستدعي صفحة سجلات الطلب `POST /api/settings/purge-request-history`، مما يؤدي إلى حذف `call_logs` و `request_detail_logs` القديم وعناصر الطلب المحلي الموجودة ضمن `${DATA_DIR}/call_logs/`.
+التنظيف اليدوي لسجل الطلبات منفصل عن الاحتفاظ. تستدعي صفحة سجلات الطلب `POST /api/settings/purge-request-history`، مما يؤدي إلى حذف `call_logs` و `request_detail_logs` القديم وعناصر الطلب المحلية الموجودة ضمن `${DATA_DIR}/call_logs/`.
 
 يتم تعريف الإعدادات الافتراضية في `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
@@ -147,30 +135,26 @@ curl -X POST http://localhost:20128/api/keys \
 
 هذا الرأس يفعل** لا** تعطيل استخراج الذاكرة أو ذاكرة التخزين المؤقت الدلالية. أرسل `x-omniroute-no-memory: true` و `x-omniroute-no-cache: true` بجانبه عندما لا يجب أن يستمر الطلب في المحتوى في تلك الأنظمة الفرعية أيضًا.
 
-## واجهة REST API
+## REST API
 
-| نقطة النهاية                | الطريقة | الوصف                                       | المصادقة   |
-| --------------------------- | ------- | ------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET`   | إدخالات تدقيق إدارية مُرقّمة مع عوامل تصفية | management |
-| `/api/mcp/audit`            | `GET`   | إدخالات تدقيق أدوات MCP مُرقّمة             | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET`   | إحصاءات تدقيق MCP مُجمّعة                   | (open-sse) |
+| نقطة النهاية                | طريقة | وصف                                                | مصادقة      |
+| --------------------------- | ----- | -------------------------------------------------- | ----------- |
+| `/api/compliance/audit-log` | `GET` | إدخالات تدقيق المشرف المقسمة إلى صفحات مع المرشحات | إدارة       |
+| `/api/mcp/audit`            | `GET` | إدخالات تدقيق أداة MCP المرقّمة                     | (مفتوح-SSE) |
+| `/api/mcp/audit/stats`      | `GET` | إحصائيات تدقيق MCP المجمعة                         | (مفتوح-SSE) |
 
-لا تتوفر حاليًا نقطة نهاية لتصدير CSV — يمكنك التصدير من لوحة المعلومات أو الاستعلام
-عن قاعدة بيانات SQLite مباشرةً.
+لا يتم شحن أي نقطة نهاية لتصدير CSV اليوم. تصدير — من لوحة المعلومات أو الاستعلام عن قاعدة بيانات SQLite مباشرة.
 
-### الاستعلام عن `/api/compliance/audit-log`
+### الاستعلام `/api/compliance/audit-log`
 
-معاملات الاستعلام المدعومة (كلها اختيارية، وتستخدم جميع عوامل تصفية النصوص مطابقة
-`LIKE %value%`):
+معلمات الاستعلام المدعومة (جميعها اختيارية، وجميعها تستخدم مطابقة `LIKE %value%` لمرشحات النص):
 
-- `action`، `actor`، `target`، `resourceType` (أو `resource_type`)،
-  `status`، `requestId` (أو `request_id`)
-- `from` / `since`، `to` / `until` — طوابع زمنية بتنسيق ISO
-- `limit` (القيمة الافتراضية `50`، الحد الأدنى `1`، الحد الأقصى `500`)
-- `offset` (القيمة الافتراضية `0`، الحد الأقصى `10_000`)
+- `action` `actor` أو `target` `resourceType` (أو `resource_type`) أو `status` `requestId` (أو `request_id`)
+- `from` / `since` أو `to` / `until` — ISO الطوابع الزمنية أو التاريخ وحده (`YYYY-MM-DD`). التاريخ وحده يبدأ عند منتصف الليل UTC في `from` / `since` ويتضمن ذلك اليوم بأكمله، في UTC، في `to` / `until`
+- `limit` (الافتراضي `50`، min `1`، max `500`)
+- `offset` ( `0` الافتراضي، max `10_000`)
 
-الاستجابة عبارة عن مصفوفة JSON. تُعاد بيانات ترقيم الصفحات الوصفية في الترويسات:
-`x-total-count`، `x-page-limit`، `x-page-offset`.
+الاستجابة هي مجموعة JSON. يتم إرجاع البيانات التعريفية لترقيم الصفحات في الرؤوس: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

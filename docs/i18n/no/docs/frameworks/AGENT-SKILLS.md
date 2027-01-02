@@ -85,23 +85,25 @@ Generatoren bevarer innholdet mellom `<!-- skill:custom-start -->` og `<!-- skil
 
 ---
 
-## REST API-oppdagelse
+## REST API Discovery
 
-| Endepunkt                    | Metode | Beskrivelse                                                      | Autentisering  |
-| :--------------------------- | :----- | :--------------------------------------------------------------- | :------------- |
-| `/api/agent-skills`          | GET    | Vis katalog (valgfritt `?category=api\|cli\|config&area=<area>`) | ingen          |
-| `/api/agent-skills/{id}`     | GET    | Hent metadata for én ferdighet                                   | ingen          |
-| `/api/agent-skills/{id}/raw` | GET    | Hent SKILL.md som `text/markdown`                                | ingen          |
-| `/api/agent-skills/coverage` | GET    | Dekningsstatistikk (hvor mange SKILL.md-filer som finnes)        | ingen          |
-| `/api/agent-skills/generate` | POST   | Utløs generatoren (dryRun/prune/onlyIds)                         | administrasjon |
+| Endepunkt                    | Metode | Beskrivelse                                                       | Auth    |
+| :--------------------------- | :----- | :---------------------------------------------------------------- | :------ |
+| `/api/agent-skills`          | GET    | Listekatalog (valgfritt `?category=api\|cli\|config&area=<area>`) | ledelse |
+| `/api/agent-skills/{id}`     | GET    | Få metadata for enkeltferdigheter                                 | ledelse |
+| `/api/agent-skills/{id}/raw` | GET    | Hent SKILL.md som `text/markdown`                                 | ledelse |
+| `/api/agent-skills/coverage` | GET    | Dekningsstatistikk (hvor mange SKILL.md filer finnes)             | ledelse |
+| `/api/agent-skills/generate` | POST   | Triggergenerator (dryRun/prune/onlyIds)                           | ledelse |
 
-Eksempel — vis alle API-ferdigheter:
+Når dashbordpålogging er av, er de fire GET-rutene åpne og `generate` krever fortsatt autentisering. Når pålogging er på, legg til `-H "Authorization: Bearer YOUR_KEY"` i `GET /api/agent-skills` eksemplene i denne veiledningen, med en API nøkkel som har `manage` omfanget. GitHub eksemplet trenger ingen nøkkel. Send nøkkelen til en annen maskin bare over HTTPS.
+
+Eksempel — liste alle API ferdigheter:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Eksempel — hent én SKILL.md:
+Eksempel — hente en enkelt SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) for protokolldetaljer.
 | `omni-sync-cloud`      | sync-sky            | Skysynkronisering                       |
 | `omni-db-backups`      | db-sikkerhetskopier | Database sikkerhetskopier               |
 | `omni-webhooks`        | webhooks            | Webhook hendelsessender                 |
-| `omni-mcp`             | mcp                 | MCP server (110 verktøy, 3 transporter) |
+| `omni-mcp`             | mcp                 | MCP server (stdio, SSE, HTTP stream)    |
 | `omni-agents-a2a`      | agents-a2a          | A2A agent protokoll                     |
 | `omni-version-manager` | versjonsbehandler   | Versjons- og oppdateringshåndtering     |
 | `omni-inference`       | slutning            | Direkte slutninger / fullføringer       |
@@ -200,9 +202,9 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) for protokolldetaljer.
 
 ### Arbeidsflyt for konfigurasjon (1)
 
-| ID                 | Område           | Inngangspunkt                        |
-| :----------------- | :--------------- | :----------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI -konfigurasjonsarbeidsflyt |
+| ID                 | Område           | Inngangspunkt                       |
+| :----------------- | :--------------- | :---------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI-konfigurasjonsarbeidsflyt |
 
 ---
 
@@ -212,10 +214,10 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) for protokolldetaljer.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Oppdagelse via MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
@@ -240,7 +242,7 @@ table = resp.json()["result"]["artifacts"][0]["content"]
 # table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Direkte GitHub -råhenting (ingen server kreves)
+### 4. Direkte GitHub-råhenting (ingen server kreves)
 
 ```bash
 BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"

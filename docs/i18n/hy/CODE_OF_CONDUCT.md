@@ -48,7 +48,7 @@
 
 Վիրավորական, անհանգստացնող կամ այլ կերպ անընդունելի վարքագծի դեպքերը կարող են հաղորդվել համայնքի ղեկավարներին, որոնք պատասխանատու են կիրարկման համար՝ բացելով մասնավոր անվտանգության խորհրդատվություն՝
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-կամ էլփոստով սպասարկողին diegosouza.pw@outlook.com հասցեով: Անվտանգության համար զգայուն միջադեպերի համար տե՛ս [`SECURITY.md`](SECURITY.md) : Բոլոր բողոքները կվերանայվեն և կուսումնասիրվեն արագ և արդարացիորեն:
+կամ էլփոստով սպասարկողին <diegosouza.pw@outlook.com> հասցեով: Անվտանգության համար զգայուն միջադեպերի համար տե՛ս [`SECURITY.md`](SECURITY.md) : Բոլոր բողոքները կվերանայվեն և կուսումնասիրվեն արագ և արդարացիորեն:
 
 Բոլոր համայնքների ղեկավարները պարտավոր են հարգել ցանկացած միջադեպի թղթակցի գաղտնիությունը և անվտանգությունը:
 
@@ -99,15 +99,13 @@
 
 ## Վերագրում
 
-Սույն Վարքագծի կանոնագիրքը հարմարեցված է [Contributor Covenant][homepage]-ից՝
-2.1 տարբերակից, որը հասանելի է հետևյալ հասցեում՝
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html։
+Այս Վարքականոնը մշակված է [Contributor Covenant][homepage] ից, 2.1 տարբերակից, որը հասանելի է այստեղ
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Համայնքի վրա ազդեցության ուղեցույցները ոգեշնչված են [Mozilla-ի վարքագծի կանոնագրքի
-կիրարկման աստիճանակարգից](https://github.com/mozilla/diversity)։
+Համայնքի ազդեցության ուղեցույցները ոգեշնչվել են [Mozilla-ի վարքագծի կանոնագրքի կիրարկման սանդուղքից](https://github.com/mozilla/diversity) :
 
-[homepage]: https://www.contributor-covenant.org
+[հիմնական էջ]: https://www.contributor-covenant.org
 
-Սույն վարքագծի կանոնագրքի վերաբերյալ տարածված հարցերի պատասխանների համար տե՛ս ՀՏՀ-ն՝
-https://www.contributor-covenant.org/faq հասցեում։ Թարգմանությունները հասանելի են
-https://www.contributor-covenant.org/translations հասցեում։
+Այս վարքականոնի վերաբերյալ ընդհանուր հարցերի պատասխանների համար տե՛ս FAQ ն
+<https://www.contributor-covenant.org/faq>. Թարգմանությունները հասանելի են հասցեով
+<https://www.contributor-covenant.org/translations>.

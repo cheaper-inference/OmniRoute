@@ -10,24 +10,24 @@
 
 ---
 
-## የይዘት ማውጫ
+## ማውጫ
 
-- [የዋጋ አወጣጥ በአጭሩ](#-pricing-at-a-glance)
-- [የአጠቃቀም ሁኔታዎች](#-use-cases)
+- [የዋጋ አሰጣጥ በጨረፍታ](#-pricing-at-a-glance)
+- [ጉዳዮችን ተጠቀም](#-use-cases)
 - [የአቅራቢ ማዋቀር](#-provider-setup)
-- [የCLI ውህደት](#-cli-integration)
+- [CLI ውህደት](#-cli-integration)
 - [ማሰማራት](#-deployment)
 - [የሚገኙ ሞዴሎች](#-available-models)
 - [የላቁ ባህሪያት](#-advanced-features)
-- [ራስ-ሰር ማስተላለፍ (ያለ ውቅረት)](#-auto-routing-zero-config)
-- [የMCP እና A2A ውህደት](#-mcp--a2a-integration)
-- [የክህሎቶች ሥርዓት](#-skills-system)
-- [የማስታወሻ ሥርዓት](#-memory-system)
-- [Webhooks](#-webhooks)
-- [የደመና ወኪሎች](#-cloud-agents)
-- [ፕሮግራማዊ አስተዳደር](#-programmatic-management)
+- [ራስ-ሰር መስመር (ዜሮ-ውቅር)](#-auto-routing-zero-config)
+- [MCP & A2A ውህደት](#-mcp--a2a-integration)
+- [የክህሎት ስርዓት](#-skills-system)
+- [የማህደረ ትውስታ ስርዓት](#-memory-system)
+- [የድር መንጠቆዎች](#-webhooks)
+- [የደመና ወኪሎች](#️-cloud-agents)
+- [የፕሮግራም አስተዳደር](#️-programmatic-management)
 - [ውስጣዊ CLI](#-internal-cli)
-- [የዴስክቶፕ መተግበሪያ (Electron)](#-desktop-application-electron)
+- [የዴስክቶፕ መተግበሪያ (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -253,6 +253,8 @@ Dashboard → Connect Kiro → AWS Builder ID ወይም Google/GitHub → በወ
 
 ጥምር ካርዶችን በቀጥታ ወደ ውስጥ እንደገና መደርደር ይችላሉ።** ዳሽቦርድ → Combos** በእያንዳንዱ ካርድ ላይ መያዣውን በመጎተት. ትዕዛዙ በ SQLite ውስጥ ተከማችቶ እንደገና ሲጫን ወደነበረበት ይመለሳል።
 
+የውይይት ኢላማ ለሌለው ጥምር ካርዱ ለእያንዳንዱ ባዶ ላልሆነ የችሎታ መንገድ የተዋቀሩ ኢላማዎችን ብዛት ያሳያል። ኢላማዎች ካሉት ወይም በመጀመሪያ የተዋቀረ ችሎታ ላይ ከሆነ በቻት ላይ አርትዖት ይከፈታል። በመመሪያው ሁነታ, የእርምጃዎች ደረጃ የተመረጠውን የመንገድ ግቦችን ያሳያል; ከደረጃዎች የመቀየር ችሎታዎች ያንን ደረጃ ክፍት ያደርገዋል።
+
 ### አቅራቢ፣ ሞዴል ወይም መለያ ያግኙ
 
 Combo ፍጠር ወይም አርትዕ ውስጥ፣ ደረጃ በደረጃ አቅራቢ፣ ሞዴል፣ መለያ እና ጥምር ማጣቀሻ መራጮች የአካባቢ መፈለጊያ መስክን ያካትታሉ። በሚታየው ስም፣ መለያ፣ አቅራቢ ተለዋጭ ስም ወይም የሞዴል ምንጭ ይፈልጉ፣ ከዚያ ውጤቱን ጠቅ ያድርጉ ወይም የቀስት ቁልፎችን ይጠቀሙ እና ያስገቡ። በርካታ የፍለጋ ቃላት ሁሉም መዛመድ አለባቸው። ፍለጋውን ማጽዳት ወይም Escape ን መጫን የተመረጠውን እሴት ሳይለወጥ ይተዋል.
@@ -367,10 +369,10 @@ API ቁልፍ፦ [ከዳሽቦርድ]
 
 ## 🚀 ማሰማራት
 
-### ዓለም አቀፍ npm መጫን (የሚመከር)
+### ግሎባል npm install (የሚመከር)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -436,7 +438,7 @@ OmniRoute በማይፈልጉበት ጊዜ፣ ለንፁህ ማስወገጃ ሁለ
 | ትዕዛዝ                     | ድርጊት                                                                   |
 | ------------------------ | ---------------------------------------------------------------------- |
 | `npm run uninstall`      | የስርዓት መተግበሪያን ያስወግዳል ግን** የእርስዎን DB እና ውቅሮች ይጠብቃል።** በ `~/.omniroute`. |
-| `npm run uninstall:full` | መተግበሪያውን AND በቋሚነት ያስወግዳል** ሁሉንም አወቃቀሮች፣ ቁልፎች እና የውሂብ ጎታዎችን ይሰርዛል** .  |
+| `npm run uninstall:full` | መተግበሪያው AND በቋሚነት ያስወግዳል** ሁሉንም አወቃቀሮች፣ ቁልፎች እና የውሂብ ጎታዎችን ይሰርዛል** .   |
 
 > ማሳሰቢያ፡ እነዚህን ትዕዛዞች ለማስኬድ ወደ OmniRoute ፕሮጀክት ማህደር (ክሎድ ካደረጉት) ይሂዱ እና ያሂዱ። በአማራጭ፣ በአለምአቀፍ ደረጃ ከተጫነ በቀላሉ `npm uninstall -g omniroute` ማሄድ ይችላሉ።
 
@@ -537,60 +539,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -598,11 +600,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -619,7 +621,7 @@ post_install() {
 | `HOSTNAME`                                     | ማዕቀፍ ነባሪ                                            | አስረው አስተናጋጅ (Docker ነባሪ ወደ `0.0.0.0`)                                                                 |
 | `NODE_ENV`                                     | የሩጫ ጊዜ ነባሪ                                          | ለማሰማራት `production` አዘጋጅ                                                                              |
 | `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                            | የህዝብ መሰረት URL ወደ ዳሽቦርዱ ወጣ እና ለአገልጋዩ ተጋልጧል (የቆየ `BASE_URL` ይተካዋል)                                      |
-| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | የክላውድ ማመሳሰል የመጨረሻ ነጥብ ቤዝ URL (የቆየ `CLOUD_URL` ን ይተካዋል)                                                |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | የክላውድ ማመሳሰል የመጨረሻ ነጥብ ቤዝ URL (የቆየ `CLOUD_URL` ይተካዋል)                                                  |
 | `API_KEY_SECRET`                               | _(በራስ-ሰር የተፈጠረ)_                                    | HMAC ሚስጥር ለተፈጠሩ API ቁልፎች — በራስ ሰር የተፈጠረ እና በ `server.env` ጸንቷል                                        |
 | `REQUIRE_API_KEY`                              | `false`                                             | Bearer API ቁልፍን በ `/v1/*` ላይ ያስፈጽሙ                                                                    |
 | `ALLOW_API_KEY_REVEAL`                         | `false`                                             | የተረጋገጡ የዳሽቦርድ ተጠቃሚዎች ሙሉ የተከማቹ API ቁልፍ እሴቶችን በፍላጎት እንዲያሳዩ ይፍቀዱላቸው                                      |
@@ -645,9 +647,9 @@ post_install() {
 
 > ከታች ያለው ዝርዝር ለv3.8.0 ከ `open-sse/config/providerRegistry.ts` ተመርጧል። የክላውድ ካታሎጎች (Gemini፣ OpenRouter፣ ወዘተ.) ሙሉ የቀጥታ ካታሎግ ክፍት እንዲሆን በተለዋዋጭ — ተመሳስለዋል።** ዳሽቦርድ → አቅራቢዎች → [አቅራቢ] → የሚገኙ ሞዴሎች** ወይም `GET /api/models/catalog` ይደውሉ .
 >
-> የአቅራቢው አብሮገነብ ዝርዝር ከተዘዋወረ ይጠቀሙ** ከ/ሞዴሎች አስመጣ** በዚያ ገጽ ላይ (ወይም አንቃ** ራስ-አመሳስል** ) ቀጥታ ወደ ላይ ያለውን ካታሎግ ለመሳብ። ይህ በ v3.8.50 ለ LLM7.io (`gemini-3.1-flash-lite`) እና UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ተረጋግጧል። በተመሳሳይ የፍተሻ ማለፊያ ጊዜ የአበባ ዘር ስርጭት ስም-አልባ መዳረሻ ወደላይ-የተገደበ ቆየ።
+> የአቅራቢው አብሮገነብ ዝርዝር ከተዘዋወረ ይጠቀሙ** ከ /models አስመጣ** በዚያ ገጽ ላይ (ወይም አንቃ** ራስ-አመሳስል** ) ቀጥታ ወደ ላይ ያለውን ካታሎግ ለመሳብ። ይህ በ v3.8.50 ለ LLM7.io (`gemini-3.1-flash-lite`) እና UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ተረጋግጧል። በተመሳሳይ የፍተሻ ማለፊያ ጊዜ የአበባ ዘር ስርጭት ስም-አልባ መዳረሻ ወደላይ-የተገደበ ቆየ።
 
-**Claude ኮድ (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ጥረት ደረጃዎች: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`) `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -671,7 +673,7 @@ post_install() {
 
 **Mistral (`mistral/`)** — በአውሮፓ ህብረት የተስተናገደ `mistral/mistral-large-latest`፣ `mistral/mistral-medium-3-5` (ጡረታ 2027-04-30፣ `mistral/mistral-large-4` ይጠቀሙ)፣ `mistral/mistral-small-latest`፣ `mistral/codestral-latest` (Mistral retires Codestral በ2026-12-31፣ OmniRoute ከዚያ ቀን ጀምሮ በ410 ውድቅ አድርጓል)
 
-**ግራ መጋባት (`pplx/`)** — ፍለጋ-የተጨመረ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — ፍለጋ-የተጨመረ `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — ክፍት ምንጭ `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ነጻ)፣ `together/meta-llama/Llama-Vision-Free`፣ `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`፣ `together/deepseek-ai/DeepSeek-R1`፣ `together/Qwen/Qwen3-235B-A22B`፣ `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -689,7 +691,7 @@ post_install() {
 
 **Gemini (Google ደመና `gemini/`)** በቀጥታ የተመሳሰለ በ API ቁልፍ ከ Google — ምንም የማይንቀሳቀስ ዝርዝር የለም። የመግቢያ ቁልፍ ያገናኙ** ዳሽቦርድ → አቅራቢዎች** ከዚያም ተጠቀም** የሚገኙ ሞዴሎች** የአሁኑን ካታሎግ ለማስመጣት (ለምሳሌ `gemini/gemini-3-pro`፣ `gemini/gemini-3-flash`)።
 
-#### Vertex AI ከመተግበሪያ ነባሪ ምስክርነቶች ጋር
+### Vertex AI ከመተግበሪያ ነባሪ ምስክርነቶች ጋር
 
 ADC በነባሪ ጠፍቷል። መጀመሪያ `OMNIROUTE_VERTEX_ADC=true` በአገልጋዩ ላይ ያቀናብሩ፡ ቁልፍ የሌለው የቨርቴክስ ግንኙነት የ OmniRoute አስተናጋጁን የራሱን Google Cloud ማንነት እንዲጠቀም ያስችለዋል።
 
@@ -741,7 +743,17 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 አብሮ የተሰራ ለመላክ**Anthropic** የኤፒአይ-ቁልፍ ግንኙነት በመግቢያው በኩል፣ ግንኙነቱን ያርትዑ፣ ይምረጡ** የላቀ፡ መሰረት URL ይሽሩ** , እና የመግቢያ መንገዱን ሙሉ የመልዕክቶች የመጨረሻ ነጥብ ያስገቡ, ለምሳሌ `https://gateway.example/v1/messages?deployment=blue`. OmniRoute ያንን URL ለጥያቄዎች እና ለግንኙነት ፍተሻ ይጠቀማል። `beta=true` የሚጨምረው መጠይቁ `beta` መለኪያ ከሌለው እና የቀረውን መጠይቁን በጽሑፍ ሲተው ብቻ ነው፣ ስለዚህ የተፈረመ URL መስራቱን ይቀጥላል። የማይተነተን URL ወይም `http` ወይም `https` ያልሆነ ወደ `api.anthropic.com` ከመመለስ ይልቅ ጥያቄውን ይወድቃል።
 
-የመጨረሻው ነጥብ የሚመለከተው API ቁልፎችን ብቻ ነው። በዚህ ግንኙነት ላይ የ Claude OAuth ማስመሰያ (`sk-ant-oat…`) Anthropic የመጨረሻ ነጥብ ያስቀምጣል። የማዋቀር ቶከኖች በ Claude ኮድ አቅራቢው ላይ ናቸው፣ [Claude ኮድን ከ `claude setup-token` ማስመሰያ ጋር](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ይመልከቱ።
+የመጨረሻው ነጥብ የሚመለከተው API ቁልፎችን ብቻ ነው። በዚህ ግንኙነት ላይ የ Claude OAuth ማስመሰያ (`sk-ant-oat…`) Anthropic የመጨረሻ ነጥብ ያስቀምጣል። የማዋቀር ቶከኖች በ Claude Code አቅራቢው ላይ ናቸው፣ [Claude Code ከ `claude setup-token` ማስመሰያ ጋር](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ይመልከቱ።
+
+### Amazon Bedrock guardrails
+
+ለእያንዳንዱ የግንኙነት ጥያቄ የቤድሮክ ጥበቃን ለመተግበር እነዚህን ቁልፎች በ `providerSpecificData` (ለምሳሌ በ `PUT /api/providers/{id}` በኩል) ያድርጉ። ዳሽቦርዱ ለእነሱ ምንም መስክ የለውም፡-
+
+- `guardrailIdentifier`: ጠባቂው ID ወይም ARN. ያለሱ, ምንም ጠባቂ አይላክም.
+- `guardrailVersion`: የሚጠቀመው ስሪት. ነባሪው `DRAFT` ነው።
+- `guardrailTrace`: `enabled`, `disabled` ወይም `enabled_full`. አማራጭ ነው።
+
+የጥበቃ ሀዲዱ ውይይትን በዥረት ወይም ያለዥረት ይሸፍናል። መክተትን አይሸፍንም.
 
 ### ብጁ ክፍት AI-ተኳሃኝ አቅራቢዎች
 
@@ -772,7 +784,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` (ኢንቲጀር፣ 1–1024) — ለ OpenAI የውይይት-ቅርጸት ተኳሃኝ ግንኙነቶች መተላለፊያቸው ረጅም የመሳሪያ ስሞችን የማይቀበል። ረዣዥም ስሞች እንደ አጭር ተለዋጭ ስም ይላካሉ እና በምላሹ ወደነበሩበት ይመለሳሉ። OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go እና ሙሴ ኮድ አስቀድሞ ምንም ቅንብር የሌላቸው ከ64 ቁምፊዎች በላይ ስም ተሰጥቶታል። የግንኙነት እሴት የ Azure OpenAI / Azure AI Foundry ነባሪ (ከጠንካራ መግቢያ በር ጀርባ ያለው የ Azure ግንኙነት) ይተካዋል እና ለብጁ ተስማሚ የሆነ መስቀለኛ መንገድ ገደቡን ያዘጋጃል። OpenAI, Mistral, NVIDIA, OpenCode Zen/Go እና ሙሴ ኮድ የመመዝገቢያ ገደባቸውን ይጠብቃሉ እና ችላ ይበሉት።
 - `quotaEndpoint` — የጌትዌይው quota/credits መጨረሻ ነጥብ፣ ለዳሽቦርድ ኮታ ስትሪፕ እና ኮታ-አዋቂ ማዘዋወር ያንብቡ። በሁለቱም በ OpenAI- እና Anthropic-ተኳሃኝ ግንኙነቶች ላይ ይሰራል; ሙሉው ቅርጽ በ `open-sse/services/usage/openaiCompatible.ts` ውስጥ ተመዝግቧል.
-- `cache.cacheControlPassthrough`: የደንበኛ `cache_control` ማርከሮችን በOpenAI-ቅርጸት ጥያቄዎች ለማስቀመጥ ወደ `"openai-format"` ያቀናብሩት፣ እንደ LiteLLM ወይም አንትሮፖኒክ-ተኳሃኝ ፕሮክሲዎች ላሉ ዥረቶች። በነባሪነት ጠፍቷል። ክፍት AI-ተኳሃኝ ግንኙነቶች እንዲሁ በዳሽቦርዱ ውስጥ አላቸው ፣ እንደ** መሸጎጫ መቆጣጠሪያ ማለፊያ** በግንኙነቶች አክል እና አርትዕ ውስጥ። ይህ አማራጭ በራሱ በቂ አይደለም. ጋር** የደንበኛ መሸጎጫ መቆጣጠሪያ** በአውቶማቲክ (ነባሪ) ላይ ማርከሮች የሚቀመጡት ለ Claude ኮድ ጥያቄዎች ብቻ ነው፣ እና ግንኙነቱ እንዲሁ `cache.supportsPromptCaching` ወደ `true` ሲያቀናብር ብቻ ነው፣ ከዚህ በታች ባለው ምሳሌ እንደሚታየው። ለእያንዳንዱ ደንበኛ እነሱን ለማቆየት፣ ይምረጡ** ሁል ጊዜ ይንከባከቡ** በምትኩ. `PUT` ሙሉውን `cache` ነገር ይተካዋል፣ ስለዚህ ሁለቱንም ቁልፎች ይላኩ።
+- `cache.cacheControlPassthrough`: የደንበኛ `cache_control` ማርከሮችን በOpenAI-ቅርጸት ጥያቄዎች ለማስቀመጥ ወደ `"openai-format"` ያቀናብሩት፣ እንደ LiteLLM ወይም አንትሮፖኒክ-ተኳሃኝ ፕሮክሲዎች ላሉ ዥረቶች። በነባሪነት ጠፍቷል። ክፍት AI-ተኳሃኝ ግንኙነቶች በዳሽቦርዱ ውስጥም አላቸው፣ እንደ** መሸጎጫ መቆጣጠሪያ ማለፊያ** በግንኙነቶች አክል እና አርትዕ ውስጥ። ይህ አማራጭ በራሱ በቂ አይደለም. ጋር** የደንበኛ መሸጎጫ መቆጣጠሪያ** በአውቶማቲክ (ነባሪ) ላይ ማርከሮች የሚቀመጡት ግንኙነቱ እንዲሁ `cache.supportsPromptCaching` ወደ `true` ሲያቀናብር ብቻ ነው፣ ከዚህ በታች ባለው ምሳሌ ላይ እንደሚታየው። ያለዚያ ቁልፍ እነሱን ለማቆየት፣ ማለፊያውን ይተውት እና ያቀናብሩ** የደንበኛ መሸጎጫ መቆጣጠሪያ** ወደ** ሁል ጊዜ ይንከባከቡ** . `PUT` ሙሉውን `cache` ነገር ይተካዋል፣ ስለዚህ ሁለቱንም ቁልፎች ይላኩ።
 
 ```json
 {
@@ -808,9 +820,9 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-በግልጽ ለተፈቀደ አቻ URL የተላኩ ጥያቄዎች ብቻ የ `X-OmniRoute-Peer-Trace` ራስጌ ይቀበላሉ። መግቢያ በር ተደጋጋሚ ምሳሌ ID ወይም የተዳከመ የሆፕ በጀት ከ HTTP `508 Loop Detected` ጋር ውድቅ ያደርጋል። ተራ ወደላይ አቅራቢዎች ምንም አቻ ሜታዳታ አይቀበሉም።
+በግልጽ ለተፈቀደ አቻ URL የተላኩ ጥያቄዎች ብቻ የ `X-OmniRoute-Peer-Trace` ራስጌ ይቀበላሉ። መግቢያ በር ተደጋጋሚ ምሳሌ ID ወይም የተዳከመ የሆፕ በጀት ከ HTTP `508 Loop Detected` ጋር ውድቅ ያደርጋል። ተራ ጅረት አቅራቢዎች ምንም አቻ ዲበዳታ አይቀበሉም።
 
-የአቻ ሰንሰለት ማድረግ የውሂብ ጎታ ማባዛት ወይም አስተናጋጅ አለመሳካት አይደለም። እያንዳንዱ መግቢያ በር ራሱን የቻለ SQLite ሁኔታን፣ መሸጎጫዎችን፣ የዋጋ ቆጣሪዎችን እና ክፍለ ጊዜዎችን ያቆያል። ለ active/passive ወይም active/active ተገኝነት በጤና የተረጋገጠ የተገላቢጦሽ ፕሮክሲ ወይም የደንበኛ ውድቀትን ተጠቀም እና መቼም አንድ SQLite ዳታቤዝ ወደ ብዙ አሂድ OmniRoute አብነቶች አትጫን።
+የአቻ ሰንሰለት ማባዛት ወይም አስተናጋጅ አለመሳካት የውሂብ ጎታ አይደለም። እያንዳንዱ መግቢያ በር ራሱን የቻለ SQLite ሁኔታን፣ መሸጎጫዎችን፣ የዋጋ ቆጣሪዎችን እና ክፍለ ጊዜዎችን ያቆያል። ለ active/passive ወይም active/active ተገኝነት በጤና የተረጋገጠ የተገላቢጦሽ ፕሮክሲ ወይም የደንበኛ ውድቀትን ተጠቀም እና መቼም አንድ SQLite ዳታቤዝ ወደ ብዙ አሂድ OmniRoute አብነቶች አትጫን።
 
 ### የወሰኑ አቅራቢ መንገዶች
 
@@ -866,7 +878,7 @@ curl http://localhost:20128/api/models/catalog
 - የሚተዳደሩ ፈጣን ዋሻዎች በተከለከሉ ኮንቴይነሮች ውስጥ ጫጫታ ያለውን QUIC UDP ቋት ማስጠንቀቂያዎችን ለማስቀረት ወደ HTTP/2 ትራንስፖርት ነባሪ።
 - የሚተዳደረውን የትራንስፖርት ምርጫ ለመሻር ከፈለጉ `CLOUDFLARED_PROTOCOL=quic` ወይም `auto` ያዘጋጁ
 - ከሚተዳደረው ማውረጃ ይልቅ ቀድሞ የተጫነ `cloudflared` ሁለትዮሽ መጠቀም ከመረጡ `CLOUDFLARED_BIN` ያዘጋጁ
-- Cloudflare Quick Tunnel፣ Tailscale Funnel እና ngrok Tunnel panels ሊታዩ ወይም ሊደበቁ ይችላሉ።** ቅንብሮች → መልክ** . ፓነልን መደበቅ መሿለኪያ መሮጡን አያቆምም።
+- Cloudflare ፈጣን ዋሻ፣ Tailscale Funnel እና ngrok መሿለኪያ ፓነሎች ሊታዩ ወይም ሊደበቁ ይችላሉ።** ቅንብሮች → መልክ** . ፓነልን መደበቅ መሿለኪያ መሮጡን አያቆምም።
 
 ### LLM ጌትዌይ ኢንተለጀንስ (ደረጃ 9)
 
@@ -878,7 +890,7 @@ curl http://localhost:20128/api/models/catalog
 
 ### ተርጓሚ የመጫወቻ ሜዳ
 
-በ በኩል መድረስ** ዳሽቦርድ → ተርጓሚ** . OmniRoute በአቅራቢዎች መካከል API ጥያቄዎችን እንዴት እንደሚተረጉም ያርሙ እና በዓይነ ሕሊናዎ ይመልከቱ።
+በ በኩል መድረስ** ዳሽቦርድ → ተርጓሚ** . OmniRoute በአቅራቢዎች መካከል API ጥያቄዎችን እንዴት እንደሚተረጉም ማረም እና በዓይነ ሕሊናህ ተመልከት።
 
 | ሁነታ           | ዓላማ                                                                 |
 | ------------- | ------------------------------------------------------------------- |
@@ -891,20 +903,20 @@ curl http://localhost:20128/api/models/catalog
 
 - ለምን የተወሰነ client/provider ጥምረት እንዳልተሳካ ያርሙ
 - የአስተሳሰብ መለያዎች፣ የመሳሪያ ጥሪዎች እና የስርዓት ጥያቄዎች በትክክል እንደሚተረጎሙ ያረጋግጡ
-- OpenAI፣ Claude፣ Gemini እና ምላሾች API ቅርጸቶች መካከል የቅርጸት ልዩነቶችን ያወዳድሩ
+- OpenAI፣ Claude፣ Gemini እና Responses API ቅርጸቶች መካከል የቅርጸት ልዩነቶችን ያወዳድሩ
 
 ---
 
 ### የማዞሪያ ስልቶች
 
-በ በኩል ያዋቅሩ** ዳሽቦርድ → Settings → Routing** . ዳሽቦርዱ በጣም ጥቅም ላይ የዋሉ ስድስት ስልቶችን ያጋልጣል; combos እና ራስ-ራውተር ውስጣዊ ሰፊ ስብስብን ይደግፋሉ.
+በ በኩል ያዋቅሩ** ዳሽቦርድ → Settings → Routing** . ዳሽቦርዱ በጣም ጥቅም ላይ የዋሉ ስድስት ስልቶችን ያጋልጣል; combos እና ራስ-ራውተር ከውስጥ ሰፋ ያለ ስብስብን ይደግፋሉ።
 
 **ዳሽቦርድ-የሚታዩ ስልቶች (የመለያ ደረጃ ማዘዋወር)**
 
-| ስልት                      | መግለጫ                                                                      |
+| ስትራቴጂ                    | መግለጫ                                                                      |
 | ------------------------ | ------------------------------------------------------------------------- |
-| **መጀመሪያ ሙላ**             | የቅድሚያ ቅደም ተከተሎችን ይጠቀማል — የመጀመሪያ ደረጃ መለያ እስከማይገኝ ድረስ ሁሉንም ጥያቄዎች ያስተናግዳል።   |
-| **ክብ ሮቢን**               | ሊዋቀር በሚችል ተለጣፊ ገደብ በሁሉም መለያዎች ውስጥ ዑደቶች (ነባሪ፡ 3 ጥሪዎች በአንድ መለያ)             |
+| **መጀመሪያ ሙላ**             | — የመጀመሪያ ደረጃ መለያዎችን በቅደም ተከተል ይጠቀማል እስከማይገኝ ድረስ ሁሉንም ጥያቄዎች ያስተናግዳል።       |
+| **ክብ ሮቢን**               | ሊዋቀር በሚችል ተለጣፊ ገደብ በሁሉም መለያዎች ውስጥ ዑደቶች (በነባሪ፡ 3 ጥሪዎች በአንድ መለያ)            |
 | **P2C (የሁለት ምርጫዎች ኃይል)** | 2 የዘፈቀደ አካውንቶችን እና መንገዶችን ወደ ጤናማው አንድ — ይመርጣል ከጤና ግንዛቤ ጋር                 |
 | **በዘፈቀደ**                | Fisher-Yates shuffleን በመጠቀም ለእያንዳንዱ ጥያቄ በዘፈቀደ መለያ ይመርጣል                   |
 | **በትንሹ ጥቅም ላይ የዋለ**      | ትራፊክን በእኩል በማሰራጨት በጣም ጥንታዊ በሆነው `lastUsedAt` የጊዜ ማህተም ወደ መለያው የሚወስዱ መንገዶች |
@@ -921,11 +933,11 @@ curl http://localhost:20128/api/models/catalog
 - `auto` — በሁሉም እጩዎች ላይ የሚመራ
 - `lkgp` (የመጨረሻው የታወቀው ጥሩ አቅራቢ) — ለመጨረሻው ስኬታማ አገልግሎት አቅራቢ ይሰካል፣ ከዚያ ወደ ደንቦች ይመለሳል።
 - `context-optimized` — ሞዴሉን በመጀመሪያ ከሚታወቀው ትልቁ መስኮት ጋር ይሞክራል።
-- ውይይቱ ወደ ሌላ መለያ ሲዘዋወር `context-relay` — የቅድሚያ ትዕዛዝ እና የእጅ ማጥፋት ማጠቃለያ
+- `context-relay` — የቅድሚያ ትዕዛዝ እና ውይይቱ ወደ ሌላ መለያ ሲዘዋወር የእጅ ማቅረቢያ ማጠቃለያ
 
 #### ውጫዊ ተለጣፊ ክፍለ ጊዜ ራስጌ
 
-ለውጫዊ ክፍለ-ጊዜ ዝምድና (ለምሳሌ፣ Claude Code/Codex ወኪሎች ከተገላቢጦሽ ፕሮክሲዎች በስተጀርባ)፣ ይላኩ፡-
+ለውጫዊ ክፍለ ጊዜ ዝምድና (ለምሳሌ፡- Claude Code/Codex ወኪሎች በተገላቢጦሽ ፕሮክሲዎች ጀርባ)፣ ይላኩ፡-
 
 ```http
 X-Session-Id: your-session-key
@@ -965,11 +977,11 @@ Chain: production-fallback
 
 ### የተለመዱ የአቅራቢዎች ጥምር እና የማዞሪያ ቅጦች
 
-በ OmniRoute ውስጥ ብዙ አቅራቢዎችን ለማጣመር እና በመካከላቸው ለማስኬድ ምሳሌዎች እዚህ አሉ።
+በ OmniRoute ውስጥ ብዙ አቅራቢዎችን ለማጣመር እና በመካከላቸው ለማስኬድ ምሳሌ ምሳሌዎች እዚህ አሉ።
 
-#### 1. የኮዲንግ ኤጀንት ኮምቦ፡ ከፍተኛ-መጨረሻ ምክንያት ከ Cost/Speed Fallback ጋር
+#### 1. የኮዲንግ ወኪል ኮምቦ፡ ከፍተኛ-መጨረሻ ምክንያት ከ Cost/Speed Fallback ጋር
 
-ለኮዲንግ ወኪሎች (OpenCode, Claude ኮድ, Cursor, Cline) ተስማሚ. መጀመሪያ ላይ ወደ ድንበር አመክንዮ ሞዴሎች የሚወስዱ መንገዶች፣ በኮታ ድካም ወይም ስህተቶች ላይ ወደ ፈጣን ኮድ ማድረጊያ ሞዴሎች ይመለሳሉ።
+ለኮዲንግ ወኪሎች (OpenCode, Claude Code, Cursor, Cline) ተስማሚ. መጀመሪያ ወደ ድንበር አመክንዮ ሞዴሎች የሚወስዱ መንገዶች፣ በኮታ ድካም ወይም ስህተቶች ላይ ወደ ፈጣን ኮድ ማድረጊያ ሞዴሎች ይመለሳሉ።
 
 - **ዳሽቦርድ** Combos → አዲስ ጥምር → ስም `agent-coding` → ስልት `Priority`
 - **ሞዴሎች** :
@@ -997,7 +1009,7 @@ curl -X POST http://localhost:20128/api/combos \
 
 ያለ API ወጪዎች የስራ ጊዜን ከፍ ለማድረግ ብዙ ነፃ-ደረጃ እና ቁልፍ የሌላቸው አቅራቢዎችን ያሰራል።
 
-- **ስልት** `Least Used` ወይም `Round Robin` (ጭነቱን በኮታዎች ላይ ያከፋፍላል)
+- **ስትራቴጂ** `Least Used` ወይም `Round Robin` (ጭነቱን በኮታዎች ላይ ያከፋፍላል)
 - **ሞዴሎች** :
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
@@ -1014,7 +1026,7 @@ omniroute combo create free-stack \
 
 የምስል ግንዛቤን እና ኮድ ማመንጨትን ለሚያካትቱ የስራ ፍሰቶች ልዩ የእይታ ሞዴሎችን ከከፍተኛ ፍጥነት የጽሑፍ ማመንጨት ጋር ማጣመር።
 
-- **ስርዓተ-ጥለት** : ራዕይ-የሚችሉ ሞዴሎችን መጀመሪያ የሚዘረዝር እና ባለከፍተኛ text/code ሞዴል የመጨረሻውን የሚዘረዝር `Priority` ጥምር።
+- **ስርዓተ-ጥለት** : ራዕይ-የሚችሉ ሞዴሎችን መጀመሪያ የሚዘረዝር `Priority` ጥምር እና ከፍተኛ-ግፊት ያለው text/code ሞዴል የመጨረሻው።
 - **ሞዴሎች** :
   1. `gemini/gemini-2.5-pro` (ጠንካራ image/multimodal የመረዳት ችሎታ)
   2. `openai/gpt-4o` (የተመጣጠነ እይታ እና የመሳሪያ አጠቃቀም)
@@ -1026,17 +1038,18 @@ omniroute combo create free-stack \
 
 በ በኩል ያዋቅሩ** ዳሽቦርድ → ቅንጅቶች → የመቋቋም ችሎታ** .
 
-OmniRoute ከአምስት አካላት ጋር በአቅራቢ ደረጃ የመቋቋም ችሎታን ተግባራዊ ያደርጋል፡-
+OmniRoute ከአምስት አካላት ጋር በአቅራቢ ደረጃ የመቋቋም ችሎታን ተግባራዊ ያደርጋል
 
 1. **ወረፋ ጠይቅ እና መሮጥ** — የሥርዓት-ደረጃ ጥያቄ መቅረጽ
    - **ጥያቄዎች በደቂቃ (RPM)** — በደቂቃ ከፍተኛ ጥያቄዎች በመለያ
    - **በጥያቄዎች መካከል ያለው ደቂቃ** — በጥያቄዎች መካከል ያለው አነስተኛ ክፍተት በሚሊሰከንዶች
    - **ከፍተኛ የተጣጣሙ ጥያቄዎች** — በአንድ መለያ ከፍተኛው በአንድ ጊዜ የሚደረጉ ጥያቄዎች
 
-2. **የግንኙነት ማቀዝቀዝ** ድጋሚ ሊሞከሩ ከሚችሉ ውድቀቶች በኋላ — የፔር-አይነት ውቅር ለአንድ ነጠላ ግንኙነት፦
+2. **የግንኙነት ማቀዝቀዝ** ድጋሚ ሊሞከሩ ከሚችሉ ውድቀቶች በኋላ — የፔር-አይነት ውቅር ለአንድ ነጠላ ግንኙነት፡-
    - **የመሠረት ማቀዝቀዝ** — ለዳግም መሞከር ለሚችሉ የላይ ዥረት ውድቀቶች ነባሪ የማቀዝቀዝ መስኮት
-   - **የላይ ዥረት ድጋሚ ፍንጮችን ተጠቀም** — ባለስልጣን `Retry-After` ን ያከብራል ወይም ሲሰጥ ፍንጮችን ዳግም ያስጀምራል።
+   - **ወደላይ እንደገና ሞክር ፍንጮችን ተጠቀም** — ስልጣን ያለው `Retry-After` ያከብራል ወይም ሲሰጥ ፍንጮችን ዳግም ያስጀምራል።
    - **ከፍተኛ የመጠባበቂያ እርምጃዎች** — ለተደጋጋሚ ውድቀቶች ከፍተኛው ገላጭ የኋላ ማፈግፈግ ደረጃ
+
 3. **አቅራቢ የወረዳ ተላላፊ** — ከጫፍ እስከ ጫፍ የአቅራቢዎች አለመሳካቶችን ይከታተላል፣ በተዋቀረው የማስጠንቀቂያ ጣራ ላይ አቅራቢውን የተበላሸ ምልክት ያደርጋል፣ እና የተዋቀረው የውድቀት ጣራ ላይ ሲደርስ ሰባሪውን ይከፍታል።
    - **የማዋረድ ገደብ** — ወደ `DEGRADED` ከመግባትዎ በፊት ተከታታይ አቅራቢዎች አለመሳካቶች
    - **የመውደቅ ገደብ** — ወደ `OPEN` ከመግባትዎ በፊት ተከታታይ አቅራቢዎች አለመሳካቶች
@@ -1087,8 +1100,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 **ጉዳዮችን ተጠቀም**
 
 - በማሽኖች መካከል OmniRoute ያዛውሩ
-- ለአደጋ ማገገም ውጫዊ ምትኬዎችን ይፍጠሩ
-- በቡድን አባላት መካከል አወቃቀሮችን አጋራ (ሁሉንም → ማጋራት ማህደር ወደ ውጭ ላክ)
+- ለአደጋ ማገገሚያ ውጫዊ ምትኬዎችን ይፍጠሩ
+- በቡድን አባላት መካከል አወቃቀሮችን ያጋሩ (ሁሉንም → ማጋራት ማህደር ወደ ውጭ ይላኩ)
 
 ---
 
@@ -1102,7 +1115,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | **መልክ**       | የገጽታ መቆጣጠሪያዎች (light/dark/system)፣ የጎን አሞሌ ታይነት፣ ለ Cloudflare/Tailscale/ngrok ዋሻ ካርዶች የፓነል መቀየሪያዎች                                |
 | **AI**        | የአስተሳሰብ በጀት (ማለፊያ / ራስ-ሰርፕ / ብጁ / የሚለምደዉ — ይመልከቱ [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), አለምአቀፍ የስርዓት ጥያቄ, ፈጣን መሸጎጫ ስታቲስቲክስ |
 | **ደህንነት**     | Login/Password መቼቶች፣ IP የመዳረሻ መቆጣጠሪያ፣ API auth ለ `/models`፣ አቅራቢን ማገድ፣ የፈጣን መርፌ ጠባቂ                                               |
-| **ማዘዋወር**     | ሁለንተናዊ የማዞሪያ ስልት (መጀመሪያ ሙላ / ዙር ሮቢን / P2C / በዘፈቀደ / በትንሹ ጥቅም ላይ የዋለ / ወጪ የተመቻቸ)፣ የዱር ካርድ ሞዴል ቅጽል ስሞች፣ የመመለሻ ሰንሰለቶች፣ ጥምር ነባሪዎች     |
+| **ማዘዋወር**     | ሁለንተናዊ የማዞሪያ ስልት (መጀመሪያ ሙላ / ዙር ሮቢን / P2C / በዘፈቀደ / በትንሹ ጥቅም ላይ የዋለ / ወጪ የተመቻቸ)፣ የዱር ካርድ ሞዴል ተለዋጭ ስሞች፣ የመመለሻ ሰንሰለቶች፣ ጥምር ነባሪዎች    |
 | **የመቋቋም ችሎታ** | ወረፋ ይጠይቁ ፣ የግንኙነቶች ማቀዝቀዝ ፣ የአቅራቢ ቆራጭ ውቅረት እና የመጠባበቅ ባህሪ                                                                           |
 | **የላቀ**       | የአለምአቀፍ ፕሮክሲ ውቅር (HTTP/SOCKS5)፣ በአቅራቢው ተኪ ይሽራል።                                                                                   |
 
@@ -1146,10 +1159,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ቤተኛ Deepgram መንገድ ነው እና Deepgram API ቁልፍ ያስፈልገዋል። OpenRouter ብቻ ከተዋቀረ `openrouter/deepgram/nova-3` ይጠቀሙ።
+ቅድመ ቅጥያው አቅራቢውን ይመርጣል. ያ አገልግሎት አቅራቢ ቁልፍ ከሌለው ጥያቄው ተመሳሳዩን ሞዴል ወደ ሚዘረዘረው የመጀመሪያው የተገናኘ አገልግሎት አቅራቢ ይሄዳል፣ ስለዚህ `deepgram/nova-3` OpenRouter ካለው በ OpenRouter በኩል ያልፋል።
 
 **ንግግር-ወደ-ጽሑፍ (የጽሑፍ ግልባጭ)** አቅራቢዎች፡-
 
@@ -1160,6 +1173,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (ፓራኬት፣ ካናሪ)
 - `huggingface/` (የሹክሹክታ ልዩነቶች)
 - `qwen/`
+- `lemonfox/` (ሹክሹክታ large-v3)
+- `speechflow/` (ጥያቄው ቋንቋ ካልሰየመ በስተቀር ኦዲዮውን እንደ እንግሊዝኛ ያነባል)
+- `voicegain/` (እስከ 60 ሰከንድ ኦዲዮ)
+- `google-cloud-speech/` (አንድ ደቂቃ ያህል ኦዲዮ፣ እና ምንም MP3 የለም)
 
 **ጽሑፍ-ወደ-ንግግር (`POST /v1/audio/speech`)** አቅራቢዎች፡-
 
@@ -1171,12 +1188,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` ( `tts-ai/kokoro` በስተቀር እያንዳንዱ ሞዴል በጥያቄው ውስጥ `voice` ያስፈልገዋል)
 
 የሚደገፉ የድምጽ ቅርጸቶች ለጽሑፍ ግልባጭ `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS የውጤት ቅርጸቶች በአቅራቢው (mp3, wav, opus, pcm, mulaw) ላይ ይወሰናሉ.
 
@@ -1186,7 +1205,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 በየጥምር ማመጣጠን ያዋቅሩ** ዳሽቦርድ → Combos → Create/Edit →** .
 
-| ስልት                 | መግለጫ                                                  |
+| ስትራቴጂ               | መግለጫ                                                  |
 | ------------------- | ----------------------------------------------------- |
 | **ዙር-ሮቢን**          | በቅደም ተከተል ሞዴሎች ውስጥ ይሽከረከራል                            |
 | **ቅድሚያ**            | ሁልጊዜ የመጀመሪያውን ሞዴል ይሞክራል; የሚመለሰው በስህተት ላይ ብቻ ነው።       |
@@ -1197,7 +1216,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ሁለንተናዊ ጥምር ነባሪዎች ሊዋቀሩ ይችላሉ።** Dashboard → Settings → Routing → Combo Defaults** . ጥምር ኢላማ ጊዜ ማብቂያዎች የአሁኑን የጥያቄ ጊዜ ማብቂያ በነባሪ ይወርሳሉ። ተጠቀም** የዒላማ ጊዜ ማብቂያ (ሰከንዶች)** በኮምቦ ነባሪዎች ወይም በግለሰብ ጥምር ላይ አጭር በአንድ ዒላማ ገደብ ፈጣን ውድቀትን ሲያስነሳ ብቻ ነው።
 
-የዜሮ መዘግየት ጥምር ማትባቶች መርጠው ገብተዋል። ተወው** የዜሮ መዘግየት ማትባቶች** እነዚህ የመዘግየት ባህሪያት ከውድድር ወደ ኋላ መመለስ ዒላማዎች እንዳይሆኑ፣ TTFT ታሪክ ላይ ተመስርተው ኢላማዎችን መዝለል፣ ወይም የተመለስ ጥያቄዎችን ከመጭመቅ ለመከላከል የተሰናከለ፤ እሱን ማንቃት የተዋቀረ አጥርን ፣ ግምታዊ TTFT መዝለሎችን እና የነቃ የመውደቅ መጭመቅ ለዝቅተኛ የጅራት መዘግየት routing/request ታማኝነትን ለመገበያየት ያስችላል።
+የዜሮ መዘግየት ጥምር ማትባቶች መርጠው የገቡ ናቸው። ተወው** የዜሮ መዘግየት ማትባቶች** እነዚህ የመዘግየት ባህሪያት ከውድድር ወደ ኋላ መመለስ ዒላማዎች እንዳይሆኑ፣ TTFT ታሪክ ላይ ተመስርተው ኢላማዎችን መዝለል፣ ወይም የተመለስ ጥያቄዎችን ከመጭመቅ ለመከላከል የተሰናከለ፤ እሱን ማንቃት የተዋቀረ አጥርን ፣ ግምታዊ TTFT መዝለሎችን እና የነቃ የመውደቅ መጭመቅ ለዝቅተኛ የጅራት መዘግየት routing/request ታማኝነትን ለመገበያየት ያስችላል።
 
 አሰናክል** ማስመሰያ ቋት ማመራመር** የላይኞቹ አቅራቢዎች ጥብቅ `max_tokens` / `maxOutputTokens` ገደቦችን ሲፈልጉ። ሲነቃ የኮምቦ ማዘዋወር የሚታወቅ የውጤት ቆብ ላላቸው ሞዴሎች የማመዛዘን-ሞዴል ዋና ክፍልን ብቻ ይጨምራል እና ደህንነቱ የተጠበቀው እሴት ከዚያ ካፕ በላይ በሚሆንበት ጊዜ የደንበኛው ማስመሰያ ገደብ ሳይለወጥ ይተወዋል። የደንበኛው ገደቡ ቀድሞውኑ ከሚታወቅ ኮፍያ በላይ ከሆነ፣ OmniRoute የላይኛውን ጥያቄ ከመላክዎ በፊት ወደዚያ ካፕ ያዘው።
 
@@ -1251,19 +1270,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 የMCP & A2A ውህደት
+## 🔌 MCP & A2A ውህደት
 
-OmniRoute **የMCP አገልጋይ** (Model Context Protocol) እና **የA2A አገልጋይ** (Agent-to-Agent JSON-RPC 2.0) ነው። ማንኛውም ከMCP ጋር ተኳኋኝ የሆነ IDE ወይም የወኪል አስተናጋጅ የOmniRoute መሣሪያዎችን በቀጥታ ሊጠራ ይችላል — ተጨማሪ መጠቅለያ አያስፈልግም።
+OmniRoute ሁለቱም አንድ ነው**MCP አገልጋይ** (ሞዴል አውድ ፕሮቶኮል) እና አንድ**A2A አገልጋይ** (ወኪል-ወኪል JSON-RPC 2.0) ማንኛውም ከኤምሲፒ ጋር ተኳሃኝ IDE ወይም ወኪል አስተናጋጅ OmniRoute መሣሪያዎችን በቀጥታ — ምንም ተጨማሪ መጠቅለያ አያስፈልግም።
 
-### የMCP ማጓጓዣዎች
+### MCP ያጓጉዛል
 
-- **SSE**፦ `http://localhost:20128/api/mcp/sse`
-- **ሊለቀቅ የሚችል HTTP**፦ `http://localhost:20128/api/mcp/stream`
-- **stdio**፦ `omniroute --mcp` (stdioን ለሚመርጡ የIDE ተሰኪዎች)
+- **SSE**: `http://localhost:20128/api/mcp/sse`
+- **ሊተላለፍ የሚችል HTTP** : `http://localhost:20128/api/mcp/stream`
+- **ስቴዲዮ** : `omniroute --mcp` (stdioን ለሚመርጡ IDE ተሰኪዎች)
 
-### Claude Desktopን ማገናኘት
+### Claude Desktop ያገናኙ
 
-በmacOS ላይ `~/Library/Application Support/Claude/claude_desktop_config.json`ን ወይም በWindows/Linux ላይ ተመጣጣኙን ፋይል ያርትዑ፦
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) ወይም በ Windows/Linux ላይ ያለውን አቻ ያርትዑ
 
 ```json
 {
@@ -1276,13 +1295,13 @@ OmniRoute **የMCP አገልጋይ** (Model Context Protocol) እና **የA2A �
 }
 ```
 
-### Cursor / Continue / VS Code MCPን ማገናኘት
+### Cursor ያገናኙ / ይቀጥሉ / VS ኮድ MCP
 
-የSSE URL `http://localhost:20128/api/mcp/sse`ን እና በ**ዳሽቦርድ → API ቁልፎች** ውስጥ የተፈጠረ Bearer API ቁልፍ ይጠቀሙ።
+በውስጡ የተፈጠረውን SSE URL `http://localhost:20128/api/mcp/sse` እና Bearer API ቁልፍን ተጠቀም** ዳሽቦርድ → API ቁልፎች** .
 
-### የፈቃድ ወሰኖች
+### ወሰኖች
 
-MCP በአሁኑ ጊዜ 32 ስያሜ ያላቸው የፈቃድ ወሰኖችን ይገልጻል። እያንዳንዱ Bearer ቁልፍ ለተወሰኑ የፈቃድ ወሰኖች ብቻ ሊገደብ ይችላል — ለዋናው የፈቃድ ወሰንና የመሣሪያ ዝርዝር [MCP-SERVER.md](../frameworks/MCP-SERVER.md)ን፣ ለJSON-RPC መርሐግብር ደግሞ [A2A-SERVER.md](../frameworks/A2A-SERVER.md)ን ይመልከቱ።
+MCP የተሰየሙ ወሰኖችን ይገልጻል። እያንዳንዱ ተሸካሚ ቁልፍ በተወሰኑ ወሰኖች ሊገደብ ይችላል — ለባለስልጣኑ ወሰን እና የመሳሪያ ክምችት እና [A2A-SERVER.md](../frameworks/A2A-SERVER.md) ለJSON-RPC እቅድ ይመልከቱ [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ።
 
 ---
 
@@ -1371,7 +1390,7 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 ውስጣዊ CLI
 
-OmniRoute ለማዋቀር፣ ለምርመራ እና ለአሂድ ጊዜ መቆጣጠሪያ ውስጣዊ CLI (`omniroute …`) ይልካል። ይህ ነው** በዳሽቦርዱ ውስጥ ካለው "CLI Tools" ገጽ የተለየ** ከ OmniRoute ጋር መነጋገር እንዲችሉ የሶስተኛ ወገን CLIs (Claude ኮድ፣ Cursor፣ Codex፣ Cline፣ …) የሚያዋቅር ነው።
+OmniRoute ለማዋቀር፣ ለምርመራ እና ለአሂድ ጊዜ መቆጣጠሪያ ውስጣዊ CLI (`omniroute …`) ይልካል። ይህ ነው** በዳሽቦርዱ ውስጥ ካለው "CLI Tools" ገጽ ይለዩ** , የሶስተኛ ወገን CLIs (Claude Code, Cursor, Codex, Cline, ...) የሚያዋቅር ስለዚህ OmniRoute ጋር መነጋገር ይችላሉ.
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

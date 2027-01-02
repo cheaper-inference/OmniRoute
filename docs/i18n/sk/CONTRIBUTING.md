@@ -171,7 +171,7 @@ Rozsahy (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -219,7 +219,7 @@ Poznámky k pokrytiu:
 - Jeho príznaky `--check-coverage` presadzujú 60 % statements/lines/functions/branches. To je absolútna spodná hranica tvrdého pravidla 9 v [`AGENTS.md`](../../../AGENTS.md), nie bar, ktorý rozhoduje o žiadosti o stiahnutie.
 - Blokovacia lišta je miera pokrytia: metrika `coverage.*` v [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), posudzovaná podľa CI** Pokrytie** skontrolovať. Čítajte aktuálne hodnoty z tohto súboru, nie z dokumentu: vydanie ich sprísňuje pomocou `npm run quality:ratchet -- --update`. Beh, ktorý prekročí 60% podlahu, môže stále zlyhať račňa.
 - Na typickom vývojovom stroji nemusí monolitický `npm run test:coverage` dokončiť. Celá sada zapisuje desiatky gigabajtov surového pokrytia V8 a `c8` to všetko na konci behu zloží. CI to takto nespustí. Každý zlomok jednotky skladá svoje vlastné pokrytie a úloha Pokrytie kombinuje výsledky zlomku do jedného prehľadu ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), časti "Pokrytie jednotiek: zlúčené na zlomok" a "Pokrytie pokrytie beží v `test-coverage`").
-- Ak si chcete prečítať výsledok, ktorý rozhoduje o žiadosti o stiahnutie, otvorte ju** Pokrytie** skontrolovať. Súhrn úlohy obsahuje správu o pokrytí a výsledok račne a artefakt `coverage-report` obsahuje `coverage-summary.json` a `coverage-report.md`. Úloha sa spustí iba vtedy, keď prebehne a prejde každý zlomok jednotky. Pri požiadavke na stiahnutie konceptu, pri požiadavke na stiahnutie sa CI klasifikuje ako bez zmeny kódu alebo po červenom zlomku,** Pokrytie** zobrazuje sa ako preskočené, bez súhrnu alebo artefaktu. Pri požiadavke na stiahnutie, ktorá nie je konceptom, ktorá mení kód a bola otvorená z pobočky tohto archívu,**PR Coverage Comment** job uverejní správu ako komentár. Keď sa Pokrytie nespustilo, tento komentár hovorí, že artefakt pokrytia nebol k dispozícii.
+- Ak si chcete prečítať výsledok, ktorý rozhoduje o žiadosti o stiahnutie, otvorte ju** Pokrytie** skontrolovať. Súhrn úlohy obsahuje správu o pokrytí a výsledok ratchetu a artefakt `coverage-report` obsahuje `coverage-summary.json` a `coverage-report.md`. Úloha sa spustí iba vtedy, keď prebehne a prejde každý zlomok jednotky. Pri požiadavke na stiahnutie konceptu, pri požiadavke na stiahnutie sa CI klasifikuje ako bez zmeny kódu alebo po červenom zlomku,** Pokrytie** zobrazuje sa ako preskočené, bez súhrnu alebo artefaktu. Pri požiadavke na stiahnutie, ktorá nie je konceptom, ktorá mení kód a bola otvorená z pobočky tohto archívu,**PR Coverage Comment** job uverejní správu ako komentár. Keď sa Pokrytie nespustilo, tento komentár hovorí, že artefakt pokrytia nebol k dispozícii.
 - Ak PR zmení produkčný kód na `src/`, `open-sse/`, `electron/` alebo `bin/`, musí pridať alebo aktualizovať automatizované testy v rovnakom PR
 - `npm run coverage:report` vytlačí podrobnú správu po jednotlivých súboroch z posledného cyklu pokrytia
 - `npm run test:coverage:legacy` zachováva staršiu metriku pre historické porovnanie
@@ -229,7 +229,7 @@ Poznámky k pokrytiu:
 
 Pred otvorením PR použite [zlatú cestu príspevku](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) na spustenie zameranej slučky na to, čo ste zmenili. Kompletný balík jednotiek (zlomený v CI, pozri [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, spodná hranica pokrytia a račňa (pozri „Poznámky k pokrytiu“ vyššie) a produkčná zostava sú zodpovednosťou CI— ich lokálne spustenie nepridáva žiadny signál, ktorý vám už kontroly PR neposkytnú, a na menších počítačoch môže nasýtiť hostiteľa (#8084):
 
-- Spustite testovacie súbory, ktoré pokrývajú vašu zmenu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Spustite testovacie súbory, ktoré pokrývajú vašu zmenu: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Spustiť `npm run lint`
 - Zahrňte alebo aktualizujte automatizované testy v rovnakom PR vždy, keď sa zmení produkčný kód
 - V súboroch `node:test` umiestnite každý `await` najvyššej úrovne (napríklad `await import(...)`) pred prvý `test()` / `describe()`: pod `--test-force-exit` sa testy zaregistrované po ňom nemôžu v tichosti nikdy spustiť (#18045; vynútené `npm run check:test-tla-order`)
@@ -238,10 +238,10 @@ Pred otvorením PR použite [zlatú cestu príspevku](docs/ops/CONTRIBUTION_GOLD
 
 Aktuálny stav testu:** 122 testovacích súborov jednotiek** pokrývajúci:
 
-- Poskytovateľ prekladateľov a konverzie formátu
+- Poskytovateľ prekladateľov a konverzie formátov
 - Obmedzenie rýchlosti, istič a odolnosť
 - Sémantická vyrovnávacia pamäť, idempotencia, sledovanie pokroku
-- Databázové operácie a schéma (21 modulov DB )
+- Databázové operácie a schéma
 - OAuth a overovanie
 - validácia koncového bodu API (Zod v4)
 - MCP serverové nástroje a presadzovanie rozsahu
@@ -298,7 +298,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -316,7 +316,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -408,7 +408,7 @@ Napíšte jednotkové testy v `tests/unit/`, ktoré pokrývajú minimálne:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Otvorte PR a pridajte `Closes #<issue>` do jeho popisu.

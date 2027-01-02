@@ -64,7 +64,7 @@ Ligesom de andre lister på denne side ændrer den kun reklame: hvert skjult id 
 
 ## Udbyder i modelnavne (`catalogProviderInName`)
 
-En opt-in boolean, `false` som standard, for klienter, der kun viser en models `name` og derfor ikke kan se, hvilken udbyder en række ruter til (#20369, #4516). Når det er `true`, slutter hver udbyderrækkes `name` i den offentlige liste med ` · <Provider>`, for eksempel `Claude Haiku 5.5 · OpenRouter`. Denne etiket kræver, at `MODEL_CATALOG_INCLUDE_NAMES` flaget er aktiveret, hvilket er dets standard. Når dette flag er deaktiveret, fjerner listen `name` fra hver række, så suffikset vises ikke, selv når `catalogProviderInName` er sandt.
+En opt-in boolean, `false` som standard, for klienter, der kun viser en models `name` og derfor ikke kan se, hvilken udbyder en række ruter til (#20369, #4516). Når det er `true`, slutter hver udbyderrækkes `name` i den offentlige liste med et mellemrum efterfulgt af `· <Provider>`, for eksempel `Claude Haiku 5.5 · OpenRouter`. Denne etiket kræver, at `MODEL_CATALOG_INCLUDE_NAMES` flaget er aktiveret, hvilket er dets standard. Når dette flag er deaktiveret, fjerner listen `name` fra hver række, så suffikset vises ikke, selv når `catalogProviderInName` er sandt.
 
 Slå det ind** Indstillinger → Routing → Modeller API liste** , eller med `PATCH /api/settings {"catalogProviderInName": true}`.
 

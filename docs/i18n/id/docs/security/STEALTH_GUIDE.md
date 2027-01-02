@@ -239,51 +239,53 @@ Aktifkan atau nonaktifkan per penyedia melalui env (lihat di bawah). Saat dinona
 
 ---
 
-## Proksi MITM (Antigravity, Linux/macOS/Windows)
+## MITM Proksi (Antigravity, Linux/macOS/Windows)
 
-Untuk CLI yang binernya tidak dapat dialihkan melalui `OPENAI_BASE_URL`, OmniRoute menjalankan proksi lokal yang mengakhiri TLS. Endpoint berada di bawah `src/app/api/cli-tools/antigravity-mitm/`.
+Untuk CLIs yang binernya tidak dapat dialihkan melalui `OPENAI_BASE_URL`, OmniRoute menjalankan proksi pengakhiran TLS lokal. Titik akhir berada di bawah `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Metode | Endpoint                                | Tujuan                                            |
-| ------ | --------------------------------------- | ------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Status — berjalan, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Mulai MITM (memerlukan `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Hentikan MITM                                     |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Cantumkan alias model                             |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Simpan alias model untuk suatu alat               |
+| Metode | Titik akhir                             | Tujuan                                             |
+| ------ | --------------------------------------- | -------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Status — berjalan, pid, dnsConfigured, certExists  |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Mulai MITM (membutuhkan `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Hentikan MITM                                      |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Daftar alias model                                 |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Simpan alias model untuk suatu alat                |
 
-Host target yang dicegat: **`daily-cloudcode-pa.googleapis.com`** (upstream Antigravity).
+Target host yang dicegat:**`daily-cloudcode-pa.googleapis.com`** (Antigravity di hulu).
 
-### Urutan proses mulai (`src/mitm/manager.ts::startMitm`)
+### Urutan awal (`src/mitm/manager.ts::startMitm`)
 
-1. Buat sertifikat yang ditandatangani sendiri melalui `selfsigned` (RSA-2048, SHA-256, 1 tahun) — `cert/generate.ts`
-2. Instal sertifikat ke trust store sistem — `cert/install.ts`
-3. Tambahkan entri hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Jalankan `src/mitm/server.cjs` dengan `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (default `443`)
-5. Simpan PID ke `<DATA_DIR>/mitm/.mitm.pid`
+1. Hasilkan sertifikat yang ditandatangani sendiri melalui `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Instal sertifikat ke toko kepercayaan sistem — `cert/install.ts`
+3. Tambahkan entri host `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Memunculkan `src/mitm/server.cjs` dengan `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (selalu `443`)
+5. Pertahankan PID ke `<DATA_DIR>/mitm/.mitm.pid`
 
-### Deteksi trust store dinamis Linux — `cert/install.ts`
+### Linux deteksi toko kepercayaan dinamis — `cert/install.ts`
 
-`getLinuxCertConfig()` menelusuri daftar prioritas dan memilih direktori pertama yang tersedia:
+`getLinuxCertConfig()` menelusuri daftar prioritas dan memilih direktori pertama yang ada:
 
-| Keluarga distro          | Direktori                                   | Perintah pembaruan       |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| keluarga distro                | Direktori                                   | Perbarui perintah        |
+| ------------------------------ | ------------------------------------------- | ------------------------ |
+| Debian / Ubuntu                | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Lengkungan / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS         | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                       | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Nama file sertifikat: `omniroute-mitm.crt`. Pencocokan fingerprint melalui `getCertFingerprint()` (SHA-1 dari DER).
+Nama file sertifikat: `omniroute-mitm.crt`. Pencocokan sidik jari melalui `getCertFingerprint()` (SHA-1 dari DER).
 
-Selain itu, `updateNssDatabases()` menginstal ke DB NSS per pengguna saat `certutil` tersedia: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, semua profil Firefox (termasuk snap), dengan nama panggilan **`OmniRoute MITM Root CA`**.
+Selain itu, `updateNssDatabases()` dipasang ke NSS DBs per pengguna ketika `certutil` tersedia: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, semua profil Firefox (termasuk snap), dengan nama panggilan**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell dengan hak akses tinggi → `certutil -addstore Root`
+- **Windows:** peningkatan PowerShell → `certutil -addstore Root`
 
-### Autentikasi
+### Penulis
 
-Semua endpoint MITM memerlukan autentikasi manajemen (`requireCliToolsAuth`). Kata sandi sudo disimpan dalam cache pada cakupan modul (tidak pernah di `globalThis`) dan dihapus saat `stopMitm()`.
+Semua titik akhir MITM memerlukan autentikasi manajemen (`requireCliToolsAuth`). Kata sandi sudo di-cache dalam lingkup modul (tidak pernah `globalThis`) dan dihapus pada `stopMitm()`.
+
+---
 
 ## Agen-Pengguna Mengganti — env vars (`.env.example` bagian 12)
 

@@ -22,18 +22,20 @@ Nếu quá trình biên dịch gói native thất bại, hãy chạy lại lện
 
 ## Cài đặt
 
-Chạy trực tiếp gói mới nhất đã được phát hành:
+Chạy trực tiếp gói được xuất bản mới nhất:
 
 ```bash
 npx -y omniroute@latest
 ```
 
-Bạn cũng có thể cài đặt gói trên toàn hệ thống:
+Bạn cũng có thể cài đặt nó trên toàn cầu:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Lệnh này loại bỏ cờ `--ignore-scripts` mà các hướng dẫn khác sử dụng. Một số gói không có tệp dựng sẵn cho Android và tập lệnh cài đặt của chúng sẽ thiết lập một tệp thay thế. `@swc/core`, chẳng hạn, quay trở lại bản dựng WebAssembly của nó.
 
 ## Chạy
 

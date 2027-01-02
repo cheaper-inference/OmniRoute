@@ -318,9 +318,9 @@ Módulos de domínio (cada um possui uma ou mais tabelas): `apiKeys.ts`, `backup
 
 `migrations/` contém 291 arquivos `.sql` versionados (idempotentes, transacionais) e é executado pelo `migrationRunner.ts` na inicialização.
 
-Tabelas criadas nas migrações (123 no total):
+Algumas das tabelas criadas pelas migrações:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
 
 ### 3.3 Camada de domínio `src/domain/` —
 
@@ -371,8 +371,8 @@ Divida em subdiretórios focados:
 - `constants/` — `providers.ts` (catálogo de provedores validados por Zod), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (lista de negação), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
 - `validation/` — `schemas.ts` ( esquemas ~ 80 Zod ), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
 - contratos `contracts/` — públicos API enviados para npm.
-- `types/` — compartilha tipos TS.
-- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `fetchTimeout.ts`, `featureFlags.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`, `releaseNotes.ts` `providerModelAliases.ts` `rateLimiter.ts` `a11yAudit.ts` além do painel hooks/components em `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `types/` — tipos TS compartilhados.
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `fetchTimeout.ts`, `featureFlags.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`, `rateLimiter.ts`, `providerModelAliases.ts`, `releaseNotes.ts`, `a11yAudit.ts`, além do painel hooks/components em `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
 - `components/` — o componente do painel API (`index.tsx` barril: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). As primitivas são adaptadores sobre o kit vendido (`packages/ui-kit`, importado pelo subcaminho do componente como `@omniroute/ui-kit/button`), portanto as telas mantêm suas importações enquanto a marcação é do kit. O shell é `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (kit `SidebarProvider`/`SidebarInset`) com `Sidebar.tsx` e `Header.tsx`; os ícones passam por `Icon.tsx` e `constants/iconMap.ts`. Veja `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
@@ -402,7 +402,7 @@ open-sse/
 | Manipulador             | Propósito                                                                                   |
 | ----------------------- | ------------------------------------------------------------------------------------------- |
 | `chatCore.ts`           | Pipeline de chat principal (cache, limite de taxa, roteamento combinado, envio de executor) |
-| `responsesHandler.ts`   | Respostas OpenAI ponto de entrada API                                                       |
+| `responsesHandler.ts`   | ponto de entrada OpenAI Responses API                                                       |
 | `embeddings.ts`         | Incorporações                                                                               |
 | `imageGeneration.ts`    | Geração de imagem                                                                           |
 | `audioSpeech.ts`        | Conversão de texto para fala                                                                |
@@ -437,27 +437,27 @@ Tradução hub-and-spoke (OpenAI é o hub).
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based Respostas API ↔ Conversor de conclusões de bate-papo (usado pela rota `responses/` pega-tudo).
+- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ Conversor de conclusões de bate-papo (usado pela rota `responses/` pega-tudo).
 
 ### 4.5 `open-sse/services/`
 
 Destaques (lista completa em `open-sse/services/`):
 
-| Preocupação                | Arquivos                                                                                                                                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Roteamento combinado       | `combo.ts` (22 estratégias), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                   |
-| Motor combinado automático | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Resiliência                | `accountFallback.ts` (bloqueio de resfriamento + ), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                |
-| Cotas                      | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Cache                      | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Inteligência de roteamento | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Manipulação de modelo      | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Compressão                 | Fiação do motor de compressão total `compression/` —                                                                                                                                                                                                     |
-| Sessão de token +          | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Camada/manifesto           | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / rede                  | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Lotes                      | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Uso                        | `usage.ts`                                                                                                                                                                                                                                               |
+| Preocupação                | Arquivos                                                                                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Roteamento combinado       | `combo.ts` (22 estratégias), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                            |
+| Motor combinado automático | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| Resiliência                | `accountFallback.ts` (bloqueio de resfriamento + ), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                         |
+| Cotas                      | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| Cache                      | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| Inteligência de roteamento | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| Manipulação de modelo      | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| Compressão                 | Fiação do motor de compressão total `compression/` —                                                                                                                                                                                              |
+| Sessão de token +          | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| Camada/manifesto           | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / rede                  | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| Lotes                      | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| Uso                        | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -532,28 +532,28 @@ Dois binários são expostos em `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Diretório                                            | Tipo                                                                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Testes unitários pelo executor de testes nativo do Node (1821 arquivos, além dos subdiretórios `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testes entre módulos e do estado do banco de dados                                                                        |
-| `tests/e2e/`                                         | Testes de interface com Playwright                                                                                        |
-| `tests/e2e/protocol-clients.test.ts`                 | Testes e2e dos protocolos MCP/A2A                                                                                         |
-| `tests/translator/`                                  | Testes específicos do tradutor                                                                                            |
-| `tests/security/`                                    | Regressões de segurança                                                                                                   |
-| `tests/load/`                                        | Testes de carga / estresse                                                                                                |
-| `tests/golden-set/`                                  | Saídas de referência para regressões do tradutor                                                                          |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Suporte                                                                                                                   |
+| Diretório                                            | Tipo                                                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Testes de unidade via executor de teste nativo do Node (1821 arquivos, mais subdiretórios `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Testes de estado de banco de dados + entre módulos                                                                    |
+| `tests/e2e/`                                         | testes Playwright UI                                                                                                  |
+| `tests/e2e/protocol-clients.test.ts`                 | protocolo MCP/A2A e2e                                                                                                 |
+| `tests/translator/`                                  | Testes específicos para tradutores                                                                                    |
+| `tests/security/`                                    | Regressões de segurança                                                                                               |
+| `tests/load/`                                        | Testes de carga/estresse                                                                                              |
+| `tests/golden-set/`                                  | Saídas de referência para regressões do tradutor                                                                      |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Apoiar                                                                                                                |
 
 Comandos comuns:
 
-| Comando                                                  | O que executa                                                                     |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Todos os `tests/unit/*.test.ts` pelo executor de testes do Node (concorrência 10) |
-| `npm run test:vitest`                                    | Suíte Vitest (MCP, autoCombo, cache)                                              |
-| `npm run test:e2e`                                       | Suíte de interface do Playwright                                                  |
-| `npm run test:protocols:e2e`                             | Testes e2e dos protocolos MCP + A2A                                               |
-| `npm run test:coverage`                                  | Limite mínimo de cobertura (≥60% de linhas/instruções/funções/ramificações)       |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Execução de um único arquivo                                                      |
+| Comando                                                                                                                                       | O que funciona                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Todos `tests/unit/*.test.ts` por meio do executor de teste Node (simultaneidade 10) |
+| `npm run test:vitest`                                                                                                                         | suíte Vitest (MCP, autoCombo, cache)                                                |
+| `npm run test:e2e`                                                                                                                            | suíte Playwright UI                                                                 |
+| `npm run test:protocols:e2e`                                                                                                                  | protocolo MCP + A2A e2e                                                             |
+| `npm run test:coverage`                                                                                                                       | Portão de cobertura (≥ 60% lines/statements/functions/branches)                     |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Execução de arquivo único                                                           |
 
 ---
 

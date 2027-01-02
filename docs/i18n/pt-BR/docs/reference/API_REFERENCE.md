@@ -69,43 +69,47 @@ Quando a resolução do modelo relata um modelo desconhecido, OmniRoute retorna 
 
 ### Cabeçalhos personalizados
 
-| Cabeçalho                | Direção   | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | Solicitar | Defina como `true` para ignorar o cache                                                                                                                                                                                                                                                                                                                                                                                  |
-| `x-omniroute-no-memory`  | Solicitar | Defina como `true` para ignorar a injeção de habilidades + de memória para esta solicitação (espelha sem cache; evita a sobrecarga token/cost por chamada)                                                                                                                                                                                                                                                               |
-| `x-omniroute-no-log`     | Solicitar | Defina como `true` para omitir cargas request/response dos logs de chamadas para esta solicitação de inferência (todas as rotas da família de bate-papo: conclusões de bate-papo, respostas, mensagens, conclusões, Gemini). Registro de data e hora, modelo, status, duração e contagem de tokens ainda são registrados. Combine com `x-omniroute-no-memory` e `x-omniroute-no-cache` para cancelar o conteúdo completo |
-| `X-OmniRoute-Progress`   | Solicitar | Defina como `true` para eventos de progresso                                                                                                                                                                                                                                                                                                                                                                             |
-| `X-Session-Id`           | Solicitar | Chave de sessão fixa para afinidade de sessão externa                                                                                                                                                                                                                                                                                                                                                                    |
-| `x_session_id`           | Solicitar | Variante de sublinhado também aceita ( HTTP direto)                                                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Session-Id` | Solicitar | Tag session/conversation fornecida pelo chamador (também alimenta memória). Quando presente, persistido literalmente em `call_logs.session_tag` para atribuição de custo por sessão (#8249) — nunca sintetizado quando ausente                                                                                                                                                                                           |
-| `Idempotency-Key`        | Solicitar | Chave de desduplicação (janela 5s)                                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-Request-Id`           | Solicitar | Chave de desduplicação alternativa                                                                                                                                                                                                                                                                                                                                                                                       |
-| `x-omniroute-connection` | Solicitar | Fixe uma solicitação de modelo único em uma conexão de provedor (conta) por seu ID — consulte [Fixação de conta por solicitação](#account-pinning-per-request)                                                                                                                                                                                                                                                           |
-| `x-omniroute-priority`   | Solicitar | Defina como `background` (sem distinção entre maiúsculas e minúsculas) para trabalhos que podem ser adiados sob pressão de recursos locais. Um cabeçalho omitido ou qualquer outro valor utiliza prioridade interativa.                                                                                                                                                                                                  |
-| `X-OmniRoute-Cache`      | Resposta  | `HIT` ou `MISS` (sem streaming)                                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Idempotent` | Resposta  | `true` se desduplicado                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Progress`   | Resposta  | `enabled` se o acompanhamento do progresso estiver ativado                                                                                                                                                                                                                                                                                                                                                               |
-| `X-OmniRoute-Session-Id` | Resposta  | Sessão efetiva ID usada pelo OmniRoute                                                                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Request-Id` | Resposta  | Solicitar ID de correlação (quando conhecido)                                                                                                                                                                                                                                                                                                                                                                            |
-| `X-OmniRoute-Version`    | Resposta  | Versão OmniRoute build, na resposta a cada solicitação API do cliente autorizada com uma credencial válida ou admitida em uma instância que não requer uma chave API. Uma solicitação recusada antes de atingir sua rota não a atende. Nem comprovações CORS, conexões WebSocket ou erros da própria ponte API                                                                                                           |
-| `X-OmniRoute-Cost-Saved` | Resposta  | USD o cache evitado em um HIT (somente ocorrências de cache)                                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Decision`   | Resposta  | Rastreamento de roteamento: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` é a estratégia combinada ou `single` para uma solicitação não combinada). Enviado após a conclusão das respostas, a menos que a resposta seja aberta antes das respostas upstream (veja a nota abaixo)                                                                                                                         |
+| Cabeçalho                | Direção   | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Solicitar | Defina como `true` para ignorar o cache                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `x-omniroute-no-memory`  | Solicitar | Defina como `true` para ignorar a injeção de habilidades + de memória para esta solicitação (espelha sem cache; evita a sobrecarga token/cost por chamada)                                                                                                                                                                                                                                                                                                                         |
+| `x-omniroute-no-log`     | Solicitar | Defina como `true` para omitir cargas request/response dos logs de chamadas para esta solicitação de inferência (todas as rotas da família de bate-papo: conclusões de bate-papo, respostas, mensagens, conclusões, Gemini). Registro de data e hora, modelo, status, duração e contagem de tokens ainda são registrados. Este cabeçalho não desativa o cache de repetição de raciocínio SQLite. `x-omniroute-no-memory` e `x-omniroute-no-cache` também não desativam esse cache. |
+| `X-OmniRoute-Progress`   | Solicitar | Defina como `true` para eventos de progresso                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-Session-Id`           | Solicitar | Chave de sessão fixa para afinidade de sessão externa                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `x_session_id`           | Solicitar | Variante de sublinhado também aceita ( HTTP direto)                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Session-Id` | Solicitar | Tag session/conversation fornecida pelo chamador (também alimenta memória). Quando presente, persistido literalmente em `call_logs.session_tag` para atribuição de custo por sessão (#8249) — nunca sintetizado quando ausente                                                                                                                                                                                                                                                     |
+| `Idempotency-Key`        | Solicitar | Chave de desduplicação (janela 5s)                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-Request-Id`           | Solicitar | Chave de desduplicação alternativa                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | Solicitar | Fixe uma solicitação de modelo único em uma conexão de provedor (conta) por seu ID — consulte [Fixação de conta por solicitação](#account-pinning-per-request)                                                                                                                                                                                                                                                                                                                     |
+| `x-omniroute-priority`   | Solicitar | Defina como `background` (sem distinção entre maiúsculas e minúsculas) para trabalhos que podem ser adiados sob pressão de recursos locais. Um cabeçalho omitido ou qualquer outro valor utiliza prioridade interativa.                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Cache`      | Resposta  | `HIT` ou `MISS` (sem streaming)                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Idempotent` | Resposta  | `true` se desduplicado                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Progress`   | Resposta  | `enabled` se o acompanhamento do progresso estiver ativado                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | Resposta  | Sessão efetiva ID usada pelo OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Request-Id` | Resposta  | Solicitar ID de correlação (quando conhecido)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Version`    | Resposta  | Versão OmniRoute build, na resposta a cada solicitação API do cliente autorizada com uma credencial válida ou admitida em uma instância que não requer uma chave API. Uma solicitação recusada antes de atingir sua rota não a atende. Nem comprovações CORS, conexões WebSocket ou erros da própria ponte API                                                                                                                                                                     |
+| `X-OmniRoute-Cost-Saved` | Resposta  | USD o cache evitado em um HIT (somente ocorrências de cache)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | Resposta  | Rastreamento de roteamento: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` é a estratégia combinada ou `single` para uma solicitação não combinada). Enviado após a conclusão das respostas, a menos que a resposta seja aberta antes das respostas upstream (veja a nota abaixo)                                                                                                                                                                                   |
 
-> **Quando `X-OmniRoute-Decision` está faltando:** uma solicitação de streaming que não tem resposta após 1 s (15 s para alguns provedores mais lentos e para código Claude em `/v1/messages`) obtém seus quadros `200` e keepalive antes das respostas upstream, portanto, os cabeçalhos que descrevem a rota não podem mais ser enviados. O mesmo se aplica a uma solicitação sem streaming que espera mais que `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, que está desativada por padrão. `X-OmniRoute-Version` é enviado em ambos os casos.
+> **Quando `X-OmniRoute-Decision` está faltando:** uma solicitação de streaming que não tem resposta após 1 s (15 s para alguns provedores mais lentos e para Claude Code em `/v1/messages`) obtém seus quadros `200` e keepalive antes das respostas do upstream, portanto, os cabeçalhos que descrevem a rota não podem mais ser enviados. O mesmo se aplica a uma solicitação sem streaming que espera mais que `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, que está desativada por padrão. `X-OmniRoute-Version` é enviado em ambos os casos.
+
+<!-- -->
 
 > **Remapeamento de esforço:** quando OmniRoute reduz um `reasoning_effort` para um alvo Claude (`max` ou `xhigh` para `high` em um modelo sem ele, `minimal` para `none`, significando sem pensamento), a resposta carrega `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. O cabeçalho está ausente quando o esforço é mantido conforme solicitado.
+
+<!-- -->
 
 > Nota Nginx: se você depende de cabeçalhos de sublinhado (por exemplo `x_session_id`), habilite `underscores_in_headers on;`.
 
 Sob alta pressão de recursos, o gateway dispensa solicitações em segundo plano e as solicitações interativas seguem as regras usuais de admissão. Sob pressão crítica, as solicitações em segundo plano são rejeitadas sem esperar pela capacidade. As respostas de pressão de fundo retornam HTTP `503` com `error.code` definido como `resource_pressure`, `error.reason` definido como `background_shed` e um cabeçalho `Retry-After`.
 
-#### Novas tentativas de fluxo de mensagens da Web Gemini
+#### Novas tentativas de fluxo de mensagens Gemini Web
 
-Para uma solicitação `POST /v1/messages` de streaming autenticada roteada diretamente para Gemini Web, envie um `Idempotency-Key` explícito e um `x-claude-code-session-id` estável. A sessão usual Claude Code ID em `metadata.user_id` também funciona. Repita os dois identificadores, o mesmo corpo da solicitação e qualquer diretiva de compactação para uma nova tentativa. Envie uma nova chave para um novo turno deliberado.
+Para uma solicitação `POST /v1/messages` de streaming autenticada roteada diretamente para Gemini Web, envie um `Idempotency-Key` explícito e um `x-claude-code-session-id` estável . A sessão usual Claude Code ID no `metadata.user_id` também funciona. Repita os dois identificadores, o mesmo corpo da solicitação e qualquer diretiva de compactação para uma nova tentativa. Envie uma nova chave para um novo turno deliberado.
 
 OmniRoute armazena em buffer uma resposta completa antes de liberar seus event frames Anthropic. Uma nova tentativa na janela de idempotência configurada pode reproduzir os mesmos quadros, ferramenta IDs e razão de parada com `X-OmniRoute-Idempotent: true` sem outra geração de modelo. O recebimento na memória tem como escopo a chave, sessão, modelo e solicitação API autenticada, dura cinco segundos por padrão (até um minuto) e tem um limite de 1 MiB por resposta. Cada processo armazena em cache até 64 respostas recentes. O orçamento total de 8 MiB também cobre reservas ativas e receitas retidas pelos garçons existentes após o término do período. Uma resposta cancelada ou incompleta pode ser tentada novamente. Quando o orçamento de recebimento está cheio, o turn ainda é executado e transmitido normalmente, mas OmniRoute não armazena nenhum recibo para ele, portanto, uma nova tentativa gera uma nova resposta. Uma resposta acima do limite de tamanho fecha com um erro antes de qualquer saída da ferramenta ser enviada. O transporte pode enviar seus próprios pings de manutenção de atividade.
 
-Esta reprodução se aplica a streams da Web Gemini diretos elegíveis. Solicitações sem registro, sem cache, sem armazenamento, rastreamento de progresso e mascaramento de resposta sensível ignoram essa repetição. O cliente chamador ainda decide quais chamadas de ferramenta serão executadas.
+Esta reprodução se aplica a transmissões Gemini Web diretas qualificadas. Solicitações sem registro, sem cache, sem armazenamento, rastreamento de progresso e mascaramento de resposta sensível ignoram essa repetição. O cliente chamador ainda decide quais chamadas de ferramenta serão executadas.
 
 #### Fixação de conta por solicitação
 
@@ -120,12 +124,12 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Onde encontrar o ID.** Abra a página do provedor no painel (** Provedores → do painel → <provider>** ) e clique no chip `xxxxxxxx…` id em uma linha de conexão — ele copia o ID de conexão completo.
-- **Quais solicitações o honram.** Solicitações de modelo único (`provider/model`) em `/v1/chat/completions`, `/v1/messages` e `/v1/responses`. Os combos ignoram o cabeçalho: em vez disso, fixe uma conta por etapa do combo por meio da própria conexão da etapa.
+- **Quais solicitações o honram.** Solicitações de modelo único (`provider/model`) em `/v1/chat/completions`, `/v1/messages` e `/v1/responses`. Os combos ignoram o cabeçalho: em vez disso, fixe uma conta por etapa do combo por meio da própria conexão da etapa. `/v1/audio/transcriptions` também o respeita para solicitações de modelo único, exceto que uma conexão fixada em resfriamento não libera o pino.
 - **O pin é estrito, não uma preferência.** A conexão fixada é usada exclusivamente. Uma falha dentro da solicitação registra o tempo de espera da conta, mas não** não** gire para uma conta irmã do mesmo provedor.
 - **Cooldown e cota liberam o pin.** Enquanto a conexão fixada está esfriando, esgotada a cota ou bloqueada por uma política de cota, as solicitações posteriores voltam para as outras conexões do provedor, exatamente como o tráfego não fixado.
 - **IDs desconhecidos ou desativados falham.** Um ID que não está no pool ativo do provedor (excluído, desativado ou pertencente a outro provedor) não deixa nenhuma conta elegível, portanto, a solicitação falha em vez de ser roteada silenciosamente para outro lugar.
 
-O código Claude envia cabeçalhos personalizados por meio de `ANTHROPIC_CUSTOM_HEADERS`. Coloque-o no bloco `env` do `~/.claude/settings.json` ou em um `.claude/settings.json` no nível do projeto para fixar uma conta diferente por projeto:
+Claude Code envia cabeçalhos personalizados por meio de `ANTHROPIC_CUSTOM_HEADERS`. Coloque-o no bloco `env` do `~/.claude/settings.json` ou em um `.claude/settings.json` no nível do projeto para fixar uma conta diferente por projeto:
 
 ```jsonc
 {
@@ -141,15 +145,19 @@ Fonte: `src/sse/handlers/chat.ts` (leitura do cabeçalho), `src/sse/services/aut
 
 > **Campos de solicitação descartados:** quando um 400/422 upstream rejeita campos de solicitação e OmniRoute tenta novamente sem eles, a resposta carrega `X-OmniRoute-Dropped-Fields` com os nomes dos campos descartados, separados por vírgula e classificados (por exemplo `seed, service_tier`; campos por mensagem lidos `messages.*.<name>`). Ele lista apenas nomes, nunca valores e está ausente quando nada foi descartado. As respostas de streaming e não streaming carregam isso.
 
+<!-- -->
+
 > **Cabeçalhos de telemetria de custo:** respostas de sucesso sem streaming também carregam o conjunto de telemetria de custo `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, 10 decimais fixos; `0.0000000000` para free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` e `X-OmniRoute-Fallback-Attempts` (somente quando > 0), mais `X-OmniRoute-Request-Id` e `X-OmniRoute-Version`. Eles são emitidos pelas conclusões do chat, `/v1/responses`, `/v1/messages`,** e os pontos de extremidade de mídia** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` e `/v1/moderations` (sempre custa `0`). O custo de mídia é calculado por modalidade (por imagem, por segundo, por caractere, por unidade de pesquisa) quando o preço está disponível, caso contrário, `0` (fail-open).
+
+<!-- -->
 
 > **Semântica de custo de acerto de cache:** em um cache semântico HIT (`X-OmniRoute-Cache-Hit: true`) nenhuma chamada upstream é feita, então `X-OmniRoute-Response-Cost` é `0.0000000000` (o** incremental** custo de servir o acerto). O custo original/would-have-been é relatado separadamente em `X-OmniRoute-Cost-Saved`. O faturamento dos consumidores deverá somar `X-OmniRoute-Response-Cost` (os acertos não custam nada); a análise de cache pode agregar `X-OmniRoute-Cost-Saved`.
 
-## Concessões Exclusivas de Sessão Gerenciada
+## Locações exclusivas de sessões gerenciadas
 
-A concessão exclusiva de sessão gerenciada é um contrato de roteamento opcional e neutro em relação ao cliente: um único proprietário ativo mantém uma conexão OmniRoute elegível. Ela não concede um modelo, não exige OAuth, não identifica um cliente específico nem exige um provedor específico.
+O aluguel de sessão gerenciada exclusiva é um contrato de roteamento opcional e neutro para o cliente: um proprietário ativo mantém uma conexão OmniRoute elegível. Ele não aluga um modelo, não exige OAuth, identifica um cliente específico ou requer um provedor específico.
 
-A chave de API de autenticação deve ter o escopo `lease:exclusive` e uma lista `allowedConnections` explícita e não vazia. O limite de mutação do banco de dados impõe ambos os campos em conjunto na criação da chave e nas atualizações parciais.
+A chave API de autenticação deve ter escopo `lease:exclusive` e uma lista `allowedConnections` explícita e não vazia. O limite de mutação do banco de dados impõe ambos os campos juntos na criação de chaves e nas atualizações parciais.
 
 ```http
 POST /api/v1/session-leases
@@ -160,7 +168,7 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 {"action":"acquire","model":"glm/glm-4.6"}
 ```
 
-As respostas bem-sucedidas de aquisição, renovação e liberação expõem carimbos de data e hora, `state` e o `generation` positivo exato, mas nunca a conexão selecionada nem as credenciais. A renovação e a liberação fornecem o `generation` no corpo JSON:
+As respostas bem-sucedidas de aquisição, renovação e liberação expõem carimbos de data/hora, `state` e o `generation` positivo exato, mas nunca a conexão ou as credenciais selecionadas. Renovar e liberar fornecer a geração no corpo JSON :
 
 ```json
 { "action": "renew", "generation": 1 }
@@ -170,7 +178,7 @@ As respostas bem-sucedidas de aquisição, renovação e liberação expõem car
 { "action": "release", "generation": 1, "reason": "OWNER_EXIT" }
 ```
 
-Um proprietário de concessão ativo pode solicitar explicitamente metadados de exibição seguros para privacidade referentes à sua vinculação atual:
+Um proprietário de arrendamento ativo pode solicitar explicitamente metadados de exibição com proteção de privacidade para sua vinculação atual:
 
 ```json
 { "action": "status", "generation": 1 }
@@ -190,20 +198,20 @@ Um proprietário de concessão ativo pode solicitar explicitamente metadados de 
 }
 ```
 
-Essa ação de status opcional é protegida pelo proprietário opaco, pela chave de API gerenciada autenticada e pelo `generation` ativo exato em uma única transação do banco de dados. `displayName` é apenas o nome de conexão configurado e sem espaços nas extremidades; ele é `null` quando não existe um nome configurado seguro. O OmniRoute nunca substitui esse valor por um e-mail ou por uma identidade de conta gerada. O valor de `provider` é um rótulo de exibição não sensível e nunca um identificador de provedor compatível gerado. Credenciais, tokens, cookies, ids brutos de conexão ou de chave de API, hashes de proprietários, segredos de proteção e dados internos de roteamento são excluídos.
+Esta ação de status de aceitação é protegida pelo proprietário opaco, chave API gerenciada autenticada e geração ativa exata em uma transação de banco de dados. `displayName` é apenas o nome da conexão configurada cortada; é `null` quando não existe nenhum nome configurado seguro. OmniRoute nunca substitui um e-mail ou identidade de conta gerada. O valor do provedor é um rótulo de exibição não confidencial e nunca um identificador de provedor compatível gerado. Credenciais, tokens, cookies, conexão bruta ou ids de chave API, hashes de proprietário, segredos de isolamento e dados de roteamento interno são excluídos.
 
-Consultas com chave incorreta, proprietário incorreto, geração obsoleta, inexistente, expirada, liberada ou invalidada retornam todas o mesmo erro `409 LEASE_FENCE_STALE`, sem metadados de conexão. Um cliente que recebeu a resposta de espera por capacidade não tem uma vinculação ativa para consultar. Quando o roteamento faz a transição de uma concessão ativa, o mesmo `generation` permanece válido e o status retorna atomicamente a nova vinculação, nunca a antiga. Os clientes existentes permanecem inalterados porque as respostas de aquisição, renovação, liberação e espera mantêm seus formatos anteriores.
+Pesquisas de chave errada, proprietário errado, geração obsoleta, ausente, expirada, liberada e invalidada retornam o mesmo erro `409 LEASE_FENCE_STALE` sem metadados de conexão. Um cliente que recebeu a resposta de capacidade de espera não possui nenhuma ligação ativa para inspecionar. Quando o roteamento transiciona uma concessão ativa, a mesma geração permanece válida e o status retorna atomicamente a nova ligação, nunca a antiga. Os clientes existentes permanecem inalterados porque as respostas de aquisição, renovação, liberação e espera mantêm seus formatos anteriores.
 
-Esse contrato do servidor não altera o `/status` padrão do OpenAI Codex. Atualmente, o Codex padrão informa seu provedor de modelo e o estado integrado de autenticação/conta, mas não renderiza metadados arbitrários de conta de provedores personalizados; uma integração futura do cliente deverá chamar essa ação e decidir como exibir `connection.displayName`.
+Este contrato de servidor não altera o estoque OpenAI Codex `/status`. O estoque Codex atualmente relata seu provedor de modelo e estado authentication/account integrado, mas não renderiza metadados de conta de provedor personalizados arbitrários; uma integração posterior do cliente deverá chamar esta ação e decidir como exibir `connection.displayName`.
 
-Cada solicitação de inferência gerenciada então fornece ambos os cabeçalhos de controle:
+Cada solicitação de inferência gerenciada fornece ambos os cabeçalhos de controle:
 
 ```http
 X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 X-OmniRoute-Lease-Generation: 1
 ```
 
-O proprietário exato, o `generation`, a conexão ativa e a chave de API autenticada são protegidos imediatamente antes de cada tentativa upstream compatível. Reutilizar o proprietário e o `generation` com outra chave falha mesmo quando essa chave permite a mesma conexão. Os proprietários brutos não são persistidos, registrados em logs, mantidos no instantâneo da solicitação nem encaminhados ao upstream.
+O proprietário exato, a geração, a conexão ativa e a chave API autenticada são protegidos imediatamente antes de cada tentativa de upstream suportada. A repetição do proprietário e da geração com outra chave falha mesmo quando essa chave permite a mesma conexão. Os proprietários brutos não são persistentes, registrados, retidos no instantâneo da solicitação ou encaminhados para o upstream.
 
 A contenção temporária retorna HTTP `429` com `Retry-After` e:
 
@@ -216,35 +224,35 @@ A contenção temporária retorna HTTP `429` com `Retry-After` e:
 }
 ```
 
-Essa resposta significa apenas que o conjunto elegível comum não estava vazio e que todo candidato livre estava mantido por uma concessão ativa de terceiros. Modelos/provedores incompatíveis, incompatibilidade de política, período de espera, cota, integridade e outras falhas comuns de elegibilidade mantêm suas respostas existentes do OmniRoute.
+Esta resposta significa apenas que o conjunto ordinário elegível não estava vazio e que cada candidato livre era detido por um arrendamento ativo estrangeiro. models/providers não suportado, incompatibilidade de política, resfriamento, cota, integridade e outras falhas comuns de elegibilidade mantêm suas respostas OmniRoute existentes.
 
 ### `x-omniroute-compression`
 
-Substituição por solicitação do plano de compressão. Tem a precedência mais alta — supera a substituição da combinação de roteamento, o perfil ativo, o acionamento automático e o padrão do painel. Valores:
+Substituição por solicitação do plano de compactação. Por padrão, as solicitações comuns usam o plano seguro até que a operadora habilite** Permitir compactação com perdas sem um cabeçalho de cliente** (`allowLossyByDefault`). Quando essa opção estiver ativada, as etapas com perdas configuradas poderão ser executadas sem um cabeçalho do cliente. Para respostas Codex sobre WebSocket, defina o cabeçalho na solicitação de atualização; isso se aplica a cada turno dessa conexão. Valores:
 
-| Value         | Effect                                                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Sem compressão para esta solicitação.                                                                                        |
-| `default`     | O perfil padrão derivado do painel (ignora o perfil ativo). Os mecanismos com perdas permanecem desativados.                 |
-| `safe`        | Apenas deduplicação e compactação de espaços em branco.                                                                      |
-| `allow-lossy` | Mantém o plano do operador para esta solicitação, incluindo resumos e reescritas de estilo.                                  |
-| `engine:<id>` | Um único mecanismo quando habilitado, por exemplo, `engine:rtk`. Ativação explícita por solicitação para esse mecanismo.     |
-| `<combo>`     | Uma combinação nomeada, correspondida primeiro pelo nome (sem diferenciação entre maiúsculas e minúsculas) e depois pelo id. |
+| Valor         | Efeito                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `off`         | Nenhuma compactação para esta solicitação.                                                                       |
+| `default`     | O perfil padrão derivado do painel (ignora o perfil ativo). Os motores com perdas são deixados de lado.          |
+| `safe`        | Use o plano configurado com etapas com perdas removidas.                                                         |
+| `allow-lossy` | Mantenha o plano do operador para esta solicitação, incluindo resumos e reescritas de estilo.                    |
+| `engine:<id>` | Um único mecanismo quando ativado, por exemplo, `engine:rtk`. Ativação por solicitação para esse mecanismo.      |
+| `<combo>`     | Um combo nomeado, correspondido primeiro por nome (sem distinção entre maiúsculas e minúsculas) e depois por id. |
 
-Observações:
+Notas:
 
-- Valores desconhecidos são ignorados (a solicitação nunca é rejeitada); a resolução segue para a precedência normal do operador.
-- Se várias combinações compartilharem um nome, passe o **id** da combinação para obter uma correspondência determinística.
-- Uma combinação cujo nome seja `off` ou `default` não pode ser selecionada pelo nome (essas palavras-chave são interpretadas primeiro); referencie essa combinação pelo id.
-- A chave mestre de compressão é um bloqueio rígido: quando a compressão está desabilitada globalmente, este cabeçalho não pode habilitá-la.
+- Valores desconhecidos são ignorados. Por exemplo, `standard` não é um seletor, a menos que um perfil de compactação salvo tenha esse nome.
+- Se vários combos compartilharem o mesmo nome, passe o combo** eu ia** para uma correspondência determinística.
+- Um combo cujo nome é `off` ou `default` não pode ser selecionado por nome (essas palavras-chave são interpretadas primeiro); referencie tal combinação por seu id.
+- As opções de desativação global e por chave têm precedência. Uma seleção explícita de mecanismo por chave também limita as substituições disponíveis.
 
-O plano aplicado é retornado no cabeçalho de resposta:
+O plano aplicado é repetido no cabeçalho da resposta:
 
 ```
 X-OmniRoute-Compression: <mode>; source=<source>
 ```
 
-onde `<source>` é um de `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` ou `off`.
+onde `<source>` é um de `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default` ou `off`.
 
 ---
 
@@ -347,14 +355,27 @@ Content-Type: application/json
 
 Os provedores disponíveis incluem OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (local), ComfyUI (local).
 
-`n` retorna imagens `n` em `data[]`. Provedores cujo API upstream retorna uma imagem por chamada (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) recebem `n` chamadas upstream separadas, no máximo 4 em andamento. Um `seed` fixo é compensado pelo índice de chamada (`seed`, `seed + 1`,…), então as imagens diferem, mas permanecem reproduzíveis. `n` é limitado a 10. A solicitação falhará como um todo se alguma chamada falhar. A lista de formatos de distribuição é `SINGLE_IMAGE_FANOUT_FORMATS` em `open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` solicita imagens `n` em `data[]`. Provedores cujo API upstream retorna uma imagem por chamada (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) recebem `n` chamadas upstream separadas, no máximo 4 em andamento. Um `seed` fixo é compensado pelo índice de chamada (`seed`, `seed + 1`,…), então as imagens diferem, mas permanecem reproduzíveis. `n` é limitado a 10. A solicitação falhará como um todo se alguma chamada falhar. A lista de formatos de distribuição é `SINGLE_IMAGE_FANOUT_FORMATS` em `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+**MiniMax H3.** Escolha `minimax/MiniMax-H3-Image` (internacional) ou `minimax-cn/MiniMax-H3-Image` (China). Para Highspeed, anexe `-Highspeed` ao modelo ID e use uma chave e conta autorizada para esse modelo. Escolha um modelo direto: combinações de imagens rejeitam alvos H3 para evitar envios repetidos. Image-01 mantém seu protocolo existente.
+
+Ambos os endpoints enviam um único lote de imagens `n` (1–10, padrão 1). Forneça um `prompt` não vazio de até 32.000 pontos de código Unicode. Omita as dimensões para permitir que MiniMax as escolha, especifique `size` como `1536x1024` ou combine `aspect_ratio` com `area` (`1K`, `2K`, `4K`). Dimensões de pixel explícitas não podem ser combinadas com `aspect_ratio` ou `area`.
+
+- `POST /v1/images/generations` usa o aprimoramento de prompt integrado do MiniMax. Para desativá-lo, passe `disable_prompt_enhanced: true` com dimensões explícitas ou proporção fixa. Nenhum pedido extra é feito.
+- `POST /v1/images/edits` aceita de 1 a 16 referências como JSON `images` contendo objetos `{"image_url":"..."}` ou como uploads `image` / `image[]` multipartes. MiniMax resolve referências públicas URLs e `mm_file://`. Dados de imagem embutidos URLs e uploads suportam JPEG, PNG, WebP, HEIC e HEIF. O limite de edição H3 é de 64 MiB por solicitação. Máscaras e `disable_prompt_enhanced` não são compatíveis com edições.
+
+Com a saída JSON, inspecione** cada** entrada `data[]`, mesmo em HTTP 200. As entradas permanecem na ordem de solicitação. Cada um contém um `url` (padrão) ou `b64_json`, opcionalmente com `size` e `revised_prompt`, ou um `error` com um código e uma mensagem segura. Uma falha completa retorna um erro HTTP e pode incluir erros por imagem. Quando disponíveis, as respostas incluem `request_id`, `output_format` e `usage`. Somente as imagens bem-sucedidas contam para a quantidade faturada. Se nenhum preço estiver disponível, `X-OmniRoute-Cost-Status` será `unknown`.
+
+Para SSE, defina `stream: true` e use `response_format: "url"`. O prefixo do evento é `image_generation` ou `image_edit`. Combine eventos `.partial_succeeded` e `.partial_failed` por `image_index` baseado em zero; eles podem chegar fora de ordem. Leia `.completed` ou um evento `error` do terminal. Uma rejeição antes do início do streaming retorna um erro HTTP JSON. A saída Base64 está disponível apenas no modo sem streaming.
+
+Aguarde o prazo upstream de 610 segundos e desative as novas tentativas. Um tempo limite ou desconexão após o envio ainda poderá consumir a cota. Use um `Idempotency-Key` exclusivo por operação. Se fornecidos, `Idempotency-Key` e `X-Request-Id` serão verificados independentemente para o mesmo chamador por 24 horas. A reutilização após o envio retorna HTTP 409. O gateway armazena apenas impressões digitais e prazos de validade. Se a reserva não puder ser persistida, o gateway retornará HTTP 503 antes de entrar em contato com MiniMax. Isso inclui o substituto sql.js em Windows, onde a sincronização de diretórios não está disponível. Use um driver SQLite nativo lá. O pipeline de autorização pode fornecer `X-Request-Id` mesmo quando o cliente o omite.
 
 Codex GPT Os modelos de imagem (`codex/gpt-image-*`) retornam apenas PNG : o upstream responde `200` com PNG bytes mesmo quando `jpeg` ou `webp` é solicitado. Uma solicitação com qualquer outro `output_format` (`webp`, `jpeg`, ...) é rejeitada com HTTP 400 em vez de ser ignorada silenciosamente; omita ou envie `png`. `output_compression` não é encaminhado. Quando o upstream relata o uso de token para a ferramenta de imagem (`tool_usage.image_gen`), os tokens de entrada e saída são registrados no log de chamadas. Eles não são adicionados à resposta da imagem ou à contabilidade de uso.
 
 ZenMux reutiliza a conexão de chave de API existente e aceita prefixos `zenmux/` ou `zm/` :
 
 - `zenmux/openai/gpt-image-2` usa imagens ZenMux do OpenAI API. As opções incluem `size`, `quality`, `n`, `output_format`, `output_compression`, `background` e `response_format`.
-- Outros editores, como `zm/meta/muse-image-1.0`, usam o endpoint Vertex AI `:predict` do ZenMux. `n` mapeia para `sampleCount`, `aspect_ratio` para `aspectRatio` e `image_size` (`1K`, `2K`, `4K`) para `sampleImageSize`. Um pixel `size` fornece apenas uma proporção de aspecto, não dimensões de pixel garantidas. As proporções, resoluções e contagens suportadas variam de acordo com o modelo.
+- Outros editores, como `zm/meta/muse-image-1.0`, usam o endpoint Vertex AI `:predict` do ZenMux. `n` mapeia para `sampleCount`, `aspect_ratio` para `aspectRatio` e `image_size` (`1K`, `2K`, `4K`) para `sampleImageSize`. Um pixel `size` fornece apenas uma proporção de aspecto, não dimensões de pixel garantidas. As taxas, resoluções e contagens suportadas variam de acordo com o modelo.
 - `zm/inclusionai/ming-image-0.1-design` escolhe suas próprias dimensões. Omita `size`, `aspect_ratio` e `image_size`; valores explícitos retornam HTTP 400. PNG, JPEG e WebP podem ser solicitados com `output_format`.
 
 Essa integração oferece suporte à geração de texto para imagem, não à edição de imagens de referência. A saída do vértice é normalizada para `data[].b64_json`; `response_format: "url"` retorna um HTTPS URL upstream ou um URL de dados base64 quando apenas bytes de imagem estão disponíveis. As saídas Empty/filtered retornam um erro em vez de um sucesso vazio. O acesso ao modelo depende da conta ZenMux. Veja [o vértice ZenMux do API](https://docs.zenmux.ai/api/vertexai/generate-images) e as [imagens OpenAI API](https://docs.zenmux.ai/api/openai/generate-an-image).
@@ -462,7 +483,7 @@ Uma entrada carrega um objeto `pricing` quando OmniRoute conhece o preço do mod
 - **Provedores com medição de crédito** (como Kiro) fatura por solicitação em vez de por token. Suas entradas mantêm os campos per-1M numéricos que tinham antes e não carregam campos de string por token.
 - **Variantes** (IDs de esforço de raciocínio, aliases sem pensar, descoberta e espelhos de gateway) copiam o preço do modelo para o qual roteiam.
 - Os campos carregam apenas taxas básicas. As camadas de contexto longo (o campo numérico `long_context` ) e os multiplicadores da camada de serviço (por exemplo Codex fast ou flex) não alteram `prompt` ou `completion`.
-- O objeto é o mesmo para todos os estilos de autenticação, incluindo uma solicitação no estilo Anthropic com `x-api-key` e `anthropic-version` (a resposta permanece `{ "object": "list", "data": [...] }`). Implementação: `src/app/api/v1/models/catalogPricing.ts`.
+- O objeto é o mesmo para todos os estilos de autenticação, incluindo uma solicitação no estilo Antrópico com `x-api-key` e `anthropic-version` (a resposta permanece `{ "object": "list", "data": [...] }`). Implementação: `src/app/api/v1/models/catalogPricing.ts`.
 
 ### Prefixos de ID de modelo (`?prefix=`)
 
@@ -535,9 +556,17 @@ Para modelos Claude capazes de pensar, `/v1/models` também anuncia um** sem pen
 no-think/<provider>/<model>
 ```
 
-Selecionar esse id (por exemplo, em uma configuração de código Claude que sempre anexa um bloco `thinking` ) resolve de volta para o `<provider>/<model>` real com o raciocínio suprimido — `thinking:{type:"disabled"}` no caminho `/v1/messages`, ou os campos `reasoning`/`reasoning_effort` descartados no caminho `/v1/chat/completions`. A variante está listada apenas para modelos da família Claude que apoiam o pensamento** e** honra `disabled` (por exemplo, modelos somente adaptativos que rejeitam `disabled` são excluídos). Os operadores podem forçar a ativação ou desativação da variante por modelo via `ModelSpec.noThinkingAlias`.
+Selecionar esse ID (por exemplo, em uma configuração Claude Code que sempre anexa um bloco `thinking` ) retorna ao `<provider>/<model>` real com o raciocínio suprimido — `thinking:{type:"disabled"}` no caminho `/v1/messages` ou os campos `reasoning`/`reasoning_effort` descartados no caminho `/v1/chat/completions`. A variante está listada apenas para modelos da família Claude que apoiam o pensamento** e** honra `disabled` (por exemplo, modelos somente adaptativos que rejeitam `disabled` são excluídos). Os operadores podem forçar a ativação ou desativação da variante por modelo via `ModelSpec.noThinkingAlias`.
 
 ---
+
+### Reconciliação de catálogo ao vivo
+
+A descoberta ao vivo por meio do endpoint dos modelos de registro e da resposta de importação do modelo conectado pode incluir `discoveryReconciliation` (por exemplo, `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` e `unusableModelCount`. As contagens descrevem o resultado do upstream ao vivo, antes que os filtros do painel ou modelos imported/custom sejam adicionados. Uma resposta ao vivo vazia ainda pode relatar contagens mesmo se um catálogo em cache ou integrado for retornado como substituto. Cheaper Inference e Inferbase relatam suas exclusões de políticas conhecidas; outros analisadores de registro relatam totais observados sem adivinhar por que uma linha estava inutilizável. Os diagnósticos são omitidos quando o analisador não consegue estabelecer a contagem upstream ou quando um limite de paginação ou página repetida interrompe a descoberta antes do final. Os modelos já buscados ainda são retornados.
+
+Os operadores podem solicitar `includeExcludedModelIds=true` na solicitação de descoberta ao vivo. Isso requer autenticação de gerenciamento e retorna apenas o modelo IDs adequado para diagnóstico, não credenciais de provedor ou resposta bruta. Se o resultado exceder o limite de diagnóstico, ele também definirá `excludedModelIdsTruncated`. A descoberta padrão, a sincronização de modelo e a descoberta com `excludeHidden=true` não incluem IDs excluídos.
+
+`GET /v1/models?includeGenerated=true` adiciona `omniroute_generated: "effort_variant"` nos aliases de esforço de raciocínio gerados já visíveis para o chamador. O catálogo padrão compatível com OpenAI permanece inalterado.
 
 ## Manifesto do plugin de provedor
 
@@ -637,7 +666,7 @@ Contratos upstream: [efeitos sonoros](https://elevenlabs.io/docs/api-reference/t
 | ------ | ----------------------------------------- | -------------------------------------- |
 | POST   | `/v1/chat/completions`                    | OpenAI                                 |
 | POST   | `/v1/messages`                            | Anthropic                              |
-| POST   | `/v1/responses`                           | OpenAI Respostas                       |
+| POST   | `/v1/responses`                           | OpenAI Responses                       |
 | GET    | `/v1/responses/{id}`                      | Status da resposta em segundo plano    |
 | POST   | `/v1/responses/{id}/cancel`               | Cancelar uma resposta em segundo plano |
 | POST   | `/v1/responses/{id}/steer`                | Faça uma curva Codex app-server        |
@@ -650,7 +679,7 @@ Contratos upstream: [efeitos sonoros](https://elevenlabs.io/docs/api-reference/t
 | POST   | `/v1/audio/speech`                        | OpenAI TTS (retorna corpo de áudio)    |
 | POST   | `/v1/rerank`                              | Cohere/Voyage-style reclassificação    |
 | POST   | `/v1/classify`                            | Jina classificar (`api.jina.ai`)       |
-| POST   | `/v1/segment`                             | Segmentador Jina (`segment.jina.ai`)   |
+| POST   | `/v1/segment`                             | segmentador Jina (`segment.jina.ai`)   |
 | POST   | `/v1/moderations`                         | Moderação OpenAI                       |
 | POST   | `/v1/systemone`                           | Decisões digitadas no Sistema Um       |
 | POST   | `/v1/decisions`                           | Decisões OpenAI (nativo)               |
@@ -664,7 +693,7 @@ Contratos upstream: [efeitos sonoros](https://elevenlabs.io/docs/api-reference/t
 | GET    | `/api/v1/vscode/{token}/`                 | alias do catálogo OpenAI               |
 | GET    | `/api/v1/vscode/{token}/models`           | apelido de modelos OpenAI              |
 | POST   | `/api/v1/vscode/{token}/chat/completions` | alias tokenizado OpenAI                |
-| POST   | `/api/v1/vscode/{token}/responses`        | alias tokenizado de respostas OpenAI   |
+| POST   | `/api/v1/vscode/{token}/responses`        | alias tokenizado OpenAI Responses      |
 | POST   | `/api/v1/vscode/{token}/api/chat`         | alias tokenizado Ollama                |
 | GET    | `/api/v1/vscode/{token}/api/tags`         | alias tokenizado de tags Ollama        |
 
@@ -713,9 +742,38 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
+**Reutilize um resultado do Leonardo sem carregá-lo novamente.** Copie `data[0].omniroute_image_ref` de uma geração ou edição bem-sucedida do Leonardo e envie-o para `POST /v1/images/edits` em JSON ou como um campo `image_ref` multipart:
+
+```json
+{
+  "model": "leonardo/phoenix",
+  "prompt": "Make the apple green",
+  "image_ref": "leonardo:<opaque reference from the previous response>"
+}
+```
+
+Use a mesma chave API criada em OmniRoute e um modelo Leonardo, não um nome de combinação. Solicitações anônimas e chaves de implantação compartilhadas não recebem referências reutilizáveis. Uma referência funciona apenas na conexão Leonardo original enquanto essa conexão ainda for elegível e a imagem ainda estiver disponível. Não envie imagem, URL ou máscara com ele. Se a referência parar de funcionar, tente novamente com um arquivo que você ainda possui ou gere uma nova imagem. Isso ignora o upload, não a cobrança de geração do Leonardo. As respostas ainda incluem `b64_json`; nem um trabalho Leonardo ID nem um CDN URL podem substituir `image_ref`.
+
+**Edite uma foto com um modelo KIE.** Envie a foto para `POST /v1/images/edits` como um arquivo ou dados URL, ou como um link em `image_url` / `image_urls` no `POST /v1/images/generations`. OmniRoute coloca no campo que cada modelo documenta. Os modelos de vídeo tiram fotos da mesma maneira em `POST /v1/videos/generations`, e Kling 3.0, Veo 3.1 Lite e Wan 2.7 também tiram `last_frame`:
+
+```json
+{
+  "model": "kie/seedream/4.5-edit",
+  "prompt": "Make the apple green",
+  "image_urls": ["https://example.com/apple.png"],
+  "input": { "quality": "high" }
+}
+```
+
+`input` é opcional e aceita apenas as opções documentadas para aquele modelo, quando a solicitação possui foto. KIE lê fotos de links, então uma foto enviada como um arquivo ou dados URL (PNG, JPEG ou WebP) é primeiro carregada no serviço de arquivo do KIE com sua chave KIE API. KIE o disponibiliza a partir de um link público temporário e o exclui após 24 horas. Para evitar o upload, envie link nas rotas de geração.
+
+KIE fechou os níveis de qualidade e rapidez do Veo 3.1 em 09/12/2026. Use `kie/veo/veo-3-1-lite`, com ou sem foto. Leva um `duration` de 4, 6 ou 8 segundos e `resolution`, `enable_translation` e `watermark` em `input`. Uma solicitação direta que ainda nomeia `kie/veo/veo-3-1` ou `kie/veo/veo-3-1-fast` recebe um erro 400 que nomeia a substituição. Um combo de vídeo passa para seu próximo alvo e responde 400 quando não tem outro.
+
 > **Reclassificar nós do provedor:** `POST /v1/rerank` também roteia para nós de provedores compatíveis com OpenAI (oMLX, vLLM, Infinity, TEI atrás de um gateway,…) endereçados como `<node-prefix>/<model>`. Os nós de loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) são sempre elegíveis, assim como os nomes de host que o operador lista em `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (por exemplo, um nome de serviço Docker/Compose como `http://reranker:8080/v1`; eles são chamados diretamente, nunca por meio `HTTP(S)_PROXY` ou de um proxy fixado de conexão). Nós em qualquer outro host —, LAN box ou Tailscale peer — são elegíveis somente quando o operador habilita o sinalizador de recurso `RERANK_REMOTE_PROVIDER_NODES`** e** o URL base do nó passa a política URL de saída do provedor (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). A etapa de reclassificação do mecanismo de memória chama essa rota em loopback, portanto, a mesma regra rege `rerankProviderModel` nas configurações de memória.
 >
-> **Formas de servidor local:** o nó é chamado em `<base>/v1/rerank` e, em 404, em `<base>/rerank` (Infinity, TEI). O corpo upstream carrega a ortografia Cohere/OpenAI (`documents`, `return_documents`) e a ortografia TEI (`texts`, `return_text`), e a resposta upstream é normalizada para o envelope Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` de gateways finos e estilo Voyage `{data: [...]}` todos voltam para o cliente como `{results: [{index, relevance_score, document?}]}`, classificados por pontuação e limitados em `top_n`.
+> **Formas de servidor local:** o nó é chamado em `<base>/v1/rerank` e, em 404, em `<base>/rerank` (Infinity, TEI). Uma base URL cujo caminho já termina em `/rerank` ou `/reranks` é chamado como está — acrescentando `/v1/rerank` produziria um caminho duplo (`…/v1/reranks/v1/rerank`) que 404s. O corpo upstream carrega a ortografia Cohere/OpenAI (`documents`, `return_documents`) e a ortografia TEI (`texts`, `return_text`), e a resposta upstream é normalizada para o envelope Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` de gateways finos e estilo Voyage `{data: [...]}` todos voltam para o cliente como `{results: [{index, relevance_score, document?}]}`, classificados por pontuação e limitados em `top_n`.
+
+<!-- -->
 
 > **Descoberta do nó do provedor:** modelos em um nó de provedor compatível com OpenAI aparecem em `GET /v1/models` sob o prefixo do nó. As linhas que não carregam metadados de endpoint (típico para listagens `/v1/models` locais) herdam o `apiType` do nó, portanto, os modelos de um nó `embeddings` são `type: "embedding"` e os modelos de um nó `rerank` são `type: "rerank"` em vez de usar chat como padrão; um `supportedEndpoints` explícito em uma linha sincronizada ou adicionada manualmente ainda tem precedência.
 
@@ -723,7 +781,7 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 Os modelos de decisão respondem a perguntas digitadas com probabilidades calibradas em vez de gerar texto. Eles nunca são modelos de bate-papo e os dois formatos de transmissão nunca são traduzidos um no outro:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, decisões OpenRouter, Cloudflare Trabalhadores AI, Ollama local , Nace, Liquid AI, LunaRoute). Nace atende `nace/drex-max-v1.2` e `nace/drex-max-finance`. Os modelos de decisão AI líquidos usam o prefixo `liquid/` (por exemplo `liquid/d1.2`) e LunaRoute serve `lunaroute/clef-flash` e `lunaroute/djev` (`lr/` também funciona). Cada um usa a chave API de sua própria conexão.
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, decisões OpenRouter, Cloudflare Trabalhadores AI, Ollama local, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, Laya local). Nace atende `nace/drex-max-v1.2` e `nace/drex-max-finance`. Os modelos de decisão líquidos AI usam o prefixo `liquid/` (por exemplo `liquid/d1.2`), e LunaRoute serve `lunaroute/clef-flash` e `lunaroute/djev` (`lr/` também funciona). EU-Jev atende `eu-jev/eu-jeff-latest`, AI SENSE atende `aisenseapi/clef`, `aisenseapi/nimble` e `aisenseapi/tev1`, e um servidor Laya atende `laya/english`, `laya/multilingual` e `laya/typed-decisions`. Cada um usa a chave API de sua própria conexão; AI SENSE e Laya também funcionam sem chave.
 - `POST /v1/decisions` — nativo OpenAI Decisões `{ model, input, questions: [...] }`, servidas por uma conexão `openai`. O modelo é `openai/gpt-6-luna` (o `gpt-6-luna` simples também funciona). As respostas voltam na ordem das perguntas, intactas.
 - `GET /v1/systemone/models` — um catálogo de ambos os tipos; cada linha nomeia seu `api_format` (`systemone` ou `decisions`). `limit` / `after` pagina a lista final. O cabeçalho `X-OmniRoute-Catalog-Status` lê `complete`, `partial` ou `unavailable` (503).
 
@@ -750,13 +808,15 @@ POST /v1/responses {
   "model": "openai/<model>",
   "input": "...",
   "persistent_mode": true,
-  "background": true
+  "stream": true
 }
 ```
 
 Para uma conexão OpenAI, OmniRoute transforma `persistent_mode: true` em `reasoning.experimental.persistent.deadline: "24h"` e adiciona a ferramenta `clock` quando ela estiver faltando. Você também pode enviar `reasoning.experimental.persistent` você mesmo. `"24h"` é o único prazo aceito. `reasoning.effort: "persistent"` funciona apenas no servidor de aplicativos Codex. Um `reasoning.effort`, `truncation` ou `conversation` fixo na mesma solicitação retorna 400, assim como um provedor que não suporta o modo.
 
-Para acompanhar uma resposta pelo seu id, crie-a com `background: true` e sem streaming. No servidor de aplicativos Codex isso também requer o modo persistente. As respostas transmitidas não são rastreadas, portanto, essas rotas retornam 404 para elas. Em OpenAI, use uma conexão com o URL base padrão e um modelo de catálogo que suporte as respostas API: uma solicitação que OmniRoute deve enviar por meio de conclusões de bate-papo perde `background` e é concluída na chamada original.
+Mantenha a solicitação em streaming. Sem streaming, `background: true` falha com 502 em uma conexão OpenAI, em um endpoint de respostas personalizado e em um turno persistente do servidor de aplicativo Codex, porque OmniRoute rejeita a resposta inacabada que o provedor retorna. O provedor continua trabalhando nisso, para que uma nova tentativa possa iniciar e faturar uma segunda tarefa. Codex OAuth conexões e solicitações que OmniRoute envia por meio de conclusões de bate-papo ignoram `background` e são concluídas na chamada original.
+
+As rotas abaixo seguem uma resposta em execução pelo seu id. Nenhuma solicitação fornece esse ID a tempo: uma solicitação em segundo plano sem streaming falha conforme descrito acima e as respostas transmitidas não são rastreadas, portanto, seus IDs retornam 404.
 
 - `GET /v1/responses/{id}` retorna seu status atual. A saída de um turno do servidor de aplicativos Codex está disponível apenas enquanto o processo OmniRoute que o iniciou ainda mantém o turno, por até 24 horas após seu término; após uma reinicialização, o status volta com uma saída vazia. Se o log de solicitação estiver desativado para a chave API, `output` estará sempre vazio.
 - `POST /v1/responses/{id}/cancel` cancela.
@@ -765,6 +825,10 @@ Para acompanhar uma resposta pelo seu id, crie-a com `background: true` e sem st
 Uma chave API só pode ler, cancelar ou direcionar as respostas que criou; qualquer outro id retorna 404. As chamadas vão para a conexão que criou a resposta e nunca passam para outra conta. OmniRoute armazena metadados de roteamento para essas respostas, não o prompt, a saída ou as credenciais.
 
 ### Rotas de provedores dedicados
+
+`GET /api/v1/providers/{provider}/models` lista os modelos do provedor selecionado com o prefixo do provedor removido de cada `id`. Adicione `?view=services` para incluir serviços dedicados do catálogo unificado. Agrupar linhas por `type` e `subtype`: um modelo de chat e um serviço dedicado podem compartilhar um `id`. Use `qualifiedId` para o campo `model` da solicitação, incluindo qualquer prefixo de fornecedor aninhado. Para `webSearch` e `webFetch`, use-o como campo `provider`. `?subtype=speech` mantém seu comportamento somente de fala e tem precedência sobre `view`.
+
+Com `exposeCombosOnly` habilitado, os usuários do painel conectado ainda podem carregar o serviço e os seletores de fala nesta rota. Solicitações anônimas, solicitações com credenciais API (mesmo junto com uma sessão do painel) e a lista padrão mantêm o filtro somente combos. As exclusões de modelo e as regras de visibilidade ainda se aplicam.
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -852,9 +916,9 @@ Em seguida, use o mesmo nome em cada superfície:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-A pesquisa considera Tavily e depois Serper; buscar considera Tavily e depois Jina Reader; chat ignora os provedores search/fetch dedicados e considera OpenAI. A compatibilidade vem dos registros do executor search/fetch, não das palavras no nome do modelo. A filtragem precede a seleção e envio de credenciais e nunca edita o combo salvo.
+A pesquisa considera Tavily e depois Serper; fetch considera Tavily então Jina Reader; chat ignora os provedores search/fetch dedicados e considera OpenAI. A compatibilidade vem dos registros do executor search/fetch, não das palavras no nome do modelo. A filtragem precede a seleção e envio de credenciais e nunca edita o combo salvo.
 
-As rotas sem capacidade de bate-papo suportam `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used` e `p2c`. Estratégias de síntese somente de bate-papo, como `fusion`, `pipeline` e `context-relay` são rejeitadas em rotas que não sejam de bate-papo, em vez de serem aplicadas silenciosamente à pesquisa ou à mídia gerada. O mecanismo de combinação existente lida com fallback ordenado, incluindo falhas de cota upstream, e mantém a etapa IDs, pinos de conta, listas de permissões de conta por etapa, referências aninhadas, escopos connection/quota do chamador e política de acesso combinado. Os resultados mantêm seu esquema search/fetch nativo, incluindo o provedor real; `X-OmniRoute-Combo-Trace` identifica a decisão de roteamento. Combos desconhecidos retornam `404`; combos e combinações inativas sem alvos compatíveis retornam `400`.
+As rotas sem capacidade de bate-papo suportam `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used` e `p2c`. Estratégias de síntese somente de bate-papo, como `fusion`, `pipeline` e `context-relay` são rejeitadas em rotas que não sejam de bate-papo, em vez de serem aplicadas silenciosamente à pesquisa ou à mídia gerada. As rotas `search` e `web-fetch` também aceitam `jev` enquanto `COMBO_JEV_STRATEGY_ENABLED` está ativado (desativado por padrão). Uma rota salva com `jev` envia a consulta de pesquisa ou a página URL para api.typesafe.ai para escolher o provedor; um combo que usa `jev` apenas para chat não (veja [Auto-Combo](../routing/AUTO-COMBO.md) ). Com o sinalizador desativado, uma solicitação de criação ou atualização que inclua essa rota será recusada. O mecanismo de combinação existente lida com fallback ordenado, incluindo falhas de cota upstream, e retém etapas IDs, pinos de conta, listas de permissões de contas por etapa, referências aninhadas, escopos connection/quota do chamador e política de acesso combinada. Os resultados mantêm seu esquema search/fetch nativo, incluindo o provedor real; `X-OmniRoute-Combo-Trace` identifica a decisão de roteamento. Combos desconhecidos retornam `404`; combos e combinações inativas sem alvos compatíveis retornam `400`.
 
 Cada tentativa de combinação usa um provedor explícito. Ele não pode invocar o pool de provedores automático nativo nas costas do combo. As solicitações de provedor explícito mantêm seu comportamento existente de provedor único. Solicitações de chat direto direcionadas a provedores search/fetch dedicados retornam um JSON `400` acionável em vez de passar para um executor estilo OpenAI.
 
@@ -885,7 +949,7 @@ O `time_range` genérico agora alcança ambos os provedores: Exa obtém `startPu
 
 Os resultados do Exa mantêm `id`, `highlights` (cada destaque, não apenas o primeiro usado como `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` e `extras` em `provider_raw`. Os resultados Tavily mantêm `images` e `favicon`.
 
-O custo da pesquisa de linkup é registrado em US$ 0,005 para `depth` `fast` e `standard` e US$ 0,05 para `deep` ( [preço de linkup](https://docs.linkup.so/pages/documentation/development/pricing) ), independentemente de `depth` vir do `provider_options` ou das configurações da conexão.
+O custo da pesquisa de linkup é registrado em US$ 0,005 para `depth` `fast` e `standard` e US$ 0,05 para `deep` ( [preço de linkup](https://docs.linkup.so/pages/documentation/development/pricing) ), independentemente de `depth` vir `provider_options` ou das configurações da conexão.
 
 Exa `type: "lite"` (Exa 3.0) aceita um conjunto menor de campos e rejeita toda a solicitação quando qualquer outro campo é definido. Para Lite, `additionalQueries`, `systemPrompt` e todas as teclas `contents` exceto `text` e `highlights` são descartadas antes da chamada. Os obsoletos `subpages`, `subpageTarget`, `highlights.numSentences` e `highlights.highlightsPerUrl` não são mais encaminhados.
 
@@ -895,43 +959,27 @@ A contabilidade de custos é o registro simples `costPerQuery`, exceto para Exa,
 
 ---
 
-## API de busca na Web
+## Busca na Web API
 
-Extraia conteúdo de uma URL por meio de um provedor de busca na Web configurado (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Extraia o conteúdo de um URL por meio de um provedor de busca na web configurado (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, Olostep Scrape, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
-O Parallel Extract (`parallel-search`, com a mesma chave de API do Parallel Search) retorna apenas Markdown
-— qualquer outro `format` resulta em um `400` — e limita o conteúdo a 100.000 caracteres. Quando a
-própria página-alvo não pode ser extraída, o upstream informa isso dentro de um HTTP 200;
-o OmniRoute expõe isso como um `422` com uma mensagem fixa.
+Extração Paralela (`parallel-search`, mesma chave API da Pesquisa Paralela) retorna Markdown apenas — qualquer outro `format` é um `400` — e limita o conteúdo a 100.000 caracteres. Quando a própria página de destino não pode ser extraída, o upstream a reporta dentro de um HTTP 200; OmniRoute apresenta isso como um `422` com uma mensagem fixa.
 
-O Keenable Fetch (`keenable-search`) também retorna apenas Markdown (qualquer outro `format` resulta em um
-`400`) e limita o conteúdo a 100.000 caracteres. Ele funciona sem uma chave: uma solicitação explícita
-`provider: "keenable-search"` sem uma conexão usa o endpoint sem chave da Keenable
-(limites de taxa por IP). Uma chave configurada apenas remove esses limites; a seleção automática usa a Keenable
-somente quando uma chave está configurada.
+Keenable Fetch (`keenable-search`) também retorna apenas Markdown (qualquer outro `format` é `400`) e limita o conteúdo a 100.000 caracteres. Funciona sem chave: uma solicitação `provider: "keenable-search"` explícita sem conexão usa o endpoint sem chave do Keenable (limites de taxa por IP). Uma chave configurada apenas aumenta esses limites; a seleção automática usa Keenable somente quando uma chave é configurada.
 
-| Método | Caminho         | Descrição                                                    |
-| ------ | --------------- | ------------------------------------------------------------ |
-| POST   | `/v1/web/fetch` | Busca/extrai uma URL — corpo validado por `v1WebFetchSchema` |
+Olostep Scrape (`olostep-search`, mesma chave API do Olostep Search) retorna Markdown ou HTML (qualquer outro `format` é `400`) e limita o conteúdo em 100.000 caracteres. Quando a própria página de destino responde com um status 4xx ou 5xx, OmniRoute retorna um `422` em vez do conteúdo da página de erro.
 
-**Autenticação:** chave de API Bearer (`extractApiKey` + `isValidApiKey`). A política é aplicada por meio de `enforceApiKeyPolicy`.
+Epochal Fetch (`epochal-search`, mesma chave API do Epochal Search) retorna apenas Markdown (qualquer outro `format` é um `400`) e limita o conteúdo ao limite de busca de 100.000 caracteres de OmniRoute(o upstream permite `max_characters` até 1.000.000). Ele envia `Cache-Control: max-age=0, stale-if-error=0` para solicitar uma nova leitura ao vivo, sem fallback de cache obsoleto; uma leitura ao vivo com falha retorna como `status: "error"` (upstream não faturado) e mapeia para `502`. Ele relata o URL final após redirecionamentos (`final_url`, validado como HTTP(S)) como `url`. Na seleção automática, `402` e `429` (e tipos `403` no nível da conta `spend_limit_reached`/`organization_suspended`, remapeados para `402`) passam para o próximo provedor de busca; solicitações `provider` explícitas nunca retornam ao pool, e os blocos URL (`403 url_not_allowed`) não. O Epochal Search custa $5/1k até 10 resultados mais $1/1k por resultado retornado acima de 10 (`includedResults: 10`, `extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
-As combinações nomeadas usam o [contrato de roteamento de `model`](#named-searchfetch-combinations)
-acima, preservando as opções e respostas específicas da busca.
+| Método | Caminho         | Descrição                                                  |
+| ------ | --------------- | ---------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Fetch/scrape a URL — corpo validado por `v1WebFetchSchema` |
 
-**Fallback ciente de cota (#8297):** quando nem `provider` nem `model` são fornecidos, o pool
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) é percorrido em ordem fixa de
-prioridade (preenchimento primeiro) — um provedor limitado por taxa, mas configurado, é ignorado
-em vez de interromper a solicitação, e uma falha upstream que pode ser repetida/relacionada à cota
-(HTTP 429 sempre; 402/403 para os níveis gratuitos com cota do Firecrawl/Tavily/TinyFish —
-não para o Jina Reader e nunca para uma solicitação 400 inválida simples) passa para o
-próximo provedor com credenciais ainda não tentado no momento da solicitação. Quando todos os provedores do
-pool estiverem esgotados, o endpoint retorna um único `429` (com um cabeçalho `Retry-After`)
-em vez do `400` genérico anterior. Quando um `provider` explícito é solicitado, **não** há fallback
-silencioso — um provedor explícito limitado por taxa ou com falha expõe seu próprio erro (`429` se estiver limitado por taxa;
-caso contrário, o status do upstream).
+**Autenticação:** Chave API do portador (`extractApiKey` + `isValidApiKey`). Política aplicada via `enforceApiKeyPolicy`.
+
+As combinações nomeadas usam o [contrato de roteamento `model`](#named-searchfetch-combinations) acima, preservando opções e respostas específicas de busca.
+
+**Fallback com reconhecimento de cota (#8297):** quando nem `provider` nem `model` são fornecidos, o pool (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` `keenable-search` → → `deepseek-search` → `outcrawl` → `fastcrw` `context7` e `aimlapi` respondem apenas quando uma solicitação os nomeia) é percorrido em ordem de prioridade fixa (preencher primeiro) — uma taxa limitada, mas configurada O provedor é ignorado em vez de causar curto-circuito na solicitação, e uma falha upstream retryable/quota (HTTP 429 sempre; 402/403 para níveis gratuitos no estilo de cota Firecrawl/Tavily/TinyFish/Olostep — não para Jina Reader e nunca para uma solicitação simples 400 incorreta) passa para o próximo provedor credenciado não testado no momento da solicitação. Quando todos os provedores do pool se esgotam, o endpoint retorna um único `429` (com um cabeçalho `Retry-After` ) em vez do `400` genérico anterior. Quando um `provider` explícito é solicitado, há** não** fallback silencioso — um provedor explícito com taxa limitada ou com falha apresenta seu próprio erro (`429` se for limitado por taxa, caso contrário, o status upstream).
 
 ---
 
@@ -1233,26 +1281,29 @@ Rotas de gerenciamento (`/api/*` exceto public auth/login) são** não** autoriz
 
 ### Autenticação
 
-| Ponto final                   | Método   | Descrição                                                                                                                                                                                                                                                                          |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Conecte-se                                                                                                                                                                                                                                                                         |
-| `/api/auth/logout`            | POST     | Sair                                                                                                                                                                                                                                                                               |
-| `/api/settings/require-login` | GET/POST | Status de login (GET, público). POST define a senha / alterna o login: somente operador quando existe uma senha (sessão do painel, CLI local ou login desabilitado — API chaves e tokens `oma_` obtêm `403`); uma sessão do painel envia `currentPassword` para substituir a senha |
+| Ponto final                   | Método   | Descrição                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/auth/login`             | POST     | Conecte-se                                                                                                                                                                                                                                                                                             |
+| `/api/auth/logout`            | POST     | Sair                                                                                                                                                                                                                                                                                                   |
+| `/api/settings/require-login` | GET/POST | Status de login (GET, público). POST define a senha / alterna o login: somente operador quando existe uma senha (sessão do painel, CLI local ou login desabilitado — API chaves e tokens `oma_` obtêm `403`); uma sessão do painel envia `currentPassword` para substituir a senha ou desligar o login |
 
 ### Gestão de Provedores
 
-| Ponto final                             | Método                    | Descrição                                                                                                                                                                   |
-| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Listar/criar provedores                                                                                                                                                     |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Gerenciar um provedor                                                                                                                                                       |
-| `/api/providers/[id]/test`              | POST                      | Testar conexão do provedor                                                                                                                                                  |
-| `/api/providers/[id]/models`            | GET                       | Listar modelos de provedores                                                                                                                                                |
-| `/api/providers/validate`               | POST                      | Validar configuração do provedor                                                                                                                                            |
-| `/api/providers/bulk`                   | POST                      | Adicionar chaves API em massa para o provedor ONE                                                                                                                           |
-| `/api/providers/import`                 | POST                      | Importe um provedor heterogêneo LIST de um arquivo CSV/JSON analisado (#6836); resultados de falha parcial por linha                                                        |
-| `/api/provider-nodes*`                  | Vários                    | Gerenciamento de nós do provedor                                                                                                                                            |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Modelos personalizados e substituições por modelo (adicionar, atualizar, hide/show, excluir)                                                                                |
-| `/api/provider-models/validate-and-add` | POST                      | Validação de conexão estrita opcional, autenticada pelo gerenciamento e registro de modelo personalizado atômico; veja [Validação de modelo](../guides/MODEL-VALIDATION.md) |
+| Ponto final                             | Método                    | Descrição                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Listar/criar provedores                                                                                                                                                                                                                                                                                   |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Gerenciar um provedor                                                                                                                                                                                                                                                                                     |
+| `/api/providers/[id]/test`              | POST                      | Testar conexão do provedor                                                                                                                                                                                                                                                                                |
+| `/api/providers/[id]/models`            | GET                       | Listar modelos de provedores                                                                                                                                                                                                                                                                              |
+| `/api/providers/validate`               | POST                      | Validar configuração do provedor                                                                                                                                                                                                                                                                          |
+| `/api/providers/bulk`                   | POST                      | Adicionar chaves API em massa para o provedor ONE                                                                                                                                                                                                                                                         |
+| `/api/providers/import`                 | GET/POST                  | `GET` retorna o recurso de importação atômica (`{ version, atomicCreateIfProviderAbsent, validation }`). `POST` importa um provedor heterogêneo LIST de um arquivo CSV/JSON analisado (#6836) com resultados de falha parcial por linha; `createIfProviderAbsent` opta pelo modo atômico somente inserção |
+| `/api/providers/bulk-web-session`       | GET/POST                  | `GET` retorna o recurso de importação atômica. `POST` importa credenciais de sessão da web em massa; `createIfProviderAbsent` opta pelo modo atômico somente inserção                                                                                                                                     |
+| `/api/provider-nodes*`                  | Vários                    | Gerenciamento de nós do provedor                                                                                                                                                                                                                                                                          |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Modelos personalizados e substituições por modelo (adicionar, atualizar, hide/show, excluir)                                                                                                                                                                                                              |
+| `/api/provider-models/validate-and-add` | POST                      | Validação de conexão estrita opcional, autenticada pelo gerenciamento e registro de modelo personalizado atômico; veja [Validação de modelo](../guides/MODEL-VALIDATION.md)                                                                                                                               |
+
+Ambas as rotas de importação aceitam `createIfProviderAbsent: true` para importações somente de inserção atômica. As importações de chaves de API também exigem `validateKeys: false`. Em drivers SQLite suportados (`atomicCreateIfProviderAbsent: true` de `GET`), cada entrada verifica todas as identidades de provedor equivalentes e insere-as dentro de uma transação `BEGIN IMMEDIATE` : as conexões existentes nunca são atualizadas, reordenadas ou descriptografadas, novas conexões são armazenadas inativas com `testStatus: "unknown"` sem validação ou sincronização na nuvem, e um provedor que já possui uma conexão falha em sua entrada com `errors[].code: "PROVIDER_ALREADY_EXISTS"`. Em `sql.js` (`atomicCreateIfProviderAbsent: false`) as entradas ativadas falham sem gravação. A omissão do sinalizador mantém o comportamento de importação legado ativo.
 
 Para Google AI Studio (`gemini`), um nome de modelo customizado manual altera o rótulo de exibição no modelo correspondente em `GET /v1/models` somente quando o catálogo de descoberta ativo já o anuncia. Adicionar um rótulo não publica um modelo ausente nem altera seus pontos de extremidade disponíveis ou limites de token.
 
@@ -1274,7 +1325,7 @@ Para fixar o comportamento de um back-end que não expõe esses metadados, use a
 
 Envie esse corpo com `PUT /api/providers/<connection-id>`. Nessa conexão, um esforço de raciocínio explícito de `none` é enviado como `chat_template_kwargs.thinking=false` e `chat_template_kwargs.enable_thinking=false`. Os valores explícitos do modelo nativo permanecem autoritativos, a menos que uma regra de raciocínio do lado do servidor force um esforço. A configuração se aplica somente quando uma conexão personalizada compatível com OpenAI despacha um corpo de conclusões de bate-papo; As solicitações de resposta e os provedores comuns mantêm seu formato de solicitação nativo. Defina `reasoningControl` como `openai` para forçar a passagem OpenAI `reasoning_effort` comum ou omita it/set como `null` para usar a detecção automática.
 
-O classificador de modo automático do código Claude solicita que o pensamento nativo padrão seja desativado quando não contém controles de raciocínio explícitos. A detecção usa o marcador do sistema do classificador em solicitações no formato Claude, e não nomes de modelos ou limites de conclusão. Controles de corpo explícitos, cabeçalhos effort/thinking suportados, regras de roteamento e esforço de modelo resolvido mantêm sua prioridade existente. Ambos os estágios do classificador retêm seus prompts, limites de conclusão, sequências de parada e veredictos reais de permissão upstream; a segunda etapa ainda pode produzir o raciocínio visível solicitado como texto comum.
+O classificador de modo automático Claude Code solicita que o pensamento nativo padrão seja desativado quando não contém controles de raciocínio explícitos. A detecção usa o marcador do sistema do classificador em solicitações no formato Claude, e não nomes de modelos ou limites de conclusão. Controles de corpo explícitos, cabeçalhos effort/thinking suportados, regras de roteamento e esforço de modelo resolvido mantêm sua prioridade existente. Ambos os estágios do classificador retêm seus prompts, limites de conclusão, sequências de parada e veredictos reais de permissão upstream; a segunda etapa ainda pode produzir o raciocínio visível solicitado como texto comum.
 
 ### Fluxos OAuth
 
@@ -1284,14 +1335,14 @@ O classificador de modo automático do código Claude solicita que o pensamento 
 
 ### Roteamento e configuração
 
-| Ponto final           | Método   | Descrição                             |
-| --------------------- | -------- | ------------------------------------- |
-| `/api/models`         | GET/PUT  | Lista de modelos/atualização de alias |
-| `/api/models/alias`   | GET/POST | Aliases de modelo                     |
-| `/api/models/catalog` | GET      | Todos os modelos por provedor tipo +  |
-| `/api/combos*`        | Vários   | Gerenciamento de combinação           |
-| `/api/keys*`          | Vários   | gerenciamento de chaves API           |
-| `/api/pricing`        | GET      | Preço do modelo                       |
+| Ponto final           | Método         | Descrição                             |
+| --------------------- | -------------- | ------------------------------------- |
+| `/api/models`         | GET/PUT        | Lista de modelos/atualização de alias |
+| `/api/models/alias`   | GET/PUT/DELETE | Aliases de modelo                     |
+| `/api/models/catalog` | GET            | Todos os modelos por provedor tipo +  |
+| `/api/combos*`        | Vários         | Gerenciamento de combinação           |
+| `/api/keys*`          | Vários         | gerenciamento de chaves API           |
+| `/api/pricing`        | GET            | Preço do modelo                       |
 
 #### Proveniência limite do modelo
 
@@ -1322,41 +1373,49 @@ Implementação: `getResolvedModelCapabilitiesWithLimitSources()` em `src/lib/mo
 | `/api/usage/model-latency-stats` | GET             | Agregado de latência rolante per-provider/model (avg/p50/p95/p99, taxa de sucesso); filtros: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                             |
 | `/api/usage/cache-health`        | GET             | Resumo da integridade do cache de prompt sobre a proporção `call_logs` — write/read, distribuição de tamanho de gravação p50/p90/p99, concentração de gravação pesada, divisão por modelo e um veredicto `healthy`/`degraded`/`thrash`/`no-data` ; parâmetros de consulta `range` (`1h`\| `24h`\| `7d`\| `30d`, padrão `24h`) e `model` opcional (#8827) |
 
+#### Relatório de custos do usuário final
+
+`GET /api/usage/analytics?view=endUserCosts` está disponível somente quando [o uso verificado do usuário final do Open WebUI](ENVIRONMENT.md#verified-open-webui-end-user-usage) está configurado. Autentique com o token CLI de escopo de leitura existente designado. Uma chave de inferência, uma sessão do navegador ou outro token CLI válido não pode ler esta visualização.
+
+Forneça `startDate` (inclusivo) e `endDate` (exclusivo) como carimbos de data/hora UTC ISO 8601 com milissegundos, com no máximo 31 dias de intervalo. O escopo da chave configurada não pode ser substituído na consulta. Se o intervalo contiver muitas linhas ou assuntos distintos, reduza-o e solicite o relatório novamente.
+
+Os grupos de resposta sem cache mantiveram o uso por opaque `endUserId`. Um ID nulo significa não atribuído. Cada linha possui `requests`, `unpricedRequests` e `recordedCostUsd`. O custo zero conhecido permanece zero; os preços faltantes são contados separadamente. O relatório usa valores de custos armazenados, e não estimativas atuais do catálogo, e não inclui nomes, endereços de e-mail ou valores-chave API.
+
 ### permissões de chave API
 
 `PATCH /api/keys/{id}` atualiza as permissões de uma chave existente. Como toda rota `/api/keys*` ela precisa de autorização de gerenciamento (consulte [Autenticação de gerenciamento](../guides/MANAGEMENT-AUTH.md) ), não de uma chave de inferência. Envie apenas os campos que deseja alterar; uma solicitação sem nenhum deles é rejeitada com `No valid fields to update`. Os campos aceitos são definidos por `updateKeyPermissionsSchema` em `src/shared/validation/schemas/keys.ts`.
 
-| Campo                                       | Tipo                                                                         | Notas                                                                                                                                                                                                                                                                     |
-| ------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, 1-200 caracteres                                                     |                                                                                                                                                                                                                                                                           |
-| `isActive`                                  | booleano                                                                     |                                                                                                                                                                                                                                                                           |
-| `isBanned`                                  | booleano                                                                     |                                                                                                                                                                                                                                                                           |
-| `expiresAt`                                 | ISO 8601 data e hora ou `null`                                               | `null` limpa a expiração                                                                                                                                                                                                                                                  |
-| `modelAccessMode`                           | `all` \| `restricted`                                                        | `allowedModels` deve estar vazio quando o modo for `all`                                                                                                                                                                                                                  |
-| `allowedModels`, `blockedModels`            | matriz de strings, até 1000                                                  |                                                                                                                                                                                                                                                                           |
-| `allowedCombos`                             | matriz de strings, até 500                                                   | Portões que combos a chave pode chamar; modelos diretos são governados por `modelAccessMode` / `allowedModels`. Fora dos endpoints de chat, um mapeamento de modelo para combinação não isenta um modelo do `allowedModels`                                               |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                        | `allowedConnections` não deve estar vazio quando `restricted` e vazio quando `all`                                                                                                                                                                                        |
-| `allowedConnections`                        | matriz de UUIDs, até 100                                                     |                                                                                                                                                                                                                                                                           |
-| `allowAutoCombos`                           | booleano                                                                     | `false` rejeita solicitações de modelos `auto/*` com esta chave; chaves que nunca o definem são permitidas                                                                                                                                                                |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                | O que `GET /v1/models` lista para esta chave (apenas combos, apenas modelos ou ambos); isso não muda o que a chave pode chamar                                                                                                                                            |
-| `forcedModel`                               | string até 300 caracteres ou `null`                                          | Encaminha solicitações de bate-papo para este model/combo, por meio de `X-Route-Model` e `body.model`; os limites da chave ainda se aplicam                                                                                                                               |
-| `noLog`, `autoResolve`                      | booleano                                                                     |                                                                                                                                                                                                                                                                           |
-| `throttleDelayMs`                           | inteiro, 0-300000                                                            |                                                                                                                                                                                                                                                                           |
-| `maxSessions`                               | inteiro, 0-10000                                                             |                                                                                                                                                                                                                                                                           |
-| `rateLimits`                                | matriz de `{ limit, window }` (números inteiros positivos, até 50) ou `null` | `null` ultrapassa os limites                                                                                                                                                                                                                                              |
-| `accessSchedule`                            | objeto de agendamento ou `null`                                              | `null` limpa a programação                                                                                                                                                                                                                                                |
-| `scopes`                                    | matriz de strings, até 32                                                    |                                                                                                                                                                                                                                                                           |
-| `allowedEndpoints`                          | matriz de strings, até 20                                                    |                                                                                                                                                                                                                                                                           |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                           |                                                                                                                                                                                                                                                                           |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                         | Consulte [Ignorar cache por chave](#per-key-cache-bypass)                                                                                                                                                                                                                 |
-| `compressionEnabled`                        | booleano                                                                     |                                                                                                                                                                                                                                                                           |
-| `codexServiceMode`                          | um dos modos de serviço Codex                                                |                                                                                                                                                                                                                                                                           |
-| `disableNonPublicModels`                    | booleano                                                                     |                                                                                                                                                                                                                                                                           |
-| `allowUsageCommand`                         | booleano                                                                     |                                                                                                                                                                                                                                                                           |
-| `usageLimitEnabled`                         | booleano                                                                     |                                                                                                                                                                                                                                                                           |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | número >= 0 ou `null`                                                        |                                                                                                                                                                                                                                                                           |
-| `fiveHourUsageLimitUsd`                     | número >= 0 ou `null`                                                        | Orçamento USD contínuo de 5 horas, aplicado como os limites diários e semanais (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` é quando o gasto mais antigo na janela expira, o que pode deixar uma chave muito acima do seu limite ainda bloqueada. |
-| `chaosModeEnabled`                          | booleano                                                                     |                                                                                                                                                                                                                                                                           |
+| Campo                                       | Tipo                                                                        | Notas                                                                                                                                                                                                                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 caracteres                                                    |                                                                                                                                                                                                                                                                           |
+| `isActive`                                  | booleano                                                                    |                                                                                                                                                                                                                                                                           |
+| `isBanned`                                  | booleano                                                                    |                                                                                                                                                                                                                                                                           |
+| `expiresAt`                                 | ISO 8601 data e hora ou `null`                                              | `null` limpa a expiração                                                                                                                                                                                                                                                  |
+| `modelAccessMode`                           | `all` \| `restricted`                                                       | `allowedModels` deve estar vazio quando o modo for `all`                                                                                                                                                                                                                  |
+| `allowedModels`, `blockedModels`            | matriz de strings, até 1000                                                 |                                                                                                                                                                                                                                                                           |
+| `allowedCombos`                             | matriz de strings, até 500                                                  | Portões que combos a chave pode chamar; modelos diretos são governados por `modelAccessMode` / `allowedModels`. Fora dos endpoints de chat, um mapeamento de modelo para combinação não isenta um modelo do `allowedModels`                                               |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                       | `allowedConnections` não deve estar vazio quando `restricted` e vazio quando `all`                                                                                                                                                                                        |
+| `allowedConnections`                        | matriz de UUIDs, até 100                                                    |                                                                                                                                                                                                                                                                           |
+| `allowAutoCombos`                           | booleano                                                                    | `false` rejeita solicitações de modelos `auto/*` com esta chave; chaves que nunca o definem são permitidas                                                                                                                                                                |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                               | O que `GET /v1/models` lista para esta chave (apenas combos, apenas modelos ou ambos); isso não muda o que a chave pode chamar                                                                                                                                            |
+| `forcedModel`                               | string até 300 caracteres ou `null`                                         | Encaminha solicitações de bate-papo para este model/combo, por meio de `X-Route-Model` e `body.model`; os limites da chave ainda se aplicam                                                                                                                               |
+| `noLog`, `autoResolve`                      | booleano                                                                    |                                                                                                                                                                                                                                                                           |
+| `throttleDelayMs`                           | inteiro, 0-300000                                                           |                                                                                                                                                                                                                                                                           |
+| `maxSessions`                               | inteiro, 0-10000                                                            |                                                                                                                                                                                                                                                                           |
+| `rateLimits`                                | array de `{ limit, window }` (números inteiros positivos, até 50) ou `null` | `null` ultrapassa os limites                                                                                                                                                                                                                                              |
+| `accessSchedule`                            | objeto de agendamento ou `null`                                             | `null` limpa a programação                                                                                                                                                                                                                                                |
+| `scopes`                                    | matriz de strings, até 32                                                   |                                                                                                                                                                                                                                                                           |
+| `allowedEndpoints`                          | matriz de strings, até 20                                                   | Categorias de endpoint; uma lista vazia permite tudo. Uma categoria cobre todos os caminhos para suas operações: `embeddings` inclui `/v1/providers/{provider}/embeddings`, `/v1/classify` e `/v1/segment`; `search` inclui `/v1/alpha/search`.                           |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                          |                                                                                                                                                                                                                                                                           |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                        | Consulte [Ignorar cache por chave](#per-key-cache-bypass)                                                                                                                                                                                                                 |
+| `compressionEnabled`                        | booleano                                                                    |                                                                                                                                                                                                                                                                           |
+| `codexServiceMode`                          | um dos modos de serviço Codex                                               |                                                                                                                                                                                                                                                                           |
+| `disableNonPublicModels`                    | booleano                                                                    |                                                                                                                                                                                                                                                                           |
+| `allowUsageCommand`                         | booleano                                                                    |                                                                                                                                                                                                                                                                           |
+| `usageLimitEnabled`                         | booleano                                                                    |                                                                                                                                                                                                                                                                           |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | número >= 0 ou `null`                                                       |                                                                                                                                                                                                                                                                           |
+| `fiveHourUsageLimitUsd`                     | número >= 0 ou `null`                                                       | Orçamento USD contínuo de 5 horas, aplicado como os limites diários e semanais (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` é quando o gasto mais antigo na janela expira, o que pode deixar uma chave muito acima do seu limite ainda bloqueada. |
+| `chaosModeEnabled`                          | booleano                                                                    |                                                                                                                                                                                                                                                                           |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1430,7 +1489,7 @@ consulta GET : `handle` obrigatório; opcional `variant` (`preview`, `standard`,
 | `/api/db-backups/import`    | POST   | Carregue o arquivo .sqlite para substituir o banco de dados (somente `?dryRun=true` valida) |
 | `/api/db-backups/exportAll` | GET    | Baixe o backup completo como arquivo .tar.gz                                                |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` e `/api/settings/export-json` distribuem todas as credenciais armazenadas, portanto, exigem a sessão do painel ou o CLI local (ou login desabilitado). Chaves API de qualquer escopo e tokens de acesso `oma_` obtêm `403`. As restaurações mantêm o mesmo limite: `POST /api/db-backups/import` (`dryRun=true` incluído), `POST /api/db-backups` (restauração por id) e `POST /api/settings/import-json` substituem o banco de dados ativo ou as configurações, portanto, uma credencial de máquina também recebe `403` ; `omniroute sync import` envia a credencial CLI local. O mesmo acontece com `DELETE /api/db-backups` (remoção de backups armazenados) e `PATCH /api/db-backups` (configurações de retenção: os valores persistentes conduzem a remoção automática após cada backup). Listagem (`GET`) e criação de um backup manual (`PUT`) mantêm a autenticação de gerenciamento comum.
+`/api/db-backups/export`, `/api/db-backups/exportAll` e `/api/settings/export-json` distribuem todas as credenciais armazenadas, portanto, exigem a sessão do painel ou o CLI local (ou login desabilitado). Chaves API de qualquer escopo e tokens de acesso `oma_` obtêm `403`. As restaurações mantêm o mesmo limite: `POST /api/db-backups/import` (`dryRun=true` incluído), `POST /api/db-backups` (restauração por id) e `POST /api/settings/import-json` substituem o banco de dados ativo ou as configurações, portanto, uma credencial de máquina também recebe `403` ; `omniroute sync import` envia a credencial CLI local. Com uma sessão de painel e uma senha definida, `POST /api/db-backups/import` e `POST /api/db-backups` também precisam da senha atual, codificada em porcentagem, em `x-omniroute-current-password` (não para `dryRun=true`): sem ela a resposta é `403` com `code: "PASSWORD_REQUIRED"`, e uma errada é `401`. `DELETE /api/db-backups` (remoção de backups armazenados) e `PATCH /api/db-backups` (configurações de retenção: os valores persistentes conduzem a remoção automática após cada backup) também recusam uma credencial de máquina com `403` e não solicitam a senha atual. Listagem (`GET`) e criação de um backup manual (`PUT`) mantêm a autenticação de gerenciamento comum.
 
 O servidor prepara uma exportação de banco de dados por vez. Enquanto uma cópia está sendo preparada para `/api/db-backups/export` ou `/api/db-backups/exportAll`, uma solicitação para qualquer um deles recebe `429` com `Retry-After: 60` e o corpo `{ "error": "Another database export is already running" }`. O limite termina quando o arquivo está pronto para ser enviado, e não quando o download termina. `/api/settings/export-json` não tem esse limite.
 
@@ -1459,7 +1518,7 @@ A única exceção a "cada credencial armazenada" é o segredo de uma chave API 
 | ---------------------------------- | ------ | ------------------------------ |
 | `/api/cli-tools/claude-settings`   | GET    | status Claude CLI              |
 | `/api/cli-tools/codex-settings`    | GET    | status Codex CLI               |
-| `/api/cli-tools/droid-settings`    | GET    | Status do Droid CLI            |
+| `/api/cli-tools/droid-settings`    | GET    | status Droid CLI               |
 | `/api/cli-tools/openclaw-settings` | GET    | status OpenClaw CLI            |
 | `/api/cli-tools/runtime/[toolId]`  | GET    | Tempo de execução genérico CLI |
 
@@ -1496,9 +1555,9 @@ A resposta GET inclui `agents[]` (id, nome, binário, versão, instalado, protoc
 
 ### Políticas
 
-| Ponto final     | Método          | Descrição                         |
-| --------------- | --------------- | --------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Gerenciar políticas de roteamento |
+| Ponto final     | Método   | Descrição                                                                                                                   |
+| --------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST | Lista identificadores bloqueados por tentativas fracassadas (GET) ou desbloqueia um (POST `{action: "unlock", identifier}`) |
 
 ### Conformidade
 
@@ -1511,7 +1570,7 @@ A resposta GET inclui `agents[]` (id, nome, binário, versão, instalado, protoc
 | Ponto final                | Método | Descrição                                     |
 | -------------------------- | ------ | --------------------------------------------- |
 | `/v1beta/models`           | GET    | Listar modelos no formato Gemini              |
-| `/v1beta/models/{...path}` | POST   | ponto de extremidade Gemini `generateContent` |
+| `/v1beta/models/{...path}` | POST   | Ponto de extremidade Gemini `generateContent` |
 
 Esses terminais espelham o formato API de Gemini para clientes que esperam compatibilidade nativa Gemini SDK.
 
@@ -1575,7 +1634,7 @@ Rota de gerenciamento somente loopback (autenticação de administrador). Retorn
 - `releaseChannel` — canal npm da compilação em execução: `nightly` para versões `-nightly.*`, `next` para outros pré-lançamentos (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` para uma versão estável de uma versão principal mais antiga que `channels.latest`, caso contrário `latest`. Mesmas regras do `scripts/release/dist-tag.mjs`, que escolhe a tag dist npm no momento da publicação.
 - `channels` — publicou o cabeçalho de cada tag dist, do `npm view omniroute dist-tags` (registro HTTP fallback), armazenado em cache com o mesmo TTL 10 minutos que `latest`. `latest` está sempre presente (volta para o campo `latest` e depois `"unavailable"`); `next`, `nightly` e `lts` aparecem apenas quando essa tag dist existe. Uma solicitação `Cache-Control: no-cache` atualiza ambas as pesquisas.
 
-Com `MANAGED_UPDATE_ROLLBACK_ENABLED` ativado, `GET /api/system/version?operationId=<uuid>` retorna o veredicto durável de uma atualização gerenciada (management auth, `Cache-Control: no-store`; 400 para um ID malformado, 404 para um desconhecido). `status` é `running`, `updated`, `rolled-back`, `manual-recovery` ou `unsupported`, com `phase`, as duas versões, `runningVersion`, e, para `manual-recovery`, `snapshotPath` e `recovery.steps`. O `POST` correspondente responde `202` com aquele `operationId` quando o host está no escopo (instalação npm global no Linux no serviço gerenciado por CLI); caso contrário, ele se comporta como antes. Veja `docs/guides/CLI-INTEGRATIONS.md` para o fluxo e seus limites.
+Com `MANAGED_UPDATE_ROLLBACK_ENABLED` ativado, `GET /api/system/version?operationId=<uuid>` retorna o veredicto durável de uma atualização gerenciada (management auth, `Cache-Control: no-store`; 400 para um ID malformado, 404 para um desconhecido). `status` é `running`, `updated`, `rolled-back`, `manual-recovery` ou `unsupported`, com `phase`, as duas versões, `runningVersion`, e, para `manual-recovery`, `snapshotPath` e `recovery.steps`. O `POST` correspondente responde `202` com aquele `operationId` quando o host está no escopo ( npm install global em Linux no serviço gerenciado por CLI); caso contrário, ele se comporta como antes. Veja `docs/guides/CLI-INTEGRATIONS.md` para o fluxo e seus limites.
 
 O modelo de canal (`latest` = v3 até 4.0 GA, `next` = rc, `nightly` = `develop` builds, `lts` = v3 patches após 4.0 GA) é descrito em `docs/ops/RELEASE_STRATEGY.md`.
 
@@ -1589,32 +1648,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transcreva arquivos de áudio usando qualquer provedor STT configurado. O primeiro segmento do caminho seleciona o provedor nativo (`openai/…`, `deepgram/…`). Gateways que reexportam o modelo de outro fornecedor usam um ID qualificado
-(`openrouter/deepgram/nova-3`).
+Transcreva arquivos de áudio usando qualquer provedor STT configurado. O primeiro segmento de caminho seleciona o provedor nativo (`openai/…`, `deepgram/…`). Os gateways que reexportam o modelo de outro fornecedor usam um ID qualificado (`openrouter/deepgram/nova-3`).
 
-Selecione **Codex Transcribe (OAuth)** na aba **Fala para texto** ou envie
-`model=cx/transcribe` (`codex/transcribe` também funciona). O OmniRoute reutiliza uma conexão OAuth existente do Codex e envia a gravação para o endpoint interno de transcrição do ChatGPT.
+Selecione**Codex Transcrever (OAuth)** no** Fala para texto** guia ou envie `model=cx/transcribe` (`codex/transcribe` também funciona). OmniRoute reutiliza uma conexão Codex OAuth existente e envia a gravação para o terminal de transcrição interno de ChatGPT.
 
-> **Endpoint não oficial.** Esta não é uma API documentada da OpenAI. O áudio é enviado à
-> OpenAI usando a conta OAuth do Codex (por meio do proxy configurado para a conexão), e
-> o endpoint pode mudar ou deixar de funcionar sem aviso. Ele é ativado somente pelo modelo:
-> `cx/transcribe` nunca é selecionado automaticamente. Use-o somente para áudios que você está autorizado a
-> enviar à OpenAI.
+> **Ponto final não oficial.** Este não é um OpenAI API documentado. O áudio é enviado para OpenAI na conta Codex OAuth (por meio do proxy configurado da conexão) e o endpoint pode mudar ou parar de funcionar sem aviso prévio. É opcional apenas por modelo: `cx/transcribe` nunca é selecionado automaticamente. Use-o apenas para áudio que você está autorizado a enviar para OpenAI.
 
-Este modelo aceita um `file` multipart de até 25 MiB e 120 segundos. O `response_format` opcional
-é `json` (padrão, com um campo `text`) ou `text`. Idioma,
-prompts, timestamps e formatos de legenda não são compatíveis. O FFmpeg converte o
-áudio localmente para WAV PCM16 mono de 16 kHz. O FFmpeg deve estar no `PATH`: a imagem Docker padrão
-não o inclui; portanto, faça o build com `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Sem o FFmpeg, a solicitação falha com 503.
+Este modelo aceita um `file` multiparte de até 25 MiB e 120 segundos. O `response_format` opcional é `json` (padrão, com um campo `text` ) ou `text`. Idioma, prompts, carimbos de data/hora e formatos de legenda não são suportados. FFmpeg converte o áudio localmente para mono 16 kHz PCM16 WAV. FFmpeg deve estar em `PATH`: a imagem Docker padrão não a inclui, então construa com `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Sem FFmpeg a solicitação falha com 503.
 
-**Solicitação:**
+**Solicitar:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Resposta:**
@@ -1622,26 +1670,19 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**IDs de modelo de exemplo:** `openai/whisper-1` (requer uma chave da OpenAI),
-`openrouter/deepgram/nova-3` (requer uma chave da OpenRouter),
-`deepgram/nova-3` (requer uma chave nativa da Deepgram). Uma solicitação
-`deepgram/nova-3` sem prefixo **não** usa a OpenRouter.
+**Exemplo de IDs de modelo:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. O prefixo escolhe o provedor. Quando esse provedor não tem chave, a solicitação vai para o primeiro provedor conectado que lista o mesmo modelo e que sua chave API não bloqueia, então `deepgram/nova-3` passa por OpenRouter se apenas OpenRouter tiver uma chave. O áudio de um provedor personalizado permanece com esse provedor.
 
-**Formatos compatíveis:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+**Formatos suportados:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcrição no modo de arquivo pelo WebSocket do Gemini Live
-(requer uma chave de API do Gemini). O upload é convertido para PCM mono de 16 kHz com `ffmpeg`
-(deve estar no `PATH`, a menos que o arquivo já seja um WAV PCM mono de 16 kHz), transmitido para a sessão, e
-o texto finalizado é retornado como `{ "text": "..." }`. Os campos de formulário opcionais `language` e
-`prompt` são encaminhados. Limites: uploads acima de 25 MiB ou áudio decodificado com mais de 10 minutos respondem
-com `413`; uma conversão que seja executada por mais de 60 s é encerrada e responde com `504`. A chave de API é enviada
-somente no cabeçalho `x-goog-api-key`, nunca na URL do WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** use o formato `json` com `gpt-transcribe`. São necessários campos de formulário `languages[]` e `keywords[]` repetidos; um único `language` é encaminhado como `languages[]`. Para carimbos de data/hora, `verbose_json`, `srt` ou `vtt`, use `whisper-1`, que OpenAI será encerrado em 26/02/2027 junto com `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcrição em modo de arquivo sobre o Gemini Live WebSocket (requer uma chave Gemini API ). O upload é convertido para 16 kHz mono PCM com `ffmpeg` (deve estar em `PATH`, a menos que o arquivo já seja um 16 kHz mono PCM WAV), transmitido para a sessão e o texto finalizado é retornado como `{ "text": "..." }`. Os campos opcionais do formulário `language` e `prompt` são encaminhados. Limites: uploads acima de 25 MiB ou áudio decodificado com mais de 10 minutos responda `413`; uma conversão que dura mais de 60 s é interrompida e responde `504`. A chave API é enviada apenas no cabeçalho `x-goog-api-key`, nunca no WebSocket URL.
+
+**Gemini Transcrever (`gemini/gemini-transcribe-1`):** o upload é enviado como está em uma solicitação `generateContent` (requer uma chave Gemini API, não `ffmpeg`) e a resposta é `{ "text": "..." }`. O campo opcional do formulário `language` é encaminhado como uma dica de idioma; `prompt`, carimbos de data/hora e `verbose_json` não são suportados. Uploads acima de 25 MiB respondem `413`.
 
 ---
 
@@ -1742,6 +1783,8 @@ Content-Type: application/json
 ```
 
 > **Notas de esquema** (`setBudgetSchema`): `apiKeyId` é obrigatório; pelo menos um dentre `dailyLimitUsd`, `weeklyLimitUsd` ou `monthlyLimitUsd` deve ser maior que zero. Campos opcionais: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). A forma herdada `{keyId, limit, period}` retorna `400 Bad Request`.
+
+<!-- -->
 
 > Cada limite acima de zero é aplicado durante seu próprio período (dia, semana começando na segunda-feira, mês civil; UTC, deslocado por `resetTime`). `resetInterval` seleciona o período em que o resumo e o relatório de aviso. Uma regra mais antiga ainda se aplica: quando `resetInterval` é `weekly` ou `monthly` e o limite desse período é zero, `dailyLimitUsd` também é verificado em relação ao gasto de todo o período. O `Retry-After` de uma solicitação recusada é o reset do limite que a recusa; quando vários o fazem, o mais recente.
 
@@ -1867,24 +1910,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Proxies de gerenciamento
+## Procuradores de gerenciamento
 
 Proxies HTTP(S)/SOCKS de saída que podem ser atribuídos a provedores, contas ou globalmente.
 
-| Método | Caminho                                      | Descrição                                                                                                                                        |
-| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/v1/management/proxies`                 | Lista proxies (com `?id=` retorna um; com `?id=&where_used=1` retorna o grafo de atribuições)                                                    |
-| POST   | `/api/v1/management/proxies`                 | Cria um proxy — corpo validado por `createProxyRegistrySchema`                                                                                   |
-| PATCH  | `/api/v1/management/proxies`                 | Atualiza um proxy — corpo validado por `updateProxyRegistrySchema` (requer `id`)                                                                 |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Exclui um proxy (use `force=1` para remover as atribuições)                                                                                      |
-| GET    | `/api/v1/management/proxies/assignments`     | Lista atribuições — filtrável por `proxy_id`, `scope`, `scope_id`; passe `resolve_connection_id=<id>` para resolver o proxy ativo de uma conexão |
-| PUT    | `/api/v1/management/proxies/assignments`     | Atribui — corpo validado por `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Limpa o cache do dispatcher                                |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Atribuição em massa — corpo validado por `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                           |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Agrega a integridade dos proxies (contagens de sucessos/falhas, latência) ao longo de uma janela                                                 |
+| Método | Caminho                                      | Descrição                                                                                                                                            |
+| ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/management/proxies`                 | Listar proxies (com `?id=` retorna um; com `?id=&where_used=1` retorna o gráfico de atribuição)                                                      |
+| POST   | `/api/v1/management/proxies`                 | Crie o corpo do proxy — validado pelo `createProxyRegistrySchema`                                                                                    |
+| PATCH  | `/api/v1/management/proxies`                 | Atualizar corpo do proxy — validado por `updateProxyRegistrySchema` (requer `id`)                                                                    |
+| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Excluir proxy (use `force=1` para desanexar atribuições)                                                                                             |
+| GET    | `/api/v1/management/proxies/assignments`     | Listar atribuições — filtráveis por `proxy_id`, `scope`, `scope_id`; passe `resolve_connection_id=<id>` para resolver o proxy ativo para uma conexão |
+| PUT    | `/api/v1/management/proxies/assignments`     | Atribua o corpo — validado por `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Limpa o cache do despachante                                 |
+| PUT    | `/api/v1/management/proxies/bulk-assign`     | Atribuição em massa do corpo — validado por `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                            |
+| GET    | `/api/v1/management/proxies/health?hours=24` | Integridade agregada do proxy (contagens success/fail, latência) em uma janela                                                                       |
 
-**Autenticação:** sessão/chave de API de gerenciamento em todas as rotas (`requireManagementAuth`).
+**Autenticação:** chave session/API de gerenciamento em cada rota (`requireManagementAuth`).
 
-> As rotas `POST /api/v1/management/proxies/[id]/assignments` e `POST /api/v1/management/proxies/[id]/health` descritas na tarefa são atendidas pelas rotas simples `/assignments` e `/health` mostradas acima — não há sub-rotas por id na base de código.
+> Não há sub-rotas por ID. Use as rotas planas `/assignments` e `/health` acima.
 
 ---
 
@@ -1923,40 +1966,40 @@ Para obter a referência conceitual completa e os padrões do disjuntor, consult
 
 ---
 
-## Skills
+## Habilidades
 
-Framework de skills para estender o OmniRoute com handlers executáveis personalizados, além de integrações com marketplaces.
+Estrutura de habilidades para estender OmniRoute com manipuladores executáveis personalizados, além de integrações de mercado.
 
-| Método | Caminho                           | Descrição                                                                                                                                 |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/skills`                     | Listar skills instaladas — filtráveis por `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, com paginação                |
-| GET    | `/api/skills/[id]`                | Recuperar uma skill                                                                                                                       |
-| PUT    | `/api/skills/[id]`                | Atualizar uma skill (nome, descrição, modo, esquema, handler, tags)                                                                       |
-| DELETE | `/api/skills/[id]`                | Desinstalar uma skill                                                                                                                     |
-| POST   | `/api/skills/install`             | Instalar uma skill a partir de um manifesto bruto — corpo: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
-| GET    | `/api/skills/executions`          | Listar execuções recentes de skills (trilha de auditoria com entradas/saídas/duração)                                                     |
-| GET    | `/api/skills/marketplace?q=...`   | Pesquisar/listar itens populares no marketplace SkillsMP (requer a configuração `skillsmpApiKey`)                                         |
-| POST   | `/api/skills/marketplace/install` | Instalar uma skill por ID do SkillsMP                                                                                                     |
-| GET    | `/api/skills/skillssh?q=&limit=`  | Pesquisar no registro skills.sh                                                                                                           |
-| POST   | `/api/skills/skillssh/install`    | Instalar uma skill por ID do skills.sh                                                                                                    |
+| Método | Caminho                           | Descrição                                                                                                                                    |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/skills`                     | Listar habilidades instaladas — filtráveis por `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, paginadas                  |
+| PUT    | `/api/skills/[id]`                | Habilite ou desabilite uma habilidade ou defina seu modo (`enabled`, `mode`)                                                                 |
+| DELETE | `/api/skills/[id]`                | Desinstalar uma habilidade                                                                                                                   |
+| POST   | `/api/skills/install`             | Instale uma habilidade a partir de um manifesto bruto — body: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
+| GET    | `/api/skills/executions`          | Listar execuções recentes de habilidades (trilha de auditoria com inputs/outputs/duration)                                                   |
+| GET    | `/api/skills/marketplace?q=...`   | lista Search/popular do mercado SkillsMP (requer configuração `skillsmpApiKey` )                                                             |
+| POST   | `/api/skills/marketplace/install` | Instale uma habilidade por id do SkillsMP                                                                                                    |
+| GET    | `/api/skills/skillssh?q=&limit=`  | Pesquise o registro skills.sh                                                                                                                |
+| POST   | `/api/skills/skillssh/install`    | Instale uma habilidade por id do skills.sh                                                                                                   |
 
-**Autenticação:** sessão/chave de API de gerenciamento. As rotas de pesquisa do marketplace aceitam autenticação de gerenciamento ou uma chave de API Bearer (`isAuthenticated`).
+**Autenticação:** chave session/API de gerenciamento. As rotas de pesquisa do Marketplace aceitam autenticação de gerenciamento ou uma chave API do portador (`isAuthenticated`).
 
 ---
 
 ## Memória
 
-Armazenamento persistente de memória conversacional/factual, com escopo por chave de API / sessão.
+Armazenamento de memória conversational/factual persistente, com escopo definido por chave/sessão API.
 
-| Método | Caminho              | Descrição                                                                                                                   |
-| ------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/memory`        | Listar memórias — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, com paginação por `offset/limit` ou `page/limit`            |
-| POST   | `/api/memory`        | Criar memória — corpo validado pelo Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}`              |
-| GET    | `/api/memory/[id]`   | Recuperar uma memória                                                                                                       |
-| DELETE | `/api/memory/[id]`   | Excluir uma memória                                                                                                         |
-| GET    | `/api/memory/health` | Integridade do subsistema de memória (conectividade com o banco de dados, backend de embeddings, status do índice vetorial) |
+| Método | Caminho              | Descrição                                                                                                     |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/memory`        | Listar memórias — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, com paginação `offset/limit` ou `page/limit`  |
+| POST   | `/api/memory`        | Criar memória — corpo validado por Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
+| GET    | `/api/memory/[id]`   | Recuperar uma memória                                                                                         |
+| PUT    | `/api/memory/[id]`   | Atualize `type`, `key`, `content`, `metadata` ou `apiKeyId`; 409 `MEMORY_KEY_CONFLICT` em um nome duplicado   |
+| DELETE | `/api/memory/[id]`   | Excluir uma memória                                                                                           |
+| GET    | `/api/memory/health` | Integridade do subsistema de memória (conectividade DB, back-end de embeddings, status do índice de vetor)    |
 
-**Autenticação:** sessão/chave de API de gerenciamento (`requireManagementAuth`). Enum `type`: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (consulte `MemoryType` em `src/lib/memory/types.ts`).
+**Autenticação:** chave session/API de gerenciamento (`requireManagementAuth`). `type` enum: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (veja `MemoryType` em `src/lib/memory/types.ts`).
 
 ---
 
@@ -2037,22 +2080,24 @@ Retorna o cartão público do agente A2A (nome, descrição, recursos, catálogo
 
 ---
 
-## Nuvem, avaliações e Assess
+## Nuvem, avaliações e avaliações
 
 | Método | Caminho | Descrição |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Verifica uma chave Bearer e retorna conexões de provedores mascaradas + aliases de modelos para clientes de sincronização na nuvem |
-| POST | `/api/cloud/credentials/update` | Atualiza credenciais criptografadas de um provedor sincronizado com a nuvem |
-| POST | `/api/cloud/model/resolve` | Resolve um ID de modelo lógico para um provedor/modelo concreto usando a tabela de roteamento local |
-| GET | `/api/cloud/models/alias` | Lista aliases de modelos conforme expostos à sincronização na nuvem |
-| GET | `/api/assess` | Lê as categorizações de avaliação mais recentes (por provedor/modelo) |
-| POST | `/api/assess` | Executa uma avaliação — corpo: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Lista conjuntos de avaliações integrados + execuções mais recentes |
-| POST | `/api/evals` | Aciona uma execução de avaliação |
-| POST | `/api/evals/suites` | Cria um conjunto de avaliações personalizado — corpo validado por `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | Recupera um conjunto de avaliações personalizado |
+| POST | `/api/cloud/auth` | Verifique uma chave de portador e retorne aliases de modelo + de conexões de provedor mascaradas para clientes de sincronização em nuvem |
+| PUT | `/api/cloud/credentials/update` | Atualizar credenciais criptografadas para um provedor sincronizado em nuvem |
+| POST | `/api/cloud/model/resolve` | Resolva um ID de modelo lógico para um provider/model concreto usando a tabela de roteamento local |
+| GET | `/api/cloud/models/alias` | Listar aliases de modelo conforme expostos à sincronização na nuvem |
+| GET | `/api/assess` | Leia as últimas categorizações de avaliação (per-provider/model) |
+| POST | `/api/assess` | Execute uma avaliação — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Listar suítes de avaliação integradas + execuções mais recentes |
+| POST | `/api/evals` | Acionar uma execução de avaliação |
+| POST | `/api/evals/suites` | Crie um corpo — suíte de avaliação personalizado validado por `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Recuperar um conjunto de avaliações personalizado |
 
-**Autenticação:** `/api/cloud/auth` valida uma chave Bearer diretamente e retorna a chave mascarada e o `projectId` de cada conexão somente para uma chave com o escopo `manage` / `admin`; as demais rotas `/api/cloud/*`, `/api/evals/*` e `/api/assess` exigem sessão/chave de API de gerenciamento. O POST de `/api/assess` usa `validateBody` com um esquema de escopo de união discriminada.
+**Autenticação:** `/api/cloud/auth` valida uma chave Bearer diretamente e retorna a chave mascarada e `projectId` de cada conexão apenas para uma chave com escopo `manage` / `admin` ; as outras rotas `/api/cloud/*`, `/api/evals/*` e `/api/assess` requerem chave session/API de gerenciamento. `/api/assess` POST usa `validateBody` com um esquema de escopo de união discriminada.
+
+---
 
 ## Gerenciamento do ACP (Agent Client Protocol)
 
@@ -2212,39 +2257,37 @@ Endpoints exclusivos para administradores para gerenciamento operacional.
 
 ## Gerenciamento de ferramentas CLI
 
-Gerencie ferramentas CLI que se integram ao OmniRoute (antigravity, commandCode,
-devin-cli etc.). Consulte a [Referência de provedores](./PROVIDER_REFERENCE.md) para obter a lista completa.
+Gerencie ferramentas CLI que se integram ao OmniRoute (antigravidade, commandCode, devin-cli, etc.). Consulte [Referência do Provedor](./PROVIDER_REFERENCE.md) para obter a lista completa.
 
-| Método | Caminho                                 | Descrição                                                                                                                                                                        |
-| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/cli-tools/all-statuses`           | Status de todas as ferramentas CLI (instalada, versão, última visualização)                                                                                                      |
-| GET    | `/api/cli-tools/status`                 | Detalhes do status de uma ferramenta CLI (`?tool=` query)                                                                                                                        |
-| POST   | `/api/cli-tools/apply`                  | Grava a configuração gerada de uma ferramenta (`dryRun` mostra uma prévia; `422` + `containerEphemeralTarget` quando conteinerizada; `migration` indica um YAML legado do Codex) |
-| GET    | `/api/cli-tools/backups`                | Lista os backups de configuração das ferramentas CLI                                                                                                                             |
-| POST   | `/api/cli-tools/backups`                | Cria um backup de todas as configurações das ferramentas CLI                                                                                                                     |
-| POST   | `/api/cli-tools/backups`                | Restaura: o mesmo endpoint com `{tool, backupId}` no corpo restaura esse backup                                                                                                  |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Status do proxy MITM do Antigravity (a ferramenta CLI "antigravity-mitm")                                                                                                        |
-| POST   | `/api/cli-tools/antigravity-mitm/alias` | Configura aliases do antigravity-mitm                                                                                                                                            |
+| Método | Caminho                                 | Descrição                                                                                                                                                                |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/cli-tools/all-statuses`           | Status de todas as ferramentas CLI (instaladas, versão, vistas pela última vez)                                                                                          |
+| GET    | `/api/cli-tools/status`                 | Detalhe do status de uma ferramenta CLI (consulta `?tool=` )                                                                                                             |
+| POST   | `/api/cli-tools/apply`                  | Escreva a configuração gerada por uma ferramenta (`dryRun` previews; `422` + `containerEphemeralTarget` quando conteinerizado; `migration` observa um legado Codex YAML) |
+| GET    | `/api/cli-tools/backups`                | Listar backups de configuração da ferramenta CLI                                                                                                                         |
+| POST   | `/api/cli-tools/backups`                | Crie um backup de todas as configurações da ferramenta CLI                                                                                                               |
+| POST   | `/api/cli-tools/backups`                | Restaurar: o mesmo endpoint com `{tool, backupId}` no corpo restaura esse backup                                                                                         |
+| GET    | `/api/cli-tools/antigravity-mitm`       | status do proxy Antigravity MITM (a ferramenta CLI "antigravity-mitm")                                                                                                   |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Listar aliases antigravidade-mitm (`?tool=` os limita a uma ferramenta)                                                                                                  |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Configurar aliases antigravidade-mitm                                                                                                                                    |
 
-**Autenticação:** Requer uma sessão de gerenciamento.
+**Autenticação:** Requer sessão de gerenciamento.
 
 ---
 
-## Habilidades de agentes
+## Habilidades do Agente
 
-Gerencie habilidades de agentes de IA (semelhantes aos GPTs personalizados da OpenAI, mas para agentes).
+Um catálogo de arquivos `SKILL.md` que ensinam aos agentes externos como usar REST API e CLI OmniRoute. O catálogo é somente leitura por meio do API: você não pode criar, editar ou excluir uma habilidade aqui. Para habilidades executadas dentro de OmniRoute, consulte [Habilidades](#skills). Guia: [Catálogo de Habilidades do Agente](../frameworks/AGENT-SKILLS.md).
 
-| Método | Caminho                      | Descrição                                                                                                |
-| ------ | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | Lista todas as habilidades de agentes (integradas + personalizadas)                                      |
-| GET    | `/api/agent-skills/[id]`     | Obtém uma habilidade de agente específica                                                                |
-| POST   | `/api/agent-skills`          | Cria uma habilidade de agente personalizada — corpo: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | Atualiza uma habilidade de agente personalizada                                                          |
-| DELETE | `/api/agent-skills/[id]`     | Exclui uma habilidade de agente personalizada                                                            |
-| GET    | `/api/agent-skills/[id]/raw` | Obtém o prompt bruto + metadados (sem execução)                                                          |
-| POST   | `/api/agent-skills/generate` | Gera uma nova habilidade usando IA a partir de uma descrição em linguagem natural                        |
+| Método | Caminho                      | Descrição                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | Liste o catálogo. Filtros: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                                                                                                                                                             |
+| GET    | `/api/agent-skills/[id]`     | Metadados de uma habilidade                                                                                                                                                                                                                                                                                                                                                                                   |
+| GET    | `/api/agent-skills/[id]/raw` | A habilidade `SKILL.md` como `text/markdown`                                                                                                                                                                                                                                                                                                                                                                  |
+| GET    | `/api/agent-skills/coverage` | Quantas habilidades de catálogo possuem um arquivo `SKILL.md` neste servidor                                                                                                                                                                                                                                                                                                                                  |
+| POST   | `/api/agent-skills/generate` | Gere novamente os arquivos `SKILL.md`. Corpo: `{dryRun?, prune?, onlyIds?}`. `dryRun` é padronizado como `true`; `prune: true` com `dryRun: false` exclui todas as pastas no diretório de saída cujo nome não é um catálogo ID, com ou sem `SKILL.md`; `onlyIds` não o limita. Se o diretório de saída estiver, contiver ou estiver dentro de `<DATA_DIR>/skills`, nada será removido e `errors` dirá por que |
 
-**Autenticação:** Requer uma sessão de gerenciamento ou uma chave de API com escopo de gerenciamento.
+**Autenticação:** Sessão de gerenciamento, chave API com escopo de gerenciamento ou token de acesso CLI. Quando o login no painel está desativado, as quatro rotas GET estão abertas. `generate` sempre exige isso.
 
 ---
 
@@ -2265,40 +2308,42 @@ Gerencie o cache semântico e o cache de raciocínio.
 
 ---
 
-## Sistema de Memória
+## Sistema de memória
 
-Gerencie a memória persistente (FTS5 + embeddings vetoriais).
+Gerenciar memória persistente (embeddings de vetores FTS5 + ).
 
-| Método | Caminho            | Descrição                                                                               |
-| ------ | ------------------ | --------------------------------------------------------------------------------------- |
-| GET    | `/api/memory`      | Listar entradas de memória (filtrar por escopo, tipo e consulta de pesquisa)            |
-| POST   | `/api/memory`      | Criar uma nova entrada de memória — corpo: `{scope, type, content, metadata?}`          |
-| GET    | `/api/memory/[id]` | Obter uma entrada de memória específica                                                 |
-| PUT    | `/api/memory/[id]` | Atualizar uma entrada de memória                                                        |
-| DELETE | `/api/memory/[id]` | Excluir uma entrada de memória                                                          |
-| GET    | `/api/memory?q=`   | Pesquisar na memória (FTS5 + vetor) — as estatísticas estão incluídas na mesma resposta |
+| Método | Caminho            | Descrição                                                                            |
+| ------ | ------------------ | ------------------------------------------------------------------------------------ |
+| GET    | `/api/memory`      | Listar entradas de memória (filtrar por escopo, tipo, consulta de pesquisa)          |
+| POST   | `/api/memory`      | Crie uma nova entrada de memória — body: `{scope, type, content, metadata?}`         |
+| GET    | `/api/memory/[id]` | Obtenha uma entrada de memória específica                                            |
+| PUT    | `/api/memory/[id]` | Atualizar uma entrada de memória                                                     |
+| DELETE | `/api/memory/[id]` | Excluir uma entrada de memória                                                       |
+| GET    | `/api/memory?q=`   | Memória de pesquisa (vetor FTS5 + ) estatísticas — estão incluídas na mesma resposta |
 
-**Autenticação:** requer uma sessão de gerenciamento ou uma chave de API com escopo de gerenciamento.
+**Autenticação:** Requer sessão de gerenciamento ou chave API com escopo de gerenciamento.
 
 ---
 
-## Webhooks
+<a id="webhooks-1"></a>
+
+## Assinaturas e entregas de webhook
 
 Gerencie assinaturas de webhook para eventos.
 
-| Método | Caminho                         | Descrição                                                                    |
-| ------ | ------------------------------- | ---------------------------------------------------------------------------- |
-| GET    | `/api/webhooks`                 | Listar todas as assinaturas de webhook                                       |
-| POST   | `/api/webhooks`                 | Criar uma assinatura de webhook — corpo: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | Obter uma assinatura de webhook específica                                   |
-| PUT    | `/api/webhooks/[id]`            | Atualizar uma assinatura de webhook                                          |
-| DELETE | `/api/webhooks/[id]`            | Excluir uma assinatura de webhook                                            |
-| GET    | `/api/webhooks/[id]/deliveries` | Listar o histórico de entregas de um webhook (log de sucesso/falha)          |
-| POST   | `/api/webhooks/[id]/test`       | Enviar um evento de teste para um webhook                                    |
+| Método | Caminho                         | Descrição                                                                  |
+| ------ | ------------------------------- | -------------------------------------------------------------------------- |
+| GET    | `/api/webhooks`                 | Listar todas as assinaturas de webhook                                     |
+| POST   | `/api/webhooks`                 | Crie uma assinatura de webhook — body: `{url, events[], secret?, active?}` |
+| GET    | `/api/webhooks/[id]`            | Obtenha uma assinatura específica de webhook                               |
+| PUT    | `/api/webhooks/[id]`            | Atualizar uma assinatura de webhook                                        |
+| DELETE | `/api/webhooks/[id]`            | Excluir uma assinatura de webhook                                          |
+| GET    | `/api/webhooks/[id]/deliveries` | Listar o histórico de entrega de um webhook (success/failure log)          |
+| POST   | `/api/webhooks/[id]/test`       | Envie um evento de teste para um webhook                                   |
 
-**Autenticação:** requer uma sessão de gerenciamento.
+**Autenticação:** Requer sessão de gerenciamento.
 
-Consulte [Framework de Webhooks](../frameworks/WEBHOOKS.md) para ver os tipos completos de eventos.
+Consulte [Webhooks Framework](../frameworks/WEBHOOKS.md) para tipos de eventos completos.
 
 ---
 

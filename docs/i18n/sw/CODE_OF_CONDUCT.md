@@ -63,7 +63,7 @@ aliyeteuliwa katika tukio la mtandaoni au lisilo la mtandaoni.
 
 Matukio ya unyanyasaji, unyanyasaji, au tabia isiyokubalika inaweza kuripotiwa kwa viongozi wa jumuiya wanaohusika na utekelezaji kwa kufungua ushauri wa usalama wa kibinafsi kwenye
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-au kwa kutuma barua pepe kwa mtunza huduma kwa diegosouza.pw@outlook.com. Kwa matukio nyeti kwa usalama, tazama [`SECURITY.md`](SECURITY.md). Malalamiko yote yatapitiwa na kuchunguzwa mara moja na kwa haki.
+au kwa kutuma barua pepe kwa mtunza huduma kwa <diegosouza.pw@outlook.com>. Kwa matukio nyeti kwa usalama, angalia [`SECURITY.md`](SECURITY.md). Malalamiko yote yatapitiwa na kuchunguzwa mara moja na kwa haki.
 
 Viongozi wote wa jumuiya wana wajibu wa kuheshimu faragha na usalama wa ripota wa tukio lolote.
 
@@ -113,17 +113,15 @@ mtu binafsi, au uchokozi dhidi ya au kudhalilisha makundi ya watu.
 **Matokeo**: Marufuku ya kudumu dhidi ya aina yoyote ya mwingiliano wa hadharani ndani ya
 jumuiya.
 
-## Attribution
+## Maelezo
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Kanuni hii ya Maadili imechukuliwa kutoka [Contributor Covenant][homepage], toleo la 2.1, linalopatikana kwa
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Miongozo ya Athari kwa Jamii ilichochewa na [ngazi ya utekelezaji wa kanuni za maadili ya Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[ukurasa wa nyumbani]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Kwa majibu ya maswali ya kawaida kuhusu kanuni hii ya maadili, tazama FAQ kwa
+<https://www.contributor-covenant.org/faq>. Tafsiri zinapatikana kwa
+<https://www.contributor-covenant.org/translations>.

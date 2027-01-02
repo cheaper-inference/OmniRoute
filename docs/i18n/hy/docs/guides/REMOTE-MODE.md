@@ -4,19 +4,17 @@
 
 ---
 
-Գործարկեք `omniroute` CLI-ն ձեր նոթբուքում, մինչդեռ OmniRoute-ն աշխատում է մեկ այլ տեղում
-(VPS-ում, տնային սերվերում կամ ձեր Tailnet-ի մեկ այլ մեքենայում)։ Մեկ անգամ մուտք եք գործում
-`omniroute connect`-ի միջոցով, և դրանից հետո CLI-ի **բոլոր** հրամաններն ուղղվում են այդ հեռավար
-սերվերին՝ նույն հրամանները, նույն ելքը, պարզապես կատարված հեռավար սերվերի նկատմամբ։
+Գործարկեք `omniroute` CLI ձեր նոութբուքի վրա, մինչդեռ OmniRoute ն աշխատում է այլ տեղ ( VPS, տնային սերվեր, մեկ այլ սարք ձեր Tailnet-ում): Դուք մեկ անգամ մուտք եք գործում `omniroute connect` ով, և այդ ժամանակվանից CLI հրամանները թիրախավորում են այդ հեռավոր սերվերին — նույն հրամանները, նույն ելքը, որոնք ուղղակի գործարկվում են հեռակառավարման վրա: Մի քանիսը կարող են գործել միայն այն մեքենայի վրա, որի վրա աշխատում են. տե՛ս [Հրամաններ, որոնք մնում են ձեր մեքենայի վրա](#commands-that-stay-on-your-machine) :
 
-Երկրորդ գործիք տեղադրելու կարիք չկա․ հեռավար ռեժիմը սովորական `omniroute` CLI-ն է՝
-գործողության տիրույթով սահմանափակված **մուտքի տոկենների** հետ միասին։
+Տեղադրելու երկրորդ գործիք չկա. հեռավոր ռեժիմը սովորական `omniroute` CLI plus scoped է** մուտքի նշաններ** .
 
 ```bash
-npm install -g omniroute                 # սովորական CLI-ն
-omniroute connect 192.168.0.15           # մուտք (գաղտնաբառ → գործողության տիրույթով տոկեն)
-omniroute models list                    # ← այժմ ցուցադրում է ՀԵՌԱՎԱՐ սերվերի մոդելները
-omniroute configure codex                # ← հեռավար կատալոգից ստեղծում է տեղային Codex պրոֆիլ
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ CLI այն վավերացնում է `GET /api/cli/whoami` միջոցով և պ�
 
 ---
 
-## Գործողության տիրույթներ
+## Շրջանակներ
 
-Երեք հիերարխիկ մակարդակ (`admin ⊃ write ⊃ read`)․
+Երեք մակարդակ, հիերարխիկ (`admin ⊃ write ⊃ read`):
 
-| Գործողության տիրույթ | Հնարավորություններ                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `read`               | ցուցակագրում/դիտում՝ `models list`, `providers status`, `logs`, `usage`, `cost`                          |
-| `write`              | read **+** կարգավորում/կիրառում՝ `setup-codex`, `keys add`, `config set`, համակցություններ               |
-| `admin`              | write **+** կառավարում՝ `tokens` CRUD, մատակարարների ավելացում, ծառայություններ, քաղաքականություն, oauth |
+| Շրջանակ | Կարող է անել                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                             |
+| `write` | կարդալ**+** configure/apply — `setup-codex`, `config set`, combos                                     |
+| `admin` | գրել**+** կառավարել — `tokens` CRUD, ավելացնել մատակարարներ, ծառայություններ, քաղաքականություն, oauth |
 
-Սերվերը որոշում է յուրաքանչյուր երթուղու համար պահանջվող գործողության տիրույթը՝ ըստ HTTP մեթոդի
-(`GET`→read, փոփոխություններ→write), ինչպես նաև զգայուն մակերեսների համար նախատեսված admin թույլատրված ցանկի
-(`/api/cli/tokens`, `/api/providers` փոփոխություններ, `/api/oauth`, `/api/services`, …)։
-Անբավարար գործողության տիրույթ ունեցող տոկենը ստանում է `403`՝ հստակ հաղորդագրությամբ։
+Սերվերը յուրաքանչյուր երթուղու պահանջվող շրջանակը ենթադրում է HTTP մեթոդից (`GET` → կարդալ, մուտացիաներ → գրել) գումարած ադմինիստրատորի թույլտվությունների ցանկը զգայուն մակերեսների համար (`/api/cli/tokens`, `/api/providers` և `/api/provider-nodes` մուտացիաներ, `/api/oauth`, `/api/services`, …): Տես [Կառավարման նույնականացում](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_) : Անբավարար ծավալով նշանը ստանում է `403` հստակ հաղորդագրությամբ:
 
-> Գործընթացներ գործարկող երթուղիները (`/api/services/*`, `/api/mcp/*`, …) մնում են
-> **միայն loopback-ի համար**․ հեռավար տոկենը երբեք չի կարող հասանելիություն ստանալ դրանց՝ անկախ գործողության տիրույթից։
+> Երթուղիները, որոնք առաջացնում են գործընթացներ (`/api/services/*`, `/api/mcp/*`,…) մնում են** loopback-միայն** — հեռավոր նշանը երբեք չի կարող հասնել նրանց, անկախ շրջանակից:
+
+---
+
+## Հրամաններ, որոնք մնում են ձեր մեքենայի վրա
+
+Այս հրամաններն աշխատում են տվյալների բազայի, ֆայլերի կամ մեքենայի գործընթացների վրա, որոնց վրա նրանք աշխատում են.
+
+| Հրաման                                                                                                                                                             | Հեռավոր սերվերի համար օգտագործեք                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` հասնում է այն համատեղելի հանգույցի համար) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                               |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                                  |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                                 |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                      |
+| `status`                                                                                                                                                           | `health`                                                                         |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | նույն հրամանը, այդ մեքենայի վրա                                                  |
+
+Երբ դուք անվանում եք հեռավոր սերվեր `--context` ով կամ `--base-url`, նրանք դադարում են, ոչինչ չեն փոխում և տպում են փոխարենը օգտագործելու հրամանը: Երբ այն գալիս է միայն ակտիվ համատեքստից կամ միջավայրից, `keys add`, `keys list`, `keys remove` և `providers rotate` նույնպես դադարում են. մյուսները գործում են ձեր մեքենայի վրա և ասում են այդպես:
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` և `combo` հրամանները դիմում են ձեր մեքենայի տվյալների բազա միայն այն դեպքում, երբ թիրախը ձեր մեքենայի սերվերն է, և այդ սերվերն անջատված է: Երեք `keys` հրամանները դա անում են նաև այն ժամանակ, երբ այդ սերվերը չունի իրենց անհրաժեշտ երթուղին: Ձեր մեքենայի սեփական սերվերը նշանակում է հետադարձ հասցե `PORT` (կանխադրված `20128`), `DASHBOARD_PORT` կամ `API_PORT`. Ցանկացած այլ loopback պորտ կարող է լինել հեռավոր սերվերի թունել, ուստի այն համարվում է մեկ: Ձեր մեքենայի սեփական նավահանգիստներից մեկի թունելը չի կարելի առանձնացնել. փակեք այն նախքան այս հրամանները գործարկելը:
+
+Եթե դուք փոխում եք `PORT` կոնտեքստը պահպանելուց հետո, `default` համատեքստը պահպանում է հին պորտը և նույնպես համարվում է հեռավոր սերվեր: Պահպանեք համատեքստը նոր նավահանգստի հետ և անցեք դրան.
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -225,7 +246,7 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 
 Փոխարինեք `1455` `56121`/`56122` հետ xAI կամ Grok CLI միացնելիս, իսկ `20128` ձեր իրական վահանակի միացքի համար: Թունելը բաց պահեք, մինչև կապը հայտնվի որպես ակտիվ:
 
-> **SSH մուտք չկա՞** Codex եւ Grok CLI ընդունում են նաեւ կպցրած նշան — the** Կպցնել API բանալի** /** Ներմուծեք auth.json** ներդիր միացման երկխոսության վրա: Այդ ճանապարհը չունի հետադարձ զանգ, ուստի այն աշխատում է ցանկացած ծագումից: Codex լրացուցիչ ընդունում է մերկ մուտքի նշան կամ `~/.codex/auth.json` նիստի բլբեր: Անթափանց Codex անձնական մուտքի նշանը (`at-...`) մտնում է** Մուտքի նշան** ներդիր. Հաշիվը ստուգվում է նախքան նշանի պահպանումը: Նշանն ունի սահմանափակ ժամկետ և պետք է պտտվի, նույնիսկ երբ թողարկողը չի առաջարկում ժամկետի ավարտ: Տեղական կապը ջնջելը չի չեղյալ համարում վերին հոսքի նշանը: Չեղարկել այն https://chatgpt.com/admin/access-tokens. ում Սա համատեղելիություն է վստահելի մասնավոր տեղակայման պաշտոնական հավատարմագրի հետ, այլ ոչ թե հաստատում: Հատուկ մուտքի նշան էջը ներկայումս նկարագրում է Բիզնեսի և Ձեռնարկությունների աշխատանքային տարածքները. ընդհանուր Codex վավերացման փաստաթղթերը դեռ նկարագրում են Enterprise-ը:
+> **SSH մուտք չկա՞** Codex եւ Grok CLI ընդունում են նաեւ կպցրած նշան — the** Կպցնել API բանալի** /** Ներմուծեք auth.json** ներդիր միացման երկխոսության վրա: Այդ ճանապարհը չունի հետադարձ զանգ, ուստի այն աշխատում է ցանկացած ծագումից: Codex լրացուցիչ ընդունում է մերկ մուտքի նշան կամ `~/.codex/auth.json` նիստի բլբեր: Անթափանց Codex անձնական մուտքի նշանը (`at-...`) մտնում է** Մուտքի նշան** ներդիր. Հաշիվը ստուգվում է նախքան նշանի պահպանումը: Նշանն ունի սահմանափակ ժամկետ և պետք է պտտվի, նույնիսկ երբ թողարկողը չի առաջարկում ժամկետի ավարտ: Տեղական կապը ջնջելը չի չեղյալ համարում վերին հոսքի նշանը: Չեղարկել այն <https://chatgpt.com/admin/access-tokens> ում: Սա համատեղելի է վստահելի մասնավոր տեղակայման պաշտոնական հավատարմագրի հետ, այլ ոչ թե հաստատում: Հատուկ մուտքի նշան էջը ներկայումս նկարագրում է Բիզնեսի և Ձեռնարկությունների աշխատանքային տարածքները. ընդհանուր Codex վավերացման փաստաթղթերը դեռ նկարագրում են Enterprise-ը:
 
 ---
 
@@ -245,9 +266,9 @@ Token-ը երբեք չի կարող թողարկվել ավելի մեծ արտ�
 
 ---
 
-## CLI-ի կարգավորում հեռավոր կատալոգից
+## Կոդավորման CLI կազմաձևումը հեռավոր կատալոգից
 
-`omniroute configure`-ը կարդում է **ակտիվ սերվերի** կենդանի մոդելների կատալոգը և գրում կարգավորում **ձեր** մեքենայի վրա։
+`omniroute configure` կարդում է** ակտիվ սերվեր** կենդանի մոդելների կատալոգ և գրում է կոնֆիգուրացիա** քո** մեքենա.
 
 ```bash
 omniroute configure codex
@@ -257,124 +278,131 @@ omniroute configure codex
 #   ✔ Wrote ~/.codex/glm52.config.toml
 #   Use it:  codex --profile glm52
 
-# ոչ ինտերակտիվ
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# պահել հաճախ օգտագործվող մոդելը ինտերակտիվ ընտրիչի վերևում
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Ընտրիչը տեղական `model-preferences.json` ֆայլում պահում է միայն մոդելների ID-ներ (երբեք URL-ներ կամ հավատարմագրեր), որոնք սահմանափակված են ըստ context-ի և CLI թիրախի։ Նախընտրելիները ցուցադրվում են մինչև վերջին ընտրությունները. օգտագործեք `--unfavorite`՝ ընտրված մոդելը այդ context/թիրախի ցանկից հեռացնելու համար։
+Ընտրողը տեղական `model-preferences.json` ֆայլում պահում է միայն IDs մոդելը (երբեք URLs կամ հավատարմագրերը)՝ ըստ համատեքստի և CLI թիրախի: Ընտրյալները ցուցադրվում են վերջին ընտրություններից առաջ; օգտագործել `--unfavorite` ընտրված մոդելն այդ context/target ցուցակից հեռացնելու համար:
 
-Գրված պրոֆիլը inference բանալին հղում է անում միջավայրի փոփոխականով (`OMNIROUTE_API_KEY`), ուստի գաղտնիքը երբեք չի գրվում սկավառակի վրա։ Codex-ի միանգամյա հիմնական կարգավորման համար (`[model_providers.omniroute]` բլոկը) տե՛ս [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)։
+Գրված պրոֆիլը հղում է անում եզրակացության բանալին env var (`OMNIROUTE_API_KEY`) — ով, գաղտնիքը երբեք չի գրվում սկավառակի վրա: Մեկանգամյա բազային Codex տեղադրման համար ( `[model_providers.omniroute]` բլոկը) տես [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### CLI-ի գործարկում հեռավորի դեմ (առանց կարգավորման ֆայլի գրման)
+### CLI գործարկում հեռակառավարման վրա (գրված չէ կազմաձևը)
 
-`omniroute run <target>`-ը նույնպես հաշվի է առնում ակտիվ context-ը. հեռավոր բազային URL-ը և context-ի հավատարմագիրը ներարկվում են միայն գործարկված պրոցեսի մեջ։
+`omniroute run <target>` նաև հարգում է ակտիվ համատեքստը. URL հեռավոր բազան և համատեքստի հավատարմագրերը ներարկվում են միայն ստեղծվող գործընթացին:
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → հեռավոր
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Նախադիտել, թե ճշգրիտ ինչ կգործարկվի (միայն env ԱՆՈՒՆՆԵՐԸ, երբեք արժեքները)՝
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Թիրախներ՝ `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (մեկ աղբյուր՝ `bin/cli/cli-manifest.mjs`)։ Qwen-ը և Gemini-ն աշխատում են ժամանակավոր, մեկուսացված home-ով, որը հեռացվում է ելքի ժամանակ, որպեսզի գործարկումը երբեք չդիպչի ձեր անձնական գործիքների կարգավորմանը և չթափանցի դրա մեջ։
+Թիրախներ՝ `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (մեկ աղբյուր՝ `bin/cli/cli-manifest.mjs`). Qwen և Gemini աշխատում են ժամանակավոր մեկուսացված տան հետ, որը հեռացվում է ելքի ժամանակ, այնպես որ գործարկումը երբեք չի դիպչում — կամ արտահոսում է — ձեր անձնական գործիքի կազմաձևում:
 
-### Յուրաքանչյուր CLI-ի կարգավորման հրամաններ
+### Per-CLI տեղադրման հրամաններ
 
-Յուրաքանչյուր աջակցվող CLI ունի remote-ին տեղյակ կարգավորման հրաման (բոլորը հաշվի են առնում ակտիվ context-ը կամ `--remote <url> --api-key <key>`)․
+Յուրաքանչյուր աջակցվող CLI ունի հեռակառավարման կարգաբերման հրաման (բոլորը հարգում են ակտիվ համատեքստը կամ `--remote <url> --api-key <key>`): Գործիքին անհրաժեշտ է API բանալի, քանի որ մուտքի նշանը մոդելների համար չէ: Գործիքի կարգավորումներում բանալին պահող հրամանները վերցնում են դրանցից առաջինը՝ `--api-key`, համատեքստում պահպանված API ստեղնը, `OMNIROUTE_API_KEY`:
 
-| CLI         | Հրաման                     | Ինչ է գրում                                                                                                                                                                     |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` պրոֆիլներ (յուրաքանչյուր մոդելի համար)                                                                                                            |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (յուրաքանչյուր մոդելի համար)                                                                                                          |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` provider-ը openai-համատեղելի, կատալոգի բոլոր մոդելներով (գործարկեք `opencode -m omniroute/<model>`)                            |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ռեժիմ) + տպում է VS Code ընդլայնման կարգավորումները՝ տեղադրելու համար (OpenAI-compatible, Base URL **առանց** `/v1`)             |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` կարգավորումներ — OpenAI-compatible, Base URL **`/v1`-ով**                                                          |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1`-ով**, բանալին `${{ secrets.OMNIROUTE_API_KEY }}`-ով                            |
-| Cursor      | `omniroute setup-cursor`   | տպում է քայլերը հավելվածում (Settings → Models → Override OpenAI Base URL **`/v1`-ով** + բանալի + մոդել)։ Cursor-ի կարգավորումը անթափանց SQLite է — միայն chat պանելի համար     |
-| Roo Code    | `omniroute setup-roo`      | գրում է Roo ներմուծման JSON (`~/.omniroute/roo-settings.json`) + սահմանում է `roo-cline.autoImportSettingsPath` + տպում է UI քայլերը (OpenAI-compatible, Base URL **`/v1`-ով**) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url` **`/v1`-ով**, բանալին `$OMNIROUTE_API_KEY`-ի միջոցով                                                        |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1`-ով**, բանալին Zed-ը կարդում է `$OMNIROUTE_API_KEY`-ից (երբեք չի գրվում)        |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **առանց** `/v1`-ի + `GOOSE_MODEL`) + env recipe                                                          |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **առանց** `/v1`-ի + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                         |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` գրառում + `OMNIROUTE_API_KEY` `~/.qwen/.env`-ում                                                                             |
+| CLI           | Հրաման                     | Այն, ինչ գրում է                                                                                                                                                           |
+| ------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex         | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` պրոֆիլներ (մեկ մոդելի համար)                                                                                                                 |
+| Claude Code   | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (մեկ մոդելի համար)                                                                                                               |
+| OpenCode      | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` openai-ի հետ համատեղելի մատակարարը կատալոգի յուրաքանչյուր մոդելի հետ (գործարկել `opencode -m omniroute/<model>`)          |
+| Cline         | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ռեժիմ) + տպում է VS կոդի ընդլայնման կարգավորումները՝ տեղադրելու համար (OpenAI-ի հետ համատեղելի, Base URL** առանց** `/v1`)  |
+| Կիլոյի կոդը   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Կոդ `kilocode.*` կարգավորումներ — OpenAI-ի հետ համատեղելի, Base URL** հետ** `/v1`                                               |
+| Շարունակեք    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** հետ** `/v1`, բանալին `${{ secrets.OMNIROUTE_API_KEY }}` միջոցով                 |
+| Cursor        | `omniroute setup-cursor`   | տպում է հավելվածի քայլերը (Կարգավորումներ → Models → Անտեսում OpenAI Base URL** հետ** `/v1` + բանալին + մոդել): Cursor config-ը միայն անթափանց SQLite — զրույցի վահանակ է  |
+| Roo Code      | `omniroute setup-roo`      | գրում է Roo import JSON (`~/.omniroute/roo-settings.json`) + սահմանում `roo-cline.autoImportSettingsPath` + տպում UI քայլեր (OpenAI-համատեղելի, Base URL** հետ** `/v1`)    |
+| Crush         | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` մատակարար, `base_url`** հետ** `/v1`, բանալի միջոցով `$OMNIROUTE_API_KEY`                                                    |
+| Zed           | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** հետ** `/v1`, բանալի, որը կարդում է Zed `$OMNIROUTE_API_KEY` ից (երբեք գրված չէ) |
+| Սագ           | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** առանց** `/v1` + `GOOSE_MODEL`) + env բաղադրատոմսը                                                 |
+| Աիդեր         | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** առանց** `/v1` + `model: openai/<id>`) + env բաղադրատոմս (`aider --message --yes`)                                                 |
+| Qwen ծածկագիր | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` մուտք + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                           |
 
 ```bash
-# OpenCode (openai-համատեղելի provider, կատալոգի բոլոր մոդելները, հեռավոր VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # պահել միայն համապատասխան մոդելները
-opencode -m omniroute/glm/glm-5.2 "..."          # նախ արտահանել OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode-ն ունի նաև ավելի հարուստ **plugin** ինտեգրում. `omniroute setup opencode`-ը
-> (արդեն remote-ին տեղյակ՝ `--remote`-ի միջոցով) տեղադրում է `@omniroute/opencode-plugin`-ը։
-> `setup-opencode`-ը openai-համատեղելի թեթև այլընտրանքն է։ API բանալին հղում է արվում
-> `{env:OMNIROUTE_API_KEY}`-ով — երբեք չի գրվում սկավառակի վրա։
+> OpenCode ունի նաև ավելի հարուստ** plugin** ինտեգրում. `omniroute setup opencode` (այժմ հեռակա տեղյակ `--remote` միջոցով) տեղադրում է `@omniroute/opencode-plugin`: `setup-opencode` թեթև openai-ի հետ համատեղելի այլընտրանք է: API ստեղնը հղում է կատարվում `{env:OMNIROUTE_API_KEY}` — միջոցով, որը երբեք չի գրվել սկավառակի վրա:
 >
-> OpenCode v2-ի դեպքում օգտագործեք `@omniroute/opencode-plugin-v2`-ը. նույն կատալոգը, այլ
-> loader պայմանագիր։ Այն բանալին կարդում է OpenCode-ի սեփական հավատարմագրերի պահոցից, երբ
-> ինտեգրումը միացված է, ուստի հեռավոր gateway-ին `opencode.json`-ում բանալի ընդհանրապես պետք չէ։
+> OpenCode v2-ում փոխարենը օգտագործեք `@omniroute/opencode-plugin-v2` ՝ նույն կատալոգը, տարբեր բեռնիչի պայմանագիր: Այն կարդում է բանալին OpenCode ի սեփական հավատարմագրերի պահեստից, երբ ինտեգրումը միացված է, այնպես որ հեռավոր դարպասը `opencode.json` ում բանալի կարիք չունի:
 
 ---
 
-## Կոնտեքստների կառավարում (անցում սերվերների միջև)
+## Համատեքստերի կառավարում (անցում սերվերների միջև)
 
-**Կոնտեքստը** պահպանված սերվեր է (baseUrl + credential + scope): `omniroute connect` հրամանը ստեղծում է մեկը և դարձնում այն ակտիվ. այսուհետ յուրաքանչյուր հրաման ուղղված է դրան։ Կառավարեք և անցում կատարեք դրանց միջև `omniroute contexts` հրամանով.
+Ա** համատեքստ** պահպանված սերվեր է (baseUrl + հավատարմագրման + շրջանակը): `omniroute connect` ստեղծում է մեկը և այն ակտիվացնում; այդ պահից հրամանները թիրախավորում են այն: Կառավարեք և անցեք դրանց միջև `omniroute contexts` ով.
 
 ```bash
-omniroute contexts list            # բոլոր կոնտեքստները; ակտիվը նշված է ●-ով
-omniroute contexts current         # ակտիվ սերվերը, աուտենտիֆիկացիայի կարգավիճակը, scope-ը
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
   | Name    | Base URL                  | Auth  | Scope | Description
-● | vps     | http://100.67.86.91:20128 | token | admin | Հեռավոր OmniRoute (…)
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Փոխել սերվերները** — յուրաքանչյուր հաջորդ հրաման հետևում է ակտիվ կոնտեքստին.
+**Փոխարկել սերվերները** — հրամանները հետևում են ակտիվ համատեքստին, բացառությամբ [նրանց, որոնք մնում են ձեր մեքենայի վրա](#commands-that-stay-on-your-machine).
 
 ```bash
-omniroute contexts use vps         # → բոլոր հրամաններն այժմ ուղղված են հեռավոր VPS-ին
-omniroute tokens list              #   (աշխատում է VPS-ի դեմ)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → վերադարձ դեպի localhost
-omniroute tokens list              #   (աշխատում է տեղական սերվերի դեմ)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Ձեռքով ավելացնել կոնտեքստ** (`connect`-ի փոխարեն), ստուգել կամ վերանվանել.
+**Ընտրեք մեկ հրամանի սերվեր** առանց միացման: `--context` անվանում է պահպանված սերվեր, `--base-url` վերցնում է ցանկացած հասցե, իսկ `--api-key` ուղարկելու բանալին է: Նրանք աշխատում են հրամանից առաջ և հետո.
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Պատվերն է՝ `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, ակտիվ համատեքստը։ `launch`, `launch-codex`, `fcc-claude` և `setup-*` հրամանները չեն կարդում `OMNIROUTE_BASE_URL`: Հրամանում, որն ունի նաև `--port`, `--base-url` և `--context` հաղթում են դրան:
+- Համատեքստի հավաստագիրը գնում է միայն այդ համատեքստի սերվերին:
+- Դատարկ արժեքը և չպահված համատեքստը սխալներ են, և ոչ մի հարցում չի ուղարկվում:
+- Հրամանը, որը փոփոխություն է ուղարկում մեկ այլ սերվերի կամ խնդրում է հաստատել մեկը, սկզբում տպում է հասցեն stderr-ում՝ `Server: https://staging.example.com:20128`: `--quiet` թաքցնում է այն.
+- Մի քանի հրամաններ օգտագործում են այս անուններից մեկը այլ բանի համար: `nodes add` հետո `--base-url` հանգույցի հասցեն է. `cost` ից հետո `--api-key` ցույց է տալիս միայն այդ անունով կամ id ստեղնը: Նախքան հրամանը, երկուսն էլ դեռ ընտրում են սերվերը և բանալին:
+
+**Ավելացրեք համատեքստ ձեռքով** ( `connect` փոխարեն), ստուգեք կամ վերանվանեք.
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # մեկ կոնտեքստի ամբողջական մանրամասները
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Հեռացնել կոնտեքստ** — հարցնում է հաստատում. փոխանցեք `--yes`՝ այն բաց թողնելու համար
-(պահանջվում է սկրիպտների / ոչ ինտերակտիվ shell-երի համար, որոնք այլապես ապահով կերպով մերժում են).
+**Հեռացնել համատեքստը** — հուշում է հաստատման համար; անցեք `--yes` այն բաց թողնելու համար (պահանջվում է սկրիպտների / ոչ ինտերակտիվ կեղևների համար, որոնք հակառակ դեպքում ապահով կերպով նվազում են).
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) հնարավոր չէ հեռացնել։ Ակտիվ կոնտեքստը հեռացնելիս համակարգը վերադառնում է `default`։ Հուշում. կոնտեքստը հեռացնելը միայն ջնջում է **տեղական** պահպանված հավատարմագրերը. չեղարկեք թոքենը սերվերի վրա `omniroute tokens revoke <id>` հրամանով՝ մուտքն իրականում անջատելու համար։
+> `default` (localhost) չի կարող հեռացվել: Ակտիվ համատեքստը հեռացնելը վերադառնում է `default` ին: Հուշում. համատեքստի հեռացումը միայն իջնում է** տեղական** պահպանված հավատարմագրերը — չեղյալ համարել սերվերի նշանը `omniroute tokens revoke <id>` ով, որպեսզի իրականում չեղարկվի մուտքը:
 
-**Արտահանել / ներմուծել** կոնտեքստներ (օրինակ՝ դրանք մեքենաների միջև տեղափոխելու համար)։ Արտահանումները լռելյայն բաց են թողնում հավատարմագրերը, ներառյալ ֆայլի պահուստի միջոցով պահպանված հավատարմագրերը։ Օգտագործեք `--include-secrets` հստակորեն, երբ անհրաժեշտ է շարժական, հավատարմագրեր պարունակող կրկնօրինակ.
+**Արտահանում / ներմուծում** համատեքստերը (օրինակ՝ դրանք մեքենաների միջև տեղափոխելու համար): Արտահանումները լռելյայնորեն բաց են թողնում հավատարմագրերը, ներառյալ հավատարմագրերը, որոնք պահվում են ֆայլի հետադարձ կապի միջոցով: Հստակորեն օգտագործեք `--include-secrets` երբ անհրաժեշտ է շարժական հավատարմագրերի կրկնօրինակում.
 
 ```bash
-omniroute contexts export --out contexts.json     # խմբագրված; լռելյայն նպատակակետ՝ stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # վերագրել; --merge՝ առկա տվյալները պահպանելու համար
-omniroute contexts migrate --yes                  # տեղափոխել հին պարզ տեքստային թոքենները keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets`-ը լուծում է keychain-ի հղումները արտահանելուց առաջ և ձախողվում է, եթե որևէ հղված հավատարմագիր հնարավոր չէ կարդալ։ `--no-secrets`-ը միշտ գերակայում է։ Արտահանման ֆայլերը գրվում են ատոմային կերպով `0600` ռեժիմով։ Հստակ գաղտնիքներ պարունակող արտահանումը դիտարկեք որպես գաղտնի նյութ։ Առանց գրաֆիկական ինտերֆեյսի համակարգերում՝ առանց օգտագործելի OS keychain-ի, CLI-ն վերադառնում է `config.json`՝ `0600` ռեժիմով և տպում է միանվագ նախազգուշացում. լռելյայն արտահանումը մնում է խմբագրված այս ռեժիմում։
+`--include-secrets` լուծում է keychain-ի հղումները մինչ արտահանումը և ձախողվում է, եթե որևէ հղում չի կարող կարդալ: `--no-secrets` միշտ գերակայություն ունի: Արտահանման ֆայլերը գրվում են ատոմային ձևով `0600` ռեժիմով: Բացահայտ գաղտնիք կրող արտահանումը դիտարկեք որպես գաղտնի նյութ: Անգլուխ համակարգերում, առանց օգտագործելի OS keychain, CLI ն նորից ընկնում է `config.json` `0600` ռեժիմով և տպում է մեկանգամյա նախազգուշացում; լռելյայն արտահանումը մնում է խմբագրված այս ռեժիմում:
 
 ---
 

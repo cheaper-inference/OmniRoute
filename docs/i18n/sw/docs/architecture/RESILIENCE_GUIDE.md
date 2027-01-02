@@ -10,6 +10,8 @@ OmniRoute ina njia tatu tofauti lakini zinazohusiana za ustahimilivu. Kila moja 
 
 > Chanzo: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashibodi utangulizi kwa ajili ya kugeuza uthabiti.** Ustahimilivu wa kuchagua kuingia hugeuza mbegu kutoka kwa mazingira — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — hutoa tu _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). boolean iliendelea katika `resilienceSettings` (Dashibodi →** Mipangilio Ustahimilivu →** / `PATCH /api/resilience`, iliyohifadhiwa katika `key_value`) inashinda thamani ya env: kuhalalisha (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) huweka boolean iliyohifadhiwa wakati wowote inapokuwepo. Kuweka env var kama `true` kwenye upelekaji ambapo dashibodi tayari imehifadhiwa `false` kwa hivyo haibadilishi chochote — geuza kibadilishaji ndani** Mipangilio Ustahimilivu →** (au futa sehemu iliyohifadhiwa) badala yake.
 
 ## 1. Mvunjaji wa Mzunguko wa Mtoa huduma
@@ -84,7 +86,7 @@ Chini ya kizingiti mtoaji yuko** sivyo** kuchukuliwa baridi; mafanikio husafisha
 
 - msingi wa OAuth : 5s
 - Msingi wa ufunguo wa API: 3s
-- API-key 429: inapendelea `Retry-After`/reset headers/parseable upya maandishi
+- API-key 429: inapendelea maandishi `Retry-After` /reset headers/parseable ya kuweka upya mkondo
 - Nyuma: `baseCooldownMs * 2 ** failureIndex`
 
 **Ucheleweshaji wa kujaribu tena kwa kila mtoaji.** Ukurasa wa maelezo ya mtoa huduma una a** Jaribu tena kuchelewesha** chagua (Otomatiki, sekunde 15 hadi 1h). Inaokoa `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600, kupitia `PATCH /api/resilience`). Wakati hitilafu ya kikomo cha viwango haibebi kidokezo cha kujaribu tena mkondo wa juu, thamani hiyo inachukua nafasi ya nyuma iliyopunguzwa kwa mtoa huduma na kuweka upya `backoffLevel` hadi 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Utangulizi wa hitilafu ya kikomo, ya juu kwanza: kidokezo cha kujaribu tena mkondo wa juu, kisha kwa muunganisho `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, kisha kuchelewa kwa mtoa huduma kwa kila mtoa huduma, kisha env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, kisha upunguzaji wa nyuma uliopunguzwa. Kiotomatiki huondoa uga. Inaathiri tu sababu ya kikomo cha kiwango, sio majimbo ya mwisho.
@@ -103,19 +105,19 @@ Chini ya kizingiti mtoaji yuko** sivyo** kuchukuliwa baridi; mafanikio husafisha
 
 **Vituo vya kutiririsha vilivyomo havifurahishi akaunti.** Wakati msimamizi wa duka la yaliyomo (`open-sse/utils/streamHandler.ts`) anapoachana na mtiririko ambao haukutuma matokeo ya kifani kwa wakati, `markAccountUnavailable()` hurekodi hitilafu kwenye muunganisho lakini haifanyi hali tulivu: duka ni la ombi hilo, mara nyingi ni zamu ya muda mrefu ya hoja bila matokeo bado. Waendeshaji wanaweza kuchagua kuingia tena kwa kutumia `resilienceSettings.streamStallCooldown.enabled` (chaguo-msingi `false`).
 
-**Ishara ya kusubiri ya kuchagua kuingia kwa uteuzi wa akaunti `p2c`.** Kila jaribio linalotumwa hurekodi muda wake hadi baiti ya kwanza na matokeo kwa kila muunganisho (na kwa mtindo wa + wa muunganisho) katika kidirisha cha kumbukumbu: sampuli 20 za mwisho ndani ya dakika 15 (`open-sse/services/connectionLatencyTracker.ts`, iliyorekodiwa kutoka `safeLogEvents()` katika `src/sse/handlers/chatHelpers.ts`). Wakati `resilienceSettings.p2cLatency.weight` iko juu ya `0` (masafa 0-20, chaguo-msingi `0` = imezimwa), `compareP2CConnections()` katika `src/sse/services/auth.ts` huongeza hadi pointi `weight` kwa kila mgombea wa jozi. Nusu ya hiyo inatokana na muda wa kusubiri kama uwiano kwa mgombeaji mwenye kasi zaidi (mara mbili ya polepole huchukua nusu kamili) na nusu kutoka kwa kiwango cha makosa ya kusonga mbele. Neno hilo hutumika tu wakati watahiniwa wote wawili wana angalau sampuli 3, kwa hivyo akaunti mpya haziadhibiwi, na kiwango chake kinasalia chini ya adhabu zilizozuiliwa na ambazo zimekamilika kwa kiasi. Sheria hiyo inamaanisha kuwa akaunti polepole huweka uhusiano wa kushinda dhidi ya ile ambayo haijawahi kujaribiwa, kwa hivyo isiyojaribiwa haipati sampuli zake za kwanza. `p2cLatency.oneSidedFloorMs` (aina ya 0-600000, chaguo-msingi `0` = imezimwa) hujijumuisha katika ulinganisho wa upande mmoja: wakati mgombea mmoja tu ana sampuli 3, inachukua adhabu ya kusubiri ikiwa TTFB yake ya wastani iko juu ya sakafu, ikipimwa dhidi ya sakafu (mara mbili sakafu inachukua nusu kamili), pamoja na nusu yake ya kiwango cha makosa. Mgombea ambaye hajajaribiwa kamwe haadhibiwi. Haiongezi mzunguko wake mwenyewe: akaunti zinazoshindwa bado zinashughulikiwa na upunguzaji baridi, kufunga nje na tabaka za kivunja. Iweke na `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, au `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ili kuongeza sakafu ya upande mmoja.
+**Ishara ya kusubiri ya kuchagua kuingia kwa uteuzi wa akaunti `p2c`.** Kila jaribio linalotumwa hurekodi muda wake hadi baiti ya kwanza na matokeo kwa kila muunganisho (na kwa mtindo wa + wa muunganisho) katika kidirisha cha kumbukumbu: sampuli 20 za mwisho ndani ya dakika 15 (`open-sse/services/connectionLatencyTracker.ts`, iliyorekodiwa kutoka `safeLogEvents()` katika `src/sse/handlers/chatHelpers.ts`). Wakati `resilienceSettings.p2cLatency.weight` iko juu ya `0` (masafa 0-20, chaguo-msingi `0` = imezimwa), `compareP2CConnections()` katika `src/sse/services/auth.ts` huongeza hadi pointi `weight` kwa kila mgombea wa jozi. Nusu ya hiyo inatokana na muda wa kusubiri kama uwiano kwa mgombeaji mwenye kasi zaidi (mara mbili ya polepole huchukua nusu kamili) na nusu kutoka kwa kiwango cha makosa ya kusonga mbele. Neno hilo hutumika tu wakati watahiniwa wote wawili wana angalau sampuli 3, kwa hivyo akaunti mpya haziadhibiwi, na kiwango chake kinasalia chini ya adhabu zilizozuiliwa na ambazo zimekamilika kwa kiasi. Sheria hiyo inamaanisha kuwa akaunti polepole huweka uhusiano wa kushinda dhidi ya ile ambayo haijawahi kujaribiwa, kwa hivyo isiyojaribiwa haipati sampuli zake za kwanza. `p2cLatency.oneSidedFloorMs` (aina ya 0-600000, chaguo-msingi `0` = imezimwa) hujijumuisha katika ulinganisho wa upande mmoja: wakati mgombea mmoja tu ana sampuli 3, inachukua adhabu ya kusubiri ikiwa TTFB yake ya wastani iko juu ya sakafu, ikipimwa dhidi ya sakafu (mara mbili sakafu inachukua nusu kamili), pamoja na nusu yake ya kiwango cha makosa. Mgombea ambaye hajajaribiwa haadhibiwi kamwe. Haiongezi mzunguko wake mwenyewe: akaunti zinazoshindwa bado zinashughulikiwa na upunguzaji baridi, kufunga nje na tabaka za kivunja. Iweke na `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, au `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ili kuongeza sakafu ya upande mmoja.
 
-**Muafaka wa hoja huanzisha upya bajeti ya kusimamisha maudhui.** Muundo wa hoja unaweza kufikiria kwa dakika chache kabla ya tokeni yake ya kwanza inayoonekana: Claude hutiririsha fremu za `thinking_delta` ambazo maandishi yake ya kufikiri yanaweza kuwa tupu, na Majibu API hutiririsha kipengele kimoja baada ya kingine. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) inatambua fremu hizi, na walinzi huanza upya bajeti yake kwa kila moja badala ya kughairi zamu. Bado si pato la mfano, kwa hivyo zamu inayoishia na kusababu pekee bado inaripotiwa kuwa tupu, na zamu ambayo inasimamisha hoja na kutuma mapigo ya moyo pekee bado inawashinda walinzi.
+**Muafaka wa hoja huanzisha upya bajeti ya kusimamisha maudhui.** Muundo wa hoja unaweza kufikiria kwa dakika chache kabla ya tokeni yake ya kwanza inayoonekana: Claude hutiririsha fremu za `thinking_delta` ambazo maandishi yake ya kufikiri yanaweza kuwa tupu, na Responses API hutiririsha kipengele kimoja baada ya kingine. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) inatambua fremu hizi, na walinzi huanza upya bajeti yake kwa kila moja badala ya kughairi zamu. Bado si pato la mfano, kwa hivyo zamu inayoishia na kusababu pekee bado inaripotiwa kuwa tupu, na zamu ambayo inasimamisha hoja na kutuma mapigo ya moyo pekee bado inawashinda walinzi.
 
-fremu za Kiro `reasoningContentEvent` binary zilizo na sahihi isiyo tupu huhifadhi shughuli hii ya hoja kupitia kwa kitekelezaji kama delta tupu `reasoning_content`. Sahihi haijasambazwa. Metadata, fremu zisizo kamili na sahihi tupu haziwanzishi tena bajeti ya maudhui; muda wa kuisha wa mtiririko-amilifu na kughairiwa kwa mteja bado kunatumika (`open-sse/executors/kiro/reasoning.ts`).
+fremu za Kiro `reasoningContentEvent` binary zilizo na sahihi isiyo tupu huhifadhi shughuli hii ya hoja kupitia kwa kitekelezaji kama delta tupu `reasoning_content`. Sahihi haijasambazwa. Metadata, fremu zisizo kamili na sahihi tupu haziwanzishi tena bajeti ya maudhui; muda wa kuisha wa utiririshaji amilifu na kughairiwa kwa mteja bado kunatumika (`open-sse/executors/kiro/reasoning.ts`).
 
 **Majimbo ya vituo (NOT cooldowns):**
 
-- `banned` — iliyowekwa na ugunduzi-neno-msingi uliopigwa marufuku / ugunduzi-marufuku ya akaunti (ona [BAN_DETECTION](../security/BAN_DETECTION.md) ). Ukanushaji wa ombi la juu (`request_rejected`, mfano Anthropic OAuth 403 "Ombi haliruhusiwi") haujaiweka kamwe: huhesabiwa kwa kila muunganisho na modeli na huondoa kielelezo hicho nje ya mzunguko na hali ya baridi inayokua imefungwa kwa `REQUEST_REJECTED_MAX_COOLDOWN_MS` (saa 1), au tulize muunganisho wakati hakuna kielelezo kinachojulikana — `open-sse/services/requestRejectedStreak.ts`
+- `banned` — iliyowekwa na ugunduzi-wa-msingi uliopigwa marufuku / ugunduzi-marufuku ya akaunti (ona [BAN_DETECTION](../security/BAN_DETECTION.md) ). Ukanushaji wa ombi la juu (`request_rejected`, mfano Anthropic OAuth 403 "Ombi haliruhusiwi") haujaiweka kamwe: huhesabiwa kwa kila muunganisho na modeli na huondoa kielelezo hicho nje ya mzunguko na hali ya baridi inayokua imefungwa kwa `REQUEST_REJECTED_MAX_COOLDOWN_MS` (saa 1), au tulize muunganisho wakati hakuna kielelezo kinachojulikana — `open-sse/services/requestRejectedStreak.ts`
 - `expired` (mabadiliko hadi ya mwisho baada ya kuwekewa mipaka hujaribu tena — `EXPIRED_RETRY_MAX = 3` yenye kielelezo — ili hitilafu za muda mfupi OAuth ziweze kujirekebisha kabla akaunti haijazimwa kabisa)
 - `credits_exhausted`
 
-Haya yanaendelea hadi kitambulisho kibadilike au opereta aviweke upya. Usifute hali ya mwisho na hali ya utulivu ya muda mfupi.
+Hizi zinaendelea hadi kitambulisho kibadilike au opereta aviweke upya. Usifute hali ya mwisho na hali ya utulivu ya muda mfupi.
 
 **Ahueni ya uvivu:** wakati `rateLimitedUntil` imepita, muunganisho unastahiki tena. Inapotumiwa kwa mafanikio, `clearAccountError()` hufuta sehemu zote za makosa.
 
@@ -131,22 +133,22 @@ Majimbo ya vituo (`banned`, `expired`, `credits_exhausted`, `deactivated`) bado 
 
 ### Claude OAuth ukuta wa matumizi: njia ya kipaumbele cha chini + kikao-kikomo cha kuweka upya
 
-**Upeo:** muunganisho wa usajili Claude (OAuth). Vipengele vyote viwili ni** chagua kuingia kwa kila muunganisho** (Hariri muunganisho wa sehemu ya → Claude → `lowPriorityMode` `autoLimitReset` katika `providerSpecificData`, zote mbili chaguomsingi zimezimwa) na uakisi `/low-priority` na amri za `/limit-reset` za Msimbo Claude (mkataba wa waya ulionaswa kutoka kwa Msimbo wa Claude 2.1.263).
+**Upeo:** muunganisho wa usajili Claude (OAuth). Vipengele vyote viwili ni** chagua kuingia kwa kila muunganisho** (Hariri muunganisho wa sehemu ya → Claude → `lowPriorityMode` `autoLimitReset` katika `providerSpecificData`, zote mbili chaguomsingi zimezimwa) na uakisi wa amri `/low-priority` Claude Code na `/limit-reset` (mkataba wa waya ulionaswa kutoka Claude Code 2.1.263).
 
 **Utekelezaji:**
 
 - Mashine ya serikali uainishaji wa majibu + : `open-sse/services/claudeLowPriority.ts`
 - Weka upya mteja status/claim : `open-sse/services/claudeLimitReset.ts`
-- ndoano ya mtekelezaji (sindano ya kichwa + -akaunti sawa jaribu tena): `open-sse/executors/base.ts::execute()`
+- ndoano ya mtekelezaji (sindano ya kichwa +-akaunti sawa jaribu tena): `open-sse/executors/base.ts::execute()`
 - Ung'ang'anizi wa kuingia: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
 **Anzisha:** ukuta wa matumizi ya saa 5 — a `429` ambao vichwa vyake hubeba `anthropic-ratelimit-unified-status: rejected` na, akaunti inapostahiki, `anthropic-ratelimit-unified-slow-offer: treatment`. Hakuna kitu kinachotumwa kabla ya ukuta huo wa kwanza 429; kupasuka 429 bila vichwa vilivyounganishwa hupitia njia ya kawaida ya kupoeza.
 
 **Njia ya kipaumbele cha chini** (`lowPriorityMode`):
 
-- Kwenye ukuta 429 msimamizi anakubali toleo na mara moja anajaribu tena** sawa** akaunti na `anthropic-usage-limit: slow`; njia hubaki hai hadi `anthropic-ratelimit-unified-reset` iliyotangazwa (+ 60s neema) na kila ombi kwenye dirisha hilo hubeba kichwa. 429 iliyokatwa haifikii kamwe `handleChatCore`, kwa hivyo unganisho ni** sivyo** kuweka katika cooldown na si kuzungushwa mbali.
+- Kwenye ukuta 429 msimamizi anakubali toleo na mara moja anajaribu tena** sawa** akaunti na `anthropic-usage-limit: slow`; njia hubaki hai hadi `anthropic-ratelimit-unified-reset` iliyotangazwa (+ 60s neema) na kila ombi kwenye dirisha hilo hubeba kichwa. 429 iliyokatwa haifikii kamwe `handleChatCore`, kwa hivyo unganisho uko** sivyo** kuweka katika cooldown na si kuzungushwa mbali.
 - `anthropic-ratelimit-unified-slow-status` kwenye majibu ya baadaye: `active` / `not_needed` weka njia; `slot_busy` (429) au `529` subiri `anthropic-ratelimit-unified-slow-retry-after` ya seva (miaka-msingi ya 20, bana 5–600, ± 30% ya jita) na ujaribu tena, iliyofungwa na `anthropic-ratelimit-unified-slow-max-wait` (chaguo-msingi dak 20, bana dk 1–6 h) — kupita njia hiyo ya kupitisha-mwisho-baridi na upitie njia ya kupita tena. Kusubiri kumechangiwa zaidi na kile kilichosalia cha muda wa muda wa ombi kuanza-upstream (`resolveFetchStartTimeout`, dk 10 kwa chaguo-msingi) ukiondoa ukingo wa s 5: bila kikomo hicho chaguo-msingi cha kusubiri cha dakika 20 kingeisha ombi na usingizi utasitishwa katikati ya kungojea, na kuibua `TimeoutError` badala ya `max_wait` baridi ya +.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, rollover ya dirisha la 5h, au `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (ambayo inamalizia kuwa `extra_usage` kwa hali yoyote, kwa kuwa malipo ya ziada yanayolipwa sasa yanafunika ukuta) komesha njia; majibu kisha hutiririka hadi kwenye njia ya kawaida ya kupoeza. `budget_exhausted` inakumbukwa hadi uwekaji upya wa bajeti uliotangazwa (≤ siku 8).
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, rollover ya dirisha la 5h, au `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (ambayo inamalizia kuwa `extra_usage` kwa hali yoyote, kwa kuwa malipo ya ziada yanayolipwa sasa yanafunika ukuta) komesha njia; majibu kisha hutiririka hadi kwa njia ya kawaida ya kupoeza. `budget_exhausted` inakumbukwa hadi uwekaji upya wa bajeti uliotangazwa (≤ siku 8).
 - Ukaguzi wa ukuta huendeshwa baada ya mtekelezaji majaribio ya ndani ya jaribio la ndani ya 400 mwenyewe (kuhariri muktadha, thinking/effort clamps, param auto-learn), kwa hivyo ukuta 429 ambao unapatikana tu kwenye mojawapo ya majaribio hayo bado huzuiwa badala ya kufikia njia ya kupoeza.
 - Jimbo liko kwenye kumbukumbu kwa kila muunganisho (kuanzisha upya hugharimu ukuta mmoja wa ziada 429 ili kukubali tena).
 
@@ -177,7 +179,7 @@ Walinzi wa kurudi nyuma: `tests/unit/claude-low-priority-mode.test.ts`, `tests/u
 - Historia, kofia na webhook: `src/lib/usage/bankedResetAudit.ts`
 - Historia API: `GET /api/settings/banked-reset-auto/history?limit=50` (hati ya usimamizi)
 
-**Agizo la uamuzi** (kanuni ya kwanza iliyoshindwa ni sababu iliyorekodiwa):
+**Amri ya uamuzi** (kanuni ya kwanza iliyoshindwa ni sababu iliyorekodiwa):
 
 1. Kipengele kimezimwa, aina ya mkopo imezimwa, au akaunti nje ya upeo (`accountScope` `all` / `selected` pamoja na ramani `connections` kwa kila akaunti).
 2. Nje ya ratiba ya hiari UTC (`startHourUtc` > `endHourUtc` huvuka usiku wa manane).
@@ -185,7 +187,7 @@ Walinzi wa kurudi nyuma: `tests/unit/claude-low-priority-mode.test.ts`, `tests/u
 4. Anzisha: dirisha la `session` au `weekly` lenye ukuta (lisomwa kutoka `getQuotaWindowStatus().reachedThreshold`, si `isAccountQuotaExhausted()`, ambalo huripoti tu akaunti yenye kila dirisha lililotumika), au muda wa mkopo unaoisha ndani ya `expiringCreditHours` (24) kwenye akaunti ambayo imetumia angalau `expiringCreditMinUsedPercent` (50).
 5. Kilinzi kilichowekwa upya: ruka dirisha la ukuta la saa 5 likiwekwa upya ndani ya `sessionResetGuardMinutes` (90), au dirisha la kila wiki lenye ukuta ndani ya `weeklyResetGuardHours` (12).
 6. Sakafu ya kila wiki: ruka uwekaji upya wa saa 5 wakati iliyosalia kwa wiki iko chini ya `weeklyFloorPercent` (10).
-7. `last-resort` mode: ruka wakati akaunti nyingine ya ndani ya mtoa huduma sawa ina angalau `poolHeadroomPercent` (10) iliyosalia katika madirisha yote mawili. Vichochezi vya mkopo unaokwisha hupita hii.
+7. `last-resort` mode: ruka wakati akaunti nyingine ya ndani ya mtoa huduma sawa ina angalau `poolHeadroomPercent` (10) iliyosalia katika madirisha yote mawili. Vichochezi vya mkopo unaoisha hupita hii.
 8. `dry-run` hurekodi safu na haikomboi chochote; `last-resort` na `eager` kukomboa.
 
 Data ya mgao inayokosekana haifungui kamwe ukombozi: muda usiojulikana wa kuweka upya au kuruka kwa matumizi ya kila wiki.
@@ -200,13 +202,13 @@ Walinzi wa kurudi nyuma: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/b
 
 **Upeo:** kikao kimoja cha mteja (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` kichwa) kilichobandikwa kwenye muunganisho mmoja, kwa** yoyote** mtoaji.
 
-**Kusudi:** kuweka wakala wa zamu nyingi ( Msimbo wa Claude, msaidizi, mawakala maalum) kwenye akaunti sawa katika maombi yote, kupunguza upotevu wa muktadha wa akaunti tofauti na kuanza mara kwa mara 429s kwa watoa huduma walio na hali ya kipindi cha kila akaunti.
+**Kusudi:** kuweka wakala wa zamu nyingi (Claude Code, aider, mawakala maalum) kwenye akaunti sawa katika maombi yote, kupunguza upotevu wa muktadha wa akaunti tofauti na kuanza mara kwa mara 429s kwa watoa huduma walio na hali ya kipindi cha kila akaunti.
 
 **Utekelezaji:**
 
 - azimio la TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Bandika selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Pini mpya: `fill-first`, `priority` na `cost-optimized` bandika kipindi kipya kwenye akaunti ya kwanza inayostahiki kwa mpangilio wa kipaumbele (kuruka akaunti kulingana na kiwango chao cha fedha), ili vipaumbele vya chini zisalie bila mafanikio. Mikakati mingine ya akaunti huibandika kwenye akaunti iliyotumiwa hivi karibuni zaidi (`startsNewSessionsOnLru()`).
+- Pini mpya: `fill-first`, `priority` na `cost-optimized` bandika kipindi kipya kwenye akaunti ya kwanza inayostahiki kwa mpangilio wa kipaumbele (kuruka akaunti kulingana na kiwango chao cha fedha), ili vipaumbele vya chini zisalie bila mafanikio. `expiry-first` na `expiryFirstOrder: "deadline"` huibandika kwa akaunti ambayo mgawo wake huwekwa upya kwanza. Mikakati mingine ya akaunti, na `expiry-first` katika mpangilio wake chaguo-msingi `rate`, bandike kwenye akaunti iliyotumiwa hivi karibuni zaidi (`startsNewSessionsOnLru()`).
 - Uchimbaji wa kichwa (kijumla, mtoa huduma yeyote): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Jedwali la pini linaloendelea: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Mpangilio: `sessionAffinityTtlMs` ( TTL kimataifa katika ms, `0` hulemazwa) — `src/lib/db/settings.ts`. Imepewa jina jipya kutoka `codexSessionAffinityTtlMs` ya Codex-pekee kwa uhamishaji `124_generic_session_affinity_ttl.sql`, ambayo hubeba Codex TTL yoyote iliyosanidiwa hapo awali kama chaguo-msingi mpya.
@@ -383,7 +385,9 @@ Akaunti za usajili (GLM, MiniMax, n.k.) mara nyingi hukubali maombi ~ 1–3 peke
 
 Kila muunganisho wa mtoa huduma unaweza kutangaza dari `max_concurrent` (`provider_connections.max_concurrent`, iliyowekwa katika modal ya uunganisho / API / DB). Iache tupu bila kikomo. Hiki ndicho kifundo kimoja kinachoendesha safu ya ufuataji chini ya — kuiweka kwa upatanifu halisi wa akaunti (km GLM ~ 1, MiniMax ~ 2).
 
-### Vifuniko vya sarafu ya kila mfano (`modelConcurrency`)
+Katika mchanganyiko ulio na mkakati ulioagizwa, lengo ambalo miunganisho yake yote iko chini kabisa hupitishwa huku lengo lingine linaweza kuwasilisha ombi. Hatua inapotaja hakuna muunganisho, mkakati wa akaunti ya mtoa huduma huchagua kati ya miunganisho ambayo bado ina nafasi. Wakati hakuna anayeweza, au wakati muunganisho una lengo moja, hatua ambayo inataja hakuna muunganisho unasubiri nafasi. Hatua inayotaja muunganisho wake, au kwamba mkakati unapanuka hadi lengo moja kwa kila muunganisho, haisubiri isipokuwa mtoa huduma wake awe na foleni ya akaunti yake: kila hatua inaporukwa kwa njia hii, jibu ni `429 concurrency_limited`. Na `queueDepth` juu ya `0` kwenye combo, aina zote mbili za hatua subiri hadi `queueTimeoutMs` kwa nafasi kabla ya combo kuendelea.
+
+### Kofia za upatanisho za kila mfano (`modelConcurrency`)
 
 Muunganisho unaweza pia kutangaza dari halisi za upatanisho wa kila mfano ndani ya ramani yake `rateLimitOverrides` :
 
@@ -409,19 +413,40 @@ glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Kikomo cha ombi la kila siku la muunganisho (`rpd`)
+
+`rateLimitOverrides.rpd` hufunika idadi ya maombi ya gumzo ambayo muunganisho hutuma kwa siku. Iweke katika moduli ya unganisho (** Kiwango cha juu cha bei kinabatilisha → RPD** ) au kupitia API; `0` au sehemu tupu inamaanisha hakuna kofia:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Weka upya:** `rolling` (chaguo-msingi) huhesabu saa 24 zilizopita; `fixed` huanza siku mpya kwa `rpdResetTime` (UTC, chaguo-msingi `00:00`).
+- **Dirisha:** `rpdWindowHours` (1–24, chaguo-msingi 24) hupunguza kipindi ambacho kifuniko kinashughulikia. Rolling huhesabu saa nyingi nyuma. Hesabu zisizohamishika za madirisha ya urefu huo kutoka `rpdResetTime` na huanza huko kila siku: `5` kutoka `00:00` huweka upya saa 05, 10, 15, 20 na 00 h.
+- **Ni nini muhimu:** kila jaribio la gumzo linalokabidhiwa kwa mtoa huduma, zilizoshindikana na majaribio ya muundo wa dashibodi yanajumuishwa. Ombi ambalo foleni ya ndani inakataa hulipa nafasi yake.
+- **Kwenye kofia:** muunganisho hupata `rate_limited_until` = uwekaji upya unaofuata, na ombi huenda kwa akaunti nyingine au shabaha ya combo. Ikiwa haijasalia, mteja anapata hitilafu ya kikomo cha viwango. Ni kukataa kwa ndani: hakuna kushindwa kwa mvunjaji, hakuna kufuli kwa mfano.
+- **Kubadilisha kofia** huinua pause ya mzee aliandika na kuweka hesabu. Utulivu mrefu zaidi uliowekwa na mtoa huduma haufupishwi wala kuinuliwa.
+- **Anzisha upya:** hesabu huwekwa katika `key_value` (nafasi ya jina `rpdCounters`), iliyoandikwa ndani ya sekunde 15 na kuzima.
+
 ### Urekebishaji wa ombi la kushiriki kiasi
 
-Wakati utumaji wa sehemu ya kiasi unalenga muunganisho unaotangaza `max_concurrent` chanya, maombi yanayofanana kwa hiyo.** akaunti** husasishwa kupitia semaphore ya kila muunganisho (ufunguo `qsconn:<connectionId>`): maombi ya ziada** subiri kwenye foleni** badala ya kujaza akaunti. Ni** kushindwa-wazi** — foleni iliyojaa au muda wa kuisha huendelea bila nafasi badala ya kukataa ombi linaloweza kutumwa. Washa** Mipangilio → Ustahimilivu → Kiwango cha kushiriki kwa kila muunganisho wa sarafu** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, chaguo-msingi imewashwa). Bila kofia ya `max_concurrent` tabia haibadilika.
+Wakati utumaji wa sehemu ya kiasi unalenga muunganisho unaotangaza `max_concurrent` chanya, maombi yanayofanana kwa hiyo.** akaunti** husasishwa kupitia semaphore ya kila muunganisho (ufunguo `qsconn:<connectionId>`): maombi ya ziada** subiri kwenye foleni** badala ya kujaza akaunti. Ni** kushindwa-wazi** — foleni iliyojaa au muda wa kuisha huendelea bila nafasi badala ya kukataa ombi linaloweza kutumwa. Washa** Mipangilio → Ustahimilivu → Kiwango cha kushiriki kwa kila muunganisho wa sarafu** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, chaguomsingi imewashwa). Bila kofia ya `max_concurrent` tabia haibadilika.
 
 > Lango la uelekezaji wa sehemu ya upendeleo (`selectQuotaShareTarget`, DRR + P2C) lenyewe haliko wazi na _inapunguza upendeleo tu — yenye kikomo cha muunganisho mmoja haiwezi kuweka kikomo, kwa hivyo semaphore hii ndiyo hasa inayo mafuriko.
 
 ### Combo cooldown-aware jaribu tena
 
-For every combo strategy (when enabled), a request that would crystallize a 429 for a SHORT transient cooldown waits it out and re-dispatches instead of returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after) on multi-model combos, e.g. both targets of a 2-model combo hitting a per-model rate limit. Bounded by `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) in **Settings → Resilience**. It never waits on `quota_exhausted` (locked until midnight) or auth/not-found reasons. With `comboTimeoutMs` set, a wait that cannot finish before that deadline does not start (#18998): the combo answers at once with its terminal response instead of a `COMBO_TIMEOUT` 504.
+Kwa kila mkakati wa mseto isipokuwa robin duara, muunganisho na bomba (ikiwashwa), ombi ambalo lingeangazia 429 kwa ubaridi wa muda mfupi SHORT hungoja na kutuma tena badala ya kurudisha 429 — hii inashughulikia madirisha TPM/RPM ya daraja la Gemini (~ 60s jaribu tena shabaha za amodel zote mbili, embodel comodel zote mbili) kupiga kikomo cha kiwango cha kila mfano. Imepakana na `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) katika** Mipangilio → Ustahimilivu** ; `COMBO_COOLDOWN_WAIT_*` env vars huweka chaguo-msingi hadi thamani ihifadhiwe hapo. Haisubiri kamwe kwenye `quota_exhausted` (imefungwa hadi usiku wa manane) au sababu za auth/not-found. Na `comboTimeoutMs` seti, kungoja ambayo haiwezi kumaliza kabla tarehe ya mwisho haijaanza (#18998): mchanganyiko hujibu mara moja na majibu yake ya mwisho badala ya `COMBO_TIMEOUT` 504.
 
-Mchanganyiko unaweza kuchagua kutoka kwa `config.comboCooldownWaitEnabled: false`. `false` halisi pekee ndiyo huzima kusubiri kwa michanganyiko hii iliyoshirikiwa (kupunguza kasi ya baada ya kutuma na kusubiri circuit-open/model-lock kabla ya kutuma) na kiendelezi cha sakafu ya muda wa kuisha kwa bajeti. Inakosekana au `true` inahifadhi sera ya kimataifa; `true` haiwezi kuwezesha kusubiri kwa walemavu duniani kote. `targetTimeoutMs` ya wazi bado inashinda. Chaguo hili la kutoka halibadilishi tofauti ya kusubiri ya kutuma kabla ya kutuma ya asili-Codex.
+Lengo ambalo kufuli lake liliisha huku lengo la polepole likiendelea kukataa tayari halina malipo, kwa hivyo mchanganyiko huanza raundi ya ziada mara moja badala ya kungojea polepole zaidi. Mzunguko wa ziada hauhesabiki kuelekea `maxAttempts`, lakini miito yake huhesabiwa kuelekea `maxGlobalAttempts`. Iwapo itashindikana, kusubiri kunakofuata ni kwa malengo ambayo bado yalikuwa yamefungwa wakati inaanza, na kusubiri kunahesabiwa. Hakuna raundi ya ziada wakati hakuna kusubiri kunaruhusiwa, au wakati `comboTimeoutMs` inaondoka muda mfupi kuliko mzunguko wa mwisho ulichukua.
 
-Lango lile lile hufunika kipochi cha kabla ya kutuma (#16319): wakati kila lengo la mseto linarukwa kabla ya jaribio lolote kufanywa kwa sababu kielelezo chake kinakaa katika kizuizi kifupi cha muda mfupi, njia ya kujaribu sifuri inangoja kufuli chini ya dari zile zile na kutuma tena, badala ya kujibu `503 ALL_TARGETS_SKIPPED` isiyo na dokezo. Wakati hakuna kusubiri kunaruhusiwa (dari, jaribio au bajeti imeisha, au kipengele kimezimwa), jibu la mwisho linasasishwa hadi `429 rate_limit_error` inayobeba `retry_after` / `reset_at` kutoka kwa kuisha kwa kufuli ya muda mfupi mapema zaidi; kiasi, auth na kufuli zisizopatikana huweka dokezo-chini ya 503.
+Round-robin bado hutumia kusubiri huku kwa zamu ya asili ya Codex iliyobandikwa kwenye muunganisho mmoja.
+
+Mchanganyiko unaweza kuchagua kutoka kwa `config.comboCooldownWaitEnabled: false`. `false` halisi pekee ndiyo huzima kusubiri kwa michanganyiko hii iliyoshirikiwa (kupunguza kasi ya baada ya kutuma na kusubiri circuit-open/model-lock kabla ya kutuma) na kiendelezi cha sakafu ya muda wa kuisha kwa bajeti. Inakosekana au `true` inahifadhi sera ya kimataifa; `true` haiwezi kuwezesha kusubiri kwa walemavu duniani kote. `targetTimeoutMs` ya wazi bado inashinda. Kujiondoa huku hakubadilishi ungoja wa awali wa kutuma wa asili-Codex.
+
+Lango lile lile hufunika kipochi cha kabla ya kutuma (#16319): wakati kila lengo la mseto linarukwa kabla ya jaribio lolote kufanywa kwa sababu kielelezo chake kinakaa katika kizuizi kifupi cha muda mfupi, njia ya kujaribu sifuri inangoja kufuli chini ya dari zile zile na kutuma tena, badala ya kujibu `503 ALL_TARGETS_SKIPPED` isiyo na dokezo. Wakati hakuna kusubiri kunaruhusiwa (dari, jaribio au bajeti imeisha, au kipengele kimezimwa), jibu la mwisho linasasishwa hadi `429 rate_limit_error` inayobeba `retry_after` / `reset_at` kutoka kwa kuisha kwa kufuli ya muda mfupi mapema zaidi; nafasi, auth na kufuli ambazo hazipatikani huweka dokezo-chini ya 503.
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -687,9 +712,9 @@ Watoa huduma katika `EGRESS_BUCKETED_LOCK_PROVIDERS` (familia ya msimbo huria) w
 
 ## Vipengele vingine vya Ustahimilivu
 
-- **Mikakati 22 ya uelekezaji** (kipaumbele, uzani, duara-robin, upeanaji wa muktadha, jaza-kwanza, p2c, nasibu, isiyotumika, iliyoboreshwa kwa gharama, fahamu upya, weka upya dirisha, mwisho wa matumizi, chumba cha kichwa, uzani wa —, bila mpangilio, otomatiki, lkgp, uboreshaji wa muktadha, uboreshaji wa kache, fusion, tazama) [AUTO-COMBO.md](../routing/AUTO-COMBO.md)
+- **Mikakati 22 ya uelekezaji** (kipaumbele, uzani, duara-robin, relay-muktadha, jaza-kwanza, p2c, nasibu, isiyotumika sana, iliyoboreshwa kwa gharama, fahamu upya, weka upya dirisha, mwisho wa matumizi, chumba cha kichwa, uzani — [AUTO-COMBO.md](../routing/AUTO-COMBO.md), bila mpangilio, otomatiki, lkgp, iliyoboreshwa kwa muktadha, iliyoboreshwa kwa kache, fusion, tazama).
 - **Weka upya-kufahamu uelekezaji** (v3.8.0) — inatanguliza miunganisho kwa muda wa kuweka upya kiasi.
-- **Uharibifu wa hali ya usuli** — Majibu API `background: true` yameharibika ili kusawazishwa na onyo.
+- **Uharibifu wa hali ya usuli** — ombi la Responses API linalopitia Ukamilishaji wa Gumzo hupoteza `background: true` na kukamilika kwa usawazishaji, kwa onyo kwenye kumbukumbu. Watoa huduma wanaotumia Responses API moja kwa moja bado hawaiungi mkono: angalia [Utatuzi wa Matatizo](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Utambuzi wa kikomo cha zana zinazobadilika** — huzuia watoa huduma wakati kikomo cha kuhesabu zana kinapofika.
 - **Kurudi nyuma kwa dharura** — kudhibitiwa na `OMNIROUTE_EMERGENCY_FALLBACK`; waendeshaji wanaweza kuibatilisha kutoka kwa ukurasa wa Bendera za Vipengee bila kuwasha upya. Vilengo vya mchanganyiko na uchunguzi wa kiotomatiki (jaribio la akaunti ya dashibodi, jaribio la moja kwa moja la mchanganyiko, tathmini) kamwe hazichukui, kwa hivyo jaribio huripoti hitilafu ya akaunti iliyojaribiwa yenyewe.
 

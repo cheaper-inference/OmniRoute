@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Hausa)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Hausa)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (wanda kuma ake kira `cgpt-codex`) yana haɗa zagayen Codex Responses ta hanyar zaman burauzar ChatGPT da aka tabbatar da sahihancinsa. Ya kasance mai zaman kansa daga mai bayarwa na gama-gari na `chatgpt-web` da aka daina amfani da shi, kuma yana amfani da aiwatarwa mai sanarwar MIT da ke ƙarƙashin `open-sse/vendor/codex-chatgpt-web/`, wanda aka sabunta zuwa upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Daina amfani da mai bayarwa na gama-gari
+Mai bada `chatgpt-web` mai aiki shine adaftar taɗi mai zaman kanta wanda aka dawo dashi a [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Buƙatun ta na yau da kullun na iya haɗawa da hotuna da fayiloli. Kiran kayan aikin abokin ciniki ya bambanta da na asali na ChatGPT. Ƙirƙirar hoto, gyare-gyaren hoto, da abubuwan bincike mai zurfi na asali suna buƙatar hanyoyin isar da nasu. Ajiye haƙƙin asusu da izinin aiki da kai daban da tallafin adafta. [ChatGPT sharuddan](https://openai.com/policies/terms-of-use/)
 
-Tsoffin ID na mai bayarwa `chatgpt-web` da `cgpt-web` ba sa cikin kayan da ake rarrabawa saboda ba a iya tabbatar da asalin aiwatarwar pre-key/proof-of-work ɗinsu ba. Buƙatun kai tsaye zuwa kowane ɗayan ID ɗin, ciki har da ID na samfuri masu fara da slash da laƙabban da aka adana, suna ƙarewa cikin tsaro da HTTP `410` da lambar **PROVIDER_RETIRED** kafin a aika kowace buƙata zuwa upstream.
+Don canja wurin fayil bayan fitarwa ta asali, loda fayil ɗin da kuka zaɓa zuwa `POST /v1/files` kuma dawo da bytes ɗinsa daga `GET /v1/files/{id}/content` ta amfani da maɓallin API iri ɗaya. Ana adana abin lodawa a ƙarƙashin wannan maɓalli azaman fayil ɗin da mai amfani ya kawo.
 
-Migration `168_retire_chatgpt_web.sql` yana sanya alamar tombstone ga haɗin masu bayarwa da suka dace, sannan yana soke hayar zaman su mai aiki. Yana adana tarihin haɗi da jerin izinin API-key; ba ya ƙara damar madadin zuwa jerin izini. Wannan ritayar ba ta shafi mai bayarwar Codex da haɗinsa ba.
+### Iyakance adaftar burauzar gida
+
+Hanyoyin taɗi masu aiki don `chatgpt-web` da `gemini-web` suna fallasa `adapter_limits` a cikin `GET /v1/models` da cikin kundin dashboard. Waɗannan dabi'u suna bayyana sarrafa buƙatun ta OmniRoute. Filayen alamar har yanzu suna bayyana mahallin samfuri da ƙayyadaddun iyaka. Wurin `account_context_window` daban shine `null` saboda kasidar ba zai iya tabbatar da mahallin asusun da aka shiga ba.
+
+- Yanar Gizo ChatGPT yana shirya raka'a lambar UTF-16 har zuwa 24,000 ta tsohuwa. Saita `CHATGPT_WEB_MAX_PROMPT_CHARS` zuwa ƙima daga 4,000 zuwa 200,000 don canza iyaka; filin `max_prepared_prompt_characters` yana ba da rahoton ƙimar da ake amfani da shi. Ana ƙi saƙon mai girman girman girman saƙon mai amfani kuma ana iya haɗa tsoffin juye-juye a cikin manyan tarihi. Adaftan yana bincika haɗe-haɗe a cikin tarihin da aka ƙaddamar. Yana karɓar har zuwa haɗe-haɗe 10, 20 MiB kowane hoto, 50 MiB kowane fayil, da jimlar 50 MiB.
+- Gemini Web (`gweb`) yana karɓar haɗe-haɗe daga saƙon mai amfani na ƙarshe. Adaftan yana ɗaukar saƙon a haɗe-haɗe 10, 100 MiB kowane fayil mara bidiyo da 2 GiB kowane bidiyo. Filin `max_total_video_seconds` yana ba da rahoton saitin `GEMINI_WEB_MAX_VIDEO_SECONDS` na gida, wanda ya gaza zuwa daƙiƙa 300. Ya shafi MP4, MOV (QuickTime) da 3GP (3GPP), tsarin da aka jera a cikin `video_duration_limit_mime_types`. Adaftan yana ƙin fayiloli a waɗannan sifofin idan ba zai iya karanta tsawon lokacinsu ba. Sake aika abin da aka makala a baya idan mai bibiya yana buƙatar abinda ke ciki.
+
+### Juyin mai bada gama gari
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) ta yi ritaya daga aiwatarwa na gama-gari saboda ba a iya share gaskiyar sa. Hijira `168_retire_chatgpt_web.sql` dutsen kaburbura na baya-bayan nan kuma ya lalata yarjejeniyar zamansu mai aiki yayin da suke adana tarihin haɗin kai da jerin izinin maɓalli na API. Buƙatun `cgpt-web` na zahiri, gami da ƙirar ƙirƙira-slash-prefixed IDs da ci gaba da laƙabi, har yanzu suna kasa tare da HTTP `410` da lamba**PROVIDER_RETIRED** kafin kowane buƙatu na sama.
+
+## ChatGPT gizo (Codex)
+
+`chatgpt-web-codex` (wanda aka fi sani da `cgpt-codex`) gada Codex Amsoshi suna juyawa ta hanyar ingantaccen zaman mai binciken ChatGPT. Ya kasance mai zaman kansa daga adaftar `chatgpt-web` na gama gari kuma yana amfani da aiwatar da MIT da aka lura a ƙarƙashin `open-sse/vendor/codex-chatgpt-web/`, an wartsake ta hanyar v4.0.7 aikata `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Abubuwan da ake buƙata tun da farko
 
@@ -104,7 +117,7 @@ madadin HTTP/SSE kafin haɗawa da upstream. Daga nan, canja wurin yana bi ta
 
 ## Tabbatarwa
 
-Gudanar da gwaje-gwajen sarrafa mai samarwa ba tare da kiran mai samarwar da aka yi wa ritaya ba:
+Gudanar da sarrafa mai bada sabis ba tare da kiran mai bada mai ritaya ba:
 
 ```bash
 node --import tsx/esm --test \\
@@ -113,7 +126,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Masu kariyar koma-baya na ritayar suna cikin:
+Masu gadin koma bayan ritaya suna zaune a cikin:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

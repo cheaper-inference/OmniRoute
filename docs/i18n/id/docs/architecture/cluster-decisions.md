@@ -28,14 +28,14 @@ Kedua profil ini merupakan **opsi scale-out untuk deployment yang telah mencapai
 **Kapan harus menyalakan:**
 
 - > 1 juta penyematan per penerapan (sqlite-vec mulai melambat dalam skala besar).
-- Penerapan multi-replika yang memerlukan status vektor bersama di `omniroute-1/2/3`.
+- Penerapan multi-replika yang memerlukan status vektor bersama di seluruh `omniroute-1/2/3`.
 - Anda sudah memiliki klaster Qdrant eksternal (Qdrant Cloud, lokal).
 
 **Apa yang ditambahkannya:**
 
 | Melayani | Gambar                  | Pelabuhan   | Catatan                                                |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indeks HNSW ; volume persisten `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | indeks HNSW ; volume persisten `omniroute-qdrant-data` |
 
 **Pengaktifan:** balik `qdrantEnabled = true` di Pengaturan UI** atau** atur `QDRANT_HOST=qdrant` env. Lihat [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) untuk aturan prioritas (tabel pengaturan → env var → default).
 
@@ -47,7 +47,7 @@ Kedua profil ini merupakan **opsi scale-out untuk deployment yang telah mencapai
 
 - Anda menjalankan replika ≥ 3 `omniroute` dan ingin rotasi penyedia terpusat dalam satu proses Go.
 - Anda menginginkan satu permukaan audit/logging untuk permintaan penyedia upstream di semua replika.
-- Anda ingin penskalaan horizontal lapisan perutean Tier-1 tidak tergantung pada replika OmniRoute.
+- Anda ingin penskalaan horizontal lapisan perutean Tier-1 tidak bergantung pada replika OmniRoute.
 
 **Apa yang ditambahkannya:**
 

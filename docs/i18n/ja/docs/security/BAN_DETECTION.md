@@ -4,13 +4,11 @@
 
 ---
 
-OmniRoute は、プロバイダーの**アカウントが恒久的に無効**（停止 / 無効化 / 利用規約違反によるBAN）であることを示すシグナルがないか、アップストリームのエラーレスポンスをスキャンします。一致した場合、その接続を**終端 `banned` 状態**に移行し、以後リクエストに選択されないようにします。これは、**Security → Banned Keywords** 設定カード（「恒久的なアカウントBANの検出をトリガーする追加キーワード。組み込みキーワードは常に適用されます。」）で設定する内容です。
+OmniRouteプロバイダーを示すシグナルのアップストリーム エラー応答をスキャンします。**アカウントは永久に無効です**（一時停止 / 非アクティブ化 / ToS 禁止）、一致すると、その接続を**端末の`banned`状態**そのため、リクエストには選択されなくなりました。これが、**設定→復元力→禁止キーワード**設定カードで構成します (「永久的なアカウント禁止の検出をトリガーする追加のキーワード。組み込みのキーワードは常に適用されます。」)。
 
-このページでは、組み込みリスト、検出フロー、その適用範囲、カスタムキーワードを安全に追加する方法、フラグが付けられた接続を復旧する方法について説明します。終端状態自体はレジリエンスモデルの一部です。[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md)（「終端状態」）を参照してください。
+このページでは、組み込みリスト、検出フロー、その範囲、カスタム キーワードを安全に追加する方法、およびフラグが設定された接続を回復する方法について説明します。ターミナル状態自体は、回復力モデル—の一部です[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) (「ターミナル状態」) を参照してください。
 
-**信頼できる情報源:** `open-sse/services/accountFallback.ts`
-（`ACCOUNT_DEACTIVATED_SIGNALS`、`getMergedBannedSignals()`、`isAccountDeactivated()`）。
-また、非終端の検証クラス（`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`）およびそれを使用する403分岐については、`open-sse/services/errorClassifier.ts` を参照してください。
+**真実の情報源:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`、 `getMergedBannedSignals()`、 `isAccountDeactivated()`) に加えて、非端末検証クラス (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) とそれを使用する 403 ブランチ用の`open-sse/services/errorClassifier.ts`。
 
 ## 組み込みキーワード
 
@@ -49,7 +47,9 @@ Googleクラウド コード / Antigravity 、それを`403 VALIDATION_REQUIRED`
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -60,43 +60,40 @@ upstream error response
 ```
 
 - 試合は、**大文字と小文字を区別しない部分文字列**応答を検索する**体**(`isAccountDeactivated`、 `accountFallback.ts`)。
-- 永続的な`banned`終了は、任意のHTTPステータスで禁止シグナル本体で起動されます。** 408、429、5xxを除く**(禁止フレーズを引用するだけの一時的なステータスは禁止ではありません)、 `markAccountUnavailable` → `checkFallbackError`経由。狭いほど**`deactivated`**ラベル (接続に予備のAPIキーがない場合は`isActive=false` ) は、インライン`chatCore.ts`パスによって書き込まれます。**HTTP 401 / 403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED`によって分類されます)。 `markAccountUnavailable()`パスは、_異なる_ 端末ステータス—を書き込むことに注意してください。**`expired`** —同じ`ACCOUNT_DEACTIVATED`信号 ( `resolveTerminalConnectionStatus`経由) のため、どのパスが応答を処理したかに応じて、同じ禁止が`deactivated`または`expired`として現れる可能性があります。 (古いコードのコメントには、「401 本文にこれらの文字列が含まれている場合」 —書かれており、現在の動作を控えめに表現しています。)
+- あ**内蔵**キーワードは提供者自身の言葉のみでカウントされます。 HTMLページは、プロバイダーの前のプロキシまたはCDNから取得されるため、判定ではありません。エラーが引用符の間でのみ繰り返されるキーワード (`Unknown value: '...'`) も 1 つではありません。**カスタム**キーワードも例外ではありません。
+- 永続的な`banned`終了は、任意のHTTPステータスで禁止シグナル本体で起動されます。** 408、429、5xxを除く**(禁止フレーズを引用するだけの一時的なステータスは禁止ではありません)、 `markAccountUnavailable` → `checkFallbackError`経由。狭いほど**`deactivated`**ラベルはインライン`chatCore.ts`パスによって書き込まれます。**HTTP 401 / 403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED`によって分類) 接続に予備のAPIキーがなく、上記の設定によりオフに切り替えられる場合。設定がオフの場合、またはその範囲外の場合、そのパスは`banned`書き込み、 `isActive`そのまま残します。 `markAccountUnavailable()`パスは、_異なる_ 端末ステータス—を書き込むことに注意してください。**`expired`** —同じ`ACCOUNT_DEACTIVATED`信号 ( `resolveTerminalConnectionStatus`経由) のため、どのパスが応答を処理したかに応じて、同じ禁止が`deactivated`または`expired`として現れる可能性があります。 (古いコードのコメントには、「401 本文にこれらの文字列が含まれている場合」 —書かれており、現在の動作を控えめに表現しています。)
 - `banned`接続は、端末ステータスがフィルタリングされる場合 (`isTerminalConnectionStatus`、 combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)、選択から除外されます。
 
-## スコープ — スキャン対象のプロバイダー
+## プロバイダーがスキャンされるスコープ—
 
-**すべてのプロバイダー。** このチェックは、失敗したすべてのアップストリームリクエストが通過する汎用エラー処理パイプラインで実行されます。OAuth/サブスクリプションスクレイパーに限定されているわけでは**ありません**。その結果として設定される終端状態は、プロバイダー単位ではなく**接続**単位です。
+**すべてのプロバイダー。**チェックは汎用エラー処理パイプラインで実行され、失敗したすべてのアップストリーム リクエストが—を介して流れるかどうかが確認されます。**ない**OAuth/subscriptionスクレイパーにゲートされています。結果の最終状態は次のようになります。**繋がり**、プロバイダごとではありません。
 
-ただし、組み込みの_文字列_は、実際にBANされるリスクがあるサブスクリプション/OAuthプロバイダー（ChatGPT Web Codex、Claude Web、Codex、Muse Spark、Antigravity）向けに調整されています。APIキープロバイダーで検出が発生するのは、そのエラー本文にいずれかの部分文字列が文字どおり含まれている場合のみです。
+そうは言っても、組み込みの _strings_ は、実際の禁止リスクを伴うsubscription/OAuthプロバイダー (ChatGPT Web Codex、 Claude Web、 Codex、 Muse Spark、 Antigravity) を対象としています。 API キー プロバイダーは、エラー本文に文字どおり部分文字列の 1 つが含まれている場合にのみ検出器をトリップします。
 
-`autoDisableBannedScope`（`all` | `subscription`、デフォルトは`all`）は、一致した場合に`isActive=false`も設定するかどうかを制御します。`subscription`は、ログイン形式のアカウント枠（有料サブスクリプションおよび無料アカウント。Web Cookieセッションを含む）を意味します。プリペイドAPIキーについても`testStatus=banned`は記録されますが、ルーティングプールには残されます。最終的な設計ではプロバイダー単位およびアカウント単位のオーバーライドを採用する予定であり、このグローバル列挙型はその第一段階です。
+`autoDisableBannedScope` (`all` | `subscription`、デフォルト`all`) は、一致によって`isActive=false`も反転するかどうかを制御します。 `subscription`、ログイン スタイルのシート (有料サブスクリプションと無料アカウント、Web Cookie セッションを含む) を意味します。プリペイドAPIキーの`testStatus=banned`は引き続き記録されますが、それらはルーティング プールに残ります。耐久性のある設計は、プロバイダーごと、アカウントごとにオーバーライドされます。グローバル列挙型が最初のカットです。
 
-## カスタムBANキーワード
+`autoDisableBannedAccounts`オフ (デフォルト) の場合、またはスコープ外の場合、拒否されたアカウントは`isActive=true`を保持します。 `banned`ステータスだけで選択から除外され、定期的な資格情報の健全性テストでスキップされるため、依然としてトラフィックは発生しません。資格情報テストに合格しても、アップストリームが拒否を解除したことは証明されません。独自にアップストリームを呼び出すバックグラウンド ジョブ (モデルの同期、モデルのヘルス チェック、クォータの ping とウェイクアップ、クレジットのリセット、毎日のチェックイン) も、 `banned`アカウントをスキップします。トークンの更新、接続テストの失敗、または新しいクールダウンによって、残されたアカウントの`banned`ステータスが置き換えられることはありません。
 
-**Security → Banned Keywords**でキーワードを追加または削除します（グローバルな`customBannedSignals`設定として`PATCH /api/settings`経由で永続化されます）。これらは組み込みリストに**追加**されるものであり、置き換えるものではありません。また、保存時（および起動時）に`setCustomBannedSignals()`経由でホットリロードされます。各キーワードは最大200文字に制限されますが、配列の長さに上限はありません。
+## カスタム禁止キーワード
 
-**⚠ 誤検出のリスク — 具体的なフレーズを選んでください。** 検出ではレスポンス本文全体に対して単純な部分文字列一致が行われ、一致すると**永続的**に扱われます（1年間のクールダウン、手動復旧）。範囲が広すぎるキーワードは、完全に正常な接続をBANする可能性があります。
+キーワードを追加または削除する**設定→復元力→禁止キーワード**( `PATCH /api/settings`を介してグローバル`customBannedSignals`設定として保持されます)。彼らです**に追加されました**組み込みリスト— —に置き換わることはなく、保存時 (および起動時) に`setCustomBannedSignals()`経由でホットリロードされます。各キーワードの上限は 200 文字です。配列の長さの制限はありません。
 
-- **悪い例:** `quota`、`limit`、`error`、`denied` — 多くの一時的なエラーに出現します。
-- **良い例:** BANを示す完全な文。例: `your account has been suspended for`、
-  `account permanently banned`、`violation of our terms`。
+**⚠誤検知リスク—特定の語句を選択します。**検出は、応答本文全体の生の部分文字列の一致であり、一致は**永続**(1 年間のクールダウン、手動回復)。広範なキーワードを使用すると、完全に正常な接続が禁止される可能性があります。
 
-実際にBANされた際にプロバイダーが返す、曖昧さのない最長のフレーズを使用してください。判断に迷う場合は、まず接続の`lastError`を確認してから、そこに記載された正確な文言を追加してください。
+- **悪い：** `quota`、 `limit`、 `error`、 `denied` —は、多くの一時的なエラーで発生します。
+- **良い：**完全な禁止文、例: `your account has been suspended for`、 `account permanently banned`、 `violation of our terms`。
 
-## フラグが付いた接続の復旧
+実際の禁止に関してプロバイダーが返す最も長い明確なフレーズを優先します。疑問がある場合は、まず接続の`lastError`確認してから、正確な文言を追加してください。
 
-終端状態の`banned` / `deactivated`は**自動復旧しません**（プロアクティブ復旧処理の対象外です。自動的に復旧するのは`unavailable`のクールダウンだけです）。オペレーターが明示的に解除する必要があります。
+## フラグが立てられた接続の回復
 
-1. **接続を再テストする** — ダッシュボードの**Test**操作
-   （`POST /api/providers/{id}/test`）。プローブに成功すると`testStatus`が
-   `active`にリセットされ、エラーフィールドがクリアされます。
-2. **再認証する / 認証情報を編集する** — OAuthプロバイダーでは、ログイン
-   / 更新フローを再実行します。プロバイダーの作成/インポートルートは`isActive = true`を設定します。
-3. **接続を再度有効にする** — 自動無効化によって`isActive = false`が設定された場合
-   （スコープが`all`の場合、またはOAuth/Cookie/セッション接続で`subscription`の場合）、
-   アカウントを修正した後に再び有効化してください。
+端末`banned` / `deactivated`の状態**決して自動回復しない**(それらはプロアクティブ回復ティックから除外されます—のみ`unavailable`クールダウンが自動的に回復します)。オペレーターはこれらを明示的にクリアする必要があります。
 
-「BANフラグをクリア」するための独立したボタンはありません。復旧方法は再テスト、再認証、または再有効化であり、[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md)に記載されている一般的な終端状態のルールに従います。
+1. **接続を再テストします**—ダッシュボード**テスト**アクション (`POST /api/providers/{id}/test`);プローブが成功すると、 `testStatus` `active`にリセットされ、エラー フィールドがクリアされます。
+2. **資格情報の再認証/編集**OAuthプロバイダーの場合は—、再度サインインします。 API キープロバイダーの場合は、新しいキーを保存します。プロバイダーcreate/importルートは`isActive = true`を設定します。トークンの更新だけでは、残ったアカウントは消去されません。
+3. **接続を再度有効にする**—セット`isActive = false` (スコープ`all`、またはOAuth/cookie/session接続の場合は`subscription` ) を自動無効にする場合は、アカウントを修正した後に再びオンに切り替えます。アカウントがオンのままの場合は、オフにしてから再度オンに切り替えます。いずれの場合でも、接続テストの拒否がクリアされるKimiコーディング アカウントを除き、次の定期的な資格情報テストでステータスがクリアされる可能性があります。
+
+個別の「禁止フラグをクリア」ボタンはありません—リカバリは再テスト、再認証、または再有効化され、 [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md)の一般的な端末状態ルールに一致します。
 
 ## プローブの分離（モデルの全件テスト）
 

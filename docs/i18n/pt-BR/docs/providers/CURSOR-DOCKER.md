@@ -113,8 +113,8 @@ Se não for possível concluir o login pelo navegador:
 As importações somente do token de acesso ainda funcionam, mas expiram sem um token de atualização —
 reimporte quando o chat retornar erros de autenticação.
 
-## Relacionados
+## Relacionado
 
-- Orientações sobre o Zed no Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referência de login do Cursor no OpenCodex (externa):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- orientação Zed Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Referência de login OpenCodex Cursor (externo):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

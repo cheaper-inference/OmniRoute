@@ -18,7 +18,7 @@ open-sse/services/compression/rules/<language>/
 
 ਮੌਜੂਦਾ ਸ਼ਾਮਲ ਪੈਕ (`rules/` ਡਾਇਰੈਕਟਰੀ ਦੀ ਸਮੱਗਰੀ ਨਾਲ ਤਸਦੀਕ ਕੀਤੇ ਗਏ):
 
-| ਭਾਸ਼ਾ               | ਡਾਇਰੈਕਟਰੀ      | ਮੌਜੂਦ ਨਿਯਮ ਸ਼੍ਰੇਣੀਆਂ                                |
+| ਭਾਸ਼ਾ                | ਡਾਇਰੈਕਟਰੀ       | ਮੌਜੂਦ ਨਿਯਮ ਸ਼੍ਰੇਣੀਆਂ                                      |
 | ------------------- | -------------- | --------------------------------------------------- |
 | English             | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | Spanish             | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
@@ -107,12 +107,12 @@ Caveman ਤੀਬਰਤਾ (LITE, FULL, ULTRA) ਉੱਤੇ ਲਾਗੂ ਹੁ�
 ਇਨ੍ਹਾਂ ਪੈਟਰਨਾਂ ਨੂੰ ਬਿਲਕੁਲ ਉਸੇ ਤਰ੍ਹਾਂ ਸੁਰੱਖਿਅਤ ਰੱਖਣ ਦਾ ਨਿਰਦੇਸ਼ ਦਿੰਦਾ ਹੈ:
 
 | ਪੈਟਰਨ ਦੀ ਕਿਸਮ                   | ਉਦਾਹਰਨ                                 |
-| ------------------------------- | -------------------------------------- |
+| ------------------------------ | -------------------------------------- |
 | Fenced ਕੋਡ ਬਲਾਕ                 | ` ```python\n...\n``` `                |
 | Inline ਕੋਡ                      | `` `my_var` ``                         |
-| URLs                            | `https://example.com/path`             |
+| URLs                           | `https://example.com/path`             |
 | ਫ਼ਾਈਲ ਪਾਥ (absolute + relative) | `/etc/hosts`, `./src/index.ts`         |
-| ਤਰੁੱਟੀ ਹੈਡਰ                     | `Error:`, `TypeError:`, `SyntaxError:` |
+| ਤਰੁੱਟੀ ਹੈਡਰ                       | `Error:`, `TypeError:`, `SyntaxError:` |
 | Stack trace ਲਾਈਨਾਂ              | `  at functionName (file.ts:12:3)`     |
 
 ਇਹ ਪੈਟਰਨ `DEFAULT_CAVEMAN_CONFIG.preservePatterns` (ਪਹਿਲਾਂ `[]`) ਵਿੱਚ ਭਰੇ ਜਾਂਦੇ ਹਨ।

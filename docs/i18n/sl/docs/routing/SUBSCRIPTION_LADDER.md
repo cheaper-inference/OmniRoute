@@ -119,14 +119,11 @@ stopnja razvrščena, vendar ni nikoli omejena. Od v3.8.51 dalje shema sprejema 
 vendar se ta še NE uveljavlja — obravnavajte jo kot rezervirano konfiguracijo in ne kot aktivno omejitev porabe. Razvrščanje stopenj, izčrpanje na podlagi kvote in ponovni vstop po ponastavitvi delujejo
 brez nje.
 
-## Sestavljanje
+## Sestava
 
-`subscription` in `thrifty` sta vrednosti `AutoTier`, zato ju je mogoče sestaviti z vsako kategorijo:
-`auto/coding:thrifty`, `auto/reasoning:subscription` in tako naprej. Dva ravna identifikatorja
-(`auto/subscription`, `auto/thrifty`) sta objavljena v `/v1/models` in na nadzorni plošči.
+`subscription` in `thrifty` sta vrednosti `AutoTier`, zato sestavljata z vsako kategorijo in vsako [družino modelov](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` itd. Dva ploska ID-ja (`auto/subscription`, `auto/thrifty`) se oglašujeta v `/v1/models` in na nadzorni plošči.
 
-Noben od identifikatorjev ne spada v plačljivo raven, zato `isPaidTierAutoId()` za oba vrne `false`,
-`auto/subscription` pa ostane viden ob uporabi `hidePaidModels`.
+Noben ID ni plačan, zato `isPaidTierAutoId()` vrne `false` za oba in `auto/subscription` preživi `hidePaidModels`.
 
 ## Kje se nahaja koda
 

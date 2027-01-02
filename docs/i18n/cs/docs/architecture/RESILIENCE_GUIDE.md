@@ -10,6 +10,8 @@ OmniRoute má tři odlišné, ale související mechanismy odolnosti. Každá m�
 
 > Zdroj: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Přepíná přednost Env-vs-dashboard pro odolnost.** Volitelná odolnost přepíná nasazená z prostředí — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — poskytuje pouze _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Boolean přetrvával v `resilienceSettings` (Dashboard →** Nastavení → Resilience** / `PATCH /api/resilience`, uložený v `key_value`) vítězí nad hodnotou env: normalizace (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) udržuje uloženou booleovskou hodnotu, kdykoli existuje. Nastavení takové env var na `true` v nasazení, kde je řídicí panel již uložen `false` proto nic nemění — přepněte přepínač** Nastavení → Resilience** (nebo vymažte uložené pole).
 
 ## 1. Jistič poskytovatele
@@ -84,7 +86,7 @@ Pod prahovou hodnotou je poskytovatel** ne** považováno za chlazení; úspěch
 
 - základna OAuth : 5s
 - Základní API klíč: 3s
-- Klíč API 429: preferuje text `Retry-After`/reset headers/parseable reset
+- Klíč API 429: preferuje text resetování `Retry-After` /reset headers/parseable proudu
 - Ústup: `baseCooldownMs * 2 ** failureIndex`
 
 **Zpoždění opakování podle poskytovatele.** Stránka s podrobnostmi o poskytovateli má a** Zpoždění opakování** vyberte (Auto, 15s až 1h). Ušetří `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, až `PATCH /api/resilience`). Když chyba limitu rychlosti nenese žádnou nápovědu pro opakování proti proudu, tato hodnota nahradí škálované stažení pro poskytovatele a resetuje `backoffLevel` na 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Priorita pro chybu s omezenou rychlostí, nejprve nejvyšší: nápověda k opakování upstreamu, poté `providerSpecificData.rotationOverrides.rateLimitResetSeconds` pro každé připojení, poté zpoždění opakování podle poskytovatele, poté env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` a poté škálované stažení. Auto odstraní pole. Ovlivňuje pouze důvod omezení rychlosti, nikoli koncové stavy.
@@ -105,7 +107,7 @@ Pod prahovou hodnotou je poskytovatel** ne** považováno za chlazení; úspěch
 
 **Signál latence přihlášení pro výběr účtu `p2c`.** Každý odeslaný pokus zaznamená svůj čas do prvního bajtu a výsledek na připojení (a na model + připojení) v průběžném okně v paměti: posledních 20 vzorků do 15 minut (`open-sse/services/connectionLatencyTracker.ts`, zaznamenané z `safeLogEvents()` v `src/sse/handlers/chatHelpers.ts`). Když je `resilienceSettings.p2cLatency.weight` nad `0` (rozsah 0-20, výchozí `0` = vypnuto), `compareP2CConnections()` v `src/sse/services/auth.ts` přidá až `weight` bodů ke každému kandidátovi z dvojice. Polovina z toho pochází z latence jako poměr k rychlejšímu kandidátovi (dvakrát pomalejší trvá celou polovinu) a polovina z průběžné chybovosti. Termín platí pouze v případě, že oba kandidáti mají alespoň 3 vzorky, takže nové účty nejsou penalizovány a jeho strop zůstává pod sankcemi za blokování a vyčerpání kvót. Toto pravidlo znamená, že pomalý účet udržuje remízu proti účtu, který nikdy nebyl vyzkoušen, takže nevyzkoušený nikdy nedostane své první vzorky. `p2cLatency.oneSidedFloorMs` (rozsah 0-600000, výchozí `0` = vypnuto) volí jednostranné srovnání: když má pouze jeden kandidát 3 vzorky, dostane penalizaci za latenci, pokud je jeho průměrný TTFB nad podlahou, měřeno vůči podlaze (dvojnásobek minimální hodnoty zabere celou polovinu), plus jeho polovina chybovosti. Nevyzkoušený kandidát není nikdy penalizován. Nepřidává žádný vlastní okruh: neúspěšné účty jsou stále řešeny vrstvami cooldown, lockout a breaker. Nastavte ji pomocí `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` nebo `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` pro přidání jednostranné podlahy.
 
-**Rámce uvažování restartují rozpočet na zastavení obsahu.** Model uvažování může myslet celé minuty před svým prvním viditelným tokenem: Claude streamuje snímky `thinking_delta`, jejichž text může být prázdný, a API Responses streamuje jednu položku uvažování za druhou. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) rozpozná tyto snímky a hlídací pes na každém z nich znovu spustí rozpočet, místo aby tah zrušil. Stále nejsou výstupem modelu, takže tah, který končí pouze uvažováním, je stále hlášen jako prázdný, a tah, který zastaví uvažování a vysílá pouze tlukot srdce, stále vypne hlídacího psa.
+**Rámce uvažování restartují rozpočet na zastavení obsahu.** Model uvažování může myslet celé minuty před svým prvním viditelným tokenem: Claude streamuje snímky `thinking_delta`, jejichž text může být prázdný, a Responses API streamuje jednu položku uvažování za druhou. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) rozpozná tyto snímky a hlídací pes na každém z nich znovu spustí rozpočet, místo aby tah zrušil. Stále nejsou výstupem modelu, takže tah, který končí pouze uvažováním, je stále hlášen jako prázdný, a tah, který zastaví uvažování a vysílá pouze tlukot srdce, stále vypne hlídacího psa.
 
 Binární rámce `reasoningContentEvent` Kiro s neprázdným podpisem zachovávají tuto uvažovací aktivitu prostřednictvím exekutoru jako prázdnou deltu `reasoning_content`. Podpis se nepředává. Metadata, neúplné snímky a prázdné podpisy nerestartují rozpočet obsahu; stále platí časový limit nezávislého aktivního streamu a zrušení klienta (`open-sse/executors/kiro/reasoning.ts`).
 
@@ -129,9 +131,9 @@ Ty přetrvávají, dokud se nezmění pověření nebo je operátor neobnoví. N
 
 Terminálové stavy (`banned`, `expired`, `credits_exhausted`, `deactivated`) stále odpojují připojení, stejně jako Claude „blokovat extra využití“ hlídač výdajů (`lastErrorSource: "extra_usage"`), což je spíše politika operátora než chlazení. Mechanismy na úrovni poskytovatele (jistič poskytovatele, chladící okno poskytovatele) nejsou ovlivněny.
 
-### Claude OAuth use wall: + relace limitu s nižší prioritou reset
+### Claude OAuth use wall: + relace limit relace s nižší prioritou
 
-**Rozsah:** jedno připojení Claude předplatného (OAuth). Obě funkce jsou** přihlášení za připojení** (Upravit sekci připojení → Claude → `lowPriorityMode` / `autoLimitReset` v `providerSpecificData`, oba jsou standardně vypnuty) a zrcadlit příkazy `/low-priority` a `/limit-reset` kódu Claude (smlouva po drátě zachycená z kódu Claude 2.1.263).
+**Rozsah:** jedno připojení Claude předplatného (OAuth). Obě funkce jsou** přihlášení za připojení** (Upravit sekci připojení → Claude → `lowPriorityMode` / `autoLimitReset` v `providerSpecificData`, oba jsou standardně vypnuty) a zrcadlit příkazy Claude Code a `/low-priority` `/limit-reset` (smlouva drátu zachycená z Claude Code 2.1.263).
 
 **Implementace:**
 
@@ -144,7 +146,7 @@ Terminálové stavy (`banned`, `expired`, `credits_exhausted`, `deactivated`) st
 
 **Pruh s nižší prioritou** (`lowPriorityMode`):
 
-- Na stěně 429 vykonavatel přijme nabídku a okamžitě to zopakuje** stejný** účet se `anthropic-usage-limit: slow`; pruh zůstane aktivní, dokud nebude oznámeno `anthropic-ratelimit-unified-reset` (+ 60s milost) a každý požadavek v tomto okně nese záhlaví. Zachycená 429 nikdy nedosáhne `handleChatCore`, takže spojení je** ne** uvést do cooldownu a neotáčet se.
+- Na zdi 429 exekutor nabídku přijme a okamžitě to zopakuje** stejný** účet se `anthropic-usage-limit: slow`; pruh zůstane aktivní, dokud nebude oznámeno `anthropic-ratelimit-unified-reset` (+ 60s milost) a každý požadavek v tomto okně nese záhlaví. Zachycená 429 nikdy nedosáhne `handleChatCore`, takže spojení je** ne** uvést do cooldownu a neotáčet se.
 - `anthropic-ratelimit-unified-slow-status` on later responses: `active` / `not_needed` keep the lane; `slot_busy` (429) or a `529` wait the server's `anthropic-ratelimit-unified-slow-retry-after` (default 20s, clamp 5–600s, ±30% jitter) and retry, bounded by `anthropic-ratelimit-unified-slow-max-wait` (default 20 min, clamp 1 min–6 h) — past that the lane ends and a 10-minute cool-off blocks re-acceptance. The wait is additionally capped by what is left of the request's own upstream-start timeout (`resolveFetchStartTimeout`, 10 min by default) minus a 5 s margin: without that cap the 20-minute default max-wait would outlive the request and the sleep would be aborted mid-wait, surfacing a `TimeoutError` instead of the graceful `max_wait` end + cool-off.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, převrácení okna o 5h nebo `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (které to ukončí jako `extra_usage` v jakémkoli stavu, protože zaplacený přebytek nyní pokrývá zeď) ukončí jízdní pruh; odezva pak proudí do normální dráhy ochlazování. `budget_exhausted` je zapamatováno až do ohlášeného resetování rozpočtu (≤ 8 dní).
 - Kontrola zdi probíhá po 400 vlastních pokusech provedených vykonavatelem (úpravy kontextu, svorky thinking/effort, automatické učení parametrů), takže zeď 429, která se vynoří pouze na jeden z těchto pokusů, je stále zachycena místo toho, aby dosáhla chladící cesty.
@@ -200,18 +202,18 @@ Regresní stráže: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked
 
 **Rozsah:** jedna klientská relace (záhlaví `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) připojená k jednomu připojení, pro** žádný** poskytovatel.
 
-**Účel:** ponechat víceotáčkového agenta (kód Claude, pomocníka, vlastní agenty) na stejném účtu napříč požadavky, což snižuje ztráty kontextu mezi účty a opakované 429-spuštění studeného startu u poskytovatelů se stavem relace na účet.
+**Účel:** ponechat vícekolového agenta (Claude Code, pomocníka, vlastní agenty) na stejném účtu napříč požadavky, což snižuje ztráty kontextu mezi účty a opakované 429 429 u poskytovatelů se stavem relace na účet.
 
 **Implementace:**
 
 - rozlišení TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Nové piny: `fill-first`, `priority` a `cost-optimized` připnou novou relaci k prvnímu způsobilému účtu v pořadí priority (přeskočení účtů při jejich omezení souběžnosti), takže nižší priority zůstanou pouze při selhání. Ostatní strategie účtu jej připnou k nejméně nedávno používanému účtu (`startsNewSessionsOnLru()`).
+- Nové piny: `fill-first`, `priority` a `cost-optimized` připnou novou relaci k prvnímu způsobilému účtu v pořadí priority (přeskočení účtů při jejich omezení souběžnosti), takže nižší priority zůstanou pouze při selhání. `expiry-first` s `expiryFirstOrder: "deadline"` jej připojí k účtu, jehož kvóta se resetuje jako první. Ostatní strategie účtu a `expiry-first` ve výchozím pořadí `rate` jej připnou k nejméně nedávno používanému účtu (`startsNewSessionsOnLru()`).
 - Extrakce záhlaví (obecné, jakýkoli poskytovatel): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Přetrvávající pin tabulka: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Nastavení: `sessionAffinityTtlMs` (globální TTL v ms, `0` deaktivuje) — `src/lib/db/settings.ts`. Přejmenováno z Codex-only `codexSessionAffinityTtlMs` migrací `124_generic_session_affinity_ttl.sql`, která přenáší jakékoli dříve nakonfigurované Codex TTL jako nové výchozí nastavení.
 
-Před #7274 bylo `resolveSessionAffinityTtlMs()` tvrdě zálohováno na `0` pro každého poskytovatele kromě `codex`, takže nastavení TTL (a hlavičky relací) nemělo žádný účinek nikde jinde, i když mechanismus připínání a extrakce hlaviček již byly bez ohledu na poskytovatele. Oprava odstranila předčasný návrat; TTL se nyní jednotně vztahuje na každého poskytovatele, který byl globálně nastaven nad `0`.
+Před #7274 bylo `resolveSessionAffinityTtlMs()` tvrdě zálohováno na `0` pro každého poskytovatele kromě `codex`, takže nastavení TTL (a hlavičky relací) nemělo žádný účinek nikde jinde, i když mechanismus připínání a extrakce hlaviček již byly bez ohledu na poskytovatele. Oprava odstranila předčasný návrat; TTL nyní platí jednotně pro každého poskytovatele, jakmile je globálně nastaven nad `0`.
 
 Tyto tři hlavičky s afinitou k relaci nejsou nikdy předávány upstream — exekutorům, kteří vytvářejí své vlastní upstream hlavičky od nuly, místo aby procházeli klientskými hlavičkami, takže toto zůstává pouze interním korelačním id.
 
@@ -235,7 +237,7 @@ Regresní stráž: `tests/unit/revoked-credential-failover.test.ts`.
 
 Tato funkce je volitelná pomocí klíče API. Spravovaný klíč musí mít rozsah `lease:exclusive` a explicitní neprázdný seznam `allowedConnections`. Jakýkoli klient HTTP může používat koncový bod životního cyklu; není vyžadován žádný název klienta, uživatelský agent, poskytovatel, metoda OAuth ani model. Pronájem vlastní připojení, nikoli model, takže změna modelu zachovává vazbu, zatímco připojení zůstává běžně způsobilé. Pravidla normálního modelu, kvóty, zdraví, cooldownu a seznamu povolených zůstávají směrodatná a mohou převést stejnou generaci na jiné bezplatné způsobilé připojení.
 
-Životní cyklus je `POST /api/v1/session-leases` s akcemi JSON `acquire`, `renew` a `release`. Spravované požadavky na odvození představují neprůhlednou hodnotu `X-OmniRoute-Lease-Owner` a přesnou `X-OmniRoute-Lease-Generation`. Vlastník používá `vlo_` následované 43 znaky base64url; je uložen pouze její hash SHA-256. Každý konečný expediční plot také váže ověřený klíč API ID a aktivní připojení ID. Záhlaví řízení zapůjčení jsou odstraněna z protokolů, uložených snímků požadavků a hlaviček prováděcího programu.
+Životní cyklus je `POST /api/v1/session-leases` s akcemi JSON `acquire`, `renew` a `release`. Spravované požadavky na odvození představují neprůhlednou hodnotu `X-OmniRoute-Lease-Owner` a přesnou `X-OmniRoute-Lease-Generation`. Vlastník používá `vlo_` následované 43 znaky base64url; je uložen pouze její hash SHA-256. Každý konečný expediční plot také váže ověřený klíč API ID a aktivní připojení ID. Hlavičky řízení zapůjčení jsou odstraněny z protokolů, uložených snímků požadavků a hlaviček prováděcího programu.
 
 Pokud má běžné směrování způsobilé spravované kandidáty, ale každý volný kandidát je obsazený zahraničním aktivním pronájmem, OmniRoute vrátí HTTP `429`, kód pro pronájem-kapacita-nedostupný, stav čekání na kapacitu a ohraničený `Retry-After` odvozený od nejbližšího relevantního vypršení platnosti. Obyčejná prázdná způsobilost není sporem o pronájmu a zachovává si svou stávající sémantiku chyby směrování.
 
@@ -381,6 +383,8 @@ databázi — po restartu se ztratí. _Nastavení_ se ukládá trvale; aktivní 
 
 Každé připojení poskytovatele může deklarovat strop `max_concurrent` (`provider_connections.max_concurrent`, nastavený v připojení modal / API / DB). Ponechejte prázdné bez omezení. Toto je jediný knoflík, který řídí vrstvu serializace pod — nastavte ji na skutečnou souběžnost účtu (např. GLM ~ 1, MiniMax ~ 2).
 
+V kombinaci s uspořádanou strategií je cíl, jehož všechna připojení jsou na vrcholu, předán, zatímco jiný cíl může požadavek obsloužit. Když krok neuvádí žádné připojení, strategie účtu poskytovatele vybere mezi připojeními, která stále mají slot. Když žádný nemůže, nebo když má combo jediný cíl, čeká na slot krok, který nepojmenuje žádné spojení. Krok, který pojmenuje své připojení nebo který se strategie rozšíří na jeden cíl na připojení, nečeká, pokud jeho poskytovatel nemá vlastní frontu účtů: když je každý krok tímto způsobem přeskočen, odpověď je `429 concurrency_limited`. Se `queueDepth` nad `0` na kombu oba druhy kroku čekají až do `queueTimeoutMs` na slot, než se kombo posune dál.
+
 ### Omezení souběžnosti podle modelu (`modelConcurrency`)
 
 Připojení může dodatečně deklarovat přesné stropy souběžnosti podle modelu uvnitř své mapy `rateLimitOverrides` :
@@ -398,7 +402,7 @@ Nastavte jej v modálním připojení (** Sazbový limit přepíše → Omezení
 
 - **Pro celé připojení vs pro konkrétní model:** `maxConcurrent` zůstává sdílený strop pro celé připojení. Když platí obě, obě hradla se získají atomicky ve stejném složeném hradlu (`global → provider → account → model`); efektivní chování je přísnější použitelný limit.
 - **Přesná shoda modelu a klíče:** klíčem je modelový řetězec předaný exekutoru po rozlišení směrování — normálně holé id modelu upstream (`glm-5`), nikoli alias `provider/model` na straně klienta (`zai/glm-5` neodpovídá `glm-5`). Hodnoty jsou limity kladných celých souběžných požadavků.
-- **Místní fronta, žádné zjišťování:** přebytečné požadavky se řadí do fronty lokálně se stávající sémantikou queue/timeout (chyby přijetí typu `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` ). OmniRoute nezjišťuje ani neodvozuje upstream politiku — vynucuje přesné stropy nakonfigurované operátorem. Nasycená brána modelu nikdy nevyřadí poskytovatele z provozu a nikdy nevytvoří trvalé uzamčení modelu; chování 429/cooldown/fallback proti proudu zůstává pojistkou proti chybám.
+- **Místní fronta, žádné zjišťování:** přebytečné požadavky se řadí do fronty lokálně se stávající sémantikou queue/timeout (chyby přijetí typu `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` ). OmniRoute nezjišťuje ani neodvozuje upstream politiku — vynucuje přesné stropy nakonfigurované operátorem. Nasycená modelová brána nikdy nevyřadí poskytovatele a nikdy nevytvoří trvalé uzamčení modelu; chování 429/cooldown/fallback proti proudu zůstává pojistkou proti chybám.
 - **Na připojení, rozsah na proces:** caps jsou na databázové připojení a jsou uloženy v paměti, takže dvě připojení znovu používající stejný upstream klíč API se vzájemně nekoordinují.
 - **Nekonfigurováno znamená nezměněno:** vynechání mapy (nebo ponechání pole palubní desky prázdné) nepřidá žádnou modelovou bránu. Příklad konfigurace bez uplatnění limitu univerzálního poskytovatele:
 
@@ -407,19 +411,40 @@ glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Denní limit požadavků na připojení (`rpd`)
+
+`rateLimitOverrides.rpd` omezuje počet žádostí o chat, které připojení za den odešle. Nastavte jej v modálním připojení (** Limit sazby přepíše → RPD** ) nebo prostřednictvím API; `0` nebo prázdné pole znamená bez omezení:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Resetovat:** `rolling` (výchozí) počítá posledních 24 hodin; `fixed` začíná nový den v `rpdResetTime` (UTC, výchozí `00:00`).
+- **Okno:** `rpdWindowHours` (1–24, výchozí 24) zkracuje dobu, po kterou krytka pokrývá. Rolling počítá tolik hodin zpětně. Opraveno počítá okna této délky od `rpdResetTime` a začíná tam každý den: `5` od `00:00` se resetuje v 05, 10, 15, 20 a 00 h.
+- **Co se počítá:** každý pokus o chat předaný poskytovateli, včetně těch neúspěšných a testů modelu řídicího panelu. Požadavek, který místní fronta odmítne, vrátí svůj slot zpět.
+- **Na čepici:** připojení získá `rate_limited_until` = svůj další reset a požadavek přejde na jiný účet nebo kombinovaný cíl. Pokud žádná nezůstane, klient dostane chybu limitu sazby. Je to místní odmítnutí: žádné selhání jističe, žádné zablokování modelu.
+- **Výměna čepice** zruší pauzu, kterou napsal starý, a ponechá počet. Delší cooldown nastavený poskytovatelem se nikdy nezkracuje ani nezvedá.
+- **Restartovat:** počty se uchovávají v `key_value` (jmenný prostor `rpdCounters`), zapisují se do 15 sekund a při vypnutí.
+
 ### Serializace požadavku na sdílení kvót
 
-Když odeslání sdílení kvóty cílí na připojení, které deklaruje kladné `max_concurrent`, souběžné požadavky na toto připojení** účet** jsou serializovány prostřednictvím semaforu pro jednotlivá připojení (klíč `qsconn:<connectionId>`): nadměrné požadavky** čekat ve frontě** místo zahlcení účtu. To je** fail-open** — nasycená fronta nebo časový limit pokračuje bez slotu, spíše než kdybyste odmítli odeslaný požadavek. Zapnout** Nastavení → Odolnost → Souběžnost sdílení kvót na připojení** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, výchozí zapnuto). Bez omezení `max_concurrent` se chování nezmění.
+Když odeslání sdílení kvóty cílí na připojení, které deklaruje kladné `max_concurrent`, souběžné požadavky na toto připojení** účet** jsou serializovány prostřednictvím semaforu pro jednotlivá připojení (klíč `qsconn:<connectionId>`): nadměrné požadavky** čekat ve frontě** místo zahlcení účtu. To je** fail-open** — nasycená fronta nebo časový limit pokračuje bez slotu, spíše než kdybyste odmítli odeslat požadavek. Zapnout** Nastavení → Odolnost → Souběžnost sdílení kvót na připojení** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, výchozí zapnuto). Bez omezení `max_concurrent` se chování nezmění.
 
 > Směrovací brána pro sdílení kvót (`selectQuotaShareTarget`, DRR + P2C) je sama o sobě otevřená při selhání a pouze _deprioritizuje_ připojení typu at-cap — s fondem jediného připojení, který nelze pevně omezit, takže tento semafor je to, co ve skutečnosti obsahuje záplavu.
 
-### Opakování kombinovaného cooldown-aware
+### Kombinovaný pokus zopakovat s ohledem na cooldown
 
-Pro každou kombinovanou strategii (je-li povolena) čeká požadavek, který vykrystalizuje 429 pro přechodné zchlazení SHORT, a znovu odešle místo vrácení 429 — což se vztahuje na okna TPM/RPM třídy Gemini (~ 60s opakování po) na kombech s více modely, např. oba cíle dosažení limitu komba 2 na model. Ohraničeno `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) v** Nastavení → Odolnost** . Nikdy nečeká na důvody `quota_exhausted` (zamčené do půlnoci) nebo auth/not-found. S nastaveným `comboTimeoutMs` se čekání, které nemůže skončit před tímto termínem, nezačne (#18998): combo odpoví okamžitě svou terminálovou odpovědí namísto `COMBO_TIMEOUT` 504.
+Pro každou kombinovanou strategii kromě round-robin, fusion a pipeline (je-li povoleno) čeká požadavek, který by krystalizoval 429 pro přechodné zchlazení SHORT, a znovu odeslal místo vrácení 429 — což se vztahuje na okna TPM/RPM třídy Gemini (~ 60s retry-after) na kombech s více modely na model s limitem rychlosti 2, např. dosažení obou cílových komb na model s rychlostí 2. Ohraničeno `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) v** Nastavení → Odolnost** ; `COMBO_COOLDOWN_WAIT_*` env vars nastavují výchozí hodnoty, dokud se tam neuloží hodnota. Nikdy nečeká na důvody `quota_exhausted` (zamčeno do půlnoci) nebo auth/not-found. S nastaveným `comboTimeoutMs` se čekání, které nemůže skončit před tímto termínem, nezačne (#18998): kombo odpoví okamžitě svou terminálovou odpovědí namísto `COMBO_TIMEOUT` 504.
+
+Cíl, jehož zámek došel, zatímco pomalejší cíl stále odmítal, je již volný, takže kombo spustí další kolo najednou, místo aby čekalo na pomalejší. Kolo navíc se nepočítá do `maxAttempts`, ale jeho volání se započítávají do `maxGlobalAttempts`. Pokud selže, další čekání se týká cílů, které byly při spuštění stále uzamčeny, a toto čekání se počítá. Neexistuje žádné kolo navíc, když není povoleno čekat, nebo když `comboTimeoutMs` zbývá méně času než poslední kolo.
+
+Round-robin stále používá toto čekání na otočení nativního Codexu připojeného k jednomu připojení.
 
 Kombinace se může odhlásit pomocí `config.comboCooldownWaitEnabled: false`. Pouze doslovné `false` deaktivuje tato sdílená kombinovaná čekání (poodeslání cooldown a pre-dispatch circuit-open/model-lock čekání) a jejich prodloužení limitu čekání-rozpočet-timeout. Chybějící nebo `true` zachovává globální politiku; `true` nemůže povolit globálně zakázané čekání. Explicitní `targetTimeoutMs` stále vyhrává. Toto odhlášení nemění samostatné čekání před odesláním s nativním kódem.
 
-Stejná brána pokrývá případ před odesláním (#16319): když je každý cíl komba přeskočen předtím, než dojde k jakémukoli pokusu, protože jeho model se nachází v krátkém přechodném zablokování, cesta nulového pokusu čeká na uzamčení pod stejnými stropy a znovu se odešle, místo aby odpovídala na `503 ALL_TARGETS_SKIPPED` bez náznaku. Když není povoleno žádné čekání (vyčerpání stropu, pokusu nebo rozpočtu nebo funkce vypnuta), odezva terminálu se upgraduje na `429 rate_limit_error` nesoucí `retry_after` / `reset_at` od nejbližšího vypršení platnosti dočasného zámku; kvóta, auth a nenalezené zámky udržují bez nápovědy 503.
+Stejná brána pokrývá případ před odesláním (#16319): když je každý cíl komba přeskočen předtím, než dojde k jakémukoli pokusu, protože jeho model se nachází v krátkém přechodném zablokování, cesta nulového pokusu čeká na uzamčení pod stejnými stropy a znovu se odešle, místo aby odpovídala na `503 ALL_TARGETS_SKIPPED` bez náznaku. Když není povoleno žádné čekání (vyčerpání stropu, pokusu nebo rozpočtu nebo funkce vypnuta), odezva terminálu se upgraduje na `429 rate_limit_error` nesoucí `retry_after` / `reset_at` od nejbližšího vypršení platnosti dočasného zámku; kvóta, autentizace a nenalezené zámky udržují 503 bez nápovědy.
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -721,9 +746,9 @@ Poskytovatelé v `EGRESS_BUCKETED_LOCK_PROVIDERS` (rodina opencode) jsou považo
 
 - **22 směrovacích strategií** (priorita, vážený, round-robin, context-relay, fill-first, p2c, random, low-used, cost-optimalized, reset-aware, reset-window, expiry-first, headroom, kvóta- —, striktně náhodný, auto, lkgp, kontextově optimalizovaný, cache-optimalizovaný, fusion, z pipeline, [AUTO-COMBO.md](../routing/AUTO-COMBO.md)
 - **Resetovat směrování** (v3.8.0) — upřednostňuje připojení podle času resetování kvóty.
-- **Degradace režimu na pozadí** — Odpovědi API `background: true` degradovány na synchronizaci s varováním.
+- **Degradace režimu na pozadí** — požadavek Responses API, který prochází dokončením chatu, ztratí `background: true` a dokončí se synchronně s upozorněním v protokolu. Poskytovatelé, kteří přímo používají Responses API jej zatím nepodporují: viz [Odstraňování problémů](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Dynamická detekce limitu nástroje** — ustoupí od poskytovatelů, když narazí na limity počtu nástrojů.
-- **Nouzové nouzové řešení** — ovládaná `OMNIROUTE_EMERGENCY_FALLBACK`; Operátoři jej mohou přepsat ze stránky Feature Flags bez restartu. Kombinované cíle a automatizované sondy (test účtu na dashboardu, kombinovaný živý test, hodnocení) to nikdy neudělají, takže test hlásí vlastní chybu testovaného účtu.
+- **Nouzové nouzové řešení** — ovládaná `OMNIROUTE_EMERGENCY_FALLBACK`; Operátoři jej mohou přepsat ze stránky Feature Flags bez restartu. Kombinované cíle a automatizované sondy (test účtu na dashboardu, kombinovaný živý test, hodnocení) to nikdy nevezmou, takže test hlásí vlastní chybu testovaného účtu.
 
 ---
 

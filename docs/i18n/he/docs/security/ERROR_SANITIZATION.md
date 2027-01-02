@@ -128,43 +128,44 @@ const safe = String(err).split("\n")[0];
 בהודעות שגיאה. הסניטייזר מטפל בנתיבים מוחלטים כשכבת הגנה נוספת, אך מלכתחילה אסור לקוד הקורא
 לבנות הודעות שחושפות את הטופולוגיה.
 
-## כיסוי ב-CI
+## כיסוי ב- CI
 
 `tests/unit/error-message-sanitization.test.ts` אוכף:
 
-- כל נתיב תחת `/api/model-combo-mappings/*` מחזיר גופי תגובה מסוננים עבור 4xx/5xx.
-- `sanitizeErrorMessage` מסיר עקבות מחסנית מרובי שורות.
-- `sanitizeErrorMessage` מחליף נתיבים מוחלטים של POSIX ושל Windows ב-`<path>`.
-- `sanitizeErrorMessage` מטפל בבטחה בקלטים מסוג `null`/`undefined`/מופעי `Error`.
-- `buildErrorBody` לעולם אינו חושף עקבות מחסנית בשדה `message` שלו.
+- כל מסלול מתחת ל- `/api/model-combo-mappings/*` מחזיר גופות מחוטאות על 4xx/5xx.
+- `sanitizeErrorMessage` מפשפש עקבות מחסנית מרובת שורות.
+- `sanitizeErrorMessage` מחליף נתיבים מוחלטים POSIX ו- Windows ב- `<path>`.
+- `sanitizeErrorMessage` מטפל בקלטות מופע `null`/`undefined`/`Error` בבטחה.
+- `buildErrorBody` אף פעם לא חושף עקבות מחסנית בשדה `message` שלה.
 
-בעת הוספת נתיב או executor חדשים, העתיקו את תבנית ה-assertion מקובץ זה. סף הכיסוי (`npm run test:coverage`) אוכף כיסוי של ≥60% עבור statements/lines/functions/branches — יש לכסות נתיבי שגיאה.
+בעת הוספת מסלול או מבצע חדש, העתק את תבנית הטענה מקובץ זה. שער הכיסוי (`npm run test:coverage`) אוכף ≥ 60% statements/lines/functions/branches — יש לכסות נתיבי שגיאה.
 
 ### השער הסטטי: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` סורק את `open-sse/executors/`,‏ `open-sse/handlers/`,‏ `open-sse/mcp-server/` וכל `src/app/api/**/route.ts` לאיתור שגיאה גולמית שנתפסה (`err.message` / `err.stack`) או `body.error.message` גולמי ממקור חיצוני שמגיע לגוף תגובה החשוף ללקוח.
+`scripts/check/check-error-helper.mjs` סורק `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` וכל `src/app/api/**/route.ts` לאיתור שגיאה נתפסת גולמית (`err.message` / `err.stack`) או `body.error.message` גולמי במעלה הזרם המגיע לגוף הפונה ללקוח.
 
-**האמון הוא ברמת הקריאה, לעולם לא ברמת הקובץ** (G-03, #15159). בעבר, השער דילג על קובץ שלם ברגע שזיהה import כלשהו מנתיב `utils/error` — פטור ברמת הקובץ שהוחל על סיכון ברמת הקריאה. `import { sanitizeErrorMessage }` תקין אחד העניק פטור קבוע לכל sink אחר בקובץ, וכך דליפה פעילה הגיעה לפרודקשן אף שהבדיקות עברו. כעת, שורה נחשבת מהימנה רק כאשר היא עוברת בפועל דרך builder או sanitizer מאושרים:
+**אמון הוא בהיקף שיחה, לעולם לא בהיקף של קבצים** (G-03, #15159). השער נהג לדלג על קובץ שלם ברגע שראה ייבוא כלשהו מנתיב `utils/error` — פטור בהיקף קובץ שהוחל על מפגע בהיקף שיחה. `import { sanitizeErrorMessage }` אחד נכון תירץ לצמיתות כל כיור אחר בתיק, וכך נשלחה דליפה חיה ירוקה. כעת ניתן לסמוך על קו רק כאשר הוא מנותב בפועל דרך בונה או חומר חיטוי שאושרו עליו:
 
-| צורת השורה                                                                                            | מהימנה?       |
-| ----------------------------------------------------------------------------------------------------- | ------------- |
-| קוראת ל-`sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … | כן            |
-| קוראת ל-builder קנוני **שהקובץ הזה מייבא** מתוך `open-sse/utils/error` או `src/lib/api/errorResponse` | כן            |
-| builder מאושר נקרא על פני **מספר שורות**, כך שהשדה `message:` נמצא בשורה מאוחרת יותר                  | כן            |
-| קוראת ל-`function errorResponse(...)` מקומי לקובץ, שהגוף שלו עצמו מבצע סינון                          | כן            |
-| מעבירה הלאה את `err.message` / `err.stack` בכל מקום אחר                                               | **לא — הפרה** |
+| צורת קו                                                                                            | מהימן?         |
+| -------------------------------------------------------------------------------------------------- | -------------- |
+| קורא `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … | כֵּן             |
+| קורא בנאי קנוני** שהקובץ הזה מייבא** מ- `open-sse/utils/error` או `src/lib/api/errorResponse`      | כֵּן             |
+| נקרא בונה באישור** רב קו** , אז שדה `message:` יושב על קו מאוחר יותר                               | כֵּן             |
+| קורא `function errorResponse(...)` מקומי שגופו מחטא                                                | כֵּן             |
+| מעביר `err.message` / `err.stack` לכל מקום אחר                                                     | **ללא הפרת —** |
 
-שתי השלכות שכדאי להכיר:
+שתי השלכות שכדאי לדעת:
 
-- ייבוא `errorResponse` _אינו_ מעניק אמון גורף. קובץ שמגדיר `errorResponse` משלו עדיין יסומן באתר הקריאה, משום שהשער מכריע לגבי אמון לפי symbol ולא לפי קובץ. אותו הדבר חל על `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ולאחר מכן `error: body.error.message` הוא הביטוי המקובל **והמסונן** שבו נעשה שימוש בכל ה-executors מסוג `*-fetch.ts`, והוא אינו מסומן.
+- ייבוא `errorResponse` הוא _לא_ אמון גורף. קובץ שמגדיר `errorResponse` משלו עדיין מסומן באתר השיחה, מכיוון שהשער פותר אמון לכל סמל, לא לכל קובץ. כך גם עבור `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ואחריו `error: body.error.message` הוא ה** מחוטא** ניב בשימוש על פני מבצעי `*-fetch.ts` ואינו מסומן.
 
-שני מודולי ה-builder המאושרים נחשבים: `open-sse/utils/error.ts` ו-`src/lib/api/errorResponse.ts`. השני משמש את כ-54 מטפלי הנתיבים שמחוץ ל-`open-sse`, והוא מסנן את שני ה-exports שלו.
+שני מודולי הבנאים המאושרים נחשבים: `open-sse/utils/error.ts` ו- `src/lib/api/errorResponse.ts`. השני הוא מה שמטפלי המסלולים ~ 54 מחוץ `open-sse` משתמשים, והוא מחטא את שני היצוא שלו.
 
-שתי צורות שאינן נחשבות להפרות, אף שבעבר השער דיווח עליהן כדליפות:
+שתי צורות שכן** לֹא** הפרות, על שתיהן השער דיווח פעם כהדלפות:
 
-- שגיאה גולמית בתוך **רשומת ביקורת** — `saveCallLog({ error: err.message })`,‏ `logToolCall(...)`, או logger שמקבל תחילה הודעה (`log.error("BATCHES", "sweep failed", { error: err.message })`). ייתכן בהחלט שהתגובה החשופה ללקוח בשורות הבאות היא `buildErrorBody` סטטי.
-- קריאה ל-builder מאושר על פני **מספר שורות**, כאשר השדה `message:` אינו מציין builder כלל:
+- שגיאה גולמית בתוך an** שורת ביקורת** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, או לוגר שלוקח קודם הודעה (`log.error("BATCHES", "sweep failed", { error: err.message })`). התגובה הפונה ללקוח בשורות הבאות עשויה בהחלט להיות `buildErrorBody` סטטי.
+- א** רב קו** קריאת בונה מאושרת, שבה שדה `message:` לא מציין בונה כלל:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` מקפיא הפרות קיימות מראש, כך שהשער חוסם רק הפרות _חדשות_. `assertNoStale` מסיר רשומה באופן אוטומטי לאחר תיקון ההפרה שלה, כך שההקפאה אינה יכולה להתקבע. בדיקות למניעת רגרסיות: `tests/unit/check-error-helper.test.ts` ו-`tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` מקפיא הפרות קיימות ולכן השער חוסם רק _חדשות_. `assertNoStale` מוריד ערך באופן אוטומטי ברגע שההפרה שלו מתוקנת, כך שההקפאה לא יכולה להתבדר. משמרות רגרסיה: `tests/unit/check-error-helper.test.ts` ו- `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## בקרות קשורות
 

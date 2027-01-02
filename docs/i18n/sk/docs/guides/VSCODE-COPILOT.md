@@ -12,7 +12,7 @@
 | **Inštalovať (Otvoriť VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — vyžaduje kompatibilného poskytovateľa jazykového modelu a chat APIs |
 | **Zdroj / problémy**         | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                        |
 | **Vyžaduje**                 | VS kód 1.104 + (1.122 + na použitie bez prihlásenia GitHub alebo plánu Copilot )                                                          |
-| **Aktuálne vydanie**         | OmniCopilot v1.5.5 v oboch obchodoch (vydaná 2026-12-13)                                                                                  |
+| **Aktuálne vydanie**         | OmniCopilot v1.5.6 v oboch obchodoch (vydaná 29.12.2026)                                                                                  |
 
 Uložiť snímku na** 2. 12. 2026 (13:25 UTC)** , aktuálne vydanie:** 54 469 inštalácií z Marketplace** a** 23 856 otvorených stiahnutí VSX** . Ide o rôzne metriky obchodu, nie o kombinovaný počet používateľov. Zdroje: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) a [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Dostupnosť otvoreného VSX sama osebe nezabezpečuje kompatibilitu s každým e
 
 ## Nastavenie
 
-1. **Spustiť OmniRoute** — `npm install -g omniroute && omniroute` (dashboard na `http://localhost:20128`).
+1. **Spustiť OmniRoute** : nainštalujte ho pomocou `npm install -g --ignore-scripts --include=optional omniroute` a potom spustite `omniroute` (hlavný panel na `http://localhost:20128`).
 2. **Nainštalujte rozšírenie** — vyhľadajte "OmniRoute" v zobrazení rozšírení.
 3. **Pripojte sa** — ponechajte predvolené `http://localhost:20128` alebo nastavte kľúč URL a API vášho servera**OmniRoute: Správa pripojenia** .
 4. **Vyberte si model** — Copilot Chat → výber modelu →** Spravovať modely…** →**OmniRoute** , potom zaškrtnite, čo chcete.
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Ako ste nainštalovali      | Môžete povoliť vkladanie?                                                                                                                             |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Zo zdroja                  | Nastavte premennú na príkaz build, ako je uvedené vyššie                                                                                              |
-| `npm install -g omniroute` | Publikovaný balík namiesto toho dodáva vopred zostavený balík — zo zdroja                                                                             |
-| obrázok Docker             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — vopred zostavený obrázok na rozbočovači Docker nemá povolené vkladanie |
+| Ako ste nainštalovali   | Môžete povoliť vkladanie?                                                                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zo zdroja               | Nastavte premennú na príkaz build, ako je uvedené vyššie                                                                                              |
+| Globálna inštalácia npm | Publikovaný balík namiesto toho dodáva vopred zostavený balík — zo zdroja                                                                             |
+| obrázok Docker          | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — vopred zostavený obrázok na rozbočovači Docker nemá povolené vkladanie |
 
 Bez zostavy s povoleným vložením stránka odmietne vytvoriť rámec, rozšírenie zistí, že z hlavičiek odpovedí a vráti sa späť do externého prehliadača — sa nič nepokazí, a raz to povie. Pozrite si [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) a vydanie [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

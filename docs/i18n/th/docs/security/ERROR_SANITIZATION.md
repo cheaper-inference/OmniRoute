@@ -128,43 +128,44 @@ const safe = String(err).split("\n")[0];
 ลงในข้อความข้อผิดพลาด ตัวทำให้ปลอดภัยรองรับพาธแบบสัมบูรณ์เพื่อเป็นการป้องกันเชิงลึก แต่ผู้เรียกใช้ต้องไม่
 สร้างข้อความที่เปิดเผยโครงสร้างระบบตั้งแต่แรก
 
-## ความครอบคลุมใน CI
+## ความคุ้มครองใน CI
 
-`tests/unit/error-message-sanitization.test.ts` บังคับใช้เงื่อนไขต่อไปนี้:
+`tests/unit/error-message-sanitization.test.ts` บังคับใช้:
 
-- ทุก route ภายใต้ `/api/model-combo-mappings/*` ต้องส่งคืน body ที่ผ่านการทำให้ปลอดภัยแล้วเมื่อเกิด 4xx/5xx
-- `sanitizeErrorMessage` ต้องลบ stack trace แบบหลายบรรทัด
-- `sanitizeErrorMessage` ต้องแทนที่ absolute path ของ POSIX และ Windows ด้วย `<path>`
-- `sanitizeErrorMessage` ต้องจัดการอินพุตที่เป็น `null`/`undefined`/อินสแตนซ์ของ `Error` ได้อย่างปลอดภัย
-- `buildErrorBody` ต้องไม่เปิดเผย stack trace ในฟิลด์ `message`
+- ทุกเส้นทางภายใต้ `/api/model-combo-mappings/*` จะส่งคืนร่างกายที่ผ่านการฆ่าเชื้อแล้วบน 4xx/5xx.
+- `sanitizeErrorMessage` ดึงการติดตามสแต็กหลายบรรทัด
+- `sanitizeErrorMessage` แทนที่เส้นทางสัมบูรณ์ POSIX และ Windows ด้วย `<path>`
+- `sanitizeErrorMessage` จัดการอินพุตอินสแตนซ์ `null`/`undefined`/`Error` อย่างปลอดภัย
+- `buildErrorBody` ไม่เคยเปิดเผยการติดตามสแต็กในฟิลด์ `message`
 
-เมื่อเพิ่ม route หรือ executor ใหม่ ให้คัดลอกรูปแบบ assertion จากไฟล์นี้ เกตความครอบคลุม (`npm run test:coverage`) กำหนดให้ statements/lines/functions/branches มีความครอบคลุม ≥60% — เส้นทางข้อผิดพลาดต้องได้รับการทดสอบ
+เมื่อเพิ่มเส้นทางหรือตัวดำเนินการใหม่ ให้คัดลอกรูปแบบการยืนยันจากไฟล์นี้ ประตูความครอบคลุม (`npm run test:coverage`) บังคับใช้ ≥ 60% statements/lines/functions/branches — ต้องครอบคลุมเส้นทางข้อผิดพลาด
 
-### เกตแบบสแตติก: `npm run check:error-helper`
+### ประตูคงที่: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` สแกน `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` และทุกไฟล์ `src/app/api/**/route.ts` เพื่อค้นหาข้อผิดพลาดที่ถูก catch แบบดิบ (`err.message` / `err.stack`) หรือ `body.error.message` แบบดิบจาก upstream ที่ส่งไปถึง body ซึ่งจะแสดงแก่ client
+`scripts/check/check-error-helper.mjs` สแกน `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` และทุก `src/app/api/**/route.ts` เพื่อหาข้อผิดพลาดที่จับได้ดิบ (`err.message` / `err.stack`) หรือ `body.error.message` ต้นน้ำดิบที่เข้าถึงเนื้อหาที่ต้องเผชิญกับไคลเอ็นต์
 
-**ความเชื่อถือมีขอบเขตระดับการเรียกใช้ ไม่ใช่ระดับไฟล์** (G-03, #15159) ก่อนหน้านี้เกตจะข้ามทั้งไฟล์ทันทีที่พบ import ใดๆ จาก path `utils/error` — ซึ่งเป็นการยกเว้นระดับไฟล์ให้กับความเสี่ยงที่มีขอบเขตระดับการเรียกใช้ `import { sanitizeErrorMessage }` ที่ถูกต้องเพียงรายการเดียวจะยกเว้น sink อื่นทั้งหมดในไฟล์นั้นอย่างถาวร และนั่นคือสาเหตุที่ข้อมูลรั่วไหลจริงหลุดผ่านไปได้ทั้งที่สถานะเป็นสีเขียว ขณะนี้แต่ละบรรทัดจะได้รับความเชื่อถือก็ต่อเมื่อบรรทัดนั้นส่งข้อมูลผ่าน builder หรือ sanitizer ที่ได้รับอนุญาตจริงเท่านั้น:
+**ความน่าเชื่อถือมีการกำหนดขอบเขตการโทร ไม่เคยกำหนดขอบเขตไฟล์** (G-03, #15159). เกตที่ใช้ในการข้ามไฟล์ทั้งหมดทันทีที่เห็นการนำเข้าจากเส้นทาง `utils/error` — การยกเว้นในขอบเขตของไฟล์ที่ใช้กับอันตรายในขอบเขตการโทร `import { sanitizeErrorMessage }` ที่ถูกต้องหนึ่งรายการแก้ตัวอย่างถาวรกับ sink อื่นๆ ในไฟล์ ซึ่งก็คือสาเหตุที่การรั่วไหลแบบเรียลไทม์ส่งสีเขียว ตอนนี้บรรทัดจะเชื่อถือได้ก็ต่อเมื่อเส้นทางนั้นผ่านผู้สร้างหรือน้ำยาฆ่าเชื้อที่ได้รับการอนุมัติเท่านั้น:
 
-| รูปแบบของบรรทัด                                                                                           | เชื่อถือได้หรือไม่         |
-| --------------------------------------------------------------------------------------------------------- | -------------------------- |
-| เรียก `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …       | ได้                        |
-| เรียก canonical builder **ที่ไฟล์นี้ import** จาก `open-sse/utils/error` หรือ `src/lib/api/errorResponse` | ได้                        |
-| sanctioned builder ถูกเรียกแบบ **หลายบรรทัด** ทำให้ฟิลด์ `message:` อยู่ในบรรทัดถัดไป                     | ได้                        |
-| เรียก `function errorResponse(...)` ที่อยู่ภายในไฟล์ ซึ่ง body ของฟังก์ชันนั้นทำการ sanitize              | ได้                        |
-| ส่งต่อ `err.message` / `err.stack` ไปยังตำแหน่งอื่นใด                                                     | **ไม่ได้ — เป็นการละเมิด** |
+| รูปทรงเส้น                                                                                          | เชื่อใจ?            |
+| ------------------------------------------------------------------------------------------------- | ----------------- |
+| โทร `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … | ใช่                |
+| เรียกตัวสร้างตามรูปแบบบัญญัติ** ว่าไฟล์นี้นำเข้า** จาก `open-sse/utils/error` หรือ `src/lib/api/errorResponse` | ใช่                |
+| เรียกว่าผู้สร้างตามทำนองคลองธรรม** หลายบรรทัด** ดังนั้นฟิลด์ `message:` จะอยู่บรรทัดหลัง                         | ใช่                |
+| เรียกไฟล์ `function errorResponse(...)` ในเครื่องซึ่งมีร่างกายของตัวเองฆ่าเชื้อ                               | ใช่                |
+| ส่งต่อ `err.message` / `err.stack` ไปที่อื่น                                                            | **ไม่มีการละเมิด —** |
 
-มีผลที่ควรทราบสองประการ:
+ผลที่ตามมาสองประการที่ควรรู้:
 
-- การ import `errorResponse` _ไม่ได้_ หมายถึงการเชื่อถือแบบครอบคลุมทั้งหมด ไฟล์ที่ประกาศ `errorResponse` ของตัวเองยังคงถูกแจ้งที่ตำแหน่งเรียกใช้ เพราะเกตพิจารณาความเชื่อถือต่อ symbol ไม่ใช่ต่อไฟล์ หลักการเดียวกันนี้ใช้กับ `createErrorResponse`
-- รูปแบบ `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` แล้วตามด้วย `error: body.error.message` เป็นสำนวนที่ **ผ่านการทำให้ปลอดภัยแล้ว** ซึ่งใช้ทั่วทั้ง executor แบบ `*-fetch.ts` และจะไม่ถูกแจ้ง
+- การนำเข้า `errorResponse` คือ _not_ ความไว้วางใจแบบครอบคลุม ไฟล์ที่กำหนด `errorResponse` ของตัวเองยังคงถูกแฟล็กที่ไซต์การโทร เนื่องจากเกตจะแก้ปัญหาความน่าเชื่อถือต่อสัญลักษณ์ ไม่ใช่ต่อไฟล์ `createErrorResponse` ก็เหมือนกัน
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ตามด้วย `error: body.error.message` คือ** ถูกสุขอนามัย** สำนวนที่ใช้กับตัวดำเนินการ `*-fetch.ts` และไม่ถูกตั้งค่าสถานะ
 
-โมดูล sanctioned builder ทั้งสองรายการได้รับการยอมรับ ได้แก่ `open-sse/utils/error.ts` และ `src/lib/api/errorResponse.ts` โมดูลที่สองคือโมดูลที่ route handler ประมาณ 54 รายการนอก `open-sse` ใช้งาน และโมดูลนี้ทำการ sanitize export ทั้งสองรายการ
+โมดูลตัวสร้างที่ได้รับการอนุมัติทั้งสองตัวนับ: `open-sse/utils/error.ts` และ `src/lib/api/errorResponse.ts` อย่างที่สองคือสิ่งที่ตัวจัดการเส้นทาง ~ 54 ภายนอก `open-sse` ใช้ และมันจะฆ่าเชื้อการส่งออกทั้งสองรายการ
 
-รูปแบบสองประเภทต่อไปนี้ **ไม่ใช่** การละเมิด แม้ก่อนหน้านี้เกตเคยรายงานว่าเป็นการรั่วไหล:
+สองรูปทรงนั่นก็คือ** ไม่** การละเมิด ซึ่งทั้งสองกรณีนี้ประตูเคยรายงานว่ามีการรั่วไหล:
 
-- ข้อผิดพลาดแบบดิบภายใน **แถว audit** — `saveCallLog({ error: err.message })`, `logToolCall(...)` หรือ logger ที่รับ message ก่อน (`log.error("BATCHES", "sweep failed", { error: err.message })`) ส่วน response ที่แสดงแก่ client ในบรรทัดถัดไปอาจเป็น `buildErrorBody` แบบสแตติกก็ได้
-- การเรียก sanctioned builder แบบ **หลายบรรทัด** ซึ่งฟิลด์ `message:` ไม่ได้ระบุชื่อ builder ใดเลย:
+- เกิดข้อผิดพลาดดิบภายใน** แถวการตรวจสอบ** — `saveCallLog({ error: err.message })`, `logToolCall(...)` หรือตัวบันทึกที่รับข้อความก่อน (`log.error("BATCHES", "sweep failed", { error: err.message })`) การตอบสนองต่อลูกค้าในบรรทัดถัดไปอาจเป็นแบบคงที่ `buildErrorBody`
+- ก** หลายบรรทัด** การเรียกตัวสร้างตามทำนองคลองธรรม โดยที่ฟิลด์ `message:` ตั้งชื่อว่าไม่มีตัวสร้างเลย:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` ตรึงรายการละเมิดที่มีอยู่ก่อนแล้ว เพื่อให้เกตบล็อกเฉพาะรายการ _ใหม่_ เท่านั้น `assertNoStale` จะลบรายการออกโดยอัตโนมัติเมื่อการละเมิดนั้นได้รับการแก้ไขแล้ว เพื่อป้องกันไม่ให้รายการที่ตรึงไว้แข็งตัวจนเปลี่ยนแปลงไม่ได้ ตัวป้องกัน regression ได้แก่ `tests/unit/check-error-helper.test.ts` และ `tests/unit/check-error-helper-call-scope.test.ts`
+`KNOWN_MISSING_ERROR_HELPER` หยุดการละเมิดที่มีอยู่แล้ว ดังนั้นเกตจะบล็อกเฉพาะการละเมิด _new_ เท่านั้น `assertNoStale` จะปล่อยรายการโดยอัตโนมัติเมื่อการละเมิดได้รับการแก้ไขแล้ว ดังนั้นการแช่แข็งจึงไม่ทำให้เกิดการสร้างกระดูก ตัวป้องกันการถดถอย: `tests/unit/check-error-helper.test.ts` และ `tests/unit/check-error-helper-call-scope.test.ts`
 
 ## มาตรการควบคุมที่เกี่ยวข้อง
 

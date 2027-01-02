@@ -38,7 +38,16 @@ npm run test:e2e           # isteğe bağlıdır ancak önerilir
 
 **Tek seferlik kurulum (sahip):** npmjs.com → paketi `omniroute` → Ayarlar → _Güvenilen Yayımcı_ → GitHub: sahip `diegosouzapw`, repo `OmniRoute`, iş akışı `npm-publish.yml` (ortam: yok). Bu gerçekleşene kadar otomatik adım `ENEEDAUTH` ile başarısız olur: `publish_mode=staged` (aşağıda) veya `direct` ile yeniden gönderme.
 
-Tarball'ını doğrulamak ve matrisi yayınlamadan yüklemek için `dry_run=true` ile aday ref'e `npm-publish.yml` gönderin. Çalıştırma özeti SHA-256 kaydeder.
+**Her etiketten önce gereklidir:** son işlemde `npm-publish.yml` `dry_run=true` ile gönderin. Tarball'ı yayınlamanın yaptığı gibi, yayınlamadan oluşturur, paketler, önyükler ve yükler; çalıştırma özeti SHA-256 kaydeder.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Yeşil** `publish` ve her `validate-npm-install` ayağının başarılı olduğu ve yayınlama işlerinin atlandığı anlamına gelir.
+- **Kırmızı** etiket yok anlamına gelir: serbest bırakma dalını düzeltin ve yeni kafanın provasını yapın.
+- Gönderilen bir dosya provadan bu yana değiştiğinde veya 24 saatten daha eski olduğunda yeniden prova yapın: `npm install` bağımlılık aralıklarını çalıştırıldığı gün çözer.
+- Etiket `main` taahhüdüne devam eder. `git fetch origin main` çalıştırın. `git diff --name-only <rehearsed commit> origin/main` gönderilen bir dosyayı listeliyorsa, `main` de provasını yapın (`--ref main`).
 
 ### Aşamalı yayınlama (talep üzerine — `publish_mode=staged`)
 
@@ -47,21 +56,21 @@ Npm-publish iş akışı artık doğrudan yayınlamıyor: paketlenmiş tarball'�
 **İş akışı yeşile döndükten sonra sahip akışı:**
 
 1. `npm stage list omniroute` — aşama kimliğini bulur (ayrıca iş akışı özetinde de yazdırılır).
-2. Aşamalı baytları doğrulayın (önerilen): `npm stage download <id>`, ardından indirilen tarball'ı geçici bir öneke yükleyin ve önyükleyin (`npm run check:pack-boot` CI aynı paketi → install → önyükleme kararını otomatikleştirir).
+2. Aşamalı baytları doğrulayın (önerilen): `npm stage download <id>`, ardından indirilen tarball'ı geçici bir öneke yükleyin ve önyükleyin (`npm run check:pack-boot` aynı paketi → install → önyükleme kararını CI otomatikleştirir).
 3. `npm stage approve <id>` — 2FA istemi IS yayınlama. `npm stage reject <id>` atar.
 4. Yayınlama sonrası net: yayınlama sonrası doğrulayıcı (v3.8.49 planının WS1.4'ü), genel kayıt defterinden yayınlanan sürümü temiz bir konteynere yükler ve önyükler.
 
 **Acil durum geri dönüşü:** `publish_mode=direct` ile `workflow_dispatch` eski `npm publish` anında geri yükler (yalnızca hazırlamanın kendisi hatalı davranıyorsa kullanın; nedenini kaydedin).
 
-**Tek seferlik sağlamlaştırma (sahibi, npmjs.com):** `omniroute` için Güvenilir Yayımcı'yı yalnızca aşama modunda yapılandırın; böylece sızdırılan uzun ömürlü bir belirteç, — CI yalnızca aşamalandırabileceği herhangi bir yerden doğrudan `npm publish` yapamaz; yalnızca sahibinin 2FA sürümleri.
+**Tek seferlik sağlamlaştırma (sahibi, npmjs.com):** `omniroute` için Güvenilir Yayımcı'yı yalnızca aşama modunda yapılandırın; böylece sızdırılan uzun ömürlü bir belirteç, — CI yalnızca aşamalandırabileceği herhangi bir yerden doğrudan `npm publish` yapamayacaktır; yalnızca sahibinin 2FA sürümleri.
 
 **Kırık eser oyun kitabı (değişmedi):** varsayılan refleks olarak `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (dakika, geri döndürülebilir); `npm unpublish` yalnızca 72h/no-dependents penceresinin içinde kullanın ve asla ilk hamle olarak kullanmayın. Docker: asla bir sürüm etiketini yeniden yazmayın — geri alma, `latest` son iyi özete yeniden işaret ediyor.
 
 **Docker Hub `latest` (her kararlı SemVer yayını için gereklidir):** `docker-publish` iş akışı etiketlemelidir** ikisi birden** `X.Y.Z` ve `should-promote-latest.sh` bunun en yüksek kararlı SemVer olduğunu kabul ettiğinde, `:latest` ile** aynı özet** . İşten sonra: Hub `latest` özeti yeni SemVer özetine eşittir ve `last_updated` taşınır. Sürüm notları yalnızca git'te bulunan düzeltmelerden bahsederken `:latest` eski bir yapıda bırakmayın. Hızlı başlangıçlar oluşturmak için `:latest` kullanın; GitOps `X.Y.Z` sabitlemeye devam etmelidir. [Docker sürüm kanallarına](../guides/DOCKER_GUIDE.md#release-channels) ve #10317 bakın.
 
-**Docker Hub organizasyon deposu (`cheaperinference/omniroute`):** Docker Hub, bir depoyu ad alanları arasında taşıyamaz; dolayısıyla `diegosouzapw/omniroute` çekme geçmişini ve her sürümü saklar ve `docker-publish` `mirror-org-dockerhub` işi, yayımlanan her sürümü (ve yükseltildiğinde `:latest` ) `ghcr.io/cheaper-inference/omniroute` kuruluş deposuna kopyalar. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` sırlarına ihtiyacı var; onlar olmadan iş "Docker Hub org aynası atlandı" uyarısıyla yeşil kalır ve diğer kayıtlar normal şekilde yayınlanır. Yayımlanmış bir sürümü daha sonra orada yayınlamak için şunu çalıştırın:** Eylemler → Docker görüntüsünü Docker Hub org → Run iş akışına yansıtın** `version=X.Y.Z` ile (ve en yüksek kararlı sürüm için `promote_latest` ): mevcut görüntüleri kopyalar, yeniden oluşturma gerekmez. Bu havuzun Docker Hub'a genel bakışı elle ayarlanır: onu düzenleyen API, Organizasyon Erişim Belirteçlerini reddeder. `deploy/dockerhub/README.md` içeriğini, yayınlama iş akışının `diegosouzapw/omniroute` gönderdiği dosyanın aynısını yapıştırın.
+**Docker Hub organizasyon deposu (`cheaperinference/omniroute`):** Docker Hub, bir depoyu ad alanları arasında taşıyamaz; dolayısıyla `diegosouzapw/omniroute` çekme geçmişini ve her sürümü saklar ve `docker-publish` `mirror-org-dockerhub` işi, yayımlanan her sürümü (ve yükseltildiğinde `:latest` ) `ghcr.io/cheaper-inference/omniroute` kuruluş deposuna kopyalar. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` sırlarına ihtiyacı var; onlar olmadan iş "Docker Hub org aynası atlandı" uyarısıyla yeşil kalır ve diğer kayıtlar normal şekilde yayınlanır. Yayımlanmış bir sürümü daha sonra orada yayınlamak için şunu çalıştırın:** Eylemler → Docker görüntüsünü Docker Hub org → Run iş akışına yansıtın** `version=X.Y.Z` ile (ve en yüksek kararlı sürüm için `promote_latest` ): mevcut görüntüleri kopyalar, yeniden oluşturma gerekmez. Bu havuzun Docker Hub'a genel bakışı elle ayarlanır: onu düzenleyen API, Organizasyon Erişim Belirteçlerini reddeder. Yayınlama iş akışının `diegosouzapw/omniroute` gönderdiği dosyanın aynısı olan `deploy/dockerhub/README.md` içeriğini yapıştırın.
 
-Aynı iş akışı, 30.06.2027 tarihine kadar her sürümü eski GHCR paketi `ghcr.io/diegosouzapw/omniroute` kopyalar, böylece buna sabitlenmiş yüklemeler güncellenmeye devam eder; dizini " `ghcr.io/cheaper-inference/omniroute` taşındı" açıklamasını taşır. `GHCR_LEGACY_TOKEN` sırrına ( `write:packages` ile `diegosouzapw` klasik kişisel erişim belirteci) ihtiyacı vardır; o olmadan bu iş "Eski GHCR aynası atlandı" uyarısıyla atlanır.
+Aynı iş akışı, 30.06.2027 tarihine kadar her sürümü eski GHCR paketi `ghcr.io/diegosouzapw/omniroute` kopyalar, böylece buna sabitlenmiş yüklemeler güncellenmeye devam eder; dizini " `ghcr.io/cheaper-inference/omniroute` taşındı" açıklamasını taşır. `GHCR_LEGACY_TOKEN` sırrına ( `diegosouzapw` `write:packages` ile klasik bir kişisel erişim belirteci) ihtiyacı vardır; o olmadan bu iş "Eski GHCR aynası atlandı" uyarısıyla atlanır.
 
 ### Dondurulmuş sürüm için aday resmi
 
@@ -69,7 +78,7 @@ Aynı iş akışı, 30.06.2027 tarihine kadar her sürümü eski GHCR paketi `gh
 
 ### DigitalOcean Pazaryeri görseli
 
-İş akışı varsayılan dala ulaştığında [DigitalOcean Marketplace görüntü iş akışı](../../.github/workflows/digitalocean-marketplace.yml) başarılı bir süreci takip edebilir** Docker Hub'da yayınla** istikrarlı bir etiket için koşun. Depo değişkeni `DO_MARKETPLACE_AUTO` yalnızca unset veya `off` olduğunda manuel göndermeye varsayılan olarak ayarlanır. Anlık görüntü için `build` ve HTTPS duman testini veya ayrıca test edilen anlık görüntüyü incelemeye göndermek için `submit` kullanın. Otomatik çalıştırmalar, mevcut anlık görüntüye sahip sürümleri atlar.
+İş akışı varsayılan dala ulaştığında [DigitalOcean Marketplace görüntü iş akışı](../../.github/workflows/digitalocean-marketplace.yml) başarılı bir süreci takip edebilir** Docker Hub'da yayınla** istikrarlı bir etiket için koşun. Depo değişkeni `DO_MARKETPLACE_AUTO` varsayılan olarak yalnızca unset veya `off` olduğunda manuel gönderime ayarlanır. Anlık görüntü için `build` ve HTTPS duman testini veya ayrıca test edilen anlık görüntüyü incelemeye göndermek için `submit` kullanın. Otomatik çalıştırmalar, mevcut anlık görüntüye sahip sürümleri atlar.
 
 Yeniden oluşturmak için yayın sürümünü manuel olarak gönderin. Varsayılan `submit=false` yapıları ve duman testleri; `submit=true` de sunar. Her iki tetikleyici de sürüm etiketi ve `cheaperinference/omniroute:latest` için eşleşen özetler gerektirir. Kimlik bilgileri ve liste doğrulaması için [resim kitine](../../deploy/digitalocean/README.md) bakın.
 
@@ -107,7 +116,7 @@ E2E matrisini herhangi bir etiket olmadan otomatik olarak atlar.
 
 ### Sürüm ve Değişiklik Günlüğü
 
-- [ ] `/version-bump-cc <patch|minor|major>` çalıştırın (Claude Kod becerisi)
+- [ ] `/version-bump-cc <patch|minor|major>` çalıştırın (Claude Code becerisi)
   - Çarpmalar `package.json`, `electron/package.json`
   - Son etiketten bu yana git taahhütlerinden `CHANGELOG.md` yeniden oluşturur
   - README.md rozetlerini günceller
@@ -178,7 +187,7 @@ Son değişiklikler: kapsamdan sonra `BREAKING CHANGE:` altbilgisini veya `!` ek
 - [ ] `npm run i18n:check` kaynak dokümanlarla senkronize olarak 0 — çeviri durumundan (`.i18n-state.json`) çıkar (katı modda sürüklenmiş kaynaklar yoktur; son dakika doküman rötuşları için uyarı modu tavsiyesi kabul edilebilir, ancak etiketlemeden önce 0 olmalıdır)
 - [ ] `npm run i18n:check-ui-coverage` %80 kapsama tabanında veya üzerindeki her UI yerel ayarından 0 — çıkar
 - [ ] `npm run i18n:sync-ui:dry` 66 hedef yerel ayarın tamamında ( `en` kaynağı dışındaki her yerel ayar) 0 eksik anahtar bildirdi
-- [ ] Kaynak İngilizce dokümanlar değiştiyse etiketlemeden önce `npm run i18n:run` çalıştırın ( `.env` içinde `OMNIROUTE_TRANSLATION_API_KEY` gerektirir)
+- [ ] Kaynak İngilizce dokümanlar değiştiyse etiketlemeden önce `npm run i18n:run` çalıştırın ( `.env` `OMNIROUTE_TRANSLATION_API_KEY` gerekir)
 - [ ] Çeviri katkıları, küçük olması durumunda bir sonraki sürüme ertelenebilir ( CHANGELOG takip edin)
 
 ### Veritabanı Geçişleri
@@ -243,19 +252,38 @@ NOT `npm run build` ve ardından — dağıtımı için ayrı bir `npm run build
 - [ ] `dist/server.js` derlemeden sonra var
 - [ ] İsteğe bağlı yerel paketlenmiş çalışma zamanı dumanı: `npm run dev:candidate -- build` sonra `npm run dev:candidate -- validate`, paketlenmiş tarball'ı yalıtılmış bir `DATA_DIR` üzerinde başlatır ve `/api/health` + `/v1/models` kontrol eder (bkz. [Katkı Altın Yolu](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Etiketleme ve Yayınlama
 
-- [ ] `/generate-release-cc` çalıştırın (Claude Kod becerisi):
+- [ ] Sürüm PR birleştirmeden önce: her ayağı**Docker yükleme doğrulaması** kafasına göre başarılı oldu. Bir PR kapatılması, hala sıraya alınmış veya devam etmekte olan çalıştırmaları iptal eder
+- [ ] Etiketten önce: `npm-publish.yml` provası (`dry_run=true`), etiketleme taahhüdü için yeşildir ( [ayrıntılar](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Sürüm PR kafasında `Lint`, `Build` ve `Unit Tests` işleri `success` olarak tamamlandı. `Gate / CI` atlandıklarında da geçer
+- [ ] Birleştirmeden sonra `git fetch origin main` çalıştırın ve dosyaları karşılaştırın: `git diff --name-only <release PR head> origin/main`. Çıktı olmaması, `main` PR ile aynı dosyalara sahip olduğu anlamına gelir. Etiketten önce `main` çalıştırmasındaki her işi bekleyin çünkü `Ecosystem E2E` ve `Electron Package Smoke` gibi bazıları yalnızca orada çalışır. İstisnalar, zaten PR aktarılan `Unit Tests` ve bunlara ihtiyaç duyan işlerdir: `Coverage`, `SonarQube`, `Gate / CI` ve `CI Dashboard`. Koşu bittiğinde bunları okuyun. Kırmızı iş, birisi onu okuyana kadar etiketi durdurur. Herhangi bir çıktı, tüm çalıştırmanın beklenmesi anlamına gelir. Her iki durumda da, npm provası ve yukarıdaki Docker kurulumları gerekli
+- [ ] `/generate-release-cc` çalıştırın (Claude Code becerisi):
   - `vX.Y.Z` etiketini oluşturur
   - Etiketi ve dallanmayı iter
   - GitHub Sürümünü değişiklik günlüğü gövdesiyle açar
   - Electron yükleyicilerini ekler (yerleşikse)
+
+Yayın istatistikleri etiketin `CHANGELOG.md` gelir; bu nedenle etiketlemeden önce toplamlarını kontrol edin. Son uzlaşmadan önce hazırlanan bir organın başka hususları da olabilir. Her iki dosyayı birlikte işleyin** etiketledikten sonra** ve işleme başarısız olursa durun. Tam defter, GitHub 125.000 karakterlik gövde sınırını aşabilir, dolayısıyla ekte yer alır ve gövde, etiketli istatistiklerle birlikte seçilmiş taslağı tutar.
+
 - [ ] Veya manuel olarak:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Üçüncü argüman, seçilmiş Markdown taslağıdır: yükseltme notları, öne çıkanlar ve jenerikler. Bu olmadan, gövde yalnızca etiketli istatistiklere ve eke yönelik bir işaretçiye sahip olur.
+
+Yeni bir çıktı dizini kullanın. Taslak, her iki katkıda bulunan satırını da içeren bir `Release by the numbers` bölümü içermelidir. Bitişik `Entries by type` etiketi mevcutsa, onu tablosu takip etmelidir. Oluşturucu, oluşturulan tabloları etiketli sürümle değiştirir ve çevredeki vurguları korur; hiçbir zaman çalışma ağacı değişiklik günlüğünü okumaz veya katkıda bulunanların toplamlarını yeniden hesaplamaz. Bir GitHub Sürümünü yayınlamadan veya güncellemeden önce oluşturulan gövdeyi ve varlığı inceleyin. Önceki taslağı yayınlamayın.
 
 ### Dağıt
 
@@ -275,7 +303,8 @@ Dağıtma becerileri hafif rsync akışını kullanır — no `npm pack`, no `np
 
 ### Yayın sonrası
 
-- [ ] `/capture-release-evidences-cc` çalıştırın (Claude Kod becerisi)
+- [ ] `main` bir sonraki sürüm dalına geri getiren PR açmadan önce PR karşılaşacağı katalog kuralını çalıştırın. Bunu PR kendi dalında çalıştırın (serbest bırakma dalında `SKIP` yazdırır), `BASE_SHA` serbest bırakma dalının ucuna ayarlanmış olarak: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, sonra tekrar `--catalog=cli` ile. PR taslak olarak değil incelemeye hazır olarak açın
+- [ ] `/capture-release-evidences-cc` çalıştırın (Claude Code becerisi)
   - Yeni özelliklerin WebP screenshots/recordings yakalar
   - Sürüm notlarına/blog gönderisine eklenir
 - [ ] Sürüm duyurusu ile GitHub Discussions / Discord güncelleyin
@@ -288,14 +317,14 @@ Radar duyurusu kasıtlı olarak `active: false` ile gerçekleştirilir. Etkinle�
 
 - [ ] Yığılmış tüm Radar PRs birleştirilir ve serbest bırakma ucu CI yeşil olur
 - [ ] Radar ekranlarının varsayılan olarak görünür olduğunu ve yayın senkronizasyonunun etkinleştirilene kadar boşta kaldığını dağıtın ve onaylayın
-- [ ] Adlandırılmış Radar ana bilgisayarında `GET /planos`, `/termos`, `/privacidade` ve `/reembolso` dumanlayın
+- [ ] Adlandırılmış Radar ana bilgisayarında `GET /planos`, `/termos`, `/privacidade` ve `/reembolso` öğelerini dumanlayın
 - [ ] Özel hizmette kayıt operatörü identity/contact/address ve sahibi onaylı yasal inceleme
 - [ ] Stripe Checkout'u ve imzalı web kancasını yalnızca test modunda kullanın
 - [ ] Onaylanmış sender/domain ile şifrelenmiş bir işlemsel e-posta teslimatı gerçekleştirin
 - [ ] Yedekleme geri yüklemesini ve denetimli, bütçe sınırı olan bir araştırma çalışmasını kanıtlayın
 - [ ] Bağış kanıtlarını kabul etmeden önce BRL/PIX inceleme politikasını onaylayın
 - [ ] Genel Ödemeyi yalnızca önceki kapılardan sonra etkinleştirin, ardından yeni `news.json` ID etkinleştirin
-- [ ] Ana banner'ın yerelleştirilmiş kopya kullandığını ve eski bir ID kapatıldıktan sonra yeni bir ID yeniden göründüğünü doğrulayın
+- [ ] Ana sayfa banner'ının yerelleştirilmiş kopya kullandığını ve eski bir ID kapatıldıktan sonra yeni bir ID yeniden göründüğünü doğrulayın
 
 ## Gömülü Hizmetler smoke testi (v3.8.4+)
 
@@ -335,34 +364,25 @@ Gömülü hizmet değişiklikleri içeren herhangi bir sürümü yayımlamadan �
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start`, `403 LOCAL_ONLY` döndürür
 - [ ] `/api/services/*` kaynaklı hata yanıtları `err.stack` veya mutlak dosya yolları içermez
 
-## v3.8.0+ kontrolleri
+## v3.8.0 + kontrolleri
 
-Herhangi bir v3.8.x sürümünü yayımlamadan önce şu ek öğeleri doğrulayın:
+Herhangi bir v3.8.x sürümünü göndermeden önce şu ek öğeleri doğrulayın:
 
-- [ ] `omniroute --tray`, macOS'ta başlatılır (systray2, `~/.omniroute/runtime/` içine yüklenmiş olmalıdır)
-- [ ] `omniroute --tray`, Linux'ta başlatılır (DISPLAY gerektirir; ayarlanmamışsa düzgün bir hata verir)
-- [ ] `omniroute --tray`, Windows'ta başlatılır (PowerShell NotifyIcon, ek binary yoktur)
-- [ ] `omniroute config tray enable`, otomatik başlatma girdisi oluşturur; devre dışı bırakma işlemi bunu kaldırır
-- [ ] `npm install -g omniroute@<this-version>`, postinstall işlemini ölümcül bir çıkış olmadan çalıştırır
-- [ ] Güncelleme yolu isteğe bağlı bağımlılıkları korur: `omniroute update --apply` ve otomatik güncelleyici,
-      `npm install -g … --include=optional` komutunu çalıştırır; böylece `optionalDependencies` (better-sqlite3,
-      keytar, tls-client ve llmlingua SLM yığını: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) güncellemeden sonra korunur. Ultra `modelPath` SLM katmanı ayrıca ilk kullanımda
-      `${DATA_DIR}/models/llmlingua` konumuna otomatik olarak indirilen tinybert modeline ihtiyaç duyar. Ardından postinstall
-      (`scripts/build/colocateOptionals.mjs`), SLM isteğe bağlı bağımlılık kümesini `dist/node_modules`
-      içine birlikte yerleştirir; böylece worker, TEK bir `@huggingface/transformers` ^4.2.0
-      örneğini çözümler — bağımsız trace yalnızca transformers'ı paketler, dinamik olarak içe aktarılan
-      isteğe bağlı bağımlılıkları değil; bu işlem olmadan worker, llmlingua-2'yi kök dizindeki transformers
-      ile yükler ve SLM katmanı sessizce açık kalacak şekilde başarısız olur.
-- [ ] `omniroute status`, `.env` olmadan çalışır (CLI token yolu, yalnızca loopback)
-- [ ] `curl http://localhost:20128/api/shutdown`, 401 döndürür (her zaman korunan route)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse`, 401 döndürür (loopback koruması)
-- [ ] SQLite runtime, ilk çalıştırmada `bundled` olarak çözümlenir (paketlenmiş binary platform için geçerlidir)
-- [ ] `node_modules/better-sqlite3` silindiğinde SQLite runtime, `runtime` seçeneğine geri döner
-- [ ] Akıllı MCP filtresi, gerçek `playwright-mcp browser_snapshot` çıktısını sıkıştırır (≥%50 azalma)
-- [ ] 10 `skills/omniroute*/SKILL.md` dosyasının tamamına ham GitHub URL'si üzerinden herkese açık olarak erişilebilir
-- [ ] İlk kurulumda onboarding sihirbazı, "Nasıl Çalışır" katman tanıtım adımını gösterir
-- [ ] Ana dashboard'daki katman kapsamı widget'ı, yapılandırılmış/etkin sayılarını gösterir
+- [ ] macOS `omniroute --tray` önyüklemeleri (systray2 `~/.omniroute/runtime/` kurulu)
+- [ ] `omniroute --tray` Linux önyükleme yapar ( DISPLAY gerektirir; ayarlanmadıysa zarif hata)
+- [ ] Windows `omniroute --tray` önyüklemeleri (PowerShell NotifyIcon, fazladan ikili dosya yok)
+- [ ] `omniroute config tray enable` otomatik başlatma girişi oluşturur; devre dışı bırak onu kaldırır
+- [ ] `npm install -g omniroute@<this-version>` ölümcül çıkış olmadan postinstall'ı çalıştırıyor
+- [ ] Güncelleme yolu isteğe bağlı depoları korur: `omniroute update --apply` ve otomatik güncelleme `npm install -g … --include=optional` çalıştırır, böylece `optionalDependencies` (better-sqlite3, keytar ve llmlingua SLM yığını: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) güncellemeden sağ çıkar. Ultra `modelPath` SLM katmanı aynı zamanda ilk kullanımda `${DATA_DIR}/models/llmlingua` otomatik olarak indirilen Tinybert modeline de ihtiyaç duyar. Postinstall (`scripts/build/colocateOptionals.mjs`) daha sonra SLM isteğe bağlı kapatmayı `dist/node_modules` birlikte konumlandırır, böylece çalışan bir SINGLE `@huggingface/transformers` ^4.3.2 örneğini — çözer, bağımsız izleme dinamik olarak içe aktarılan seçenekleri değil yalnızca transformatörleri paketler; dolayısıyla bu olmadan çalışan llmlingua-2 kökün transformatörlerine karşı yükler ve SLM katmanı sessizce arızalanır.
+- [ ] `omniroute status` `.env` olmadan çalışır (CLI belirteç yolu, yalnızca geridöngü)
+- [ ] `curl http://localhost:20128/api/shutdown` 401 değerini döndürür (her zaman korunan rota)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 değerini döndürür (geri döngü koruması)
+- [ ] SQLite çalışma zamanı, ilk çalıştırmada `bundled` çözümlenir (platform için geçerli paket halindeki ikili program)
+- [ ] `node_modules/better-sqlite3` silindiğinde SQLite çalışma zamanı `runtime` geri döner
+- [ ] Akıllı MCP filtresi gerçek `playwright-mcp browser_snapshot` çıktısını sıkıştırır (≥%50 azalma)
+- [ ] 10 `skills/omniroute*/SKILL.md` dosyasının tamamı ham GitHub URL aracılığıyla herkese açık olarak alınabilir
+- [ ] İlk katılım sihirbazı, yeni kurulumda "Nasıl Çalışır" katmanı tur adımını gösteriyor
+- [ ] Ana sayfa kontrol paneli katman kapsamı widget'ı configured/active sayımlarını gösterir
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Çalıştırma `npm ci`, `npm run build:release`, `npm run check:pack-artifact` yapar, tarball'ı paketler, `npm run check:pack-boot` (sahte sırlar, geçici veri dizini) çalıştırır, özet aynı olmadığı sürece yeniden paketler ve başarısız olur, ardından `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, paketleyici, derleme politikası — `scripts/release/artifact-identity.mjs`) kaydeder ve tarball'ı ayrı bir işte doğrular. Bir önizlemeyi tanıtmak, o tarball'ı yüklemek anlamına gelir: asla kaynaktan yeniden oluşturma.
+Çalıştırma `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact` yapar, tarball'ı paketler, `npm run check:pack-boot` (sahte sırlar, geçici veri dizini) çalıştırır, yeniden paketler ve özet aynı olmadığı sürece başarısız olur, ardından `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build Policy — `scripts/release/artifact-identity.mjs`) kaydeder ve tarball'ı ayrı bir işte doğrular. Bir önizlemeyi tanıtmak, o tarball'ı yüklemek anlamına gelir: asla kaynaktan yeniden oluşturma.
 
 ### Kesim (3.9.0, GO sonra)
 

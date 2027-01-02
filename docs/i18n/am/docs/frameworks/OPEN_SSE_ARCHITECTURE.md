@@ -407,22 +407,24 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP አገልጋይ
 
-`open-sse/mcp-server/` የ**Model Context Protocol** አገልጋዩን ይተገብራል፦
+`open-sse/mcp-server/` ተግባራዊ ያደርጋል** የሞዴል አውድ ፕሮቶኮል** አገልጋይ፡
 
-- **110 መሣሪያዎች** (የአቅራቢ አስተዳደር፣ ጥምረቶች፣ ማህደረ ትውስታ፣ መሸጎጫ፣ ማመቅ፣ ተኪ፣ ክህሎቶች፣ ጨዋታዊነት፣ ተሰኪዎች፣ Notion፣ Obsidian፣ አካባቢያዊ ኮርፐስ)
-- **3 ማጓጓዣዎች**፦ stdio፣ SSE፣ Streamable HTTP
-- ለዝርዝር ፈቃድ አሰጣጥ **33 ወሰኖች**
+- **መሳሪያዎች** (የአቅራቢ አስተዳደር፣ ጥንብሮች፣ ማህደረ ትውስታ፣ መሸጎጫ፣ መጭመቂያ፣ ተኪ፣ ችሎታዎች፣ ጋምፊኬሽን፣ ተሰኪዎች፣ Notion፣ Obsidian፣ አካባቢያዊ ኮርፐስ)
+- **3 ማጓጓዣዎች** : stdio, SSE, Streamable HTTP
+- **ወሰኖች** ለጥቃቅን ፍቃዱ
 
-### የመሣሪያ ምዝገባ
+[MCP-SERVER.md](MCP-SERVER.md) አሁን ያለው የመሳሪያ ብዛት አለው።
 
-መሣሪያዎች በ`open-sse/mcp-server/tools/` ውስጥ እንደ ገለልተኛ ፋይሎች ይመዘገባሉ፤ እያንዳንዳቸው ስም፣ መርሐግብር፣ አስተናጋጅ እና ወሰን ወደ ውጭ ያቀርባሉ፦
+### የመሳሪያ ምዝገባ
+
+መሳሪያዎች በ `open-sse/mcp-server/tools/` ውስጥ እንደ ገለልተኛ ፋይሎች ተመዝግበዋል፣ እያንዳንዱ ስም፣ ንድፍ፣ ተቆጣጣሪ እና ወሰን ወደ ውጭ ይላካል
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "የስርዓት ጤንነት ቅጽበታዊ እይታን ያግኙ",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### ማጓጓዣዎች
+### መጓጓዣዎች
 
 ```ts
-// stdio (የCLI አጠቃቀም)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (በHTTP ላይ የተመሠረተ ዥረት)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (ዘመናዊ MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### ፈቃድ አሰጣጥ
+### ፍቃድ
 
-እያንዳንዱ የመሣሪያ ጥሪ በወሰን ማረጋገጫዎች (`open-sse/mcp-server/auth/`) ያልፋል፦
+እያንዳንዱ የመሳሪያ ጥሪ በወሰን ቼኮች (`open-sse/mcp-server/auth/`) ያልፋል
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("በቂ ያልሆነ ወሰን");
+  throw new Error("Insufficient scope");
 }
 ```
 

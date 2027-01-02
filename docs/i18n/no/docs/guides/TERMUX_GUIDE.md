@@ -20,20 +20,22 @@ pkg install nodejs python build-essential git
 
 Hvis kompilering av innebygde pakker mislykkes, kjører du `pkg install`-kommandoen ovenfor på nytt og prøver deretter å installere OmniRoute igjen.
 
-## Installasjon
+## Installer
 
-Kjør den sist publiserte pakken direkte:
+Kjør den siste publiserte pakken direkte:
 
 ```bash
 npx -y omniroute@latest
 ```
 
-Du kan også installere den globalt:
+Du kan også installere det globalt:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Denne kommandoen utelater `--ignore-scripts` flagget som de andre guidene bruker. Noen pakker har ingen forhåndsbygd fil for Android, og installasjonsskriptene deres setter opp en erstatning. `@swc/core`, for eksempel, faller tilbake til WebAssembly-bygget.
 
 ## Kjøring
 

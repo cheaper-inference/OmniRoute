@@ -45,8 +45,8 @@ Tito poskytovatelé nabízejí registrační granty nebo propagační kredity v 
 
 Tito poskytovatelé mají** volné úrovně** se specifickými limity:
 
-| Poskytovatel                 | Volný limit                                                                                           | Modelky                                | Nejlepší pro |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------ |
+| Poskytovatel                 | Volný limit                                                                                           | Nejlepší pro                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | **GitHub modely**            | Auditovaný sdílený fond odhaduje ~ 18 milionů tokens/month                                            | Široké hodnocení modelu                |
 | **Objímání obličeje**        | Malý opakující se měsíční fond                                                                        | Experimenty a modelová rozmanitost     |
 | **modely zdarma OpenRouter** | sdílený fond s omezeným počtem požadavků; volitelné jednorázové dobití zvyšuje opakující se příspěvek | Široký záložní katalog                 |

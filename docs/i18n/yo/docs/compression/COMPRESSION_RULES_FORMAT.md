@@ -9,15 +9,15 @@
 > **Àwòrán ìlànà àṣẹ (orísun òtítọ́):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12).
 > Àwọn àpẹẹrẹ tó wà nísàlẹ̀ jẹ́ fún àlàyé — nígbà tí kò bá dá ọ lójú, fìdí àkójọpọ̀ rẹ múlẹ̀ ní ìbámu pẹ̀lú `_schema.json`.
 
-## Àwọn Àkójọpọ̀ Òfin Caveman
+## Caveman Ofin akopọ
 
-Àwọn àkójọpọ̀ òfin Caveman wà lábẹ́:
+Awọn akopọ ofin Caveman n gbe labẹ:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Àkójọpọ̀ kọ̀ọ̀kan ní àwọn ìrọ́pò tó kan ọ̀rọ̀ àkọsílẹ̀ déédé lẹ́yìn tí a bá ya àwọn agbègbè tí a dáàbò bò sọ́tọ̀.
+Ididi kọọkan ni awọn iyipada ti o kan si prose deede lẹhin awọn agbegbe ti o ni aabo ti ya sọtọ.
 
 ```json
 {
@@ -42,24 +42,26 @@ open-sse/services/compression/rules/<language>/<pack>.json
 }
 ```
 
-### Àwọn Pápá Caveman
+### Awọn aaye Caveman
 
-| Pápá                     | Dandan | Àpèjúwe                                                                       |
-| ------------------------ | ------ | ----------------------------------------------------------------------------- |
-| `language`               | bẹ́ẹ̀ni  | Kọ́kọ́rọ́ èdè bíi BCP-47, gẹ́gẹ́ bí `en`, `pt-BR`, `es`                            |
-| `category`               | bẹ́ẹ̀ni  | Orúkọ fáìlì/ẹ̀ka àkójọpọ̀, fún àpẹẹrẹ `filler` tàbí `dedup`                     |
-| `rules`                  | bẹ́ẹ̀ni  | Àkójọ àwọn òfin ìrọ́pò regex                                                   |
-| `rules[].name`           | bẹ́ẹ̀ni  | Orúkọ òfin tí kò yí padà                                                      |
-| `rules[].pattern`        | bẹ́ẹ̀ni  | Orísun regex JavaScript                                                       |
-| `rules[].flags`          | rárá   | Àwọn àmì regex JavaScript; àiyípadà `gi`                                      |
-| `rules[].replacement`    | rárá   | Ọ̀rọ̀ ìrọ́pò tàbí ohun àfẹ̀yìntì nígbà tí `replacementMap` kò bá rí ohun tó bá mu |
-| `rules[].replacementMap` | rárá   | Àwọn ìrọ́pò pàtó fún ìbámu tí ọ̀rọ̀ ìbámu tí a ti ṣe déédé jẹ́ kọ́kọ́rọ́ wọn         |
-| `rules[].context`        | rárá   | `all`, `user`, `assistant`, tàbí `system`; àiyípadà `all`                     |
-| `rules[].category`       | rárá   | `filler`, `context`, `structural`, `dedup`, `terse`, tàbí `ultra`             |
-| `rules[].minIntensity`   | rárá   | `lite`, `full`, tàbí `ultra`; àiyípadà `lite`                                 |
-| `rules[].description`    | rárá   | Àkótán òfin tí ènìyàn lè kà                                                   |
+| Aaye                     | Ti beere fun | Apejuwe                                                           |
+| ------------------------ | ------------ | ----------------------------------------------------------------- |
+| `language`               | beeni        | bọtini ede BCP-47-like gẹgẹbi `en`, `pt-BR`, `es`                 |
+| `category`               | beeni        | Pari ẹka filename/category, fun apẹẹrẹ `filler` tabi `dedup`      |
+| `rules`                  | beeni        | Orun ti regex rirọpo ofin                                         |
+| `rules[].name`           | beeni        | Idurosinsin ofin orukọ                                            |
+| `rules[].pattern`        | beeni        | JavaScript regex orisun                                           |
+| `rules[].flags`          | rara         | JavaScript regex awọn asia; aiyipada `gi`                         |
+| `rules[].replacement`    | rara         | Rirọpo okun tabi fallback nigbati `replacementMap` padanu         |
+| `rules[].replacementMap` | rara         | Awọn rirọpo-ibaramu-pato ti bọtini nipasẹ ọrọ ti o baamu deede    |
+| `rules[].context`        | rara         | `all`, `user`, `assistant`, tabi `system`; aiyipada `all`         |
+| `rules[].category`       | rara         | `filler`, `context`, `structural`, `dedup`, `terse`, tabi `ultra` |
+| `rules[].minIntensity`   | rara         | `lite`, `full`, tabi `ultra`; aiyipada `lite`                     |
+| `rules[].description`    | rara         | Akopọ ofin ti eniyan le ka                                        |
 
-Lo `flags` nígbà tí ìbámu tó fiyè sí bí lẹ́tà ṣe tóbi tàbí kékeré bá ṣe pàtàkì, fún àpẹẹrẹ yíyọ article kúrò níwájú ọ̀rọ̀ àkọsílẹ̀ tó bẹ̀rẹ̀ pẹ̀lú lẹ́tà kékeré láì yọ `the OpenAI API` kúrò. Lo `replacementMap` nígbà tí regex kan bá ní àwọn àṣàyàn púpọ̀ tó nílò àwọn àbájáde ọ̀tọ̀ọ̀tọ̀; èyí ń jẹ́ kí àwọn àkójọpọ̀ òfin JSON jẹ́ dátà nìkan, nígbà tó tún ń pa ìhùwàsí àwọn iṣẹ́ ìrọ́pò TypeScript àkóbá tó lágbára mọ́.
+Lo `flags` nigbati awọn ọrọ ibaamu ti o ni imọlara, fun apẹẹrẹ yiyọ nkan kuro ṣaaju prose kekere laisi yiyọ `the OpenAI API`. Lo `replacementMap` nigbati regex kan ni ọpọlọpọ awọn omiiran ti o nilo awọn abajade oriṣiriṣi; eyi ntọju ofin JSON awọn akopọ data-nikan lakoko ti o tọju ihuwasi ti awọn iṣẹ rirọpo TypeScript ti a ṣe sinu ọlọrọ.
+
+Ẹnjini naa fo ere kan ti o wa lẹsẹkẹsẹ lẹhin aibikita gẹgẹbi `not`, `não` tabi `nicht`. Laisi baramu, atako naa yoo kan si ọrọ atẹle, ati pe “ko dun lati dapọ” yoo di “ko dapọ”. Awọn ofin pẹlu ẹka `terse` tabi `ultra` jẹ alayokuro, ati pe awọn ofin ti `replacement` ni `$` ninu.
 
 ## Àwọn Àkójọpọ̀ Àlẹ̀mọ́ RTK
 

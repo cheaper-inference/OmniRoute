@@ -407,15 +407,17 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## سرور MCP
 
-`open-sse/mcp-server/` سرور **Model Context Protocol** را پیادهسازی میکند:
+`open-sse/mcp-server/` را اجرا می کند** پروتکل بافت مدل** سرور:
 
-- **110 ابزار** (مدیریت ارائهدهنده، ترکیبها، حافظه، کش، فشردهسازی، پروکسی، مهارتها، بازیسازی، افزونهها، Notion، Obsidian، پیکره محلی)
-- **3 روش انتقال**: stdio، SSE، Streamable HTTP
-- **33 دامنه دسترسی** برای مجوزدهی دقیق
+- **ابزار** (مدیریت ارائه دهنده، ترکیب، حافظه، حافظه پنهان، فشرده سازی، پروکسی، مهارت ها، گیمیفیکیشن، افزونه ها، Notion، Obsidian، مجموعه محلی)
+- **3 حمل و نقل** : stdio, SSE, Streamable HTTP
+- **محدوده ها** برای مجوز ریزدانه
 
-### ثبت ابزارها
+[MCP-SERVER.md](MCP-SERVER.md) تعداد ابزار فعلی را دارد.
 
-ابزارها بهصورت فایلهای مستقل در `open-sse/mcp-server/tools/` ثبت میشوند و هرکدام یک نام، طرحواره، کنترلکننده و دامنه دسترسی صادر میکنند:
+### ثبت ابزار
+
+ابزارها بهعنوان فایلهای مستقل در `open-sse/mcp-server/tools/` ثبت میشوند و هر کدام یک نام، طرح، کنترلکننده و محدوده را صادر میکنند:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### روشهای انتقال
+### حمل و نقل
 
 ```ts
-// stdio (استفاده در CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (استریم مبتنی بر HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (روش مدرن MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### مجوزدهی
+### مجوز
 
-هر فراخوانی ابزار تحت بررسی دامنههای دسترسی (`open-sse/mcp-server/auth/`) قرار میگیرد:
+هر فراخوانی ابزار از طریق بررسی های محدوده (`open-sse/mcp-server/auth/`) انجام می شود:
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

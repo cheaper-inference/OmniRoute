@@ -45,7 +45,7 @@ A2A valdoma jungikliu **Endpoints → A2A** ir pagal numatytuosius nustatymus yr
 
 ## JSON-RPC 2.0 metodai
 
-### `message/send` — sinchroninis vykdymas
+### `message/send` — Sinchroninis vykdymas
 
 Siunčia pranešimą įgūdžiui ir laukia viso atsakymo.
 
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Naudojant `smart-routing`, `metadata.combo` yra aiškiai nurodytas
-`metadata.model` perrašymas šliuzo užklausai; jis siunčiamas kaip tikrasis `model`,
-o ne kaip ignoruojamas `x-combo` JSON laukas. Įprastas šliuzo API rakto ir
-konkretaus tikslo autorizavimas vis tiek taikomas. Netinkamas arba tuščias derinys atmetamas.
+`smart-routing` atveju `metadata.combo` yra aiškus šliuzo užklausos `metadata.model` nepaisymas; jis siunčiamas kaip tikrasis `model`, o ne kaip ignoruojamas `x-combo` JSON laukas. Vis dar galioja įprastas šliuzo API raktas ir tikslinės prieigos teisė. Netinkamas arba tuščias derinys atmetamas.
 
-Rezultate pateikiami `requested_combo` (kvietėjo ketinimas), `dispatched_model`
-(faktinė šliuzo užklausa), `response_model` (šliuzo atsakymas) ir
-`confirmed_combo`. Paskutinis laukas yra `null`, nebent šliuzas aiškiai
-nurodo derinį. A2A sprendimų žurnaluose vykdymas priskiriamas tik
-patvirtintam deriniui, o nepatvirtinta užklausa išsaugoma kaip `requestedCombo`.
+Rezultatas rodo `requested_combo` (skambinančiojo ketinimas), `dispatched_model` (faktinį šliuzo užklausą), `response_model` (šliuzo atsaką) ir `confirmed_combo`. Paskutinis laukas yra `null` nebent vartai aiškiai identifikuoja kombinaciją. A2A sprendimų žurnalai priskiria vykdymą tik patvirtintam deriniui, išsaugodami nepatvirtintą užklausą kaip `requestedCombo`.
 
 **Atsakymas:**
 
@@ -101,9 +94,43 @@ patvirtintam deriniui, o nepatvirtinta užklausa išsaugoma kaip `requestedCombo
 }
 ```
 
-### `message/stream` — SSE srautinis perdavimas
+#### Neblokuojantis režimas — `configuration.returnImmediately`
 
-Veikia taip pat kaip `message/send`, tačiau grąžina „Server-Sent Events“, kad duomenys būtų perduodami srautu realiuoju laiku.
+`message/send` pagal numatytuosius nustatymus laukia įgūdžių. Naudojant `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; proto pavadinimas `return_immediately` taip pat priimtas), atsakymas grįžta, kai tik sukuriama užduotis, o įgūdžiai veikia toliau. Vykdykite užduotį naudodami `tasks/get` kol jos būsena bus `completed` (artefaktai yra užduotyje), `failed` (nepavykus įgūdžiui, paliekamas vienas `error` artefaktas, nešantis pranešimą; užduotyje, kuri išgyvena TTL yra tuščias `artifacts` masyvas, o paskutiniame `events` `cancelled` yra pranešimas, `Task expired` arba `TTL expired`). Įgūdžio rezultatas `metadata` (už `smart-routing`: maršruto paaiškinimas, išlaidų vokas, politikos sprendimas) užduotyje nesaugomas: `tasks/get` grąžina artefaktus, o tik blokuojantis atsakymas arba srautas neša tuos metaduomenis.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Atsakymas:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Vadinamas kaip `SendMessage`, ta pati užklausa atsako `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Tada A2A 1.0 klientas atlieka užduotį su `GetTask` ir sustabdo ją paspausdamas `CancelTask`.
+
+Užduotis trunka 5 minutes: vis dar vykdoma, kai baigiasi jos TTL galiojimo laikas, pažymėta `failed`. `smart-routing` įgūdis taip pat apriboja savo skambutį prieš srovę, pagal numatytuosius nustatymus 30 s; nustatykite `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` ilgesnėms užklausoms.
+
+### `message/stream` — SSE Srautas
+
+Tas pats kaip `message/send`, bet pateikia serverio išsiųstus įvykius, kad būtų galima transliuoti realiuoju laiku.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE įvykiai:**
+**SSE Renginiai:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — užduoties būsenos užklausa
+### `tasks/get` — Užklausos užduoties būsena
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — užduoties atšaukimas
+A2A 1.0 pavadinimas yra `GetTask`, o užduotis yra `params.id`. Jos rezultatas yra pati užduotis be `task` įvynioklio: būsena yra `status.state` (`"TASK_STATE_COMPLETED"`), atliktos užduoties tekstas yra `artifacts` ir `status.message`, o nepavykusi užduotis nurodo kodėl `status.message`.
+
+### `tasks/cancel` — Atšaukite užduotį
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 pavadinimas yra `CancelTask`. Jis grąžina užduotį taip, kaip `GetTask`, su būsena `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute atskleidžia 6 A2A įgūdžius, prijungtus prie `src/lib/a2a/taskExecu
 | Sveikatos ataskaita           | `health-report`      | Agregatai grandinės pertraukiklis, aušinimas, blokavimo būsena kiekvienam teikėjui                                                                    | sveikata, atsparumas           | „Rodyti visų paslaugų teikėjų sveikatos būklę“ |
 | Galimybių sąrašas             | `list-capabilities`  | Pateikiamas visas 45 įrašų Agent Skills katalogas (23 API + 21 CLI + 1 config) kaip sumažinimo lentelė su neapdorotu SKILL.md URLs kontekstui įterpti | katalogas, atradimas, įgūdžiai | "Išvardykite visas OmniRoute galimybes"        |
 
-> Agento kortelė turi būti suderinta su tiesioginiu 590 teikėjo katalogu; teikėjų skaičius ir free/no-auth metaduomenys gaunami iš vykdymo laiko registro.
+> Agento kortelė turi būti suderinta su tiesioginiu 590 teikėjų katalogu; teikėjų skaičius ir free/no-auth metaduomenys gaunami iš vykdymo laiko registro.
 
 ### `list-capabilities` įgūdžių detalė
 

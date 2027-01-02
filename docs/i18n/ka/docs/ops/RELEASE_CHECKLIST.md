@@ -38,7 +38,16 @@ npm run test:e2e           # არასავალდებულო, თუ�
 
 **ერთჯერადი დაყენება (მფლობელი):** npmjs.com → პაკეტი `omniroute` → პარამეტრები → _Trusted Publisher_ → GitHub: მფლობელი `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (გარემო: არ არის). სანამ ეს არ არსებობს, ავტომატური ნაბიჯი ვერ ხერხდება `ENEEDAUTH` ით: ხელახლა გაგზავნა `publish_mode=staged` ით (ქვემოთ) ან `direct`.
 
-გაგზავნეთ `npm-publish.yml` კანდიდატის რეფზე `dry_run=true` ით, რათა დაადასტუროთ მისი tarball და დააინსტალიროთ მატრიცა გამოქვეყნების გარეშე. გაშვების შეჯამება იწერს SHA-256.
+**აუცილებელია ყოველი ტეგის წინ:** გაგზავნეთ `npm-publish.yml` `dry_run=true` ით საბოლოო ჩადენაზე. ის აშენებს, აწყობს, ჩექმებს და აყენებს ტარბოლს ისე, როგორც ამას აკეთებს გამოქვეყნება, გამოქვეყნების გარეშე; გაშვების შეჯამება იწერს SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **მწვანე** ნიშნავს `publish` და ყველა `validate-npm-install` ფეხი წარმატებას მიაღწია და საგამომცემლო სამუშაოები გამოტოვებულია.
+- **წითელი** ნიშნავს არ არის ტეგი: დააფიქსირეთ გამოშვების ტოტი და გაიმეორეთ ახალი თავი.
+- ხელახლა გაიმეორეთ, როდესაც გაგზავნილი ფაილი შეიცვალა რეპეტიციის შემდეგ, ან როდესაც ის 24 საათზე მეტია: `npm install` წყვეტს დამოკიდებულების დიაპაზონს მისი გაშვების დღეს.
+- ტეგი მიდის `main` ს ვალდებულებაზე. გაუშვით `git fetch origin main`. თუ `git diff --name-only <rehearsed commit> origin/main` ჩამოთვლის ფაილს, რომელიც გაგზავნილია, გაიმეორეთ `main` აც (`--ref main`).
 
 ### ეტაპობრივი გამოცემა (მოთხოვნით — `publish_mode=staged`)
 
@@ -65,13 +74,13 @@ npm-publish სამუშაო პროცესი პირდაპირ
 
 ### კანდიდატის სურათი გაყინული გათავისუფლებისთვის
 
-`docker-publish` გამოტოვებს უბიძგებს გამოშვების ფილიალში, როდესაც ის შეწყვეტს იყოს ნაგულისხმევი ფილიალი. მონიშვნამდე გაუშვით ხელით**Docker კანდიდატის სურათი** `ref` ით დაყენებულია გაყინული გამოშვების ფილიალზე ან სრული commit SHA. სამუშაო პროცესი აყალიბებს სურათს, კვამლის ტესტს ამოწმებს შესვლას და გასაღებებს, და ნაგულისხმევად ინახავს სურათს 3-დღიან არტეფაქტად მისი გამოქვეყნების გარეშე.
+`docker-publish` გამოტოვებს უბიძგებს გამოშვების ფილიალში, როგორც კი ის შეწყვეტს იყოს ნაგულისხმევი ფილიალი. მონიშვნამდე გაუშვით ხელით**Docker კანდიდატის სურათი** `ref` ით დაყენებულია გაყინული გამოშვების ფილიალზე ან სრული commit SHA. სამუშაო პროცესი აყალიბებს სურათს, კვამლის ტესტს ამოწმებს შესვლას და გასაღებებს, და ნაგულისხმევად ინახავს სურათს 3-დღიან არტეფაქტად მისი გამოქვეყნების გარეშე.
 
 ### DigitalOcean Marketplace სურათი
 
 მას შემდეგ, რაც სამუშაო პროცესი მიაღწევს ნაგულისხმევ ფილიალს, [DigitalOcean Marketplace გამოსახულების სამუშაო ნაკადი](../../.github/workflows/digitalocean-marketplace.yml) შეიძლება წარმატებული იყოს** გამოაქვეყნეთ Docker Hub-ში** გაუშვით სტაბილური ტეგი. საცავის ცვლადი `DO_MARKETPLACE_AUTO` ნაგულისხმევად ათავსებს ხელით გაგზავნას მხოლოდ მაშინ, როდესაც არ არის დაყენებული ან `off`. გამოიყენეთ `build` სნეპშოტის და HTTPS კვამლის ტესტისთვის ან `submit`, რათა ასევე გაგზავნოთ შემოწმებული სნეპშოტი განსახილველად. ავტომატური გაშვება გამოტოვების ვერსიებს არსებული სნეპშოტით.
 
-ხელით გაგზავნეთ გამოშვების ვერსიით აღდგენისთვის. ნაგულისხმევი `submit=false` builds და smoke-tests; `submit=true` ასევე წარუდგენს. ორივე ტრიგერი მოითხოვს შესატყვისი დაიჯესტს გამოშვების ტეგისა და `cheaperinference/omniroute:latest` სთვის. იხილეთ [სურათის ნაკრები](../../deploy/digitalocean/README.md) რწმუნებათა სიგელებისა და სიის გადამოწმებისთვის.
+ხელით გაგზავნეთ გამოშვების ვერსიით აღდგენისთვის. ნაგულისხმევი `submit=false` builds და smoke-tests; `submit=true` ასევე წარუდგენს. ორივე ტრიგერი მოითხოვს გამოშვების ტეგისა და `cheaperinference/omniroute:latest` შესატყვისი დაიჯესტს. იხილეთ [სურათის ნაკრები](../../deploy/digitalocean/README.md) რწმუნებათა სიგელებისა და სიის გადამოწმებისთვის.
 
 ## Hotfix-ის სწრაფი ზოლი (ჭდე `hotfix`)
 
@@ -107,13 +116,13 @@ E2E მატრიცას ავტომატურად, ყოველ�
 
 ### ვერსია და შეცვლა
 
-- [ ] გაუშვით `/version-bump-cc <patch|minor|major>` (Claude კოდის უნარი)
+- [ ] გაუშვით `/version-bump-cc <patch|minor|major>` (Claude Code უნარი)
   - მუწუკები `package.json`, `electron/package.json`
   - აღადგენს `CHANGELOG.md` git commit-ებიდან ბოლო ტეგიდან
   - განაახლებს README.md ბეჯებს
 - [ ] ხელით გადახედეთ CHANGELOG.md და საჭიროების შემთხვევაში გაასუფთავეთ შეტყობინებები
 - [ ] დარწმუნდით, რომ უახლესი სემვერის განყოფილება `CHANGELOG.md` ში უდრის `package.json` ვერსიას
-- [ ] შეინახეთ `## [Unreleased]` როგორც პირველი ცვლილებების ჟურნალის განყოფილება მომავალი სამუშაოსთვის
+- [ ] შეინახეთ `## [Unreleased]` როგორც პირველი ცვლილებების განყოფილება მომავალი სამუშაოსთვის
 - [ ] `docs/openapi.yaml` → `info.version` განახლება უნდა იყოს `package.json` ვერსია
 
 ### კოდის ხარისხი
@@ -147,7 +156,7 @@ E2E მატრიცას ავტომატურად, ყოველ�
 - **წინასწარი ბიძგი:** სწრაფი დეტერმინისტული კარიბჭე — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (გააქტიურებულია 2026-06-13). განზრახ გამორიცხავს `test:unit` (ნელი; დაფარული CI `test-unit` სამუშაოთი).
   - გაუშვით `npm run test:unit` ხელით, სანამ არ დააჭერთ გამოშვების ტოტებს.
 
-თუ კაუჭი ვერ მოხერხდა: მოაგვარეთ ძირითადი პრობლემა, ნუ გადალახავთ `--no-verify`.
+თუ კაუჭი ვერ მოხერხდა: მოაგვარეთ ძირითადი პრობლემა, არ გადახვიდეთ `--no-verify` ით.
 
 ### ჩვეულებრივი ვალდებულებები
 
@@ -178,8 +187,8 @@ E2E მატრიცას ავტომატურად, ყოველ�
 - [ ] `npm run i18n:check` გამოდის 0 — თარგმანის მდგომარეობიდან (`.i18n-state.json`) წყაროს დოკუმენტებთან სინქრონიზებული (არ არის დრიფტიანი წყაროები მკაცრ რეჟიმში; გაფრთხილების რეჟიმი მისაღებია დოკუმენტის ბოლო წუთების შეხებისთვის, მაგრამ უნდა იყოს 0 ტეგამდე)
 - [ ] `npm run i18n:check-ui-coverage` გამოდის 0 — ყოველ UI ლოკალს 80% დაფარვის სართულზე ან ზემოთ
 - [ ] `npm run i18n:sync-ui:dry` იტყობინება 0 დაკარგული გასაღები ყველა 66 სამიზნე ლოკალში (თითოეული ლოკალი გარდა `en` წყაროსა)
-- [ ] თუ წყარო ინგლისური დოკუმენტები შეიცვალა, გაუშვით `npm run i18n:run` (მოითხოვს `OMNIROUTE_TRANSLATION_API_KEY` in `.env`) თეგირების წინ
-- [ ] თარგმანის შენატანები შეიძლება გადაიდოს შემდეგ გამოცემაზე, თუ უმნიშვნელოა (ტრეკზე CHANGELOG)
+- [ ] თუ წყაროს ინგლისური დოკუმენტები შეიცვალა, გაუშვით `npm run i18n:run` (მოითხოვს `OMNIROUTE_TRANSLATION_API_KEY` in `.env`) თეგირების წინ
+- [ ] თარგმანის შენატანები შეიძლება გადაიდოს შემდეგ გამოცემაზე, თუ უმნიშვნელოა (ჩამოწერა CHANGELOG ში)
 
 ### მონაცემთა ბაზის მიგრაცია
 
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` არსებობს აშენების შემდეგ
 - [ ] სურვილისამებრ ლოკალური შეფუთული კვამლი: `npm run dev:candidate -- validate` მას შემდეგ, რაც `npm run dev:candidate -- build` ჩექმავს შეფუთულ ტარბოლს იზოლირებულ `DATA_DIR` ზე და ამოწმებს `/api/health` + `/v1/models` (იხ. [წვლილის ოქროს გზა](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### მონიშვნა და გამოშვება
 
-- [ ] გაუშვით `/generate-release-cc` (Claude კოდის უნარი):
+- [ ] გამოშვების შერწყმამდე PR: ყოველი ფეხი**Docker ინსტალაციის ვალიდაცია** წარმატებას მიაღწია თავის თავზე. PR დახურვა გააუქმებს რბოლებს, რომლებიც ჯერ კიდევ არის რიგში ან მიმდინარეობს
+- [ ] ტეგამდე: `npm-publish.yml` რეპეტიცია (`dry_run=true`) მწვანეა ტეგისთვის ( [დეტალები](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] გამოშვების PR ს თავზე, `Lint`, `Build` და `Unit Tests` სამუშაოები დასრულდა როგორც `success`. `Gate / CI` ასევე გადის, როდესაც ისინი გამოტოვეს
+- [ ] შერწყმის შემდეგ გაუშვით `git fetch origin main` და შეადარეთ ფაილები: `git diff --name-only <release PR head> origin/main`. გამომავალი არ ნიშნავს, რომ `main` აქვს იგივე ფაილები, რაც PR. ტეგამდე, დაელოდეთ `main` run-ის ყველა სამუშაოს, რადგან ზოგიერთი მუშაობს მხოლოდ იქ, როგორიცაა `Ecosystem E2E` და `Electron Package Smoke`. გამონაკლისი არის `Unit Tests`, რომელიც უკვე გადავიდა PR ზე და სამუშაოები, რომლებიც მათ სჭირდებათ: `Coverage`, `SonarQube`, `Gate / CI` და `CI Dashboard`. წაიკითხეთ ისინი, როდესაც გაშვება დასრულდება. წითელი სამუშაო აჩერებს ტეგს, სანამ ვინმე არ წაიკითხავს მას. ნებისმიერი გამომავალი ნიშნავს მთელი პერსპექტივის მოლოდინს. ნებისმიერ შემთხვევაში, npm რეპეტიცია და Docker ინსტალაცია ზემოთ დარჩება საჭირო
+- [ ] გაუშვით `/generate-release-cc` (Claude Code უნარი):
   - ქმნის ტეგს `vX.Y.Z`
   - უბიძგებს ტეგს და ტოტს
   - ხსნის GitHub Release-ს ცვლილებით
   - ამაგრებს Electron ინსტალერებს (თუ აშენებულია)
+
+გამოშვების სტატისტიკა მომდინარეობს ტეგის `CHANGELOG.md` დან, ასე რომ, ტეგის მონიშვნამდე შეამოწმეთ მისი ჯამი. ბოლო შერიგებამდე შედგენილ ორგანოს შეიძლება ჰქონდეს სხვა პუნქტები. ორივე ფაილის ერთად რენდერი** მონიშვნის შემდეგ** და შეაჩერეთ, თუ რენდერი ვერ მოხერხდა. სრული წიგნი შეიძლება აღემატებოდეს GitHub ის 125,000-სიმბოლოიან ლიმიტს, ამიტომ ის გადადის დანართში და სხეული ინახავს კურირებულ მონახაზს მონიშნული სტატისტიკით.
+
 - [ ] ან ხელით:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+მესამე არგუმენტი არის Markdown-ის კურირებული პროექტი: განახლების შენიშვნები, მაჩვენებლები და კრედიტები. ამის გარეშე, სხეულს აქვს მხოლოდ მონიშნული სტატისტიკა და მითითება დანართზე.
+
+გამოიყენეთ ახალი გამომავალი დირექტორია. მონახაზი უნდა შეიცავდეს ერთ `Release by the numbers` განყოფილებას ორივე კონტრიბუტორი მწკრივით. თუ მისი მიმდებარე `Entries by type` ეტიკეტი არსებობს, მას უნდა მოჰყვეს მისი ცხრილი. რენდერი ცვლის გენერირებულ ცხრილებს მონიშნული ვერსიით და ინახავს მიმდებარე მაჩვენებლებს; ის არასოდეს კითხულობს სამუშაო ხის ცვლილებების ჟურნალს ან ხელახლა ითვლის კონტრიბუტორთა ჯამებს. შეამოწმეთ გაწეული სხეული და აქტივი GitHub გამოშვების გამოქვეყნებამდე ან განახლებამდე. არ გამოაქვეყნოთ ადრინდელი პროექტი.
 
 ### განლაგება
 
@@ -275,7 +303,8 @@ npm run build:release
 
 ### გამოშვების შემდგომ
 
-- [ ] გაუშვით `/capture-release-evidences-cc` (Claude კოდის უნარი)
+- [ ] PR გახსნამდე, რომელიც აბრუნებს `main` შემდეგ გამოშვების ფილიალში, გაუშვით კატალოგის წესი, რომელსაც PR შეხვდება. გაუშვით PR ის საკუთარ ფილიალზე (გამოშვების ტოტზე ბეჭდავს `SKIP`), `BASE_SHA` ით დაყენებული გამოშვების ტოტის წვერზე: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, შემდეგ ისევ `--catalog=cli` ით. გახსენით PR მზად განსახილველად, არა როგორც მონახაზი
+- [ ] გაუშვით `/capture-release-evidences-cc` (Claude Code უნარი)
   - იჭერს WebP screenshots/recordings ახალ ფუნქციებს
   - მიმაგრებულია შენიშვნების / ბლოგის პოსტის გასათავისუფლებლად
 - [ ] განაახლეთ GitHub Discussions / Discord გამოშვების განცხადებით
@@ -335,34 +364,25 @@ npm run build:release
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` აბრუნებს `403 LOCAL_ONLY`-ს
 - [ ] `/api/services/*`-ის შეცდომის პასუხები არ შეიცავს `err.stack`-ს ან ფაილების აბსოლუტურ ბილიკებს
 
-## v3.8.0+-ის შემოწმებები
+## v3.8.0 + ამოწმებს
 
-ნებისმიერი v3.8.x რელიზის გამოქვეყნებამდე შეამოწმეთ ეს დამატებითი პუნქტები:
+ნებისმიერი v3.8.x გამოშვების გაგზავნამდე, გადაამოწმეთ ეს დამატებითი ელემენტები:
 
-- [ ] `omniroute --tray` იშვება macOS-ზე (systray2 დაინსტალირებულია `~/.omniroute/runtime/`-ში)
-- [ ] `omniroute --tray` იშვება Linux-ზე (საჭიროებს DISPLAY-ს; თუ დაყენებული არ არის, შეცდომას კორექტულად ამუშავებს)
-- [ ] `omniroute --tray` იშვება Windows-ზე (PowerShell NotifyIcon, დამატებითი ბინარული ფაილების გარეშე)
-- [ ] `omniroute config tray enable` ქმნის ავტომატური გაშვების ჩანაწერს; გამორთვა მას შლის
-- [ ] `npm install -g omniroute@<this-version>` postinstall-ს ფატალური დასრულების გარეშე უშვებს
-- [ ] განახლების გზა ინარჩუნებს არასავალდებულო დამოკიდებულებებს: `omniroute update --apply` და ავტომატური განმაახლებელი
-      უშვებენ `npm install -g … --include=optional`-ს, რათა `optionalDependencies` (better-sqlite3,
-      keytar, tls-client და llmlingua SLM სტეკი: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) განახლებას გადაურჩეს. ultra `modelPath` SLM დონეს ასევე სჭირდება
-      tinybert მოდელი, რომელიც პირველი გამოყენებისას ავტომატურად ჩამოიტვირთება `${DATA_DIR}/models/llmlingua`-ში. შემდეგ postinstall
-      (`scripts/build/colocateOptionals.mjs`) SLM-ის არასავალდებულო დამოკიდებულებების სრულ ჯაჭვს `dist/node_modules`-ში ერთად ათავსებს,
-      რათა worker-მა `@huggingface/transformers` ^4.2.0-ის მხოლოდ ერთი ეგზემპლარი გამოიყენოს
-      — დამოუკიდებელი trace მხოლოდ transformers-ს აერთიანებს და არა დინამიკურად იმპორტირებულ
-      არასავალდებულო დამოკიდებულებებს, ამიტომ ამის გარეშე worker-ი llmlingua-2-ს ძირეული transformers-ის გამოყენებით ჩატვირთავდა
-      და SLM დონე შეუმჩნევლად გადავიდოდა fail-open რეჟიმში.
-- [ ] `omniroute status` მუშაობს `.env`-ის გარეშე (CLI ტოკენის გზა, მხოლოდ loopback)
+- [ ] `omniroute --tray` ჩექმები macOS ზე (systray2 დაინსტალირებულია `~/.omniroute/runtime/` ში)
+- [ ] `omniroute --tray` ჩექმები Linux ზე (საჭიროებს DISPLAY; მოხდენილი შეცდომა, თუ არ არის დაყენებული)
+- [ ] `omniroute --tray` ჩექმები Windows ზე (PowerShell NotifyIcon, დამატებითი ბინარების გარეშე)
+- [ ] `omniroute config tray enable` ქმნის autostart ჩანაწერს; გამორთვა აშორებს მას
+- [ ] `npm install -g omniroute@<this-version>` მუშაობს პოსტინსტალაციაზე ფატალური გასასვლელის გარეშე
+- [ ] განახლების გზა ინახავს არასავალდებულო წვდომას: `omniroute update --apply` და ავტომატური განახლების ავტომატური გაშვება `npm install -g … --include=optional` ასე რომ `optionalDependencies` (better-sqlite3, keytar და llmlingua SLM სტეკი: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) გადარჩება განახლებას. Ultra `modelPath` SLM იარუსს ასევე სჭირდება tinybert მოდელი, რომელიც ავტომატურად ჩამოიტვირთება `${DATA_DIR}/models/llmlingua` ში პირველივე გამოყენებისას. Postinstall (`scripts/build/colocateOptionals.mjs`) შემდეგ ათავსებს SLM არასავალდებულო დახურვას `dist/node_modules` ში, ასე რომ მუშაკი გადაწყვეტს SINGLE `@huggingface/transformers` ^4.3.2 მაგალითს — დამოუკიდებელი კვალი აერთიანებს მხოლოდ ტრანსფორმატორებს და არა დინამიურად იმპორტირებულ ოფციალურებს, ასე რომ, ამის გარეშე მუშაკი ჩატვირთავს llmlingua-2 ს და ტრანსფორმატორს SLM.
+- [ ] `omniroute status` მუშაობს `.env` გარეშე (CLI ნიშნის ბილიკი, მხოლოდ loopback)
 - [ ] `curl http://localhost:20128/api/shutdown` აბრუნებს 401-ს (ყოველთვის დაცული მარშრუტი)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` აბრუნებს 401-ს (loopback-ის დამცავი შემოწმება)
-- [ ] SQLite runtime პირველი გაშვებისას განისაზღვრება როგორც `bundled` (ჩაშენებული ბინარული ფაილი პლატფორმისთვის ვალიდურია)
-- [ ] `node_modules/better-sqlite3`-ის წაშლისას SQLite runtime სარეზერვოდ `runtime`-ზე გადადის
-- [ ] Smart MCP ფილტრი კუმშავს რეალურ `playwright-mcp browser_snapshot` შედეგს (≥50%-იანი შემცირება)
-- [ ] ათივე `skills/omniroute*/SKILL.md` ფაილი საჯაროდ ხელმისაწვდომია GitHub-ის raw URL-ით
-- [ ] ახალი დაყენებისას საწყისი კონფიგურაციის ოსტატი აჩვენებს დონეების მიმოხილვის ნაბიჯს „როგორ მუშაობს“
-- [ ] მთავარი დაფის დონეების დაფარვის ვიჯეტი აჩვენებს კონფიგურირებული/აქტიური ელემენტების რაოდენობებს
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` აბრუნებს 401-ს (უკან მცველი)
+- [ ] SQLite გაშვების დრო გადადის `bundled` ზე პირველ გაშვებაზე (შეფუთული ორობითი მოქმედებს პლატფორმისთვის)
+- [ ] SQLite გაშვების დრო უბრუნდება `runtime`, როდესაც `node_modules/better-sqlite3` წაიშლება
+- [ ] ჭკვიანი MCP ფილტრი კომპრესებს რეალურ `playwright-mcp browser_snapshot` გამომავალს (≥ 50% შემცირება)
+- [ ] ყველა 10 `skills/omniroute*/SKILL.md` ფაილი საჯაროდ ხელმისაწვდომია უმი GitHub URL საშუალებით
+- [ ] ჩასვლის ოსტატი აჩვენებს „როგორ მუშაობს“ საფეხურის ტური ახალ დაყენებაზე
+- [ ] სახლის დაფის დონის დაფარვის ვიჯეტი აჩვენებს configured/active რაოდენობას
 
 ---
 
@@ -400,11 +420,11 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-განვითარების bump commit აგებულია git plumbing-ით (არანაირი სამუშაო ხე არ არის შეხებული) და არღვევს იმავე ხუთ ფაილს, როგორც ციკლის ღია commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` და `docs/openapi.yaml`. `[4.0.0]` CHANGELOG განყოფილება და მისი i18n სარკეები იხსნება `develop` ზე შემდეგ, მის პირველ PR მდე. სკრიპტი არასოდეს იცვლის npm dist-tags — რეპეტიციებს მათ scratch პაკეტი.
+განვითარების bump commit აგებულია git plumbing-ით (არანაირი სამუშაო ხე არ არის შეხებული) და არღვევს იმავე ხუთ ფაილს, როგორც ციკლის ღია commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` და `docs/openapi.yaml`. `[4.0.0]` CHANGELOG განყოფილება და მისი i18n სარკეები იხსნება `develop` ზე შემდეგ, მის პირველ PR მდე. სკრიპტი არასოდეს ცვლის npm dist-tags — რეპეტიციებს მათ scratch პაკეტი.
 
-### PR წინასწარი გადახედვის არტეფაქტი (აშენეთ ერთხელ, დააწინაურეთ იგივე ბაიტები)
+### PR წინასწარი გადახედვის არტეფაქტი (ერთჯერ აშენება, იგივე ბაიტების პოპულარიზაცია)
 
-`.github/workflows/preview-artifact.yml` აშენებს ერთ საწარმოო tarball-ს PR თავიდან და ადასტურებს ამ ზუსტ კონსტრუქციას (#8084 ნაჭერი (a)). იგივე საცავი მხოლოდ PRs ; არაფერი არ არის გამოქვეყნებული.
+`.github/workflows/preview-artifact.yml` აშენებს ერთ საწარმოო tarball-ს PR თავიდან და ამოწმებს ამ ზუსტ კონსტრუქციას (#8084 ნაჭერი (a)). იგივე საცავი მხოლოდ PRs ; არაფერი არ არის გამოქვეყნებული.
 
 ```bash
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
@@ -414,21 +434,21 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-გაშვება აკეთებს `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, აწყობს tarball-ს, აწარმოებს `npm run check:pack-boot` (ყალბი საიდუმლოებები, ეფემერული მონაცემების dir), ხელახლა შეფუთულია და ფუჭდება, თუ დაიჯესტი არ არის იდენტური, შემდეგ ჩაწერს `artifact-identity.json` (head SHA, საბაზისო SHA, lockfile hash, პლატფორმა, ABI, `scripts/release/artifact-identity.mjs` — ტარბოლი ცალკე სამუშაოში. წინასწარი გადახედვის ხელშეწყობა ნიშნავს ამ tarball-ის დაყენებას: არასოდეს აღადგინოთ წყაროდან.
+გაშვება აკეთებს `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, აწყობს tarball , აწარმოებს `npm run check:pack-boot` (ყალბი საიდუმლოებები, ეფემერული მონაცემების dir), ხელახლა შეფუთულია და ფუჭდება, თუ დაიჯესტი იდენტური არ არის, შემდეგ ჩაიწერს `artifact-identity.json` (head SHA, საბაზისო SHA, lockfile hash, lockfile hash, platform ABI, პოლიტიკა, arch, — `scripts/release/artifact-identity.mjs`). ) და ამოწმებს ტარბოლს ცალკე სამუშაოში. გადახედვის ხელშეწყობა ნიშნავს ამ tarball-ის დაყენებას: არასოდეს აღადგინოთ წყაროდან.
 
 ### გაჭრა (3.9.0, GO შემდეგ)
 
 1. GO ჩაწერილი [LTS_GO_NO_GO.მდ](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` ბეჭდავს `RESULT: READY`.
-3. შექმენით ტოტები `origin` ზე ხელით ბრძანებებით dry-run prints — სკრიპტი უარს ამბობს `origin` ზე გადასვლაზე. განხილული განვითარების commit-ის ხელახლა გამოსაყენებლად, ჯერ გაიარეთ `--execute` რეპეტიცია 3.9.0 წვერით თქვენი ჩანგლის საწინააღმდეგოდ; ის ბეჭდავს ორივე SHAs და იგივე დავალებების შესრულება შესაძლებელია:
+3. შექმენით ტოტები `origin` ზე ხელით ბრძანებებით dry-run prints — სკრიპტი უარს ამბობს `origin` ზე გადასვლაზე. განხილული განვითარების commit-ის ხელახლა გამოსაყენებლად, ჯერ გაუშვით `--execute` რეპეტიცია 3.9.0 წვერით თქვენი ჩანგლის საწინააღმდეგოდ; ის ბეჭდავს ორივე SHAs და იგივე დავალებების შესრულება შესაძლებელია:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
 4. დაიცავით `stable/v3` და `develop` (წესები + შერწყმის რიგში) პირველი PR დაშვებამდე.
-5. მიძინებული სამუშაო ნაკადები ირთვება განშტოების არსებობის მიხედვით: `forward-port.yml` (დააყენებს `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) და `nightly-v4-build.yml` (აშენებს `develop`). გადასვლა-live-მდე დააყენეთ `secrets.FORWARD_PORT_TOKEN` საცავი საიდუმლო (ასე რომ CI მუშაობს ფორვარდ-პორტზე PRs); ღამის გამოქვეყნება გამორთულია მანამ, სანამ მფლობელი არ დააყენებს საცავის ცვლადს `vars.NIGHTLY_PUBLISH` `true` ზე და npm Trusted Publishing მიიღებს `nightly-v4-build.yml`. არხის გარჩევადობა არის `scripts/release/dist-tag.mjs`, იგივე გადამწყვეტს იყენებს `npm-publish.yml`.
-6. გადაამოწმეთ არხები: `npm view omniroute dist-tags --json` აჩვენებს `latest` = 3.9.0 და არ არის `next` / `nightly` სანამ v4 არ გამოქვეყნდება.
+5. მიძინებული სამუშაო ნაკადები ირთვება განშტოების არსებობის მიხედვით: `forward-port.yml` (დააყენებს `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) და `nightly-v4-build.yml` (აშენებს `develop`). გადასვლა-live-მდე დააყენეთ `secrets.FORWARD_PORT_TOKEN` საცავი საიდუმლო (ასე რომ CI მუშაობს ფორვარდ-პორტზე PRs); ღამის გამოქვეყნება გამორთულია მანამ, სანამ მფლობელი არ დააყენებს საცავის ცვლადს `vars.NIGHTLY_PUBLISH` ზე `true` ზე და npm Trusted Publishing მიიღებს `nightly-v4-build.yml`. არხის გარჩევადობა არის `scripts/release/dist-tag.mjs`, იგივე გადამწყვეტს იყენებს `npm-publish.yml`.
+6. გადაამოწმეთ არხები: `npm view omniroute dist-tags --json` აჩვენებს `latest` = 3.9.0 და არ არის `next` / `nightly`, სანამ v4 არ გამოქვეყნდება.
 7. უკან დაბრუნება, საჭიროების შემთხვევაში: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` და `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---

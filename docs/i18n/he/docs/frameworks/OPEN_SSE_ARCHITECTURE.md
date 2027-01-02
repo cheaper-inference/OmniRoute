@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## שרת MCP
+## MCP
 
-`open-sse/mcp-server/` מממש את שרת **Model Context Protocol**:
+`open-sse/mcp-server/` מיישם את** פרוטוקול הקשר דגם** שרת:
 
-- **110 כלים** (ניהול ספקים, שילובים, זיכרון, מטמון, דחיסה, פרוקסי, מיומנויות, משחוק, תוספים, Notion, Obsidian, מאגר מקומי)
-- **3 תעבורות**: stdio, SSE, Streamable HTTP
-- **33 היקפי הרשאה** לצורך הרשאה פרטנית
+- **כְּלֵי עֲבוֹדָה** (ניהול ספקים, שילובים, זיכרון, מטמון, דחיסה, פרוקסי, מיומנויות, gamification, תוספים, Notion, Obsidian, קורפוס מקומי)
+- **3 הובלות** : stdio, SSE, HTTP ניתן להזרמה
+- **היקפים** לקבלת אישור דק
 
-### רישום כלים
+[MCP-SERVER.md](MCP-SERVER.md) יש את ספירת הכלים הנוכחית.
 
-הכלים רשומים כקבצים עצמאיים ב-`open-sse/mcp-server/tools/`, כאשר כל אחד מהם מייצא שם, סכימה, מטפל והיקף הרשאה:
+### רישום כלי
+
+כלים רשומים כקבצים עצמאיים ב- `open-sse/mcp-server/tools/`, כל אחד מייצא שם, סכימה, מטפל והיקף:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### תעבורות
+### הובלות
 
 ```ts
-// stdio (שימוש ב-CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (הזרמה מבוססת HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP מודרני)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### הרשאה
+### הַרשָׁאָה
 
-כל קריאה לכלי עוברת בדיקות היקף הרשאה (`open-sse/mcp-server/auth/`):
+כל קריאת כלי עוברת בדיקות היקף (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -488,13 +490,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/` מחזיקה את שכבת התצורה:
 
-| קוֹבֶץ                          | מַטָרָה                               |
-| ----------------------------- | ---------------------------------- |
-| `providerRegistry.ts`         | רישום מודל צ'אט מעל קטלוג ספקי 590 |
-| `providerModels.ts`           | כינויים של מודלים, מיפוי פורמטים   |
-| `constants.ts`                | פסק זמן, מגבלות, קודי סטטוס        |
-| `defaultThinkingSignature.ts` | חתימת חשיבה Claude ברירת מחדל      |
-| `modelStrip.ts` (בשירותים)    | הפשטת שדה לפי ספק                  |
+| קוֹבֶץ                          | מַטָרָה                                   |
+| ----------------------------- | -------------------------------------- |
+| `providerRegistry.ts`         | רישום מודל צ'אט על פני קטלוג 590 ספקים |
+| `providerModels.ts`           | כינויים של מודלים, מיפוי פורמטים       |
+| `constants.ts`                | פסק זמן, מגבלות, קודי סטטוס            |
+| `defaultThinkingSignature.ts` | חתימת חשיבה Claude ברירת מחדל          |
+| `modelStrip.ts` (בשירותים)    | הפשטת שדה לפי ספק                      |
 
 ### סכימת רישום ספקים
 

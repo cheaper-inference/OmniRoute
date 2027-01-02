@@ -12,13 +12,13 @@ jazykové balíčky a filtry příkazů RTK bez změn v kódu enginu.
 
 ## Balíčky pravidel Caveman
 
-Balíčky pravidel Caveman se nacházejí v:
+Balíčky pravidel Caveman žijí pod:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Každý balíček obsahuje nahrazení, která se aplikují na běžný text po izolování chráněných oblastí.
+Každé balení obsahuje náhrady, které se vztahují na normální prózu po izolaci chráněných oblastí.
 
 ```json
 {
@@ -43,27 +43,26 @@ Každý balíček obsahuje nahrazení, která se aplikují na běžný text po i
 }
 ```
 
-### Pole Caveman
+### Pole jeskynního muže
 
-| Pole                     | Povinné | Popis                                                                            |
-| ------------------------ | ------- | -------------------------------------------------------------------------------- |
-| `language`               | ano     | Klíč jazyka podobný BCP-47, například `en`, `pt-BR`, `es`                        |
-| `category`               | ano     | Název souboru/kategorie balíčku, například `filler` nebo `dedup`                 |
-| `rules`                  | ano     | Pole pravidel nahrazování pomocí regulárních výrazů                              |
-| `rules[].name`           | ano     | Stabilní název pravidla                                                          |
-| `rules[].pattern`        | ano     | Zdroj regulárního výrazu JavaScriptu                                             |
-| `rules[].flags`          | ne      | Příznaky regulárního výrazu JavaScriptu; výchozí hodnota `gi`                    |
-| `rules[].replacement`    | ne      | Řetězec nahrazení nebo záložní hodnota, když `replacementMap` nenalezne shodu    |
-| `rules[].replacementMap` | ne      | Nahrazení pro konkrétní shody, jejichž klíčem je normalizovaný odpovídající text |
-| `rules[].context`        | ne      | `all`, `user`, `assistant` nebo `system`; výchozí hodnota `all`                  |
-| `rules[].category`       | ne      | `filler`, `context`, `structural`, `dedup`, `terse` nebo `ultra`                 |
-| `rules[].minIntensity`   | ne      | `lite`, `full` nebo `ultra`; výchozí hodnota `lite`                              |
-| `rules[].description`    | ne      | Souhrn pravidla čitelný pro člověka                                              |
+| Pole                     | Požadovaný | Popis                                                                      |
+| ------------------------ | ---------- | -------------------------------------------------------------------------- |
+| `language`               | Ano        | klíč jazyka BCP-47-like jako je `en`, `pt-BR`, `es`                        |
+| `category`               | Ano        | Kategorie balení filename/category, například `filler` nebo `dedup`        |
+| `rules`                  | Ano        | Pole pravidel nahrazování regulárních výrazů                               |
+| `rules[].name`           | Ano        | Stabilní název pravidla                                                    |
+| `rules[].pattern`        | Ano        | zdroj regulárního výrazu JavaScript                                        |
+| `rules[].flags`          | žádný      | příznaky regulárního výrazu JavaScript ; výchozí `gi`                      |
+| `rules[].replacement`    | žádný      | Náhradní řetězec nebo záložní, když `replacementMap` chybí                 |
+| `rules[].replacementMap` | žádný      | Náhrady specifické pro shodu klíčované normalizovaným odpovídajícím textem |
+| `rules[].context`        | žádný      | `all`, `user`, `assistant` nebo `system`; výchozí `all`                    |
+| `rules[].category`       | žádný      | `filler`, `context`, `structural`, `dedup`, `terse` nebo `ultra`           |
+| `rules[].minIntensity`   | žádný      | `lite`, `full` nebo `ultra`; výchozí `lite`                                |
+| `rules[].description`    | žádný      | Lidsky čitelné shrnutí pravidel                                            |
 
-Použijte `flags`, pokud záleží na rozlišování velkých a malých písmen, například při odstraňování členů před textem začínajícím malým písmenem,
-aniž by se odstranilo `the OpenAI API`. Použijte `replacementMap`, pokud má jeden regulární výraz více alternativ,
-které vyžadují různé výstupy; balíčky pravidel JSON tak mohou obsahovat pouze data a přitom zachovat chování
-propracovanějších vestavěných nahrazovacích funkcí TypeScriptu.
+Použijte `flags` když záleží na přiřazování velkých a malých písmen, například odstranění článku před psaním malých písmen bez odstranění `the OpenAI API`. Použijte `replacementMap` když má jeden regulární výraz více alternativ, které vyžadují různé výstupy; to zachovává pouze data balíčků pravidel JSON a zároveň zachovává chování bohatších vestavěných funkcí nahrazování TypeScript.
+
+Motor přeskočí zápas, který přichází hned po negaci, jako je `not`, `não` nebo `nicht`. Bez shody by se negace vztahovala na další slovo a z „nešťastného sloučení“ by se stalo „nesloučení“. Pravidla s kategorií `terse` nebo `ultra` jsou vyňata, stejně jako pravidla, jejichž `replacement` obsahuje `$`.
 
 ## Balíčky filtrů RTK
 

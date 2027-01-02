@@ -4,19 +4,17 @@
 
 ---
 
-Suorita `omniroute`-CLI:tä kannettavallasi samalla, kun OmniRoute itse toimii muualla
-(VPS-palvelimella, kotipalvelimella tai toisella Tailnet-verkkosi koneella). Kirjaudut kerran sisään
-komennolla `omniroute connect`, minkä jälkeen **jokainen** CLI-komento kohdistuu kyseiseen
-etäpalvelimeen — samat komennot ja sama tuloste, mutta suoritus tapahtuu etäpalvelimella.
+Suorita `omniroute` CLI kannettavassasi, kun OmniRoute itse toimii jossain muualla ( VPS, kotipalvelin, toinen kone Tailnetissäsi). Kirjaudut sisään kerran komennolla `omniroute connect`, ja siitä lähtien CLI-komennot kohdistavat etäpalvelimeen — samat komennot, sama lähtö, vain suoritettu kaukosäätimellä. Jotkut voivat toimia vain koneella, jolla he käyttävät: katso [Komennot, jotka pysyvät koneessasi](#commands-that-stay-on-your-machine).
 
-Asennettavaa erillistä työkalua ei ole: etätila käyttää tavallista `omniroute`-CLI:tä
-sekä rajattuja **käyttöoikeustunnuksia**.
+Toista asennustyökalua ei ole: etätila on tavallinen `omniroute` CLI plus Scod** pääsytunnukset** .
 
 ```bash
-npm install -g omniroute                 # tavallinen CLI
-omniroute connect 192.168.0.15           # kirjaudu sisään (salasana → rajattu tunnus)
-omniroute models list                    # ← listaa nyt ETÄPALVELIMEN mallit
-omniroute configure codex                # ← kirjoittaa paikallisen Codex-profiilin etäluettelosta
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ CLI vahvistaa sen `GET /api/cli/whoami` kautta ja tallentaa sen aktiivisena kont
 
 ---
 
-## Käyttöalueet
+## Soveltamisalat
 
-Kolme hierarkkista tasoa (`admin ⊃ write ⊃ read`):
+Kolme tasoa, hierarkkinen (`admin ⊃ write ⊃ read`):
 
-| Käyttöalue | Sallitut toiminnot                                                                              |
-| ---------- | ----------------------------------------------------------------------------------------------- |
-| `read`     | luettelointi/tarkastelu — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write`    | luku **+** määritys/käyttöönotto — `setup-codex`, `keys add`, `config set`, yhdistelmät         |
-| `admin`    | kirjoitus **+** hallinta — `tokens`-CRUD, palveluntarjoajien lisäys, palvelut, käytännöt, oauth |
+| Laajuus | Voi tehdä                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------ |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                        |
+| `write` | lukea**+** configure/apply — `setup-codex`, `config set`, yhdistelmät                            |
+| `admin` | kirjoittaa**+** hallita — `tokens` CRUD, lisätä palveluntarjoajia, palveluita, käytäntöjä, oauth |
 
-Palvelin päättelee kunkin reitin edellyttämän käyttöalueen HTTP-metodista
-(`GET`→read, muutokset→write) sekä arkaluonteisten kohteiden admin-sallittujen luettelosta
-(`/api/cli/tokens`, `/api/providers`-muutokset, `/api/oauth`, `/api/services`, …).
-Jos tunnuksen käyttöalue ei riitä, palvelin palauttaa tilakoodin `403` ja selkeän viestin.
+Palvelin päättelee kunkin reitin vaatiman laajuuden HTTP-menetelmästä (`GET` → read, mutaatiot → write) sekä herkkien pintojen järjestelmänvalvojan sallittujen luettelosta (`/api/cli/tokens`, `/api/providers` ja `/api/provider-nodes` mutaatiot, `/api/oauth`, `/api/services`, …). Katso [Hallintatodennus](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Token, jonka laajuus on riittämätön, saa `403` selkeällä viestillä.
 
-> Prosesseja käynnistävät reitit (`/api/services/*`, `/api/mcp/*`, …) pysyvät
-> **vain loopback-yhteyksille sallittuina** — etätunnuksella niitä ei voi koskaan käyttää käyttöalueesta riippumatta.
+> Reitit, jotka synnyttävät prosesseja (`/api/services/*`, `/api/mcp/*`, …) pysyvät** vain takaisinkytkentä** — etätunnus ei voi koskaan tavoittaa heitä laajuudesta riippumatta.
+
+---
+
+## Komennot, jotka jäävät koneellesi
+
+Nämä komennot toimivat tietokannassa, tiedostoissa tai koneen prosesseissa, jossa ne toimivat:
+
+| Komento                                                                                                                                                            | Käytä etäpalvelimelle                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` tavoittaa sen yhteensopivan solmun kohdalla) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                                  |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                                     |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                                    |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                         |
+| `status`                                                                                                                                                           | `health`                                                                            |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | sama komento kyseisessä koneessa                                                    |
+
+Kun annat etäpalvelimen nimeksi `--context` tai `--base-url`, ne pysähtyvät, eivät muuta mitään ja tulostavat sen sijaan käytettävän komennon. Kun se tulee vain aktiivisesta kontekstista tai ympäristöstä, myös `keys add`, `keys list`, `keys remove` ja `providers rotate` pysähtyvät; muut toimivat sinun koneellasi ja sanovat niin.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` ja `combo`-komennot kääntyvät koneen tietokantaan vain, kun kohteena on koneen oma palvelin ja palvelin on pois päältä. Kolme `keys`-komentoa tekevät sen myös silloin, kun kyseisellä palvelimella ei ole niiden tarvitsemaa reittiä. Koneesi oma palvelin tarkoittaa silmukkaosoitetta `PORT` (oletus `20128`), `DASHBOARD_PORT` tai `API_PORT`. Mikä tahansa muu silmukkaportti voi olla tunneli etäpalvelimeen, joten se lasketaan yhdeksi. Koneesi omissa porteissa olevaa tunnelia ei voi erottaa toisistaan: sulje se ennen kuin suoritat nämä komennot.
+
+Jos muutat `PORT` kontekstin tallentamisen jälkeen, `default` konteksti säilyttää vanhan portin ja lasketaan myös etäpalvelimeksi. Tallenna konteksti uudella portilla ja vaihda siihen:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -206,7 +227,7 @@ Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) rekisteröivät a** korjattu**
 | `xai-oauth`      | `http://127.0.0.1:56121/callback`                     |
 | `grok-cli`       | `http://127.0.0.1:56122/callback`                     |
 
-`localhost` siellä tarkoittaa** koneessa, joka käyttää selainta** , kun taas OmniRoute:n PKCE takaisinsoittopalvelin kuuntelee** palvelimen** loopback. Avaa kojelauta LAN -osoitteeseen, kuten `http://192.168.0.15:20128`, ja nämä kaksi eivät koskaan kohtaa: valtuutuskoodi toimitetaan oman kannettavan tietokoneen `localhost:1455` laitteeseen, jossa mikään ei kuuntele, ja palveluntarjoaja epäonnistuu kirjautumisen havaitsematta virhettä.
+`localhost` siellä tarkoittaa** koneessa, joka käyttää selainta** , kun taas OmniRoute:n PKCE takaisinsoittopalvelin kuuntelee** palvelimen** loopback. Avaa kojelauta LAN-osoitteeseen, kuten `http://192.168.0.15:20128`, ja nämä kaksi eivät koskaan kohtaa: valtuutuskoodi toimitetaan oman kannettavan tietokoneen `localhost:1455` laitteeseen, jossa mikään ei kuuntele, ja palveluntarjoaja epäonnistuu kirjautumisen havaitsematta virhettä.
 
 Kojelauta havaitsee tämän ennen ponnahdusikkunan avaamista ja näyttää tunnel-komennon sen sijaan, että annat sisäänkirjautumisen epäonnistua hiljaa (#8046).
 
@@ -225,7 +246,7 @@ Kaksi edelleenlähetystä vaaditaan, ja vain yhden edelleenlähetys epäonnistuu
 
 Vaihda `1455` muotoon `56121`/`56122` kun liität xAI tai Grok CLI, ja `20128` varsinaiseen kojelautaporttiin. Pidä tunneli auki, kunnes yhteys näkyy aktiivisena.
 
-> **Eikö SSH ole pääsyä?** Codex ja Grok CLI hyväksyvät myös liitetyn tunnuksen — the** Liitä API -avain** /** Tuo auth.json** -välilehti yhteysvalintaikkunassa. Tällä polulla ei ole takaisinsoittoa, joten se toimii mistä tahansa lähteestä. Codex hyväksyy lisäksi paljaan käyttöoikeustunnuksen tai `~/.codex/auth.json` -istuntoblobin. Läpinäkyvä Codex henkilökohtainen käyttöoikeustunnus (`at-...`) menee sisään** Käyttöoikeustunnus** -välilehti. Tili tarkistetaan ennen tunnuksen tallentamista. Tokenilla on rajallinen käyttöikä, ja sitä tulee kiertää, vaikka liikkeeseenlaskija ei tarjoaisi voimassaoloaikaa. Paikallisen yhteyden poistaminen ei peruuta ylävirran merkkiä. Kumoa se https://chatgpt.com/admin/access-tokens. ssä Tämä on yhteensopivuus luotettavan yksityisen käyttöönoton virallisen valtuutuksen kanssa, ei hyväksyntä. Omalla käyttöoikeussivulla kuvataan tällä hetkellä Business- ja Enterprise-työtilat; yleiset Codex -todennusdokumentit kuvaavat edelleen Enterprisea.
+> **Eikö SSH ole pääsyä?** Codex ja Grok CLI hyväksyvät myös liitetyn tunnuksen — the** Liitä API-avain** /** Tuo auth.json** -välilehti yhteysvalintaikkunassa. Tällä polulla ei ole takaisinsoittoa, joten se toimii mistä tahansa lähteestä. Codex hyväksyy lisäksi paljaan käyttöoikeustunnuksen tai `~/.codex/auth.json`-istuntoblobin. Läpinäkymätön Codex henkilökohtainen käyttöoikeustunnus (`at-...`) menee sisään** Käyttöoikeustunnus** -välilehti. Tili tarkistetaan ennen tunnuksen tallentamista. Tokenilla on rajallinen käyttöikä, ja sitä tulee kiertää, vaikka liikkeeseenlaskija ei tarjoaisi voimassaoloaikaa. Paikallisen yhteyden poistaminen ei peruuta ylävirran merkkiä. Peruuta se osoitteessa <https://chatgpt.com/admin/access-tokens>. Tämä on yhteensopiva luotettavan yksityisen käyttöönoton virallisen valtuustodistuksen kanssa, ei hyväksyntää. Omalla käyttöoikeussivulla kuvataan tällä hetkellä Business- ja Enterprise-työtilat; yleiset Codex-todennusdokumentit kuvaavat edelleen Enterprisea.
 
 ---
 
@@ -245,90 +266,85 @@ Tunnusta ei voi koskaan myöntää enemmillä oikeuksilla kuin sen luojalla on. 
 
 ---
 
-## Koodauksen CLI-työkalun määrittäminen etäluettelosta
+## Koodauksen CLI määrittäminen etäluettelosta
 
-`omniroute configure` lukee **aktiivisen palvelimen** reaaliaikaisen mallikatalogin ja kirjoittaa asetustiedoston **sinun** koneellesi.
+`omniroute configure` lukee** aktiiviset palvelimet** live-malliluettelo ja kirjoittaa konfiguraation** sinun** kone.
 
 ```bash
 omniroute configure codex
-#   Palveluntarjoajat: glm, kmc, ollamacloud, opencode-go, …
-#   Palveluntarjoaja: glm
-#   Mallin tunnus: glm/glm-5.2
-#   ✔ Kirjoitettu ~/.codex/glm52.config.toml
-#   Käyttö:  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# ei-interaktiivinen
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# pidä usein käytetty malli interaktiivisen valitsimen yläosassa
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Valitsin säilyttää paikallisessa tiedostossa `model-preferences.json` vain mallitunnukset (ei koskaan URL-osoitteita tai tunnistetietoja), rajattuina kontekstin ja CLI-kohteen mukaan. Suosikit näytetään ennen viimeisimpiä valintoja. Käytä `--unfavorite`-lippua poistaaksesi valitun mallin kyseisen kontekstin ja kohteen luettelosta.
+Poimija säilyttää vain mallin IDs (ei koskaan URLs tai valtuustietoja) paikallisessa `model-preferences.json` tiedostossa kontekstin ja CLI kohteen mukaan. Suosikit näytetään ennen viimeaikaisia valintoja; Käytä `--unfavorite` poistaaksesi valitun mallin context/target luettelosta.
 
-Kirjoitettu profiili viittaa päättelyavaimeen ympäristömuuttujan `OMNIROUTE_API_KEY` kautta. Salaisuutta ei kirjoiteta levylle koskaan. Kertaluonteisesta Codex-perusasetuksesta (`[model_providers.omniroute]`-lohko) on lisätietoja tiedostossa [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Kirjoitettu profiili viittaa päättelyavaimeen env var (`OMNIROUTE_API_KEY`) — salaisuutta ei koskaan kirjoiteta levylle. Katso kertaluonteinen Codex perusasetus ( `[model_providers.omniroute]` lohko), katso [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### CLI:n käynnistäminen etäpalvelimelle (asetuksia ei kirjoiteta)
+### CLI käynnistäminen kaukosäätimellä (konfiguraatiota ei kirjoitettu)
 
-`omniroute run <target>` huomioi myös aktiivisen kontekstin: etäpalvelimen perus-URL ja kontekstin tunnistetiedot injektoidaan vain käynnistettyyn prosessiin.
+`omniroute run <target>` kunnioittaa myös aktiivista kontekstia: etätukipohjainen URL ja kontekstin tunnistetiedot syötetään vain synnytettyyn prosessiin.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → etä
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Esikatsele tarkalleen, mitä käynnistettäisiin (vain ympäristömuuttujien nimet, ei arvoja):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Kohteet: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ainoa lähde: `bin/cli/cli-manifest.mjs`). Qwen ja Gemini käynnistyvät väliaikaisessa eristetyssä kotihakemistossa, joka poistetaan lopetettaessa, joten käynnistys ei koskaan koske henkilökohtaisiin työkalujen asetuksiisi eikä vuoda niihin.
+Kohteet: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (yksi lähde: `bin/cli/cli-manifest.mjs`). Qwen ja Gemini toimivat väliaikaisesti eristetyssä kodissa, joka poistetaan poistuttaessa, joten laukaisu ei koskaan kosketa — tai vuoda —-työkaluasi.
 
-### Asennuskomennot CLI-työkaluittain
+### CLI-kohtaiset asennuskomennot
 
-Jokaisella tuetulla CLI-työkalulla on etätietoinen asennuskomento (kaikki noudattavat aktiivista kontekstia tai `--remote <url> --api-key <key>`):
+Jokaisella tuetulla CLI on etätietoinen asennuskomento (kaikki kunnioittavat aktiivista kontekstia tai `--remote <url> --api-key <key>`). Työkalu tarvitsee API avaimen, koska käyttöoikeustunnus ei ole malleille. Komennot, jotka tallentavat avaimen työkalun asetuksiin, ottavat näistä ensimmäisen olemassa olevan: `--api-key`, kontekstiin tallennettu API-avain, `OMNIROUTE_API_KEY`.
 
-| CLI         | Komento                    | Mitä se kirjoittaa                                                                                                                                                                                                     |
-| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml`-profiilit (mallikohtaisesti)                                                                                                                                                             |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (mallikohtaisesti)                                                                                                                                                           |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: palveluntarjoaja `omniroute` openai-yhteensopivalla rajapinnalla ja kaikki katalogin mallit (suorita `opencode -m omniroute/<model>`)                                              |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI-tila) + tulostaa VS Code -laajennuksen asetukset liitettäväksi (OpenAI-yhteensopiva, Base URL **ilman** `/v1`)                                                         |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*`-asetukset: OpenAI-yhteensopiva, Base URL **kanssa** `/v1`                                                                                                 |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **kanssa** `/v1`, avain `${{ secrets.OMNIROUTE_API_KEY }}`-kautta                                                              |
-| Cursor      | `omniroute setup-cursor`   | tulostaa vaiheet sovellukseen (Settings → Models → Override OpenAI Base URL **kanssa** `/v1` + avain + malli). Cursorin asetukset ovat läpinäkymätön SQLite-tietokanta, joten se koskee vain chat-paneelia             |
-| Roo Code    | `omniroute setup-roo`      | kirjoittaa Roo-tuontitiedoston JSON-muodossa (`~/.omniroute/roo-settings.json`) + asettaa `roo-cline.autoImportSettingsPath`-arvon + tulostaa käyttöliittymän vaiheet (OpenAI-yhteensopiva, Base URL **kanssa** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: palveluntarjoaja `openai-compat`, `base_url` **kanssa** `/v1`, avain `$OMNIROUTE_API_KEY`-kautta                                                                                         |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **kanssa** `/v1`, Zed lukee avaimen `$OMNIROUTE_API_KEY`-muuttujasta (ei koskaan kirjoiteta)                                   |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ilman** `/v1` + `GOOSE_MODEL`) + env-resepti                                                                                                  |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ilman** `/v1` + `model: openai/<id>`) + env-resepti (`aider --message --yes`)                                                                                                 |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json`, V4-merkintä `modelProviders.openai` + `OMNIROUTE_API_KEY` tiedostossa `~/.qwen/.env`                                                                                                          |
+| CLI         | Komento                    | Mitä se kirjoittaa                                                                                                                                                                 |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml`-profiilit (mallikohtainen)                                                                                                                           |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (mallikohtainen)                                                                                                                         |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` openai -yhteensopiva palveluntarjoaja jokaisessa luettelomallissa (suorita `opencode -m omniroute/<model>`)                       |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI-tila) + tulostaa VS-koodilaajennusasetukset liitettäväksi (OpenAI-yhteensopiva, Base URL** ilman** `/v1`)                          |
+| Kilo koodi  | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Koodi `kilocode.*` asetukset — OpenAI-yhteensopiva, Base URL** kanssa** `/v1`                                                           |
+| Jatkaa      | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** kanssa** `/v1`, avain `${{ secrets.OMNIROUTE_API_KEY }}` kautta                         |
+| Cursor      | `omniroute setup-cursor`   | tulostaa sovelluksen sisäiset vaiheet (Asetukset → Mallit → Ohita OpenAI Base URL** kanssa** `/v1` + avain + malli). Cursor-asetus on vain läpinäkymätön SQLite —-chat-paneeli     |
+| Roo Code    | `omniroute setup-roo`      | kirjoittaa Roon tuonti JSON (`~/.omniroute/roo-settings.json`) + asettaa `roo-cline.autoImportSettingsPath` + tulostaa UI vaiheet (OpenAI-yhteensopiva, Base URL** kanssa** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` palveluntarjoaja, `base_url`** kanssa** `/v1`, avain `$OMNIROUTE_API_KEY` kautta                                                    |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **with** `/v1`, key read by Zed from `$OMNIROUTE_API_KEY` (never written)                 |
+| Hanhi       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** ilman** `/v1` + `GOOSE_MODEL`) + env -resepti                                                             |
+| Aideri      | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** ilman** `/v1` + `model: openai/<id>`) + env resepti (`aider --message --yes`)                                                             |
+| Qwen koodi  | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` merkintä + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                |
 
 ```bash
-# OpenCode (openai-yhteensopiva palveluntarjoaja, kaikki katalogin mallit, etä-VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # pidä vain vastaavat mallit
-opencode -m omniroute/glm/glm-5.2 "..."          # vie ensin OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCodella on myös rikkaampi **plugin**-integraatio: `omniroute setup opencode`
-> (nyt etätietoinen `--remote`-lipun kautta) asentaa paketin `@omniroute/opencode-plugin`.
-> `setup-opencode` on kevyempi openai-yhteensopiva vaihtoehto. API-avainta viitataan
-> `{env:OMNIROUTE_API_KEY}`-muodossa, eikä sitä kirjoiteta koskaan levylle.
+> OpenCode on myös rikkaampi** laajennus** integrointi: `omniroute setup opencode` (nyt etätietoinen `--remote` kautta) asentaa `@omniroute/opencode-plugin`. `setup-opencode` on kevyt openai-yhteensopiva vaihtoehto. API-avaimeen viitataan `{env:OMNIROUTE_API_KEY}` kautta — jota ei koskaan kirjoiteta levylle.
 >
-> OpenCode v2:ssa käytä sen sijaan pakettia `@omniroute/opencode-plugin-v2`: sama katalogi,
-> mutta eri latauskontrakti. Se lukee avaimen OpenCoden omasta tunnistetietovarastosta,
-> kun integraatio on yhdistetty, joten etägateway ei tarvitse avainta `opencode.json`-tiedostossa lainkaan.
+> Käytä OpenCode v2:ssa sen sijaan `@omniroute/opencode-plugin-v2` :tä: sama luettelo, eri lataussopimus. Se lukee avaimen OpenCode:n omasta tunnistetietovarastosta, kun integrointi on yhdistetty, joten etäyhdyskäytävä ei tarvitse avainta `opencode.json` ssä ollenkaan.
 
 ---
 
 ## Kontekstien hallinta (palvelimien välillä vaihtaminen)
 
-**Konteksti** on tallennettu palvelin (baseUrl + tunnistetieto + laajuus). `omniroute connect` luo sellaisen ja tekee siitä aktiivisen; siitä eteenpäin jokainen komento kohdistuu siihen. Hallitse ja vaihda niiden välillä komennolla `omniroute contexts`:
+A** yhteydessä** on tallennettu palvelin (baseUrl + credential + Scope). `omniroute connect` luo sellaisen ja aktivoi sen; siitä lähtien komennot kohdistuvat siihen. Hallitse ja vaihda niitä `omniroute contexts` lla:
 
 ```bash
-omniroute contexts list            # kaikki kontekstit; aktiivinen on merkitty ●
-omniroute contexts current         # aktiivinen palvelin, todennustila, laajuus
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -337,43 +353,56 @@ omniroute contexts current         # aktiivinen palvelin, todennustila, laajuus
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Vaihda palvelimia** – jokainen seuraava komento noudattaa aktiivista kontekstia:
+**Vaihda palvelimia** —-komennot seuraavat aktiivista kontekstia, paitsi [ne, jotka jäävät koneellesi](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → kaikki komennot kohdistuvat nyt etä-VPS:ään
-omniroute tokens list              #   (ajetaan VPS:ää vasten)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → takaisin localhostiin
-omniroute tokens list              #   (ajetaan paikallista palvelinta vasten)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Lisää konteksti manuaalisesti** (`connect`-komennon sijaan), tarkastele tai nimeä uudelleen:
+**Valitse yhden komennon palvelin** ilman vaihtoa. `--context` nimeää tallennetun palvelimen, `--base-url` ottaa minkä tahansa osoitteen ja `--api-key` on lähetysavain. Ne toimivat ennen ja jälkeen komennon:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Järjestys on: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, aktiivinen konteksti. `launch`, `launch-codex`, `fcc-claude` ja `setup-*`-komennot eivät lue `OMNIROUTE_BASE_URL`. Komennossa, jossa on myös `--port`, `--base-url` ja `--context` voittaa sen.
+- Kontekstin tunnistetiedot menevät vain kyseisen kontekstin palvelimelle.
+- Tyhjä arvo ja konteksti, jota ei ole tallennettu, ovat virheitä, eikä pyyntöä lähetetä.
+- Komento, joka lähettää muutoksen toiselle palvelimelle tai pyytää sinua vahvistamaan sen, tulostaa ensin osoitteen stderr:iin: `Server: https://staging.example.com:20128`. `--quiet` piilottaa sen.
+- Muutamat komennot käyttävät jotakin näistä nimistä jollekin muulle. `nodes add` jälkeen `--base-url` on solmun osoite; `cost` jälkeen `--api-key` näyttää vain avaimen, jolla on sama nimi tai tunnus. Ennen komentoa molemmat valitsevat edelleen palvelimen ja avaimen.
+
+**Lisää konteksti manuaalisesti** ( `connect` sijaan), tarkasta tai nimeä uudelleen:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # yhden kontekstin kaikki tiedot
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Poista konteksti** – pyytää vahvistusta; ohita se `--yes`-lipulla (tarvitaan skripteissä / ei-interaktiivisissa kuorissa, jotka muuten kieltäytyvät turvallisesti):
+**Poista konteksti** — pyytää vahvistusta; ohita se antamalla `--yes` (pakollinen komentosarjoille / ei-interaktiivisille komentotulkeille, jotka muuten hylätään turvallisesti):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default`-kontekstia (localhost) ei voi poistaa. Aktiivisen kontekstin poistaminen palauttaa oletukseksi `default`-kontekstin. Vinkki: kontekstin poistaminen poistaa vain **paikallisesti** tallennetun tunnistetiedon – kumoa tunnus palvelimelta komennolla `omniroute tokens revoke <id>` poistaaksesi pääsyn kokonaan.
+> `default` (localhost) ei voi poistaa. Aktiivisen kontekstin poistaminen palaa kohtaan `default`. Vinkki: kontekstin poistaminen vain pudottaa** paikallinen** tallennetut valtuustiedot — peruuttaa palvelimen tunnuksen `omniroute tokens revoke <id>` llä estääksesi pääsyn.
 
-**Vie / tuo** konteksteja (esim. siirtääksesi niitä koneiden välillä). Vienti jättää tunnistetiedot oletuksena pois, mukaan lukien tiedostovarmistuksen tallentamat tunnistetiedot. Käytä `--include-secrets`-lippua eksplisiittisesti, kun tarvitaan siirrettävä tunnistetietoja sisältävä varmuuskopio:
+**Vienti / tuonti** konteksteihin (esim. siirtämään niitä koneiden välillä). Viedissä kirjautumistiedot jätetään pois oletusarvoisesti, mukaan lukien varatiedoston tallentamat tunnistetiedot. Käytä `--include-secrets` nimenomaisesti, kun tarvitaan kannettava valtuustietoa sisältävä varmuuskopio:
 
 ```bash
-omniroute contexts export --out contexts.json     # sensuroitu; oletuskohde: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ylikirjoita; --merge säilyttää olemassa olevat
-omniroute contexts migrate --yes                  # siirrä vanhat selväkieliset tunnukset avainnippuun
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ratkaisee avainnippuviittaukset ennen vientiä ja epäonnistuu, jos jotakin viitattua tunnistetietoa ei voida lukea. `--no-secrets` on aina etusijalla. Vientitiedostot kirjoitetaan atomisesti tilassa `0600`. Käsittele eksplisiittistä salaisuuksia sisältävää vientiä salaisena materiaalina. Päätteettömissä järjestelmissä, joissa ei ole käyttökelpoista käyttöjärjestelmän avainnippua, CLI palautuu `config.json`-tiedostoon tilassa `0600` ja tulostaa kertaluonteisen varoituksen; oletusvienti pysyy sensuroituna tässä tilassa.
+`--include-secrets` ratkaisee avainnipuviittaukset ennen vientiä ja epäonnistuu, jos mitään viitattua valtuustietoa ei voida lukea. `--no-secrets` on aina etusijalla. Vientitiedostot kirjoitetaan atomisesti mode `0600` llä . Käsittele eksplisiittistä salaisuutta sisältävää vientiä salaisena materiaalina. Päättömässä järjestelmässä ilman käyttökelpoista OS-avainnippua CLI palautuu `config.json`-tilaan `0600`-tilassa ja tulostaa kertavaroituksen; oletusvienti jää poistetuksi tässä tilassa.
 
 ---
 

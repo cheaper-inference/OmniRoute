@@ -30,13 +30,12 @@ Surveillance   ← RÉORGANISÉ (groupe B, plan 16)
 
 Préfixe du chemin : `/dashboard/costs/`
 
-| Article               | URL                                  | Description                                             |
-| --------------------- | ------------------------------------ | ------------------------------------------------------- |
-| Aperçu                | `/dashboard/costs`                   | Tableau de bord des coûts agrégés (déplacé d'Analytics) |
-| Tarifs                | `/dashboard/costs/pricing`           | Tableau de prix par modèle                              |
-| Budget                | `/dashboard/costs/budget`            | Seuils budgétaires alertes +                            |
-| Partage de quotas     | `/dashboard/costs/quota-share`       | Utilisation + dans les pools de partage de quotas       |
-| Configuration du plan | `/dashboard/costs/quota-share/plans` | Remplacements de forfait par fournisseur                |
+| Article           | URL                            | Description                                                   |
+| ----------------- | ------------------------------ | ------------------------------------------------------------- |
+| Aperçu            | `/dashboard/costs`             | Tableau de bord des coûts agrégés (déplacé d'Analytics)       |
+| Tarifs            | `/dashboard/costs/pricing`     | Tableau de prix par modèle                                    |
+| Budget            | `/dashboard/costs/budget`      | Seuils budgétaires alertes +                                  |
+| Partage de quotas | `/dashboard/costs/quota-share` | Pools de partage de quotas, limites du forfait et utilisation |
 
 **Raisonnement** : La tarification, le budget et le partage de quotas étaient auparavant sous `Monitoring > Costs Parameters`. Les déplacer vers une section dédiée de niveau supérieur les rend détectables sans naviguer dans les outils d'observabilité.
 

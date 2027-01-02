@@ -16,30 +16,20 @@ pasfhocal a sholáthar gach uair a ritear iad.
 
 ## Conas a oibríonn sé
 
-1. Léann `getMachineTokenSync()` aitheantas crua-earraí an mheaisín trí `node-machine-id`
-   (úsáidtear teaghrán folamh mar chúltaca má theipeann air, rud a dhíchumasaíonn fíordheimhniú CLI).
-2. Ríomhann sé `HMAC-SHA256(machine_id, salt)` agus tugann sé ar ais an achoimre
-   heicsidheachúlach iomlán 64-charachtar — comhartha cinntitheach, do-aisiompaithe atá ceangailte leis an meaisín seo.
-3. Ní sheolann an CLI an comhartha mar `x-omniroute-cli-token` ach amháin nuair is
-   URL aisfhillte follasach é an ceann scríbe réitithe (`localhost`, `127.0.0.0/8`, nó
-   IPv6 aisfhillte). Úsáideann iarratais a iompraíonn an comhartha `redirect: error`, ionas nach féidir le
-   hatreorú áitiúil é a chur ar aghaidh chuig foinse eile. Úsáideann comhthéacsanna cianda
-   comharthaí rochtana a bhfuil raon feidhme acu ina ionad sin. Mura bhfuil an díorthú ar fáil, fágann an CLI an ceanntásc ar lár
-   agus tuairiscíonn `omniroute doctor` an teip seachas glacadh le comhartha folamh
-   mar chomhartha bailí.
-4. Athríomhann an freastalaí (`src/server/authz/policies/management.ts`) an
-   comhartha a bhfuiltear ag súil leis leis an salann céanna agus cuireann sé i gcomparáid é trí `timingSafeEqual` chun
-   eastóscadh bunaithe ar uainiú a chosc.
+1. Léann `getMachineTokenSync()` an meaisín crua-earraí ID via `node-machine-id` (titeann sé ar ais go dtí teaghrán folamh nuair a theipeann air, ag díchumasú CLI auth).
+2. Ríomhann sé `HMAC-SHA256(machine_id, salt)` agus cuireann sé ar ais an díleá heicsidheachúlach 64-char iomlán —, comhartha cinntitheach, neamh-inchúlaithe atá ceangailte leis an meaisín seo.
+3. Seolann an CLI an comhartha mar `x-omniroute-cli-token` amháin chuig freastalaí an mheaisín seo: loopback URL (`localhost`, `127.0.0.0/8`, nó loopback IPv6) ar phort an fhreastalaí sin. Sin iad na calafoirt i `PORT` (20128 nuair nach bhfuil sé socraithe), `DASHBOARD_PORT` agus `API_PORT`, agus na cinn a scríobh an freastalaí reatha i `<DATA_DIR>/server/.ports/`. Is féidir le clár eile freagairt ar aon phort eile, mar sin bain úsáid as eochair API nó comhthéacs ansin. Téann comhartha a shocraigh tú i `OMNIROUTE_CLI_TOKEN` chuig aon loopback URL. Úsáideann iarratais a iompraíonn an comhartha `redirect: error`, mar sin ní féidir le atreorú áitiúil é a chur ar aghaidh chuig tionscnamh eile. Úsáideann comhthéacsanna iargúlta comharthaí rochtana scóipe ina ionad sin. Mura bhfuil an díorthú ar fáil, fágann an CLI an ceanntásc ar lár agus tuairiscíonn `omniroute doctor` an teip in ionad a bheith ag caitheamh le comhartha folamh mar chomhartha bailí.
+4. Ríomhann an freastalaí (`src/server/authz/policies/management.ts`) an comhartha ionchais leis an salann céanna agus déanann sé comparáid trí `timingSafeEqual` chun eastóscadh bunaithe ar am a chosc.
 
 ## Airíonna slándála
 
-| Airí                                  | Sonra                                                                                                                                                                                                                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Aisfhilleadh amháin**               | Ní ghlactar leis ach nuair a léiríonn stampa iontaofa logántachta an chomhghleacaí ar an bhfreastalaí (arna dhíorthú ó fhíorsheoladh TCP an chomhghleacaí) gur seoladh aisfhillte atá ann. Ní chuirtear muinín riamh sa cheanntásc `Host` atá faoi rialú an chliaint chun logántacht a chinneadh. |
-| **Comparáid ama thairisigh**          | Cuireann `crypto.timingSafeEqual` cosc ar ionsaithe uainithe.                                                                                                                                                                                                                                     |
-| **Do-aisiompaithe**                   | Ní féidir aitheantas an mheaisín a aisghabháil ó aschur HMAC.                                                                                                                                                                                                                                     |
-| **Gan seachaint na cosanta `always`** | Déantar `isAlwaysProtectedPath()` a mheas roimh sheiceáil chomhartha CLI. Éilíonn `/api/shutdown` agus `/api/settings/database` JWT i gcónaí.                                                                                                                                                     |
-| **Do-onnmhairithe**                   | Ní scríobhtar an comhartha ar diosca ná ní logáiltear riamh é.                                                                                                                                                                                                                                    |
+| Maoin                                 | Sonraigh                                                                                                                                                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Lúb siar amháin**                   | Ní ghlactar leis ach amháin nuair a deir stampa piara-ceannais iontaofa an fhreastalaí (díorthaithe ón seoladh piaraí TCP fíor) loopback. Ní chuirtear muinín riamh as an gceanntásc cliant-rialaithe `Host` don cheantar. |
+| **Déan comparáid idir am tairiseach** | `crypto.timingSafeEqual` cosc ar ionsaithe uainiúcháin.                                                                                                                                                                    |
+| **Neamh-inchúlaithe**                 | Ní féidir le haschur HMAC an t-aitheantas meaisín a aisghabháil.                                                                                                                                                           |
+| **Ar bhealaí `always` -protected**    | Glactar leis, mar atá ar na bealaí bainistíochta eile: déantar an comhartha a sheiceáil roimh `isAlwaysProtectedPath()`, rud a choinníonn na bealaí seo faoi ghlas ach amháin nuair a bhíonn logáil isteach díchumasaithe. |
+| **Neamh-onnmhairithe**                | Ní scríobhtar chomhartha ar dhiosca nó ní logáiltear riamh é.                                                                                                                                                              |
 
 ## Salann réamhshocraithe (randamach do gach suiteáil)
 
@@ -81,14 +71,16 @@ rud é go mbaineann `machine-id` leis an ngléas (ní leis an úsáideoir) agus 
 
 ## Comhaid
 
-| Comhad                                    | Cuspóir                                            |
-| ----------------------------------------- | -------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Díorthú comhartha (`getMachineTokenSync`)          |
-| `bin/cli/utils/cliToken.mjs`              | Macasamhail ar thaobh an CLI den díorthú céanna    |
-| `<DATA_DIR>/cli-token-salt.json`          | Salann randamach marthanach in aghaidh na suiteála |
-| `src/server/authz/headers.ts`             | Tairiseach `CLI_TOKEN_HEADER`                      |
-| `src/server/authz/policies/management.ts` | Fíorú ar thaobh an fhreastalaí                     |
-| `src/server/authz/routeGuard.ts`          | Seiceáil óstaigh lúb-ais (`isLoopbackHost`)        |
+| Comhad                                    | Cuspóir                                     |
+| ----------------------------------------- | ------------------------------------------- |
+| `src/lib/machineToken.ts`                 | díorthú comhartha (`getMachineTokenSync`)   |
+| `bin/cli/utils/cliToken.mjs`              | Scáthán taobh CLI den díorthú céanna        |
+| `<DATA_DIR>/cli-token-salt.json`          | Salann randamach in aghaidh na suiteála fós |
+| `<DATA_DIR>/server/.ports/`               | Pid agus poirt na bhfreastalaithe reatha    |
+| `src/lib/runtime/serverPortsFile.ts`      | Scríobhann sé na comhaid i `server/.ports/` |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` tairiseach               |
+| `src/server/authz/policies/management.ts` | Fíorú ar thaobh an fhreastalaí              |
+| `src/server/authz/routeGuard.ts`          | Seiceáil óstach loopback (`isLoopbackHost`) |
 
 ## Féach freisin
 

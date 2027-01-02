@@ -414,15 +414,17 @@ Typowe tłumaczenia:
 
 ## Serwer MCP
 
-`open-sse/mcp-server/` implementuje serwer **Model Context Protocol**:
+`open-sse/mcp-server/` implementuje** Modelowy protokół kontekstowy** serwer:
 
-- **107 deduplikowanych narzędzi** (zarządzanie providerami, combo, memory, cache, compression, 1proxy, skills)
-- **3 transporty**: stdio, SSE, Streamable HTTP
-- **32 scopes** do drobnoziarnistej autoryzacji
+- **Narzędzia** (zarządzanie dostawcami, kombinacje, pamięć, pamięć podręczna, kompresja, proxy, umiejętności, grywalizacja, wtyczki, Notion, Obsidian, korpus lokalny)
+- **3 transporty** : stdio, SSE, Streamowalne HTTP
+- **Zakresy** w celu uzyskania szczegółowej autoryzacji
 
-### Rejestracja narzędzi
+[MCP-SERVER.md](MCP-SERVER.md) ma aktualną liczbę narzędzi.
 
-Narzędzia są rejestrowane jako samodzielne pliki w `open-sse/mcp-server/tools/`; każdy eksportuje name, schema, handler i scope:
+### Rejestracja narzędzia
+
+Narzędzia są rejestrowane jako samodzielne pliki w `open-sse/mcp-server/tools/`, każdy eksportuje nazwę, schemat, procedurę obsługi i zakres:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -451,9 +453,9 @@ startMcpSse(server, port);
 startMcpStreamable(server, port);
 ```
 
-### Autoryzacja
+### Upoważnienie
 
-Każde wywołanie narzędzia przechodzi przez sprawdzenie scope (`open-sse/mcp-server/auth/`):
+Każde wywołanie narzędzia przechodzi kontrolę zakresu (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -497,7 +499,7 @@ Obsługuje:
 
 | Plik                          | Zamiar                                              |
 | ----------------------------- | --------------------------------------------------- |
-| `providerRegistry.ts`         | Rejestracja w modelu czatu w katalogu dostawców 590 |
+| `providerRegistry.ts`         | Rejestracja w modelu czatu w katalogu 590 dostawców |
 | `providerModels.ts`           | Aliasy modeli, mapowanie formatów                   |
 | `constants.ts`                | Limity czasu, limity, kody stanu                    |
 | `defaultThinkingSignature.ts` | Domyślny podpis myślenia Claude                     |

@@ -45,9 +45,9 @@ Ana sarrafa A2A ta maɓallin kunnawa na **Endpoints → A2A**, kuma a tsohuwa a 
 
 ## Hanyoyin JSON-RPC 2.0
 
-### `message/send` — Aiwatarwa Mai Jira
+### `message/send` — Aiki tare
 
-Yana aika saƙo zuwa wata ƙwarewa kuma yana jiran cikakkiyar amsa.
+Yana aika sako zuwa gwaninta kuma yana jiran cikakken amsa.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Ga `smart-routing`, `metadata.combo` takamaiman maye ne na
-`metadata.model` don buƙatar gateway; ana aika shi a matsayin ainihin `model`,
-ba a matsayin filin JSON na `x-combo` da ake yin watsi da shi ba. Har yanzu ana
-aiwatar da ƙa'idar maɓallin API ta gateway da izini ga kowane manufa. Ana ƙin combo mara inganci ko wanda babu komai a cikinsa.
+Don `smart-routing`, `metadata.combo` bayyanannen soke `metadata.model` ne don buƙatar ƙofa; ana aika shi a matsayin ainihin `model`, ba kamar filin `x-combo` JSON aka yi watsi da shi ba. Maɓallin API na al'ada na ƙofa da ba da izini na kowane manufa har yanzu yana aiki. An ƙi haɗin haɗin mara inganci ko mara amfani.
 
-Sakamakon yana bayyana `requested_combo` (niyyar mai kira), `dispatched_model`
-(ainihin buƙatar gateway), `response_model` (amsar gateway) da
-`confirmed_combo`. Filin ƙarshe yana zama `null` sai idan gateway ya bayyana
-combo a sarari. Bayanai na shawarar A2A suna danganta aiwatarwa ne kawai ga
-combo da aka tabbatar, tare da riƙe buƙatar da ba a tabbatar ba a matsayin `requestedCombo`.
+Sakamakon yana fallasa `requested_combo` (nufin mai kira), `dispatched_model` (ainihin buƙatun ƙofa), `response_model` (amsar ƙofa) da `confirmed_combo`. Filin ƙarshe shine `null` sai dai idan ƙofa ta bayyana haɗakarwa. A2A yanke shawara yana ba da izinin aiwatar da kisa kawai zuwa haɗakar da aka tabbatar, yana riƙe da buƙatar da ba a tabbatar da ita azaman `requestedCombo`.
 
-**Amsa:**
+**Martani:**
 
 ```json
 {
@@ -101,9 +94,43 @@ combo da aka tabbatar, tare da riƙe buƙatar da ba a tabbatar ba a matsayin `re
 }
 ```
 
-### `message/stream` — Yawo ta SSE
+#### Yanayin mara toshewa — `configuration.returnImmediately`
 
-Daidai yake da `message/send`, amma yana mayar da Server-Sent Events don yawo a ainihin lokaci.
+`message/send` yana jiran gwaninta ta tsohuwa. Tare da `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; proto suna kuma ana karɓar `return_immediately` ), amsa yana dawowa da zarar an ƙirƙiri aikin, yayin da fasaha ke ci gaba da gudana. A bi aikin da `tasks/get` har sai yanayinsa ya kasance `completed` (kayan tarihi suna kan aikin), `failed` (wani fasaha da ta gaza barin kayan aikin `error` guda ɗaya yana ɗauke da saƙo; aikin da ya wuce TTL ɗinsa yana da tsararru `artifacts` mara komai kuma shigarsa ta ƙarshe `events` tana ɗauke da saƙo, `Task expired` ko `TTL expired`) ko `cancelled`. Sakamakon gwanintar `metadata` (na `smart-routing`: bayani na jagora, ambulaf farashin, hukuncin siyasa) ba a adana shi akan aikin: `tasks/get` yana dawo da kayan tarihi, kuma kawai amsawar toshewa ko rafi yana ɗaukar metadata.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Martani:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Wanda ake kira da `SendMessage`, wannan bukata ta amsa `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Abokin ciniki na A2A 1.0 sannan ya bi aikin tare da `GetTask` kuma ya dakatar da shi da `CancelTask`.
+
+Wani ɗawainiya yana ɗaukar mintuna 5: wanda har yanzu yana gudana lokacin da TTL ɗinsa ya ƙare ana alamar `failed`. Har ila yau, fasaha `smart-routing` yana iyakance kiransa na sama, 30 s ta tsohuwa; saita `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` don dogon buƙatun.
+
+### `message/stream` — SSE Streaming
+
+Daidai da `message/send` amma yana dawo da abubuwan da aka aiko da Sabar don yawo na ainihi.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Abubuwan da Suka Faru na SSE:**
+**abubuwan da SSE faru:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Duba Matsayin Aiki
+### `tasks/get` — Tambaya Matsayin Task
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Soke Aiki
+Sunan A2A 1.0 shine `GetTask`, tare da aikin a cikin `params.id`. Sakamakonsa shine aikin da kansa, ba tare da abin rufe `task` : jihar tana cikin `status.state` (`"TASK_STATE_COMPLETED"`), rubutun aikin da aka kammala yana cikin `artifacts` kuma a cikin `status.message`, kuma aikin da ya kasa ya ce dalilin da ya sa a cikin `status.message`.
+
+### `tasks/cancel` — Soke wani Aiki
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Sunan A2A 1.0 shine `CancelTask`. Yana mayar da aikin kamar yadda `GetTask` yake yi, tare da jihar `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute ta fallasa ƙwarewar A2A guda 6 da aka haɗa cikin `src/lib/a2a/taskEx
 | Rahoton Lafiya   | `health-report`      | Haɗa mai watsewar kewayawa, sanyi, yanayin kulle kowane mai bayarwa                                                                                       | lafiya, juriya          | "Nuna halin kiwon lafiya na duk masu bayarwa"                |
 | Ƙarfin Lissafi   | `list-capabilities`  | Yana dawo da cikakken katalogin Ƙwararrun Agent 45 (23 API + 21 CLI + 1 config) azaman tebur mai alamar tare da danyen SKILL.md URLs don allurar mahallin | catalog, ganowa, basira | "Jera duk damar OmniRoute "                                  |
 
-> Katin Agent ya kamata a kiyaye shi daidai da kundin mai ba da 590 mai rai; Ƙididdigar masu badawa da free/no-auth metadata an samo su daga wurin yin rajistar lokacin aiki.
+> Katin Wakilin yakamata a kiyaye shi daidai da kundin mai ba da 590 mai rai; Ƙididdigar masu badawa da free/no-auth metadata an samo su daga wurin yin rajistar lokacin aiki.
 
 ### `list-capabilities` Skill Detail
 

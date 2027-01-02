@@ -464,45 +464,43 @@ on pöördumatu: algne tekst kirjutatakse üle.
 
 ## REST API
 
-Kõik lõpp-punktid nõuavad halduse autentimist (`requireManagementAuth`).
+Kõik lõpp-punktid nõuavad haldamise autentimist (`requireManagementAuth`).
 
-### Mälu põhilõpp-punktid (olemasolevad + uuendatud)
+### Põhimälu lõpp-punktid (olemasolev + on värskendatud)
 
-| Meetod   | Tee                  | Kirjeldus                                                                                                                                                                                                  |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Lehekülgedeks jaotatud loend filtritega: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Vastus sisaldab `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                 |
-| `POST`   | `/api/memory`        | Kirje loomine (Zod-valideeritud: `content`, `key`, valikulised `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Kutsub välja `createMemory()`, mis teeb `(apiKeyId, key)` alusel upsert-toimingu |
-| `GET`    | `/api/memory/[id]`   | Ühe kirje toomine UUID alusel                                                                                                                                                                              |
-| `PUT`    | `/api/memory/[id]`   | Kirje väljade (`type`, `key`, `content`, `metadata`) uuendamine. Keha: `MemoryUpdatePutSchema`. Kui manustamise allikas on saadaval, sünkroonib ka vektori.                                                |
-| `DELETE` | `/api/memory/[id]`   | Kirje kustutamine; kustutab selle ka `vec_memories`-st (D15) ja võimaluse korral Qdrantist. Puuduva kirje korral tagastab 404.                                                                             |
-| `GET`    | `/api/memory/health` | Käivitab `verifyExtractionPipeline("health-check")` — loomise→loendi→kustutamise täistsükkel. Tagastab `{working, latencyMs, error?}`                                                                      |
+| meetod   | Tee                  | Kirjeldus                                                                                                                                                                                                                                                                                         |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Leheküljega loend filtritega: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Vastus sisaldab `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                   |
+| `POST`   | `/api/memory`        | Loo kirje (Zod-validated: `content`, `key`, valikuline `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Kutsub `createMemory()`, mis ühendab `(apiKeyId, key)`                                                                                                                          |
+| `GET`    | `/api/memory/[id]`   | Hankige UUID üks kirje                                                                                                                                                                                                                                                                            |
+| `PUT`    | `/api/memory/[id]`   | Värskendage sisestusvälju (`type`, `key`, `content`, `metadata`, `apiKeyId`). Korpus: `MemoryUpdatePutSchema`. Sünkroonib ka vektori, kui manustamisallikas on saadaval. Tagastab 400, kui `apiKeyId` ei ole olemasolev võti, ja 409, kui uus `apiKeyId` või `key` sobib sama võtme teise mäluga. |
+| `DELETE` | `/api/memory/[id]`   | Kustuta kirje; kustutab ka `vec_memories` (D15) ja Qdrant best-effort alt. Tagastab 404, kui see puudub.                                                                                                                                                                                          |
+| `GET`    | `/api/memory/health` | Käivitab `verifyExtractionPipeline("health-check")` — edasi-tagasi → loendi loo → delete. Tagastab `{working, latencyMs, error?}`                                                                                                                                                                 |
 
 ### Uued mälumootori lõpp-punktid (plaan 21)
 
-| Meetod | Tee                               | Kirjeldus                                                                                                                                                                              |
-| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Funktsiooni `retrieveMemories` kuivkäivitus — tagastab skoori, taseme ja tokenitega järjestatud tulemused. Keha: `RetrievePreviewSchema`. EI sisesta ega muuda mälukirjeid.            |
-| `GET`  | `/api/memory/embedding-providers` | Loetleb manustamismudelitega pakkujad ja näitab, milliste jaoks on API-võti seadistatud.                                                                                               |
-| `GET`  | `/api/memory/engine-status`       | Tagastab mootori täieliku oleku: märksõnatase, manustamise lahendus, vektorihoidla statistika, Qdranti seisund ja ümberjärjestamise konfiguratsioon. Kuju: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Käivitab mälu tihendamise käsitsi. Keha: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Tagastab `{candidates, tokensSaved}`.                                       |
-| `POST` | `/api/memory/reindex`             | Käivitab `needs_reindex=1` mälukirjete vektorindeksi uuesti koostamise. Keha: `MemoryReindexSchema` (`force`). Tagastab `{started, pending}`.                                          |
+| meetod | Tee                               | Kirjeldus                                                                                                                                                                                         |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Kuivtöö `retrieveMemories` — tagastab järjestatud tulemused koos skoori, taseme ja märkidega. Korpus: `RetrievePreviewSchema`. Kas NOT sisestab või muudab mälestusi.                             |
+| `GET`  | `/api/memory/embedding-providers` | Loetleb manustamismudelitega pakkujad, näidates, millistel on konfigureeritud API klahv.                                                                                                          |
+| `GET`  | `/api/memory/engine-status`       | Tagastab mootori täieliku oleku: märksõna tasand, manustamise eraldusvõime, vektorite salvestamise statistika, Qdrant tervis, ümberpaigutamise konfiguratsioon. Kuju: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Käivitage käsitsi mälu tihendamine. Kere: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Tagastab `{candidates, tokensSaved}`.                                                 |
+| `POST` | `/api/memory/reindex`             | Mälude vektori uuesti indekseerimine `needs_reindex=1` abil. Korpus: `MemoryReindexSchema` (`force`). Tagastab `{started, pending}`.                                                              |
 
-### Seadete lõpp-punktid
+### Seadistused lõpp-punktid
 
-| Meetod | Tee                                     | Kirjeldus                                                                                              |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/settings/memory`                  | Praegune normaliseeritud `MemorySettingsExtended` (7 uut välja + pärandväljad)                         |
-| `PUT`  | `/api/settings/memory`                  | Mis tahes välja uuendamine skeemist `MemorySettingsExtendedSchema` (kokku 12 välja)                    |
-| `GET`  | `/api/settings/qdrant`                  | Praegused Qdranti seaded (`QdrantSettingsSchema`)                                                      |
-| `PUT`  | `/api/settings/qdrant`                  | Qdranti seadete uuendamine. Keha: `QdrantSettingsUpdateSchema`. `apiKey` = tühi string eemaldab võtme. |
-| `GET`  | `/api/settings/qdrant/health`           | Elusoleku kontroll seadistatud Qdranti eksemplari suhtes. Tagastab `QdrantHealthResultSchema`.         |
-| `POST` | `/api/settings/qdrant/search`           | Semantilise otsingu test Qdranti suhtes. Keha: `QdrantSearchSchema` (`query`, `topK`).                 |
-| `POST` | `/api/settings/qdrant/cleanup`          | Aegunud / vanade mälukirjete Qdranti punktide eemaldamine.                                             |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Qdranti jaoks saadaolevate manustamismudelite loend.                                                   |
+| meetod | Tee                                     | Kirjeldus                                                                                                |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | Praegune normaliseeritud `MemorySettingsExtended` (7 uut välja + pärand)                                 |
+| `PUT`  | `/api/settings/memory`                  | Värskendage `MemorySettingsExtendedSchema` mis tahes välja (kokku 12 välja)                              |
+| `GET`  | `/api/settings/qdrant`                  | Praegused Qdrant seaded (`QdrantSettingsSchema`)                                                         |
+| `PUT`  | `/api/settings/qdrant`                  | Värskendage Qdrant seadeid. Korpus: `QdrantSettingsUpdateSchema`. `apiKey` = tühi string eemaldab võtme. |
+| `GET`  | `/api/settings/qdrant/health`           | Elavsuse sond konfigureeritud Qdrant eksemplari vastu. Tagastab `QdrantHealthResultSchema`.              |
+| `POST` | `/api/settings/qdrant/search`           | Semantilise otsingu test Qdrant vastu. Kere: `QdrantSearchSchema` (`query`, `topK`).                     |
+| `POST` | `/api/settings/qdrant/cleanup`          | Eemaldage aegunud / vanade mälestuste Qdrant punktid.                                                    |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Loetlege Qdrant jaoks saadaolevad manustamismudelid.                                                     |
 
-Loendipäring `/api/memory` toetab kas `page`-põhist lehekülgedeks jaotamist
-(`parsePaginationParams`) **või** töötlemata `offset`-väärtust — kui `offset` on olemas, on
-see prioriteetne ning vastuse kuju jaoks arvutatakse tuletatud `page`.
+`/api/memory` loendi päring toetab kas `page` -based lehekülgede jagamist (`parsePaginationParams`)** või** töötlemata `offset` —, kui `offset` on olemas, on see ülimuslik ja vastuse kuju jaoks arvutatakse tuletatud `page`.
 
 ## MCP tööriistad (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -522,45 +520,39 @@ metadata?}` → ümbritseb funktsiooni `createMemory()`. Aktsepteerib ainult nel
 
 Transpordi ja ulatuse üksikasju vaadake failist [MCP-SERVER.md](./MCP-SERVER.md).
 
-## Töölaud (Memory Studio)
+## Armatuurlaud (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` on nüüd **kolme vahekaardiga Studio**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` on nüüd a** 3 vahekaardi stuudio** :
 
-### Vahekaart: Mälud
+### Vahekaart: Mälestused
 
-- Kontseptsioonikaart (ahendatav „Kuidas see töötab?” selgitus).
-- Reaalajas loend, otsing ja lehekülgjaotus (300 ms viivitusega).
-- Tüübifilter (`factual` / `episodic` / `procedural` / `semantic` / kõik).
-- Mälu lisamise modaalaken (võti, sisu, tüüp).
-- Reasisene muutmine (pliiatsinupp → `PUT /api/memory/[id]`).
-- Kustutamine rea kaupa (kinnitusdialoogiga).
-- Praeguse lehe eksport JSON-vormingus; JSON-i import failivalija kaudu.
+- Kontseptsioonikaart (kokkupandav selgitus "Kuidas see toimib").
+- Reaalajas loend, otsing ja lehekülgede otsimine (tõrjutud 300 ms).
+- Sisestage filter (`factual` / `episodic` / `procedural` / `semantic` / kõik).
+- Lisamälu modaal (võti, sisu, tüüp).
+- Tekstisisene redigeerimine (pliiatsinupp → `PUT /api/memory/[id]`).
+- Nupp „Määra võti” mäludel, mida ükski olemasolev API võti ei oma (`PUT /api/memory/[id]` koos `apiKeyId`).
+- Kustuta rea kaupa (kinnitusdialoogiga).
+- JSON praeguse lehe eksport; JSON import failivalija kaudu.
 - Statistikakaardid: `totalEntries`, `tokensUsed`, `hitRate`.
-- Nupp „Tihenda vanad” → `POST /api/memory/summarize` (esmalt kuvatakse
-  proovikäitusega kandidaatide arv, seejärel küsitakse kinnitust).
-- Roheline/punane olekutäpp, mida juhib `GET /api/memory/health`.
+- Nupp "Kompakt vana" → `POST /api/memory/summarize` (kuivtöö näitab esmalt kandidaatide arvu, seejärel kinnitab).
+- green/red tervisepunkt, mida juhib `GET /api/memory/health`.
 
 ### Vahekaart: Mänguväljak
 
-- Päringusisend + strateegiavalija (Täpne / Semantiline / Hübriidne) + sõne-eelarve.
-- „Simuleeri” → `POST /api/memory/retrieve-preview` — kuvab järjestatud tulemused koos
-  väljadega `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Lahenduspaneel, mis näitab, millist põiminguallikat / vektorandmebaasi kasutati ja
-  kas toimus varuvariandile lülitumine.
+- Päringu sisendi + strateegia valija (täpne / semantiline / hübriid) + märgi eelarve.
+- "Simuleeri" → `POST /api/memory/retrieve-preview` — näitab järjestatud tulemusi parameetritega `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Eraldusvõime paneel, mis näitab, millist manustamisallikat/vektorisalvet kasutati ja kas toimus varu.
 
 ### Vahekaart: Mootor
 
-- Mootori olekupaneel (märksõna FTS5 märk, põimingu märk, vektorandmebaasi märk,
-  Qdranti seisundi märk, ümberjärjestamise märk).
-- Nupp „Indekseeri kohe uuesti” → `POST /api/memory/reindex`.
-- Põiminguallika valija (automaatne / kaugallikas / staatiline / transformers + lülitid).
-- Qdranti seadistuskaart (lubamise lüliti, host/port/collection/key, ühenduse test,
-  semantilise otsingu test, puhastamine).
-- Ümberjärjestamise seadistuskaart (lubamise lüliti, pakkuja/mudeli valija).
+- Mootori olekupaneel (märksõna FTS5 kiip, manustamiskiip, vektorpoe kiip, Qdrant tervisekiip, ümberpaigutamise kiip).
+- Nupp "Indekseeri kohe uuesti" → `POST /api/memory/reindex`.
+- Põimimisallika valija (automaatne / kaugjuhtimispult / staatiline / trafode + lülitub).
+- Qdrant konfiguratsioonikaart (lubamine, host/port/collection/key, testühendus, semantilise otsingu test, puhastamine).
+- Konfiguratsioonikaardi ümberpaigutamine (lubamine, provider/model valija).
 
-Mälu ja Qdranti sätted asuvad ka jaotises
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`), mis on mõeldud
-pärand-/globaalsete sätete jaoks.
+Mälu ja Qdrant sätted asuvad ka `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) all legacy/global seadete pinna jaoks.
 
 ## Vahemällu salvestamine
 

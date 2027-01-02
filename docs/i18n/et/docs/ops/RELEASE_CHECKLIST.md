@@ -38,7 +38,16 @@ npm run test:e2e           # valikuline, kuid soovitatav
 
 **Ühekordne seadistamine (omanik):** npmjs.com → pakett `omniroute` → Seaded → _Usaldusväärne väljaandja_ → GitHub: omanik `diegosouzapw`, repo `OmniRoute`, töövoog `npm-publish.yml` (keskkond: puudub). Kuni see pole olemas, nurjub automaatne samm `ENEEDAUTH`: uuesti saatmine `publish_mode=staged` (allpool) või `direct` abil.
 
-Saatke `npm-publish.yml` kandidaadi viitele koos `dry_run=true`, et kinnitada selle tarball ja installida maatriks ilma avaldamata. Käitamise kokkuvõte salvestab SHA-256.
+**Nõutav enne iga silti:** saatke `npm-publish.yml` koos `dry_run=true` lõplikul kinnitamisel. See ehitab, pakendab, käivitab ja installib tarballi nii, nagu avaldab, ilma avaldamata; käitamise kokkuvõte salvestab SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Roheline** tähendab `publish` ja iga `validate-npm-install` jalg õnnestus ja kirjastamistööd jäeti vahele.
+- **Punane** tähendab sildi puudumist: paranda vabastusharu ja harjuta uut pead.
+- Proovige uuesti, kui saadetud faili on pärast proovi muudetud või kui see on rohkem kui 24 tundi vana: `npm install` lahendab sõltuvusvahemikud selle käitamise päeval.
+- Silt läheb `main` sissekandmisele. Käivitage `git fetch origin main`. Kui `git diff --name-only <rehearsed commit> origin/main` loetleb tarnitava faili, proovige ka `main` (`--ref main`).
 
 ### Järkjärguline avaldamine (soovi korral — `publish_mode=staged`)
 
@@ -59,7 +68,7 @@ Töövoog npm-publish ei avalda enam otse: see käivitab pakitud tarballi (`chec
 
 **Docker Hub `latest` (nõutav iga stabiilse SemVer avaldamise korral):** `docker-publish` töövoog peab märgistama** mõlemad** `X.Y.Z` ja kui `should-promote-latest.sh` nõustub, on see kõrgeim stabiilne SemVer, `:latest` koos** sama kokkuvõte** . Pärast tööd: jaoturi `latest` kokkuvõte võrdub uue SemVer kokkuvõttega ja `last_updated` teisaldamine. Ärge jätke `:latest` vanemale järgule, kui väljalaskemärkmed räägivad parandustest, mis eksisteerivad ainult gitis. Koostamise kiirkäivituste kasutamine `:latest`; GitOps peaks jätkama `X.Y.Z` kinnitamist. Vaadake [Docker vabastuskanaleid](../guides/DOCKER_GUIDE.md#release-channels) ja #10317.
 
-**Docker Hubi organisatsiooni hoidla (`cheaperinference/omniroute`):** Docker Hub ei saa hoidlat nimeruumide vahel teisaldada, seega säilitab `diegosouzapw/omniroute` oma tõmbamisajaloo ja iga väljalaske ning `mirror-org-dockerhub` töö `docker-publish` kopeerib iga välja antud versiooni (ja `:latest` kui seda edendatakse) `ghcr.io/cheaper-inference/omniroute` -st organisatsiooni hoidlasse. See vajab `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` saladusi; ilma nendeta jääb töö roheliseks koos hoiatusega "Docker Hub org peegel jäi vahele" ja teised registrid avaldavad tavapäraselt. Välja antud versiooni seal hiljem avaldamiseks käivitage** Toimingud → Peegelda Docker pilt Docker Hubi org-i → Käivitage töövoog** `version=X.Y.Z` (ja `promote_latest` kõrgeima stabiilse versiooni jaoks): see kopeerib olemasolevad pildid, ilma ümberehituseta. Selle hoidla Docker Hubi ülevaade on käsitsi määratud: seda redigeeriv API lükkab tagasi organisatsiooni juurdepääsulubad. Kleepige faili `deploy/dockerhub/README.md` sisu, sama fail, mille avaldamise töövoog saadab `diegosouzapw/omniroute`.
+**Docker Hubi organisatsiooni hoidla (`cheaperinference/omniroute`):** Docker Hub ei saa hoidlat nimeruumide vahel teisaldada, seega säilitab `diegosouzapw/omniroute` oma tõmbamisajaloo ja iga väljalaske ning `mirror-org-dockerhub` töö `docker-publish` kopeerib iga välja antud versiooni (ja `:latest` kui seda edendatakse) `ghcr.io/cheaper-inference/omniroute`-st organisatsiooni hoidlasse. See vajab `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` saladusi; ilma nendeta jääb töö roheliseks koos hoiatusega "Docker Hub org peegel jäeti vahele" ja teised registrid avaldavad tavapäraselt. Välja antud versiooni seal hiljem avaldamiseks käivitage** Toimingud → Peegelda Docker kujutis Docker Hubi org-i → Käivitage töövoog** `version=X.Y.Z` (ja `promote_latest` kõrgeima stabiilse versiooni jaoks): see kopeerib olemasolevad pildid, ilma ümberehituseta. Selle hoidla Docker Hubi ülevaade on käsitsi määratud: seda redigeeriv API lükkab tagasi organisatsiooni juurdepääsulubad. Kleepige faili `deploy/dockerhub/README.md` sisu, sama fail, mille avaldamise töövoog saadab `diegosouzapw/omniroute`.
 
 Sama töövoog kopeerib ka kõik väljaanded GHCR pärandpaketti `ghcr.io/diegosouzapw/omniroute` kuni 2027-06-30, nii et selle külge kinnitatud installid värskendatakse pidevalt; selle indeks kannab kirjeldust "teisaldatud `ghcr.io/cheaper-inference/omniroute` sse". See vajab `GHCR_LEGACY_TOKEN` saladust (klassikaline `diegosouzapw` isiklik juurdepääsuluba koos `write:packages`); ilma selleta jääb töö vahele hoiatusega "Pärandi GHCR peegel jäeti vahele".
 
@@ -71,7 +80,7 @@ Sama töövoog kopeerib ka kõik väljaanded GHCR pärandpaketti `ghcr.io/diegos
 
 Kui töövoog jõuab vaikeharuni, võib [DigitalOcean Marketplace'i pildi töövoog](../../.github/workflows/digitalocean-marketplace.yml) edukalt toimida** Avalda Docker Hubis** jooksma stabiilse sildi järele. Hoidla muutuja `DO_MARKETPLACE_AUTO` kasutab vaikimisi käsitsi saatmist ainult siis, kui see on määramata või `off`. Kasutage `build` hetktõmmise jaoks ja HTTPS suitsutesti või `submit`, et saata ka testitud hetktõmmis ülevaatamiseks. Automaatne käivitab olemasoleva hetktõmmisega versioonid vahele.
 
-Saatke uuesti koos väljalaskeversiooniga käsitsi. Vaikimisi `submit=false` ehitab ja testib suitsu; `submit=true` esitab samuti. Mõlemad päästikud nõuavad väljalaskemärgendi ja `cheaperinference/omniroute:latest` kokkuvõtteid. Mandaate ja kirje kinnitamiseks vaadake [pildikomplekti](../../deploy/digitalocean/README.md).
+Saatke uuesti koos väljalaskeversiooniga käsitsi. Vaikimisi `submit=false` ehitab ja suitsetab; `submit=true` esitab samuti. Mõlemad päästikud nõuavad väljalaskemärgendi ja `cheaperinference/omniroute:latest` kokkuvõtteid. Mandaate ja kirje kinnitamiseks vaadake [pildikomplekti](../../deploy/digitalocean/README.md).
 
 ## Kiirparanduse kiirrada (silt `hotfix`)
 
@@ -107,7 +116,7 @@ maatriksi automaatselt vahele ilma ühegi sildita.
 
 ### Versioon ja muudatuste logi
 
-- [ ] Käivita `/version-bump-cc <patch|minor|major>` (Claude koodioskus)
+- [ ] Joosta `/version-bump-cc <patch|minor|major>` (Claude Code oskus)
   - Muhke `package.json`, `electron/package.json`
   - Taastab `CHANGELOG.md` alates viimasest märgendist tehtud git-test
   - Värskendab README.md märke
@@ -133,7 +142,7 @@ maatriksi automaatselt vahele ilma ühegi sildita.
 - [ ] `npm run test:coverage` — värav 60/60/60/60 rahul (statements/lines/functions/branches)
 - [ ] `npm run test:integration` — pass (muutuste korral puudutage DB / käitlejaid)
 - [ ] `npm run test:combo:matrix` — pass (kombineeritud strateegiamaatriks: tõestab deterministlikult kõigi 22 avaliku marsruutimisstrateegia valikuotsuseid; käivitatakse kombineeritud marsruutimise, strateegia lahenduse või varuloogika puudutamisel)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (väravaga reaalne-ülesvoolu suitsu; hankib kirjutuskaitstud DB -hetktõmmise VPS `root@192.168.0.15` st; tabab tõelisi pakkujaid, maksab krediiti; ei tööta kunagi CI; jätab ilma väravata vahele puhtalt)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (väravaga reaalne-ülesvoolu suitsu; hankib kirjutuskaitstud DB-hetktõmmise VPS `root@192.168.0.15` st; tabab tõelisi pakkujaid, maksab krediiti; ei tööta kunagi CI; jätab ilma väravata vahele puhtalt)
 - [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 HTTP stsenaariumit reaalajas `.15` serveri vastu tavalise sõlme ESM kaudu; nõuab `ssh root@192.168.0.15`; creates/deletes ainult `__live_test__*` kombinatsioonid; tabab tõelisi pakkujaid; ei tööta kunagi CI is)
 - [ ] `npm run test:e2e` — pass (UI muutub)
 - [ ] `npm run test:protocols:e2e` — pass (MCP/A2A muutub)
@@ -178,7 +187,7 @@ Katketavad muudatused: lisage ulatuse järele `BREAKING CHANGE:` jalus või `!` 
 - [ ] `npm run i18n:check` väljub 0 — tõlkeolekust (`.i18n-state.json`) sünkroonis lähtedokumentidega (ranges režiimis triivivaid allikaid pole; hoiatusrežiimi nõuanne on vastuvõetav dokumentide viimase hetke paranduste puhul, kuid enne märgistamist peaks see olema 0)
 - [ ] `npm run i18n:check-ui-coverage` väljub 0 — igast UI lokaadist 80% leviala taseme juures või sellest kõrgemal
 - [ ] `npm run i18n:sync-ui:dry` teatab 0 puuduvast võtmest kõigis 66 sihtlokaadis (igas lokaadis, välja arvatud `en` allikas)
-- [ ] Kui ingliskeelsete dokumentide lähteteksti on muudetud, käivitage enne märgistamist `npm run i18n:run` (nõuab `OMNIROUTE_TRANSLATION_API_KEY` -d `.env`)
+- [ ] Kui ingliskeelsete dokumentide lähteteksti on muudetud, käivitage enne märgistamist `npm run i18n:run` (nõuab `OMNIROUTE_TRANSLATION_API_KEY`-d `.env`)
 - [ ] Tõlkepanuste saab edasi lükata järgmisele väljalasele, kui see on alaealine (lugu CHANGELOG keeles)
 
 ### Andmebaasi migratsioonid
@@ -243,19 +252,38 @@ Kas NOT käivitada `npm run build` millele järgneb eraldi `npm run build:cli` �
 - [ ] `dist/server.js` on pärast ehitamist olemas
 - [ ] Valikuline kohalik pakitud käitusaegne suitsu: `npm run dev:candidate -- validate` pärast seda, kui `npm run dev:candidate -- build` käivitab pakitud tarballi isoleeritud `DATA_DIR` ja kontrollib `/api/health` + `/v1/models` (vt [kaastööd Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Sildistamine ja vabastamine
 
-- [ ] Käivitage `/generate-release-cc` (Claude koodioskus):
+- [ ] Enne väljalaske ühendamist PR: iga jalg**Docker installi valideerimine** õnnestus peaga. PR sulgemine tühistab veel järjekorras olevad või pooleli olevad käigud
+- [ ] Enne silti: `npm-publish.yml` proov (`dry_run=true`) on märgistamise kohustuse ( [üksikasjad](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) ) jaoks roheline
+- [ ] Väljalaske PR peal lõpetasid `Lint`, `Build` ja `Unit Tests` tööd `success`. `Gate / CI` läheb ka mööda, kui need vahele jäeti
+- [ ] Pärast ühendamist käivitage `git fetch origin main` ja võrrelge faile: `git diff --name-only <release PR head> origin/main`. Väljundi puudumine tähendab, et `main` on samad failid mis PR. Enne märgendit oodake iga `main`-käivituse tööd, sest mõned töötavad ainult seal, näiteks `Ecosystem E2E` ja `Electron Package Smoke`. Erandiks on `Unit Tests`, mis on juba PR edasi andnud, ja neid vajavad tööd: `Coverage`, `SonarQube`, `Gate / CI` ja `CI Dashboard`. Lugege neid, kui jooks lõpeb. Punane töö peatab sildi seni, kuni keegi seda loeb. Iga väljund tähendab kogu jooksu ootamist. Mõlemal juhul jäävad npm proov ja ülaltoodud Docker installid püsima
+- [ ] Käivita `/generate-release-cc` (Claude Code oskus):
   - Loob sildi `vX.Y.Z`
   - Lükkab silti ja oksa
   - Avab GitHub Release koos muudatuste logi kehaga
   - Kinnitab Electron paigaldajad (kui on ehitatud)
+
+Väljalaske statistika pärineb sildi `CHANGELOG.md`, seega kontrollige enne sildi lisamist selle kogusummat. Enne viimast lepitamist koostatud organil võib olla ka muid kaalutlusi. Renderdage mõlemad failid koos** pärast märgistamist** ja peatage, kui renderdamine ebaõnnestub. Täielik pearaamat võib ületada GitHub 125 000 tähemärgilist kehapiirangut, nii et see lisatakse manusesse ja sisu säilitab kureeritud mustandi koos märgistatud statistikaga.
+
 - [ ] Või käsitsi:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Kolmas argument on kureeritud Markdowni mustand: täiendamise märkmed, esiletõstmised ja tiitrid. Ilma selleta on kehal ainult sildistatud statistika ja kursor manusele.
+
+Kasutage värsket väljundkataloogi. Mustand peab sisaldama ühte `Release by the numbers`-jaotist mõlema panustajareaga. Kui selle kõrval on silt `Entries by type`, peab sellele järgnema selle tabel. Renderdaja asendab loodud tabelid sildistatud versiooniga ja jätab ümbritsevad esiletõstmised alles; see ei loe kunagi tööpuu muudatuste logi ega arvuta uuesti kaastööliste kogusummasid. Enne GitHub-väljaande avaldamist või värskendamist kontrollige renderdatud keha ja vara. Ärge avaldage varasemat mustandit.
 
 ### Kasutusele võtta
 
@@ -275,7 +303,8 @@ Oskuste juurutamiseks kasutage kerget rsync-voogu — no `npm pack`, no `npm i -
 
 ### Väljalaskejärgne
 
-- [ ] Käivita `/capture-release-evidences-cc` (Claude koodioskus)
+- [ ] Enne PR avamist, mis toob `main` tagasi järgmisse väljalaskeharusse, käivitage kataloogi reegel, millega PR kokku puutub. Käivitage see PR enda harus (väljalaskeharus prindib see `SKIP`), kusjuures `BASE_SHA` on seatud vabastusharu tippu: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, seejärel uuesti `--catalog=cli`. Avage PR ülevaatamiseks valmis, mitte mustandina
+- [ ] Joosta `/capture-release-evidences-cc` (Claude Code oskus)
   - Jäädvustab WebP screenshots/recordings uusi funktsioone
   - Lisab väljalaskemärkmetele / ajaveebi postitusele
 - [ ] Värskendage GitHub arutelusid / Discord koos väljalaskeatega
@@ -294,7 +323,7 @@ Radari teade on `active: false` tahtlikult toime pandud. Aktiveerimine on eraldi
 - [ ] Kasutage üht krüpteeritud tehingu-meiliedastust heakskiidetud sender/domain ga
 - [ ] Tõestage varukoopia taastamine ja üks järelevalvega piiratud eelarvega uurimistöö
 - [ ] Enne annetustõendite vastuvõtmist kinnitage BRL/PIX ülevaatuseeskirjad
-- [ ] Lubage avalik kassa alles pärast eelnevaid väravaid, seejärel aktiveerige uus `news.json` ID
+- [ ] Lubage avalik kassa ainult pärast eelnevaid väravaid, seejärel aktiveerige uus `news.json` ID
 - [ ] Veenduge, et kodubänner kasutaks lokaliseeritud koopiat ja uus ID ilmub uuesti pärast vanema ID loobumist
 
 ## Manustatud teenuste suitsutest (v3.8.4+)
@@ -335,34 +364,25 @@ Enne manustatud teenuste muudatusi sisaldava versiooni väljalaskmist kontrollig
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` tagastab `403 LOCAL_ONLY`
 - [ ] `/api/services/*` veavastused ei sisalda `err.stack`-i ega absoluutseid failiteid
 
-## v3.8.0+ kontrollid
+## v3.8.0 + kontrollib
 
-Enne mis tahes v3.8.x versiooni väljalaskmist kontrollige ka järgmisi punkte:
+Enne mis tahes v3.8.x versiooni saatmist kontrollige neid täiendavaid üksusi.
 
-- [ ] `omniroute --tray` käivitub macOS-is (systray2 on installitud asukohta `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` käivitub Linuxis (nõuab DISPLAY-d; selle puudumisel kuvatakse korrektne veateade)
-- [ ] `omniroute --tray` käivitub Windowsis (PowerShell NotifyIcon, lisabinaarideta)
-- [ ] `omniroute config tray enable` loob automaatkäivituse kirje; keelamine eemaldab selle
-- [ ] `npm install -g omniroute@<this-version>` käivitab postinstalli ilma fataalse väljumiseta
-- [ ] Uuendustee säilitab valikulised sõltuvused: `omniroute update --apply` ja automaatvärskendaja
-      käivitavad `npm install -g … --include=optional`, et `optionalDependencies` (better-sqlite3,
-      keytar, tls-client ja llmlingua SLM-i pinu: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) säiliksid pärast uuendamist. Ultra `modelPath` SLM-i tase vajab ka
-      tinyberti mudelit, mis laaditakse esmakordsel kasutamisel automaatselt asukohta `${DATA_DIR}/models/llmlingua`. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) paigutab seejärel SLM-i valikuliste sõltuvuste ahela
-      asukohta `dist/node_modules`, et tööprotsess kasutaks ÜHTE `@huggingface/transformers` ^4.2.0
-      eksemplari — eraldiseisev jälituspakett sisaldab ainult transformersit, mitte dünaamiliselt imporditud
-      valikulisi sõltuvusi, mistõttu laadiks tööprotsess ilma selleta llmlingua-2 koos juurkataloogi transformersiga
-      ning SLM-i tase lülituks tõrke korral märkamatult välja.
-- [ ] `omniroute status` töötab ilma `.env`-failita (CLI-loa tee, ainult tagasisideahel)
-- [ ] `curl http://localhost:20128/api/shutdown` tagastab vastuse 401 (alati kaitstud marsruut)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` tagastab vastuse 401 (tagasisideahela kaitse)
-- [ ] SQLite'i käitusaegseks lahenduseks on esmakäivitamisel `bundled` (kaasatud binaar sobib platvormile)
-- [ ] Kui `node_modules/better-sqlite3` kustutatakse, kasutab SQLite'i käitusaegne lahendus varuvariandina väärtust `runtime`
-- [ ] Nutikas MCP-filter tihendab tegelikku `playwright-mcp browser_snapshot` väljundit (vähemalt 50% vähenemine)
-- [ ] Kõik 10 faili `skills/omniroute*/SKILL.md` on toore GitHubi URL-i kaudu avalikult kättesaadavad
-- [ ] Esmaseadistuse viisard kuvab värskel seadistamisel tasemete tutvustuse etapi „Kuidas see töötab“
-- [ ] Avalehe töölaua tasemete katvuse vidin kuvab seadistatud/aktiivsete arvu
+- [ ] `omniroute --tray` käivitub macOS (systray2 installitud `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` käivitub Linux (vajab DISPLAY; kui pole määratud, on graatsiline viga)
+- [ ] `omniroute --tray` saapad Windows (PowerShell NotifyIcon, ilma täiendavate binaarfailideta)
+- [ ] `omniroute config tray enable` loob automaatse käivitamise kirje; keelamine eemaldab selle
+- [ ] `npm install -g omniroute@<this-version>` töötab installijärgselt ilma surmava väljumiseta
+- [ ] Värskendustee hoiab valikulised dep-d: `omniroute update --apply` ja automaatvärskendusseade käitavad `npm install -g … --include=optional` nii et `optionalDependencies` (better-sqlite3, keytar ja llmlingua SLM pinu: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) jäävad värskenduse üle. Ultra `modelPath` SLM tasand vajab ka Tinyberti mudelit, mis laaditakse esmakordsel kasutamisel automaatselt alla `${DATA_DIR}/models/llmlingua`. Installijärgne (`scripts/build/colocateOptionals.mjs`) määrab seejärel SLM valikulise sulgemise kaasasukohaks `dist/node_modules` nii et töötaja lahendab SINGLE `@huggingface/transformers` ^4.3.2 eksemplari — iseseisev jälg koondab ainult trafod, mitte dünaamiliselt imporditud valikulised, nii et ilma selleta laadiks töötaja llmlingua-2 ja tiendaks SLM root's-penqso trafod.
+- [ ] `omniroute status` töötab ilma `.env` (CLI märgi tee, ainult loopback)
+- [ ] `curl http://localhost:20128/api/shutdown` tagastab 401 (alati kaitstud marsruut)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` tagastab 401 (tagasisilmuskaitse)
+- [ ] SQLite käitusaeg lahendatakse esimesel käivitamisel `bundled` (paketiga kahendfail, mis kehtib platvormi jaoks)
+- [ ] SQLite käitusaeg langeb tagasi `runtime`, kui `node_modules/better-sqlite3` kustutatakse
+- [ ] Nutikas MCP filter tihendab tegelikku `playwright-mcp browser_snapshot` väljundit (≥ 50% vähenemine)
+- [ ] Kõik 10 `skills/omniroute*/SKILL.md`-faili on avalikult laaditavad töötlemata GitHub URL kaudu
+- [ ] Sisselülitusviisard näitab uuel seadistamisel astme tutvustuse etappi „Kuidas see töötab”.
+- [ ] Kodu armatuurlaua tasandi katvuse vidin näitab configured/active arvu
 
 ---
 
@@ -377,7 +397,7 @@ npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` ei käivita midagi: loeb git ja `gh` ning prindib kogu jada — eeltingimused (allikas lahendab, allikahoidlal on täielik ajalugu — madal kloon ei saa `stable/v3` lükata, vastuvõttev pool lükkab paki tagasi esimese poogitud vanema juures, nii et lõigatakse eelmisest kloonist või `git fetch --unshallow origin` on esimene —, sihtmärk on olemas `package.json` probleem on avatud, pole avatud `release-freeze` probleem olemasolevas väljalaskeharus `Release branch not green` haru — mida pole olemas, teatab `?` tundmatu, mitte kunagi roheline — omni-queue toob välja väljalaske PRs (G11: `config/merge-queue/config.json` kehtib, selle `bases` haldab väljalaskeharu, `mode` `live`, selle silt on olemas ja `release/*` -puss ja kustutamise reeglid on endiselt blokeeritud) `stable/v3` - `develop` pole veel olemas), kaks haruetappi, mis seisva töövoo päästikud ja `if:` tingimused muutuvad tõeseks (ja mis jäävad hoidla muutujaga piiratuks või kanoonilise hoidla külge kinnitatud), eeldatavad dist-sildid (`latest` → 3.9.0, `next` ja `nightly` tühi) ja tagasipööramine. Välju `0` = `RESULT: READY`, `1` = blokeerimise eeltingimus ebaõnnestus (`✗`), `2` = kasutusviga. `--advisory <id,...>` alandab tšeki hoiatuseks (`!`) seda varjamata.
+`scripts/release/dry-run-lts-cut.mjs` ei käivita midagi: loeb git ja `gh` ning prindib kogu jada — eeltingimused (allikas lahendab, allikahoidlal on täielik ajalugu — madal kloon ei saa `stable/v3` lükata, vastuvõttev pool lükkab paki tagasi esimese poogitud vanema juures, nii et lõigatakse eelmisest kloonist või `git fetch --unshallow origin` on esimene —, sihtmärk on olemas `package.json` probleem on avatud, pole avatud `release-freeze` probleem olemasolevas väljalaskeharus `Release branch not green` haru — mida pole olemas, teatab `?` tundmatu, mitte kunagi roheline — omni-queue toob välja väljalaske PRs (G11: `config/merge-queue/config.json` kehtib, selle `bases` haldab väljalaskeharu, `mode` `live`, selle silt on olemas ja `release/*`-puss ja kustutamise reeglid on endiselt blokeeritud) `stable/v3` - `develop` pole veel olemas), kaks haruetappi, mis seisva töövoo päästikud ja `if:` tingimused muutuvad tõeseks (ja mis jäävad hoidla muutujaga piiratuks või kanoonilise hoidla külge kinnitatud), eeldatavad dist-sildid (`latest` → 3.9.0, `next` ja `nightly` tühi) ja tagasipööramine. Välju `0` = `RESULT: READY`, `1` = blokeerimise eeltingimus ebaõnnestus (`✗`), `2` = kasutusviga. `--advisory <id,...>` alandab tšeki hoiatuseks (`!`) seda varjamata.
 
 Käivitage tõeline lõikamine kuivalt, kuni 3.9.0 vabastuskülm on veel avatud — oksad luuakse pärast silti ja enne, kui faas 12c külmutamise tühistab.
 
@@ -404,7 +424,7 @@ Arendamise tõkestus on üles ehitatud git torustikuga (tööpuud pole puudutatu
 
 ### PR eelvaate artefakt (ehitage üks kord, reklaamige samu baite)
 
-`.github/workflows/preview-artifact.yml` koostab PR -peast ühe tootmistarkvara ja kinnitab selle täpse ehituse (#8084 slice (a)). Ainult sama hoidla PRs ; midagi ei avaldata.
+`.github/workflows/preview-artifact.yml` koostab PR-peast ühe tootmistarkvara ja kinnitab selle täpse ehituse (#8084 slice (a)). Ainult sama hoidla PRs ; midagi ei avaldata.
 
 ```bash
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Käivitamine teeb `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, pakib tarballi, käivitab `npm run check:pack-boot` (võltssaladused, lühiajaline andmekataloog), pakib uuesti ja ebaõnnestub, kui kokkuvõte pole identne, seejärel salvestab `artifact-identity.json` (pea SHA, baasi SHA, lukufaili ehitamine, räsi, de platvormi ABI, — `scripts/release/artifact-identity.mjs`) ja atesteerib tarballi eraldi töös. Eelvaate reklaamimine tähendab selle tarballi installimist: ärge kunagi allikast uuesti üles ehitage.
+Käivitamine teeb `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, pakib tarballi, käivitab `npm run check:pack-boot` (võltssaladused, lühiajalised andmekataloog), pakib uuesti ja ebaõnnestub, kui kokkuvõte pole identne, seejärel salvestab `artifact-identity.json` (head SHA, base SHA, no bundzq, arch, ABI, lockfile koostada poliitika — `scripts/release/artifact-identity.mjs`) ja atesteerib tarballi eraldi töös. Eelvaate reklaamimine tähendab selle tarballi installimist: ärge kunagi allikast uuesti üles ehitage.
 
 ### Lõige (3.9.0, pärast GO)
 
@@ -427,7 +447,7 @@ Käivitamine teeb `npm ci`, `npm run build:release`, `npm run check:pack-artifac
    ```
 
 4. Kaitske `stable/v3` ja `develop` (reeglistiku + ühendamisjärjekord) enne esimese PR maandumist.
-5. Seisvad töövood lülituvad sisse haru olemasolu järgi: `forward-port.yml` (tõuke `stable/v3`-le), `validate-stable-pr.yml` (PRs -le `stable/v3`) ja `nightly-v4-build.yml` (ehitab `develop`). Enne reaalajas käivitamist määrake `secrets.FORWARD_PORT_TOKEN` hoidla saladus (nii et CI töötab edasi-pordis PRs); igaõhtune avaldamine jääb välja, kuni omanik määrab hoidla muutuja `vars.NIGHTLY_PUBLISH` väärtuseks `true` ja npm Trusted Publishing aktsepteerib `nightly-v4-build.yml`. Kanali eraldusvõime on `scripts/release/dist-tag.mjs`, sama lahendaja `npm-publish.yml`.
+5. Seisvad töövood lülituvad sisse haru olemasolu järgi: `forward-port.yml` (tõuke `stable/v3`-le), `validate-stable-pr.yml` (PRs-le `stable/v3`) ja `nightly-v4-build.yml` (ehitab `develop`). Enne reaalajas käivitamist määrake `secrets.FORWARD_PORT_TOKEN` hoidla saladus (nii et CI töötab edasi-pordis PRs); igaõhtune avaldamine jääb välja, kuni omanik määrab hoidla muutuja `vars.NIGHTLY_PUBLISH` väärtuseks `true` ja npm Trusted Publishing aktsepteerib `nightly-v4-build.yml`. Kanali eraldusvõime on `scripts/release/dist-tag.mjs`, sama lahendaja `npm-publish.yml`.
 6. Kontrollige kanaleid: `npm view omniroute dist-tags --json` näitab `latest` = 3.9.0 ja `next` / `nightly` pole kuni v4 avaldamiseni.
 7. Vajadusel tagasipööramine: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` ja `npm dist-tag add omniroute@3.8.59 latest`.
 

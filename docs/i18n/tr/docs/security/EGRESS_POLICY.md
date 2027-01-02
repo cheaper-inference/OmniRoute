@@ -4,13 +4,15 @@
 
 ---
 
-> **Giden trafiği proxy başına tek bir IP ailesine — `auto`, `ipv4` veya `ipv6` — sabitleyin; böylece yalnızca IPv6 kullanan bir çıkış hiçbir zaman fark edilmeden yeniden IPv4'e sızmaz.**
+> **Giden trafiği proxy başına tek bir — `auto`, `ipv4` veya `ipv6` — IP ailesine sabitleyin, böylece IPv6-only çıkışı hiçbir zaman sessizce IPv4 geri sızmaz.**
 
-> **Doğru bilginin kaynağı:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute, her proxy'nin bir **adres ailesi çıkış yönergesi** taşımasına olanak tanır. Varsayılan olarak işletim sistemi IPv4 veya IPv6'yı seçer (çift yığın, "Happy Eyeballs"). Yönergeyi `ipv4` veya `ipv6` olarak ayarladığınızda OmniRoute, söz konusu proxy üzerinden kurulan her bağlantıyı seçilen aileye sabitler ve diğer aileye geri dönmek yerine **güvenli biçimde başarısız olur**.
+> **Gerçeğin kaynağı:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Bu sayfa, yönergenin ne olduğunu, neden var olduğunu, nerede yapılandırıldığını ve çalışma zamanında nasıl çözümlendiğini açıklar.
+OmniRoute her proxy'nin bir taşımasına izin verir** adres ailesi çıkış yönergesi** . Varsayılan olarak OS IPv4 veya IPv6 (çift yığın, "Mutlu Gözbebekleri") seçer. Yönergeyi `ipv4` veya `ipv6` olarak ayarladığınızda, OmniRoute bu proxy aracılığıyla her bağlantıyı seçilen aileye sabitler ve** başarısız kapalı** diğer aileye geri dönmek yerine.
+
+Bu sayfada yönergenin ne olduğu, neden var olduğu, onu nerede yapılandırdığınız ve çalışma zamanının bunu nasıl çözdüğü belgelenir.
 
 ---
 

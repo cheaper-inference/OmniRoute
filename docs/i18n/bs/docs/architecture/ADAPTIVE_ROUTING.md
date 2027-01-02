@@ -192,12 +192,17 @@ TTFT/ITL/prekidi teku u `RoutingEvent` (`ttftMs`, `itlMs`) i izvoze se kao GenAI
 
 ## 4. OpenTelemetry / GenAI opservabilnost
 
-Datoteke: `open-sse/services/routing/otel.ts`
+Fajlovi: `open-sse/services/routing/otel.ts`
 
-- OTLP/HTTP JSON izvoznik bez zavisnosti (koristi globalni `fetch`, bez `@opentelemetry/*` SDK).
-- Spanovi prate GenAI semantičke konvencije (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute atributi rutiranja (outcome, status, ttft, retries, fallback).
-- `record()` samo stavlja u red u ograničeni bafer (O(1)); pozadinski tajmer vrši flush putem `POST {endpoint}/v1/traces` asinhrono. Pod preopterećenjem, najstariji događaji se odbacuju (`dropped` brojač) — nikada ne vršite povratni pritisak (backpressure) na ravan podataka (data plane).
-- **Onemogućeno osim ako nije konfigurisano.** `OMNIROUTE_OTEL_ENDPOINT` (ili `OTEL_EXPORTER_OTLP_ENDPOINT`) mora biti postavljen; u suprotnom, sink nije registrovan i nula OTel koda se izvršava.
+- OTLP/HTTP JSON izvoznik bez zavisnosti (koristi globalni `fetch`, ne `@opentelemetry/*` SDK).
+- Rasponi slijede GenAI semantičke konvencije (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute atribute usmjeravanja (ishod, status, ttft, ponovni pokušaji, rezervni).
+- `gen_ai.usage.cache_read.input_tokens` i `gen_ai.usage.cache_creation.input_tokens` su dio `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` je dio `gen_ai.usage.output_tokens`. A span ih ima samo kada ih provajder prijavi.
+- `gen_ai.request.model` je naziv modela koji je klijent poslao, na primjer kombinirano ime. `gen_ai.response.model` je model koji je OmniRoute nazvao. `omniroute.combo.name` je kombinacija koja je usmjerila zahtjev. Ova imena su ista kao u OTLP eksportu dnevnika poziva (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Zahtjev s važećim W3C `traceparent` zaglavljem pridružuje se praćenju pozivaoca: raspon koristi taj ID praćenja i ima raspon pozivaoca kao roditelj. Ostali zahtjevi započinju novo praćenje.
+- `omniroute.attempt_id` identifikuje jedan pokušaj. `omniroute.correlation_id` je `X-Correlation-Id` vrijednost koju je klijent primio i koju `call_logs.correlation_id` pohranjuje. Svi rezervni pokušaji jednog zahtjeva ga dijele.
+- `record()` samo stoji u redu u ograničenom baferu (O(1)); pozadinski tajmer se asinhrono ispušta preko `POST {endpoint}/v1/traces`. Pod preopterećenjem se odbacuju najstariji događaji (`dropped` brojač) — nikada ne vrši povratni pritisak na ravan podataka.
+- `omniroute.client` je klijentski alat, na primjer `claude-code`, `codex` ili `opencode`. Za zahtjev iz `omniroute launch` sesije, to je pokrenuti alat, šta god `User-Agent` zaglavlje kaže. Za ostale zahtjeve, vrijednost dolazi iz tog zaglavlja, malim slovima: `claude-code` ako zaglavlje počinje sa `claude-cli/` ili sadrži `claude-code` bilo gdje (također u komentaru), `codex` ili `opencode` ako zaglavlje počinje tim imenom, inače prvi naziv proizvoda, najviše 40 znakova. Vrijednost je oznaka za grupisanje, a ne dokaz o klijentu. Eksportira se samo ova vrijednost, nikad cijelo zaglavlje.
+- **Onemogućeno osim ako nije konfigurisano.** `OMNIROUTE_OTEL_ENDPOINT` (ili `OTEL_EXPORTER_OTLP_ENDPOINT`) mora biti postavljen; u suprotnom sink nije registrovan i radi nula OTel koda.
 
 ## 5. Objašnjivost
 

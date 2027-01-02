@@ -10,23 +10,49 @@
 
 ## Trin 1: Installer OmniRoute
 
-Vælg din foretrukne metode:
+Vælg den mulighed, der passer til din enhed. For en telefon, se [På en telefon](#on-a-phone).
 
 ### Mulighed A: npm (anbefalet)
 
+Tjek først din Node.js version:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute skal bruge Node.js 22.22.2 eller nyere i 22.x-linjen eller 24.x, 25.x eller 26.x. Hvis kommandoen mangler eller viser en anden version, [skal du installere Node.js](https://nodejs.org/en/download) og åbne en ny terminal. Kør derefter:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Den første installation downloader mange pakker og kan tage flere minutter. Det gøres, når npm udskriver `added <N> packages`.
+
+Flagene springer pakkeinstallationsscripts over og beholder de forudbyggede native filer. npm kan udskrive `ERESOLVE` og `deprecated` advarsler, som [er harmløse](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Hvis installationen stopper, eller kommandoen ikke kører:
+
+- **Windows, "kørende scripts er deaktiveret på dette system":** PowerShell blokerer npm. [Brug kommandoprompt](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) i stedet for.
+- **Windows, "omniroute er ikke genkendt":** følg [disse trin](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS eller Linux, `EACCES`:** din bruger kan ikke skrive til npms globale mappe. npm forklarer [, hvordan man løser det](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Mulighed B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+`-v`-indstillingen holder dine data i en Docker-volumen. Uden det mister du dataene, når du genskaber beholderen. Med `127.0.0.1` er det kun denne computer, der kan åbne den direkte. Se [På en telefon](#on-a-phone) for at bruge en anden enhed.
 
 `:latest` er den højeste** offentliggjort** stabil SemVer. Det gør den** ikke** spor git `main`. Pin `cheaperinference/omniroute:X.Y.Z` til GitOps. Se [billedmærker/udgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Mulighed C: Fra kilde
+### Mulighed C: Desktop App
+
+Download installationsprogrammet fra den [seneste udgivelse](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` for Windows, `.dmg` for macOS eller `.AppImage` eller `.deb` for Linux. Appen kører sin egen server, så den behøver ikke Node.js.
+
+Windows installationsprogrammet er ikke kodesigneret, så Windows eller dit antivirus kan advare om det. Se [Antivirus falske positiver](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Mulighed D: Fra kilde
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### På en telefon
+
+OmniRoute har ingen separat telefonapp. Hvad du kan gøre afhænger af telefonen:
+
+- **Android:** køre serveren på selve telefonen med Termux. Følg [Termux guiden](../guides/TERMUX_GUIDE.md).
+- **iPhone eller iPad:** kør serveren på en anden maskine, såsom en computer eller en VPS. Åbn dens HTTPS adresse i Safari og vælg** Dele** →** Føj til startskærmen** . [PWA guiden](../guides/PWA_GUIDE.md) har trinene til iOS og til Android.
+
+Hvis serveren er på din computer, giver en [tunnel](../ops/TUNNELS_GUIDE.md) den en HTTPS adresse, som telefonen kan åbne. Inden du åbner en, skal du angive en adgangskode til dashboardet og [kræve API nøgler](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Adressen på en Cloudflare Quick Tunnel ændres ved hver genstart, så en genvej på startskærmen til den holder op med at virke.
+
 ---
 
 ## Trin 2: Start OmniRoute
+
+Hvis du installerede med npm, skal du køre:
 
 ```bash
 omniroute
 ```
 
-OmniRoute starter på `http://localhost:20128`. Dashboardet åbnes automatisk.
+OmniRoute starter ved `http://localhost:20128`. Instrumentbrættet åbner automatisk.
+
+Desktop-appen starter serveren, når du åbner den. Med Docker eller fra kilden kører serveren allerede, så åbn `http://localhost:20128` i din browser.
+
+Med Docker beder opsætningsguiden om en engang** Bootstrap-token** efter du har valgt en adgangskode. Vis containerloggen og kopier tokenet fra slutningen af den sidste `[BOOTSTRAP]` linje. Tokenet ændres, når containeren genstarter, så ældre linjer fungerer ikke længere:
+
+```bash
+docker logs omniroute
+```
+
+På macOS og Linux viser `docker logs omniroute | grep BOOTSTRAP` kun disse linjer.
 
 ---
 
@@ -136,27 +183,31 @@ Du kan se detaljerne for anmodningen ved at klikke på [Monitoring/Logs](http://
 
 ---
 
-## Ofte stillede spørgsmål
+## Almindelige spørgsmål
 
-### "Har jeg brug for en API-nøgle?"
+### "Har jeg brug for en API nøgle?"
 
-OmniRoute API-nøglen godkender dine værktøjer. Legitimationsoplysninger til upstream-tjenester afhænger af udbyderen: Nogle kræver en API-nøgle eller login til en konto. Gratis adgang er ikke garanteret.
+OmniRoute API nøglen autentificerer dine værktøjer. Opstrøms legitimationsoplysninger afhænger af udbyderen: nogle kræver en API nøgle eller kontologin. Gratis adgang er ikke garanteret.
 
 ### "Hvad er `auto`?"
 
-`auto` får OmniRoute til automatisk at vælge den bedste udbyder for hver anmodning. Den tager højde for hastighed, pris, kvalitet og tilgængelighed. Se [vejledningen til Auto-Combo](./AUTO-COMBO-GUIDE.md) for nærmere oplysninger.
+`auto` fortæller OmniRoute automatisk at vælge den bedste udbyder for hver anmodning. Det tager højde for hastighed, pris, kvalitet og tilgængelighed. Se [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md) for detaljer.
 
-### "Hvad koster det?"
+### "Hvor meget koster det?"
 
-OmniRoute er **gratis og open source**. Du betaler kun for de udbydere, du bruger. Mange udbydere har gratis abonnementer – se [vejledningen til gratis abonnementer](./FREE-TIERS-GUIDE.md).
+OmniRoute selv er** gratis og open source** . Du betaler kun for de udbydere, du bruger. Mange udbydere har gratis niveauer — se [Free Tiers Guide](./FREE-TIERS-GUIDE.md).
 
 ### "Kan jeg bruge det med Claude Code / Cursor / Copilot?"
 
-**Ja!** OmniRoute fungerer med alle værktøjer, der understøtter OpenAI-formatet. Du skal blot angive basis-URL'en som `http://localhost:20128/v1`. Se [vejledningen til CLI-værktøjer](../reference/CLI-TOOLS.md) for specifikke opsætningsinstruktioner.
+**Ja!** OmniRoute fungerer med ethvert værktøj, der understøtter OpenAI format. Indstil blot basen URL til `http://localhost:20128/v1`. Se [CLI Tools Guide](../reference/CLI-TOOLS.md) for specifikke opsætningsinstruktioner.
 
-### "Hvad sker der, hvis en udbyder går ned?"
+### "Jeg har glemt dashboard-adgangskoden. Hvad nu?"
 
-OmniRoute springer automatisk over udbydere, der fejler, og prøver den næste. Du behøver ikke at gøre noget. Se [vejledningen til Auto-Combo](./AUTO-COMBO-GUIDE.md) for nærmere oplysninger.
+Indstil en ny fra terminalen. Trinnene til npm, Docker og desktop-appen er i [Glemt Dashboard-adgangskoden](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Hvad hvis en udbyder går ned?"
+
+OmniRoute springer automatisk mislykkede udbydere over og prøver den næste. Du behøver ikke at gøre noget. Se [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md) for detaljer.
 
 ---
 

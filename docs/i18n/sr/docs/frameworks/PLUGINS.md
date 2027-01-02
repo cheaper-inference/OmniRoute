@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` и `--api-key` су опције за `omniroute`. Немојте их поново декларисати у својој команди: прочитајте их из `cmd.optsWithGlobals()`, као што је горе.
+
 ## API контекста додатка
 
 Објекат `ctx` који се прослеђује функцији `register(program, ctx)`:

@@ -230,12 +230,12 @@ Installige 9Router alates npm. Loob `DATA_DIR/services/9router/` oma `package.js
 
 **Vastused:**
 
-| Olek  | Kirjeldus                                                       |
-| ----- | --------------------------------------------------------------- |
-| `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }`          |
-| `400` | Kehtetu päringu sisu (Zod valideerimise tõrge)                  |
-| `409` | Juba paigaldamine (lukk hoitakse)                               |
-| `500` | npm installimine ebaõnnestus — vt sõbraliku vea kohta `message` |
+| Olek  | Kirjeldus                                                  |
+| ----- | ---------------------------------------------------------- |
+| `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }`     |
+| `400` | Kehtetu päringu sisu (Zod valideerimise tõrge)             |
+| `409` | Juba paigaldamine (lukk hoitakse)                          |
+| `500` | npm install ebaõnnestus — vt sõbraliku vea kohta `message` |
 
 **Märkused:** Kasutab `execFile('npm', [...])` — ei kesta ega interpolatsiooni (kõva reegel #13). EACCES vead kuvatakse sõbralike sõnumitena.
 
@@ -456,7 +456,7 @@ Muxil on sama otspunkti kuju kui CLIProxyAPI — API pinnal puudub `rotate-key` 
 
 ### 4.4 Bifrosti lõpp-punktid (8 marsruuti)
 
-Bifrost on Go AI-lüüsi relee taustaprogramm (`@maximhq/bifrost`). See kasutab sama lõpp-punkti kuju kui CLIProxyAPI (no `rotate-key` — Bifrost haldab oma pakkuja võtmeid `config.json` oma `-app-dir` all).
+Bifrost on Go AI-lüüsi relee taustaprogramm (`@maximhq/bifrost`). See kasutab sama lõpp-punkti kuju kui CLIProxyAPI (no `rotate-key` — Bifrost haldab oma pakkuja võtmeid `config.json` all oma `-app-dir`).
 
 | meetod | Tee                                | Kirjeldus                                                        |
 | ------ | ---------------------------------- | ---------------------------------------------------------------- |
@@ -470,6 +470,16 @@ Bifrost on Go AI-lüüsi relee taustaprogramm (`@maximhq/bifrost`). See kasutab 
 | `GET`  | `/api/services/bifrost/logs`       | SSE log saba (jagatud `[name]/logs` dünaamilise marsruudi kaudu) |
 
 **Juhtmete suunamine:** Kui `BIFROST_BASE_URL` on määramata ja jälgitav Bifrosti eksemplar töötab, kasutab `getBifrostRoutingConfig()` (väljas `routingBackend.ts`) automaatselt `http://127.0.0.1:{port}` relee baasina URL. Eksplitsiitne `BIFROST_BASE_URL` env on alati ülimuslik.
+
+**Päringud, mis jäävad algsele konveierile:** Bifrost valib oma teenusepakkuja konto. Päringud, mis vajavad kontot või OmniRoute kirjeid, teenindab OmniRoute ise. `/v1/chat/completions` ja `/v1/messages` puhul kannavad nad päist `X-Routing-Fallback: bifrost-ineligible`, samuti kui `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- redigeerimislüliti on sisse lülitatud (request PII, response PII või mandaadid);
+- globaalne eelpäringu konks või pistikprogramm on aktiivne;
+- võtmel on väljalogimine või päring kannab `x-omniroute-no-log`;
+- mudel on kombineeritud või `auto` marsruut või võti või päring parandab mõnda teist mudelit;
+- API võtmel on lubatud või eelistatud kontod, väljaminev puhverserver, kvoodikogumid, samaaegsete seansside limiit, eelarve (oma, rühma või meeskonna eelarve), loa limiit või minuti või kuu võtmekvoot.
+
+Sellise taotluse jaoks on vaja teenusepakkuja kontot OmniRoute; konto, mis eksisteerib ainult Bifrosti konfiguratsioonis, seda ei teeninda. Enne külgkorvi väljakutsumist kontrollitakse mudeleid, lõpp-punkte, ajakava ja võtme päringupiiranguid.
 
 ---
 
@@ -492,7 +502,7 @@ open-wa (`@open-wa/wa-automate`) juhib ilma peata Chromiumi eksemplari (Puppetee
 | `POST` | `/api/services/openwa/auto-start` | Automaatkäivituse sisse- ja väljalülitamine                      |
 | `GET`  | `/api/services/openwa/logs`       | SSE log saba (jagatud `[name]/logs` dünaamilise marsruudi kaudu) |
 
-**API klahv:** `WA_KEY` -na sisestatud — open-wa üldine `WA_*` -prefixed env alistamine kaardistab selle suvandiga `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, kontrollitud installitud 4.76.0 paketiga). Eesliide `ow_`, kui selle genereerib `generateServiceApiKey()`. open-wa loeb võtme tagasi `key`/`api_key` HTTP päisest (mitte `Authorization: Bearer`); `/api-docs*` on kontrollimisest selgesõnaliselt vabastatud (`setupAuthenticationLayer` in `dist/cli/server.js`), seega ei vaja terviseandur autentimispäist.
+**API klahv:** `WA_KEY`-na sisestatud — open-wa üldine `WA_*` -prefixed env alistamine kaardistab selle suvandiga `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, kontrollitud installitud 4.76.0 paketiga). Eesliide `ow_`, kui selle genereerib `generateServiceApiKey()`. open-wa loeb võtme tagasi `key`/`api_key` HTTP päisest (mitte `Authorization: Bearer`); `/api-docs*` on kontrollimisest selgesõnaliselt vabastatud (`setupAuthenticationLayer` in `dist/cli/server.js`), seega ei vaja terviseandur autentimispäist.
 
 **Sidumine:** open-wa on mitteametlik ja ei ole WhatsApp — seotud, ühendatud numbriga kaasneb WhatsApp enda automatiseerimise tuvastamise tõttu blokeerimisrisk. Esmakordsel käivitamisel prinditakse sidumiskood QR kood stdout-i ja kuvatakse olemasoleva logide panel/SSE voo — kaudu, selles integratsioonis pole veel spetsiaalset QR-pildi lõpp-punkti.
 
@@ -500,14 +510,14 @@ open-wa (`@open-wa/wa-automate`) juhib ilma peata Chromiumi eksemplari (Puppetee
 
 ### 4,7 LLMLingua lõpp-punktid (8 marsruuti)
 
-LLMLingua on kiire kokkusurumisega külgkorvi ümbris `@atjsh/llmlingua-2` (tõeline ONNX märgiklassifikatsiooni mudel, mis laaditi Hugging Face'ist alla esimesel `/compress` kõnel). See kasutab sama lõpp-punkti kuju nagu Bifrost (pole API -klahvi — `needsApiKey: false`, see ei käsitle kunagi mandaate).
+LLMLingua on kiire kokkusurumisega külgkorvi ümbris `@atjsh/llmlingua-2` (tõeline ONNX märgiklassifikatsiooni mudel, mis laaditi Hugging Face'ist alla esimesel `/compress` kõnel). See kasutab sama lõpp-punkti kuju nagu Bifrost (pole API-klahvi — `needsApiKey: false`, see ei käsitle kunagi mandaate).
 
 | meetod | Tee                                            | Kirjeldus                                                                                 |
 | ------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `POST` | `/api/services/llmlingua/install`              | npm-install `@atjsh/llmlingua-2` + eakaaslased, kirjutage külgkorvi serveri skript        |
 | `POST` | `/api/services/llmlingua/start`                | Käivitage külgkorv pordis 20135 (vaikeseade)                                              |
 | `POST` | `/api/services/llmlingua/stop`                 | Peatage külgkorv                                                                          |
-| `POST` | `/api/services/llmlingua/restart`              | Käivitage külgkorv uuesti                                                                 |
+| `POST` | `/api/services/llmlingua/restart`              | Taaskäivitage külgkorv                                                                    |
 | `POST` | `/api/services/llmlingua/update`               | Värskendage paketi uuemale versioonile                                                    |
 | `GET`  | `/api/services/llmlingua/status`               | Reaalajas + DB olek                                                                       |
 | `POST` | `/api/services/llmlingua/auto-start`           | Automaatkäivituse sisse- ja väljalülitamine                                               |
@@ -522,7 +532,7 @@ LLMLingua on kiire kokkusurumisega külgkorvi ümbris `@atjsh/llmlingua-2` (tõe
 
 ### 4,8 sing-boxi lõpp-punkti (8 marsruuti)
 
-sing-boxil on sama lõpp-punkti kuju kui Mux — no `rotate-key` route, no API key injection (`needsApiKey: false` in `bootstrap.ts`). Seda hallatakse ainult elutsükli järgi: mitte kunagi routing/LLM pakkujana. `install()` laadib alla ametliku GitHub väljalaske binaarfaili (`SagerNet/sing-box`) kinnitatud versiooni jaoks (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) ja kontrollib selle SHA256 samasse faili sisestatud kontrollsumma suhtes, enne kui see kunagi — -kettale kirjutatakse, kui mõni muu nõutud versioon lükatakse tagasi.
+sing-boxil on sama lõpp-punkti kuju kui Mux — no `rotate-key` route, no API key injection (`needsApiKey: false` in `bootstrap.ts`). Seda hallatakse ainult elutsükli järgi: mitte kunagi routing/LLM pakkujana. `install()` laadib alla ametliku GitHub väljalaske binaarfaili (`SagerNet/sing-box`) kinnitatud versiooni jaoks (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) ja kontrollib selle SHA256 samasse faili sisestatud kontrollsumma suhtes, enne kui see kunagi —-kettale kirjutatakse, kui mõni muu nõutud versioon lükatakse tagasi.
 
 | meetod | Tee                                          | Kirjeldus                                                                                |
 | ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -536,7 +546,7 @@ sing-boxil on sama lõpp-punkti kuju kui Mux — no `rotate-key` route, no API k
 | `POST` | `/api/services/singbox/auto-restart-adopted` | Vastuvõetud (olemasoleva) protsessi automaatse taaskäivitamise sisse- ja väljalülitamine |
 | `GET`  | `/api/services/singbox/logs`                 | SSE log saba (jagatud `[name]/logs` dünaamilise marsruudi kaudu)                         |
 
-**TPROXY juhtmestik:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) kirjutab `config.json` ja käivitab järelevaataja enne, kui `applyTproxy()` installib TPROXY tulemüürireeglid. Kui järelevaataja puudub või ei jõua `running`, logib see nüüd veatasemel (selle asemel, et tõrke vaikselt alla neelata), et operaator saaks teada, et TPROXY -reeglid rakendati ilma töötava kuulajata.
+**TPROXY juhtmestik:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) kirjutab `config.json` ja käivitab järelevaataja enne, kui `applyTproxy()` installib TPROXY tulemüürireeglid. Kui järelevaataja puudub või ei jõua `running`, logib see nüüd veatasemel (selle asemel, et tõrke vaikselt alla neelata), et operaator saaks teada, et TPROXY-reeglid rakendati ilma töötava kuulajata.
 
 ---
 

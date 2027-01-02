@@ -10,75 +10,59 @@ OmniRoute hurekodi vitendo vya usimamizi, matukio ya uthibitishaji, mabadiliko y
 
 Utekelezaji unaishi `src/lib/compliance/index.ts` (T-43 — "Udhibiti wa Uzingatiaji") na `src/lib/compliance/providerAudit.ts`. Ukaguzi huandika usitupe kamwe: kwa kushindwa yoyote simu inamezwa kimya kwa hivyo ukataji wa magogo hauwezi kuvunja mtiririko wa ombi kuu.
 
-## Kinachorekodiwa
+## Nini Anapata Logged
 
 ### Matukio ya ukaguzi wa kiutawala (`audit_log`)
 
-Kila mwito wa `logAuditEvent({ action, actor, target, details, ... })` huzalisha
-safu moja. Mifuatano ya vitendo hufuata muundo wa
-`domain.verb` (au `domain.verb.outcome`). Aina za vitendo zilizothibitishwa
-kwenye mti wa msimbo ni pamoja na:
+Kila wito kwa `logAuditEvent({ action, actor, target, details, ... })` hutoa safu moja. Mifuatano ya vitendo hufuata muundo wa `domain.verb` (au `domain.verb.outcome`). Aina zilizothibitishwa za vitendo vya ndani ya mti ni pamoja na:
 
-| Kitendo                              | Chanzo                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Kitendo                              | Chanzo                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Kila ingizo huhifadhi `action`, `actor` (chaguo-msingi ni `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, na `timestamp`. Vifunguo nyeti (`apiKey`, `accessToken`,
-`refreshToken`, `password`, chochote kinacholingana na
-`*token`/`*secret`/`*apikey`, n.k.) hufichwa kwa kujirudia na kubadilishwa kuwa
-`"[redacted]"` kabla safu haijaandikwa.
+Kila ingizo linanasa `action`, `actor` (chaguo-msingi hadi `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, na `timestamp`. Vifunguo nyeti (`apiKey`, `accessToken`, `refreshToken`, `password`, kitu chochote kinacholingana `*token`/`*secret`/`*apikey` n.k.) hunakiliwa kwa kujirudia hadi `"[redacted]"` kabla ya safu mlalo kuandikwa.
 
-Safu za `api_key.auth.touch` hurekodi metadata ya funguo za API iliyofanikiwa
-na usomaji wa ugunduzi (GET/HEAD) ambao haufikii kumbukumbu ya maombi: ufunguo
-gani, lini, na njia iliyosanifishwa, zikijumuishwa pamoja na kuwekwa kikomo cha
-safu 1,000. Funguo zilizo na `noLog` pamoja na ufunguo wa mazingira hurukwa.
-Anwani ya IP na wakala wa mtumiaji wa mpigaji huongezwa tu wakati alama ya
-kipengele ya `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` imewashwa (imezimwa kwa
-chaguo-msingi).
+safu mlalo za `api_key.auth.touch` hurekodi metadata ya ufunguo wa API iliyofaulu na usomaji wa ugunduzi (GET/HEAD) ambao haufikii logi ya ombi: ni ufunguo gani, lini, na njia iliyosawazishwa, iliyounganishwa na kuwekwa kwenye safu mlalo 1,000. Vifunguo vilivyo na `noLog` na ufunguo wa mazingira vimerukwa. Anwani IP ya mpigaji simu na wakala wa mtumiaji huongezwa tu wakati bendera ya kipengele cha `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` imewashwa (imezimwa kwa chaguomsingi).
 
-### Miito ya zana za MCP (`mcp_tool_audit`)
+### simu za zana MCP (`mcp_tool_audit`)
 
-Kila mwito wa zana ya MCP huandika safu kupitia
-`open-sse/mcp-server/audit.ts`. Muundo wa hifadhidata (kutoka
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`) ni:
+Kila ombi la zana MCP huandika safu kupitia `open-sse/mcp-server/audit.ts`. Schema (kutoka `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Safu             | Maelezo                                          |
-| ---------------- | ------------------------------------------------ |
-| `id`             | huongezeka kiotomatiki                           |
-| `tool_name`      | kitambulisho cha zana ya MCP                     |
-| `input_hash`     | sha256 ya ingizo (data ya mzigo haihifadhiwi)    |
-| `output_summary` | muhtasari mfupi, uliopunguzwa                    |
-| `duration_ms`    | muda halisi uliopita                             |
-| `api_key_id`     | mpigaji (inaweza kuwa tupu)                      |
-| `success`        | `1` / `0`                                        |
-| `error_code`     | msimbo wa hitilafu wa mwisho wakati wa kushindwa |
-| `created_at`     | muhuri wa muda wa ISO                            |
+| Safu             | Vidokezo                                        |
+| ---------------- | ----------------------------------------------- |
+| `id`             | ongezeko la kiotomatiki                         |
+| `tool_name`      | MCP chombo kitambulisho                         |
+| `input_hash`     | sha256 ya pembejeo (hakuna mzigo uliohifadhiwa) |
+| `output_summary` | muhtasari mfupi, uliofupishwa                   |
+| `duration_ms`    | wakati wa ukuta                                 |
+| `api_key_id`     | mpigaji simu (isiyobatilika)                    |
+| `success`        | `1` / `0`                                       |
+| `error_code`     | msimbo wa hitilafu wa mwisho unaposhindwa       |
+| `created_at`     | ISO muhuri wa wakati                            |
 
-### Kumbukumbu za maombi / matumizi
+### Kumbukumbu za ombi / matumizi
 
-Hizi ni telemetry ya uendeshaji (si ukaguzi wa kiutawala kabisa), lakini
-hutumia njia ileile ya kuhifadhi kwa muda:
+Hizi ni telemetry zinazofanya kazi (si ukaguzi kamili wa msimamizi) lakini zinashiriki njia sawa ya uhifadhi:
 
-- `usage_history` — muhtasari wa matumizi kwa kila ombi
-- `call_logs` — kumbukumbu kamili ya kila ombi (inategemea kikomo cha safu, tazama hapa chini)
-- `proxy_logs` — kumbukumbu ya trafiki ya proksi (inategemea kikomo cha safu)
-- `request_detail_logs` — kumbukumbu ya zamani ya maelezo ya ombi (bado husafishwa ikiwa ipo)
+- `usage_history` — kwa kila ombi la uboreshaji wa matumizi
+- `call_logs` — kamili kwa kila ombi (chini ya safu-mlalo, tazama hapa chini)
+- `proxy_logs` — logi ya wakala wa trafiki (kulingana na safu-mlalo)
+- `request_detail_logs` — kumbukumbu ya kina ya ombi la urithi (bado imekatwa ikiwa ipo)
 
 ## Muundo wa Hifadhi
 
@@ -106,18 +90,20 @@ Indeksi huundwa kwenye `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Uhifadhi na Usafishaji
 
-Dirisha mbili tofauti za uhifadhi zinaheshimiwa:
+Vidhibiti vya mazingira vya uhifadhi wa kumbukumbu na mipaka ya safu ni:
 
-| Env var                     | Chaguomsingi | Inatumika kwa                                                     |
-| --------------------------- | ------------ | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`          | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | Upunguzaji wa kofia ya safu kwa `call_logs`                       |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | Upunguzaji wa kofia ya safu kwa `proxy_logs`                      |
+| Env var                     | Chaguomsingi | Inatumika kwa                                    |
+| --------------------------- | ------------ | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`          | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | Upunguzaji wa kofia ya safu kwa `call_logs`      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | Upunguzaji wa kofia ya safu kwa `proxy_logs`     |
 
-`cleanupExpiredLogs()` inaendesha pasi ya kuhifadhi. Imepangwa baada ya kuanzishwa kwa seva kutoka `src/instrumentation-node.ts` bila kungojewa, kwa hivyo uanzishaji haungojei safu kubwa ya nyuma `usage_history` iliyoisha muda wake kuviringishwa na kufutwa. Pasi huendeshwa chinichini siku moja UTC kwa kila taarifa na huzaa kati ya siku (ukusanyaji na ufutaji wa kila siku bado hutekelezwa kwa usawa kwenye SQLite), na pasi iliyoratibiwa ya kubaki inasasishwa nyuma yake badala ya kupishana. Kila kukimbia hurekodi tukio la ukaguzi wa `compliance.cleanup` na hesabu za kufuta kwa kila jedwali, na pasi ya historia ya utumiaji huandika mstari mmoja wa maendeleo kwa siku iliyofutwa. Ukataji wa logi ya wakala umeunganishwa (`BATCH_SIZE = 5000`) ili kuzuia kufuli ndefu za kuandika. Safu na safu mlalo `call_logs` zilizoisha muda wake juu ya kofia `call_logs` hufutwa 500 kwa wakati mmoja. Pasi huzaa kitanzi cha tukio baada ya kila beti hizi, kwa hivyo maombi yanatumwa kati.
+Anza na usafishaji ulioratibiwa wa historia ya utumiaji zote mbili hutumia `retention.usageHistory`, iliyopanuliwa inavyohitajika ili kufunika madirisha amilifu ya kikomo cha utumiaji. Ikiwa pasi ya kuanza haiwezi kusoma sera hiyo, itaruka ufutaji wa historia ya matumizi.
 
-Usafishaji wa historia ya ombi ni tofauti na uhifadhi. Ukurasa wa Kumbukumbu za Ombi huita `POST /api/settings/purge-request-history`, ambayo hufuta `call_logs`, urithi `request_detail_logs`, na vizalia vya programu vya ndani chini ya `${DATA_DIR}/call_logs/`.
+`cleanupExpiredLogs()` inaendesha pasi ya kuhifadhi. Imepangwa baada ya kuanzishwa kwa seva kutoka `src/instrumentation-node.ts` bila kungojewa, kwa hivyo uanzishaji haungojei safu kubwa ya nyuma `usage_history` iliyoisha muda wake kuviringishwa na kufutwa. Pasi huendeshwa chinichini siku moja UTC kwa kila taarifa na huzaa kati ya siku (ukusanyaji na ufutaji wa kila siku bado hutekelezwa kwa usawa kwenye SQLite), na pasi iliyoratibiwa ya kubaki inasasishwa nyuma yake badala ya kupishana. Kila kukimbia hurekodi tukio la ukaguzi wa `compliance.cleanup` na hesabu za kufuta kwa kila jedwali, na pasi ya historia ya utumiaji huandika mstari mmoja wa maendeleo kwa siku iliyofutwa. Ukataji wa logi ya wakala umeunganishwa (`BATCH_SIZE = 5000`) ili kuzuia kufuli ndefu za kuandika. Safu na safu mlalo `call_logs` zilizoisha muda wake juu ya kofia `call_logs` hufutwa 500 kwa wakati mmoja. Pasi huzaa kitanzi cha tukio baada ya kila bechi hizi, kwa hivyo maombi yanatumwa kati.
+
+Usafishaji wa historia ya ombi ni tofauti na uhifadhi. Ukurasa wa Kumbukumbu za Ombi huita `POST /api/settings/purge-request-history`, ambayo hufuta `call_logs`, urithi `request_detail_logs`, na vizalia vya maombi vya ndani chini ya `${DATA_DIR}/call_logs/`.
 
 Chaguo-msingi zimefafanuliwa katika `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
@@ -149,30 +135,26 @@ Kichwa ni ORed chenye bendera muhimu: ufunguo wa hakuna-logi hukaa bila logi bil
 
 Kichwa hiki kinafanya hivyo** sivyo** Lemaza uchimbaji wa Kumbukumbu au kashe ya kisemantiki. Tuma `x-omniroute-no-memory: true` na `x-omniroute-no-cache: true` kando yake wakati ombi lazima liendelee kuwa na maudhui katika mifumo hiyo midogo.
 
-## API ya REST
+## REST API
 
-| Endpoint                    | Method | Maelezo                                                                 | Auth       |
-| --------------------------- | ------ | ----------------------------------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET`  | Rekodi za ukaguzi wa msimamizi zilizogawanywa katika kurasa na vichujio | management |
-| `/api/mcp/audit`            | `GET`  | Rekodi za ukaguzi wa zana za MCP zilizogawanywa katika kurasa           | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET`  | Takwimu zilizojumlishwa za ukaguzi wa MCP                               | (open-sse) |
+| Mwisho                      | Mbinu | Maelezo                                           | Auth      |
+| --------------------------- | ----- | ------------------------------------------------- | --------- |
+| `/api/compliance/audit-log` | `GET` | Maingizo ya ukaguzi wa msimamizi yana vichungi    | usimamizi |
+| `/api/mcp/audit`            | `GET` | Maingizo ya ukaguzi wa zana MCP yaliyowekwa alama | (wazi)    |
+| `/api/mcp/audit/stats`      | `GET` | Takwimu za ukaguzi wa MCP zilizojumlishwa         | (wazi)    |
 
-Kwa sasa hakuna endpoint ya kuhamisha CSV inayotolewa — hamisha kutoka kwenye dashibodi au uliza
-hifadhidata ya SQLite moja kwa moja.
+Hakuna sehemu ya mwisho ya usafirishaji wa CSV inayosafirishwa leo usafirishaji wa — kutoka kwa dashibodi au uulize hifadhidata ya SQLite moja kwa moja.
 
 ### Kuuliza `/api/compliance/audit-log`
 
-Vigezo vya hoja vinavyotumika (vyote ni vya hiari, na vyote hutumia ulinganishaji wa `LIKE %value%` kwa
-vichujio vya maandishi):
+Vigezo vya hoja vinavyotumika (zote ni hiari, zote hutumia ulinganishaji wa `LIKE %value%` kwa vichujio vya maandishi):
 
-- `action`, `actor`, `target`, `resourceType` (au `resource_type`),
-  `status`, `requestId` (au `request_id`)
-- `from` / `since`, `to` / `until` — mihuri ya muda ya ISO
-- `limit` (chaguo-msingi `50`, kiwango cha chini `1`, kiwango cha juu `500`)
-- `offset` (chaguo-msingi `0`, kiwango cha juu `10_000`)
+- `action`, `actor`, `target`, `resourceType` (au `resource_type`), `status`, `requestId` (au `request_id`)
+- `from` / `since`, `to` / `until` — ISO mihuri ya muda, au tarehe pekee (`YYYY-MM-DD`). Tarehe pekee huanza usiku wa manane UTC katika `from` / `since` na inajumuisha siku hiyo nzima, katika UTC, katika `to` / `until`
+- `limit` ( `50` chaguomsingi, min `1`, max `500`)
+- `offset` ( `0` chaguomsingi, max `10_000`)
 
-Jibu ni safu ya JSON. Metadata ya ugawaji katika kurasa inarejeshwa kwenye vichwa:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Jibu ni safu ya JSON. Metadata ya kurasa inarejeshwa katika vichwa: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

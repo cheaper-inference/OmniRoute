@@ -25,16 +25,16 @@ Kompletny przewodnik dotyczący instalacji i konfiguracji OmniRoute na maszynie 
 
 ---
 
-## 1. Konfiguracja maszyny wirtualnej
+## 1. Skonfiguruj VM
 
 ### 1.1 Utwórz instancję
 
-U wybranego dostawcy VPS:
+U preferowanego dostawcy VPS :
 
 - Wybierz Ubuntu 24.04 LTS
-- Wybierz minimalny plan (1 vCPU / 1 GB RAM)
-- Ustaw silne hasło użytkownika root lub skonfiguruj klucz SSH
-- Zanotuj **publiczny adres IP** (np. `203.0.113.10`)
+- Wybierz plan minimalny (1 vCPU / 1 GB RAM)
+- Ustaw silne hasło roota lub skonfiguruj klucz SSH
+- Uwaga** publiczne IP** (np. `203.0.113.10`)
 
 ### 1.2 Połącz się przez SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Zainstaluj Docker
 
 ```bash
-# Zainstaluj zależności
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Dodaj oficjalne repozytorium Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,7 +63,7 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Zainstaluj nginx
+### 1.5 Zainstaluj Nginx
 
 ```bash
 apt install -y nginx
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (przekierowanie)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Wskazówka**: Aby zapewnić maksymalne bezpieczeństwo, ogranicz dostęp do portów 80 i 443 wyłącznie do adresów IP Cloudflare. Zobacz sekcję [Zaawansowane zabezpieczenia](#advanced-security).
+> **Wskazówka** : Dla maksymalnego bezpieczeństwa ogranicz porty 80 i 443 tylko do Cloudflare IPs. Sekcja [Zaawansowane zabezpieczenia](#6-advanced-security) konfiguruje zaufane adresy proxy w nginx, ale nie ogranicza dostępu do tych portów. Zastosuj to ograniczenie zapory oddzielnie.
 
 ---
 

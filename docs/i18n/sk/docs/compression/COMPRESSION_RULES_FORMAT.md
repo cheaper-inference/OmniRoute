@@ -9,15 +9,15 @@ Pravidlá kompresie sú súbory JSON načítavané počas behu. Zámerne obsahuj
 > **Kanonická schéma (zdroj pravdy):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema, návrh 2020-12).
 > Príklady nižšie slúžia len na ilustráciu — v prípade pochybností overte svoj balík voči súboru `_schema.json`.
 
-## Balíky pravidiel Caveman
+## Balíky pravidiel jaskynného muža
 
-Balíky pravidiel Caveman sa nachádzajú v:
+Balíčky pravidiel Caveman žijú pod:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Každý balík obsahuje náhrady, ktoré sa aplikujú na bežný text po izolovaní chránených oblastí.
+Každé balenie obsahuje náhrady, ktoré sa vzťahujú na normálnu prózu po izolovaní chránených oblastí.
 
 ```json
 {
@@ -42,24 +42,26 @@ Každý balík obsahuje náhrady, ktoré sa aplikujú na bežný text po izolova
 }
 ```
 
-### Polia Caveman
+### Polia jaskynného muža
 
 | Pole                     | Povinné | Popis                                                                    |
 | ------------------------ | ------- | ------------------------------------------------------------------------ |
-| `language`               | áno     | Kľúč jazyka podobný BCP-47, napríklad `en`, `pt-BR`, `es`                |
-| `category`               | áno     | Názov súboru/kategória balíka, napríklad `filler` alebo `dedup`          |
-| `rules`                  | áno     | Pole pravidiel nahrádzania pomocou regulárnych výrazov                   |
+| `language`               | áno     | kľúč jazyka BCP-47-like ako napríklad `en`, `pt-BR`, `es`                |
+| `category`               | áno     | Kategória balenia filename/category, napríklad `filler` alebo `dedup`    |
+| `rules`                  | áno     | Pole pravidiel nahradenia regulárnych výrazov                            |
 | `rules[].name`           | áno     | Stabilný názov pravidla                                                  |
-| `rules[].pattern`        | áno     | Zdroj regulárneho výrazu JavaScript                                      |
-| `rules[].flags`          | nie     | Príznaky regulárneho výrazu JavaScript; predvolená hodnota `gi`          |
-| `rules[].replacement`    | nie     | Reťazec náhrady alebo záložná hodnota, ak `replacementMap` nenájde zhodu |
-| `rules[].replacementMap` | nie     | Náhrady pre konkrétne zhody indexované normalizovaným zhodným textom     |
-| `rules[].context`        | nie     | `all`, `user`, `assistant` alebo `system`; predvolená hodnota `all`      |
-| `rules[].category`       | nie     | `filler`, `context`, `structural`, `dedup`, `terse` alebo `ultra`        |
-| `rules[].minIntensity`   | nie     | `lite`, `full` alebo `ultra`; predvolená hodnota `lite`                  |
-| `rules[].description`    | nie     | Zhrnutie pravidla čitateľné pre človeka                                  |
+| `rules[].pattern`        | áno     | zdroj regulárneho výrazu JavaScript                                      |
+| `rules[].flags`          | č       | JavaScript regulárny výraz; predvolené `gi`                              |
+| `rules[].replacement`    | č       | Náhradný reťazec alebo náhradný reťazec, keď `replacementMap` chýba      |
+| `rules[].replacementMap` | č       | Nahradenia špecifické pre zhodu zakódované normalizovaným zhodným textom |
+| `rules[].context`        | č       | `all`, `user`, `assistant` alebo `system`; predvolené `all`              |
+| `rules[].category`       | č       | `filler`, `context`, `structural`, `dedup`, `terse` alebo `ultra`        |
+| `rules[].minIntensity`   | č       | `lite`, `full` alebo `ultra`; predvolené `lite`                          |
+| `rules[].description`    | č       | Ľudsky čitateľný súhrn pravidiel                                         |
 
-Použite `flags`, keď je dôležité rozlišovanie veľkých a malých písmen, napríklad pri odstraňovaní členov pred textom začínajúcim malým písmenom bez odstránenia `the OpenAI API`. Použite `replacementMap`, keď má jeden regulárny výraz viacero alternatív, ktoré vyžadujú odlišné výstupy; tým zostanú balíky pravidiel JSON čisto dátové a zároveň sa zachová správanie komplexnejších vstavaných náhradných funkcií TypeScript.
+Použite `flags` keď záleží na priraďovaní veľkých a malých písmen, napríklad odstránenie článku pred prózou s malými písmenami bez odstránenia `the OpenAI API`. Použite `replacementMap` keď má jeden regulárny výraz viacero alternatív, ktoré potrebujú rôzne výstupy; tým sa zachovajú iba balíky pravidiel JSON a zároveň sa zachová správanie bohatších vstavaných funkcií nahradenia TypeScript.
+
+Motor preskočí zápas, ktorý príde hneď po negácii ako `not`, `não` alebo `nicht`. Bez zhody by sa negácia vzťahovala na ďalšie slovo a „nerád by som sa zlúčil“ by sa zmenil na „nezlúčiť“. Pravidlá s kategóriou `terse` alebo `ultra` sú vyňaté, rovnako ako pravidlá, ktorých `replacement` obsahuje `$`.
 
 ## Balíky filtrov RTK
 

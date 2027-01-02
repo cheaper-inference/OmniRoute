@@ -27,14 +27,14 @@ Treoir iomlán chun OmniRoute a shuiteáil agus a chumrú ar VM (VPS) le fearann
 
 ## 1. Cumraigh an VM
 
-### 1.1 Cruthaigh an t-ásc
+### 1.1 Cruthaigh an ásc
 
-Ar do rogha soláthraí VPS:
+Ar an soláthraí VPS is fearr leat:
 
 - Roghnaigh Ubuntu 24.04 LTS
-- Roghnaigh an plean íosta (1 vCPU / 1 GB RAM)
-- Socraigh pasfhocal láidir root nó cumraigh eochair SSH
-- Breac síos an **IP poiblí** (m.sh., `203.0.113.10`)
+- Roghnaigh an plean íosta ( 1 vCPU / 1 GB RAM)
+- Socraigh focal faire fréimhe láidir nó cumraigh SSH eochair
+- Tabhair faoi deara an** IP poiblí** (m.sh., `203.0.113.10`)
 
 ### 1.2 Ceangail trí SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Suiteáil Docker
 
 ```bash
-# Suiteáil na spleáchais
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Cuir stór oifigiúil Docker leis
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Cumraigh an Balla Dóiteáin (UFW)
+### 1.6 Cumraigh Balla Dóiteáin (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (atreorú)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Leid**: Ar mhaithe leis an tslándáil is fearr, cuir srian ar phoirt 80 agus 443 ionas nach mbeidh rochtain orthu ach ag IPanna Cloudflare. Féach an rannán [Ardslándáil](#advanced-security).
+> **Leid** : Ar mhaithe le slándáil uasta, srian a chur ar chalafoirt 80 agus 443 go Cloudflare IPs amháin. Cumraíonn an rannóg [Ardshlándála](#6-advanced-security) seoltaí iontaofa seachfhreastalaí i nginx, ach ní chuireann sé srian le rochtain ar na poirt seo. Cuir an srian balla dóiteáin sin i bhfeidhm ar leithligh.
 
 ---
 

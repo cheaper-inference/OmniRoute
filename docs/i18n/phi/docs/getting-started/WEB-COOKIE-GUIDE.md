@@ -4,184 +4,184 @@
 
 ---
 
-Nagbibigay-daan ang mga provider ng Web Cookie upang magamit ng OmniRoute ang isang serbisyo ng AI sa pamamagitan ng kasalukuyan mong session sa browser sa halip na isang API key. Kapaki-pakinabang ang mga ito kapag mayroon ka nang access sa isang serbisyo sa pamamagitan ng website nito at nais mong gamitin ng OmniRoute ang parehong authenticated na session.
+Hinahayaan ng mga provider ng Web Cookie ang OmniRoute na gumamit ng serbisyo AI sa pamamagitan ng iyong kasalukuyang session ng browser sa halip na isang API key. Ang mga ito ay kapaki-pakinabang kapag mayroon ka nang access sa isang serbisyo sa pamamagitan ng website nito at nais ng OmniRoute na gamitin ang parehong na-authenticate na session.
 
-Hindi tulad ng mga provider na gumagamit ng API key, nagpapatotoo ang mga provider ng Web Cookie gamit ang mga credential na ipinapadala ng iyong browser sa website.
+Hindi tulad ng mga provider ng API-key, nagpapatotoo ang mga provider ng Web Cookie gamit ang mga kredensyal na ipinapadala ng iyong browser sa website.
 
 ---
 
-# Bago Ka Magsimula
+## Bago Ka Magsimula
 
-> **Mahalaga:** Palaging kumopya ng mga credential mula sa isang **aktibong network request**, **hindi** mula sa cookie storage ng iyong browser.
+> **Mahalaga:** Palaging kopyahin ang mga kredensyal mula sa a** kahilingan sa live na network** ,** hindi** mula sa imbakan ng cookie ng iyong browser.
 
-Maraming problema sa authentication ang sanhi ng pagkopya ng mga cookie mula sa maling lugar.
+Maraming isyu sa pagpapatotoo ang sanhi ng pagkopya ng cookies mula sa maling lugar.
 
-## HUWAG kumopya mula sa Cookie Storage
+### Gumawa NOT copy mula sa Cookie Storage
 
-Ipinapakita ng karamihan sa mga browser ang mga naka-store na cookie sa pamamagitan ng:
+Karamihan sa mga browser ay naglalantad ng mga nakaimbak na cookies sa pamamagitan ng:
 
 ```
 DevTools
-→ Application (o Storage)
+→ Application (or Storage)
 → Cookies
 ```
 
-Bagama't mukhang tama ang mga cookie na ito, maaaring ang mga ito ay:
+Bagama't mukhang tama ang cookies na ito, maaaring ang mga ito ay:
 
-- luma na
+- lipas na
 - hindi kumpleto
-- walang mga cookie na ipinapadala lamang sa mga authenticated na request
+- ang nawawalang cookies ay ipinadala lamang sa mga napatunayang kahilingan
 
-Ang paggamit sa mga value na ito ay maaaring magdulot ng mga pagkabigo sa authentication kahit na mukhang valid ang mga ito.
+Ang paggamit sa mga halagang ito ay maaaring magdulot ng mga pagkabigo sa pagpapatotoo kahit na mukhang wasto ang mga ito.
 
-## Kumopya mula sa Isang Aktibong Request
+### Kopyahin mula sa isang Live na Kahilingan
 
-Sa halip, gamitin ang mga cookie mula sa isang matagumpay na request:
+Sa halip, gamitin ang cookies mula sa isang matagumpay na kahilingan:
 
 ```
 DevTools
 → Network
-→ I-refresh ang page
-→ Magbukas ng chat o conversation request
+→ Refresh the page
+→ Open a chat or conversation request
 → Request Headers
 → Cookie
 ```
 
-Ang `Cookie` request header ay naglalaman ng eksaktong impormasyon sa authentication na matagumpay na ginamit ng iyong browser.
+Ang header ng kahilingan `Cookie` ay naglalaman ng eksaktong impormasyon sa pagpapatunay na matagumpay na ginamit ng iyong browser.
 
 Para sa karamihan ng mga provider ng Web Cookie, ito ang value na dapat i-paste sa OmniRoute.
 
 ---
 
-# Pangkalahatang Pag-set Up
+## Pangkalahatang Setup
 
-Pareho ang proseso ng pag-set up para sa karamihan ng mga provider ng Web Cookie.
+Ang proseso ng pag-setup ay pareho para sa karamihan ng mga provider ng Web Cookie.
 
 1. Mag-sign in sa website ng provider.
-2. Buksan ang Developer Tools ng browser.
-3. Buksan ang tab na **Network**.
+2. Buksan ang Mga Tool ng Developer ng browser.
+3. Buksan ang** Network** tab.
 4. I-refresh ang page.
-5. Magbukas ng authenticated na chat o conversation request.
-6. Kopyahin ang mga kinakailangang credential sa authentication.
+5. Magbukas ng napatotohanan na kahilingan sa pakikipag-chat o pag-uusap.
+6. Kopyahin ang kinakailangang mga kredensyal sa pagpapatunay.
 7. Buksan ang OmniRoute.
-8. Pumunta sa **Providers → Add Provider**.
+8. Pumunta sa** Mga Provider → Magdagdag ng Provider** .
 9. Piliin ang iyong provider ng Web Cookie.
-10. I-paste ang mga credential.
-11. I-click ang **Test Connection**.
+10. Idikit ang mga kredensyal.
+11. I-click** Subukan ang Koneksyon** .
 12. I-save ang provider.
 
-Nakadepende sa provider ang eksaktong mga credential na kinakailangan.
+Ang eksaktong mga kredensyal na kinakailangan ay nakadepende sa provider.
 
 ---
 
-# Mga Format ng Credential ng Provider
+## Mga Format ng Kredensyal ng Provider
 
-Magkakaiba ang paraan ng pag-store ng authentication ng iba't ibang website. Ang ilan ay nangangailangan lamang ng mga cookie, habang ang iba ay maaaring mangailangan ng mga karagdagang header o token.
+Iba't ibang mga website ang nag-iimbak ng pagpapatunay. Ang ilan ay nangangailangan lamang ng cookies, habang ang iba ay maaaring mangailangan ng karagdagang mga header o token.
 
-| Provider                        | Format ng Credential          | Gabay ng Provider                |
-| ------------------------------- | ----------------------------- | -------------------------------- |
-| Claude Web                      | Buong Cookie request header   | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Buong Cookie header           | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(beripikahin)_               |                                  |
-| Copilot Web                     | _(beripikahin)_               | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(beripikahin)_               |                                  |
-| ...                             | ...                           | ...                              |
+| Provider                        | Format ng kredensyal                 | Gabay sa Tagapagbigay            |
+| ------------------------------- | ------------------------------------ | -------------------------------- |
+| Claude Web                      | Buong header ng kahilingan sa Cookie | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Buong Cookie header                  | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(verify)_                           |                                  |
+| Copilot Web                     | _(verify)_                           | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath        | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(verify)_                           |                                  |
+| ...                             | ...                                  | ...                              |
 
-> I-update ang talahanayang ito habang nagdaragdag ng mga bagong provider ng Web Cookie o kapag nagbabago ang mga kinakailangan sa authentication ng mga kasalukuyang provider.
+> I-update ang talahanayang ito habang nagdaragdag ng mga bagong provider ng Web Cookie o binabago ng mga kasalukuyang provider ang kanilang mga kinakailangan sa pagpapatunay.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-Ang NoTrack ([notrack.ai](https://notrack.ai)) ay isang libreng chat platform para sa mga consumer na hindi nangangailangan ng pag-sign up — ginagawa nang anonymous ang session sa unang pagbisita at pinapanatili ito sa pamamagitan ng tatlong cookie: `uid`, `si_usr_id`, at `si_ses_id`. Ipinapasa ng OmniRoute bilang proxy ang parehong `/api/dispatch` endpoint sa pamamagitan ng iisang model id (`notrack-c`, alias na `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) ay isang libreng consumer chat platform na walang kinakailangang pag-signup — ang session ay ginawa nang hindi nagpapakilala sa unang pagbisita at nagpapatuloy sa pamamagitan ng tatlong cookies: `uid`, `si_usr_id`, at `si_ses_id`. OmniRoute ay nag-proxy ng parehong `/api/dispatch` endpoint sa pamamagitan ng iisang modelong id (`notrack-c`, alias `ntw`).
 
-### Mga hakbang para kumonekta
+#### Mga hakbang upang kumonekta
 
-1. Buksan ang [notrack.ai](https://notrack.ai) sa iyong browser at hayaang maitakda ang anonymous session cookie.
-2. Buksan ang **DevTools → Network**, i-refresh ang page, at i-click ang anumang `/api` request.
-3. Sa **Request Headers**, kopyahin ang buong value ng `Cookie` header.
-4. Sa OmniRoute, pumunta sa **Providers → Add Provider → NoTrack Web (Free)**.
-5. I-paste ang cookie string sa `apiKey` field at **Save**.
+1. Buksan ang [notrack.ai](https://notrack.ai) sa iyong browser at hayaang maitakda ang hindi kilalang session cookie.
+2. Bukas**DevTools → Network** , i-refresh ang page, at i-click ang anumang kahilingan `/api`.
+3. Sa** Humiling ng mga Header** , kopyahin ang buong `Cookie` header value.
+4. Sa OmniRoute, pumunta sa** Mga Provider → Magdagdag ng Provider → NoTrack Web (Libre)** .
+5. Idikit ang cookie string sa `apiKey` field at** I-save** .
 
-Kinukuha ng OmniRoute ang `uid`, `si_usr_id`, at `si_ses_id` mula sa na-paste na string at muling bumubuo ng malinis na `Cookie` header na naglalaman lamang ng mga pair na iyon — kasama ang `nt_session` (ang `ntk_…` token na itinakda para sa mga naka-log in na account) kapag mayroon nito. Kung may nawawala sa tatlo, ipinapasa nang walang pagbabago ang orihinal na na-paste na string upang makapag-eksperimento ang mga operator sa mga alternatibong format.
+Kinukuha ng OmniRoute `uid`, `si_usr_id`, at `si_ses_id` mula sa naka-paste na string at muling bubuo ng malinis na header `Cookie` na may mga pares lang — plus `nt_session` (ang set ng `ntk_…` token para sa mga naka-log in na account) kapag naroroon. Kung ang alinman sa tatlo ay nawawala, ang naka-paste na string ay ipapasa nang hindi nababago. Ang pagsuri sa koneksyon pagkatapos ay nagbabala kung alin ang nawawala, at gayundin ang error kapag tumanggi NoTrack sa isang kahilingan. Hindi ipinapadala ang text na wala sa apat na cookies.
 
-### Mga model id
+#### Mga id ng modelo
 
-| Model id    | Pangalan sa display | Mga tala                                                |
-| ----------- | ------------------- | ------------------------------------------------------- |
-| `notrack-c` | NoTrack C           | Default — ang upstream dispatch model na `C`.           |
-| `C`         | NoTrack C           | Alias para sa `notrack-c` (raw upstream dispatch code). |
-| `notrack`   | NoTrack C           | Alias para sa `notrack-c`.                              |
-| `ntw`       | NoTrack C           | Maikling alias para sa `notrack-c`.                     |
+| Model id    | Display name | Mga Tala                                                |
+| ----------- | ------------ | ------------------------------------------------------- |
+| `notrack-c` | NoTrack C    | Default — ang upstream dispatch model `C`.              |
+| `C`         | NoTrack C    | Alyas para sa `notrack-c` (raw upstream dispatch code). |
+| `notrack`   | NoTrack C    | Alyas para sa `notrack-c`.                              |
+| `ntw`       | NoTrack C    | Maikling alias para sa `notrack-c`.                     |
 
-Ang lahat ng apat na model id ay tumutukoy sa parehong upstream dispatch model (`C`).
+Mapa ang lahat ng apat na model id sa parehong upstream dispatch model (`C`).
 
-### Mga opsyon sa request
+#### Mga opsyon sa paghiling
 
 Tinatanggap ng executor ang mga opsyonal na field na ito sa request body:
 
-| Body field            | Default | Layunin                                                                           |
-| --------------------- | ------- | --------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual` | Dispatch mode (malayang-format na string; tinatanggap ng upstream ang `usual`, …) |
-| `notrack_max_turns`   | `6`     | Bilang ng internal turn na maaaring gawin ng upstream bago sumagot.               |
-| `notrack_chat_id`     | `null`  | Ipagpatuloy ang isang umiiral na upstream chat (alisin para sa bagong chat).      |
-| `notrack_attachments` | `[]`    | Pass-through array ng mga upstream attachment descriptor.                         |
-| `notrack_regenerate`  | `false` | Itakda sa `true` upang humiling ng muling binuong sagot para sa nakaraang turn.   |
+| Larangan ng katawan   | Default | Layunin                                                                                 |
+| --------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual` | Dispatch mode (free-form string; ang upstream ay tumatanggap ng `usual`, …)             |
+| `notrack_max_turns`   | `6`     | Bilang ng mga panloob na pagliko na maaaring tumagal ng upstream bago sumagot.          |
+| `notrack_chat_id`     | `null`  | Ipagpatuloy ang isang kasalukuyang upstream na chat (alisin para sa isang bagong chat). |
+| `notrack_attachments` | `[]`    | Pass-through na hanay ng mga upstream attachment descriptor.                            |
+| `notrack_regenerate`  | `false` | Itakda ang `true` upang humiling ng muling nabuong sagot para sa nakaraang pagliko.     |
 
-### Mga kakayahan
+#### Mga kakayahan
 
-- Mga **streaming at non-streaming** na chat completion.
-- **Tool calling** — itakda ang `tools: [...]` sa request; sine-serialize ng executor ang mga ito sa isang tool-call envelope contract at pina-parse pabalik ang mga tugon ng model bilang OpenAI `tool_calls`.
-- **`response_format`** — sinusuportahan ang `json_object` at `json_schema`. Kinukuha ng executor ang unang JSON object mula sa tugon ng model at kino-convert ito sa string bago ibalik.
-- **Reasoning hint** — naglalabas ang executor ng `reasoning` delta kapag nagpapadala ang upstream ng `thinking` event.
+- **Streaming at non-streaming** mga pagkumpleto ng chat.
+- **Pagtawag ng tool** — set `tools: [...]` sa kahilingan; ise-serye ng executor ang mga ito sa isang tool-call envelope contract at i-parse ang mga tugon ng modelo pabalik sa OpenAI `tool_calls`.
+- **`response_format`** — `json_object` at `json_schema` ay suportado. Kinukuha ng executor ang unang JSON object mula sa tugon ng modelo at i-stringify ito bago bumalik.
+- **Pahiwatig ng pangangatwiran** — ang executor ay naglalabas ng `reasoning` delta kapag ang upstream ay nagpapadala ng `thinking` na kaganapan.
 
-### Mga limitasyon
+#### Mga Limitasyon
 
-- Nagpapatupad ang upstream ng mga quota para sa anonymous na paggamit — kapag nalampasan ang mga ito, nagpapakita ang executor ng 429 na may madaling maunawaang mensahe.
-- Ang lahat ng model id ay tumutukoy sa parehong upstream dispatch model; walang switch para sa bawat model.
-- Hindi tinatawag ng executor ang `/api/chats` endpoint ng upstream, kaya hindi awtomatikong pinamamahalaan ang chat history / mga session. Gamitin ang `notrack_chat_id` upang ipagpatuloy ang isang umiiral na upstream chat.
+- Ang upstream ay nagpapatupad ng anonymous na mga quota sa paggamit — kapag na-trip, ang executor ay naglalabas ng 429 na may magiliw na mensahe.
+- Ang lahat ng mga model id ay nagre-resolve sa parehong upstream dispatch model; walang per-model switch.
+- Hindi tinatawag ng executor ang `/api/chats` endpoint ng upstream, kaya hindi awtomatikong pinamamahalaan ang kasaysayan ng chat / session. Gamitin ang `notrack_chat_id` upang ipagpatuloy ang isang kasalukuyang upstream na chat.
 
 ---
 
-# Ano ang Magagawa at Hindi Magagawa ng mga Web Cookie Provider
+## Ano ang Nagagawa at Hindi Nagagawa ng Mga Provider ng Web Cookie
 
-Muling ginagamit ng mga Web Cookie provider ang chat interface ng isang website. **Hindi** sila nagbibigay ng parehong mga kakayahan gaya ng mga opisyal na API.
+Ginagamit muli ng mga provider ng Web Cookie ang interface ng chat ng isang website. ginagawa nila** hindi** magbigay ng parehong kakayahan bilang opisyal na APIs.
 
-## Sinusuportahan
+### Sinusuportahan
 
-- Mag-authenticate gamit ang iyong kasalukuyang browser session
-- I-access ang mga model na available sa pamamagitan ng iyong account
+- I-authenticate gamit ang iyong kasalukuyang session ng browser
+- I-access ang mga modelong available sa pamamagitan ng iyong account
 - I-stream ang mga tugon sa chat
-- Hindi kailangan ng API key
+- Walang kinakailangang API key
 
-## Hindi Sinusuportahan
+### Hindi Sinusuportahan
 
-- Pagtawag ng function
+- Function calling
 - Pagtawag ng tool
 - Awtomatikong pag-edit ng file
-- Mga agentic na workflow sa IDE
-- Mga feature na para lamang sa API
+- Mga ahensiya IDE ng trabaho
+- Mga tampok na API lamang
 
-Inaasahan ang ganitong gawi at **hindi** ito bug.
+Ito ay inaasahang pag-uugali at ay** hindi** isang bug.
 
-Kung kailangan mo ng pagpapatakbo ng tool, awtomatikong pag-edit ng file, o iba pang agent workflow, gumamit ng **API-key provider** sa halip na Web Cookie provider.
-
----
-
-# Paalala sa Validation
-
-Ang matagumpay na **Test Connection** o cookie validation ay nagpapatunay lamang na mukhang nasa inaasahang format ang ibinigay na mga credential.
-
-Hangga't hindi nareresolba ang Issue #7857, ang matagumpay na validation ay **hindi garantiya** na matagumpay na makakapag-authenticate ang provider.
-
-Kung nabibigo pa rin ang authentication, tiyaking kinopya mo ang mga credential mula sa isang aktibong network request sa halip na mula sa cookie storage ng browser.
+Kung kailangan mo ng tool execution, awtomatikong pag-edit ng file, o iba pang mga daloy ng trabaho ng ahente, gumamit ng isang** API-key provider** sa halip na isang Web Cookie provider.
 
 ---
 
-# Pag-troubleshoot
+## Pagpapatunay na Caveat
 
-## Nabigo ang Authentication
+Isang matagumpay** Subukan ang Koneksyon** o pagpapatunay lamang ng cookie na ang mga ibinigay na kredensyal ay lumalabas na nasa inaasahang format.
 
-Tiyaking kinopya ang mga credential mula sa:
+Hanggang sa malutas ang Isyu #7857, isang matagumpay na pagpapatunay** hindi ginagarantiya** na matagumpay na magpapatotoo ang provider.
+
+Kung nabigo pa rin ang pagpapatotoo, i-verify na kinopya mo ang mga kredensyal mula sa isang kahilingan sa live na network sa halip na imbakan ng cookie ng browser.
+
+---
+
+## Pag-troubleshoot
+
+### Nabigo ang Authentication
+
+I-verify na ang mga kredensyal ay kinopya mula sa:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-at **hindi** mula sa:
+at** hindi** mula sa:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Gumagana ang Cookie sa Browser ngunit Hindi sa OmniRoute
+### Gumagana ang Cookie sa Browser ngunit Hindi sa OmniRoute
 
-May ilang provider na nagsasama ng mga cookie na ipinapadala lamang sa panahon ng mga authenticated request.
+Ang ilang mga provider ay may kasamang cookies na ipinapadala lamang sa panahon ng mga na-authenticate na kahilingan.
 
-Kopyahin muli ang mga credential mula sa isang bagong network request pagkatapos matagumpay na magbukas ng isang pag-uusap.
-
----
-
-## Nag-expire ang Session
-
-Ginagamit ng mga Web Cookie provider ang iyong kasalukuyang browser session.
-
-Kung mag-expire ang iyong browser session o mag-sign out ka, kailangan mong kumopya ng bagong hanay ng mga credential. Upang i-automate ang pag-renew ng cookie para sa mga sinusuportahang web provider, tingnan ang kasamang tool na [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Muling kopyahin ang mga kredensyal mula sa isang bagong kahilingan sa network pagkatapos matagumpay na magbukas ng isang pag-uusap.
 
 ---
 
-## Pumapasa ang Test Connection ngunit Nabibigo ang mga Request
+### Nag-expire na ang Session
 
-Hangga't hindi nareresolba ang Issue #7857, ang pagpasa sa validation ay hindi garantiya na magtatagumpay ang authentication request.
+Ginagamit ng mga provider ng Web Cookie ang iyong kasalukuyang session ng browser.
 
-Kopyahin muli ang iyong mga credential mula sa isang bagong authenticated request bago magpatuloy sa pag-troubleshoot.
+Kung mag-expire ang session ng iyong browser o mag-sign out ka, dapat kang kumopya ng bagong hanay ng mga kredensyal. Upang i-automate ang pag-renew ng cookie para sa mga sinusuportahang web provider, tingnan ang tool na kasama [ng Extension ng Extension ng Session ng Browser](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## Nabibigo ang ChatGPT Web Dahil sa "Unsupported ChatGPT integrity dependency"
+### Pumasa ang Koneksyon sa Pagsubok ngunit Nabigo ang Mga Kahilingan
+
+Hanggang sa naresolba ang Isyu #7857, hindi ginagarantiyahan ng pagpasa sa pagpapatunay na magtatagumpay ang kahilingan sa pagpapatunay.
+
+Muling kopyahin ang iyong mga kredensyal mula sa isang bagong napatotohanan na kahilingan bago mag-troubleshoot pa.
+
+---
+
+### Nabigo ChatGPT Web Sa "Hindi sinusuportahang dependency ng integridad ChatGPT "
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Maayos ang credential — nagmumula ang error na iyon sa bridge, hindi sa session. Nagtatalaga ang chatgpt.com ng mga
-module id nito sa bawat deployment, at dating ipinipirmi ng bridge ang id ng Sentinel helper na ginagawa nito, kaya ang
-isang rebuild ng chatgpt.com na nagpangalan muli sa helper ay sumira sa bawat turn habang nananatiling valid ang cookie. Hindi ito
-maaayos ng muling pag-authorize sa connection.
+Maayos ang kredensyal — na ang error ay nagmumula sa tulay, hindi mula sa session. Ang chatgpt.com ay nagtatalaga ng mga module id nito sa bawat deployment, at ang tulay na ginamit upang i-pin ang id ng Sentinel helper na ginagawa nito, kaya isang chatgpt.com na muling pagtatayo na pinalitan ang pangalan ng helper ay sinira sa bawat pagliko habang ang cookie ay nanatiling wasto. Ang muling pagpapahintulot sa koneksyon ay hindi maaaring ayusin ito.
 
-Ang mga build na nagre-resolve sa module sa pamamagitan ng sariling runtime ng page ay hindi nagpirmi ng anumang id at hindi nakakaranas nito. Kung makita mo ang
-error, i-upgrade ang OmniRoute at patakbuhing muli ang connection check.
+Bumubuo na niresolba ang module sa pamamagitan ng sariling runtime pin no id ng page at hindi ito tatama. Kung nakita mo ang error, i-upgrade ang OmniRoute at muling patakbuhin ang pagsuri sa koneksyon.
 
 ---
 
-# Halimbawa ng Provider
+## Halimbawa ng Provider
 
 Para sa kumpletong walkthrough na partikular sa provider, tingnan ang:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Ipinapakita ng gabay sa Claude Web ang kumpletong proseso ng pag-setup para sa isang Web Cookie provider at nagsisilbi itong reference implementation.
+Ang Claude Web guide ay nagpapakita ng kumpletong proseso ng pag-setup para sa isang Web Cookie provider at nagsisilbing reference na pagpapatupad.
 
 ---
 
-# Pinakamahuhusay na Kasanayan
+## Pinakamahusay na Kasanayan
 
-- Kopyahin ang mga credential mula sa isang bagong authenticated request.
-- Iwasang muling gamitin ang mga lumang cookie.
-- Panatilihing aktibo ang iyong browser session habang gumagamit ng mga Web Cookie provider.
-- Ituring ang mga kinopyang cookie bilang mga sensitibong credential.
-- Gumamit ng mga API-key provider kapag kailangan mo ng function calling o mga agent workflow.
+- Kopyahin ang mga kredensyal mula sa isang bagong napatotohanan na kahilingan.
+- Iwasang gumamit muli ng lumang cookies.
+- Panatilihing aktibo ang session ng iyong browser habang gumagamit ng mga provider ng Web Cookie.
+- Tratuhin ang mga nakopyang cookies bilang mga sensitibong kredensyal.
+- Gumamit ng mga provider ng API-key kapag kailangan mo ng function calling o mga daloy ng trabaho ng ahente.

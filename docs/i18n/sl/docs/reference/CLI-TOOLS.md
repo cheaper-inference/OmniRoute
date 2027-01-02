@@ -8,7 +8,7 @@ OmniRoute se integrira s tremi kategorijami orodij CLI, razporejenih na treh nam
 
 | Stran        | Pot                     | Koncept                                                                                    | štetje        |
 | ------------ | ----------------------- | ------------------------------------------------------------------------------------------ | ------------- |
-| **kode CLI** | `/dashboard/cli-code`   | Orodja za kodiranje, ki jih usmerite na OmniRoute (odjemalec → CLI → OmniRoute → ponudnik) | 26            |
+| **kode CLI** | `/dashboard/cli-code`   | Orodja za kodiranje, ki jih usmerite na OmniRoute (odjemalec → CLI → OmniRoute → ponudnik) | 25            |
 | **CLI**      | `/dashboard/cli-agents` | Avtonomni agenti, ki jih usmerite na OmniRoute (isti tok, širši obseg)                     | 11            |
 | **ACP**      | `/dashboard/acp-agents` | CLIs, da se OmniRoute pojavi kot zaledje prek stdio/ACP (obraten tok)                      | glej register |
 
@@ -105,15 +105,15 @@ površini brez drugih, povzroči neuspeh zbirke preizkusov, namesto da bi prišl
 
 ---
 
-## 1. Katalog kode CLI (28 orodij)
+## 1. Katalog kode CLI (30 orodij)
 
 Vsa orodja, ki se pojavljajo v `/dashboard/cli-code`. Tisti z `baseUrlSupport: none` so povezani prek MITM ali ročnega vodnika namesto osnovnega URL po meri:
 
 | id              | ime                          | prodajalec                | baseUrlSupport | configType        | acpSpawnable |
 | --------------- | ---------------------------- | ------------------------- | -------------- | ----------------- | ------------ |
-| claude          | koda Claude                  | Anthropic                 | poln           | okolj             | res          |
+| claude          | Claude Code                  | Anthropic                 | poln           | okolj             | res          |
 | kodeks          | OpenAI Codex CLI             | OpenAI                    | poln           | po meri           | res          |
-| zcode           | ZCode (načrt kodiranja GLM ) | Z.ai                      | nič            | po meri           | lažno        |
+| zcode           | ZCode (načrt kodiranja GLM ) | Z.ai                      | nobeden        | po meri           | lažno        |
 | cline           | Cline                        | OSS (nekdanji Claude Dev) | poln           | po meri           | res          |
 | kilogram        | Koda Kilo                    | Kilo-Org                  | poln           | po meri           | lažno        |
 | roo             | Koda Roo                     | Roo (OSS)                 | poln           | vodnik            | lažno        |
@@ -124,23 +124,26 @@ Vsa orodja, ki se pojavljajo v `/dashboard/cli-code`. Tisti z `baseUrlSupport: n
 | deepseek-tui    | DeepSeek TUI                 | Hunter Bown (OSS)         | poln           | po meri           | lažno        |
 | codewhale       | CodeWhale                    | Hmbown (OSS)              | poln           | po meri           | lažno        |
 | odprta koda     | OpenCode                     | Anomalija (nekdanji SST)  | poln           | vodnik            | res          |
-| droid           | Tovarniški droid             | Tovarna AI                | delno          | vodnik            | lažno        |
+| droid           | Factory Droid                | Tovarna AI                | delno          | vodnik            | lažno        |
 | kopilot         | GitHub Copilot CLI           | GitHub/MS                 | poln           | po meri           | lažno        |
 | cursor-cli      | Cursor CLI                   | Anysphere                 | delno          | vodnik            | res          |
 | dišati          | Smelt                        | leonardcser (OSS)         | poln           | po meri           | lažno        |
 | pi              | Pi (pi-coding-agent)         | M. Zechner (OSS)          | poln           | po meri           | lažno        |
 | grok-graditi    | Grok Build                   | xAI                       | poln           | po meri           | lažno        |
-| zdrobiti        | Zdrobite                     | OSS (čar)                 | poln           | po meri           | lažno        |
+| zdrobiti        | Crush                        | OSS (čar)                 | poln           | po meri           | lažno        |
 | qwen            | koda Qwen                    | Alibaba                   | poln           | vodnik            | res          |
 | openclaude      | OpenClaude                   | Gitlawb (OSS)             | poln           | vodnik            | lažno        |
+| atomcode        | AtomCode                     | AtomGit (OSS)             | poln           | vodnik            | lažno        |
+| maestral-vibe   | Mistral Vibe CLI             | Mistral AI                | poln           | po meri           | res          |
 | zed             | Zed                          | Zed Industries            | poln           | vodnik            | lažno        |
-| kazalec         | Cursor                       | Anysphere                 | nič            | vodnik            | lažno        |
-| antigravitacija | Antigravity                  | Google                    | nič            | mitm              | lažno        |
-| hermes          | Hermes                       | Nous Research             | nič            | vodnik            | lažno        |
-| kiro            | Kiro AI                      | Amazon                    | nič            | mitm              | lažno        |
+| kazalec         | Cursor                       | Anysphere                 | nobeden        | vodnik            | lažno        |
+| antigravitacija | Antigravity                  | Google                    | nobeden        | mitm              | lažno        |
+| hermes          | Hermes                       | Nous Research             | nobeden        | vodnik            | lažno        |
+| kiro            | Kiro AI                      | Amazon                    | nobeden        | mitm              | lažno        |
 | po meri         | CLI                          | —                         | poln           | graditelj po meri | lažno        |
 
 Orodja z `baseUrlSupport: "partial"` prikazujejo značko »⚠ Base URL parcial« na kartici nadzorne plošče.
+
 ---
 
 ## 2. Katalog agentov CLI (11 orodij)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` so najprej API-ji in zato delujejo proti aktivnemu lokalnemu ali oddaljenemu kontekstu. Vnos poverilnice mora uporabljati `--credential-stdin` ali `--credential-env`; `--dry-run --json` poroča le redigirano presence/shape. `providers available` bere katalog OmniRoute ; `providers list/test/test-all/validate` ohranijo svoje lokalno vedenje SQLite in ne zahtevajo, da strežnik deluje.
+`providers add/import/auth/edit/remove` so najprej API-ji in zato delujejo proti aktivnemu lokalnemu ali oddaljenemu kontekstu. Vnos poverilnice mora uporabljati `--credential-stdin` ali `--credential-env`; `--dry-run --json` poroča le redigirano presence/shape. `providers available` bere katalog OmniRoute ; `providers list/test/test-all/validate` bere bazo podatkov tega stroja in ne zahteva, da strežnik deluje. Za oddaljeni strežnik glejte [Ukazi, ki ostanejo na vašem računalniku](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Za vozlišče po meri, združljivo z OpenAI ali Anthropic, pripnite poverilnice vozlišču ID ki ga vrne `omniroute nodes add`, z uporabo `omniroute keys add "$NODE_ID" --stdin`. To zahteva delujoč strežnik in preverjanje pristnosti upravljanja za aktivni kontekst. CLI uporablja `POST /api/providers`, ki potrdi vozlišče in kopira njegove nastavitve končne točke v povezavo. Manjkajoče vozlišče, napaka avtorizacije ali nedosegljiv strežnik vrne napako brez ustvarjanja lokalne nadomestne poverilnice.
 

@@ -30,13 +30,12 @@ Maliyetler      ← YENİ (Grup B, plan 16)
 
 Yol öneki: `/dashboard/costs/`
 
-| Öğe                   | URL                                  | Tanım                                                |
-| --------------------- | ------------------------------------ | ---------------------------------------------------- |
-| Genel Bakış           | `/dashboard/costs`                   | Toplu maliyet kontrol paneli (Analytics'ten taşındı) |
-| Fiyatlandırma         | `/dashboard/costs/pricing`           | Model başına fiyatlandırma tablosu                   |
-| Bütçe                 | `/dashboard/costs/budget`            | Bütçe eşikleri + uyarıları                           |
-| Kota Paylaşımı        | `/dashboard/costs/quota-share`       | Kota Paylaşımı havuzları + kullanımı                 |
-| Yapılandırmayı Planla | `/dashboard/costs/quota-share/plans` | Sağlayıcı başına plan geçersiz kılmaları             |
+| Öğe            | URL                            | Tanım                                                |
+| -------------- | ------------------------------ | ---------------------------------------------------- |
+| Genel Bakış    | `/dashboard/costs`             | Toplu maliyet kontrol paneli (Analytics'ten taşındı) |
+| Fiyatlandırma  | `/dashboard/costs/pricing`     | Model başına fiyatlandırma tablosu                   |
+| Bütçe          | `/dashboard/costs/budget`      | Bütçe eşikleri + uyarıları                           |
+| Kota Paylaşımı | `/dashboard/costs/quota-share` | Kota Paylaşımı havuzları, plan sınırları ve kullanım |
 
 **Gerekçe** : Fiyatlandırma, Bütçe ve Kota Paylaşımı daha önce `Monitoring > Costs Parameters` kapsamındaydı. Bunları özel bir üst düzey bölüme taşımak, gözlemlenebilirlik araçlarında gezinmeye gerek kalmadan keşfedilmelerini sağlar.
 

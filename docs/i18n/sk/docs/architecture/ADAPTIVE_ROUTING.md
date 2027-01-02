@@ -229,23 +229,19 @@ prepojeným s `createSSEStream` (`open-sse/utils/stream.ts`):
 TTFT/ITL/informácia o prerušení sa prenášajú do `RoutingEvent` (`ttftMs`, `itlMs`) a
 OTel sink ich exportuje ako atribúty spanov GenAI/OmniRoute.
 
-## 4. Pozorovateľnosť OpenTelemetry / GenAI
+## 4. pozorovateľnosť OpenTelemetry / GenAI
 
 Súbory: `open-sse/services/routing/otel.ts`
 
-- Exportér OTLP/HTTP JSON bez závislostí (používa globálny `fetch`, nie
-  SDK `@opentelemetry/*`).
-- Spany dodržiavajú sémantické konvencie GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) spolu so smerovacími
-  atribútmi OmniRoute (výsledok, stav, ttft, opakované pokusy, fallback).
-- `record()` iba pridáva položky do ohraničeného buffera (O(1)); časovač na pozadí
-  ich asynchrónne odosiela prostredníctvom `POST {endpoint}/v1/traces`. Pri preťažení sa
-  najstaršie udalosti zahadzujú (počítadlo `dropped`) — dátová rovina nikdy nie je
-  vystavená spätnému tlaku.
-- **Bez konfigurácie je deaktivovaný.** Musí byť nastavená premenná
-  `OMNIROUTE_OTEL_ENDPOINT` (alebo `OTEL_EXPORTER_OTLP_ENDPOINT`); inak sa sink
-  nezaregistruje a nespustí sa žiadny kód OTel.
+- Exportér OTLP/HTTP JSON bez závislosti (používa globálne `fetch`, žiadne `@opentelemetry/*` SDK).
+- Rozpätia sa riadia sémantickými konvenciami GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) plus smerovacie atribúty OmniRoute (výsledok, stav, ttft, opakovania, núdzový postup).
+- `gen_ai.usage.cache_read.input_tokens` a `gen_ai.usage.cache_creation.input_tokens` sú súčasťou `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` je súčasťou `gen_ai.usage.output_tokens`. Rozpätie ich má iba vtedy, keď ich poskytovateľ nahlási.
+- `gen_ai.request.model` je názov modelu, ktorý klient odoslal, napríklad kombinovaný názov. `gen_ai.response.model` je model, ktorý nazval OmniRoute. `omniroute.combo.name` je kombinácia, ktorá smerovala požiadavku. Tieto názvy sú rovnaké ako v exporte OTLP protokolu hovorov (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Požiadavka s platnou hlavičkou W3C `traceparent` sa pripojí k sledovaniu volajúceho: rozsah používa toto ID sledovania a má rozsah volajúceho ako nadradený. Ostatné požiadavky spúšťajú nové sledovanie.
+- `omniroute.attempt_id` identifikuje jeden pokus. `omniroute.correlation_id` je hodnota `X-Correlation-Id`, ktorú klient prijal a ktorú `call_logs.correlation_id` ukladá. Všetky záložné pokusy jednej žiadosti ju zdieľajú.
+- `record()` sa zaraďuje iba do ohraničenej vyrovnávacej pamäte (O(1)); časovač na pozadí sa asynchrónne splachuje cez `POST {endpoint}/v1/traces`. Pri preťažení sú najstaršie udalosti zahodené (počítadlo `dropped` ) — nikdy netlačí dátovú rovinu.
+- `omniroute.client` je klientsky nástroj, napríklad `claude-code`, `codex` alebo `opencode`. Pre požiadavku z relácie `omniroute launch` je to spustený nástroj, nech už hlavička `User-Agent` hovorí čokoľvek. Pre ostatné požiadavky vychádza hodnota z tejto hlavičky malými písmenami: `claude-code` ak hlavička začína na `claude-cli/` alebo obsahuje `claude-code` kdekoľvek (aj v komentári), `codex` alebo `opencode` ak hlavička začína týmto názvom, inak prvý názov produktu, najviac 40 znakov. Hodnota je štítok na zoskupenie, nie dôkaz o klientovi. Exportuje sa iba táto hodnota, nikdy nie celá hlavička.
+- **Zakázané, pokiaľ nie je nakonfigurované.** musí byť nastavené `OMNIROUTE_OTEL_ENDPOINT` (alebo `OTEL_EXPORTER_OTLP_ENDPOINT`); inak sa umývadlo nezaregistruje a spustí sa nulový OTel kód.
 
 ## 5. Vysvetliteľnosť
 

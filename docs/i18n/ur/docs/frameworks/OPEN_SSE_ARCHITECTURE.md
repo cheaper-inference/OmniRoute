@@ -407,15 +407,17 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP سرور
 
-`open-sse/mcp-server/`، **Model Context Protocol** سرور نافذ کرتا ہے:
+`open-sse/mcp-server/` لاگو کرتا ہے۔** ماڈل سیاق و سباق پروٹوکول** سرور:
 
-- **110 ٹولز** (فراہم کنندہ مینجمنٹ، کمبوز، میموری، کیش، کمپریشن، پراکسی، اسکلز، گیمیفیکیشن، پلگ انز، Notion، Obsidian، مقامی کارپس)
-- **3 ٹرانسپورٹس**: stdio، SSE، Streamable HTTP
-- باریک سطح کی اجازت دہی کے لیے **33 اسکوپس**
+- **اوزار** (فراہم کرنے والے کا انتظام، کومبوز، میموری، کیشے، کمپریشن، پراکسی، مہارت، گیمیفیکیشن، پلگ انز، Notion، Obsidian، مقامی کارپس)
+- **3 ٹرانسپورٹ** : stdio، SSE، سٹریم ایبل HTTP
+- **دائرہ کار** عمدہ اجازت کے لیے
+
+[MCP-SERVER.md](MCP-SERVER.md) میں موجودہ ٹول کی گنتی ہے۔
 
 ### ٹول رجسٹریشن
 
-ٹولز کو `open-sse/mcp-server/tools/` میں علیحدہ فائلوں کے طور پر رجسٹر کیا جاتا ہے، جن میں سے ہر ایک نام، اسکیما، ہینڈلر اور اسکوپ ایکسپورٹ کرتی ہے:
+ٹولز `open-sse/mcp-server/tools/` میں اسٹینڈ فائل کے طور پر رجسٹرڈ ہیں، ہر ایک نام، اسکیما، ہینڈلر، اور دائرہ کار برآمد کرتا ہے:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### ٹرانسپورٹس
+### ٹرانسپورٹ
 
 ```ts
-// stdio (CLI استعمال)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP پر مبنی اسٹریمنگ)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (جدید MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### اجازت دہی
+### اجازت
 
-ہر ٹول کال اسکوپ چیکس (`open-sse/mcp-server/auth/`) سے گزرتی ہے:
+ہر ٹول کال اسکوپ چیک (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

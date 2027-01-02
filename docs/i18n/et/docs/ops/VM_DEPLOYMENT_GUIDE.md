@@ -25,36 +25,36 @@ Täielik juhend OmniRoute'i installimiseks ja konfigureerimiseks virtuaalmasinas
 
 ---
 
-## 1. Konfigureeri VM
+## 1. Konfigureerige VM
 
-### 1.1 Loo instants
+### 1.1 Loo eksemplar
 
-Oma eelistatud VPS-teenusepakkujal:
+Teie eelistatud VPS pakkuja puhul:
 
-- Vali Ubuntu 24.04 LTS
-- Vali minimaalne plaan (1 vCPU / 1 GB RAM)
-- Määra tugev root parool või konfigureeri SSH võti
-- Märgi **avalik IP** (nt. `203.0.113.10`)
+- Valige Ubuntu 24.04 LTS
+- Valige minimaalne plaan (1 vCPU / 1 GB RAM)
+- Seadke tugev juurparool või konfigureerige SSH-võti
+- Pange tähele** avalik IP** (nt `203.0.113.10`)
 
-### 1.2 Ühenda SSH kaudu
+### 1.2 Ühendage SSH kaudu
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Uuenda süsteemi
+### 1.3 Uuendage süsteemi
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Installi Docker
+### 1.4 Installige Docker
 
 ```bash
-# Installi sõltuvused
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Lisa ametlik Docker hoidla
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Installi nginx
+### 1.5 Installige nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Konfigureeri tulemüür (UFW)
+### 1.6 Tulemüüri konfigureerimine (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (suunamine)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Näpunäide**: Maksimaalse turvalisuse tagamiseks piira porte 80 ja 443 ainult Cloudflare IP-dele. Vaata jaotist [Täiustatud turvalisus](#täiustatud-turvalisus).
+> **Näpunäide** : Maksimaalse turvalisuse tagamiseks piirake pordid 80 ja 443 ainult Cloudflare IPs-ga. [Jaotis Täiustatud turvalisus](#6-advanced-security) konfigureerib usaldusväärsed puhverserveri aadressid nginxis, kuid ei piira juurdepääsu nendele portidele. Rakendage see tulemüüri piirang eraldi.
 
 ---
 

@@ -224,23 +224,19 @@ RoutingEvent → QualityTracker → getQualityScore → גורם האיכות ש
 TTFT/ITL/מצב קטיעה מוזרמים אל `RoutingEvent` ‏(`ttftMs`, `itlMs`) ומיוצאים
 כמאפייני span של GenAI/OmniRoute על ידי יעד ה-OTel.
 
-## 4. יכולת תצפית של OpenTelemetry / GenAI
+## 4. צפיות OpenTelemetry / GenAI
 
 קבצים: `open-sse/services/routing/otel.ts`
 
-- מייצא OTLP/HTTP JSON ללא תלויות (משתמש ב-`fetch` הגלובלי, ללא
-  SDK מסוג `@opentelemetry/*`).
-- ה-spans תואמים למוסכמות הסמנטיות של GenAI ‏(`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) יחד עם מאפייני ניתוב של
-  OmniRoute (תוצאה, סטטוס, ttft, ניסיונות חוזרים, חלופה).
-- `record()` רק מוסיפה לתור במאגר מוגבל (O(1)); טיימר ברקע
-  מבצע ריקון באופן אסינכרוני באמצעות `POST {endpoint}/v1/traces`. תחת עומס יתר,
-  האירועים הישנים ביותר מושמטים (מונה `dropped`) — לעולם לא מופעל לחץ נגדי על מישור
-  הנתונים.
-- **מושבת אלא אם הוגדרה תצורה.** יש להגדיר את `OMNIROUTE_OTEL_ENDPOINT` (או
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); אחרת היעד אינו נרשם ושום קוד OTel אינו
-  מופעל.
+- יצואן OTLP/HTTP JSON ללא תלות (משתמש ב- `fetch` גלובלי, ללא `@opentelemetry/*` SDK).
+- טווחים עוקבים אחר מוסכמות סמנטיות GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) בתוספת תכונות ניתוב OmniRoute (תוצאה, סטטוס, ttft, ניסיונות חוזרים, fallback).
+- `gen_ai.usage.cache_read.input_tokens` ו- `gen_ai.usage.cache_creation.input_tokens` הם חלק מ- `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` הוא חלק מ- `gen_ai.usage.output_tokens`. ל-span יש אותם רק כאשר הספק מדווח עליהם.
+- `gen_ai.request.model` הוא שם הדגם שהלקוח שלח, למשל שם משולב. `gen_ai.response.model` הוא המודל ש- OmniRoute קרא לו. `omniroute.combo.name` הוא המשולב שניתב את הבקשה. שמות אלו זהים לאלו ב-call-log OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- בקשה עם כותרת W3C `traceparent` חוקית מצטרפת למעקב של המתקשר: ה-span משתמש במזהה המעקב הזה ויש לו טווח של המתקשר כהורה. בקשות אחרות מתחילות מעקב חדש.
+- `omniroute.attempt_id` מזהה ניסיון אחד. `omniroute.correlation_id` הוא ערך `X-Correlation-Id` שהלקוח קיבל וש- `call_logs.correlation_id` מאחסן. כל ניסיונות החזרה של בקשה אחת משתפים אותה.
+- `record()` רק מעמיד בתור למאגר מוגבל (O(1)); טיימר רקע שוטף דרך `POST {endpoint}/v1/traces` באופן אסינכרוני. תחת עומס יתר, האירועים הישנים ביותר יורדים (`dropped` counter) — לעולם לא מפעילים לחץ לאחור על מישור הנתונים.
+- `omniroute.client` הוא כלי הלקוח, למשל `claude-code`, `codex` או `opencode`. עבור בקשה מסשן `omniroute launch`, זה הכלי שהושק, מה שכתוב בכותרת `User-Agent`. עבור בקשות אחרות, הערך מגיע מאותה כותרת, באותיות קטנות: `claude-code` אם הכותרת מתחילה ב- `claude-cli/` או מכילה `claude-code` בכל מקום (גם בהערה), `codex` או `opencode` אם הכותרת מתחילה בשם זה, אחרת שם המוצר הראשון, לכל היותר 40 תווים. הערך הוא תווית לקיבוץ, לא הוכחה של הלקוח. רק ערך זה מיוצא, לעולם לא הכותרת המלאה.
+- **מושבת אלא אם כן מוגדר.** יש להגדיר `OMNIROUTE_OTEL_ENDPOINT` (או `OTEL_EXPORTER_OTLP_ENDPOINT`); אחרת הכיור אינו רשום ואפס קוד OTel פועל.
 
 ## 5. הסבר
 
@@ -307,13 +303,13 @@ OmniRoute מתייחס ל-Future AGI (או לכל מעריך אחר) כאל **ת
 
 ## 8. התייחסות לתצורה
 
-| מִשְׁתַנֶה                          | בְּרִירַת מֶחדָל | אֵפֶקְט                                                                                                            |
-| ----------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_OTEL_ENDPOINT`           | לא מוגדר         | כאשר מוגדר, מפעיל את יצואן עקבות OTLP/HTTP (למשל `http://collector:4318`). לא עוקבים אחר הפניות מחדש.              |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`       | לא מוגדר         | כינוי Fallback עבור נקודת הקצה OTLP.                                                                               |
-| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | לא מוגדר         | כותרות ליצואן העקבות, כזוגות `name=value` עם ערכים מקודדים באחוזים.                                                |
-| `OTEL_EXPORTER_OTLP_HEADERS`        | לא מוגדר         | חזרה לכותרות העקבות. כאשר `OMNIROUTE_OTEL_ENDPOINT` מוגדר, נשלח רק אם `OTEL_EXPORTER_OTLP_ENDPOINT` שם לאותו אספן. |
-| `OTEL_SERVICE_NAME`                 | `omniroute`      | תכונת משאב `service.name`.                                                                                         |
+| מִשְׁתַנֶה                               | בְּרִירַת מֶחדָל  | אֵפֶקְט                                                                                                               |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_OTEL_ENDPOINT`           | לא מוגדר    | כאשר מוגדר, מפעיל את יצואן עקבות OTLP/HTTP (למשל `http://collector:4318`). לא עוקבים אחר הפניות מחדש.              |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | לא מוגדר    | כינוי Fallback עבור נקודת הקצה OTLP.                                                                               |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | לא מוגדר    | כותרות ליצואן העקבות, כזוגות `name=value` עם ערכים מקודדים באחוזים.                                                |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | לא מוגדר    | חזרה לכותרות העקבות. כאשר `OMNIROUTE_OTEL_ENDPOINT` מוגדר, נשלח רק אם `OTEL_EXPORTER_OTLP_ENDPOINT` שם לאותו אספן. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | תכונת משאב `service.name`.                                                                                         |
 
 ## 9. בדיקות
 

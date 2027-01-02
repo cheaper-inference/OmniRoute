@@ -266,15 +266,15 @@ visnepiemērotākajā brīdī.
 
 ---
 
-## Avoti (nozares labākā prakse)
+## Avoti (nozares paraugprakse)
 
-- OWASP DevSecOps brieduma modelis (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube „Clean as You Code” — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Kvalitātes sprūdrati (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Nepārtraukta koda uzlabošana, izmantojot sprūdrata principu (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024. gada DevOps stāvokļa pārskats — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mutāciju testēšanas labākā prakse (Stryker) — https://stryker-mutator.io
-- Pārklājums kā antiparaugs (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 LLM lietojumprogrammām (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Līgumu testēšana (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Brieduma modelis (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Kvalitatīvi sprūdrati (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Nepārtraukta koda uzlabošana, izmantojot sprūdratu (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 DevOps stāvoklis — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Mutāciju testēšanas labākā prakse (Stryker) — <https://stryker-mutator.io>
+- Pārklājums kā pretraksts (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 LLM lietojumprogrammām (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Līguma pārbaude (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

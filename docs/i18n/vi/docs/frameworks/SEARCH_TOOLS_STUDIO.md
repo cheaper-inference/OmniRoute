@@ -55,7 +55,7 @@ Tab mới để trích xuất nội dung từ URL qua `POST /v1/web/fetch` (đư
 - Gửi → tìm nạp → kết xuất `ScrapeResult.tsx`.
 - `ScrapeResult` hiển thị bản xem trước đánh dấu chuyển đổi thô +.
 - Cap: nếu nội dung phản hồi >** 256 KB** , UI hiển thị `(truncated, view raw)` và mở thô theo phương thức Monaco (D21).
-- Bảng siêu dữ liệu: nhà cung cấp (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), độ trễ, chi phí, kích thước phản hồi, số lượng liên kết.
+- Bảng siêu dữ liệu: nhà cung cấp (một trong `WEB_FETCH_PROVIDERS` trong `open-sse/config/webFetchProviders.ts`), độ trễ, chi phí, kích thước phản hồi, số lượng liên kết.
 - Sử dụng móc `useScrapeFetch.ts`.
 
 ### Thẻ so sánh
@@ -100,7 +100,36 @@ Chạy cùng một query/URL lên đến** 4 nhà cung cấp song song** (D22):
 
 ## Danh mục nhà cung cấp
 
-<a id="deepseek-search-and-fetch"></a>
+### Tìm kiếm và Scrape theo ngữ cảnh.dev
+
+Chọn `contextdev-search` để tìm tài liệu tham khảo và đọc một trang công khai thông qua [Context.dev](https://docs.context.dev/keyless). Cả hai tuyến đều gọi trực tiếp Context.dev. Chúng chỉ chạy khi được chọn rõ ràng và không sử dụng kết nối Hộp công cụ AI/ML API. Chỉ sử dụng các truy vấn công khai và URLs. Ngược dòng nhận các thuật ngữ tìm kiếm và bộ lọc hoặc trang URL và các tùy chọn hiển thị.
+
+Với OmniRoute chạy cục bộ, hãy thử các yêu cầu sau. Nếu cổng của bạn yêu cầu xác thực, hãy thêm tiêu đề ủy quyền ứng dụng khách thông thường của nó vào cả hai lệnh.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Phản hồi đầu tiên liệt kê các nguồn dưới `results`. Để đọc một trong số chúng, hãy thay thế URL trong ví dụ thứ hai bằng `url` của nó và kiểm tra `content` và `metadata`.
+
+| Hoạt động                                                              | Không có khóa Context.dev                                       | Với khóa Context.dev                           |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- |
+| [Tìm kiếm](https://docs.context.dev/api-reference/web-scraping/search) | Tìm kiếm trên web có tỷ lệ giới hạn, tối đa 10 kết quả          | Web hoặc tin tức, lên tới 100 kết quả          |
+| [cạo](https://docs.context.dev/api-reference/web-scraping/scrape)      | Markdown, HTML hoặc các liên kết được trích xuất cục bộ từ HTML | Ngoài ra ảnh chụp màn hình và bộ chọn đang chờ |
+
+Để sử dụng khóa, hãy thêm kết nối Context.dev bên dưới** Nhà cung cấp tìm kiếm** trong `/dashboard/providers`. [Lấy chìa khóa](https://www.context.dev/dashboard/api-keys) và giữ nó trên cổng. Xác thực chạy tìm kiếm một kết quả. Các yêu cầu có khóa có thể tiêu tốn tín dụng, bao gồm cả việc xác thực. Đối với tìm kiếm có khóa, cổng sẽ ghi lại các khoản tín dụng mà Context.dev báo cáo ở mức giá trả theo mức sử dụng là 2 USD trên 1.000, ước tính cho các gói khác. Các lần đọc trang được ghi lại mà không có giá.
+
+Nếu không có khóa, các lượt tìm kiếm và lượt đọc trang sẽ chia sẻ một hạn ngạch hàng ngày, dành cho việc dùng thử dịch vụ. Khi hết, OmniRoute sẽ trả lời các yêu cầu không cần chìa khóa bằng HTTP 429 và không gọi lại Context.dev cho đến 00:00 UTC. Yêu cầu có khóa không bị giữ lại.
+
+Tìm kiếm cũng chấp nhận bí danh `contextdev`. Sử dụng truy vấn có tối đa 500 ký tự, `language`, `time_range` và `filters.include_domains` hoặc `filters.exclude_domains`. Tin tức chỉ chấp nhận một trong tối đa 3 tên miền được bao gồm, `country` hoặc `language` và trả lời HTTP 400 cho một sự kết hợp. Nó lọc các máy chủ bị loại trừ cục bộ. Sự bù đắp bằng số không được hỗ trợ. Để đọc toàn bộ trang, hãy sử dụng tuyến tìm nạp có độ sâu 0. Nó giới hạn văn bản ở 100.000 ký tự và phản hồi ngược dòng ở 4 MiB. Định dạng `links` trả về URLs bị trùng lặp trong `links`. Ảnh chụp màn hình là dữ liệu URL trong `screenshot_url`.
+
+**Trước khi quay lại phiên bản không có Context.dev** , xem lại các tổ hợp tìm nạp và tìm nạp đã lưu sử dụng `contextdev-search` hoặc bí danh `contextdev` của nó. Phiên bản cũ hơn có thể âm thầm bỏ qua mục tiêu đó và gửi yêu cầu đến nhà cung cấp khác trong tổ hợp. Nếu không còn mục tiêu tương thích, yêu cầu có thể không thành công với HTTP 400. Trước khi hạ cấp, hãy chuyển những người gọi bị ảnh hưởng sang kết hợp với các nhà cung cấp được phê duyệt hoặc tạm dừng họ. Sau khi khôi phục, hãy kiểm tra từng kết hợp bằng một truy vấn không nhạy cảm hoặc URL công khai và xác minh xem nhà cung cấp nào đã xử lý nó trước khi tiếp tục lưu lượng truy cập. Kiểm tra lại các combo đã lưu khi nâng cấp vì mục tiêu Context.dev không thay đổi có thể hoạt động trở lại.
 
 ### DeepSeek Tìm kiếm và tìm nạp
 
@@ -108,7 +137,7 @@ các** tìm kiếm DeepSeek** thẻ thuộc về** Nhà cung cấp tìm kiếm**
 
 `POST /v1/search` chỉ sử dụng Tìm kiếm DeepSeek khi yêu cầu đặt tên cho nó. Yêu cầu không có `provider` sẽ tiếp tục chọn trong số các nhà cung cấp dịch vụ tìm kiếm khác, ngay cả khi kết nối DeepSeek đang hoạt động.
 
-Sử dụng `provider: "deepseek-search"` với `POST /v1/search` hoặc `POST /v1/web/fetch` (cũng có sẵn thông qua các công cụ web MCP hiện có). Tìm kiếm cũng chấp nhận bí danh yêu cầu `deepseek`. Tìm kiếm hỗ trợ kết quả trên web, 1–50 kết quả và truy vấn từ 1–128 ký tự Unicode bao gồm các bộ lọc. `domain_filter`, `language` và day/week/month/year `time_range` ánh xạ tới các toán tử truy vấn. Các toán tử truy vấn hiện tại được giữ nguyên. `provider_options` hỗ trợ `need_content`, `ori_question` và `localization` dựa trên IP ; `content_options.full_page` cũng kích hoạt `need_content`.
+Sử dụng `provider: "deepseek-search"` với `POST /v1/search` hoặc `POST /v1/web/fetch` (cũng có sẵn thông qua các công cụ web MCP hiện có). Tìm kiếm cũng chấp nhận bí danh yêu cầu `deepseek`. Tìm kiếm hỗ trợ kết quả web, 1–50 kết quả và truy vấn từ 1–128 ký tự Unicode bao gồm các bộ lọc. `domain_filter`, `language` và day/week/month/year `time_range` ánh xạ tới các toán tử truy vấn. Các toán tử truy vấn hiện tại được giữ nguyên. `provider_options` hỗ trợ `need_content`, `ori_question` và `localization` dựa trên IP ; `content_options.full_page` cũng kích hoạt `need_content`.
 
 Quốc gia, độ lệch phân trang, phạm vi hàng giờ và `content_options.max_characters` bị từ chối thay vì bị bỏ qua trong âm thầm. Tìm nạp chấp nhận HTTP(S) URLs mà không có thông tin xác thực được nhúng, chỉ trả về Markdown, giới hạn nội dung trả về ở 100.000 ký tự và không hỗ trợ độ sâu thu thập thông tin hoặc chờ bộ chọn. Cả hai điểm cuối ngược dòng đều được sửa và chuyển hướng bị vô hiệu hóa để bảo vệ khóa API.
 
@@ -118,7 +147,7 @@ Chi phí cho mỗi yêu cầu ngược dòng không trống thành công** 0,000
 
 `ProviderCatalog.tsx` hiển thị danh sách nhà cung cấp đầy đủ từ `GET /api/search/providers` (được mở rộng trong F4 để bao gồm các nhà cung cấp tìm nạp):
 
-| `kind` | `"search"` (24 nhà cung cấp) hoặc `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, bất kỳ tìm kiếm nào, tìm kiếm song song, tìm kiếm có thể điều chỉnh được) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` trong `open-sse/config/searchRegistry.ts`) hoặc `"fetch"` (`WEB_FETCH_PROVIDERS` trong `open-sse/config/webFetchProviders.ts`) |
 
 Tình trạng là** xuất phát vào thời điểm yêu cầu** bằng cách kiểm tra xem thông tin xác thực có tồn tại hay không và liệu tất cả các khóa hiện có đang trong thời gian hồi chiêu hay không.
 
@@ -142,7 +171,7 @@ Chỉ cần một thay đổi phụ trợ cho tính năng này:
 
 `src/app/api/search/providers/route.ts` đã được mở rộng thành:
 
-- Bao gồm mọi nhà cung cấp tìm nạp (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) trong mảng.
+- Bao gồm mọi nhà cung cấp tìm nạp (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) trong mảng.
 - Thêm `kind: "search" | "fetch"` vào mọi mục.
 - Thêm `status: "configured" | "missing" | "rate_limited"` có nguồn gốc từ trạng thái thông tin xác thực trực tiếp.
 - Duy trì khả năng tương thích ngược — các trường hiện có (`id`, `name`, v.v.) không thay đổi.

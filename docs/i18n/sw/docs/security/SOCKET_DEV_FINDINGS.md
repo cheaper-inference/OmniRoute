@@ -24,46 +24,32 @@ tutapanua uthibitisho huu hapa.
 
 ---
 
-## §1 — Usakinishaji wa root-CA ya MITM (`77484.js`)
+## §1 — MITM mzizi-CA usakinishaji (`77484.js`)
 
-**Faili chanzo**:
+**Chanzo faili** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` za umma,
-  pamoja na `installCertWindows/Mac/Linux` za kila mfumo.
-- `src/mitm/systemCommands.ts` — visaidizi vya pamoja vya `execFile` / `spawn` / PowerShell
-  vinavyotumiwa na njia za usakinishaji.
+- `src/mitm/cert/install.ts` — umma `installCert()` / `uninstallCert()`, kwa kila jukwaa `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — imeshirikiwa visaidizi `execFile` / `spawn` / PowerShell vinavyotumiwa na njia za kusakinisha.
 
-**Kichochezi**: mtumiaji anabofya "Washa proksi ya MITM" katika dashibodi ya ndani kwenye
-`/dashboard/cli-tools/mitm`. Njia hii inapatikana kupitia loopback pekee — tazama kanuni thabiti ya #17 katika
-`CLAUDE.md` na `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT iliyovuja
-na kufichuliwa kupitia handaki **haiwezi** kuchochea njia hii ya msimbo.
+**Anzisha** : mtumiaji anaanzisha seva MITM kwenye dashibodi ya ndani, kwa `/dashboard/tools/agent-bridge` au kwenye kadi ya Antigravity ya `/dashboard/cli-code/antigravity`, au mibofyo** Hati ya Uaminifu** kwenye ukurasa wa kwanza. Njia ni — za ndani pekee see hard rule #17 katika `CLAUDE.md` na `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT iliyovuja ikifichuliwa kupitia handaki** haiwezi** anzisha njia hii ya nambari.
 
-**Operesheni zenye ruhusa za juu zinazotekelezwa (kwa kila mfumo)**:
+**Shughuli za upendeleo zilizofanywa (kwa kila jukwaa)** :
 
-| Mfumo wa uendeshaji    | Amri                                                                                                              |
+| OS                     | Amri                                                                                                              |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` kupitia UAC                                                                      |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | sasisho la hifadhidata ya NSS kwa kila wasifu kupitia `certutil -d sql:<profile>`                                 |
+| Linux+Firefox/Chromium | sasisho la wasifu NSS DB kupitia `certutil -d sql:<profile>`                                                      |
 
-Hizi ni amri zilezile zinazotumiwa na `mitmproxy`, Charles Proxy, Fiddler, na
-Caddy. Ukweli kwamba zipo katika OmniRoute umeandikwa katika
-`docs/security/STEALTH_GUIDE.md`.
+Hizi ni amri zile zile zinazotumiwa na `mitmproxy`, Charles Proxy, Fiddler, na Caddy. Ukweli kwamba zipo katika OmniRoute umeandikwa `docs/security/STEALTH_GUIDE.md`.
 
-**Hatua ya kupunguza hatari ya v3.8.6**:
+**v3.8.6 kupunguza** :
 
-- `runElevatedPowerShell()` haitumii tena `-EncodedCommand <base64utf16le>`.
-  Mzigo wenye ruhusa za juu huandikwa kwenye faili ya muda ya `.ps1` kwa kila wito (hali ya 0o600,
-  ndani ya saraka binafsi ya `mkdtempSync`) na kurejelewa kupitia `-File`. Faili hiyo
-  huondolewa katika `finally`. Hii huondoa alama bainifu inayojulikana sana ya
-  kuongeza ruhusa kupitia PowerShell kwa kutumia base64, ambayo iliripotiwa na kiainishaji cha AI cha Socket.dev.
-- `installCertWindows` ina sehemu ya ndani ya `SECURITY-AUDITOR-NOTE:`
-  inayoelekeza hapa.
+- `runElevatedPowerShell()` haitumii tena `-EncodedCommand <base64utf16le>`. Upakiaji ulioinuliwa umeandikwa kwa faili ya temp `.ps1` kwa kila simu (modi 0o600, ndani ya saraka ya `mkdtempSync` ya kibinafsi) na kurejelewa kupitia `-File`. Faili haijaunganishwa katika `finally`. Hii huondoa alama ya vidole ya base64-elevation-via-PowerShell ya kiada iliyoalamishwa na kiaainisha AI cha Socket.dev.
+- `installCertWindows` hubeba kizuizi cha ndani `SECURITY-AUDITOR-NOTE:` kinachoelekeza hapa.
 
-**Kwa nini tunaihifadhi**: proksi ya MITM ni kipengele kilichoandikwa katika
-`docs/security/STEALTH_GUIDE.md` na `docs/frameworks/MITM-PROXY.md`. Kuiondoa
-kungevunja seti ya vipengele vya agent-bridge.
+**Kwa nini tunaiweka** : proksi ya MITM ni kipengele kilichoandikwa kinachotumiwa na `docs/security/STEALTH_GUIDE.md` na `docs/frameworks/AGENTBRIDGE.md`. Kuiondoa kunaweza kuvunja seti ya kipengele cha wakala-daraja.
 
 ---
 

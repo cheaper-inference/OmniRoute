@@ -55,7 +55,7 @@ Jauna cilne satura izvilkšanai no URL, izmantojot `POST /v1/web/fetch` (izveido
 - Iesniegt → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` atveido atzīmes priekšskatījuma + neapstrādātu pārslēgšanu.
 - Vāciņš: ja atbildes korpuss >** 256 KB** , UI parāda `(truncated, view raw)` un tiek atvērts neapstrādātā veidā Monako modālā (D21).
-- Metadatu panelis: nodrošinātājs (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latentums, maksa, atbildes lielums, saišu skaits.
+- Metadatu panelis: nodrošinātājs (viens no `WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`), latentums, maksa, atbildes lielums, saišu skaits.
 - Izmanto `useScrapeFetch.ts` āķi.
 
 ### Salīdzināt cilni
@@ -100,6 +100,37 @@ Vada to pašu query/URL pāri līdz** 4 pakalpojumu sniedzēji paralēli** (D22)
 
 ## Pakalpojumu sniedzēju katalogs
 
+### Context.dev Search and Scrape
+
+Izvēlieties `contextdev-search`, lai atrastu atsauces un lasītu publisku lapu, izmantojot [Context.dev](https://docs.context.dev/keyless). Abi maršruti tieši izsauc Context.dev. Tie darbojas tikai tad, ja tie ir skaidri atlasīti, un neizmanto AI/ML API Toolbox savienojumu. Izmantojiet tikai publiskos vaicājumus un URLs. Augšējā straume saņem meklēšanas vienumus un filtrus vai lapas URL un renderēšanas opcijas.
+
+Ja OmniRoute darbojas lokāli, izmēģiniet šos pieprasījumus. Ja vārtejai ir nepieciešama autentifikācija, pievienojiet abām komandām parasto klienta autorizācijas galveni.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Pirmajā atbildē avoti ir uzskaitīti zem `results`. Lai izlasītu vienu no tiem, otrajā piemērā aizstājiet URL ar tā `url` un pārbaudiet `content` un `metadata`.
+
+| Darbība                                                               | Bez Context.dev atslēgas                                    | Ar Context.dev atslēgu                   |
+| --------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------- |
+| [Meklēt](https://docs.context.dev/api-reference/web-scraping/search)  | Meklēšana tīmeklī ar ierobežotu ātrumu, līdz 10 rezultātiem | Tīmeklis vai ziņas, līdz 100 rezultātiem |
+| [Nokasīt](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML vai saites, kas lokāli iegūtas no HTML       | Arī ekrānuzņēmumi un atlasītājs gaida    |
+
+Lai izmantotu atslēgu, sadaļā pievienojiet Context.dev savienojumu** Meklēšanas pakalpojumu sniedzēji** in `/dashboard/providers`. [Iegūstiet atslēgu](https://www.context.dev/dashboard/api-keys) un turiet to vārtejā. Validācija palaiž viena rezultāta meklēšanu. Atslēgtie pieprasījumi var patērēt kredītus, tostarp validāciju. Atslēgtai meklēšanai vārteja reģistrē Context.dev uzrādītos kredītus ar 2 ASV dolāru par 1000 — aptuveno cenu citiem plāniem. Lapu lasīšana tiek ierakstīta bez cenas.
+
+Bez atslēgas meklēšanai un lapu lasīšanai ir viena dienas kvota, kas paredzēta pakalpojuma izmēģināšanai. Kad tas beidzas, OmniRoute atbild uz bezatslēgas pieprasījumiem ar HTTP 429 un atkārtoti neizsauc Context.dev līdz pulksten 00:00 UTC. Pieprasījumi ar atslēgu netiek aizturēti.
+
+Meklēšana pieņem arī aizstājvārdu `contextdev`. Izmantojiet vaicājumus, kuru garums nepārsniedz 500 rakstzīmes, `language`, `time_range` un `filters.include_domains` vai `filters.exclude_domains`. Ziņas pieņem tikai vienu no ne vairāk kā 3 iekļautajiem domēniem, `country` vai `language`, un atbild HTTP 400 uz kombināciju. Tas lokāli filtrē izslēgtos saimniekdatorus. Skaitliskās nobīdes netiek atbalstītas. Lai lasītu visu lapu, izmantojiet ieneses maršrutu ar dziļumu 0. Teksta maksimālais garums ir 100 000 rakstzīmes un augšupējās atbildes — 4 MiB. Formāts `links` atgriež dedublēto URLs `links`. Ekrānuzņēmums ir datu URL `screenshot_url` formātā.
+
+**Pirms atgriešanās pie versijas bez Context.dev** , pārskatiet saglabāto meklēšanu un ienesiet kombinācijas, kurās tiek izmantots `contextdev-search` vai tā `contextdev` aizstājvārds. Vecāka versija var klusi izlaist šo mērķi un nosūtīt pieprasījumu citam pakalpojumu sniedzējam kombinācijā. Ja nepaliek neviens saderīgs mērķis, pieprasījums var neizdoties, izmantojot HTTP 400. Pirms pazemināšanas pārslēdziet ietekmētos zvanītājus uz kombināciju ar apstiprinātiem pakalpojumu sniedzējiem vai apturiet to darbību. Pēc atcelšanas pārbaudiet katru kombināciju ar nejutīgu vaicājumu vai publisku URL un pārbaudiet, kurš pakalpojumu sniedzējs to apstrādāja, pirms atsākat trafiku. Atkārtoti pārbaudiet saglabātās kombinācijas jaunināšanas laikā, jo nemainīts Context.dev mērķis var atkal kļūt aktīvs.
+
 ### DeepSeek Search and Fetch
 
 The**DeepSeek Meklēt** karte pieder zem** Meklēšanas pakalpojumu sniedzēji** vietnē `/dashboard/providers`, ar meklēšanas un ieneses iespējām. Tas izmanto atsevišķus DeepSeek rīkus APIs neatkarīgi no DeepSeek tērzēšanas modeļa. Pievienojiet DeepSeek API taustiņu `deepseek-search` vai ļaujiet meklēšanas un izgūšanas maršrutiem atkārtoti izmantot aktīvu `deepseek` tērzēšanas savienojumu. API atslēgas savienojuma ierobežojumi joprojām attiecas uz šo atkāpšanos.
@@ -116,11 +147,11 @@ Maksa par katru veiksmīgu, neiztukšotu augšupējo pieprasījumu** 0,00075 USD
 
 `ProviderCatalog.tsx` atklāj pilnu pakalpojumu sniedzēju sarakstu no `GET /api/search/providers` (paplašināts F4, lai iekļautu izneses nodrošinātājus):
 
-| `kind` | `"search"` (24 pakalpojumu sniedzēji) vai `"fetch"` (firecrawl, Jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralēlā meklēšana, Keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` `open-sse/config/searchRegistry.ts`) vai `"fetch"` (`WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`) |
 
 Statuss ir** atvasināts pēc pieprasījuma laika** pārbaudot, vai pastāv akreditācijas dati un vai visas atslēgas pašlaik ir atdzisušas.
 
-`codex-search` (Codex Web Search) nav savas atslēgas: tā atkārtoti izmanto pievienoto Codex (ChatGPT) kontu, tāpēc katra meklēšana tērē ChatGPT abonēšanas kvotu un aizņem apmēram 10–40 s. Tas darbojas, kad pieprasījums to nosauc; automātiskai atlasei ir nepieciešams `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` līdzekļa karodziņš (pēc noklusējuma izslēgts).
+`codex-search` (Codex Web Search) nav savas atslēgas: tā atkārtoti izmanto pievienoto Codex (ChatGPT) kontu, tāpēc katra meklēšana tērē ChatGPT abonēšanas kvotu un aizņem apmēram 10–40 s. Tas darbojas, kad pieprasījums to nosauc; automātiskai atlasei ir nepieciešams `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` funkcijas karogs (pēc noklusējuma izslēgts).
 
 ---
 
@@ -140,7 +171,7 @@ API atslēgas vietturis vienmēr ir `$OMNIROUTE_API_KEY` (D11, koplietots ar Pla
 
 `src/app/api/search/providers/route.ts` tika paplašināts līdz:
 
-- Iekļaujiet masīvā visus ieneses nodrošinātājus (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Iekļaujiet masīvā katru ieneses nodrošinātāju (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Pievienojiet `kind: "search" | "fetch"` katram vienumam.
 - Pievienojiet `status: "configured" | "missing" | "rate_limited"` kas iegūts no reāllaika akreditācijas stāvokļa.
 - Saglabājiet atpakaļejošo saderību — nemainoties esošajiem laukiem (`id`, `name` utt.).

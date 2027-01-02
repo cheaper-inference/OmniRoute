@@ -177,17 +177,21 @@ spawn(process.execPath, [serverScript], {
 
 ## 环境文件查找
 
-在生成服务器之前，主进程（ `electron/main.js`中的`getPreferredEnvFilePath()` ）选择**一**`.env`文件：第一个存在的文件。
+在生成服务器之前，主进程（ `electron/lib/envFileRules.js`中的`readEnvFile()` ）选择**一**`.env`文件：第一个存在的文件。
 
 1. `$DATA_DIR/.env`，当`DATA_DIR`在应用程序启动的环境中设置时。
 2. `<resolved DATA_DIR>/.env`，使用与上面相同的默认值： `%APPDATA%\omniroute\.env` on Windows， `$XDG_CONFIG_HOME/omniroute/.env`或`~/.omniroute/.env` on Linux和macOS。
-3. `.env`在进程工作目录中。
+3. `.env`位于进程工作目录中，即打开应用程序的文件夹。
 
-主进程只读取该文件；后来的候选者不会被合并。然后按照以下优先级构建服务器环境（最高的优先）：
+前两个可以设置每个变量。第三个遵循与命令行相同的规则：它只能设置`REQUIRE_API_KEY` （将其打开）、 `LANG`、 `LANGUAGE`、 `LC_ALL`、 `LC_MESSAGES`、 `TZ`、 `NO_COLOR`和`FORCE_COLOR`。当它有其他行时，一条消息会为它们命名并显示要将它们移动到的文件。在无头模式下，名称仅记录到日志中。如果其中一行是`DATA_DIR`，请在新文件中写入该文件夹的完整路径。
+
+主进程只读取它选择的文件；后来的候选者不会被合并。然后按照以下优先级构建服务器环境（最高的优先）：
 
 1. Electron进程环境（从启动应用程序的任何环境继承的变量）。
 2. 选定的`.env`文件。
 3. `<DATA_DIR>/server.env` （上面的引导程序秘密）。
+
+空值永远不会替换较低级别的值，因此`.env.example`副本中的`JWT_SECRET=`会保留正在使用的已保存秘密。
 
 应用程序启动时会捕获进程环境，因此应用程序运行时（包括窗口关闭后位于托盘中时）设置的系统或用户环境变量在应用程序完全退出并重新启动之前不会到达服务器。对于诸如`CONTEXT_LENGTH_<PROVIDER>`之类的运行时旋钮（请参阅[环境变量：每个提供程序上下文长度](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider)），更喜欢`.env`文件，然后完全退出（托盘，**辞职**）并重新启动。
 
@@ -197,6 +201,15 @@ spawn(process.execPath, [serverScript], {
 - macOS: `titleBarStyle: "hiddenInset"`，红绿灯位于`{ x: 16, y: 16 }`。
 - Windows/Linux：原生标题栏。
 - 关闭按钮最小化到托盘；托盘菜单有**打开OmniRoute** ,**打开仪表板**（外部浏览器），**服务器端口**子菜单，**检查更新**,**辞职**。
+
+### 没有窗户的情况下运行
+
+使用`--headless`启动应用程序以运行其服务器，没有窗口，也没有托盘图标。它不会为您打开浏览器：在`http://127.0.0.1:20128`打开仪表板。 `OMNIROUTE_HEADLESS=true`还会关闭仪表板（请参阅[无头模式](./HEADLESS.md)）。
+
+- **准确地写成`true`。**服务器和CLI也接受`1`、 `yes`和`on`。在应用程序中，这些值会打开`{"error":"dashboard disabled (headless)"}`和`404`上的窗口。
+- **将其设置在应用程序启动的环境中。** `.env`文件到达服务器但未到达窗口，因此即使使用`true`也会出现相同的错误。
+- **要检查它是否正在运行，**打开`http://127.0.0.1:20128/api/monitoring/health`.再次启动应用程序没有显示任何内容。
+- **为了阻止它，**使用启动应用程序的终端。没有托盘就没有**辞职**菜单，当服务器准备就绪时，应用程序会在那里打印`Press Ctrl+C to terminate the process.`。
 
 ## 内容安全政策
 
@@ -317,7 +330,7 @@ npm run electron:build:win
 
 ### Linux
 
-AppImage签名是可选的—如果签名则设置`LINUX_GPG_KEY` 。
+AppImage签名是可选的—如果签名则设置`LINUX_GPG_KEY`。
 
 ## 分配
 

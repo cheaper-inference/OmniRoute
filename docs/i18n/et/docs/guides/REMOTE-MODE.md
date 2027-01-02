@@ -4,19 +4,17 @@
 
 ---
 
-Käivita `omniroute` CLI oma sülearvutis, samal ajal kui OmniRoute ise töötab kusagil mujal
-(VPS-is, koduserveris või mõnes teises sinu Tailneti masinas). Logid ühe korra sisse käsuga
-`omniroute connect` ning seejärel sihib **iga** CLI-käsk seda kaugserverit
-— samad käsud, sama väljund, kuid need käivitatakse kaugserveri suhtes.
+Käivitage oma sülearvutis `omniroute` CLI samal ajal kui OmniRoute ise töötab kusagil mujal ( VPS, koduserver, mõni muu masin teie Tailnetis). Logite sisse üks kord `omniroute connect` abil ja sealt edasi sihivad CLI käsud sellele kaugserverile — samad käsud, sama väljund, just kaugjuhtimispuldi vastu käivitatud. Mõned saavad tegutseda ainult selles masinas, milles nad töötavad: vaadake [jaotist Käsud, mis jäävad teie masinasse](#commands-that-stay-on-your-machine).
 
-Teist tööriista pole vaja installida: kaugkasutusrežiim kasutab tavalist `omniroute` CLI-d
-koos piiratud õigustega **juurdepääsutõenditega**.
+Installimiseks pole teist tööriista: kaugrežiim on tavaline `omniroute` CLI plus Scod** juurdepääsumärgid** .
 
 ```bash
-npm install -g omniroute                 # tavaline CLI
-omniroute connect 192.168.0.15           # logi sisse (parool → piiratud õigustega tõend)
-omniroute models list                    # ← loetleb nüüd KAUGSERVERI mudelid
-omniroute configure codex                # ← loob kaugkataloogi põhjal kohaliku Codexi profiili
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ CLI kinnitab selle `GET /api/cli/whoami` kaudu ja salvestab selle aktiivse konte
 
 ---
 
-## Õigustasemed
+## Ulatused
 
-Kolm hierarhilist taset (`admin ⊃ write ⊃ read`):
+Kolm taset, hierarhiline (`admin ⊃ write ⊃ read`):
 
-| Õigustase | Lubatud tegevused                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------- |
-| `read`    | loetlemine/vaatamine — `models list`, `providers status`, `logs`, `usage`, `cost`              |
-| `write`   | read **+** seadistamine/rakendamine — `setup-codex`, `keys add`, `config set`, kombinatsioonid |
-| `admin`   | write **+** haldamine — `tokens` CRUD, teenusepakkujate lisamine, teenused, reeglistik, oauth  |
+| Ulatus  | Saab teha                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------ |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                  |
+| `write` | lugeda**+** configure/apply — `setup-codex`, `config set`, kombod                          |
+| `admin` | kirjutada**+** — `tokens` CRUD haldamine, pakkujate, teenuste, poliitika, oauth'i lisamine |
 
-Server tuletab iga marsruudi nõutava õigustaseme HTTP-meetodist
-(`GET`→read, muudatused→write) ning tundlike funktsioonide admin-lubatud loendist
-(`/api/cli/tokens`, `/api/providers` muudatused, `/api/oauth`, `/api/services`, …).
-Ebapiisava õigustasemega tõend saab vastuseks `403` koos selge teatega.
+Server tuletab iga marsruudi nõutava ulatuse HTTP meetodist (`GET` → lugemine, mutatsioonid → kirjutamine) pluss tundlike pindade administraatori lubade loend (`/api/cli/tokens`, `/api/providers` ja `/api/provider-nodes` mutatsioonid, `/api/oauth`, `/api/services`, ...). Vaadake [jaotist Halduse autentimine](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Ebapiisava ulatusega märk saab selge sõnumiga `403`.
 
-> Protsesse käivitavad marsruudid (`/api/services/*`, `/api/mcp/*`, …) jäävad
-> **ainult loopback-liidese kaudu kasutatavaks** — kaugjuurdepääsutõend ei pääse neile kunagi ligi, olenemata õigustasemest.
+> Marsruudid, mis tekitavad protsesse (`/api/services/*`, `/api/mcp/*`, …), jäävad alles** ainult tagasisilmus** — kaugtoken ei jõua nendeni kunagi, olenemata ulatusest.
+
+---
+
+## Käsud, mis jäävad teie masinasse
+
+Need käsud töötavad andmebaasis, failides või masina protsessides, milles nad töötavad:
+
+| Käsk                                                                                                                                                               | Kaugserveri jaoks kasutage                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` jõuab selleni ühilduva sõlme jaoks) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                         |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                            |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                           |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                |
+| `status`                                                                                                                                                           | `health`                                                                   |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | sama käsk sellel masinal                                                   |
+
+Kui annate kaugserverile nimeks `--context` või `--base-url`, siis nad peatuvad, ei muuda midagi ja prindivad selle asemel kasutatava käsu. Kui see tuleb ainult aktiivsest kontekstist või keskkonnast, peatuvad ka `keys add`, `keys list`, `keys remove` ja `providers rotate` ; teised tegutsevad sinu masina peal ja ütlevad seda.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` ja `combo` käsud pöörduvad teie masina andmebaasi ainult siis, kui sihtmärk on teie masina enda server ja see server on välja lülitatud. Kolm `keys`-käsku teevad seda ka siis, kui sellel serveril pole vajalikku marsruuti. Teie masina enda server tähendab `PORT` (vaikimisi `20128`), `DASHBOARD_PORT` või `API_PORT` loopback aadressi. Mis tahes muu loopback-port võib olla kaugserveri tunnel, nii et see loetakse üheks. Ühes teie masina pordis olevat tunnelit ei saa eristada: sulgege see enne nende käskude käivitamist.
+
+Kui muudate `PORT` pärast konteksti salvestamist, säilitab `default` kontekst vana pordi ja loetakse ka kaugserveriks. Salvestage kontekst uue pordiga ja lülituge sellele:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -205,7 +226,7 @@ Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) registreerivad a** fikseeritud
 | `xai-oauth` | `http://127.0.0.1:56121/callback`                              |
 | `grok-cli`  | `http://127.0.0.1:56122/callback`                              |
 
-`localhost` seal tähendab** brauserit töötav masin** , samas kui OmniRoutePKCE tagasihelistamisserver kuulab** serveri oma** loopback. Avage armatuurlaud LAN -aadressil (nt `http://192.168.0.15:20128` ja need kaks ei kohtu kunagi: autoriseerimiskood saadetakse teie sülearvuti `localhost:1455`, kus midagi ei kuula ja teenusepakkuja ebaõnnestub sisselogimisel, ilma et tekiks viga.
+`localhost` seal tähendab** brauserit töötav masin** , samas kui OmniRoute PKCE tagasihelistamisserver kuulab** serveri oma** loopback. Avage armatuurlaud LAN-aadressil (nt `http://192.168.0.15:20128` ja need kaks ei kohtu kunagi: autoriseerimiskood saadetakse teie sülearvuti `localhost:1455`, kus midagi ei kuula ja teenusepakkuja ebaõnnestub sisselogimisel, ilma et tekiks viga.
 
 Armatuurlaud tuvastab selle enne hüpikakna avamist ja näitab tunneli käsku selle asemel, et lasta sisselogimisel vaikselt nurjuda (#8046).
 
@@ -224,7 +245,7 @@ Vaja on kahte edastamist ja ainult ühe edastamine ebaõnnestub:
 
 Vahetage `1455` `56121`/`56122` vastu, kui ühendate xAI või Grok CLI, ja `20128` oma tegeliku armatuurlaua pordi vastu. Hoidke tunnel avatuna, kuni ühendus kuvatakse aktiivsena.
 
-> **Kas SSH pole juurdepääsu?** Codex ja Grok CLI aktsepteerivad ka kleebitud märgi — the** Kleepige API võti** /** Importige auth.json** ühendamise dialoogi vahekaart. Sellel teel pole tagasihelistamist, seega töötab see mis tahes päritolust. Codex aktsepteerib lisaks palja juurdepääsu luba või `~/.codex/auth.json` seansi blobi. Läbipaistmatu Codex isiklik juurdepääsuluba (`at-...`) läheb sisse** Juurdepääsuluba** sakk. Kontot kontrollitakse enne märgi salvestamist. Tokenil on piiratud kasutusiga ja seda tuleks pöörata, isegi kui väljastaja ei paku aegumist. Kohaliku ühenduse kustutamine ei tühista ülesvoolu luba. Tühista see https://chatgpt.com/admin/access-tokens. is See on ühilduvus usaldusväärse privaatse juurutamise ametliku mandaadiga, mitte kinnitusega. Spetsiaalsel juurdepääsulubade lehel kirjeldatakse praegu ettevõtte ja ettevõtte tööruume; üldised Codex autentimisdokumendid kirjeldavad endiselt Enterprise'i.
+> **Kas SSH pole juurdepääsu?** Codex ja Grok CLI aktsepteerivad ka kleebitud märgi — the** Kleepige API võti** /** Importige auth.json** ühendamise dialoogi vahekaart. Sellel teel pole tagasihelistamist, seega töötab see mis tahes päritolust. Codex aktsepteerib lisaks palja juurdepääsu luba või `~/.codex/auth.json` seansi blobi. Läbipaistmatu Codex isiklik juurdepääsuluba (`at-...`) läheb sisse** Juurdepääsuluba** sakk. Kontot kontrollitakse enne märgi salvestamist. Tokenil on piiratud kasutusiga ja seda tuleks pöörata, isegi kui väljastaja ei paku aegumist. Kohaliku ühenduse kustutamine ei tühista ülesvoolu luba. Tühista see <https://chatgpt.com/admin/access-tokens>. See on ühilduvus usaldusväärse privaatse juurutamise ametliku mandaadiga, mitte kinnitus. Spetsiaalsel juurdepääsulubade lehel kirjeldatakse praegu ettevõtte ja ettevõtte tööruume; üldised Codex autentimisdokumendid kirjeldavad endiselt Enterprise'i.
 
 ---
 
@@ -244,90 +265,85 @@ Tokenit ei saa kunagi väljastada suurema õiguse ulatusega, kui selle looja oma
 
 ---
 
-## Kodeerimis-CLI seadistamine kaugkataloogist
+## Kodeerimise CLI seadistamine kaugkataloogist
 
-`omniroute configure` loeb **aktiivse serveri** reaalajas mudelikataloogi ja kirjutab konfiguratsiooni **sinu** masinasse.
+`omniroute configure` loeb** aktiivne server** reaalajas mudelikataloog ja kirjutab konfiguratsiooni** sinu** masin.
 
 ```bash
 omniroute configure codex
-#   Pakkujad: glm, kmc, ollamacloud, opencode-go, …
-#   Pakkuja: glm
-#   Mudeli ID: glm/glm-5.2
-#   ✔ Kirjutatud ~/.codex/glm52.config.toml
-#   Kasutamine:  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# mitteinteraktiivne
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# hoia sageli kasutatav mudel interaktiivse valiku ülaosas
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Valija hoiab kohalikus failis `model-preferences.json` ainult mudeli ID-sid (mitte kunagi URL-e ega mandaate), piiritletuna konteksti ja CLI sihtkoha järgi. Lemmikud kuvatakse enne viimaseid valikuid. Kasuta `--unfavorite`, et eemaldada valitud mudel selle konteksti/sihtkoha loendist.
+Valija hoiab kohalikus `model-preferences.json` failis ainult mudelit IDs (mitte kunagi URLs ega mandaate), mille ulatus on konteksti ja CLI sihtmärk. Lemmikud kuvatakse enne hiljutisi valikuid; kasutage `--unfavorite`, et eemaldada valitud mudel sellest context/target loendist.
 
-Kirjutatud profiil viitab järeldusvõtmele keskkonnamuutuja `OMNIROUTE_API_KEY` kaudu. Saladust ei kirjutata kunagi kettale. Ühekordse Codexi baasseadistuse (`[model_providers.omniroute]` plokk) kohta vt [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Kirjalik profiil viitab env var (`OMNIROUTE_API_KEY`) — järeldusvõtmele, saladust ei kirjutata kunagi kettale. Ühekordse Codex põhiseadistuse ( `[model_providers.omniroute]` ploki) kohta vaadake [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### CLI käivitamine kaugserveri vastu (konfiguratsiooni ei kirjutata)
+### CLI käivitamine kaugjuhtimispuldi vastu (konfiguratsiooni pole kirjutatud)
 
-`omniroute run <target>` arvestab samuti aktiivset konteksti: kaugserveri baas-URL ja konteksti mandaat süstitakse ainult käivitatavasse protsessi.
+`omniroute run <target>` austab ka aktiivset konteksti: kaugbaas URL ja konteksti mandaat sisestatakse ainult loodud protsessi.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → kaugserver
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Eelvaata täpselt, mis käivitataks (ainult keskkonnamuutujate nimed, mitte väärtused):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Sihtkohad: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ainus allikas: `bin/cli/cli-manifest.mjs`). Qwen ja Gemini töötavad ajutises isoleeritud kodukataloogis, mis eemaldatakse väljumisel, nii et käivitamine ei puuduta kunagi sinu isiklikku tööriistade konfiguratsiooni ega lekkida sellesse.
+Sihtmärgid: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (üks allikas: `bin/cli/cli-manifest.mjs`). Qwen ja Gemini töötavad ajutise isoleeritud koduga, mis eemaldatakse väljumisel, nii et käivitamine ei puuduta kunagi — ega leki — teie isikliku tööriista konfiguratsiooni.
 
-### CLI-spetsiifilised seadistuskäsud
+### CLI-põhised häälestuskäsud
 
-Igal toetatud CLI-l on kaugteadlik seadistuskäsk (kõik arvestavad aktiivset konteksti või `--remote <url> --api-key <key>`):
+Igal toetatud CLI on kaugteadlik häälestuskäsk (kõik austavad aktiivset konteksti või `--remote <url> --api-key <key>`). Tööriist vajab API-võtit, kuna juurdepääsuluba pole mudelite jaoks mõeldud. Käsud, mis salvestavad võtme tööriista sätetesse, võtavad neist esimese olemasoleva: `--api-key`, kontekstis salvestatud API klahv, `OMNIROUTE_API_KEY`.
 
-| CLI         | Käsk                       | Mida see kirjutab                                                                                                                                                                                             |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiilid (mudeli kaupa)                                                                                                                                                        |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (mudeli kaupa)                                                                                                                                                      |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: pakkuja `omniroute` openai-ga ühilduva API-ga ja kõigi kataloogi mudelitega (käivita `opencode -m omniroute/<model>`)                                                     |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI režiim) + prindib VS Code laienduse seaded kleepimiseks (OpenAI-ga ühilduv, Base URL **ilma** `/v1`-ta)                                                       |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` seaded: OpenAI-ga ühilduv, Base URL **koos** `/v1`-ga                                                                                            |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **koos** `/v1`-ga, võti `${{ secrets.OMNIROUTE_API_KEY }}` kaudu                                                      |
-| Cursor      | `omniroute setup-cursor`   | prindib rakenduse sammud (Settings → Models → Override OpenAI Base URL **koos** `/v1`-ga + võti + mudel). Cursori konfiguratsioon on läbipaistmatu SQLite-andmebaas, seega kehtib see ainult vestluspaneelile |
-| Roo Code    | `omniroute setup-roo`      | kirjutab Roo importfaili JSON-vormingus (`~/.omniroute/roo-settings.json`) + seab `roo-cline.autoImportSettingsPath` + prindib kasutajaliidese sammud (OpenAI-ga ühilduv, Base URL **koos** `/v1`-ga)         |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: pakkuja `openai-compat`, `base_url` **koos** `/v1`-ga, võti `$OMNIROUTE_API_KEY` kaudu                                                                                          |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **koos** `/v1`-ga, Zed loeb võtme `$OMNIROUTE_API_KEY`-st (ei kirjutata kunagi)                                       |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ilma** `/v1`-ta + `GOOSE_MODEL`) + env-retsept                                                                                       |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ilma** `/v1`-ta + `model: openai/<id>`) + env-retsept (`aider --message --yes`)                                                                                      |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json`, V4 kirje `modelProviders.openai` + `OMNIROUTE_API_KEY` failis `~/.qwen/.env`                                                                                                         |
+| CLI         | Käsk                       | Mida see kirjutab                                                                                                                                                                |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiilid (mudeli kohta)                                                                                                                           |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (mudeli kohta)                                                                                                                         |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` openai-ga ühilduv pakkuja iga kataloogimudeliga (käivita `opencode -m omniroute/<model>`)                                       |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI režiim) + prindib kleepimiseks VS koodilaiendi sätted (OpenAI-ga ühilduv, Base URL** ilma** `/v1`)                               |
+| Kilo kood   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Kood `kilocode.*` — OpenAI-ga ühilduv, Base URL** koos** `/v1`                                                                        |
+| Jätka       | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** koos** `/v1`, võti `${{ secrets.OMNIROUTE_API_KEY }}` kaudu                           |
+| Cursor      | `omniroute setup-cursor`   | prindib rakendusesisesed sammud (Seaded → Mudelid → Alista OpenAI Base URL** koos** `/v1` + võti + mudel). Cursor konfiguratsioon on ainult läbipaistmatu SQLite — vestluspaneel |
+| Roo kood    | `omniroute setup-roo`      | kirjutab Roo import JSON (`~/.omniroute/roo-settings.json`) + seab `roo-cline.autoImportSettingsPath` + prindib UI sammud (OpenAI-ga ühilduv, Base URL** koos** `/v1`)           |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat`, `base_url`** koos** `/v1`, võti `$OMNIROUTE_API_KEY` kaudu                                                                       |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** koos** `/v1`, klahvi luges Zed `$OMNIROUTE_API_KEY` st (pole kunagi kirjutatud)       |
+| Hani        | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** ilma** `/v1` + `GOOSE_MODEL`) + env retsept                                                             |
+| Abimees     | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** ilma** `/v1` + `model: openai/<id>`) + env retsept (`aider --message --yes`)                                                            |
+| Qwen kood   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` sisestus + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                              |
 
 ```bash
-# OpenCode (openai-ga ühilduv pakkuja, kõik kataloogi mudelid, kaug-VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # jäta alles ainult sobivad mudelid
-opencode -m omniroute/glm/glm-5.2 "..."          # ekspordi enne OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCodel on ka rikkalikum **plugini** integratsioon: `omniroute setup opencode`
-> (nüüd kaugteadlik `--remote` kaudu) paigaldab paketi `@omniroute/opencode-plugin`.
-> `setup-opencode` on kergem openai-ga ühilduv alternatiiv. API-võtit viidatakse
-> `{env:OMNIROUTE_API_KEY}` kaudu ega kirjutata seda kunagi kettale.
+> OpenCode on ka rikkam** pistikprogramm** integreerimine: `omniroute setup opencode` (nüüd kaugteadlik `--remote` kaudu) installib `@omniroute/opencode-plugin`. `setup-opencode` on kerge openai-ühilduv alternatiiv. API-klahvile viidatakse `{env:OMNIROUTE_API_KEY}` kaudu. — pole kunagi kettale kirjutatud.
 >
-> OpenCode v2 puhul kasuta selle asemel paketti `@omniroute/opencode-plugin-v2`: sama kataloog,
-> aga teine laadimislepe. See loeb võtme OpenCode enda mandaatide hoidlast, kui integratsioon on
-> ühendatud, seega kaugväravale pole `opencode.json`-is üldse vaja võtit.
+> OpenCode v2 puhul kasutage selle asemel `@omniroute/opencode-plugin-v2` : sama kataloog, erinev laadimisleping. See loeb võtit OpenCode enda mandaadisalvest, kui integratsioon on ühendatud, nii et kauglüüs ei vaja `opencode.json` üldse võtit.
 
 ---
 
-## Kontekstide haldamine (serverite vahetamine)
+## Kontekstide haldamine (serverite vahel vahetamine)
 
-**Kontekst** on salvestatud server (baseUrl + mandaat + ulatus). `omniroute connect` loob selle ja muudab aktiivseks; sellest alates on iga käsk suunatud sellele. Hallake ja vahetage nende vahel käsuga `omniroute contexts`:
+A** konteksti** on salvestatud server (baseUrl + mandaadi + ulatus). `omniroute connect` loob selle ja muudab selle aktiivseks; sellest ajast sihivad käsud seda. Hallake ja vahetage neid `omniroute contexts` abil:
 
 ```bash
-omniroute contexts list            # kõik kontekstid; aktiivne on märgitud ●
-omniroute contexts current         # aktiivne server, autentimise staatus, ulatus
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -336,43 +352,56 @@ omniroute contexts current         # aktiivne server, autentimise staatus, ulatu
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Vaheta servereid** — iga järgnev käsk järgib aktiivset konteksti:
+**Vaheta servereid** — käsud järgivad aktiivset konteksti, välja arvatud [need, mis jäävad teie masinasse](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → kõik käsud tabavad nüüd kauget VPS-i
-omniroute tokens list              #   (käivitub VPS-i vastu)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → tagasi localhosti
-omniroute tokens list              #   (käivitub kohaliku serveri vastu)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Lisa kontekst käsitsi** (`connect` asemel), kontrolli või nimeta ümber:
+**Valige ühe käsu server** ilma ümberlülitamiseta. `--context` nimetab salvestatud serverit, `--base-url` võtab suvalise aadressi ja `--api-key` on saatmise võti. Nad töötavad enne ja pärast käsku:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Järjekord on: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, aktiivne kontekst. `launch`, `launch-codex`, `fcc-claude` ja `setup-*` käsud ei loe `OMNIROUTE_BASE_URL`. Käskluses, millel on ka `--port`, võidavad selle üle `--base-url` ja `--context`.
+- Konteksti mandaat läheb ainult selle konteksti serverisse.
+- Tühi väärtus ja kontekst, mida ei salvestata, on vead ja päringut ei saadeta.
+- Käsk, mis saadab muudatuse teise serverisse või palub teil muudatuse kinnitada, prindib esmalt stderrile aadressi: `Server: https://staging.example.com:20128`. `--quiet` peidab selle.
+- Mõned käsud kasutavad ühte neist nimedest millegi muu jaoks. Pärast `nodes add` on `--base-url` sõlme aadress; pärast `cost`, `--api-key` näitab ainult selle nime või ID-ga võtit. Enne käsku valivad mõlemad ikkagi serveri ja võtme.
+
+**Lisage kontekst käsitsi** ( `connect` asemel), kontrollige või nimetage ümber:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # ühe konteksti täielikud detailid
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Eemalda kontekst** — küsib kinnitust; `--yes` möödub sellest (vajalik skriptide / mitteinteraktiivsete kestade jaoks, mis muidu keelduvad ohutult):
+**Eemaldage kontekst** — küsib kinnitust; selle vahelejätmiseks läbige `--yes` (nõutav skriptide / mitteinteraktiivsete kestade jaoks, mis muidu ohutult langevad):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ei saa eemaldada. Aktiivse konteksti eemaldamine taastab `default` konteksti. Nõuanne: konteksti eemaldamine kustutab ainult **kohaliku** salvestatud mandaadi — juurdepääsu lõplikuks tapmiseks tühista token serveris käsuga `omniroute tokens revoke <id>`.
+> `default` (localhost) ei saa eemaldada. Aktiivse konteksti eemaldamine langeb tagasi `default`. Näpunäide: konteksti eemaldamisel langeb ainult** kohalik** salvestatud mandaat — tühistab `omniroute tokens revoke <id>` ga serveris oleva loa, et tegelikult juurdepääs kaotada.
 
-**Ekspordi / impordi** kontekste (nt nende liigutamiseks masinate vahel). Ekspordid jätavad vaikimisi mandaadid välja, sealhulgas faili varu poolt salvestatud mandaadid. Kasuta `--include-secrets` selgesõnaliselt, kui on vaja kaasaskantavat mandaate sisaldavat varukoopiat:
+**Eksport / import** kontekstides (nt masinate vahel teisaldamiseks). Eksportides jäetakse vaikimisi välja mandaadid, sealhulgas faili varufaili salvestatud mandaadid. Kasutage `--include-secrets` selgesõnaliselt, kui on vaja kaasaskantavat mandaati kandvat varukoopiat:
 
 ```bash
-omniroute contexts export --out contexts.json     # redigeeritud; vaikimisi sihtkoht: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # kirjutab üle; --merge olemasolevate säilitamiseks
-omniroute contexts migrate --yes                  # liiguta vanad lihtteksti tokenid võtmehoidjasse
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` lahendab võtmehoidja viited enne eksportimist ja ebaõnnestub, kui mõnda viidatud mandaati ei saa lugeda. `--no-secrets` on alati ülimuslik. Ekspordifailid kirjutatakse aatomiliselt režiimiga `0600`. Käsitlege selgesõnalist saladusi sisaldavat eksporti kui salajast materjali. Peata süsteemides, kus puudub kasutatav OS-i võtmehoidja, langeb CLI tagasi `config.json` failile režiimiga `0600` ja prindib ühekordse hoiatuse; vaikimisi eksport jääb selles režiimis redigeerituks.
+`--include-secrets` resolves keychain references before exporting and fails if any referenced credential cannot be read. `--no-secrets` always takes precedence. Export files are written atomically with mode `0600`. Treat an explicit secret-bearing export as secret material. On headless systems without a usable OS keychain, the CLI falls back to `config.json` with mode `0600` and prints a one-time warning; a default export remains redacted in this mode.
 
 ---
 

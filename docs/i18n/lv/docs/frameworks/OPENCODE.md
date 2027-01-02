@@ -12,18 +12,18 @@
 
 ---
 
-## 1. ceļš — CLI ģenerators (nav npm instalēšanas)
+## 1. ceļš — CLI ģenerators (bez npm install)
 
 Ieteicams gala lietotājiem. Piegādā ar OmniRoute. Vietā raksta `opencode.json`.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-Aizkulisēs CLI izsauc `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), tāpēc esošs `opencode.json` saglabā citus pakalpojumu sniedzējus un komentārus. OmniRoute ieraksts ir added/replaced atomiski.
+Aizkulisēs CLI sauc `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), tāpēc esošs `opencode.json` saglabā citus pakalpojumu sniedzējus un komentārus. OmniRoute ieraksts ir added/replaced atomiski.
 
 Iegūtais fails (noklusējuma modeļu katalogs):
 

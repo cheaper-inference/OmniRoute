@@ -14,22 +14,23 @@ OmniRouten yleisiä ongelmia ja niiden ratkaisuja.
 
 ## Pikaopas
 
-**Oletko uusi OmniRouten käyttäjä?** Aloita tästä — nämä ratkaisevat 90 % ongelmista:
+**Onko OmniRoute uusi käyttäjä?** Aloita tästä — nämä ratkaisevat 90% ongelmista:
 
-| Näen tämän                    | Mitä se tarkoittaa                                        | Mitä tehdä                                                                                                    |
-| ----------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| "Can't connect"               | OmniRoute ei ole käynnissä                                | Suorita `omniroute` tai `docker restart omniroute`                                                            |
-| "Invalid API key"             | Avaimesi on virheellinen tai vanhentunut                  | Kopioi avain uudelleen palveluntarjoajan verkkosivustolta                                                     |
-| "Rate limit exceeded"         | Lähetät liian monta pyyntöä                               | Odota 1 minuutti tai käytä automaattista varajärjestelyä asetuksella `model: "auto"`                          |
-| "Quota exceeded"              | Olet käyttänyt ilmaisen tai maksullisen kiintiösi loppuun | Yhdistä lisää palveluntarjoajia tai käytä ilmaisia palveluntarjoajia (Kiro, Pollinations)                     |
-| "Slow responses"              | Palveluntarjoaja on ruuhkainen tai kaukana                | Käytä asetusta `model: "auto/fast"` tai yhdistä nopeampi palveluntarjoaja (Groq, Cerebras)                    |
-| "Wrong provider used"         | `auto` valitsi toisen palveluntarjoajan                   | Se on normaalia! `auto` valitsee parhaan. Pakota tietty palveluntarjoaja asetuksella `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"             | Palveluntarjoaja ei ole käytettävissä                     | Odota ja yritä uudelleen tai vaihda palveluntarjoajaa asetuksella `model: "auto"`                             |
-| "401 Unauthorized"            | Tunnistetietosi ovat virheelliset                         | Tarkista API-avaimesi tai tunnistaudu uudelleen OAuthilla                                                     |
-| "omniroute is not recognized" | Windows PATH -muuttujasta puuttuvat yleiset node-moduulit | Lisää npm:n yleinen etuliite Windows PATH -muuttujaan. Selvitä se komennolla `npm config get prefix`.         |
-| "429 Too Many Requests"       | Pyyntömäärää on rajoitettu                                | Odota 1 minuutti tai yhdistä lisää palveluntarjoajia                                                          |
+| Näen tämän                        | Mitä se tarkoittaa                            | Mitä tehdä                                                                                            |
+| --------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| "Ei saa yhteyttä"                 | OmniRoute ei ole käynnissä                    | Suorita `omniroute` tai `docker restart omniroute`                                                    |
+| "Virheellinen API-avain"          | Avaimesi on väärä tai vanhentunut             | Kopioi avain uudelleen palveluntarjoajan verkkosivustolta                                             |
+| "Hinnaraja ylitetty"              | Lähetät liian monta pyyntöä                   | Odota 1 minuutti tai käytä `model: "auto"` automaattista palautusta varten                            |
+| "Kiintiö ylitetty"                | Olet käyttänyt free/paid-kiintiösi            | Yhdistä useampia palveluntarjoajia tai käytä ilmaisia palveluntarjoajia (Kiro, Pollinations)          |
+| "Hitaat vastaukset"               | Palveluntarjoaja on varattu tai kaukana       | Käytä `model: "auto/fast"` tai yhdistä nopeampi palveluntarjoaja (Groq, Cerebras)                     |
+| "Käytetty väärä palveluntarjoaja" | `auto` valitsi toisen palveluntarjoajan       | Se on normaalia! `auto` valitsee parhaan. Pakota tietty palveluntarjoaja `model: "openai/gpt-4o"`:llä |
+| "502 Bad Gateway"                 | Palveluntarjoaja on poissa käytöstä           | Odota ja yritä uudelleen tai käytä `model: "auto"` vaihtaaksesi palveluntarjoajaa                     |
+| "401 luvaton"                     | Tunnistetietosi ovat väärät                   | Tarkista API avain tai todenna uudelleen OAuth llä                                                    |
+| "omnireittiä ei tunnisteta"       | Windows PATH stä puuttuu npm:n yleinen kansio | Lisää tämä kansio PATH. Katso [vaiheet](#windows-omniroute-is-not-recognized).                        |
+| Unohditko kojelaudan salasanan    | Salasanaa ei voi lukea takaisin               | Aseta uusi terminaalista. Katso [vaiheet](#forgot-the-dashboard-password).                            |
+| "429 liian monta pyyntöä"         | Hinta rajoitettu                              | Odota minuutti tai yhdistä useampi palveluntarjoaja                                                   |
 
-**Eikö ongelma vieläkään ratkennut?** Katso alta [yksityiskohtainen vianmääritys](#detailed-troubleshooting) tai kysy [Discordissa](https://discord.gg/U47eFqAXCn).
+**Vieläkö jumissa?** Katso [yksityiskohtainen vianetsintä](#detailed-troubleshooting) alta tai kysy [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Jos haluat nostaa rajaa, tallenna suurempi arvo kohtaan `/dashboard/settings/adv
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## npm install -varoitukset (ERESOLVE / vertaisriippuvuudet / vanhentuneet paketit)
+## npm install -varoitukset (ERESOLVE / peer / vanhentunut)
 
-Kun suoritat komennon `npm install -g omniroute`, saatat nähdä suuren määrän varoituksia, kuten `npm warn ERESOLVE`, vertaisriippuvuuksia koskevia ilmoituksia ja `deprecated`-viestejä. **Nämä ovat odotettuja ja vaarattomia.** Asennus onnistui, jos tulosteessa näkyy `added <N> packages`.
+Kun asennat OmniRoute npm:llä, saatat nähdä seinän varoituksia, kuten `npm warn ERESOLVE`, vertaisriippuvuusilmoituksia ja `deprecated` viestejä.** Nämä ovat odotettuja ja vaarattomia.** Asennus onnistui, jos tulosteessa näkyy `added <N> packages`.
 
-Voit piilottaa vertaisriippuvuuksien ratkaisemista koskevat varoitukset käyttämällä OmniRouten tukemaa asennustapaa:
+Voit estää vertaisriippuvuuden ratkaisuvaroitukset lisäämällä asennuskomentoon `--legacy-peer-deps` :
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` piilottaa vain `ERESOLVE`-varoitukset ja vertaisriippuvuuksia koskevat ilmoitukset. Vanhentumisilmoitukset jäävät näkyviin, koska ne ovat peräisin epäsuorista kolmannen osapuolen paketeista. Ne eivät tarkoita, että asennus olisi epäonnistunut.
+`--legacy-peer-deps` estää vain `ERESOLVE` ja vertaisriippuvuusilmoitukset. Vanhentumisilmoitukset pysyvät näkyvissä, koska ne tulevat väliaikaisista kolmannen osapuolen paketeista. ne eivät osoita, että asennus epäonnistui.
 
-Varoitukset johtuvat vanhentuneista vertaisriippuvuuksien versioalueista kolmannen osapuolen paketeissa, joita OmniRoute ei hallitse:
+Varoitukset tulevat vanhentuneista vertaisriippuvuusalueista kolmannen osapuolen paketeissa, joita OmniRoute ei hallitse:
 
-1. **`marked-terminal` vaatii version `marked >=1 <16`, mutta löytyi `marked@18`** — toimii käytännössä ongelmitta; upstream-paketin vertaisriippuvuuden versioalue on vain vanhentunut.
-2. **`deprecated prebuild-install@7.1.3`** — epäsuora apuohjelma natiivibinäärien hakemiseen. Sitä ei
-   käytetä kiinnitetyn `wreq-js`-siirtosidoksen asentamiseen, eikä se tarkoita, että verkkoevästeiden
-   tarjoajan siirtoyhteyden määritys olisi epäonnistunut.
+1. **`marked-terminal` haluaa `marked >=1 <16`, löytyi `marked@18`** — toimii hyvin käytännössä; ylävirran vertaisvalikoima on vain vanhentunut.
+2. **`deprecated prebuild-install@7.1.3`** — transitiivinen natiivi-binäärihakuapu. Sitä ei käytetä kiinnitetyn `wreq-js` siirtosidoksen asentamiseen, eikä se osoita, että verkkoevästeen tarjoajan siirtoasetus epäonnistui.
 
-**Toimia ei tarvita** — varoituksia ei voi täysin piilottaa ilman upstream-pakettien haarauttamista.
+**Toimia ei tarvita** — varoituksia ei voida täysin vaimentaa ilman haarukkaa alkupään paketteja.
 
 ---
 
@@ -144,27 +143,97 @@ Kassa estää oletusarvoisesti elinkaaren koukut. `setup:dev` valmistelee tarkis
 
 ---
 
+## Windows: `omniroute` :tä ei tunnisteta
+
+Asennus on valmis, mutta Windows ei etsi kansiosta, johon npm laittaa yleiset komennot.
+
+1. Näytä kansio:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Se on yleensä `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Avaa Käynnistä-valikko ja etsi** Muokkaa tilisi ympäristömuuttujia** . Valitse `Path` →** Muokata** →** Uusi** , liitä kansio ja vahvista.
+3. Avaa uusi terminaali. Aiemmin auki olleet terminaalit säilyttävät vanhan `PATH`. Jos käytät VS Code -päätettä, sulje VS Code kokonaan ja avaa se uudelleen.
+4. Tarkista se:
+
+   ```bash
+   omniroute --version
+   ```
+
+Jos sitä ei vieläkään löydy, suorita `npm list -g omniroute`. Tyhjä luettelo tarkoittaa, että asennus ei päättynyt, joten suorita [asennuskomento](#npm-install-scripts-blocked-warning-global-install) uudelleen.
+
+### PowerShell sanoo "skriptien suorittaminen on poistettu käytöstä tässä järjestelmässä"
+
+npm ja `omniroute` alkavat PowerShell:n komentosarjatiedostoista, ja Windows PowerShell estää komentosarjatiedostot oletuksena. Suorita samat komennot komentokehotteessa: avaa Käynnistä-valikko, kirjoita `cmd` ja paina Enter. Sinun ei tarvitse muuttaa suojauskäytäntöä.
+
+---
+
+## Unohditko hallintapaneelin salasanan
+
+OmniRoute tallentaa vain tiivisteen salasanasta tietokantaansa, joten et voi lukea vanhaa salasanaa. Voit asettaa uuden, jossa on vähintään 8 merkkiä. Palveluntarjoajasi, API avaimet ja salasanat pysyvät ennallaan. Nollauksen jälkeen kojelauta pyytää kirjautumista ja hyväksyy uuden salasanan, vaikka sisäänkirjautuminen olisi poistettu käytöstä tai sallittaisiin vain salasanat.
+
+Jos tiedät edelleen salasanan ja haluat vain vaihtaa sen, käytä sitä** Asetukset** →** Turvallisuus** kojelaudassa.
+
+Suorita asennusta koskeva komento ja kirjoita uusi salasana kahdesti. Muutaman sekunnin kuluttua voit kirjautua sisään sillä. Sinun ei yleensä tarvitse käynnistää OmniRoute uudelleen, vaikka komento sitä ehdottaa. Jos kirjautumissivulla lukee "Liian monta epäonnistunutta yritystä", odota 15 minuuttia tai käynnistä OmniRoute uudelleen ja kirjaudu sitten sisään. Jos se kieltäytyy antamasta uutta salasanaa, katso [kohta Uusi salasana ei toimi](#the-new-password-does-not-work).
+
+### npm tai lähde
+
+Suorita tämä tietokoneessa, johon OmniRoute on asennettu:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Kun säilö on käynnissä, suorita tämä sitä isännöivässä tietokoneessa. Vaihda `omniroute` jos säiliölläsi on toinen nimi:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Kuva sisältää tämän komennon versiosta 3.8.57 alkaen. Jos näet `Cannot find module`, kuvasi on vanhempi: päivitä se ja suorita komento uudelleen.
+
+### Työpöytäsovellus
+
+Sovellus ei asenna `omniroute`-komentoa, joten npx lataa sen. Tarvitset [tuetun Node.js version](#nodejs-compatibility) samassa tietokoneessa, ja ensimmäinen lataus voi kestää useita minuutteja. Suorita tämä terminaalissa ja vastaa `y` jos npx pyytää asentamaan paketin:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Tietokantaa ei löydy"
+
+Komento näyttää samasta tietokansiosta kuin palvelin ja työpöytäsovellus, ja viesti näyttää kumpi niistä. Jos aloitat OmniRoute mukautetulla `DATA_DIR` llä, aseta sama `DATA_DIR` terminaaliin ennen komennon suorittamista. Työpöytäsovelluksessa** Unohditko salasanan?** sivulla näkyy sen käyttämä kansio.
+
+### Uusi salasana ei toimi
+
+- Jos kojelautasi hyväksyy vain OIDC-sisäänkirjautumisen, uusi salasana ei muuta sitä. Kirjaudu sisään OIDC llä.
+- Jos OmniRoute-käynnistyslokissa näkyy `Driver: sql.js`, pysäytä OmniRoute, suorita komento uudelleen ja käynnistä sitten OmniRoute. Tällä ohjaimella käynnissä oleva palvelin säilyttää tietokannan muistissa ja voi kirjoittaa vanhan salasanan takaisin.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web ja Playwright Chromium
 
-Jos Gemini Web -pyyntö palauttaa tilakoodin `503` ja ilmoittaa, ettei Playwright Chromiumia
-ole asennettu, npm-paketti on olemassa, mutta selaimen binääritiedosto puuttuu.
-Playwright pitää selaimen lataukset tarkoituksella erillään npm-paketin
-asennuksesta, joten tämä vastaus on odotettavissa, kunnes selain on asennettu.
+Kun kyseessä `gemini-web` ja `gweb`, OmniRoute kartoittaa tehokkaan päättelyyrityksen `xhigh` tai `max` :stä `high` ään ajattelubudjetin ja hyötykuorman sääntöjen soveltamisen jälkeen. Jos nämä asetukset vähentävät tai poistavat vaivaa, tämä valinta on silti ensisijainen. Muut ei-tuetut säätimet voivat silti tuottaa `400 unsupported_control_for_provider`.
 
-Jos npm on asennettu globaalisti, asenna Chromium OmniRoute-paketin
-hakemistosta, jotta selainvälimuisti kuuluu samaan Playwright-asennukseen:
+Oletuksena tämä yritys ottaa laajennetun ajattelun käyttöön. Jos haluat valita sen sijaan ajattelutason Matala, Keskitaso tai Korkea, aseta `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` ja käynnistä OmniRoute uudelleen. Taso voi tulla päättelyponnistelusta, ajattelubudjetista tai mallitunnuksen `-low`, `-medium` tai `-high`-liitteestä. Jos tili ei tarjoa tasoa tai OmniRoute ei voi vahvistaa sitä Gemini-sivulla, pyyntö palauttaa `400`. Tasovalikkoa ei ole vielä tarkistettu live-tilillä, joten poista vaihtoehto uudelleen käytöstä, jos pyyntösi alkavat epäonnistua.
+
+Jos Gemini Web pyyntö palauttaa `503` viestin, jonka mukaan Playwright Chromiumia ei ole asennettu, npm-paketti on olemassa, mutta selaimen binaari puuttuu. Playwright pitää selaimen lataukset tarkoituksella erillään npm-pakettien asennuksesta, joten tätä vastausta odotetaan, kunnes selain on asennettu.
+
+Globaalia npm-asennusta varten asenna Chromium OmniRoute-paketin hakemistosta, jotta selaimen välimuisti kuuluu samaan Playwright asennukseen:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Käynnistä OmniRoute uudelleen asennuksen jälkeen ja yritä sitten Gemini Web -pyyntöä uudelleen. Jos
-suoritat OmniRoutea Docker-levykuvasta, käytä `-web`-levykuvaa (tai `runner-web`-
-koontikohdetta), joka sisältää Chromiumin ja sen riippuvuudet; peruslevykuva ei
-sisällä niitä.
+Käynnistä OmniRoute uudelleen asennuksen jälkeen ja yritä sitten Gemini Web -pyyntöä uudelleen. Jos suoritat OmniRoute n Docker-kuvasta, käytä `-web` kuvaa (tai `runner-web`-koontikohdetta), joka niputtaa Chromiumin ja sen riippuvuudet. peruskuva ei.
 
 ---
 
@@ -194,7 +263,7 @@ sisällä niitä.
 
 **Tämä on väärä positiivinen. Mikään ei ole saanut tartuntaa, eikä mitään toimenpiteitä vaadita.**
 
-Avast ja AVG käyttävät heuristia, joka merkitsee plain-text/Markdown -tiedostot, jotka sisältävät monia HTTP-pyynnön näköisiä linkkejä. OmniRoute:n `README.md` toimitetaan npm-paketin sisällä (se on luettelossa `package.json` → `files`), joten se laskeutuu kohtaan `node_modules/omniroute/README.md` globaalissa asennuksessa — ja sisältää ~ 15 `http://localhost:20128/...` -esimerkkiä ( MCP HTTP/SSE -päätepisteet, A2A `.well-known` URL ja `curl` ). Tuo linkkitiheys riittää laukaisemaan heuristiikan.
+Avast ja AVG käyttävät heuristiikkaa, joka merkitsee plain-text/Markdown-tiedostot, jotka sisältävät monia HTTP-pyynnön näköisiä linkkejä. OmniRoute:n `README.md` toimitetaan npm-paketin sisällä (se on luettelossa `package.json` → `files`), joten se laskeutuu kohtaan `node_modules/omniroute/README.md` globaalissa asennuksessa — ja sisältää ~ 15 `http://localhost:20128/...`-esimerkkiä ( MCP HTTP/SSE-päätepisteet, A2A `.well-known` URL ja `curl` ). Tuo linkkitiheys riittää laukaisemaan heuristiikan.
 
 Jos tämä alkoi vasta äskettäin: tiedosto ei muuttunut luontoissuorituksina. README kasvatti päätepistetaulukkoaan (MCP HTTP + SSE + A2A lisättiin) ja lisää `curl` esimerkkejä, mikä työnsi sen kynnyksen yli.
 
@@ -214,21 +283,24 @@ Tiedosto on inerttiä dokumentaatiota, jossa ei ole suoritettavaa sisältöä. V
 Sen merkitsemät tiedostot ovat osia ilmoitetuista avoimen lähdekoodin riippuvuuksista, jotka on yhdistetty työpöytäsovellukseen, esimerkiksi:
 
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ja `workerProcessEntry.js` — [Playwright](https://playwright.dev), selainautomaatiokirjasto, jota käytetään sovelluksen sisäiseen palveluntarjoajan kirjautumiseen ja selaimen tukemaan chattiin.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — kiinnitetty `wreq-js` natiivisidos, jota käytetään selaimen sormenjäljessä oleviin HTTP -tiedostoihin verkkoevästeiden tarjoajissa (`<arch>` on `x64` tai `arm64`).
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — kiinnitetty `wreq-js` natiivisidos, jota käytetään selaimen sormenjäljessä oleviin HTTP-tiedostoihin verkkoevästeiden tarjoajissa (`<arch>` on `x64` tai `arm64`).
 
-**Miksi se syttyy:** Windows -asennusohjelma on** ei vielä koodiallekirjoitettu** , joten allekirjoittamattomalla NSIS asentajalla on nolla maine, ja käyttäytymisheuristiikka toimii maksimaalisella aggressiolla. Yhdessä niputettuun alkuperäiseen DLL ja satoihin `%LOCALAPPDATA%\Programs\OmniRoute` llä kirjoitettuihin `.js` -tiedostoihin (mukaan lukien hash-liitetyt pakettihakemistot erillisestä Next.js versiosta), tämä riittää laukaisemaan heuristiikan. Koodin allekirjoitus on suunniteltu; kunnes se laskeutuu, uudet julkaisut voivat toistaa tämän.
+**Miksi se syttyy:** Windows-asennusohjelma on** ei vielä koodiallekirjoitettu** , joten allekirjoittamattomalla NSIS asentajalla on nolla maine, ja käyttäytymisheuristiikka toimii maksimaalisella aggressiolla. Yhdessä niputettuun alkuperäiseen DLL ja satoihin `%LOCALAPPDATA%\Programs\OmniRoute` llä kirjoitettuihin `.js`-tiedostoihin (mukaan lukien hash-liitetyt pakettihakemistot erillisestä Next.js versiosta), tämä riittää laukaisemaan heuristiikan. Koodin allekirjoitus on suunniteltu; kunnes se laskeutuu, uudet julkaisut voivat toistaa tämän.
 
 **Mitä tehdä:**
 
 1. **Vahvista ensin lataus** (sulkee pois peukaloidun tiedoston). Jokainen julkaisu julkaisee `latest.yml`, jonka `sha512` kenttä (base64) kattaa `OmniRoute.Setup.<version>.exe` asennusohjelman. PowerShell:ssä asennusohjelman sisältävästä kansiosta:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Tulosteen on vastattava `latest.yml` → `sha512`. Jos ei, poista tiedosto ja lataa se uudelleen vain [GitHub -julkaisusivulta](https://github.com/cheaper-inference/OmniRoute/releases).
-2. **Palauta + -sulkeminen** — palauta palautetut kohteet karanteenista ja lisää `%LOCALAPPDATA%\Programs\OmniRoute` n poissulkeminen (Kaspersky → Settings → Threats and Exclusions), asenna sitten uudelleen.
-3. **Ilmoita väärästä positiivisesta** — <https://opentip.kaspersky.com/>. Käyttäjien lähettämät FP -raportit nopeuttavat todellakin sallittujen luetteloon lisäämistä.
+
+   Tulosteen on vastattava `latest.yml` → `sha512`. Jos ei, poista tiedosto ja lataa se uudelleen vain [GitHub-julkaisusivulta](https://github.com/cheaper-inference/OmniRoute/releases).
+
+2. **Palauta +-sulkeminen** — palauta palautetut kohteet karanteenista ja lisää `%LOCALAPPDATA%\Programs\OmniRoute` n poissulkeminen (Kaspersky → Settings → Threats and Exclusions), asenna sitten uudelleen.
+3. **Ilmoita väärästä positiivisesta** — <https://opentip.kaspersky.com/>. Käyttäjien lähettämät FP-raportit todella nopeuttavat sallittujen luettelon lisäämistä.
 
 ---
 
@@ -248,13 +320,15 @@ Sen merkitsemät tiedostot ovat osia ilmoitetuista avoimen lähdekoodin riippuvu
 
 **Korjata:**
 
-1. Asenna tuettu Node.js LTS -julkaisu (suositus: Node.js 24.x):
+1. Asenna tuettu Node.js LTS-julkaisu (suositus: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Tarkista versiosi: `node --version` pitäisi näyttää `v24.0.0` tai uudempi 24.x LTS -rivillä
-3. Asenna uudelleen OmniRoute: `npm install -g omniroute`
+
+2. Tarkista versiosi: `node --version` pitäisi näyttää `v24.0.0` tai uudempi 24.x LTS-rivillä
+3. Asenna uudelleen OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Käynnistä uudelleen: `omniroute`
 
 > **Tuetut suojatut versiot:** `>=22.22.2 <23` tai `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ja Node.js 26 ovat täysin tuettuja.
@@ -263,14 +337,14 @@ Sen merkitsemät tiedostot ovat osia ilmoitetuista avoimen lähdekoodin riippuvu
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-Valinnainen paketti voi puuttua, jos asennuksessa ei ole valinnaisia riippuvuuksia. Tuetun alustan ja arkkitehtuurin `better-sqlite3` -pakettiin sisältyy käyttökelpoinen esiversio.
+Valinnainen paketti voi puuttua, jos asennuksessa ei ole valinnaisia riippuvuuksia. Tuetun alustan ja arkkitehtuurin `better-sqlite3`-pakettiin sisältyy käyttökelpoinen esiversio.
 
 ```bash
 npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-Jos odotettu paketti on asennettu ja sen alkuperäinen kysely epäonnistuu, pysäytä palvelin ja suorita `omniroute runtime repair`. Tämä suorittaa tarkistetun lähdeversion asennetun SQLite -paketin sisällä ja tarkistaa tuloksena olevan sidoksen. Lähdekoonnos tarvitsee kirjoitusoikeuden kyseiseen pakettiin, C ++ -työkaluketjun ja Node.js -otsikot. Asenna Termuxiin paikalliset rakennustyökalut (`pkg install python clang make`) ennen korjauksen pyytämistä.
+Jos odotettu paketti on asennettu ja sen alkuperäinen kysely epäonnistuu, pysäytä palvelin ja suorita `omniroute runtime repair`. Tämä suorittaa tarkistetun lähdeversion asennetun SQLite-paketin sisällä ja tarkistaa tuloksena olevan sidoksen. Lähdekoonnos tarvitsee kirjoitusoikeuden kyseiseen pakettiin, C ++-työkaluketjun ja Node.js-otsikot. Asenna Termuxiin paikalliset rakennustyökalut (`pkg install python clang make`) ennen korjauksen pyytämistä.
 
 OmniRoute voi palata muihin käytettävissä oleviin SQLite ajureihin. Katso varatilaus kohdasta [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md).
 
@@ -278,7 +352,7 @@ OmniRoute voi palata muihin käytettävissä oleviin SQLite ajureihin. Katso var
 
 <a name="macos-native-module-rebuild"></a>
 
-Sidos eri CPU -arkkitehtuurista voi epäonnistua `slice is not valid mach-o file` kanssa. Käytä samaa Node.js -arkkitehtuuria asennuksessa ja käytössä. Tarkista Apple Siliconissa `process.arch` ennen uudelleenasennusta.
+Sidos eri CPU-arkkitehtuurista voi epäonnistua `slice is not valid mach-o file` kanssa. Käytä samaa Node.js-arkkitehtuuria asennuksessa ja käytössä. Tarkista Apple Siliconissa `process.arch` ennen uudelleenasennusta.
 
 ```bash
 node -p "process.arch"
@@ -286,7 +360,7 @@ npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-Jos odotettu SQLite -paketti on olemassa ja sidonta epäonnistuu edelleen, asenna Xcode Command Line Tools ja suorita `omniroute runtime repair`.
+Jos odotettu SQLite-paketti on olemassa ja sidonta epäonnistuu edelleen, asenna Xcode Command Line Tools ja suorita `omniroute runtime repair`.
 
 ---
 
@@ -394,36 +468,38 @@ ovat tiedostossa [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Docker-ongelmat
+## Docker ongelmat
 
-### Dockerin IPv6 / yhteyden nollautuminen
+### Docker IPv6 / Yhteyden nollaus
 
 <a name="docker-ipv6"></a>
 
-**Oireet:** `curl http://localhost:20128/v1/models` palauttaa virheen `curl: (56) Recv failure: Connection reset by peer`. Hallintapaneeli ja todentamattomat päätepisteet toimivat, mutta todennetut päätepisteet eivät — tämä vaikuttaa todennusongelmalta, mutta ei ole sellainen.
+**Oireet:** `curl http://localhost:20128/v1/models` palauttaa `curl: (56) Recv failure: Connection reset by peer`. Kojelauta ja todentamattomat päätepisteet toimivat, mutta todennetut päätepisteet epäonnistuvat. — näyttää todennusongelmalta, mutta ei sitä ole.
 
-**Syy:** `docker run -p 20128:20128` julkaisee portin sekä osoitteessa `0.0.0.0` (IPv4) että `::` (IPv6), mutta säilön sisällä oleva prosessi kuuntelee vain IPv4-yhteyksiä. Isännissä, joissa `localhost` selvitetään ensin osoitteeksi `::1`, yhteys päätyy julkaistuun IPv6-porttiin, jonka takana ei ole kuuntelijaa → yhteys nollautuu.
+**Aiheuttaa:** `docker run -p 20128:20128` julkaisee sekä `0.0.0.0` (IPv4) että `::` (IPv6), mutta säilön sisällä oleva prosessi kuuntelee vain IPv4. Isännissä, joissa `localhost` ratkaisee ensin `::1`, yhteys laskeutuu IPv6 julkaistuun porttiin ilman kuuntelijaa sen takana →-yhteys nollautuu.
 
-**Korjaus:**
+**Korjata:**
 
-1. **Nopea vianmääritys:** Suorita `curl -4 http://localhost:20128/v1/models`. Jos se toimii valitsimella `-4` mutta ei ilman sitä, IPv6-sidonta ei vastaa kuunteluasetusta.
-2. **Pysyvä korjaus:** Sido nimenomaisesti IPv4-osoitteeseen käyttämällä `docker run` -komennossa asetusta `-p 127.0.0.1:20128:20128`:
+1. **Nopea diagnoosi:** Aja `curl -4 http://localhost:20128/v1/models`. Jos se toimii `-4` kanssa, mutta epäonnistuu ilman, sinulla on IPv6-sidosvirhe.
+2. **Pysyvä korjaus:** Sitoudu IPv4 eksplisiittisesti käyttämällä `-p 127.0.0.1:20128:20128` `docker run` -komennossasi:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Tämä pakottaa IPv4-sidonnan ja estää samalla välityspalvelimen paljastamisen kaikissa isännän verkkoliitännöissä.
+
+   Tämä pakottaa IPv4-sidon ja välttää myös välityspalvelimen paljastamisen kaikissa isäntäliitännöissä.
 
 ---
 
-### CLI-työkalu näkyy asentamattomana
+### CLI Tool Shows Ei asennettu
 
-1. Tarkista suoritusympäristön kentät: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Kannettavassa tilassa: käytä näköistiedoston kohdetta `runner-cli` (CLI-työkalut sisältyvät siihen)
-3. Isäntäliitostilassa: aseta `CLI_EXTRA_PATHS` ja liitä isännän binäärihakemisto vain luku -tilassa
-4. Jos `installed=true` ja `runnable=false`: binääri löytyi, mutta kuntotarkistus epäonnistui
+1. Tarkista suoritusaikakentät: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Kannettava tila: käytä kuvakohdetta `runner-cli` (pakkattu CLIs)
+3. Isäntäliitostila: aseta `CLI_EXTRA_PATHS` ja mount host bin -hakemisto vain luku -muotoiseksi
+4. Jos `installed=true` ja `runnable=false`: binääri löytyi, mutta terveystarkastus epäonnistui
 
-### Suoritusympäristön nopea validointi
+### Nopea ajonaikainen validointi
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +576,18 @@ Jos palveluntarjoaja siirtyy toistuvasti OPEN-tilaan:
 
 ---
 
-## Äänen litterointiin liittyvät ongelmat
+## Audion transkriptioongelmat
 
-### "Unsupported model" -virhe
+### "Ei tuettu malli" -virhe
 
-- Käytä mallitunnusta, jonka ensimmäinen osa on palveluntarjoaja, jonka tunnistetiedot sinulla on (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Pelkkä `deepgram/nova-3` edellyttää alkuperäistä Deepgram-avainta.
-- Varmista kohdasta **Hallintapaneeli → Palveluntarjoajat**, että palveluntarjoaja on yhdistetty
+- Käytä mallitunnusta, jonka ensimmäinen segmentti on palveluntarjoaja, jonka tunnistetiedot sinulla on (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), tai sellaista, jonka toinen yhdistetty palveluntarjoaja myös ilmoittaa.
+- Varmista, että palveluntarjoaja on yhdistetty** Dashboard → Providers**
 
-### Litterointi palauttaa tyhjän tuloksen tai epäonnistuu
+### Transkriptio palautuu tyhjänä tai epäonnistuu
 
-- Tarkista tuetut äänitiedostomuodot: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Varmista, että tiedostokoko on palveluntarjoajan rajojen sisällä (tavallisesti < 25MB)
-- Tarkista API-avaimen kelvollisuus palveluntarjoajan kortista
+- Tarkista tuetut äänimuodot: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Varmista, että tiedostokoko on palveluntarjoajan rajoissa (yleensä < 25 Mt)
+- Tarkista palveluntarjoajan API-avaimen voimassaolo toimittajakortista
 
 ---
 
@@ -669,96 +745,96 @@ Voit ohittaa tämän osion, jos et käytä RAG- tai agenttiputkia OmniRouten tak
 
 ---
 
-## v3.8.0:n tunnetut ongelmat
+## v3.8.0 tunnetut ongelmat
 
-v3.8.0-julkaisuun liittyvät ongelmat ja niiden nykyiset kiertotavat. Jos korjaus sisällytetään myöhempään korjausjulkaisuun, merkintä päivitetään tai poistetaan.
+V3.8.0-julkaisuun liittyvät ongelmat ja niiden nykyiset kiertotavat. Jos korjaus päätyy myöhempään korjaustiedostoon, merkintä päivitetään tai poistetaan.
 
-### Devin CLI -todennusvirheet
+### Devin CLI todennusvirheitä
 
 **Oireet:**
 
-- "Devin CLI:tä ei löytynyt" tai "todennus epäonnistui" kutsuttaessa Deviniin perustuvia työkaluja
-- CLI-ajonaikainen tarkistus ilmoittaa `installed=false`
+- "Devin CLI ei löytynyt" tai "todennus epäonnistui" käytettäessä Devinin tukemia työkaluja
+- CLI ajonaikainen tarkistus raportoi `installed=false`
 
 **Syyt:**
 
-- `CLI_DEVIN_BIN` viittaa polkuun, jota ei ole olemassa
-- Devin CLI:tä ei ole asennettu isäntäkoneeseen
+- `CLI_DEVIN_BIN` osoittaa polulle, jota ei ole olemassa
+- Devin CLI ei ole asennettu isäntään
 
-**Korjaus:**
+**Korjata:**
 
 1. Asenna Devin CLI alustallesi
-2. Aseta `.env`-tiedostossa `CLI_DEVIN_BIN=/usr/local/bin/devin` (tai todellinen polku)
-3. Käynnistä OmniRoute uudelleen ja testaa uudelleen kohdasta **Hallintapaneeli → CLI-työkalut**
+2. Aseta `CLI_DEVIN_BIN=/usr/local/bin/devin` (tai todellinen polku) `.env` ssä
+3. Käynnistä OmniRoute uudelleen ja testaa uudelleen** Kojelauta → CLI työkalut**
 
 ### Mallin jäähdytys jumissa (manuaalinen nollaus)
 
 **Oireet:**
 
-- Malli näkyy edelleen jäähdytystilassa, vaikka päättymisaika on jo ohitettu
-- Pyynnöt ohittavat mallin edelleen yhdistelmäreitityksessä, vaikka aikaleima on menneisyydessä
+- Malli pysyy listattuna jäähtymistilassa, vaikka viimeinen käyttöaika on kulunut
+- Pyynnöt ohittavat edelleen mallin yhdistelmäreitityksessä, vaikka aikaleima on menneisyydessä
 
 **Manuaalinen nollaus:**
 
-- **Hallintapaneeli:** **Asetukset → Mallien jäähdytykset** → napsauta kyseisen kortin **Ota uudelleen käyttöön** -painiketta
-- **API:** `DELETE /api/resilience/model-cooldowns` hallinnan todennusotsakkeilla
+- **Kojelauta:**** Asetukset → Model Cooldowns** → napsauta** Ota uudelleen käyttöön** kärsineellä kortilla
+- **API:** `DELETE /api/resilience/model-cooldowns` hallinnan todennusotsikoineen
 
-### Yhteys Command Code -palveluntarjoajaan epäonnistuu virheellä 403
-
-**Oireet:**
-
-- Virhe 403 testattaessa yhteyttä Command Code -palveluntarjoajaan
-- Palveluntarjoajakortissa näkyy "ei valtuutettu" heti lisäämisen jälkeen
-
-**Syy:** OAuth-prosessia ei suoritettu loppuun (takaisinkutsua ei vastaanotettu tai tunnistetta ei tallennettu).
-
-**Korjaus:**
-
-- Käynnistä OAuth-prosessi uudelleen suorittamalla komentoriviltä `omniroute providers`, tai
-- Suorita OAuth uudelleen kohdasta **Hallintapaneeli → Palveluntarjoajat → Command Code → Yhdistä uudelleen**
-
-### ModelScope palauttaa aggressiivisia 429-jäähdytyksiä
+### Komentokoodin tarjoajan yhteys epäonnistuu 403:lla
 
 **Oireet:**
 
-- ModelScope asettaa erittäin lyhyitä tai välittömiä jäähdytyksiä pienen pyyntöpurskeen jälkeen
-- Yhdistelmäreititys ohittaa ModelScopen odotettua aiemmin
+- 403, kun testataan komentokoodipalveluntarjoajan yhteyttä
+- Palveluntarjoajakortti näyttää "luvaton" uuden lisäyksen jälkeen
 
-**Syy:** ModelScope lähettää palveluntarjoajakohtaisia `Retry-After`-otsakkeita. v3.8.0 sisältää näille otsakkeille erillisen käsittelyn, joten vanhemmat versiot tulkitsevat ne virheellisesti yleisiksi nopeusrajoitusvihjeiksi.
+**Aiheuttaa:** OAuth virtaa ei suoritettu loppuun (takaisinsoittoa ei vastaanotettu tai merkki ei jatkunut).
 
-**Korjaus:**
+**Korjata:**
 
-- Varmista, että käytössäsi on v3.8.0 tai uudempi
-- Varmista, että `useUpstream429BreakerHints`-valitsin on käytössä kohdassa **Asetukset → Vikasietoisuus**
+- Käynnistä `omniroute providers` virtaus uudelleen suorittamalla OAuth CLI stä tai
+- Suorita OAuth uudelleen alkaen** Dashboard → Providers → Komentokoodi → Yhdistä uudelleen**
+
+### ModelScope palauttaa aggressiivisen 429 jäähtymisen
+
+**Oireet:**
+
+- Hyvin lyhyitä tai välittömiä jäähtymisjaksoja ModelScope pienen pyyntöpurskeen jälkeen
+- Yhdistelmäreititys ohittaa ModelScope odotettua aikaisemmin
+
+**Aiheuttaa:** ModelScope lähettää palveluntarjoajakohtaisia `Retry-After`-otsikoita. v3.8.0 toimittaa näille otsikoille erillisen käsittelyn, joten vanhemmat versiot tulkitsevat ne väärin yleisinä nopeusrajoitusvinkkeinä.
+
+**Korjata:**
+
+- Varmista, että sinulla on versio 3.8.0 tai uudempi
+- Varmista, että `useUpstream429BreakerHints`-kytkin on käytössä alla** Asetukset → Resilience**
 
 ### OMNIROUTE_WS_BRIDGE_SECRET puuttuu tuotannosta
 
 **Oireet:**
 
-- Virhe 401 jokaisessa Codex/Responses-WebSocket-siltapyynnössä etätuotantopalvelimella
-- WebSocket-sillan kättely sulkeutuu välittömästi yhteyden muodostamisen jälkeen
+- 401 jokaisessa Codex/Responses WebSocket-siltapyynnössä, kun ajetaan etätuotantoisännässä
+- WebSocket bridge -kättely sulkeutuu heti yhteyden muodostamisen jälkeen
 
-**Syy:** Ympäristömuuttuja `OMNIROUTE_WS_BRIDGE_SECRET` puuttuu tuotantoympäristöstä.
+**Aiheuttaa:** `OMNIROUTE_WS_BRIDGE_SECRET` env var puuttuu tuotantoympäristöstä.
 
-**Korjaus:**
+**Korjata:**
 
 1. Luo satunnainen salaisuus: `openssl rand -hex 32`
-2. Aseta `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` tuotantopalvelimen ympäristöön (sekä kaikkiin siltaan yhteydessä oleviin asiakasohjelmiin)
+2. Aseta `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` tuotantopalvelimen ympäristöön (ja kaikkiin siltaan puhuviin asiakkaisiin)
 3. Käynnistä OmniRoute uudelleen
 
-### Responses API: taustatila heikennetty synkroniseksi
+### Responses API: `background: true` epäonnistuu tai jätetään huomiotta
 
 **Oireet:**
 
-- Lokiin kirjataan varoitus: `background mode degraded to synchronous`
-- `background: true`-pyyntö palauttaa tavallisen synkronisen vastauksen taustatyön käsittelijän sijaan
+- Ei-suoratoisto `background: true` pyyntö epäonnistuu 502:lla OpenAI-yhteydessä, mukautetussa Responses-päätepisteessä tai Codex-sovelluspalvelimen jatkuvassa käännöksessä
+- Toinen toimittaja palauttaa normaalin synkronisen vastauksen taustatyön kahvan sijaan; kun pyyntö kulkee Chat Completions -toiminnon kautta, lokissa näkyy `BACKGROUND_DEGRADE provider=... model=...`
 
-**Syy:** v3.8.0 heikentää tarkoituksellisesti Responses API:n `background: true`-pyynnöt synkroniseksi suoritukseksi ja antaa samalla varoituksen. Täysi asynkroninen taustasuoritus toteutetaan tulevaisuudessa.
+**Aiheuttaa:** OmniRoute ei tue vielä taustasuoritusta. Se hylkää keskeneräisen vastauksen, jonka vastausten tarjoaja palauttaa, ja poistaa `background` muilta palveluntarjoajilta.
 
-**Korjaus:**
+**Korjata:**
 
-- Muuta asiakasohjelmaa tekemään kutsu ilman `background`-asetusta, tai
-- Odota myöhempää julkaisua, joka sisältää täyden asynkronisen taustatilan (seuraa muutoslokia)
+- Lähetä pyyntö `stream: true` lla tai ilman `background`
+- Älä yritä 502:ta uudelleen automaattisesti: palveluntarjoaja saattaa silti olla käynnissä ja laskuttaa ensimmäinen tehtävä
 
 ---
 

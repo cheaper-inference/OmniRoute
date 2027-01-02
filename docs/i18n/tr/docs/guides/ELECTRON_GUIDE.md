@@ -177,17 +177,21 @@ Varsayılan olarak katıştırılmış sunucu `20128` bağlantı noktasını sor
 
 ## Ortam dosyası arama
 
-Sunucuyu oluşturmadan önce ana süreç ( `electron/main.js` `getPreferredEnvFilePath()` ) seçimleri yapar.** bir** `.env` dosyası: bunlardan ilki.
+Sunucuyu oluşturmadan önce ana süreç ( `electron/lib/envFileRules.js` `readEnvFile()` ) seçimleri yapar.** bir** `.env` dosyası: bunlardan ilki.
 
 1. `$DATA_DIR/.env`, uygulamanın başlatıldığı ortamda `DATA_DIR` ayarlandığında.
-2. `<resolved DATA_DIR>/.env`, yukarıdakiyle aynı varsayılanları kullanır: Windows üzerinde `%APPDATA%\omniroute\.env`, `$XDG_CONFIG_HOME/omniroute/.env` veya `~/.omniroute/.env` ve Linux üzerinde macOS.
-3. süreç çalışma dizininde `.env`.
+2. `<resolved DATA_DIR>/.env`, yukarıdakiyle aynı varsayılanları kullanarak: Windows üzerinde `%APPDATA%\omniroute\.env`, `$XDG_CONFIG_HOME/omniroute/.env` veya `~/.omniroute/.env` ve Linux üzerinde macOS.
+3. süreç çalışma dizinindeki `.env`, uygulamanın açıldığı klasör.
 
-Ana süreç yalnızca o dosyayı okur; daha sonraki adaylar birleştirilmez. Sunucu ortamı daha sonra şu öncelik ile oluşturulur (önce en yüksek):
+İlk ikisi her değişkeni ayarlayabilir. Üçüncüsü komut satırıyla aynı kuralı izler: yalnızca `REQUIRE_API_KEY` (açmak için), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` ve `FORCE_COLOR` ayarlayabilir. Başka satırlar olduğunda, bir mesaj onları adlandırır ve taşınacak dosyayı gösterir. Başsız modda adlar yalnızca günlüğe gider. Satırlardan biri `DATA_DIR` ise, o klasörün tam yolunu yeni dosyaya yazın.
+
+Ana işlem yalnızca seçtiği dosyayı okur; daha sonraki adaylar birleştirilmez. Sunucu ortamı daha sonra şu öncelik ile oluşturulur (önce en yüksek):
 
 1. Electron süreç ortamı (uygulamayı başlatan şeyden miras alınan değişkenler).
 2. Seçilen `.env` dosyası.
 3. `<DATA_DIR>/server.env` (yukarıdaki önyükleme sırları).
+
+Boş bir değer hiçbir zaman daha düşük düzeydeki bir değerin yerini almaz, dolayısıyla `.env.example` bir kopyasındaki `JWT_SECRET=` kaydedilen sırrı kullanımda bırakır.
 
 İşlem ortamı, uygulama başlatıldığında yakalanır; dolayısıyla, uygulama çalışırken (pencere kapatıldıktan sonra tepside durduğu süre dahil) ayarlanan bir sistem veya kullanıcı ortamı değişkeni, uygulamadan tamamen çıkılıp yeniden başlatılana kadar sunucuya ulaşmaz. `CONTEXT_LENGTH_<PROVIDER>` gibi çalışma zamanı düğmeleri için (bkz. [Ortam Değişkenleri: Sağlayıcı başına bağlam uzunluğu](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), `.env` dosyasını tercih edin ve ardından tamamen çıkın (tepsi,** Çıkış yapmak** ) ve yeniden başlatın.
 
@@ -197,6 +201,15 @@ Ana süreç yalnızca o dosyayı okur; daha sonraki adaylar birleştirilmez. Sun
 - macOS: `titleBarStyle: "hiddenInset"`, `{ x: 16, y: 16 }` trafik ışığı.
 - Windows/Linux: yerel başlık çubuğu.
 - Kapatma düğmesi tepsiye küçülür; tepsi menüsü var** OmniRoute aç** ,** Kontrol Panelini Aç** (harici tarayıcı),** Sunucu Bağlantı Noktası** alt menü,** Güncellemeleri Kontrol Et** ,** Çıkış yapmak** .
+
+### Penceresiz koşmak
+
+Sunucusunu penceresiz ve tepsi simgesi olmadan çalıştırmak için uygulamayı `--headless` ile başlatın. Sizin için bir tarayıcı açmaz: `http://127.0.0.1:20128` adresindeki kontrol panelini açın. `OMNIROUTE_HEADLESS=true` aynı zamanda kontrol panelini de kapatır (bkz. [Başsız Mod](./HEADLESS.md) ).
+
+- **Tam olarak `true` yazın.** Sunucu ve CLI ayrıca `1`, `yes` ve `on` de kabul eder. Uygulamada, bu değerler `{"error":"dashboard disabled (headless)"}`( `404` üzerinde pencereyi açar.
+- **Uygulamanın başlatıldığı ortama göre ayarlayın.** Bir `.env` dosyası sunucuya ulaşır ancak pencereye ulaşmaz, bu nedenle `true` ile bile aynı hata görünür.
+- **Çalıştığını kontrol etmek için,** `http://127.0.0.1:20128/api/monitoring/health` açın. Uygulamayı yeniden başlatmak hiçbir şey göstermiyor.
+- **Bunu durdurmak için** uygulamayı başlatan terminali kullanın. Tepsi olmadan olmaz** Çıkış yapmak** menüsü açılır ve uygulama, sunucusu hazır olduğunda `Press Ctrl+C to terminate the process.` buraya yazdırır.
 
 ## İçerik Güvenliği Politikası
 

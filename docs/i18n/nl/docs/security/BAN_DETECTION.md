@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute scant upstream-foutreacties op signalen die aangeven dat een provideraccount
-**permanent onbruikbaar is** (opgeschort / gedeactiveerd / geblokkeerd wegens schending van de gebruiksvoorwaarden) en verplaatst die verbinding, wanneer
-er een overeenkomst is, naar een **terminale status `banned`**, zodat deze niet
-langer voor verzoeken wordt geselecteerd. Dit is wat de instellingenkaart **Beveiliging → Verboden trefwoorden**
-configureert ("Aanvullende trefwoorden die detectie van een permanente accountblokkering
-activeren. Ingebouwde trefwoorden zijn altijd van toepassing.").
+OmniRoute scant upstream foutreacties op signalen die wijzen op een provider** account is definitief dood** (opgeschort/gedeactiveerd/ToS-verboden) en, indien gematcht, verplaatst die verbinding naar een** terminale `banned` status** dus het wordt niet langer geselecteerd voor verzoeken. Dit is wat de** Instellingen → Veerkracht → Verboden trefwoorden** instellingenkaart configureert ("Extra trefwoorden die een permanente detectie van accountblokkering activeren. Ingebouwde trefwoorden zijn altijd van toepassing.").
 
-Deze pagina documenteert de ingebouwde lijst, de detectiestroom, het toepassingsgebied, hoe u
-veilig aangepaste trefwoorden toevoegt en hoe u een gemarkeerde verbinding herstelt. De terminale
-status zelf maakt deel uit van het weerbaarheidsmodel — zie
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Terminale statussen").
+Deze pagina documenteert de ingebouwde lijst, de detectiestroom, de reikwijdte ervan, hoe u aangepaste trefwoorden veilig kunt toevoegen en hoe u een gemarkeerde verbinding kunt herstellen. De terminale toestand zelf maakt deel uit van het veerkrachtmodel — zie [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Terminal states").
 
-**Bron van waarheid:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-plus `open-sse/services/errorClassifier.ts` voor de niet-terminale verificatieklasse
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) en voor
-de 403-tak die deze gebruikt.
+**Bron van waarheid:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), plus `open-sse/services/errorClassifier.ts` voor de niet-terminale verificatieklasse (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) en voor de 403-vertakking die deze gebruikt.
 
 ## Ingebouwde trefwoorden
 
@@ -59,7 +47,9 @@ Let op: veel voorkomende tijdelijke zinnen zoals**`rate limit`** / `429` worden 
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,65 +60,40 @@ upstream error response
 ```
 
 - De wedstrijd is A** hoofdletterongevoelige subtekenreeks** zoek op het antwoord** lichaam** (`isAccountDeactivated`, `accountFallback.ts`).
-- De permanente `banned` terminalisatie vuurt op een verboden signaalorgaan bij elke HTTP status** behalve 408, 429 en 5xx** (een tijdelijke status die alleen een verbodszin citeert is geen verbod), via `markAccountUnavailable` → `checkFallbackError`. Hoe smaller**`deactivated`** label (`isActive=false` als de verbinding geen reserve API sleutels heeft) wordt geschreven door het inline `chatCore.ts` -pad op**HTTP 401 / 403** (geclassificeerd via `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Merk op dat het `markAccountUnavailable()` -pad een _different_ terminalstatus — schrijft**`expired`** — voor hetzelfde `ACCOUNT_DEACTIVATED` signaal (via `resolveTerminalConnectionStatus`), dus dezelfde ban kan verschijnen als `deactivated` of `expired` afhankelijk van welk pad het antwoord afhandelde. (Het oudere codecommentaar zegt "wanneer een 401 body deze strings bevat" — wat het huidige gedrag onderschat.)
-- Een `banned` -verbinding wordt uitgesloten van selectie overal waar terminalstatussen worden gefilterd (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- A** ingebouwd** trefwoord telt alleen mee in de eigen woorden van de aanbieder. Een HTML pagina komt van een proxy of een CDN voor de provider, het is dus geen oordeel. Een trefwoord dat de fout alleen tussen aanhalingstekens herhaalt (`Unknown value: '...'`) is er ook niet één.** Aangepast** trefwoorden hebben geen uitzondering.
+- De permanente `banned` terminalisatie vuurt op een verboden signaalorgaan bij elke HTTP status** behalve 408, 429 en 5xx** (een tijdelijke status die alleen een verbodszin citeert is geen verbod), via `markAccountUnavailable` → `checkFallbackError`. Hoe smaller**`deactivated`** label wordt geschreven door het inline `chatCore.ts` pad op**HTTP 401 / 403** (geclassificeerd via `classifyProviderError` → `ACCOUNT_DEACTIVATED`) wanneer de verbinding geen reserve API sleutels heeft en de bovenstaande instelling deze uitschakelt. Als de start is gestart, of buiten het bereik valt, schrijft dat pad `banned` en laat `isActive` zoals het is. Merk op dat het `markAccountUnavailable()`-pad een _different_ terminalstatus — schrijft**`expired`** — voor hetzelfde `ACCOUNT_DEACTIVATED`-signaal (via `resolveTerminalConnectionStatus`), dus dezelfde ban kan verschijnen als `deactivated` of `expired` afhankelijk van welk pad het antwoord afhandelde. (Het oudere codecommentaar zegt "wanneer een 401-body deze strings bevat", —, wat het huidige gedrag onderschat.)
+- Een `banned`-verbinding wordt uitgesloten van selectie overal waar terminalstatussen worden gefilterd (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Bereik — welke providers worden gescand
+## Scope — welke aanbieders worden gescand
 
-**Alle providers.** De controle wordt uitgevoerd in de generieke pijplijn voor foutafhandeling waar
-elk mislukt upstreamverzoek doorheen gaat — deze is **niet** beperkt tot
-OAuth-/abonnementsscrapers. De resulterende terminale status geldt per **verbinding**,
-niet per provider.
+**Alle aanbieders.** De controle wordt uitgevoerd in de algemene pijplijn voor foutafhandeling, zodat elk mislukt upstream-verzoek via — stroomt** niet** afgesloten voor OAuth/subscription schrapers. De resulterende eindstatus is per** verbinding** , niet per aanbieder.
 
-De ingebouwde _tekenreeksen_ zijn echter gericht op abonnements-/OAuth-
-providers met een reëel risico op blokkering (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity). Een provider met API-sleutels activeert de detector alleen als de fouttekst
-letterlijk een van de subtekenreeksen bevat.
+Dat gezegd hebbende, zijn de ingebouwde _strings_ gericht op subscription/OAuth providers met een reëel verbodsrisico (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Een API-sleutelprovider zal de detector alleen activeren als de fouttekst letterlijk een van de substrings bevat.
 
-`autoDisableBannedScope` (`all` | `subscription`, standaard `all`) bepaalt of
-een overeenkomst ook `isActive=false` instelt. `subscription` verwijst naar login-gebaseerde accounts
-(betaalde abonnementen en gratis accounts, inclusief sessies met webcookies). Voor voorafbetaalde
-API-sleutels wordt nog steeds `testStatus=banned` vastgelegd, maar ze blijven in de routeringspool.
-Het duurzame ontwerp is een overschrijving per provider en per account; de globale
-enum is de eerste versie.
+`autoDisableBannedScope` (`all` | `subscription`, standaard `all`) bepaalt of een match ook `isActive=false` omdraait. `subscription` betekent zitplaatsen in login-stijl (betaalde abonnementen en gratis accounts, inclusief webcookiesessies). Het registreert nog steeds `testStatus=banned` voor prepaid API sleutels, maar laat deze in de routeringspool staan. Het duurzame ontwerp kan per provider en per account worden overschreven; de mondiale enum is de eerste snede.
 
-## Aangepaste blokkeringszoekwoorden
+Als `autoDisableBannedAccounts` is uitgeschakeld (de standaardinstelling), of buiten het bereik valt, behoudt een geweigerd account `isActive=true`. Het krijgt nog steeds geen verkeer, omdat alleen al de `banned` status het uitsluit van selectie, en de periodieke diploma-gezondheidstest het overslaat: een geslaagde diplomatest bewijst niet dat de stroomopwaarts de weigering heeft opgeheven. De achtergrondtaken die zelf de upstream aanroepen (modelsynchronisatie, modelgezondheidscontrole, quota-pings en wake-ups, tegoeden opnieuw instellen, dagelijks inchecken) slaan ook een `banned` account over. Een tokenvernieuwing, een mislukte verbindingstest of een nieuwe cooldown vervangt niet de `banned` status van een account dat ingeschakeld bleef.
 
-Voeg zoekwoorden toe of verwijder ze via **Beveiliging → Blokkeringszoekwoorden** (opgeslagen als de globale
-instelling `customBannedSignals` via `PATCH /api/settings`). Ze worden **toegevoegd aan**
-de ingebouwde lijst — ze vervangen deze nooit — en worden bij het opslaan (en bij het opstarten)
-direct opnieuw geladen via `setCustomBannedSignals()`. Elk zoekwoord is beperkt tot 200 tekens; er geldt
-geen limiet voor de lengte van de array.
+## Aangepaste verboden trefwoorden
 
-**⚠ Risico op foutpositieven — kies specifieke zinnen.** Detectie gebeurt via een onbewerkte
-zoekactie naar subtekenreeksen in de volledige responstekst en een overeenkomst is **permanent** (afkoelperiode
-van 1 jaar, handmatig herstel). Een algemeen zoekwoord kan een volledig gezonde verbinding blokkeren:
+Zoekwoorden toevoegen of verwijderen** Instellingen → Veerkracht → Verboden trefwoorden** (bleef bestaan als de globale `customBannedSignals` instelling via `PATCH /api/settings`). Dat zijn ze** toegevoegd aan** de ingebouwde lijst — nooit een vervangende — en hot-reload bij het opslaan (en bij het opstarten) via `setCustomBannedSignals()`. Elk trefwoord mag maximaal 200 tekens bevatten; er is geen limiet voor de arraylengte.
 
-- **Slecht:** `quota`, `limit`, `error`, `denied` — komen voor in veel tijdelijke fouten.
-- **Goed:** volledige blokkeringszinnen, bijvoorbeeld `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Vals-positief risico — kies specifieke zinnen.** Detectie is een onbewerkte subtekenreeksovereenkomst voor de hele antwoordtekst, en dat is ook zo** permanent** (1 jaar cooldown, handmatig herstel). Een breed zoekwoord kan een volkomen gezonde verbinding verbieden:
 
-Gebruik bij voorkeur de langste ondubbelzinnige zin die de provider bij een echte blokkering retourneert. Bekijk
-bij twijfel eerst de `lastError` van de verbinding en voeg vervolgens de exacte formulering toe.
+- **Slecht:** `quota`, `limit`, `error`, `denied` — verschijnen in veel tijdelijke fouten.
+- **Goed:** volledige verbodszinnen, bijvoorbeeld `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
+
+Geef de voorkeur aan de langste ondubbelzinnige zin die de aanbieder retourneert bij een echt verbod. Bekijk bij twijfel eerst de `lastError` van de verbinding en voeg vervolgens de exacte bewoording toe.
 
 ## Een gemarkeerde verbinding herstellen
 
-Terminale statussen `banned` / `deactivated` worden **nooit automatisch hersteld** (ze worden uitgesloten
-van de proactieve herstelcyclus — alleen afkoelperiodes voor `unavailable` herstellen
-vanzelf). Een beheerder moet ze expliciet wissen:
+Terminal `banned` / `deactivated`-statussen** nooit automatisch herstellen** (ze zijn uitgesloten van het proactieve herstelvinkje. — herstelt alleen `unavailable` cooldowns vanzelf). Een operator moet ze expliciet wissen:
 
-1. **Test de verbinding opnieuw** — de actie **Testen** op het dashboard
-   (`POST /api/providers/{id}/test`); een geslaagde controle zet `testStatus` terug naar
-   `active` en wist de foutvelden.
-2. **Authenticeer opnieuw / bewerk de inloggegevens** — voer voor OAuth-providers de login-
-   / vernieuwingsstroom opnieuw uit; routes voor het aanmaken/importeren van providers stellen `isActive = true` in.
-3. **Schakel de verbinding opnieuw in** — als automatisch uitschakelen `isActive = false` heeft ingesteld
-   (bereik `all`, of `subscription` voor een OAuth-/cookie-/sessieverbinding),
-   schakel deze dan weer in nadat het account is hersteld.
+1. **Test de verbinding opnieuw** — het dashboard** Test** actie (`POST /api/providers/{id}/test`); een succesvolle probe reset `testStatus` naar `active` en wist de foutvelden.
+2. **Opnieuw authenticeren/bewerken van de inloggegevens** — voor OAuth providers, opnieuw inloggen; voor API-sleutelproviders: sla een nieuwe sleutel op. Provider create/import routes stellen `isActive = true`. Alleen een tokenvernieuwing wist een account dat nog actief was niet.
+3. **Schakel de verbinding opnieuw in** — als set `isActive = false` automatisch wordt uitgeschakeld (scope `all` of `subscription` voor een OAuth/cookie/session verbinding), schakel het dan weer in nadat het account is hersteld. Als het account ingeschakeld bleef, schakelt u het uit en weer in. Hoe dan ook kan de volgende periodieke inlogtest de status wissen, behalve op Kimi Coding-accounts, waarvan de weigeringen niet door een verbindingstest worden gewist.
 
-Er is geen afzonderlijke knop om de blokkeringsmarkering te wissen — herstel gebeurt door opnieuw te testen, opnieuw te authenticeren of
-opnieuw in te schakelen, overeenkomstig de algemene regel voor terminale statussen in
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+Er is geen aparte "clear ban flag"-knop. — herstel is opnieuw testen, opnieuw verifiëren of opnieuw inschakelen, wat overeenkomt met de algemene terminalstatusregel in [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Isolatie van controles (test-all voor modellen)
 

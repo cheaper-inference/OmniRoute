@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## MCP сервер
+## MCP Сервер
 
-`open-sse/mcp-server/` имплементира сервер **Model Context Protocol**:
+`open-sse/mcp-server/` имплементира** Протокол контекста модела** сервер:
 
-- **110 алата** (управљање провајдерима, комбинације, меморија, кеш, компресија, прокси, вештине, гејмификација, додаци, Notion, Obsidian, локални корпус)
-- **3 транспорта**: stdio, SSE, Streamable HTTP
-- **33 опсега** за прецизну ауторизацију
+- **Алати** (управљање провајдером, комбинације, меморија, кеш, компресија, прокси, вештине, гамификација, додаци, Notion, Obsidian, локални корпус)
+- **3 транспорта** : стдио, SSE, стреамабле HTTP
+- **Сцопес** за прецизно овлашћење
+
+[MCP-SERVER.md](MCP-SERVER.md) има тренутни број алата.
 
 ### Регистрација алата
 
-Алатке се региструју као самосталне датотеке у `open-sse/mcp-server/tools/`, при чему свака извози назив, шему, обрађивач и опсег:
+Алати се региструју као самосталне датотеке у `open-sse/mcp-server/tools/`, од којих сваки извози име, шему, руковалац и опсег:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Транспорти
+### Превози
 
 ```ts
-// stdio (употреба преко CLI-ја)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (стримовање засновано на HTTP-у)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (савремени MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Ауторизација
 
-Сваки позив алата пролази кроз провере опсега (`open-sse/mcp-server/auth/`):
+Сваки позив алата пролази кроз проверу опсега (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -488,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/` садржи слој конфигурације:
 
-| Филе                          | Сврха                                                 |
+| File                          | сврха                                                 |
 | ----------------------------- | ----------------------------------------------------- |
 | `providerRegistry.ts`         | Регистар модела ћаскања преко каталога 590 провајдера |
 | `providerModels.ts`           | Алијаси модела, мапирање формата                      |

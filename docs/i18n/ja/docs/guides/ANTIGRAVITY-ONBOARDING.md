@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth リダイレクト URI
+## 4. OAuthリダイレクトURI
 
 ### 問題
 
-Google OAuth では、有効なリダイレクト URI が必要です。OmniRoute のデフォルトでは、`http://127.0.0.1:20128/callback`（ループバック）が使用されます。これはローカルビルドでは機能しますが、**リモートデプロイでは失敗します**（例：LAN IP 経由でアクセスするサーバー）。
+Google OAuthは有効なリダイレクトURIが必要です。 OmniRouteのデフォルトでは`http://127.0.0.1:20128/callback` (ループバック) が使用されます。これはローカルビルドでは機能しますが、**リモート展開では失敗する**(例: LAN IP経由でアクセスされるサーバー)。
 
-Google は、以下に該当するリダイレクト URI を拒否します。
+Google次のようなリダイレクトURIsを拒否します。
 
-- IP アドレスを使用している（`.com`、`.org` などで終わるドメインである必要があります）
-- OAuth クライアント設定に登録されたリダイレクト URI と一致しない
+- IPアドレスを使用します ( `.com`、 `.org`などで終わるドメインである必要があります)
+- OAuthクライアント設定に登録されているリダイレクトURIsと一致しません
 
 ### 解決策
 
-**オプション A：組み込みの OAuth フローを使用する（デフォルト）**
+**オプション A: 組み込みのOAuthフローを使用する (デフォルト)**
 
-- `localhost` または `127.0.0.1` から OmniRoute にアクセスする場合に機能します
-- 設定は不要です
+- `localhost`または`127.0.0.1`からOmniRouteにアクセスする場合に機能します
+- 設定は必要ありません
 
-**オプション B：カスタム OAuth 認証情報**
+**オプション B: カスタムOAuth資格情報**
 
-- 環境に `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` を設定します
-- 独自の Google OAuth 認証情報を指定します：
+- `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`環境に設定する
+- 独自のGoogle OAuth資格情報を指定します。
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Google Cloud Console で、`https://your-domain.com/callback` を承認済みリダイレクト URI として登録します
 
-**オプション C：初回ログインに agy CLI を使用する**
+- Google Cloud Console で`https://your-domain.com/callback`を承認されたリダイレクトURIとして登録する
 
-- OmniRoute にアクセスするマシン上で `agy login` を実行します
-- OAuth フローはローカルで完了し、トークンが保存されます
-- Dashboard から OmniRoute に接続をインポートします
+**オプション C: 初回ログインに agy CLIを使用する**
+
+- OmniRouteにアクセスするマシンで`agy login`実行します。
+- OAuthフローはローカルで完了し、トークンが保存されます
+- ダッシュボード経由で接続をOmniRouteにインポートします
 
 ### 制限事項
 
-- カスタム OAuth 認証情報にはドメイン名が必要です（Google はリダイレクト URI として IP アドレスを受け付けません）
-- ドメインがない場合は、代わりにオプション A または C を使用してください
+- カスタムOAuth資格情報にはドメイン名が必要です (Google IPアドレスをリダイレクトURIsとして受け入れません)
+- ドメインをお持ちでない場合は、代わりにオプション A または C を使用してください。
 
 ---
 

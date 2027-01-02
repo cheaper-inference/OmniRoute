@@ -13,36 +13,25 @@ OmniRoute **CLI ፍለጋን**፣ **የመነሻ Agent Client Protocolን** እ�
 processዎችን ለማስጀመር ወይም promptዎችን ለማስገባት የታሰበ ይፋዊ API አይደሉም። ውስጣዊው
 `AcpManager` በራስ-ሰር የHTTP provider fallback አይሆንም።
 
-## የተመዘገቡ ውሎች
+## የተመዘገቡ ኮንትራቶች
 
-`config/cli-tools-manifest.json` ለአብሮገነብ ማስጀመሪያ
-binaryዎች፣ arguments እና backend modes ትክክለኛው ዋና ምንጭ ነው። registryው ትርጓሜዎቹን
-ከዚያ manifest ያገኛል። ፍለጋው ለ60 ሰከንዶች cache ይደረጋል።
+`config/cli-tools-manifest.json` አብሮገነብ የማስጀመሪያ ሁለትዮሾች፣ ክርክሮች እና የኋለኛ ሁነታዎች የእውነት ምንጭ ነው። መዝገቡ ፍቺዎቹን ያገኘው ከዚያ አንጸባራቂ ነው። ማወቂያው ለ60 ሰከንድ ተሸፍኗል።
 
-- `acp`፦ የGemini ውል `gemini --experimental-acp`ን ያስጀምራል፣ እንዲሁም
-  በይፋዊው TypeScript SDK በኩል በአዲስ መስመር የተከፋፈለ ACP JSON-RPC ይጠቀማል።
-- `stdio-adapter`፦ ሌሎች የተመዘገቡ ውሎች የቆየውን የአዲስ-መስመር input፣
-  stdout-output adapter ይዘው ይቀጥላሉ። የሁለት ሰከንድ የoutput ሥራ-ፈት ጊዜ ምላሹን ያበቃል።
-  ይህ adapter ለእነዚያ CLIዎች የመነሻ ACP ድጋፍ መኖሩን **አያረጋግጥም**።
+- `acp`: የ Gemini ውል `gemini --acp` ይጀምራል። የተለየው Antigravity CLI ግቤት (`agy`) `agy --version` ይፈትሻል እና `agy acp` ያስነሳል። ሁለቱም በአዲስ መስመር የተወሰነ ACP JSON-RPC በኦፊሴላዊው TypeScript SDK ይጠቀማሉ።
+- `stdio-adapter`: ሌሎች የተመዘገቡ ኮንትራቶች የአዲሱ መስመር ግቤት ፣ stdout-ውፅዓት አስማሚን ያቆያሉ። የሁለት ሰከንድ ውፅዓት የስራ ፈት ጊዜ ምላሹን ያበቃል። ይህ አስማሚ ያደርገዋል** አይደለም** ለእነዚያ CLIs የቤተኛ ACP ድጋፍ አረጋግጥ።
 
-Gemini የማስጀመሪያ flagን በ[CLI ማጣቀሻው](https://geminicli.com/docs/cli/cli-reference/) ውስጥ ይዘረዝራል።
-clientው ለማስጀመር፣ session ለመፍጠር፣ prompt ጥያቄዎች፣ ማሳወቂያዎች እና ስረዛ
-[ይፋዊውን ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-ይጠቀማል።
+ለ [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) እና [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) ኦፊሴላዊውን የማስጀመሪያ ሰነድ ይመልከቱ። ደንበኛው ለማስጀመር፣ ለክፍለ-ጊዜ መፍጠር፣ ለፈጣን ጥያቄዎች፣ ማሳወቂያዎች እና ስረዛ [ኦፊሴላዊውን ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) ይጠቀማል።
 
-የብጁ agent ትርጓሜዎች በአስተዳዳሪ ቁጥጥር ሥር ያሉ የማስጀመሪያ ውሎች ሆነው ይቆያሉ።
-binaryን እና argumentsን መመዝገብ ለዚያ process የserver userን የአካባቢ
-ማስኬጃ ፈቃዶች ይሰጣል፤ ምዝገባ sandbox አይደለም። የversion ምርመራዎች
-የተመዘገበውን executable እና የሚታወቅ version flag ብቻ ይቀበላሉ።
+ብጁ-ወኪል ትርጓሜዎች በአስተዳዳሪ ቁጥጥር ስር ያሉ የማስጀመሪያ ኮንትራቶች ይቀራሉ። ሁለትዮሽ እና ነጋሪ እሴቶችን መመዝገብ የአገልጋዩን ተጠቃሚ አካባቢያዊ የማስፈጸሚያ መብቶችን የሚያስኬድ ይሰጣል። ምዝገባ ማጠሪያ አይደለም. የስሪት መመርመሪያዎች የተመዘገበውን ተፈፃሚ እና እውቅና ያለው የስሪት ባንዲራ ብቻ ይቀበላሉ።
 
-## ውስጣዊ የማስጀመሪያ API
+## የውስጥ ማስጀመሪያ API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // ሆን ተብለው ለዚህ agent የተመደቡትን provider variables ብቻ ያስተላልፉ።
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -50,61 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // ምላሹን በጠሪው application ውስጥ ይጠቀሙ።
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` executableውን እና argumentsን ከተመዘገበው
-ትርጓሜ ይፈታል። ብቸኛዎቹ የጠሪ አማራጮች `cwd` እና `env` ናቸው፤ የድሮው
-`spawn(agentId, binary, args, env)` signature እና executable overrides
-ውድቅ ይደረጋሉ። የHTTP ማስጀመሪያ ውሎች በዚህ manager አይደገፉም።
+`spawn(agentId, options)` ተፈፃሚውን እና ክርክሮችን ከተመዘገበው ትርጉም ይፈታል እና `cwd` እና `env` እንደ የማስጀመሪያ አማራጮች ይቀበላል። የታመነ የመተግበሪያ ኮድ የተለየ ሶስተኛ ነጋሪ እሴት ከ `httpMcpServers` እና ከመሳሪያ ማዘመን ጋር ለቤተኛ ክፍለ ጊዜ መልሶ መደወልን ማለፍ ይችላል። ነባሪው ስጦታ ባዶ ነው። በ `session/new` ውስጥ የአገልጋይ ገላጭዎችን ከማግኘቱ በፊት ወኪሉ HTTP MCP ድጋፍን ማስተዋወቅ አለበት። ሥራ አስኪያጁ በሚነሳበት ጊዜ ስጦታውን ይይዛል እና ለክፍለ-ጊዜ ፈጠራ ተመሳሳይ እሴቶችን ይጠቀማል። Antigravity's launch `--process-per-session` ለእንደዚህ አይነት ስጦታ ይጠቀማል።
 
-childው ከCLI launchers ጋር ተመሳሳዩን operating-system፣ terminal፣ locale እና certificate
-allowlist ይወርሳል። የserver/provider secrets ከparent environment አይቀዱም።
-በተመረጠው CLI የሚያስፈልጉ credentials በግልጽ መተላለፍ
-ወይም በዚያ CLI የራሱ የአካባቢ authentication በኩል መቅረብ አለባቸው። childው
-አሁንም የአካባቢው user የfilesystem ፈቃዶች አሉት፣ እና የራሱን config ማንበብ ይችላል።
+ልጁ እንደ CLI ማስጀመሪያዎች ተመሳሳይ ስርዓተ ክወና፣ ተርሚናል፣ አካባቢ እና የምስክር ወረቀት ይወርሳል። Server/provider ሚስጥሮች ከወላጅ አካባቢ አልተገለበጡም። በተመረጠው CLI የሚያስፈልጉ ምስክርነቶች በግልፅ ማለፍ አለባቸው ወይም በዚያ CLI በራሱ አካባቢያዊ ማረጋገጫ መቅረብ አለባቸው። ልጁ አሁንም የአካባቢው ተጠቃሚ የፋይል ስርዓት ፈቃዶች አሉት እና የራሱን ውቅረት ማንበብ ይችላል።
 
-## የመነሻ lifecycle እና ገደቦች
+## ቤተኛ የሕይወት ዑደት እና ገደቦች
 
-1. የተመዘገበውን binary ያስጀምሩ፣ ACPን ያስጀምሩ እና በተመረጠው
-   working directory ላይ የተመሠረተ session ይፍጠሩ። Initialization የአሥር ሰከንድ ገደብ አለው።
-2. prompt ያስገቡ እና ለዚያ session ብቻ የጽሑፍ ማሳወቂያዎችን ይሰብስቡ።
-   ማጠናቀቂያው የprompt RPC ምላሽ ነው፤ የstdout ዝምታ ጊዜ አይደለም።
-3. ያልተጠናቀቀ initializationን ጨምሮ አንድ የprompt የጊዜ ገደብ ይጠቀሙ፤ defaultው
-   120 ሰከንዶች ነው። በተመሳሳይ process ውስጥ በአንድ ጊዜ የሚቀርቡ prompts ውድቅ ይደረጋሉ።
-4. የመነሻ timeout ሲከሰት፣ `session/cancel`ን ለመጠቀም ይሞክሩ እና processውን ያቋርጡ።
-   የተገደበ የ100 ms መስኮት ከማቋረጡ በፊት ማሳወቂያው እንዲለቀቅ ያስችላል።
-5. initialization ሲከሽፍ፣ connectionው ሲዘጋ፣ processው ሲወጣ ወይም ጠሪው
-   ሲያቋርጠው transport stateን ይዝጉ እና sessionውን ያስወግዱ።
+1. የተመዘገበውን ሁለትዮሽ ያፈላልጉ፣ ACP ያስጀምሩ እና በተመረጠው የስራ ማውጫ ላይ ስር የሰደደ ክፍለ ጊዜ ይፍጠሩ። ማስጀመር የአስር ሰከንድ ገደብ አለው።
+2. ጥያቄ አስገባ እና ለዚያ ክፍለ ጊዜ ብቻ የጽሁፍ ማሳወቂያዎችን ሰብስብ። `sendPromptResult` የተቀረጸውን ጽሑፍ እና ምክንያቱን በቤተኛ ፈጣን RPC ምላሽ ይመልሳል። `sendPrompt` ለማንኛውም የኋላ ክፍል ጽሑፍ ይመልሳል።
+3. ማንኛውንም ያልተጠናቀቀ ጅምርን ጨምሮ አንድ ፈጣን የጊዜ ገደብ ይጠቀሙ; ነባሪው 120 ሰከንድ ነው. በተመሳሳይ ሂደት ውስጥ ያሉ ተመሳሳይ ጥያቄዎች ውድቅ ይደረጋሉ።
+4. በቤተኛ ጊዜ ማብቂያ ላይ፣ `session/cancel` ይሞክሩ እና ሂደቱን ያቋርጡ። የታሰረ 100 ms መስኮት ከማቋረጡ በፊት ማሳወቂያው እንዲፈስ ያስችለዋል።
+5. የማጓጓዣ ሁኔታን ዝጋ እና ጅምር ሳይሳካ ሲቀር፣ ግንኙነቱ ሲዘጋ፣ ሂደቱ ሲወጣ ወይም ደዋዩ ሲገድለው ክፍለ-ጊዜውን ያስወግዱት።
 
-የtool permission ጥያቄዎች ውድቅ ይደረጋሉ። ምንም የfilesystem ወይም terminal client
-capabilities አይታወጁም። እነዚህ ገደቦች child binaryውን ራሱን sandbox
-አያደርጉም፣ ወይም የCLIን የራሱን authorization settings አይተኩም።
+የመሳሪያ ፍቃድ ጥያቄዎች ተከልክለዋል። ምንም የፋይል ሲስተም ወይም የተርሚናል ደንበኛ ችሎታዎች አይተዋወቁም። እነዚህ ገደቦች የልጁን ሁለትዮሽ በራሱ አያጠምዱም ወይም የ CLI ን የራሱን የፍቃድ ቅንብሮች አይተኩም።
 
-የመነሻ text እና የቆዩ stdout/stderr ሁለቱም ቢበዛ 1 MiB ቁምፊዎችን ይይዛሉ፤
-ከtruncation ማሳወቂያ ጋር አዲሱን output ያቆያሉ። አንድ የመነሻ wire
-frame ከSDK parsing በፊት በ2 MiB bytes የተገደበ ነው። Buffers በእያንዳንዱ prompt ዳግም ይጀመራሉ።
+ሁለቱም ቤተኛ ፅሁፎች እና ትሩፋት stdout/stderr ቢበዛ 1 MiB ቁምፊዎችን ያቆያሉ፣ ይህም አዲሱን ውፅዓት በመቁረጥ ማስታወቂያ ይጠብቃል። SDK ከመተንተኑ በፊት የግለሰብ ቤተኛ ሽቦ ፍሬም በ2 MiB ባይት የተገደበ ነው። ቋቶች በአንድ ጥያቄ ዳግም ይጀመራሉ።
 
-`kill(sessionId)` SIGTERMን ይልካል፤ ከዚያም processው
-ካልወጣ ከአምስት ሰከንዶች በኋላ SIGKILLን ይልካል። የቆዩ prompt timeouts listenersን እና timersን
-ይለቃሉ፣ ነገር ግን sessionውን ለሌላ prompt ዝግጁ አድርገው ይተዋሉ፤ ጠሪዎች
-ሲጨርሱ `kill()` ወይም `killAll()`ን የመጠቀም ኃላፊነት አሁንም አለባቸው።
+`kill(sessionId)` ይልካል SIGTERM, ከዚያም SIGKILL ከአምስት ሰከንድ በኋላ ሂደቱ ካልወጣ. የቆዩ ፈጣን ጊዜዎች አድማጮችን እና የሰዓት ቆጣሪዎችን ይለቀቃሉ ነገር ግን ክፍለ-ጊዜውን ለሌላ ጥያቄ ይተዉት ፤ ደዋዮች ሲጨርሱ ለ `kill()` ወይም `killAll()` ተጠያቂ ይሆናሉ።
 
-## Events እና ምርመራ
+## ክስተቶች እና ምርመራ
 
-managerው `stdout`፣ `stderr` እና `exit`ን ያወጣል፤ እያንዳንዳቸው `sessionId` አላቸው።
-`sessionError` የተጣራ transport error ያሳውቃል። የተኳኋኝነት `error`
-event subscriber ሲኖረው ብቻ ይወጣል፤ ስለዚህ የጠፋ binary
-ያልተያዘ EventEmitter error ሊያስከትል አይችልም።
+ሥራ አስኪያጁ `stdout`፣ `stderr` እና `exit` ያወጣል እያንዳንዳቸው `sessionId` አላቸው። `sessionError` የጸዳ የትራንስፖርት ስህተት ሪፖርት አድርጓል። የተኳኋኝነት `error` ክስተት የሚለቀቀው ተመዝጋቢ ሲኖረው ብቻ ነው፣ ስለዚህ የጠፋ ሁለትዮሽ ያልተያዘ EventEmitter ስህተት ሊያስከትል አይችልም።
 
-- `getSession(sessionId)` የሚተዳደር session ወይም `undefined` ይመልሳል።
-- `getActiveSessions()` የቆሙ ወይም በመቆም ላይ ያሉ sessionsን አያካትትም።
-- `sendInput(sessionId, input)` ለቀጥታ ለሚሰራ የቆየ adapter ብቻ ይገኛል፤
-  የመነሻ ACP የJSON-RPC streamን ለመጠበቅ raw inputን ውድቅ ያደርጋል።
-- `killAll()` በዚያ instance የሚተዳደሩትን ሁሉንም sessions ያቋርጣል።
+የአማራጭ መሣሪያ መልሶ መደወልን ያዘምናል `tool_call` እና `tool_call_update` ማሳወቂያዎችን የመነሻ ክፍለ ጊዜውን የአሁኑን መታጠፊያ ይመለከታል። እያንዳንዱ ማሻሻያ የመሳሪያ ጥሪ ID ይይዛል እና የውጤት ወይም የስህተት ውሂብን ሊያካትት ይችላል። ሰራተኛው የመሳሪያውን ጥሪ ያከናውናል እና ውጤቱን በቀጥታ ይቀበላል. ሁሉንም የተስተዋሉ የደመወዝ ጭነቶች እንደ የማይታመን ውሂብ አድርገው ይያዙ።
+
+- `getSession(sessionId)` የሚተዳደር ክፍለ ጊዜ ወይም `undefined` ይመልሳል።
+- `getActiveSessions()` የሚቆሙ ወይም የሚቆሙ ክፍለ ጊዜዎችን አያካትትም።
+- `sendInput(sessionId, input)` የሚገኘው ለቀጥታ ውርስ አስማሚ ብቻ ነው። ቤተኛ ACP የJSON-RPC ዥረቱን ለመጠበቅ ጥሬ ግብአትን አይቀበልም።
+- `killAll()` በዚያ ምሳሌ የሚተዳደር እያንዳንዱን ክፍለ ጊዜ ያቋርጣል።
 
 ## የማረጋገጫ ወሰኖች
 

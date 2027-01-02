@@ -168,43 +168,55 @@ Vastaus sisältää määritetyn `publicUrl` (esim. `https://abcd-1234.ngrok-fre
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` hallinnoi järjestelmän `tailscale` CLI:tä tuodakseen
-paikallisen API-portin julkisesti saataville **Funnel**-toiminnon kautta (Tailscalen julkisen internetin ulostulokanava serve-toiminnolle).
-Se tukee koko elinkaarta: asennusta, kirjautumista, taustapalvelun käynnistämistä, käyttöönottoa ja käytöstäpoistoa.
+`src/lib/tailscaleTunnel.ts` ohjaa järjestelmän `tailscale` CLI paljastaakseen paikallisen API portin** Suppilo** (Tailscale julkisen Internetin ulospääsy palvelemiseksi). Se tukee koko elinkaarta: asenna, kirjaudu sisään, käynnistä demon, ota käyttöön, poista käytöstä.
 
-Toteutus suorittaa komennon `tailscale funnel --bg <port>` (taustatila). Julkisen
-URL-osoitteen muoto on `https://<machine>.<tailnet>.ts.net/`.
+Toteutus kutsuu `tailscale funnel --bg <port>` (taustatila). Julkisen URL n muoto on `https://<machine>.<tailnet>.ts.net/`.
 
 ### Edellytykset
 
-1. Asenna Tailscale (tai anna OmniRouten tehdä se — katso alla oleva `install`-päätepiste).
-2. Kirjaudu sisään (`tailscale login` tai OmniRouten `login`-päätepisteen kautta).
-3. Ota Funnel käyttöön tailnet-verkollesi Tailscalen hallintakonsolissa:
+1. Asenna Tailscale (tai anna OmniRoute tehdä se — katso `install`-päätepiste alla).
+2. Kirjaudu sisään (`tailscale login` tai OmniRoute:n `login` päätepisteen kautta).
+3. Ota suppilo käyttöön tailnetissäsi Tailscale-hallintakonsolissa:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linuxissa ja macOS:ssä taustapalvelun (`tailscaled`) hallinta vaatii `sudo`-oikeudet.
-POST-päätepisteet hyväksyvät valinnaisen `sudoPassword`-kentän, joka välitetään
-OmniRouten MITM-salasanavälimuistiin (`getCachedPassword` / `setCachedPassword`)
-kutsun ajaksi. Windows käyttää oletusarvoista palveluasennusta polussa
-`C:\Program Files\Tailscale\tailscale.exe`.
+Linux ssa ja macOS demoni (`tailscaled`) vaatii `sudo` ohjaamiseen. POST päätepisteet hyväksyvät valinnaisen `sudoPassword` kentän, joka välitetään OmniRoute:n MITM-salasanavälimuistiin (`getCachedPassword` / `setCachedPassword`) puhelun ajaksi. Windows käyttää oletuspalvelun asennusta osoitteessa `C:\Program Files\Tailscale\tailscale.exe`.
 
-### REST-päätepisteet
+### Mitä Ota käyttöön ja Pysäytä muutos
 
-Tailscalen rajapinta on muita taustajärjestelmiä laajempi, koska asennus,
-kirjautuminen, taustapalvelu ja tunneli ovat erillisiä kokonaisuuksia.
+OmniRoute hallitsee yhtä merkintää Tailscale:ssä: `/` portissa 443, osoittaen omaan API porttiinsa.
+
+**Ota käyttöön** avaa kyseisen merkinnän. Kun portti 443 on jo toisen Tailscale-merkinnän käytössä tai kun nykyisiä merkintöjä ei voida lukea, se vastaa `409` syyn kanssa eikä muuta mitään.
+
+**Stop** sulkee kyseisen merkinnän ja lukee sitten merkinnät uudelleen vahvistaakseen sen. Jos tätä ei voida vahvistaa, se vastaa `500`, tunneli pysyy merkittynä käytössä ja voit tarkistaa tilan komennolla `tailscale funnel status`. Vastauksessa on vielä kaksi kenttää:
+
+| Ala      | Arvo             | Merkitys                                                                         |
+| -------- | ---------------- | -------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Suppilo on suljettu                                                              |
+| `funnel` | `closed_port`    | Suppilo on suljettu, ja suppilo on nyt pois päältä koko portin 443 osalta        |
+| `funnel` | `open_elsewhere` | OmniRoute sisäänkäynti on suljettu, mutta toinen pitää portin 443 auki           |
+| `daemon` | `stopped`        | OmniRoute oli aloittanut `tailscaled`:n ja se päättyi                            |
+| `daemon` | `not_ours`       | OmniRoute ei käynnistänyt `tailscaled`, joten se jatkaa toimintaansa             |
+| `daemon` | `needs_password` | OmniRoute aloitti `tailscaled`, mutta tarvitsee `sudoPassword` lopettaakseen sen |
+| `daemon` | `unverified`     | Ei ole varmaa, että OmniRoute aloitti `tailscaled` tai päättyikö se              |
+| `daemon` | `kept_in_use`    | OmniRoute aloitti `tailscaled`, mutta sen kautta tarjotaan jotain muuta          |
+
+Windows Tailscale on koko koneen palvelu, eikä OmniRoute koskaan pysäytä sitä.
+
+### REST päätepisteitä
+
+Tailscale on rikkaampi pinta kuin muilla taustaohjelmilla, koska asennus, kirjautuminen, demoni ja tunneli ovat erillisiä huolenaiheita.
 
 | Päätepiste                            | Menetelmä | Tarkoitus                                                                 |
 | ------------------------------------- | --------- | ------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`     | Koostettu tunnelin tila (`phase`, `tunnelUrl`, `apiUrl` jne.)             |
-| `/api/tunnels/tailscale/check`        | `GET`     | Alemman tason tarkistus: asennettu? kirjautunut? taustapalvelu käynnissä? |
-| `/api/tunnels/tailscale/install`      | `POST`    | Asenna Tailscale (SSE-suoratoistetut edistymistapahtumat) — Linux/macOS   |
-| `/api/tunnels/tailscale/start-daemon` | `POST`    | Käynnistä `tailscaled` Linuxissa/macOS:ssä                                |
-| `/api/tunnels/tailscale/login`        | `POST`    | Aloita kirjautuminen; palauttaa selaimessa avattavan `authUrl`-osoitteen  |
-| `/api/tunnels/tailscale/enable`       | `POST`    | Käynnistä Funnel API-portille                                             |
-| `/api/tunnels/tailscale/disable`      | `POST`    | Pysäytä Funnel                                                            |
+| `/api/tunnels/tailscale`              | `GET`     | Tunnelin yhteenlaskettu tila (`phase`, `tunnelUrl`, `apiUrl` jne.)        |
+| `/api/tunnels/tailscale/check`        | `GET`     | Alemman tason tarkistus: asennettu? kirjautunut sisään? demoni käynnissä? |
+| `/api/tunnels/tailscale/install`      | `POST`    | Asenna Tailscale (SSE-streamatut edistymistapahtumat) — Linux/macOS       |
+| `/api/tunnels/tailscale/start-daemon` | `POST`    | Aloita `tailscaled` Linux/macOS:ssä                                       |
+| `/api/tunnels/tailscale/login`        | `POST`    | Aloita kirjautumiskulku; palauttaa `authUrl` avautuvaksi selaimessa       |
+| `/api/tunnels/tailscale/enable`       | `POST`    | Käynnistä API portin suppilo                                              |
+| `/api/tunnels/tailscale/disable`      | `POST`    | Pysäytä suppilo                                                           |
 
-Kaikki Tailscale-päätepisteet vaativat hallintatodennuksen (katso `routeUtils.ts ::
-requireTailscaleAuth`).
+Kaikki Tailscale päätepisteet vaativat hallinnan todennuksen (katso `routeUtils.ts :: requireTailscaleAuth`).
 
 Esimerkki käyttöönotosta:
 
@@ -215,14 +227,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Jos Funnel ei ole käytössä hallintakonsolissa, vastaus sisältää arvon
-`funnelNotEnabled: true` sekä selaimessa avattavan `enableUrl`-osoitteen.
+Jos suppilo ei ole käytössä hallintakonsolissa, vastaus sisältää `funnelNotEnabled: true` ja `enableUrl` avataksesi selaimessa.
 
-### Valinnaiset ympäristömuuttujat
+### Valinnainen env vars
 
-| Muuttuja        | Tarkoitus                                |
-| --------------- | ---------------------------------------- |
-| `TAILSCALE_BIN` | Ohita `tailscale`-binääritiedoston polku |
+| Muuttuva        | Tarkoitus                      |
+| --------------- | ------------------------------ |
+| `TAILSCALE_BIN` | Ohita `tailscale`-binääripolku |
 
 ## Päätepisteen yhteenveto
 
@@ -292,15 +303,19 @@ OmniRoute yrittää asentaa automaattisesti ensimmäisellä käyttökerralla. Jo
 
 ### "ngrok: vaaditaan todennus"
 
-`phase: "needs_auth"` tarkoittaa, että todennusta ei löytynyt. Aseta `NGROK_AUTHTOKEN` kohtaan `.env`, määritä se kojelaudan kautta tai siirrä `authToken` tältä koneelta tai sen paikallisverkosta enable POST -tekstiin.
+`phase: "needs_auth"` tarkoittaa, että todennusta ei löytynyt. Aseta `NGROK_AUTHTOKEN` kohtaan `.env`, määritä se kojelaudan kautta tai siirrä `authToken` tältä koneelta tai sen paikallisverkosta enable POST-tekstiin.
 
 ### "tailscale: suppilo ei ole käytössä"
 
 Kun käyttöönotto-vastauksessa on `funnelNotEnabled: true`, suppilo on poistettu käytöstä takaverkossasi. Avaa palautettu `enableUrl` (tai hallintakonsolin ominaisuussivu) ja ota suppilo käyttöön.
 
+### "Portti 443 on jo toisen Tailscale merkinnän käytössä"
+
+Suorita `tailscale serve status` nähdäksesi, mikä käyttää porttia 443. Siirrä kyseinen merkintä toiseen porttiin tai sammuta se ja ota suppilo uudelleen käyttöön.
+
 ### Tunnelin URL muutokset katkaisee OAuth
 
-Käytä ngrok varatun verkkotunnuksen tai Tailscale suppilon kanssa (molemmat vakaat solmukohtaisesti). Cloudflare pikatunnelit ovat rakenteeltaan ohimeneviä, eikä niitä suositella pitkäikäisiin OAuth -soittoihin.
+Käytä ngrok varatun toimialueen kanssa tai Tailscale Funnel (molemmat vakaat solmukohtaisesti). Cloudflare pikatunnelit ovat rakenteeltaan ohimeneviä, eikä niitä suositella pitkäikäisiin OAuth-soittoihin.
 
 ### Lupa evätty Linux/macOS :lle Tailscale lle
 

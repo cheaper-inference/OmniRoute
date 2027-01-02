@@ -128,43 +128,44 @@ const safe = String(err).split("\n")[0];
 sanitizer እንደ defense in depth absolute pathsን ይሸፍናል፣ ነገር ግን callers ከመጀመሪያው ጀምሮ topology-bearing messagesን
 መገንባት የለባቸውም።
 
-## በCI ውስጥ ያለ ሽፋን
+## ሽፋን በ CI
 
-`tests/unit/error-message-sanitization.test.ts` የሚከተሉትን ያስገድዳል፦
+`tests/unit/error-message-sanitization.test.ts` ያስገድዳል፡-
 
-- በ`/api/model-combo-mappings/*` ስር ያለው እያንዳንዱ route በ4xx/5xx ላይ የተጣሩ bodyዎችን ይመልሳል።
-- `sanitizeErrorMessage` ባለብዙ መስመር stack traceዎችን ያስወግዳል።
-- `sanitizeErrorMessage` የPOSIX እና Windows absolute pathዎችን በ`<path>` ይተካል።
-- `sanitizeErrorMessage` የ`null`/`undefined`/`Error` instance ግብዓቶችን በደህንነት ያስተናግዳል።
-- `buildErrorBody` በ`message` field ውስጥ stack traceዎችን በፍጹም አያጋልጥም።
+- `/api/model-combo-mappings/*` ስር ያለው እያንዳንዱ መንገድ የንፁህ አካላትን በ 4xx/5xx. ይመልሳል
+- `sanitizeErrorMessage` የባለብዙ መስመር ቁልል ዱካዎች።
+- `sanitizeErrorMessage` POSIX እና Windows ፍጹም መንገዶችን በ `<path>` ይተካል።
+- `sanitizeErrorMessage` `null`/`undefined`/`Error` ለምሳሌ ግብአቶችን በደህና ይቆጣጠራል።
+- `buildErrorBody` በ `message` መስኩ ላይ የተቆለሉ ዱካዎችን በጭራሽ አያጋልጥም።
 
-አዲስ route ወይም executor ሲጨምሩ፣ የassertion patternን ከዚህ file ይቅዱ። የcoverage gate (`npm run test:coverage`) ለstatements/lines/functions/branches ≥60% እንዲሆን ያስገድዳል — error pathዎች ሽፋን ሊኖራቸው ይገባል።
+አዲስ መንገድ ወይም አስፈፃሚ ሲያክሉ የማረጋገጫ ንድፉን ከዚህ ፋይል ይቅዱ። የሽፋኑ በር (`npm run test:coverage`) ≥ 60% statements/lines/functions/branches — የስህተት መንገዶች መሸፈን አለባቸው።
 
-### Static gate፦ `npm run check:error-helper`
+### የማይንቀሳቀስ በር `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` በ`open-sse/executors/`፣ `open-sse/handlers/`፣ `open-sse/mcp-server/` እና በእያንዳንዱ `src/app/api/**/route.ts` ውስጥ ያልተጣራ caught error (`err.message` / `err.stack`) ወይም ያልተጣራ upstream `body.error.message` ወደ client-facing body መድረሱን ይቃኛል።
+`scripts/check/check-error-helper.mjs` `open-sse/executors/`፣ `open-sse/handlers/`፣ `open-sse/mcp-server/` እና እያንዳንዱን `src/app/api/**/route.ts` በጥሬው ለተያዘ ስህተት (`err.message` / `err.stack`) ወይም ጥሬ ወደ ላይ ያለ `body.error.message` ደንበኛን የሚመለከት አካል ላይ ይደርሳል።
 
-**መታመን በcall ወሰን እንጂ በfile ወሰን በፍጹም አይደለም** (G-03, #15159)። ከዚህ በፊት gateው ከ`utils/error` path የመጣ ማንኛውንም import እንዳየ ሙሉ fileን ይዘል ነበር — በcall ወሰን ላለ አደጋ የተተገበረ በfile ወሰን ያለ exemption ነበር። አንድ ትክክለኛ `import { sanitizeErrorMessage }` በfileው ውስጥ ያሉትን ሌሎች sinkዎች በሙሉ በቋሚነት ከምርመራ ነፃ ያደርግ ነበር፤ በቀጥታ ያለ leak ፍተሻውን አልፎ የተላከውም በዚህ ምክንያት ነው። አሁን አንድ መስመር የሚታመነው በተፈቀደ builder ወይም sanitizer በኩል በትክክል ሲያልፍ ብቻ ነው፦
+**መተማመን በጥሪ-ወሰን ነው፣ በፍፁም በፋይል አይወሰንም።** (G-03, #15159). በሩ ከ `utils/error` ዱካ — የመጣ ማንኛውንም ፋይል ባየ ጊዜ ሙሉ ፋይል ለመዝለል ይጠቅማል። አንድ ትክክለኛ `import { sanitizeErrorMessage }` በፋይሉ ውስጥ ያሉትን እያንዳንዱን የውሃ ማጠቢያ ገንዳዎች በቋሚነት ይቅርታ አድርጓል፣ ይህም የቀጥታ መፍሰስ አረንጓዴ እንዴት እንደተላከ ነው። አሁን መስመር የሚታመነው በተፈቀደለት ግንበኛ ወይም ሳኒታይዘር በኩል ሲሄድ ብቻ ነው።
 
-| የመስመሩ ቅርጽ                                                                                                | የታመነ ነው?     |
-| -------------------------------------------------------------------------------------------------------- | ------------ |
-| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …ን ይጠራል      | አዎ           |
-| ይህ file ከ`open-sse/utils/error` ወይም `src/lib/api/errorResponse` **import ያደረገውን** canonical builder ይጠራል | አዎ           |
-| የተፈቀደ builder **በብዙ መስመሮች** ይጠራል፣ ስለዚህ `message:` field በኋላ መስመር ላይ ይገኛል                                 | አዎ           |
-| የራሱ body የሚያጣራውን በfile ውስጥ ያለ `function errorResponse(...)` ይጠራል                                         | አዎ           |
-| `err.message` / `err.stack`ን ወደ ሌላ ማንኛውም ቦታ ያስተላልፋል                                                      | **አይ — ጥሰት** |
+| የመስመር ቅርጽ                                                                                        | የታመነ?         |
+| ------------------------------------------------------------------------------------------------ | ------------- |
+| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / ይደውሉ | አዎ            |
+| ቀኖናዊ ገንቢን ይጠራል** ይህ ፋይል የሚያስመጣውን** ከ `open-sse/utils/error` ወይም `src/lib/api/errorResponse`      | አዎ            |
+| ማዕቀብ ያለበት ግንበኛ ይባላል** ባለብዙ መስመር** , ስለዚህ `message:` መስክ በኋላ መስመር ላይ ይቀመጣል                        | አዎ            |
+| ሰውነቱ ያጸዳውን ፋይል-አካባቢያዊ `function errorResponse(...)` ይጠራል                                         | አዎ            |
+| `err.message` / `err.stack` ወደ ሌላ ቦታ ያስተላልፋል                                                     | **ምንም — ጥሰት** |
 
-ሊያውቋቸው የሚገቡ ሁለት ውጤቶች፦
+ሊታወቅ የሚገባው ሁለት ውጤቶች:
 
-- `errorResponse`ን import ማድረግ ሁሉን አቀፍ እምነት አይሰጥም። የራሱን `errorResponse` የሚገልጽ file አሁንም በcall site ላይ flag ይደረጋል፤ ምክንያቱም gateው እምነትን በfile ሳይሆን በsymbol ደረጃ ይወስናል። ለ`createErrorResponse`ም ተመሳሳዩ ይሠራል።
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`ን ተከትሎ `error: body.error.message` መጠቀም በ`*-fetch.ts` executorዎች ሁሉ ውስጥ የሚጠቀሙበት **የተጣራ** idiom ሲሆን flag አይደረግም።
+- `errorResponse` ማስመጣት ብርድ ልብሱ መተማመን አይደለም። የራሱን `errorResponse` የሚገልጽ ፋይል አሁንም በጥሪው ቦታ ላይ ምልክት ይደረግበታል፣ ምክንያቱም በሩ እምነትን የሚፈታው በእያንዳንዱ ምልክት እንጂ በፋይል አይደለም። ለ `createErrorResponse` ተመሳሳይ ነው.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ተከትሎ `error: body.error.message` ነው** የጸዳ** ፈሊጥ በ `*-fetch.ts` ፈጻሚዎች ላይ ጥቅም ላይ ይውላል እና አልተጠቆመም።
 
-ሁለቱም የተፈቀዱ builder moduleዎች ይቆጠራሉ፦ `open-sse/utils/error.ts` እና `src/lib/api/errorResponse.ts`። ሁለተኛው ከ`open-sse` ውጪ ያሉት ~54 route handlerዎች የሚጠቀሙበት ሲሆን፣ ሁለቱንም exportዎቹን ያጣራል።
+ሁለቱም የተፈቀዱ ገንቢ ሞጁሎች ይቆጠራሉ `open-sse/utils/error.ts` እና `src/lib/api/errorResponse.ts`. ሁለተኛው `open-sse` ውጪ ያሉት የ ~ 54 የመንገድ ተቆጣጣሪዎች የሚጠቀሙት ሲሆን ሁለቱንም ወደ ውጭ የሚላኩ ምርቶችን ያጸዳል።
 
-የሚከተሉት ሁለት ቅርጾች **ጥሰቶች አይደሉም**፤ gateው ቀደም ሲል ሁለቱንም እንደ leak ሪፖርት አድርጓቸው ነበር፦
+ሁለት ቅርጾች ናቸው** አይደለም** ጥሰቶቹ፣ ሁለቱም በሩ አንድ ጊዜ መፍሰስ እንደዘገበው፡-
 
-- በ**audit row** ውስጥ ያለ ያልተጣራ error — `saveCallLog({ error: err.message })`፣ `logToolCall(...)`፣ ወይም መጀመሪያ messageን የሚቀበል logger (`log.error("BATCHES", "sweep failed", { error: err.message })`)። በቀጣዮቹ መስመሮች ላይ ያለው client-facing response static `buildErrorBody` ሊሆን ይችላል።
-- **ባለብዙ መስመር** የተፈቀደ builder call፣ በዚያም `message:` field ምንም builder አይጠቅስም፦
+- አንድ ውስጥ ጥሬ ስህተት** የኦዲት ረድፍ** — `saveCallLog({ error: err.message })`፣ `logToolCall(...)` ወይም ሎገር መጀመሪያ መልእክት የሚወስድ (`log.error("BATCHES", "sweep failed", { error: err.message })`)። በሚቀጥሉት መስመሮች ላይ ያለው ደንበኛን የሚመለከት ምላሽ የማይለዋወጥ `buildErrorBody` ሊሆን ይችላል።
+- ሀ** ባለብዙ መስመር** ማዕቀብ ያለበት ግንበኛ ጥሪ፣ `message:` መስክ ምንም ገንቢ የለም የሚል ስም የሰጠበት
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ sanitizer እንደ defense in depth absolute pathsን ይሸፍናል፣ ነገ
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` ቀድሞ የነበሩ ጥሰቶችን እንዳሉ ያቆያል፣ በዚህም gateው የሚያግደው _አዲስ_ ጥሰቶችን ብቻ ነው። `assertNoStale` ጥሰቱ ከተስተካከለ በኋላ entryውን በራስ-ሰር ያስወግዳል፣ ስለዚህ ይህ freeze ቋሚ ሆኖ ሊደርቅ አይችልም። Regression guardዎች፦ `tests/unit/check-error-helper.test.ts` እና `tests/unit/check-error-helper-call-scope.test.ts`።
+`KNOWN_MISSING_ERROR_HELPER` ቀደም ሲል የነበሩትን ጥሰቶች ያቆማል ስለዚህ በሩ የሚከለክለው _አዲስ_ ብቻ ነው። `assertNoStale` ጥሰቱ ከተስተካከለ በኋላ በራስ-ሰር ግቤት ይጥላል፣ ስለዚህ ቅዝቃዜው መቀልበስ አይችልም። የተገላቢጦሽ ጠባቂዎች: `tests/unit/check-error-helper.test.ts` እና `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## ተዛማጅ ቁጥጥሮች
 

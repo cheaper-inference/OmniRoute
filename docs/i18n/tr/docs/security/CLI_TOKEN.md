@@ -16,32 +16,20 @@ uç noktalarını çağırmasına olanak tanır.
 
 ## Nasıl çalışır?
 
-1. `getMachineTokenSync()`, `node-machine-id` aracılığıyla donanım makine
-   kimliğini okur (başarısızlık durumunda boş bir dizeye geri döner ve CLI kimlik
-   doğrulamasını devre dışı bırakır).
-2. `HMAC-SHA256(machine_id, salt)` değerini hesaplar ve bu makineye bağlı,
-   belirlenimsel ve geri döndürülemez bir belirteç olan 64 karakterlik tam onaltılık
-   özeti döndürür.
-3. CLI, belirteci yalnızca çözümlenen hedef açık bir geri döngü URL'si
-   (`localhost`, `127.0.0.0/8` veya geri döngü IPv6) olduğunda
-   `x-omniroute-cli-token` olarak gönderir. Belirteci taşıyan istekler
-   `redirect: error` kullanır; böylece yerel bir yönlendirme belirteci başka bir
-   kaynağa iletemez. Uzak bağlamlar bunun yerine kapsamlı erişim belirteçlerini
-   kullanır. Türetme kullanılamıyorsa CLI üstbilgiyi atlar ve `omniroute doctor`,
-   boş bir belirteci geçerli saymak yerine hatayı bildirir.
-4. Sunucu (`src/server/authz/policies/management.ts`), aynı salt değerini
-   kullanarak beklenen belirteci yeniden hesaplar ve zamanlamaya dayalı çıkarımı
-   önlemek için `timingSafeEqual` aracılığıyla karşılaştırır.
+1. `getMachineTokenSync()` `node-machine-id` aracılığıyla donanım makinesi ID okur (arıza durumunda boş bir dizeye geri döner, CLI kimlik doğrulamasını devre dışı bırakır).
+2. `HMAC-SHA256(machine_id, salt)` hesaplar ve bu makineye bağlı deterministik, geri döndürülemez bir belirteç olan 64 karakterlik onaltılık özet — tamamını döndürür.
+3. CLI belirteci `x-omniroute-cli-token` olarak yalnızca bu makinenin sunucusuna gönderir: bu sunucunun bağlantı noktasındaki bir geridöngü URL (`localhost`, `127.0.0.0/8` veya geridöngü IPv6). Bunlar `PORT` (ayarlanmadığında 20128), `DASHBOARD_PORT` ve `API_PORT` içindeki bağlantı noktaları ve çalışan sunucunun `<DATA_DIR>/server/.ports/` içinde yazdığı bağlantı noktalarıdır. Başka bir program başka herhangi bir bağlantı noktasında yanıt verebilir; bu nedenle orada bir API anahtarı veya bağlam kullanın. `OMNIROUTE_CLI_TOKEN` ayarladığınız bir belirteç herhangi bir geridöngü URL gider. Belirteci taşıyan istekler `redirect: error` kullanır, dolayısıyla yerel yönlendirme onu başka bir kaynağa iletemez. Uzak bağlamlar bunun yerine kapsamlı erişim belirteçlerini kullanır. Türetme kullanılamıyorsa, CLI başlığı atlar ve `omniroute doctor` boş bir belirteci geçerli olarak ele almak yerine başarısızlığı bildirir.
+4. Sunucu (`src/server/authz/policies/management.ts`), beklenen jetonu aynı tuzla yeniden hesaplar ve zamanlamaya dayalı çıkarmayı önlemek için `timingSafeEqual` aracılığıyla karşılaştırır.
 
 ## Güvenlik özellikleri
 
-| Özellik                          | Ayrıntı                                                                                                                                                                                                              |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Yalnızca geri döngü**          | Yalnızca sunucunun güvenilir eş yerelliği damgası (gerçek TCP eş adresinden türetilir) geri döngüyü gösterdiğinde kabul edilir. İstemci tarafından kontrol edilen `Host` üstbilgisine yerellik için asla güvenilmez. |
-| **Sabit zamanlı karşılaştırma**  | `crypto.timingSafeEqual`, zamanlama saldırılarını önler.                                                                                                                                                             |
-| **Geri döndürülemez**            | HMAC çıktısından makine kimliği elde edilemez.                                                                                                                                                                       |
-| **`always` korumasını aşma yok** | `isAlwaysProtectedPath()`, CLI belirteci kontrolünden önce değerlendirilir. `/api/shutdown` ve `/api/settings/database` her zaman JWT gerektirir.                                                                    |
-| **Dışa aktarılamaz**             | Belirteç hiçbir zaman diske yazılmaz veya günlüğe kaydedilmez.                                                                                                                                                       |
+| Mülk                                | Detay                                                                                                                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Yalnızca geri döngü**             | Yalnızca sunucunun güvenilir eş konum damgasında (gerçek TCP eş adresinden türetilmiş) geridöngü belirtildiğinde kabul edilir. İstemci tarafından kontrol edilen `Host` başlığına yerellik açısından hiçbir zaman güvenilmez. |
+| **Sabit zamanlı karşılaştırma**     | `crypto.timingSafeEqual` zamanlama saldırılarını önler.                                                                                                                                                                       |
+| **Geri döndürülemez**               | HMAC çıktısı makine kimliğini kurtaramaz.                                                                                                                                                                                     |
+| **`always` -protected rotalarında** | Diğer yönetim yollarında olduğu gibi kabul edilir: belirteç `isAlwaysProtectedPath()` önce kontrol edilir, bu yalnızca oturum açma devre dışı bırakıldığında bu yolları kilitli tutar.                                        |
+| **Dışa aktarılamaz**                | Belirteç hiçbir zaman diske yazılmaz veya günlüğe kaydedilmez.                                                                                                                                                                |
 
 ## Varsayılan salt (kurulum başına rastgele)
 
@@ -83,14 +71,16 @@ cihaz başınadır ve aynı ana makinedeki başka bir kullanıcı aynı token'ı
 
 ## Dosyalar
 
-| Dosya                                     | Amaç                                              |
-| ----------------------------------------- | ------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Token türetme (`getMachineTokenSync`)             |
-| `bin/cli/utils/cliToken.mjs`              | Aynı türetmenin CLI tarafındaki karşılığı         |
-| `<DATA_DIR>/cli-token-salt.json`          | Kurulum başına kalıcı rastgele salt               |
-| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` sabiti                         |
-| `src/server/authz/policies/management.ts` | Sunucu tarafı doğrulama                           |
-| `src/server/authz/routeGuard.ts`          | Geri döngü ana makine denetimi (`isLoopbackHost`) |
+| Dosya                                     | Amaç                                                 |
+| ----------------------------------------- | ---------------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Token türetme (`getMachineTokenSync`)                |
+| `bin/cli/utils/cliToken.mjs`              | Aynı türetmenin CLI yan aynası                       |
+| `<DATA_DIR>/cli-token-salt.json`          | Yükleme başına kalıcı rastgele tuz                   |
+| `<DATA_DIR>/server/.ports/`               | Çalışan sunucuların pid ve portları                  |
+| `src/lib/runtime/serverPortsFile.ts`      | Dosyaları `server/.ports/` yazar                     |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` sabiti                            |
+| `src/server/authz/policies/management.ts` | Sunucu tarafı doğrulaması                            |
+| `src/server/authz/routeGuard.ts`          | Geridöngü ana bilgisayar kontrolü (`isLoopbackHost`) |
 
 ## Ayrıca bkz.
 

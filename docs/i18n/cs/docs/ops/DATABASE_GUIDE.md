@@ -4,16 +4,16 @@
 
 ---
 
-> **TL;DR**: OmniRoute používá jako primární úložiště **SQLite s žurnálováním WAL** a pro citlivá pole používá **AES-256-GCM** šifrování uložených dat. Tato příručka se zabývá schématem, migracemi, zálohováním/obnovou a provozními postupy.
+> **TL;DR** : OmniRoute používá**SQLite s žurnálováním WAL** jako jeho primární obchod, s**AES-256-GCM** šifrování v klidu pro citlivá pole. Tato příručka pokrývá schéma, migrace, backup/recovery a provozní sady Runbook.
 
 **Zdroje:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (17 základních tabulek)
-- `src/lib/db/migrationRunner.ts` — verzované migrace
-- `src/lib/db/migrations/` — 167 verzovaných souborů SQL
-- `src/lib/db/encryption.ts` — pomocné funkce pro šifrování
-- `src/lib/db/backup.ts` — export/import záloh
-- `src/lib/db/healthCheck.ts` — diagnostika stavu
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (základní tabulky)
+- migrace verze `src/lib/db/migrationRunner.ts` —
+- `src/lib/db/migrations/` — verze SQL soubory
+- pomocníci šifrování `src/lib/db/encryption.ts` —
+- `src/lib/db/backup.ts` — záložní export/import
+- `src/lib/db/healthCheck.ts` — zdravotní diagnostika
 
 ---
 
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## Architektura doménových modulů
+## Architektura doménového modulu
 
-Databáze OmniRoute obsahuje **110 TypeScriptových modulů nejvyšší úrovně** v `src/lib/db/`. Každý doménový modul:
+Databázový kód OmniRoute žije v modulech TypeScript nejvyšší úrovně v `src/lib/db/`. Každý doménový modul:
 
-- Spravuje jednu nebo více konkrétních tabulek
-- Exportuje typované funkce CRUD
-- Nikdy nepřistupuje k tabulkám jiného modulu
-- Používá `getDbInstance()` z `core.ts` pro přístup k databázi
+- Vlastní jednu nebo více konkrétních tabulek
+- Exportuje zadané funkce CRUD
+- Nikdy se nedotýká stolů jiného modulu
+- Používá `getDbInstance()` z `core.ts` pro přístup k DB
 
-### 110 databázových modulů nejvyšší úrovně
+### Moduly DB nejvyšší úrovně
 
-OmniRoute obsahuje **110 TypeScriptových souborů nejvyšší úrovně** v `src/lib/db/`. Níže je uveden výběr základních modulů; úplný seznam najdete ve výpisu adresáře:
+Níže je ukázka základních modulů; úplný seznam naleznete v adresáři `src/lib/db/` :
 
-| Modul                   | Tabulky                                                        | Odpovědnost                                                             |
-| ----------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | Registrace poskytovatelů a přihlašovací údaje pomocí OAuth/API klíčů    |
-| `models.ts`             | `key_value` (data modelů)                                      | Definice modelů, schopnosti, ceny                                       |
-| `combos.ts`             | `combos`                                                       | Konfigurace a pořadí kombinovaného směrování                            |
-| `apiKeys.ts`            | `api_keys`                                                     | Životní cyklus API klíčů, rozsahy oprávnění, sledování kvót             |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Konfigurace systému a sdílené úložiště klíč–hodnota                     |
-| `backup.ts`             | —                                                              | Operace exportu/importu záloh                                           |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Konfigurace proxy serverů a pravidla směrování                          |
-| `prompts.ts`            | `prompt_templates`                                             | Opakovaně použitelné šablony promptů, verzování                         |
-| `webhooks.ts`           | `webhooks`                                                     | Odběry webhooků řízené událostmi a protokoly                            |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Auditní protokolování jednotlivých požadavků (volitelné, velký objem)   |
-| `domainState.ts`        | `domain_*` (5 tabulek)                                         | Doménové rozpočty, jističe, uzamčení, záložní řetězce, historie nákladů |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | API klíče na seznamu povolených klíčů pro MCP/A2A                       |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historické využití kvót                                                 |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Mapování modelů na výchozí kombinace                                    |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Trvalý stav specifický pro CLI                                          |
-| `encryption.ts`         | —                                                              | Pomocné funkce pro šifrování/dešifrování polí                           |
-| `readCache.ts`          | —                                                              | Mezipaměť v paměti pro operace s častým čtením                          |
-| `secrets.ts`            | `key_value` (šifrované záznamy)                                | Úložiště šifrovaných tajných údajů                                      |
-| `stateReset.ts`         | —                                                              | Vymazání/resetování stavu databáze pro testování                        |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Kontext relace pro předání mezi agenty                                  |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Sledování využití                                                       |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Konfigurace komprese                                                    |
+| Modul                   | Tabulky                                                        | Odpovědnost                                                        |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `providers.ts`          | `provider_connections`                                         | registrace a přihlašovací údaje poskytovatele klíčů OAuth/API      |
+| `models.ts`             | `key_value` (údaje o modelu)                                   | Definice modelů, možnosti, cena                                    |
+| `combos.ts`             | `combos`                                                       | Kombinované konfigurace směrování a objednávání                    |
+| `apiKeys.ts`            | `api_keys`                                                     | Životní cyklus klíče API, rozsahy, sledování kvót                  |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Konfigurace systému a sdílené úložiště KV                          |
+| `backup.ts`             | —                                                              | Zálohování operací export/import                                   |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Konfigurace proxy a pravidla směrování                             |
+| `prompts.ts`            | `prompt_templates`                                             | Opakovaně použitelné šablony výzev, verzování                      |
+| `webhooks.ts`           | `webhooks`                                                     | Předplatné a protokoly webhooku řízené událostmi                   |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Protokolování auditu na žádost (volitelné, velký objem)            |
+| `domainState.ts`        | `domain_*`                                                     | Rozpočty domén, jističe, výluky, záložní řetězce, historie nákladů |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Klíče API na seznamu povolených pro MCP/A2A                        |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historické využití kvóty                                           |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Mapovat modely na výchozí hodnoty kombinace                        |
+| `cliToolState.ts`       | `cli_tool_state`                                               | Trvalý stav specifický pro CLI                                     |
+| `encryption.ts`         | —                                                              | Pomocníci pro pole encrypting/decrypting                           |
+| `readCache.ts`          | —                                                              | Mezipaměť v paměti pro operace náročné na čtení                    |
+| `secrets.ts`            | `key_value` (zašifrované záznamy)                              | Šifrované tajné úložiště                                           |
+| `stateReset.ts`         | —                                                              | stav Wipe/reset DB pro testování                                   |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Kontext relace pro předání agenta                                  |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Sledování využití                                                  |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Konfigurace komprese                                               |
 
-### Hranice modulů
+### Hranice modulu
 
-Základní architektonické pravidlo: **moduly nepřistupují přímo k tabulkám jiných modulů**. Chcete-li pracovat s daty jiného modulu, importujte funkci z daného modulu.
+Základní architektonické pravidlo:** moduly nepřistupují přímo ke svým tabulkám** . Chcete-li pracovat s daty jiného modulu, importujte funkci z tohoto modulu.
 
 ```ts
-// ❌ ŠPATNĚ: přímý SQL dotaz z jiného modulu
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ SPRÁVNĚ: použijte funkci modulu providers
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Toto pravidlo je vynucováno kontrolou kódu — neexistuje žádná statická kontrola, ale porušení jsou označována.
+Toto pravidlo je vynuceno kontrolou kódu — neexistuje žádná statická kontrola, ale porušení jsou označena.
 
 ---
 
-## Základní schéma (17 tabulek)
+## Základní schéma
 
-Soubor `core.ts` definuje 17 základních tabulek v `SCHEMA_SQL`. Tyto tabulky jsou vytvořeny migrací `001_initial_schema.sql` a tvoří jádro schématu.
+`core.ts` definuje základní tabulky v `SCHEMA_SQL` a vytvoří je, když otevře databázi, před spuštěním migrace. Migrace `001_initial_schema.sql` je proto zaznamenána jako již použitá.
 
-### Základní tabulky (vytvořené počáteční migrací)
+### Základní tabulky
 
 | Tabulka                    | Účel                                         | Klíčové sloupce                                                         |
 | -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
 | `provider_connections`     | Přihlašovací údaje poskytovatele (šifrované) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Informace o směrování uzlů poskytovatele     | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Obecné úložiště KV                           | `namespace`, `key`, `value`                                             |
-| `combos`                   | Definice kombinací směrování                 | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Klíče API pro bránu                          | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `provider_nodes`           | Informace o směrování uzlu poskytovatele     | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Obecný obchod KV                             | `namespace`, `key`, `value`                                             |
+| `combos`                   | Definice kombo směrování                     | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API klíče pro bránu                          | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
 | `db_meta`                  | Metadata databáze                            | `key`, `value`                                                          |
-| `usage_history`            | Záznamy o využití požadavků                  | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Datové části požadavků a odpovědi            | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `usage_history`            | Vyžádejte si záznamy o použití               | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Vyžádejte si užitečné zatížení a odpovědi    | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
 | `proxy_logs`               | Protokoly požadavků proxy                    | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Řetězce směrování modelů na poskytovatele    | `model`, `chain`                                                        |
-| `domain_budgets`           | Rozpočty výdajů pro jednotlivé domény        | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Historie resetování rozpočtů                 | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Sledování nákladů jednotlivých domén         | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Stav omezení rychlosti domény                | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Stav jističe pro jednotlivé domény           | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Mezipaměť odpovědí LLM                       | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Historické snímky kvót                       | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `domain_fallback_chains`   | Řetězce mezi modelem a poskytovatelem        | `model`, `chain`                                                        |
+| `domain_budgets`           | Rozpočty útraty pro jednotlivé domény        | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Historie resetování rozpočtu                 | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Sledování nákladů na doménu                  | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Stav omezení sazby domény                    | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Stav jističe na doménu                       | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | mezipaměť odpovědí LLM                       | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Snímky historických kvót                     | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | šablony klíčů API                            | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Další tabulky (přidané pozdějšími migracemi)
+### Další tabulky (přidané pozdější migrací)
 
-Následné migrace přidávají tabulky, jako jsou:
+Následné migrace přidávají tabulky jako:
 
-- `cli_tool_state` (migrace 011) — stav nástroje CLI
-- tabulky `mcp_*` — audit serveru MCP
-- tabulky `a2a_*` — stav úloh A2A
-- tabulky `usage_*` — sledování využití
-- tabulky `plugin_*` — systém pluginů
-- `skill_executions` — historie provádění dovedností
-- tabulky `memory_*` — paměťový systém
-- tabulky `compression_*` — kompresní systém
-- tabulky `webhook_*` — protokol doručování webhooků
-- tabulky `acp_*` — Agent Client Protocol
-- tabulky `oneproxy_*` — tržiště 1proxy
-- `proxy_assignments` — vazby rozsahu proxy
-- `detailed_call_artifacts` — metadata artefaktů protokolu volání
-- `quota_alert_history` — audit upozornění na kvóty
-- `command_code_auth_sessions` — relace OAuth pro Command Code
+- stav nástroje `cli_tool_state` (migrace 011) — CLI
+- `mcp_*` tabulky — MCP audit serveru
+- `a2a_*` tabulky — A2A stav úlohy
+- tabulky `usage_*` sledování využití —
+- `plugin_*` tabulky — plugin systém
+- historie provádění dovedností `skill_executions` —
+- `memory_*` tabulky — paměťový systém
+- `compression_*` tabulky — kompresní systém
+- `webhook_*` tabulky — webhook delivery log
+- `acp_*` tabulky — Agent Client Protocol
+- `oneproxy_*` tabulky — 1proxy marketplace
+- `proxy_assignments` — proxy rozsah vazby
+- `detailed_call_artifacts` — metadata protokolu volání artefaktů
+- audit kvóty `quota_alert_history` —
+- `command_code_auth_sessions` — příkazový kód OAuth relace
 
-Úplný seznam více než 30 tabulek se nachází v `src/lib/db/migrations/`.
+Úplný seznam stolů je v `src/lib/db/migrations/`.
 
 ---
 
@@ -407,66 +408,67 @@ Mezipaměť se zneplatní při každém zápisu do odpovídající tabulky.
 
 ---
 
-## Zálohování a obnovení
+## Zálohování a obnova
 
 ### Ruční zálohování
 
 ```bash
-# Použijte CLI k vytvoření místní zálohy
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Nebo prostřednictvím API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Soubor zálohy obsahuje:
+Záložní soubor obsahuje:
 
-- Všechny tabulky DB (serializované do formátu JSON)
-- Artefakty protokolu volání (kódované pomocí base64, volitelné)
-- Nastavení a tajné údaje (šifrované)
-- Konfiguraci pluginů
+- Všechny tabulky DB (serializované na JSON)
+- Artefakty protokolu hovorů (base64-encoded, volitelné)
+- Nastavení + secrets (šifrované)
+- Konfigurace pluginu
 
-### Obnovení
+### Obnovit
 
 ```bash
-# Prostřednictvím CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Prostřednictvím API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Varování**: Obnovení přepíše celou DB. Nejprve zastavte všechny klienty.
+> **Varování** : Obnovení přepíše celé DB. Před zahájením obnovy nebo importu zálohy SQLite zastavte klienty a jakékoli další procesy používající tento datový adresář, včetně pohotovostních instancí. Ponechte tyto procesy zastavené, dokud nebude operace dokončena.
 
-### Automatizované zálohování
+Online obnova (`POST /api/db-backups`) a import SQLite (`POST /api/db-backups/import`) vrátí HTTP 409, pokud detekují jiné připojení pomocí nativní databáze SQLite v režimu WAL (protokol zápisu napřed). Toto je kontrola maximálního úsilí, nikoli výhradní zámek náhrady souboru. Může zmeškat proces, který soubor otevřel, ale nespustil svůj první příkaz SQL, nebo proces, který soubor otevře po poslední kontrole. Není k dispozici pro soubory bez WAL nebo ovladač `sql.js`. Úspěšné obnovení nebo import není důkazem, že byly zastaveny jiné procesy.
+
+### Automatické zálohování
 
 ```bash
-# Povolte automatické denní zálohování prostřednictvím CLI
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Plán se provádí na straně serveru pomocí úlohy na pozadí, která se spouští každých 30 sekund
-(ve výchozím nastavení) a vyhodnocuje výraz cron podle místního času serveru.
+Plán se provádí na straně serveru úlohou na pozadí, která tiká každých 30 sekund (výchozí) a vyhodnocuje výraz cron oproti místnímu času serveru.
 
-| Proměnná                                    | Výchozí hodnota | Popis                                                                                                                  |
-| ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`         | Interval spouštění v ms (min. `5000`). Aby se spolehlivě trefil do odpovídající minuty cron, musí být kratší než 60 s. |
+| Variabilní                                  | Výchozí | Popis                                                                                                                |
+| ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000` | Interval tikání v ms (min `5000`). Musí být kratší než 60 s, aby spolehlivě přistál uvnitř odpovídající cron minuty. |
 
-### Aktivní záloha SQLite
+### SQLite Hot Backup
 
-Pro zálohování běžící DB bez odstávky:
+Pro zálohování živého DB bez výpadků:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Tento příkaz používá online zálohovací API SQLite — lze jej bezpečně spustit, i když je OmniRoute v provozu.
+Toto používá online zálohu SQLite API — safe ke spuštění, když je spuštěn OmniRoute.
 
 ---
 
@@ -480,7 +482,7 @@ WAL je ve výchozím nastavení povoleno. Pro velké pracovní zatížení zápi
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute nenastavuje `journal_size_limit`. Kontrolní bod přesune snímky WAL do hlavního souboru, ale soubor WAL si zachová největší přidělenou velikost. Strážce `OMNIROUTE_WAL_GUARD_MAX_MB` pouze varuje a spustí `wal_checkpoint(RESTART)`; není to omezení velikosti disku.
+OmniRoute nenastavuje `journal_size_limit`. Kontrolní bod přesune snímky WAL do hlavního souboru, ale soubor WAL si zachová největší přidělenou velikost. Strážce `OMNIROUTE_WAL_GUARD_MAX_MB` pouze varuje a spouští `wal_checkpoint(RESTART)`, které přeskočí, když má soubor otevřený pracovník kontroly stavu, `VACUUM` nebo čtení; není to omezení velikosti disku.
 
 ### Indexy
 
@@ -488,7 +490,7 @@ Klíčové indexy pro výkon (automaticky vytvořené migrací):
 
 - `idx_models_provider` — vyhledávání modelů podle poskytovatele
 - `idx_combo_targets_combo_id` — combo target expanze
-- analýza využití `idx_usage_history_api_key_timestamp` —
+- Analýza využití `idx_usage_history_api_key_timestamp` —
 - sledování kvót `idx_quota_snapshots_api_key_window` —
 - `idx_call_logs_timestamp` — dotazy na protokol hovorů
 
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Spouštět měsíčně během oken s nízkou návštěvností. (režim WAL snižuje potřebu, ale neeliminuje ji.)
 
+Server také spouští samotný `VACUUM`, na plánu stránky úložiště nebo z jeho tlačítka (`src/lib/db/vacuumScheduler.ts`). Úplné `VACUUM` běží v podřízeném procesu, takže požadavky a `/healthz` nadále fungují, ale SQLite drží zámek zápisu, dokud neskončí:** zápisy mezitím selžou** , včetně historie použití, protokolů požadavků a nastavení. Kvůli tomu:
+
+- Obnovené přihlašovací údaje, použití limitu tokenů, útrata rozpočtu a cooldown nebo poslední chyba účtu se uloží, když `VACUUM` skončí. Do té doby se do limitu toto použití nezapočítává a účet, který odmítl jeden požadavek, lze zkusit znovu dalším.
+- Limity USD na klíč čtou historii použití. Jeho zápisy se opakují asi 30 sekund a pak se zahodí, takže většina využití z delšího `VACUUM` se do nich nikdy nezapočítává.
+- Poslední použití účtu nebo klíče API, pin afinity relace a model a combo použité v relaci se neuloží, takže systém round-robin může znovu vybrat stejný účet.
+- Po `401` požadavek čeká až 30 sekund na `VACUUM`, než se pokusí o další účet.
+- Požadavek, který má výhradní zapůjčení připojení, se nezdaří, protože zapůjčení nelze zkontrolovat.
+- Aktualizace OAuth jsou během `VACUUM` pozdrženy, protože někteří poskytovatelé přijímají každý obnovovací token pouze jednou a nový nelze uložit. Účet, jehož přístupový token mezitím vyprší, nelze použít, dokud neskončí `VACUUM`.
+- `VACUUM` se zastaví po 24 hodinách. SQLite pak zahodí částečnou přestavbu.
+- Na databázi 128 MiB nebo více plán nikdy nespustí celý `VACUUM`. Zaprotokoluje varování a ponechá požadavek čekající na vyřízení. Spusťte jej ze stránky Úložiště v tichém okně nebo jej spusťte offline se zastaveným serverem, který neztratí žádné zápisy. Stránka nejprve požádá o potvrzení.
+- Databáze, která je již `auto_vacuum = INCREMENTAL`, bez jiného uloženého režimu, nepotřebuje úplné `VACUUM`; plán obnoví omezenou dávku stránek libovolné velikosti.
+- Uložením jiného režimu `auto_vacuum` nedojde k opětovnému sestavení souboru. Změna je zaznamenána a aplikována dalším úplným `VACUUM`; do té doby stránka Storage zobrazuje režim, který soubor stále používá. Chcete-li převést velkou databázi offline:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Nová velikost stránky se použije při uložení pouze pod 128 MiB.
+
+Pro dočasnou kopii SQLite a WAL povolte volné místo na disku o velikosti přibližně dvojnásobku velikosti databáze.
+
 ---
 
 ## Kontrola stavu
 
-`src/lib/db/healthCheck.ts` poskytuje **diagnostiku stavu na úrovni databáze**:
+`src/lib/db/healthCheck.ts` poskytuje** Diagnostika zdraví na úrovni DB** :
 
-Obě metody vyžadují ověření (`401` v opačném případě). `GET` pouze diagnostikuje; `POST` spustí
-stejnou kontrolu s povolenou možností `autoRepair`.
+Obě slovesa vyžadují ověření (jinak `401` ). pouze diagnózy `GET` ; `POST` spustí stejnou kontrolu s povoleným `autoRepair`.
 
 ```bash
-GET  /api/db/health   # diagnostika
-POST /api/db/health   # diagnostika + oprava
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Odpovědí je objekt `DbHealthCheckResult` vytvořený funkcí `runDbHealthCheck()`
-(`src/lib/db/healthCheck.ts`):
+Odezvou je `DbHealthCheckResult` vytvořená `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Odpovědí je objekt `DbHealthCheckResult` vytvořený funkcí `runDbHealthCheck
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Rozpočty domén odkazovaly na klíče API, které již neexistují.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,41 +575,43 @@ Odpovědí je objekt `DbHealthCheckResult` vytvořený funkcí `runDbHealthCheck
 }
 ```
 
-| Pole              | Význam                                                                                                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | Hodnota `true`, když je `issues` prázdné. `driver` ji nikdy neovlivňuje.                                                                                        |
-| `issues[].type`   | Jedna z hodnot `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                 |
-| `repairedCount`   | Počet řádků opravených během tohoto spuštění; pokud je `autoRepair` nastaveno na false, hodnota je vždy `0`.                                                    |
-| `backupCreated`   | Zda byla před opravou vytvořena záloha.                                                                                                                         |
-| `checkedAt`       | Časové razítko ISO sdílené spuštěním a případnou poznámkou o opravě, kterou zapíše.                                                                             |
-| `driver.name`     | Ovladač SQLite obsluhující kontrolovanou databázi.                                                                                                              |
-| `driver.degraded` | Hodnota `true`, když zápisy nejsou trvale zálohovány databázovým souborem — záložní varianta `sql.js` WASM (perzistence celého souboru) nebo databáze v paměti. |
+| Pole              | Význam                                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` když je `issues` prázdné. `driver` to nikdy neovlivní.                                                                                |
+| `issues[].type`   | Jeden z `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                     |
+| `repairedCount`   | Řádky opravené během tohoto běhu; vždy `0` když `autoRepair` je nepravdivé.                                                                  |
+| `backupCreated`   | Zda byla před opravou provedena záloha.                                                                                                      |
+| `checkedAt`       | časové razítko ISO sdílené během a jakoukoli poznámkou o opravě, kterou zapíše.                                                              |
+| `driver.name`     | ovladač SQLite obsluhující kontrolovanou databázi.                                                                                           |
+| `driver.degraded` | `true` když zápisy nejsou trvale podporovány databázovým souborem, — záložní `sql.js` WASM (trvalost celého souboru) nebo databáze v paměti. |
 
-Stejná datová část je vrácena nástrojem MCP `omniroute_db_health_check`.
+Stejné užitečné zatížení vrací nástroj `omniroute_db_health_check` MCP.
 
-Spuštěním příkazu `PRAGMA integrity_check` zjistíte případné poškození:
+Kontrola probíhá také při spuštění a ve výchozím nastavení každých 6 hodin. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` mění interval; `0` vypne pravidelnou kontrolu. S výjimkou spuštění v databázi pod 128 MiB běží v podřízeném procesu a je zastaven po 30 minutách. Záložní databáze `sql.js` a databáze v paměti nemají žádný podřízený proces: tam kontrola blokuje server a nemá žádné časové omezení. Databáze `sql.js` jakékoli velikosti je zkontrolována před prvním požadavkem, pokud není zapnuto `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED`. Protokol zobrazuje začátek, velikost databáze, trvání a jakýkoli nalezený problém. Obnovení zálohy je odmítnuto, když je spuštěna kontrola nebo `VACUUM`.
+
+Spusťte `PRAGMA integrity_check` a zjistěte korupci:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Mělo by se vypsat: ok
+# Should print: ok
 ```
 
-Pokud příkaz vrátí cokoli jiného než `ok`, **okamžitě přestaňte databázi používat** a obnovte ji ze zálohy.
+Pokud vrátí něco jiného než `ok`,** okamžitě přestaňte databázi používat** a obnovit ze zálohy.
 
 ---
 
 ## Obnova po havárii
 
-### Scénář 1: Soubor WAL byl ztracen
+### Scénář 1: Ztráta souboru WAL
 
-Soubor `-wal` chybí, ale soubor `-shm` a hlavní databáze jsou neporušené:
+Soubor `-wal` chybí, ale `-shm` a hlavní DB jsou nedotčené:
 
 ```bash
-# Automaticky se obnoví při příštím otevření
+# Recovers automatically on next open
 omniroute
 ```
 
-Pokud SQLite nedokáže provést automatickou obnovu:
+Pokud SQLite nemůže automaticky obnovit:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +619,41 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scénář 2: Hlavní databázový soubor je poškozen
+### Scénář 2: Hlavní soubor DB je poškozen
 
-Obnovte jej ze zálohy:
+Když OmniRoute nemůže přečíst `storage.sqlite`, přejmenuje soubor na `storage.sqlite.probe-failed-<timestamp>`, zastaví otevírání databáze a pojmenuje tento soubor v chybě. Nic se nesmaže a nenahradí ho žádná prázdná databáze.
+
+Pokud máte zálohu vytvořenou pomocí `omniroute backup create` nebo `omniroute backup auto enable`, zastavte OmniRoute a obnovte ji:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` pouze stáhne úplný archiv `.tar.gz` ze spuštěného serveru
-(`GET /api/db-backups/exportAll`, vyžadováno oprávnění operátora); žádnou obnovu neprovede.
-
-### Scénář 3: Šifrovací klíč byl ztracen
-
-Bez klíče **není obnova možná**. Zašifrovaná pole nelze přečíst. Znovu ručně přidejte všechny poskytovatele s novými přihlašovacími údaji.
-
-> **Zmírnění rizika**: Šifrovací klíč vždy zálohujte samostatně, ideálně ve správci hesel nebo systému KMS.
-
-### Scénář 4: Plný disk
-
-SQLite bude vracet chyby `SQLITE_FULL`. Uvolněte místo na disku a poté spusťte:
+V opačném případě použijte jednu z automatických kopií, které server uchovává v `db_backups/`. Chyba jmenuje nejnovější, která se otevře a obsahuje data. Se zastaveným OmniRoute :
 
 ```bash
-# Proveďte kontrolní bod WAL a uvolněte místo
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Uchovávejte soubor `storage.sqlite.probe-failed-*`, dokud nezkontrolujete svá data. Chcete-li začít s prázdnou databází, přesuňte tento soubor do jiné složky a spusťte OmniRoute.
+
+`omniroute sync pull [outPath]` stáhne pouze celý archiv `.tar.gz` ze spuštěného serveru (`GET /api/db-backups/exportAll`, vyžadováno pověření operátora); nic neobnovuje.
+
+### Scénář 3: Ztráta šifrovacího klíče
+
+**Není možné zotavení** bez klíče. Zašifrovaná pole jsou nečitelná. Znovu ručně přidejte všechny poskytovatele s novými přihlašovacími údaji.
+
+> **Zmírnění** : Vždy zálohujte šifrovací klíč samostatně, ideálně ve správci hesel nebo KMS.
+
+### Scénář 4: Disk plný
+
+SQLite vrátí chyby `SQLITE_FULL`. Uvolněte místo na disku a poté:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
@@ -626,13 +661,13 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 
 ## Běžné operace
 
-### Kontrola tabulky
+### Prohlédněte si stůl
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Spočítání řádků ve všech tabulkách
+### Počítání řádků ve všech tabulkách
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Resetování (vymazání) všech dat
+### Resetovat (vymazat) všechna data
 
 ```bash
-# Nejprve zastavte OmniRoute
+# Stop OmniRoute first
 omniroute stop
 
-# Odstraňte databázový soubor
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Restartujte aplikaci (znovu vytvoří prázdnou databázi)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Pro **selektivní** resetování (zachování poskytovatelů, vymazání údajů o využití):
+Pro a** selektivní** resetovat (zachovat poskytovatele, vymazat využití):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Export jedné tabulky
+### Exportovat jednu tabulku
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -722,7 +757,7 @@ Abyste tomu předešli, vždy migrace nejprve otestujte na kopii.
 
 ## Viz také
 
-- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — tabulky využití
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — monitorování stavu
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — proces vydání
-- Zdroj: `src/lib/db/` (více než 80 souborů, přibližně 25 tisíc řádků kódu)
+- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) tabulky použití —
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) sledování zdraví —
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — uvolnit tok
+- Zdroj: `src/lib/db/`

@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute pārbauda augšupstraumes kļūdu atbildes, meklējot pazīmes, kas norāda, ka pakalpojumu sniedzēja
-**konts ir neatgriezeniski nederīgs** (apturēts / deaktivizēts / bloķēts pakalpojumu sniegšanas noteikumu pārkāpuma dēļ), un, ja
-tiek atrasta atbilstība, pārslēdz šo savienojumu **terminālā `banned` stāvoklī**, lai tas
-vairs netiktu atlasīts pieprasījumiem. To konfigurē iestatījumu kartīte **Drošība → Aizlieguma atslēgvārdi**
-("Papildu atslēgvārdi, kas aktivizē neatgriezeniskas konta bloķēšanas noteikšanu.
-Iebūvētie atslēgvārdi tiek lietoti vienmēr.").
+OmniRoute skenē iepriekšējās kļūdu atbildes signālus, kas norāda uz pakalpojumu sniedzēju** konts ir neatgriezeniski miris** (apturēts / deaktivizēts / pakalpojumu sniegšanas aizliegums) un, ja tiek atrasta atbilstība, pārvieto šo savienojumu uz** termināļa `banned` stāvoklis** tāpēc tas vairs netiek atlasīts pieprasījumiem. Tas ir tas, ko** Iestatījumi → elastīgums → aizliegtie atslēgvārdi** iestatījumu karte konfigurē ("Papildu atslēgvārdi, kas izraisa pastāvīgu konta aizlieguma noteikšanu. Iebūvētie atslēgvārdi vienmēr ir spēkā.").
 
-Šajā lapā ir dokumentēts iebūvētais saraksts, noteikšanas plūsma, tās tvērums, droša
-pielāgotu atslēgvārdu pievienošana un atzīmēta savienojuma atjaunošana. Pats terminālais
-stāvoklis ir daļa no noturības modeļa — skatiet
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Terminālie stāvokļi").
+Šajā lapā ir dokumentēts iebūvētais saraksts, noteikšanas plūsma, tā darbības joma, kā droši pievienot pielāgotus atslēgvārdus un kā atgūt atzīmēto savienojumu. Pats terminālais stāvoklis ir daļa no elastīguma modeļa — sk. [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Gala stāvokļi").
 
-**Patiesības avots:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-kā arī `open-sse/services/errorClassifier.ts` attiecībā uz neterminālo verifikācijas klasi
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) un
-403 atzaru, kas to izmanto.
+**Patiesības avots:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), plus `open-sse/services/errorClassifier.ts` neterminālajai verifikācijas klasei (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) un 403 filiālei, kas to patērē.
 
 ## Iebūvētie atslēgvārdi
 
@@ -59,7 +47,9 @@ Piezīme: bieži sastopamas pārejošas frāzes, piemēram**`rate limit`** / `42
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,65 +60,40 @@ upstream error response
 ```
 
 - Spēle ir a** reģistrjutīga apakšvirkne** meklējiet atbildi** ķermenis** (`isAccountDeactivated`, `accountFallback.ts`).
-- Pastāvīgā `banned` terminālis iedarbojas uz aizliegta signāla ķermeni jebkurā HTTP statusā** izņemot 408, 429 un 5xx** (pārejošs statuss, kurā tiek citēta tikai aizlieguma frāze, nav aizliegums), izmantojot `markAccountUnavailable` → `checkFallbackError`. Jo šaurāks**`deactivated`** etiķete (`isActive=false` ja savienojumam nav rezerves API taustiņu) ir ierakstīta ar iekļauto `chatCore.ts` ceļu uz**HTTP 401/403** (klasificēts, izmantojot `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Ņemiet vērā, ka `markAccountUnavailable()` ceļš raksta _atšķirīgu_ termināļa statusu —**`expired`** — vienam un tam pašam `ACCOUNT_DEACTIVATED` signālam (izmantojot `resolveTerminalConnectionStatus`), tāpēc tas pats aizliegums var tikt parādīts kā `deactivated` vai `expired` atkarībā no tā, kurš ceļš apstrādāja atbildi. (Vecāks koda komentārs saka: "ja 401 pamattekstā ir šīs virknes" —, kas nepietiekami novērtē pašreizējo darbību.)
+- A** iebūvēts** atslēgvārds tiek ņemts vērā tikai pakalpojumu sniedzēja vārdos. HTML lapa nāk no starpniekservera vai CDN nodrošinātāja priekšā, tāpēc tas nav spriedums. Atslēgvārds, kuru kļūda atkārtojas tikai starp pēdiņām (`Unknown value: '...'`), arī nav viens.** Pielāgots** atslēgvārdiem nav neviena izņēmuma.
+- Pastāvīgā `banned` terminālis iedarbojas uz aizliegta signāla ķermeni jebkurā HTTP statusā** izņemot 408, 429 un 5xx** (pārejošs statuss, kurā tiek citēta tikai aizlieguma frāze, nav aizliegums), izmantojot `markAccountUnavailable` → `checkFallbackError`. Jo šaurāks**`deactivated`** etiķete ir rakstīta ar iekļauto `chatCore.ts` ceļu**HTTP 401/403** (klasificēts, izmantojot `classifyProviderError` → `ACCOUNT_DEACTIVATED`), ja savienojumam nav rezerves API taustiņu un iepriekšējais iestatījums to izslēdz. Ja iestatījums ir izslēgts vai ārpus tā darbības jomas, šis ceļš raksta `banned` un atstāj `isActive` tādu, kāds tas ir. Ņemiet vērā, ka `markAccountUnavailable()` ceļš raksta _atšķirīgu_ termināļa statusu —**`expired`** — vienam un tam pašam `ACCOUNT_DEACTIVATED` signālam (izmantojot `resolveTerminalConnectionStatus`), tāpēc tas pats aizliegums var tikt parādīts kā `deactivated` vai `expired` atkarībā no tā, kurš ceļš apstrādāja atbildi. (Vecākā koda komentārā ir teikts "ja 401 pamattekstā ir šīs virknes" —, kas parāda pašreizējo darbību par zemu.)
 - `banned` savienojums tiek izslēgts no atlases visur, kur tiek filtrēti termināļa statusi (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Tvērums — kuri nodrošinātāji tiek skenēti
+## Darbības joma —, kuri pakalpojumu sniedzēji tiek skenēti
 
-**Visi nodrošinātāji.** Pārbaude tiek izpildīta vispārīgajā kļūdu apstrādes konveijerā,
-caur kuru plūst katrs neveiksmīgs augšupstraumes pieprasījums — tā **nav** ierobežota
-tikai ar OAuth/abonementu izgūšanas mehānismiem. Iegūtais terminālais stāvoklis attiecas uz
-katru **savienojumu**, nevis nodrošinātāju.
+**Visi pakalpojumu sniedzēji.** Pārbaude tiek veikta vispārējā kļūdu apstrādes konveijerā, ka katrs neveiksmīgs augšupējais pieprasījums plūst caur — tas ir** nē** slēgts uz OAuth/subscription skrāpjiem. Iegūtais gala stāvoklis ir per** savienojums** , nevis katram pakalpojumu sniedzējam.
 
-Tomēr iebūvētās _virknes_ ir paredzētas abonementu/OAuth
-nodrošinātājiem ar reālu bloķēšanas risku (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity). API atslēgas nodrošinātājs aktivizēs detektoru tikai tad, ja tā kļūdas ķermenis
-burtiski saturēs kādu no apakšvirknēm.
+Tomēr iebūvētās _strings_ ir orientētas uz subscription/OAuth pakalpojumu sniedzējiem ar reālu aizlieguma risku (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). API atslēgas nodrošinātājs izslēdz detektoru tikai tad, ja tā kļūdas pamattekstā burtiski ir ietverta viena no apakšvirknēm.
 
-`autoDisableBannedScope` (`all` | `subscription`, noklusējums `all`) nosaka, vai
-atbilstības gadījumā tiek arī iestatīts `isActive=false`. `subscription` nozīmē pieteikšanās tipa vietas
-(maksas abonementus un bezmaksas kontus, tostarp tīmekļa sīkfailu sesijas). Tas joprojām
-reģistrē `testStatus=banned` priekšapmaksas API atslēgām, taču atstāj tās maršrutēšanas
-kopā. Ilgtermiņa risinājums ir katram nodrošinātājam un kontam atsevišķs pārrakstījums; globālais
-uzskaitījums ir sākotnējā versija.
+`autoDisableBannedScope` (`all` | `subscription`, noklusējuma `all`) nosaka, vai atbilstība arī apgriež `isActive=false`. `subscription` nozīmē pieteikšanās stila vietas (apmaksātus abonementus un bezmaksas kontus, tostarp tīmekļa sīkfailu sesijas). Tas joprojām ieraksta `testStatus=banned` priekšapmaksas API atslēgām, bet atstāj tās maršrutēšanas pūlā. Izturīgais dizains ir atkarīgs no pakalpojumu sniedzēja un konta; globālais enum ir pirmais samazinājums.
 
-## Pielāgoti bloķēšanas atslēgvārdi
+Ja `autoDisableBannedAccounts` ir izslēgts (noklusējums) vai ārpus darbības jomas, atteikts konts saglabā `isActive=true`. Tas joprojām nesaņem datplūsmu, jo `banned` statuss vien to izslēdz no atlases, un periodiskā akreditācijas datu veselības pārbaude to izlaiž: sekmīga akreditācijas datu pārbaude nepierāda, ka augšpus atteica atteikumu. Fona darbi, kas paši izsauc augšējo straumi (modeļa sinhronizācija, modeļa stāvokļa pārbaude, kvotu ping un aktivizēšana, kredītu atiestatīšana, ikdienas reģistrēšanās), arī izlaiž `banned` kontu. Marķiera atsvaidzināšana, neveiksmīga savienojuma pārbaude vai jauna atdzišana neaizstāj ieslēgtā konta `banned` statusu.
 
-Pievienojiet vai noņemiet atslēgvārdus sadaļā **Drošība → Bloķēšanas atslēgvārdi** (tie tiek saglabāti kā globālais
-`customBannedSignals` iestatījums, izmantojot `PATCH /api/settings`). Tie tiek **pievienoti**
-iebūvētajam sarakstam — tie nekad to neaizstāj — un tiek dinamiski pārlādēti saglabāšanas brīdī (un palaišanas laikā),
-izmantojot `setCustomBannedSignals()`. Katra atslēgvārda garums ir ierobežots līdz 200 rakstzīmēm; masīva
-garumam ierobežojuma nav.
+## Pielāgoti aizliegti atslēgvārdi
 
-**⚠ Kļūdaini pozitīva rezultāta risks — izvēlieties specifiskas frāzes.** Noteikšana izmanto neapstrādātu apakšvirknes
-atbilstību visā atbildes ķermenī, un atbilstība ir **pastāvīga** (1 gada atdzišanas periods,
-manuāla atjaunošana). Pārāk vispārīgs atslēgvārds var bloķēt pilnībā funkcionējošu savienojumu:
+Pievienojiet vai noņemiet atslēgvārdus** Iestatījumi → Resilience → Aizliegti atslēgvārdi** (pastāvēja kā globālais `customBannedSignals` iestatījums, izmantojot `PATCH /api/settings`). Tie ir** pievienots** iebūvētais saraksts — nekad neaizstāj — un karsti atkārtoti ielādē, saglabājot (un startējot), izmantojot `setCustomBannedSignals()`. Katrs atslēgvārds ir ierobežots līdz 200 rakstzīmēm; nav masīva garuma ierobežojumu.
 
-- **Slikti:** `quota`, `limit`, `error`, `denied` — tie parādās daudzās pārejošās kļūdās.
-- **Labi:** pilni bloķēšanas teikumi, piemēram, `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Viltus pozitīvs risks — izvēlieties konkrētas frāzes.** Atklāšana ir neapstrādāta apakšvirknes atbilstība visā atbildes pamattekstā, un atbilstība ir** pastāvīgs** (1 gadu dzesēšana, manuāla atkopšana). Plašs atslēgvārds var aizliegt pilnīgi veselīgu savienojumu:
 
-Dodiet priekšroku garākajai nepārprotamajai frāzei, ko nodrošinātājs atgriež reālas bloķēšanas gadījumā. Ja
-neesat pārliecināts, vispirms pārbaudiet savienojuma `lastError`, pēc tam pievienojiet precīzo formulējumu.
+- **Slikti:** `quota`, `limit`, `error`, `denied` — parādās daudzās pārejošās kļūdās.
+- **Labi:** pilni aizlieguma teikumi, piemēram `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Atzīmēta savienojuma atjaunošana
+Dodiet priekšroku garākajai nepārprotamai frāzei, ko pakalpojumu sniedzējs atgriež reāla aizlieguma gadījumā. Ja rodas šaubas, vispirms noskatieties savienojuma `lastError` un pēc tam pievienojiet precīzu formulējumu.
 
-Terminālie `banned` / `deactivated` stāvokļi **nekad netiek automātiski atjaunoti** (tie ir izslēgti
-no proaktīvās atjaunošanas cikla — tikai `unavailable` atdzišanas periodi atjaunojas
-automātiski). Operatoram tie ir nepārprotami jānotīra:
+## Atjauno savienojumu ar karodziņu
 
-1. **Atkārtoti testējiet savienojumu** — informācijas paneļa darbība **Testēt**
-   (`POST /api/providers/{id}/test`); veiksmīga pārbaude atiestata `testStatus` uz
-   `active` un notīra kļūdas laukus.
-2. **Atkārtoti autentificējieties / rediģējiet akreditācijas datus** — OAuth nodrošinātājiem atkārtoti izpildiet pieteikšanās
-   / atsvaidzināšanas plūsmu; nodrošinātāju izveides/importēšanas maršruti iestata `isActive = true`.
-3. **Atkārtoti iespējojiet savienojumu** — ja automātiskā atspējošana iestatīja `isActive = false`
-   (tvērums `all` vai `subscription` OAuth/sīkfailu/sesijas savienojumam),
-   pēc konta salabošanas atkal to ieslēdziet.
+Termināļa `banned` / `deactivated` stāvokļi** nekad neatjaunotos automātiski** (tie ir izslēgti no proaktīvās atkopšanas ķeksīša — tikai `unavailable` cooldowns atkopjas paši). Operatoram tie ir skaidri jānotīra:
 
-Nav atsevišķas pogas „notīrīt bloķēšanas karodziņu” — atjaunošana notiek ar atkārtotu testēšanu, atkārtotu autentificēšanos vai
-atkārtotu iespējošanu atbilstoši vispārīgajam terminālo stāvokļu noteikumam dokumentā
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Atkārtoti pārbaudiet savienojumu** — informācijas paneli** Pārbaude** darbība (`POST /api/providers/{id}/test`); veiksmīga zonde atiestata `testStatus` uz `active` un notīra kļūdu laukus.
+2. **Atkārtoti autentificējiet/rediģējiet akreditācijas datus** — OAuth pakalpojumu sniedzējiem, pierakstieties vēlreiz; API atslēgas nodrošinātājiem saglabājiet jaunu atslēgu. Pakalpojumu sniedzēja create/import maršruti ir iestatīti `isActive = true`. Ar pilnvaras atsvaidzināšanu vien netiek notīrīts konts, kas tika atstāts ieslēgts.
+3. **Atkārtoti iespējojiet savienojumu** — ja automātiskā atspējošana ir iestatīta `isActive = false` (tvērums `all` vai `subscription` OAuth/cookie/session savienojumam), ieslēdziet to atpakaļ pēc konta labošanas. Ja konts tika atstāts ieslēgts, izslēdziet un atkal ieslēdziet to. Jebkurā gadījumā nākamā periodiskā akreditācijas datu pārbaude var notīrīt statusu, izņemot Kimi Coding kontus, kuru atteikumus nedzēš neviens savienojuma tests.
+
+Nav atsevišķas pogas “Notīrīt aizlieguma karogu”. — atkopšana tiek atkārtoti pārbaudīta, atkārtoti autentificēta vai atkārtoti iespējota, kas atbilst vispārīgajam termināļa stāvokļa likumam [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Pārbaudes izolācija (modeļu visu vienumu testēšana)
 

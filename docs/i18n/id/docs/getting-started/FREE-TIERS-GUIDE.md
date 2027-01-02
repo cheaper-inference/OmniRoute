@@ -24,7 +24,7 @@ Penyedia ini memiliki jalur akses gratis yang berulang, tanpa kunci, atau tidak 
 
 | Penyedia          | Model                                                                                           | Kuota                                                                                                                            | Bagaimana Menghubungkan                                 |
 | ----------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **Kiro AI**       | Claude Soneta 4.5, Haiku 4.5, DeepSeek V3.2, dan lainnya                                        | Katalog yang diaudit memperkirakan kumpulan bulanan bersama sebesar 25 ribu token                                                | aliran OAuth/account ; ToS menandai `avoid` di katalog  |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, dan lainnya                                        | Katalog yang diaudit memperkirakan kumpulan bulanan bersama sebesar 25 ribu token                                                | aliran OAuth/account ; ToS menandai `avoid` di katalog  |
 | **Penyerbukan**   | Kumpulan model tanpa kunci saat ini; beberapa model sebelumnya dihentikan atau diperlukan kunci | Tanpa kunci; tidak ada batasan token yang dipublikasikan                                                                         | Tidak ada kredensial penyedia untuk model tanpa kunci   |
 | **Cloudflare AI** | Katalog AI pekerja                                                                              | Kumpulan yang diaudit memperkirakan ~ 23 juta tokens/month dari unit penggunaan yang dipublikasikan (katalog diaudit 23-11-2026) | akun Cloudflare dan kredensial API                      |
 | **Gemini**        | keluarga Gemini Flash                                                                           | Batas laju project/model variabel; tidak ada pemberian token bulanan tetap yang disertakan dalam judul                           | kunci Google AI Studio API ; periksa batas aktif proyek |
@@ -45,8 +45,8 @@ Penyedia ini menawarkan hibah pendaftaran atau kredit promosi, sesuai dengan atu
 
 Penyedia ini punya** tingkatan gratis** dengan batasan tertentu:
 
-| Penyedia                    | Batas Gratis                                                                                    | Model                                | Terbaik Untuk |
-| --------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------ | ------------- |
+| Penyedia                    | Batas Gratis                                                                                    | Terbaik Untuk                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------ |
 | **Model GitHub**            | Kumpulan bersama yang diaudit memperkirakan ~ 18 juta tokens/month                              | Evaluasi model yang luas             |
 | **Memeluk Wajah**           | Kumpulan bulanan kecil yang berulang                                                            | Eksperimen dan variasi model         |
 | **model gratis OpenRouter** | Kumpulan terbatas permintaan bersama; opsional top-up satu kali meningkatkan tunjangan berulang | Katalog cadangan yang luas           |

@@ -10,15 +10,15 @@ paquetes de idiomas y filtros de comandos RTK puedan revisarse sin modificar el 
 > **Esquema canónico (fuente de verdad):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema, borrador 2020-12).
 > Los ejemplos siguientes son ilustrativos; en caso de duda, valida tu paquete con `_schema.json`.
 
-## Paquetes de reglas Caveman
+## Paquetes de reglas de cavernícola
 
-Los paquetes de reglas Caveman se encuentran en:
+Los paquetes de reglas de Caveman se encuentran en:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Cada paquete contiene sustituciones que se aplican al texto normal después de aislar las regiones protegidas.
+Cada paquete contiene reemplazos que se aplican a la prosa normal después de aislar las regiones protegidas.
 
 ```json
 {
@@ -43,27 +43,26 @@ Cada paquete contiene sustituciones que se aplican al texto normal después de a
 }
 ```
 
-### Campos de Caveman
+### Campos de cavernícolas
 
-| Campo                    | Obligatorio | Descripción                                                                                     |
-| ------------------------ | ----------- | ----------------------------------------------------------------------------------------------- |
-| `language`               | sí          | Clave de idioma similar a BCP-47, como `en`, `pt-BR`, `es`                                      |
-| `category`               | sí          | Nombre de archivo/categoría del paquete, por ejemplo, `filler` o `dedup`                        |
-| `rules`                  | sí          | Matriz de reglas de sustitución mediante expresiones regulares                                  |
-| `rules[].name`           | sí          | Nombre estable de la regla                                                                      |
-| `rules[].pattern`        | sí          | Patrón de expresión regular de JavaScript                                                       |
-| `rules[].flags`          | no          | Indicadores de expresiones regulares de JavaScript; valor predeterminado: `gi`                  |
-| `rules[].replacement`    | no          | Cadena de sustitución o valor alternativo cuando `replacementMap` no encuentra una coincidencia |
-| `rules[].replacementMap` | no          | Sustituciones específicas de coincidencias indexadas por el texto coincidente normalizado       |
-| `rules[].context`        | no          | `all`, `user`, `assistant` o `system`; valor predeterminado: `all`                              |
-| `rules[].category`       | no          | `filler`, `context`, `structural`, `dedup`, `terse` o `ultra`                                   |
-| `rules[].minIntensity`   | no          | `lite`, `full` o `ultra`; valor predeterminado: `lite`                                          |
-| `rules[].description`    | no          | Resumen de la regla legible por humanos                                                         |
+| Campo                    | Requerido | Descripción                                                                           |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------- |
+| `language`               | Sí        | Clave de idioma BCP-47-like como `en`, `pt-BR`, `es`                                  |
+| `category`               | Sí        | Categoría de paquete filename/category, por ejemplo `filler` o `dedup`                |
+| `rules`                  | Sí        | Matriz de reglas de reemplazo de expresiones regulares                                |
+| `rules[].name`           | Sí        | Nombre de regla estable                                                               |
+| `rules[].pattern`        | Sí        | fuente de expresiones regulares JavaScript                                            |
+| `rules[].flags`          | No        | banderas de expresiones regulares JavaScript ; `gi` predeterminado                    |
+| `rules[].replacement`    | No        | Cadena de reemplazo o respaldo cuando falla `replacementMap`                          |
+| `rules[].replacementMap` | No        | Reemplazos específicos de coincidencias codificados por texto coincidente normalizado |
+| `rules[].context`        | No        | `all`, `user`, `assistant` o `system`; `all` predeterminado                           |
+| `rules[].category`       | No        | `filler`, `context`, `structural`, `dedup`, `terse` o `ultra`                         |
+| `rules[].minIntensity`   | No        | `lite`, `full` o `ultra`; `lite` predeterminado                                       |
+| `rules[].description`    | No        | Resumen de reglas legible por humanos                                                 |
 
-Usa `flags` cuando sea importante distinguir entre mayúsculas y minúsculas, por ejemplo, al eliminar artículos antes de texto en minúsculas
-sin eliminar `the OpenAI API`. Usa `replacementMap` cuando una expresión regular tenga varias alternativas
-que requieran resultados diferentes; esto permite que los paquetes de reglas JSON sigan conteniendo solo datos y, al mismo tiempo, conserven el comportamiento de
-las funciones de sustitución integradas de TypeScript, que son más completas.
+Utilice `flags` cuando sea importante la coincidencia entre mayúsculas y minúsculas, por ejemplo, eliminar artículos antes de la prosa en minúsculas sin eliminar `the OpenAI API`. Utilice `replacementMap` cuando una expresión regular tenga múltiples alternativas que necesiten diferentes resultados; esto mantiene los paquetes de reglas JSON solo para datos y al mismo tiempo preserva el comportamiento de las funciones de reemplazo integradas TypeScript más ricas.
+
+El motor omite una coincidencia que viene justo después de una negación como `not`, `não` o `nicht`. Sin la coincidencia, la negación se aplicaría a la siguiente palabra y "no estoy contento de fusionar" se convertiría en "no fusionar". Las reglas con la categoría `terse` o `ultra` están exentas, al igual que las reglas cuyo `replacement` contiene `$`.
 
 ## Paquetes de filtros RTK
 

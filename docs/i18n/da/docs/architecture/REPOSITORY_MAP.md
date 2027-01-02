@@ -68,14 +68,14 @@ Alle sporede filer ved lagerroden (`git ls-files | grep -v /`), grupperet efter 
 | `CONTRIBUTING.md`        | Bidragyderguide: opsætning, konventionelle commits, testmatrix, PR flow     |
 | `SECURITY.md`            | Sårbarhedsrapporteringspolitik                                              |
 | `CODE_OF_CONDUCT.md`     | Forventninger til fællesskabets adfærd                                      |
-| `llm.txt`                | Projektoversigt i almindelig tekst for LLM crawlere og assistenter          |
+| `llm.txt`                | Almindeligt projektresumé for LLM crawlere og assistenter                   |
 
 ### AI-assistent instruktioner
 
 | Fil         | Formål                                                                                        |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | En enkelt kilde til sandhed for hver AI assistent: konventioner, kvalitetsporte, hårde regler |
-| `CLAUDE.md` | Claude Kode-specifikke deltaer; importerer `AGENTS.md`                                        |
+| `CLAUDE.md` | Claude Code-specifikke deltaer; importerer `AGENTS.md`                                        |
 | `GEMINI.md` | Gemini-specifikke deltaer; peger tilbage på `AGENTS.md`                                       |
 
 Indlejrede guider findes også ved siden af den kode, de beskriver: `open-sse/services/AGENTS.md` og `src/lib/db/AGENTS.md`.
@@ -90,7 +90,7 @@ Indlejrede guider findes også ved siden af den kode, de beskriver: `open-sse/se
 | `.npmrc` / `.npmignore`    | npm-konfiguration og udgiv ekskluderinger                                           |
 | `.node-version` / `.nvmrc` | Nodeversionsstifter til versionsadministratorer                                     |
 | `flake.nix` / `flake.lock` | Nix dev shell og dens lås                                                           |
-| `Makefile`                 | `make` -genveje, der uddelegerer til npm-scripts                                    |
+| `Makefile`                 | `make`-genveje, der uddelegerer til npm-scripts                                     |
 
 ### TypeScript, Next.js og docs build
 
@@ -116,7 +116,7 @@ Indlejrede guider findes også ved siden af den kode, de beskriver: `open-sse/se
 | `eslint.complexity.config.mjs`            | Standalone konfiguration med kun kerne `complexity` + `max-lines-per-function` (bruges af test)              |
 | `prettier.config.mjs` / `.prettierignore` | Prettier regler og undtagelser                                                                               |
 | `.editorconfig`                           | Editorstandarder (indrykning med 2 mellemrum)                                                                |
-| `.markdownlint.json`                      | Rådgivende markdown fnug (`npm run lint:md`)                                                                 |
+| `.markdownlint.json`                      | Rådgivende markdown lint (`npm run lint:md`), filer den springer over i `.markdownlint-cli2.jsonc`           |
 | `.vale.ini`                               | Rådgivende prosa lint (`npm run lint:prose`), ordforråd i `.vale/`                                           |
 
 ### Tests, evaluering og dækning
@@ -133,7 +133,7 @@ Indlejrede guider findes også ved siden af den kode, de beskriver: `open-sse/se
 | `promptfooconfig.yaml`        | promptfoo LLM-sikkerhedspakke                                                                   |
 | `codecov.yml`                 | Indstillinger for Codecov patch-dækning                                                         |
 
-### Docker og udrulning
+### Docker og implementering
 
 | Fil                               | Formål                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------- |
@@ -220,10 +220,10 @@ src/
 | `app/(dashboard)/dashboard/`                                        | Én mappe pr. dashboardsektion (udbydere, kombinationer, logfiler, brug, omkostninger, cache, komprimering, hukommelse, legeplads, søgeværktøjer, indstillinger, værktøjer, …)                             |
 | `app/(dashboard)/home/`                                             | Startskærmen og dens widgets                                                                                                                                                                              |
 | `app/docs/`                                                         | Dokumentfremviser, der gengiver Fumadocs-sektionerne opført i `source.config.ts`                                                                                                                          |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rodlayout, root-indtastning (omdirigeringer), PWA -manifest, global CSS                                                                                                                                   |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rodlayout, rodindtastning (omdirigeringer), PWA manifest, global CSS                                                                                                                                      |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Fejlgrænser og tilbagefald                                                                                                                                                                                |
 
-API -ruter følger `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) og [API_REFERENCE.md](../reference/API_REFERENCE.md).
+API-ruter følger `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) og [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
 Radarskærmene er som standard synlige. Synkronisering af feed starter efter samtykke fra skærmen Radar eller Free Tiers. Se [Radaraktivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
@@ -258,18 +258,18 @@ Top-niveau moduler værd at vide:
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Sundhedstjek af baggrundslegitimationsoplysninger og opdateringskredsløb |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Streaming af desinfektionsmidler                                         |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Proces livscyklus                                                        |
-| `*.stub.ts`                                                    | Build-profil stubber byttet ind med aliaser i `next.config.mjs`          |
+| `*.stub.ts`                                                    | Build-profil stubbe byttet ind med aliaser i `next.config.mjs`           |
 
 ### `src/lib/db/` — database
 
-| Sti                   | Formål                                                                                                                       |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                 |
-| `db/migrations/`      | Nummererede, idempotente `.sql` -migreringer (291 filer i skrivende stund; `check-migration-numbering.mjs` -vagtnummerering) |
-| `db/migrationRunner/` | Migrationsløber                                                                                                              |
-| `db/adapters/`        | SQLite driver adaptere (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
-| `db/repositories/`    | SQLite -depotimplementeringer (kombinationer, legepladsforudindstillinger, routingkonfiguration)                             |
-| `db/<domain>.ts`      | Omkring 231 domænemoduler (udbydere, kombinationer, apiKeys, indstillinger, brug, …) — importerer altid disse direkte        |
+| Sti                   | Formål                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                               |
+| `db/migrations/`      | Nummererede, idempotente `.sql`-migreringer (291 filer i skrivende stund; `check-migration-numbering.mjs`-vagtnummerering) |
+| `db/migrationRunner/` | Migrationsløber                                                                                                            |
+| `db/adapters/`        | SQLite driver adaptere (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                   |
+| `db/repositories/`    | SQLite-depotimplementeringer (kombinationer, legepladsforudindstillinger, routingkonfiguration)                            |
+| `db/<domain>.ts`      | Omkring 231 domænemoduler (udbydere, kombinationer, apiKeys, indstillinger, brug, …) — importerer altid disse direkte      |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -277,14 +277,14 @@ Top-niveau moduler værd at vide:
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Politik motor                                                                                                                                       |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Fallback-beslutninger, lockoutpolitik, omkostningsregler                                                                                            |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvote-cache og øjebliksbillede persistens                                                                                                           |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvotecache og øjebliksbilledepersistens                                                                                                             |
 | `domain/assessment/`                                           | Modelvurdering (bedømmer, kategoriserer, selvhelbredende)                                                                                           |
 | `server/authz/`                                                | Autorisationspipeline og rutevagt (`routeGuard.ts`) — se [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS oprindelse opløsning og CORS — se [CORS.md](../security/CORS.md)                                                                      |
 | `server/ws/`                                                   | Live dashboard WebSocket server                                                                                                                     |
 | `shared/components/`                                           | Dashboard komponenter og adaptere over `packages/ui-kit` — se [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                  |
 | `shared/constants/`                                            | Udbyderkatalog (`providers.ts`), routingstrategier, CLI værktøjer, ikonkort, upstream-header-afvisningsliste, …                                     |
-| `shared/validation/`                                           | Zod -skemaer og valideringshjælpere                                                                                                                 |
+| `shared/validation/`                                           | Zod-skemaer og valideringshjælpere                                                                                                                  |
 | `shared/utils/`                                                | Circuit breaker, API-nøglegodkendelse, hente timeouts, feature flag, …                                                                              |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatadgangs-middleware, netværkshjælpere, klienttjenester, React hooks                                                                              |
 
@@ -560,8 +560,9 @@ Fuld matrix: `CONTRIBUTING.md` → "Running Tests" og [COVERAGE_PLAN.md](../ops/
 | Sti                                                | Formål                                                                                                              |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Styrediagram (`Chart.yaml`, `values.yaml`, skabeloner til implementering, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Tilpas base (navneområde, implementering, service, PVC, configmap, `secret.example.yaml`)                           |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klyngespecifikke overlejringer (indgang, lagerklasse, ressourcer, sonder)                                           |
+| `deploy/kubernetes/base/`                          | Kustomize base (navneområde, implementering, service, PVC, configmap, netværkspolitik, `secret.example.yaml`)       |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klyngespecifikke overlejringer (lagerklasse, ressourcer, sonder)                                                    |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress for ingress-nginx eller Traefik, hver med sin NetworkPolicy allow regel                              |
 
 Se [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

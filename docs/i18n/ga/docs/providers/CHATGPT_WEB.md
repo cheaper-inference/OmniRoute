@@ -1,26 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Gaeilge)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Gaeilge)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-Déanann `chatgpt-web-codex` (ailias `cgpt-codex`) sealanna Codex Responses a nascadh trí
-sheisiún fíordheimhnithe brabhsálaí ChatGPT. Tá sé neamhspleách ar an soláthraí coiteann
-`chatgpt-web` atá scortha agus úsáideann sé an cur chun feidhme lena ngabhann fógra MIT faoi
-`open-sse/vendor/codex-chatgpt-web/`, arna athnuachan trí thiomantas v4.0.7 réamhtheachtach
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT
 
-## Scor an tsoláthraí choitinn
+Is é an soláthraí gníomhach `chatgpt-web` an t-oiriúnóir comhrá neamhspleách brabhsálaí atá athchóirithe i [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Is féidir íomhánna agus comhaid a áireamh ina ghnáthiarratais chomhrá. Tá glaonna uirlis cliant ar leithligh ó apps dúchais ChatGPT. Teastaíonn a gcuid bealaí seachadta féin ó ghiniúint íomhá, eagarthóireacht íomhá, agus aschuir dhúchasacha Deep Research. Coinnigh teidlíocht chuntais agus cead uathoibrithe scartha ó thacaíocht cuibheora. [téarmaí ChatGPT](https://openai.com/policies/terms-of-use/)
 
-Ní chuirtear iar-IDanna an tsoláthraí choitinn `chatgpt-web` agus `cgpt-web` ar fáil a thuilleadh toisc nárbh
-fhéidir foinse a gcur chun feidhme réamheochrach/cruthúnais-oibre a dheimhniú. Teipeann go
-dúnta ar iarratais shainráite ar cheachtar ID, lena n-áirítear IDanna samhla a bhfuil slais rompu agus ailiasanna marthanacha,
-le HTTP `410` agus an cód **PROVIDER_RETIRED** sula ndéantar aon iarratas réamhtheachtach.
+Chun comhad a aistriú tar éis easpórtála dúchais, uaslódáil an comhad a roghnaigh tú go `POST /v1/files` agus faigh a bhearta ó `GET /v1/files/{id}/content` ag baint úsáide as an eochair API céanna. Stóráiltear an t-uaslódáil faoin eochair sin mar chomhad arna sholáthar ag an úsáideoir.
 
-Cuireann an t-aistriú `168_retire_chatgpt_web.sql` leac thuama ar naisc soláthraí a mheaitseálann agus
-neamhbhailíonn sé léasanna a seisiún gníomhach. Caomhnaíonn sé stair na nasc agus liostaí ceadaithe eochracha API;
-ní chuireann sé rochtain ionaid le liosta ceadaithe. Ní mheaitseálann an scor seo soláthraí Codex ná
-a naisc.
+### Teorainneacha adapter brabhsálaí áitiúil
+
+Nochtann na bealaí comhrá gníomhacha do `chatgpt-web` agus `gemini-web` `adapter_limits` i `GET /v1/models` agus i gcatalóg an deais. Déanann na luachanna seo cur síos ar láimhseáil iarratais ag OmniRoute. Déanann na réimsí comharthaí cur síos fós ar chomhthéacs na samhla agus ar na teorainneacha cumraithe. Is é `null` an réimse `account_context_window` ar leith toisc nach féidir leis an gcatalóg fuinneog chomhthéacs an chuntais sínithe isteach a dhearbhú.
+
+- Ullmhaíonn ChatGPT Web suas le 24,000 aonad cód UTF-16 de réir réamhshocraithe. Socraigh `CHATGPT_WEB_MAX_PROMPT_CHARS` ar luach ó 4,000 go 200,000 chun an teorainn a athrú; tuairiscíonn an réimse `max_prepared_prompt_characters` an luach in úsáid. Diúltaítear do theachtaireacht aonair ró-mhór ó úsáideoirí agus d’fhéadfaí bailchríoch a chur ar sheanchastaí i stair níos mó. Scrúdaíonn an t-oiriúnóir ceangaltáin ar fud na staire a cuireadh isteach. Glacann sé suas le 10 gceangaltán, 20 MiB in aghaidh an íomhá, 50 MiB in aghaidh an chomhaid eile, agus 50 MiB san iomlán.
+- Glacann Gemini Web (`gweb`) le ceangaltáin ón teachtaireacht úsáideora deiridh. Cuireann an t-oiriúnóir teorainn leis an teachtaireacht ag 10 gceangaltán, 100 MiB in aghaidh an chomhaid neamhfhíse agus 2 GiB in aghaidh an fhíseáin. Tuairiscíonn an réimse `max_total_video_seconds` an socrú `GEMINI_WEB_MAX_VIDEO_SECONDS` áitiúil, a mhainníonn go 300 soicind. Baineann sé le MP4, MOV (QuickTime) agus 3GP (3GPP), na formáidí atá liostaithe i `video_duration_limit_mime_types`. Diúltaíonn an t-oiriúnóir comhaid sna formáidí seo mura bhfuil sé in ann a ré a léamh. Seol ceangaltán níos luaithe arís má theastaíonn a bhfuil ann ó ghníomh leantach.
+
+### Scor soláthraí coitianta
+
+D'éirigh [#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) an cur chun feidhme coitianta a bhí ann roimhe seo a scor toisc nach bhféadfaí a bhunáit a ghlanadh. Déanann imirce `168_retire_chatgpt_web.sql` leaca uaighe na naisc roimhe seo agus neamhbhailítear a léasanna seisiúin ghníomhacha agus stair nasc agus liostaí ceadúnaithe API-eochair á gcaomhnú. Teipeann fós ar iarratais sainráite `cgpt-web`, lena n-áirítear múnla IDs réamhshocrú slais agus ailiasanna marthanacha, le HTTP `410` agus cód**PROVIDER_RETIRED** roimh aon iarratas in aghaidh an tsrutha.
+
+## gréasán ChatGPT (Codex)
+
+Déanann `chatgpt-web-codex` (alias `cgpt-codex`) droichid Codex Freagraí a iompú trí sheisiún brabhsálaí ChatGPT fíordheimhnithe. Tá sé neamhspleách ar an adapter `chatgpt-web` coitianta agus úsáideann sé an cur i bhfeidhm MIT faoi deara faoi `open-sse/vendor/codex-chatgpt-web/`, athnuachan trí in aghaidh an tsrutha v4.0.7 gealltanas `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Réamhriachtanais
 
@@ -130,7 +133,7 @@ cúltaca HTTP/SSE sula nascann sé leis an bhfoinse réamhtheachtach. Téann an 
 
 ## Fíorú
 
-Rith rialuithe an tsoláthraí gan an soláthraí scortha a agairt:
+Rith na rialuithe soláthraí gan an soláthraí scortha a agairt:
 
 ```bash
 node --import tsx/esm --test \\
@@ -139,7 +142,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Tá cosaintí aischéimnithe don scor le fáil sna comhaid seo:
+Cónaíonn gardaí cúlchéimnithe scoir i:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

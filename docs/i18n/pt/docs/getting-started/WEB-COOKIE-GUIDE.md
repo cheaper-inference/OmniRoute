@@ -4,184 +4,184 @@
 
 ---
 
-Os fornecedores Web Cookie permitem que o OmniRoute utilize um serviço de IA através da sua sessão existente no browser, em vez de uma chave de API. São úteis quando já tem acesso a um serviço através do respetivo site e pretende que o OmniRoute utilize a mesma sessão autenticada.
+Os fornecedores de cookies da Web permitem que OmniRoute utilize um serviço AI através da sessão existente do browser, em vez de uma chave API. São úteis quando já tem acesso a um serviço através do seu site e pretende que OmniRoute utilize a mesma sessão autenticada.
 
-Ao contrário dos fornecedores que utilizam chaves de API, os fornecedores Web Cookie autenticam-se através das credenciais que o seu browser envia para o site.
+Ao contrário dos fornecedores de chaves API, os fornecedores de cookies da Web autenticam-se utilizando as credenciais que o seu navegador envia para o site.
 
 ---
 
-# Antes de Começar
+## Antes de começar
 
-> **Importante:** Copie sempre as credenciais de um **pedido de rede em tempo real**, **não** do armazenamento de cookies do seu browser.
+> **Importante:** Copie sempre as credenciais de um** pedido de rede ao vivo** ,** não** do armazenamento de cookies do seu navegador.
 
-Muitos problemas de autenticação são causados pela cópia de cookies a partir do local errado.
+Muitos problemas de autenticação são causados pela cópia de cookies do local errado.
 
-## NÃO copie do Armazenamento de Cookies
+### Faça uma cópia NOT do Cookie Storage
 
-A maioria dos browsers disponibiliza os cookies armazenados através de:
+A maioria dos navegadores expõe os cookies armazenados através de:
 
 ```
 DevTools
-→ Application (ou Storage)
+→ Application (or Storage)
 → Cookies
 ```
 
-Embora estes cookies pareçam estar corretos, podem estar:
+Embora estes cookies pareçam corretos, podem ser:
 
-- desatualizados
-- incompletos
-- sem cookies que são enviados apenas em pedidos autenticados
+- obsoleto
+- incompleto
+- cookies em falta enviados apenas em pedidos autenticados
 
-A utilização destes valores pode causar falhas de autenticação, mesmo que pareçam válidos.
+A utilização destes valores pode causar falhas de autenticação mesmo que pareçam válidos.
 
-## Copie de um Pedido em Tempo Real
+### Copiar de um pedido ativo
 
-Em alternativa, utilize os cookies de um pedido bem-sucedido:
+Em vez disso, utilize os cookies de um pedido bem-sucedido:
 
 ```
 DevTools
 → Network
-→ Atualize a página
-→ Abra um pedido de chat ou de conversa
+→ Refresh the page
+→ Open a chat or conversation request
 → Request Headers
 → Cookie
 ```
 
-O cabeçalho de pedido `Cookie` contém as informações de autenticação exatas que o seu browser utilizou com êxito.
+O cabeçalho do pedido `Cookie` contém as informações exatas de autenticação que o seu navegador utilizou com sucesso.
 
-Para a maioria dos fornecedores Web Cookie, este é o valor que deve ser colado no OmniRoute.
+Para a maioria dos fornecedores de Web Cookie, este é o valor que deve ser colado em OmniRoute.
 
 ---
 
-# Configuração Geral
+## Configuração geral
 
-O processo de configuração é o mesmo para a maioria dos fornecedores Web Cookie.
+O processo de configuração é o mesmo para a maioria dos fornecedores de cookies Web.
 
-1. Inicie sessão no site do fornecedor.
-2. Abra as Ferramentas de Programador do browser.
-3. Abra o separador **Network**.
+1. Faça login no site do fornecedor.
+2. Abra as ferramentas de programador do navegador.
+3. Abra o** Rede** guia.
 4. Atualize a página.
-5. Abra um pedido autenticado de chat ou de conversa.
+5. Abra um chat autenticado ou um pedido de conversação.
 6. Copie as credenciais de autenticação necessárias.
-7. Abra o OmniRoute.
-8. Aceda a **Fornecedores → Adicionar Fornecedor**.
-9. Selecione o seu fornecedor Web Cookie.
+7. Abra OmniRoute.
+8. Vá para** Fornecedores → Adicionar Fornecedor** .
+9. Selecione o seu fornecedor de cookies da Web.
 10. Cole as credenciais.
-11. Clique em **Testar Ligação**.
-12. Guarde o fornecedor.
+11. Clique** Conexão de teste** .
+12. Salve o fornecedor.
 
 As credenciais exatas necessárias dependem do fornecedor.
 
 ---
 
-# Formatos de Credenciais dos Fornecedores
+## Formatos de credenciais de fornecedor
 
-Diferentes sites armazenam a autenticação de formas distintas. Alguns requerem apenas cookies, enquanto outros podem requerer cabeçalhos ou tokens adicionais.
+Diferentes sites armazenam a autenticação de forma diferente. Alguns requerem apenas cookies, enquanto outros podem exigir cabeçalhos ou tokens adicionais.
 
-| Fornecedor                      | Formato das Credenciais             | Guia do Fornecedor               |
-| ------------------------------- | ----------------------------------- | -------------------------------- |
-| Claude Web                      | Cabeçalho completo do pedido Cookie | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Cabeçalho Cookie completo           | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(verificar)_                       |                                  |
-| Copilot Web                     | _(verificar)_                       | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | access_token WS + chathubPath       | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(verificar)_                       |                                  |
-| ...                             | ...                                 | ...                              |
+| Provedor                        | Formato da credencial                  | Guia do prestador                |
+| ------------------------------- | -------------------------------------- | -------------------------------- |
+| Claude Web                      | Cabeçalho completo do pedido de cookie | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Cabeçalho completo do cookie           | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(verificar)_                          |                                  |
+| Copilot Web                     | _(verificar)_                          | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath          | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(verificar)_                          |                                  |
+| ...                             | ...                                    | ...                              |
 
-> Atualize esta tabela à medida que forem adicionados novos fornecedores Web Cookie ou que os fornecedores existentes alterem os seus requisitos de autenticação.
+> Atualize esta tabela à medida que forem adicionados novos fornecedores de cookies Web ou que os fornecedores existentes alterem os seus requisitos de autenticação.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-O NoTrack ([notrack.ai](https://notrack.ai)) é uma plataforma gratuita de chat para consumidores que não requer registo — a sessão é criada anonimamente na primeira visita e mantida através de três cookies: `uid`, `si_usr_id` e `si_ses_id`. O OmniRoute encaminha o mesmo endpoint `/api/dispatch` através de um único identificador de modelo (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) é uma plataforma de chat gratuita para o consumidor, sem necessidade de registo — a sessão é criada anonimamente na primeira visita e persiste através de três cookies: `uid`, `si_usr_id` e `si_ses_id`. OmniRoute faz proxy do mesmo endpoint `/api/dispatch` através de um único ID de modelo (`notrack-c`, alias `ntw`).
 
-### Passos para estabelecer ligação
+#### Passos para ligar
 
-1. Abra [notrack.ai](https://notrack.ai) no seu navegador e permita que o cookie de sessão anónima seja definido.
-2. Abra **Ferramentas de Programador → Rede**, atualize a página e clique em qualquer pedido `/api`.
-3. Em **Cabeçalhos do Pedido**, copie o valor completo do cabeçalho `Cookie`.
-4. No OmniRoute, aceda a **Fornecedores → Adicionar Fornecedor → NoTrack Web (Gratuito)**.
-5. Cole a cadeia do cookie no campo `apiKey` e selecione **Guardar**.
+1. Abra [o notrack.ai](https://notrack.ai) no seu navegador e deixe o cookie de sessão anónima ser definido.
+2. Aberto**DevTools →** , atualize a página e clique em qualquer pedido `/api`.
+3. Em** Solicitar cabeçalhos** , copie o valor completo do cabeçalho `Cookie`.
+4. Em OmniRoute, vá para** Fornecedores → Adicionar Fornecedor → NoTrack Web (Grátis)** .
+5. Cole a string do cookie no campo `apiKey` e** Guardar** .
 
-O OmniRoute extrai `uid`, `si_usr_id` e `si_ses_id` da cadeia colada e reconstrói um cabeçalho `Cookie` limpo contendo apenas esses pares — além de `nt_session` (o token `ntk_…` definido para contas com sessão iniciada), quando presente. Se algum dos três estiver em falta, a cadeia original colada é reencaminhada sem alterações, para que os operadores possam experimentar formatos alternativos.
+OmniRoute extrai `uid`, `si_usr_id` e `si_ses_id` da string colada e reconstrói um cabeçalho `Cookie` limpo com apenas os pares — mais `nt_session` (o token `ntk_…` definido para contas com sessão iniciada) quando presentes. Se algum dos três estiver em falta, a string colada será encaminhada inalterada. A verificação de ligação avisa quais estão em falta, assim como o erro quando NoTrack recusa um pedido. O texto sem nenhum dos quatro cookies não é enviado.
 
-### Identificadores de modelo
+#### IDs de modelo
 
-| Identificador de modelo | Nome de apresentação | Notas                                                       |
-| ----------------------- | -------------------- | ----------------------------------------------------------- |
-| `notrack-c`             | NoTrack C            | Predefinição — o modelo de encaminhamento a montante `C`.   |
-| `C`                     | NoTrack C            | Alias de `notrack-c` (código de encaminhamento a montante). |
-| `notrack`               | NoTrack C            | Alias de `notrack-c`.                                       |
-| `ntw`                   | NoTrack C            | Alias curto de `notrack-c`.                                 |
+| ID do modelo | Nome de exibição | Notas                                                       |
+| ------------ | ---------------- | ----------------------------------------------------------- |
+| `notrack-c`  | NoTrack C        | Padrão — o modelo de despacho a montante `C`.               |
+| `C`          | NoTrack C        | Alias para `notrack-c` (código de despacho upstream bruto). |
+| `notrack`    | NoTrack C        | Alias para `notrack-c`.                                     |
+| `ntw`        | NoTrack C        | Apelido curto para `notrack-c`.                             |
 
-Os quatro identificadores de modelo correspondem ao mesmo modelo de encaminhamento a montante (`C`).
+Todos os quatro IDs de modelo são mapeados para o mesmo modelo de despacho upstream (`C`).
 
-### Opções do pedido
+#### Opções de solicitação
 
 O executor aceita estes campos opcionais no corpo do pedido:
 
-| Campo do corpo        | Predefinição | Finalidade                                                                           |
-| --------------------- | ------------ | ------------------------------------------------------------------------------------ |
-| `notrack_mode`        | `usual`      | Modo de encaminhamento (cadeia de formato livre; o serviço aceita `usual`, …)        |
-| `notrack_max_turns`   | `6`          | Número de interações internas que o serviço pode efetuar antes de responder.         |
-| `notrack_chat_id`     | `null`       | Retoma um chat existente no serviço (omita para iniciar um novo chat).               |
-| `notrack_attachments` | `[]`         | Matriz de descritores de anexos do serviço, transmitida sem alterações.              |
-| `notrack_regenerate`  | `false`      | Defina como `true` para solicitar uma resposta regenerada para a interação anterior. |
+| Campo corporal        | Predefinição | Finalidade                                                                     |
+| --------------------- | ------------ | ------------------------------------------------------------------------------ |
+| `notrack_mode`        | `usual`      | Modo de envio (string de formato livre; o upstream aceita `usual`,…)           |
+| `notrack_max_turns`   | `6`          | Número de voltas internas que o upstream pode realizar antes de responder.     |
+| `notrack_chat_id`     | `null`       | Retomar um chat upstream existente (omitir para um novo chat).                 |
+| `notrack_attachments` | `[]`         | Matriz de passagem de descritores de anexos upstream.                          |
+| `notrack_regenerate`  | `false`      | Configure `true` para solicitar uma resposta regenerada para o turno anterior. |
 
-### Capacidades
+#### Capacidades
 
-- Conclusões de chat **com e sem streaming**.
-- **Chamadas de ferramentas** — defina `tools: [...]` no pedido; o executor serializa-as num contrato de envelope de chamada de ferramenta e converte as respostas do modelo novamente em `tool_calls` da OpenAI.
-- **`response_format`** — existe suporte para `json_object` e `json_schema`. O executor extrai o primeiro objeto JSON da resposta do modelo e converte-o numa cadeia antes de o devolver.
-- **Indicação de raciocínio** — o executor emite um delta `reasoning` quando o serviço a montante envia um evento `thinking`.
+- **Streaming e não streaming** conclusões de chat.
+- **Chamada de ferramenta** — set `tools: [...]` na solicitação; o executor serializa-os num contrato de envelope de chamada de ferramenta e analisa as respostas do modelo de volta em OpenAI `tool_calls`.
+- **`response_format`** — `json_object` e `json_schema` são suportados. O executor extrai o primeiro objeto JSON da resposta do modelo e restringe-o antes de devolver.
+- **Dica de raciocínio** — o executor emite um delta `reasoning` quando o upstream envia um evento `thinking`.
 
-### Limitações
+#### Limitações
 
-- O serviço a montante impõe quotas de utilização anónima — quando são excedidas, o executor devolve um erro 429 com uma mensagem clara.
-- Todos os identificadores de modelo correspondem ao mesmo modelo de encaminhamento a montante; não existe seleção por modelo.
-- O executor não chama o endpoint `/api/chats` do serviço a montante, pelo que o histórico de chats e as sessões não são geridos automaticamente. Utilize `notrack_chat_id` para retomar um chat existente no serviço a montante.
+- O upstream impõe quotas de utilização anónimas — quando desarmado, o executor apresenta um 429 com uma mensagem amigável.
+- Todos os IDs de modelo são resolvidos para o mesmo modelo de despacho upstream; não há opção por modelo.
+- O executor não chama o endpoint `/api/chats` a partir do upstream, pelo que o histórico/sessões de chat não são geridos automaticamente. Utilize `notrack_chat_id` para retomar um chat upstream existente.
 
 ---
 
-# O que os fornecedores de cookies da Web podem e não podem fazer
+## O que os fornecedores de cookies da Web podem e não podem fazer
 
-Os fornecedores de cookies da Web reutilizam a interface de chat de um site. **Não** disponibilizam as mesmas capacidades que as APIs oficiais.
+Os fornecedores de cookies da Web reutilizam a interface de chat de um website. Eles fazem** não** fornecem os mesmos recursos que o APIs oficial.
 
-## Suportado
+### Suportado
 
-- Autenticação através da sessão existente do navegador
-- Acesso aos modelos disponíveis através da sua conta
-- Transmissão contínua das respostas do chat
-- Não é necessária uma chave de API
+- Autenticar utilizando a sua sessão existente do navegador
+- Aceda aos modelos disponíveis através da sua conta
+- Transmitir respostas de chat
+- Nenhuma chave API necessária
 
-## Não suportado
+### Não compatível
 
-- Chamada de funções
-- Chamada de ferramentas
+- Chamada de função
+- Chamada de ferramenta
 - Edição automática de ficheiros
-- Fluxos de trabalho de IDE com agentes
-- Funcionalidades exclusivas da API
+- Fluxos de trabalho agentes IDE
+- Recursos somente API
 
-Este é o comportamento esperado e **não** é um erro.
+Este é um comportamento esperado e é** não** um bug.
 
-Se precisar de executar ferramentas, editar ficheiros automaticamente ou utilizar outros fluxos de trabalho com agentes, use um **fornecedor com chave de API** em vez de um fornecedor Web Cookie.
-
----
-
-# Ressalva sobre a validação
-
-Um **Test Connection** ou uma validação de cookies bem-sucedidos apenas confirmam que as credenciais fornecidas parecem estar no formato esperado.
-
-Até que o Issue #7857 seja resolvido, uma validação bem-sucedida **não garante** que o fornecedor consiga efetuar a autenticação.
-
-Se a autenticação continuar a falhar, confirme que copiou as credenciais de um pedido de rede ativo, em vez de as copiar do armazenamento de cookies do navegador.
+Se precisar de execução de ferramentas, edição automática de ficheiros ou outros fluxos de trabalho de agentes, utilize um** Fornecedor de chave de API** em vez de um fornecedor de cookies da Web.
 
 ---
 
-# Resolução de problemas
+## Advertência de validação
 
-## Falha na autenticação
+Um sucesso** Conexão de teste** ou a validação de cookies verifica apenas se as credenciais fornecidas parecem estar no formato esperado.
 
-Confirme que as credenciais foram copiadas de:
+Até que o problema #7857 seja resolvido, uma validação bem-** não garante** que o fornecedor será autenticado com sucesso.
+
+Se a autenticação ainda falhar, verifique se copiou as credenciais de um pedido de rede ativo em vez do armazenamento de cookies do navegador.
+
+---
+
+## Solução de problemas
+
+### Falha na autenticação
+
+Verifique se as credenciais foram copiadas de:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-e **não** de:
+e** não** de:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## O cookie funciona no navegador, mas não no OmniRoute
+### O cookie funciona no browser, mas não no OmniRoute
 
-Alguns fornecedores incluem cookies que apenas são enviados durante pedidos autenticados.
+Alguns fornecedores incluem cookies que são enviados apenas durante pedidos autenticados.
 
-Copie novamente as credenciais de um novo pedido de rede depois de abrir uma conversa com êxito.
-
----
-
-## Sessão expirada
-
-Os fornecedores Web Cookie utilizam a sessão existente do navegador.
-
-Se a sessão do navegador expirar ou se terminar a sessão, terá de copiar um novo conjunto de credenciais. Para automatizar a renovação de cookies para fornecedores Web suportados, consulte a ferramenta complementar [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Copie novamente as credenciais de um novo pedido de rede após abrir uma conversa com êxito.
 
 ---
 
-## O teste de ligação é bem-sucedido, mas os pedidos falham
+### Sessão expirada
 
-Até que o Issue #7857 seja resolvido, passar na validação não garante que o pedido de autenticação seja bem-sucedido.
+Os fornecedores de cookies da Web utilizam a sessão existente do seu navegador.
 
-Copie novamente as suas credenciais de um novo pedido autenticado antes de continuar a resolução de problemas.
+Se a sessão do seu browser expirar ou se sair, tem de copiar um novo conjunto de credenciais. Para automatizar a renovação de cookies para fornecedores Web compatíveis, consulte a ferramenta complementar [Extensão de sincronização de sessão do navegador](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## O ChatGPT Web falha com "Unsupported ChatGPT integrity dependency"
+### A ligação de teste é aprovada, mas os pedidos falham
+
+Até que o problema #7857 seja resolvido, passar na validação não garante que o pedido de autenticação seja bem-sucedido.
+
+Copie novamente as suas credenciais de um novo pedido autenticado antes de solucionar problemas adicionais.
+
+---
+
+### ChatGPT Web falha com “Dependência de integridade ChatGPT não suportada”
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-A credencial está correta — esse erro tem origem na ponte, não na sessão. O chatgpt.com atribui os respetivos
-IDs de módulo em cada implementação, e a ponte fixava anteriormente o ID do auxiliar Sentinel que instancia, pelo que uma
-recompilação do chatgpt.com que alterasse o nome do auxiliar fazia com que todas as interações falhassem, embora o cookie continuasse válido. Voltar a autorizar
-a ligação não resolve o problema.
+A credencial está boa — o erro vem da ponte, não da sessão. chatgpt.com atribui os seus IDs de módulo por implantação, e a ponte utilizada para fixar o ID do auxiliar do Sentinel que instancia, pelo que uma reconstrução do chatgpt.com que renomeou o auxiliar quebrou a cada turno enquanto o cookie permanecia válido. Autorizar novamente a ligação não pode resolver o problema.
 
-As compilações que resolvem o módulo através do próprio runtime da página não fixam nenhum ID e não são afetadas por este problema. Se vir o
-erro, atualize o OmniRoute e volte a executar a verificação da ligação.
+As compilações que resolvem o módulo através do próprio tempo de execução da página não fixam nenhum id e não o atingem. Se vir o erro, atualize OmniRoute e execute novamente a verificação de ligação.
 
 ---
 
-# Exemplo de fornecedor
+## Exemplo de fornecedor
 
-Para obter um guia passo a passo completo e específico de um fornecedor, consulte:
+Para obter um passo a passo completo específico do fornecedor, consulte:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-O guia do Claude Web demonstra o processo completo de configuração de um fornecedor Web Cookie e serve como implementação de referência.
+O guia Claude Web demonstra o processo completo de configuração de um fornecedor de cookies Web e serve como implementação de referência.
 
 ---
 
-# Boas práticas
+## Melhores práticas
 
 - Copie as credenciais de um novo pedido autenticado.
 - Evite reutilizar cookies antigos.
-- Mantenha a sessão do navegador ativa enquanto utiliza fornecedores Web Cookie.
+- Mantenha a sessão do seu navegador ativa enquanto utiliza fornecedores de cookies da Web.
 - Trate os cookies copiados como credenciais confidenciais.
-- Utilize fornecedores com chave de API quando precisar de chamadas de funções ou de fluxos de trabalho com agentes.
+- Utilize fornecedores de chaves API quando precisar de chamadas de função ou fluxos de trabalho de agentes.

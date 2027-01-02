@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Typy na straně vykreslovacího modulu žijí v `electron/types.d.ts`.
+`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Psaní na straně rendereru žije v `electron/types.d.ts`.
 
 ## IPC most (`preload.js`)
 
@@ -177,17 +177,21 @@ Trval na `<DATA_DIR>/server.env`. `DATA_DIR` řeší:
 
 ## Vyhledávání souborů prostředí
 
-Před spuštěním serveru se vybere hlavní proces (`getPreferredEnvFilePath()` v `electron/main.js`).** jeden** `.env` soubor: první z nich, který existuje.
+Před spuštěním serveru se vybere hlavní proces (`readEnvFile()` v `electron/lib/envFileRules.js`).** jeden** `.env` soubor: první z nich, který existuje.
 
 1. `$DATA_DIR/.env`, když je `DATA_DIR` nastaveno v prostředí, se kterým byla aplikace spuštěna.
 2. `<resolved DATA_DIR>/.env` s použitím stejných výchozích hodnot jako výše: `%APPDATA%\omniroute\.env` na Windows, `$XDG_CONFIG_HOME/omniroute/.env` nebo `~/.omniroute/.env` na Linux a macOS.
-3. `.env` v pracovním adresáři procesu.
+3. `.env` v pracovním adresáři procesu, složce, ze které byla aplikace otevřena.
 
-Hlavní proces čte pouze tento soubor; pozdější kandidáti se neslučují. Prostředí serveru je pak vytvořeno s touto prioritou (nejvyšší první):
+První dva mohou nastavit každou proměnnou. Třetí se řídí stejným pravidlem jako příkazový řádek: může nastavit pouze `REQUIRE_API_KEY` (pro zapnutí), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` a `FORCE_COLOR`. Když má další řádky, zpráva je pojmenuje a zobrazí soubor, do kterého je přesunout. V bezhlavém režimu jména jdou pouze do protokolu. Pokud je jeden z řádků `DATA_DIR`, zapište do nového souboru úplnou cestu k této složce.
+
+Hlavní proces čte pouze soubor, který vybral; pozdější kandidáti nejsou začleněni. Prostředí serveru je pak vytvořeno s touto prioritou (nejvyšší první):
 
 1. Prostředí procesu Electron (proměnné zděděné z čehokoli, co spustilo aplikaci).
 2. Vybraný soubor `.env`.
 3. `<DATA_DIR>/server.env` (tajemství bootstrapu výše).
+
+Prázdná hodnota nikdy nenahradí hodnotu z nižší úrovně, takže `JWT_SECRET=` v kopii `.env.example` ponechá uložené tajemství v použití.
 
 Prostředí procesu je zachyceno při spuštění aplikace, takže systémová nebo uživatelská proměnná prostředí nastavená za běhu aplikace (včetně doby, kdy sedí v zásobníku po zavření okna) se nedostane na server, dokud není aplikace zcela ukončena a znovu spuštěna. U knobů runtime, jako je `CONTEXT_LENGTH_<PROVIDER>` (viz [Proměnné prostředí: Délka kontextu podle poskytovatele](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), upřednostňujte soubor `.env` a poté úplně ukončete (zásobník,** Přestat** ) a znovu spustit.
 
@@ -197,6 +201,15 @@ Prostředí procesu je zachyceno při spuštění aplikace, takže systémová n
 - macOS: `titleBarStyle: "hiddenInset"`, semafor na `{ x: 16, y: 16 }`.
 - Windows/Linux: nativní titulní pruh.
 - Tlačítko Zavřít se minimalizuje do zásobníku; nabídka zásobníku má** Otevřete OmniRoute** ,** Otevřete řídicí panel** (externí prohlížeč),** Port serveru** podnabídka,** Zkontrolujte aktualizace** ,** Přestat** .
+
+### Běh bez okna
+
+Spusťte aplikaci pomocí `--headless` a spusťte její server bez okna a bez ikony na hlavním panelu. Neotevře se vám prohlížeč: otevřete řídicí panel na `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` také vypne palubní desku (viz [Bezhlavý režim](./HEADLESS.md) ).
+
+- **Napište přesně `true`.** Server a CLI také přijímají `1`, `yes` a `on`. V aplikaci tyto hodnoty otevřou okno na `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Nastavte jej v prostředí, ze kterého se aplikace spouští.** Soubor `.env` se dostane na server, ale ne do okna, takže se objeví stejná chyba, dokonce i se `true`.
+- **Chcete-li zkontrolovat, zda běží,** otevřít `http://127.0.0.1:20128/api/monitoring/health`. Opětovné spuštění aplikace nic neukáže.
+- **Chcete-li to zastavit,** použijte terminál, který spustil aplikaci. Bez podnosu není** Přestat** a aplikace tam vytiskne `Press Ctrl+C to terminate the process.` když je její server připraven.
 
 ## Zásady zabezpečení obsahu
 

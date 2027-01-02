@@ -75,7 +75,7 @@ Todos os ficheiros rastreados na raiz do repositório (`git ls-files | grep -v /
 | Ficheiro    | Finalidade                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------------ |
 | `AGENTS.md` | Fonte única de verdade para cada assistente AI : convenções, portas de qualidade, regras rígidas |
-| `CLAUDE.md` | Deltas específicos do Código Claude; importa `AGENTS.md`                                         |
+| `CLAUDE.md` | Claude Code–deltas específicos; importa `AGENTS.md`                                              |
 | `GEMINI.md` | Deltas específicos de Gémeos; aponta de volta para `AGENTS.md`                                   |
 
 Os separadores aninhados também existem junto ao código que descrevem: `open-sse/services/AGENTS.md` e `src/lib/db/AGENTS.md`.
@@ -87,7 +87,7 @@ Os separadores aninhados também existem junto ao código que descrevem: `open-s
 | `package.json`             | manifesto npm: scripts, dependências, `engines`, `workspaces`, `files` publicado                        |
 | `package-lock.json`        | Árvore de dependências bloqueada                                                                        |
 | `pnpm-workspace.yaml`      | lista de espaços de trabalho pnpm (`packages/*`, `open-sse`) e lista de permissões de compilação nativa |
-| `.npmrc` / `.npmignore`    | configuração do npm e exclusões de publicação                                                           |
+| `.npmrc` / `.npmignore`    | configuração do npm e exclusões de publicações                                                          |
 | `.node-version` / `.nvmrc` | Pins de versão do nó para gestores de versão                                                            |
 | `flake.nix` / `flake.lock` | Nix dev shell e o seu bloqueio                                                                          |
 | `Makefile`                 | Atalhos `make` que delegam nos scripts npm                                                              |
@@ -116,14 +116,14 @@ Os separadores aninhados também existem junto ao código que descrevem: `open-s
 | `eslint.complexity.config.mjs`            | Configuração autónoma apenas com núcleo `complexity` + `max-lines-per-function` (utilizado por testes)          |
 | `prettier.config.mjs` / `.prettierignore` | regras e exclusões Prettier                                                                                     |
 | `.editorconfig`                           | Padrões do editor (recuo de 2 espaços)                                                                          |
-| `.markdownlint.json`                      | Lint de marcação consultiva (`npm run lint:md`)                                                                 |
+| `.markdownlint.json`                      | Markdown consulting lint (`npm run lint:md`), ficheiros que ignora no `.markdownlint-cli2.jsonc`                |
 | `.vale.ini`                               | Lint de prosa consultiva (`npm run lint:prose`), vocabulário em `.vale/`                                        |
 
 ### Testes, avaliação e cobertura
 
 | Ficheiro                      | Finalidade                                                                                                |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `vitest.config.ts`            | jsdom Vitest : `npm run test:vitest:ui` (painel `.tsx`, ganchos, testes memory/skills )                   |
+| `vitest.config.ts`            | suite jsdom Vitest : `npm run test:vitest:ui` (painel `.tsx`, ganchos, testes memory/skills )             |
 | `vitest.mcp.config.ts`        | Conjunto Vitest do nó: `npm run test:vitest` (servidor MCP, autoCombo, combo, API `.spec.ts`)             |
 | `vitest.quarantine.config.ts` | Executa os ficheiros em quarentena listados em `config/quality/vitest-exclusions.json`                    |
 | `vitest.e2e-live.config.ts`   | Conjuntos Vitest de servidor activo (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
@@ -138,7 +138,7 @@ Os separadores aninhados também existem junto ao código que descrevem: `open-s
 | Ficheiro                          | Finalidade                                                                           |
 | --------------------------------- | ------------------------------------------------------------------------------------ |
 | `Dockerfile`                      | Imagem em vários estágios (`builder` → `runner-base` → `runner-web` / `runner-cli*`) |
-| `Dockerfile.bun`                  | Imagem alternativa no tempo de execução Bun (construída por `docker-publish.yml`)    |
+| `Dockerfile.bun`                  | Imagem alternativa no tempo de execução Bun (criada por `docker-publish.yml`)        |
 | `docker-compose.yml`              | Composição padrão com perfis (base, web, cli, host, memória, cliproxyapi,…)          |
 | `docker-compose.prod.yml`         | Instância separada de instantâneo de produção na porta 20130                         |
 | `docker-compose.selfhost.yml`     | Auto-host de loopback de um comando (pares com `.env.selfhost.example`)              |
@@ -239,7 +239,7 @@ Aproximadamente 90 subpastas mais cerca de 90 módulos de nível superior. Grupo
 | OAuth e credenciais          | `oauth/` (fornecedores/, serviços/, utilitários/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`         | `resolvePublicCred()` (documento do operador, não veiculado publicamente)                                                                   |
 | Segurança e governação       | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                      |
 | Recursos do agente           | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
-| Plug-ins e serviços          | `plugins/`, `services/` (instaladores e supervisores de serviços incorporados)                                      | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
+| Plug-ins e serviços          | `plugins/`, `services/` (instaladores e supervisores de serviços integrados)                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                          |
 | Encaminhamento e resiliência | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                     |
 | Proxies e redes              | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, módulos de túnel                               | [PROXY_GUIDE](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE](../ops/TUNNELS_GUIDE.md)                                                              |
 | Trabalhos e agendamento      | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                             |
@@ -277,7 +277,7 @@ Módulos de nível superior que vale a pena conhecer:
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Mecanismo de política                                                                                                                                          |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Decisões alternativas, política de bloqueio, regras de custos                                                                                                  |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Cache de quota e persistência de instantâneo                                                                                                                   |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Cache de quotas e persistência de snapshot                                                                                                                     |
 | `domain/assessment/`                                           | Avaliação do modelo (avaliador, categorizador, autocurador)                                                                                                    |
 | `server/authz/`                                                | Pipeline de autorização e proteção de rotas (`routeGuard.ts`) — ver [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | resolução de origem Public/MCP/WS e CORS — ver [CORS.md](../security/CORS.md)                                                                                  |
@@ -560,8 +560,9 @@ Matriz completa: `CONTRIBUTING.md` → "Executar testes" e [COVERAGE_PLAN.md](..
 | Percurso                                           | Finalidade                                                                                                      |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Gráfico Helm (`Chart.yaml`, `values.yaml`, modelos para implantação, serviço, entrada, PVC, segredo, configmap) |
-| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, `secret.example.yaml`)                          |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Sobreposições específicas de cluster (entrada, classe de armazenamento, recursos, sondagens)                    |
+| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, network policy, `secret.example.yaml`)          |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Sobreposições específicas de cluster (classe de armazenamento, recursos, análises)                              |
+| `deploy/kubernetes/components/`                    | Ative o Ingress para ingress-nginx ou Traefik, cada um com a sua regra de permissão NetworkPolicy               |
 
 Ver [KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 

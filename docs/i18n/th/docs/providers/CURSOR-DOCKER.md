@@ -113,8 +113,8 @@ ID ที่มีคำต่อท้ายระบุระดับ effort 
 การนำเข้าเฉพาะ access token ยังคงใช้งานได้ แต่จะหมดอายุหากไม่มี refresh token —
 ให้นำเข้าใหม่เมื่อแชตส่งคืนข้อผิดพลาดเกี่ยวกับการยืนยันตัวตน
 
-## เนื้อหาที่เกี่ยวข้อง
+## ที่เกี่ยวข้อง
 
-- คำแนะนำสำหรับ Zed บน Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- เอกสารอ้างอิงการเข้าสู่ระบบ Cursor ของ OpenCodex (ภายนอก):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker คำแนะนำ: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- การอ้างอิงการเข้าสู่ระบบ OpenCodex Cursor (ภายนอก):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

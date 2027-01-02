@@ -91,11 +91,11 @@
 
 ## Axis B — ریلے روٹنگ بیک اینڈ (ڈسپیچ سائیڈ)
 
-صرف ریلے پراکسی پاتھ `/api/v1/relay/chat/completions` ڈسپیچ بیک اینڈ کو منتخب کرتا ہے۔ مرکزی `/api/v1/chat/completions` سطح کبھی بھی `routingBackend.ts` مشورہ نہیں کرتی ہے۔
+ریلے پراکسی پاتھ `/api/v1/relay/chat/completions` ایک ڈسپیچ بیک اینڈ کو منتخب کرتا ہے۔ `/v1/chat/completions` اور `/v1/messages` ایک ہی ترتیب کو `src/shared/services/bifrost/bifrostRouting.ts` کے ذریعے پڑھیں اور مقامی پائپ لائن پر کچھ درخواستیں رکھیں: [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) دیکھیں۔
 
 - **انتخاب** (`resolveRelayRoutingBackend`): ایک واحد عالمی env ٹوگل — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} اگر سیٹ نہیں کیا گیا تو، `auto` جب Bifrost کو کنفیگر کیا جائے تو + فعال ہے، ورنہ `ts`۔
 - **سلوک:**
-  - `bifrost` (زبردستی): بفروسٹ کی ناکامی → hard `502`، کوئی فال بیک نہیں۔
+  - `bifrost` (زبردستی): Bifrost کی ناکامی → hard `502`، کوئی فال بیک نہیں۔ ایک درخواست جو مقامی رہتی ہے (ایک ریڈیکشن سوئچ آن ہے، یا ایجنٹ گارڈ کلائنٹ کو مسترد کر دے گا) مقامی پائپ لائن کے ذریعہ پیش کی جاتی ہے۔
   - `auto`: Bifrost کو آزمائیں، failure/cooldown پر خاموشی سے مقامی تک پہنچ جائیں۔
   - `ts` / پوسٹ فال بیک: مقامی `open-sse` translator/executor پائپ لائن۔
 - **کولڈاؤن:** `bifrostCooldown.ts` میں per-`baseUrl` کی ناکامی کولڈاؤن۔

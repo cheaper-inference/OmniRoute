@@ -68,7 +68,7 @@
 
 LOCAL_ONLY ዱካዎች ንዑስ ስብስብም ከloopback መድረስ ይቻላል እና ጥያቄው `manage` ወሰን (ወይም `admin`)ን ያካተተ ሜታዳታው MAY የሚይዝ ከሆነ ብቻ ነው `Authorization: Bearer <api-key>` የተቀረጸው መንገድ በ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` በኩል በመንገዱ ላይ በግልፅ ተዘግቷል ስለዚህ የማንኛውም አዲስ LOCAL_ONLY መንገድ ነባሪ ጥብቅ-loopback ይቀራል። ያልተረጋገጡ ጥያቄዎች እና የማያስተዳድሩ ቁልፎች ያላቸው ጥያቄዎች አሁንም በ `403 LOCAL_ONLY` ውድቅ ይደረጋሉ።
 
-ነባሪው ማለፍ የሚችሉ ቅድመ ቅጥያዎች `/api/mcp/` እና `/api/resilience/connections` ናቸው። ሁለተኛው ተነባቢ-ብቻ JSON ነው ምንም የሚወልደው; ለተረጋገጠ ዳሽቦርድ ክፍለ ጊዜ ወይም ለ `manage` ቁልፍ Resilience > Connections በሩቅ ዳሽቦርድ (የሚተዳደር ለምሳሌ ዋሻ፣ ተገላቢጦሽ ፕሮክሲ) እንዲጭን በዝርዝሩ ላይ ይገኛል፣ ማንነቱ ያልታወቀ የርቀት ደዋይ ደግሞ `requireLogin=false` በሚሆንበት ጊዜም `403 LOCAL_ONLY` — ያገኛል። የራሱን ዝርዝር ያከማቸ ጭነት ያንን ዝርዝር ያስቀምጣል። `/api/cli-tools/runtime/` እና `/api/services/` ሆን ብለው የተገለሉ የዘፈቀደ ንዑስ ሂደቶችን (`npm install`፣ `node`) ሊፈጥሩ ስለሚችሉ ነው፣ ይህም የ LOCAL_ONLY እርከን ለመከላከል ያለው ትክክለኛ CVE ክፍል ነው።
+ነባሪው ማለፍ የሚችሉ ቅድመ ቅጥያዎች `/api/mcp/` እና `/api/resilience/connections` ናቸው። ሁለተኛው ተነባቢ-ብቻ JSON ነው ምንም የሚወልደው; ለተረጋገጠ ዳሽቦርድ ክፍለ ጊዜ ወይም ለ `manage` ቁልፍ Resilience > Connections በሩቅ ዳሽቦርድ (የሚተዳደር ለምሳሌ ዋሻ፣ ተገላቢጦሽ ፕሮክሲ) እንዲጭን በዝርዝሩ ላይ ይገኛል፣ ማንነቱ ያልታወቀ የርቀት ደዋይ ደግሞ `requireLogin=false` በሚሆንበት ጊዜ `403 LOCAL_ONLY` — ያገኛል። የራሱን ዝርዝር ያከማቸ ጭነት ያንን ዝርዝር ያስቀምጣል። `/api/cli-tools/runtime/` እና `/api/services/` ሆን ብለው የተገለሉ የዘፈቀደ ንዑስ ሂደቶችን (`npm install`፣ `node`) ሊፈጥሩ ስለሚችሉ ነው፣ ይህም የ LOCAL_ONLY እርከን ለመከላከል ያለው ትክክለኛ CVE ክፍል ነው።
 
 #### የንባብ ዘዴ ነፃነቶች
 
@@ -131,12 +131,13 @@ OmniRoute ከተገላቢጦሽ ተኪ ወይም መሿለኪያ ጀርባ (ngin
 | `/api/providers/health-autopilot/actions` | የራስ-ሙከራ ማስተካከያ እርምጃዎችን ያከናውናል                          |
 | `/api/settings/obsidian`                  | Mints እንደገና ጥቅም ላይ ሊውል የሚችል WebDAV creds ለማንኛውም ቮልት ስር |
 | `/api/relay/tokens`                       | ሚንትስ፣ ዝርዝሮች፣ አርትዖቶች እና የማስተላለፊያ ቶከኖችን ይሽራል።            |
+| `/api/cli/tokens`                         | CLI መዳረሻ ቶከኖችን ይፈጥራል፣ ይዘረዝራል እና ይሽራል።                  |
 | `/api/agent-skills/generate`              | በአስተናጋጁ ላይ የክህሎት ማህደሮችን ይጽፋል እና ይቆርጣል                  |
 | `/api/skills/marketplace/install`         | ለእያንዳንዱ ቁልፍ ሁለንተናዊ ችሎታ ይጭናል።                           |
 | `/api/skills/skillssh/install`            | ለእያንዳንዱ ቁልፍ ሁለንተናዊ ችሎታ ይጭናል።                           |
 | `/api/cli-tools/apply`                    | የኦፕሬተሩን አስተናጋጅ CLI ውቅረት እንደገና ይጽፋል                     |
 | `/api/cli-tools/guide-settings`           | በመመሪያ የሚመሩ CLI ውቅር ፋይሎችን ይጽፋል                          |
-| `/api/cli-tools/hermes-agent-settings`    | የ Hermes ወኪል ውቅረት ይጽፋል                                 |
+| `/api/cli-tools/hermes-agent-settings`    | የ Hermes ወኪል ውቅረትን ይጽፋል                                |
 | `/api/cli-tools/backups`                  | CLI ውቅር ምትኬዎችን ወደነበረበት ይመልሳል እና ይሰርዛል                  |
 | `/api/log-export`                         | ምዝግብ ማስታወሻዎችን ወደ የተዋቀረ መድረሻ ይልካል።                      |
 | `/api/restart`                            | የአገልጋዩን ሂደት እንደገና ያስጀምራል።                              |
@@ -152,6 +153,16 @@ OmniRoute ከተገላቢጦሽ ተኪ ወይም መሿለኪያ ጀርባ (ngin
 ### ትኩስ የተጫነ ቡትስተራፕ loopback-ብቻ — በእውነተኛ አቻ እንጂ `Host` አይደለም።
 
 ምንም የአስተዳደር ይለፍ ቃል ካልተዋቀረ (እና ምንም `INITIAL_PASSWORD` የለም)፣ `isAuthRequired()` በ `src/shared/utils/apiAuth.ts` ውስጥ ማንነቱ ያልታወቀ የቡት ማሰሪያ ክፍት ያደርገዋል።** ለ loopback እኩዮች ብቻ** . Loopback ከታመኑት የአቻ ምልክቶች እንደ ቅደም ተከተላቸው ይወሰናል፡ ማስመሰያው-የታተመ እውነተኛ TCP አቻ (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`፣ ፖሊሲው የሚያየው)፣ የቧንቧው የራሱ `AUTHZ_HEADER_PEER_LOCALITY` ፍርድ (የመሄጃ ተቆጣጣሪዎች የሚያዩት፣ `OMNIROUTE_PEER_STAMP_TOKEN` ሲዘጋጅ ብቻ ነው የሚታመነው) ወይም ለቀጥታ ደዋዮች እውነተኛ የሶኬት አቻ። `Host` / `nextUrl.hostname` በፍፁም አልተማከሩም እና የመጀመሪያው የይለፍ ቃል መፃፍ (`POST /api/settings/require-login`) ለእያንዳንዱ የኔትወርክ አቻ (GHSA-7pq4-8pvv-rx7r) ከመክፈት ይልቅ በተመሳሳይ ገደብ ውስጥ ነው። `managementPolicy` የራሱን `peerContext` ብይን በግልፅ አሳልፏል፣ ስለዚህ የ ORIGINAL (ቅድመ-ስትሪፕ) ጥያቄ ራስጌዎች በጭራሽ አይወስኑም።
+
+### አገልጋዩ ወደ ራሱ እንዲልክ ይጠይቃል
+
+ከአገልጋዩ ወደ አንዱ የአስተዳዳሪ መንገዶች ጥሪ የውስጥ ምልክት ያስፈልገዋል፣ ይህም መተግበሪያው በራሱ ይጨምራል። ምልክቱ ከሌለ፣ ከደንበኛው API በስተቀር እያንዳንዱ ደረጃ ጥሪውን እንደ የርቀት ይቆጥረዋል፡-
+
+- `scripts/dev/peer-stamp.mjs` ይህ ሂደት የተከፈተባቸውን ግንኙነቶች ያውቃል እና ጥያቄውን በ `OWN_PROCESS_HEADER` ማህተም ያስቀምጣል፣ በ `PEER_IP_HEADER` በተመሳሳይ የሂደት ምልክት የተጠበቀ። `peerContext.ts` ከዚያም "loopback አይደለም, አይደለም LAN" ይመልሳል.
+- ከራሱ የአስተዳደር መንገዶች አንዱን የሚጠራው የመተግበሪያው ኮድ `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`) ይጨምረዋል ይህም ምልክቱ ነው እና የአካባቢውን ፍርድ ይጠብቃል። ጠሪው አድራሻውን ሊያዘጋጅ በሚችል ጥያቄ ላይ በጭራሽ አይጨምሩት። የ API አሳሹም ይጨምራል፡ ጥያቄው ወደዚህ አገልጋይ ሄዶ የደዋይውን አድራሻ ይይዛል። ምልክቱ ለ loopback እና የዚህ ማሽን IP አድራሻዎች ነው `OMNIROUTE_BASE_URL` የአስተናጋጅ ስም ሲኖረው ጥሪው እንደ የርቀት ይቆጠራል።
+- አካባቢያዊ ሂደትን ሊጀምር የሚችል ደንበኛ API መንገድ `AUTHZ_HEADER_OWN_PROCESS_CALL` ያነባል.
+
+ተመሳሳዩ የመግቢያ ነጥብ የ authz ቧንቧ መስመር ብቻ የሚጽፋቸውን ራስጌዎች ያስወግዳል እና 400 `.` ወይም `..` ክፍል በጥሬው ወይም በመቶ-የተመሰጠረ መንገድ ላይ ይመልሳል። ለ `/anthropic`፣ `/openai`፣ `/metrics`፣ `/debug` እና `/.env` በ `next.config.mjs` ውስጥ እንደገና ይጽፋሉ ቋሚ መድረሻን ይጠቀማሉ።
 
 ### ደረጃ 3 — MANAGEMENT (ነባሪ)
 
@@ -203,12 +214,13 @@ managementPolicy.evaluate(ctx)
 
 ## ፋይሎች
 
-| ፋይል                                          | ዓላማ                    |
-| -------------------------------------------- | ---------------------- |
-| `src/server/authz/routeGuard.ts`             | ቋሚዎች እና ረዳት ፈንክሽኖች     |
-| `src/server/authz/policies/management.ts`    | የግምገማ ሎጂክ              |
-| `tests/unit/authz/routeGuard.test.ts`        | ለደረጃ ረዳቶች unit ሙከራዎች   |
-| `tests/unit/authz/management-policy.test.ts` | ለevaluate() unit ሙከራዎች |
+| ፋይል                                          | ዓላማ                  |
+| -------------------------------------------- | -------------------- |
+| `src/server/authz/routeGuard.ts`             | ቋሚ እና ረዳት ተግባራት      |
+| `src/server/authz/policies/management.ts`    | የግምገማ አመክንዮ          |
+| `scripts/dev/peer-stamp.mjs`                 | በመግቢያው ላይ የታመኑ ማህተሞች |
+| `tests/unit/authz/routeGuard.test.ts`        | ለደረጃ ረዳቶች የክፍል ሙከራዎች |
+| `tests/unit/authz/management-policy.test.ts` | ለግምገማ() የክፍል ሙከራዎች   |
 
 ## በ OpenAPI ውስጥ የደህንነት ደረጃዎችን መመዝገብ
 

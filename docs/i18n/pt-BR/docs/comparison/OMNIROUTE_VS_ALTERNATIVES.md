@@ -19,7 +19,7 @@ Comparação objetiva de recursos com roteadores AI de código aberto populares.
 | **Nível 1/2/3 substituto (assinatura → barato → grátis)** |                     ✅ + UI                     |        manual         |        n/a        |     manual      |
 | **Compressão de token**                                   | Pilha de 12 motores (RTK + Caveman + LLMLingua) |        nenhum         |      nenhum       |     nenhum      |
 | **Geração multimodal (speech/music/video)**               |                       ✅                        |          ❌           |     passagem      |       ❌        |
-| **Servidor MCP integrado**                                |         ferramentas ✅ 110, 33 escopos          |          ❌           |        ❌         |       ❌        |
+| **Servidor MCP integrado**                                |            ✅ com escopos por chave             |          ❌           |        ❌         |       ❌        |
 | **protocolo A2A**                                         |                ✅ 6 habilidades                 |          ❌           |        ❌         |       ❌        |
 | **Memória (vetor FTS5 + )**                               |                       ✅                        |          ❌           |        ❌         |       ❌        |
 | **Guarda-corpos (PII, injeção, visão)**                   |                       ✅                        |        parcial        |        ❌         |     ✅ pago     |

@@ -177,17 +177,21 @@ Persistito fino a `<DATA_DIR>/server.env`. `DATA_DIR` si risolve in:
 
 ## Ricerca di file di ambiente
 
-Prima di generare il server, il processo principale (`getPreferredEnvFilePath()` in `electron/main.js`) seleziona** uno** `.env` file: il primo di questi che esiste.
+Prima di generare il server, il processo principale (`readEnvFile()` in `electron/lib/envFileRules.js`) seleziona** uno** `.env` file: il primo di questi che esiste.
 
 1. `$DATA_DIR/.env`, quando `DATA_DIR` è impostato nell'ambiente con cui è stata avviata l'app.
 2. `<resolved DATA_DIR>/.env`, utilizzando le stesse impostazioni predefinite di cui sopra: `%APPDATA%\omniroute\.env` su Windows, `$XDG_CONFIG_HOME/omniroute/.env` o `~/.omniroute/.env` su Linux e macOS.
-3. `.env` nella directory di lavoro del processo.
+3. `.env` nella directory di lavoro del processo, la cartella da cui è stata aperta l'app.
 
-Il processo principale legge solo quel file; i candidati successivi non vengono uniti. L'ambiente server viene quindi creato con questa precedenza (prima il più alto):
+I primi due possono impostare ogni variabile. Il terzo segue la stessa regola della riga di comando: può impostare solo `REQUIRE_API_KEY` (per accenderlo), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` e `FORCE_COLOR`. Quando ha altre righe, un messaggio le nomina e mostra il file in cui spostarle. Nella modalità headless i nomi vanno solo nel registro. Se una delle righe è `DATA_DIR`, scrivi il percorso completo di quella cartella nel nuovo file.
 
-1. L'ambiente del processo Electron (variabili ereditate da qualunque cosa abbia lanciato l'app).
+Il processo principale legge solo il file selezionato; i candidati successivi non vengono uniti. L'ambiente server viene quindi creato con questa precedenza (prima il più alto):
+
+1. L'ambiente del processo Electron (variabili ereditate da qualunque cosa abbia avviato l'app).
 2. Il file `.env` selezionato.
 3. `<DATA_DIR>/server.env` (i segreti del bootstrap sopra).
+
+Un valore vuoto non ne sostituisce mai uno di livello inferiore, quindi `JWT_SECRET=` in una copia di `.env.example` lascia in uso il segreto salvato.
 
 L'ambiente del processo viene acquisito all'avvio dell'app, quindi una variabile di sistema o di ambiente utente impostata mentre l'app è in esecuzione (anche mentre si trova nella barra delle applicazioni dopo la chiusura della finestra) non raggiunge il server finché l'app non viene completamente chiusa e riavviata. Per le manopole di runtime come `CONTEXT_LENGTH_<PROVIDER>` (vedi [Variabili d'ambiente: lunghezza del contesto per provider](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), preferisci il file `.env`, quindi esci completamente (vassoio,** Esentato** ) e rilanciare.
 
@@ -197,6 +201,15 @@ L'ambiente del processo viene acquisito all'avvio dell'app, quindi una variabile
 - macOS: `titleBarStyle: "hiddenInset"`, semaforo a `{ x: 16, y: 16 }`.
 - Windows/Linux: barra del titolo nativa.
 - Il pulsante Chiudi viene ridotto a icona nel vassoio; il menu del vassoio ha** Apri OmniRoute** ,** Apri Dashboard** (browser esterno),** Porta del server** sottomenu,** Controlla gli aggiornamenti** ,** Esentato** .
+
+### Correre senza finestra
+
+Avvia l'app con `--headless` per eseguire il suo server senza finestre e senza icone nella barra delle applicazioni. Non ti apre un browser: apri la dashboard su `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` spegne anche il dashboard (vedi [Modalità Headless](./HEADLESS.md) ).
+
+- **Scrivi esattamente `true`.** Il server e CLI accettano anche `1`, `yes` e `on`. Nell'app, questi valori aprono la finestra su `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Impostalo nell'ambiente da cui viene avviata l'app.** Un file `.env` raggiunge il server ma non la finestra, quindi appare lo stesso errore, anche con `true`.
+- **Per verificare che funzioni,** apri `http://127.0.0.1:20128/api/monitoring/health`. Riavviare l'app non mostra nulla.
+- **Per fermarlo,** utilizzare il terminale che ha avviato l'app. Senza vassoio non c'è** Esentato** menu e l'app stamperà `Press Ctrl+C to terminate the process.` lì quando il suo server sarà pronto.
 
 ## Politica sulla sicurezza dei contenuti
 
@@ -294,7 +307,7 @@ Env esegue l'override: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `E
 
 ## Firma del codice
 
-`electron/package.json` lo fa** non** trasferire direttamente le credenziali di firma. Passali tramite env vars a `electron-builder`:
+`electron/package.json` lo fa** non** trasferire direttamente le credenziali per la firma. Passali tramite env vars a `electron-builder`:
 
 ### macOS
 

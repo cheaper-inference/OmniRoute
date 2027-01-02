@@ -64,7 +64,7 @@
 
 ## አቅራቢ በሞዴል ስሞች (`catalogProviderInName`)
 
-የመርጦ መግቢያ ቡሊያን፣ በነባሪነት `false` ፣ የሞዴሉን `name` ብቻ ለሚያሳዩ ደንበኞች ወደ (#20369፣ #4516) የሚወስደውን ረድፍ የትኛውን አቅራቢ መለየት አይችልም። `true` ሲሆን በሕዝብ ዝርዝር ውስጥ ያለው እያንዳንዱ የአቅራቢ ረድፍ `name` በ ` · <Provider>` ያበቃል፣ ለምሳሌ `Claude Haiku 5.5 · OpenRouter`። ይህ መለያ እንዲነቃ የ `MODEL_CATALOG_INCLUDE_NAMES` ባንዲራ ያስፈልገዋል፣ እሱም ነባሪው ነው። ያ ባንዲራ ሲሰናከል ዝርዝሩ `name` ከእያንዳንዱ ረድፍ ያስወግደዋል፣ ስለዚህ ቅጥያው `catalogProviderInName` እውነት ቢሆንም እንኳ አይታይም።
+የመርጦ መግቢያ ቡሊያን፣ በነባሪነት `false` ፣ የሞዴሉን `name` ብቻ ለሚያሳዩ ደንበኞች ወደ (#20369፣ #4516) የሚወስደውን ረድፍ የትኛውን አቅራቢ መለየት አይችልም። `true` ሲሆን በህዝባዊ ዝርዝር ውስጥ ያለው እያንዳንዱ አቅራቢ `name` በ `· <Provider>` በሚከተለው ቦታ ያበቃል፣ ለምሳሌ `Claude Haiku 5.5 · OpenRouter`። ይህ መለያ እንዲነቃ የ `MODEL_CATALOG_INCLUDE_NAMES` ባንዲራ ያስፈልገዋል፣ እሱም ነባሪው ነው። ያ ባንዲራ ሲሰናከል ዝርዝሩ `name` ከእያንዳንዱ ረድፍ ያስወግደዋል፣ ስለዚህ ቅጥያው `catalogProviderInName` እውነት ቢሆንም እንኳ አይታይም።
 
 ወደ ውስጥ ቀይር** Settings → Routing → ሞዴሎች API ዝርዝር** ወይም በ `PATCH /api/settings {"catalogProviderInName": true}`.
 

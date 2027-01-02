@@ -8,7 +8,7 @@ OmniRoute integroituu kolmeen CLI työkaluluokkaan, jotka on jaettu kolmelle omi
 
 | Sivu            | Reitti                  | Käsite                                                                              | Laskea          |
 | --------------- | ----------------------- | ----------------------------------------------------------------------------------- | --------------- |
-| **CLI -koodit** | `/dashboard/cli-code`   | Koodaustyökalut, joita osoitat OmniRoute (asiakas → CLI → OmniRoute → Provider)     | 26              |
+| **CLI-koodit**  | `/dashboard/cli-code`   | Koodaustyökalut, joita osoitat OmniRoute (asiakas → CLI → OmniRoute → Provider)     | 25              |
 | **CLI Agentit** | `/dashboard/cli-agents` | Autonomiset agentit, joita osoitat OmniRoute (sama virtaus, laajempi soveltamisala) | 11              |
 | **ACP Agentit** | `/dashboard/acp-agents` | CLIs että OmniRoute syntyy taustaohjelmaksi stdio/ACP kautta (käänteinen virtaus)   | katso rekisteri |
 
@@ -105,42 +105,45 @@ rajapinnalle ilman muita lisätty kohde aiheuttaa testikokonaisuuden epäonnistu
 
 ---
 
-## 1. CLI Coden katalogi (28 työkalua)
+## 1. CLI Coden katalogi (30 työkalua)
 
 Kaikki työkalut, jotka näkyvät `/dashboard/cli-code`. Ne, joissa on `baseUrlSupport: none` on kytketty MITM tai manuaalisen oppaan kautta mukautetun URL sijasta:
 
-| id              | nimi                            | myyjä                    | baseUrlSupport | configType           | acpSpawnable |
-| --------------- | ------------------------------- | ------------------------ | -------------- | -------------------- | ------------ |
-| claude          | Claude koodi                    | Anthropic                | koko           | env                  | totta        |
-| koodeksi        | OpenAI Codex CLI                | OpenAI                   | koko           | mukautettu           | totta        |
-| zcode           | ZCode (GLM -koodaussuunnitelma) | Z.ai                     | ei yhtään      | mukautettu           | väärä        |
-| cline           | Cline                           | OSS (entinen Claude Dev) | koko           | mukautettu           | totta        |
-| kilo            | Kilo koodi                      | Kilo-Org                 | koko           | mukautettu           | väärä        |
-| roo             | Roo Code                        | Roo (OSS)                | koko           | opas                 | väärä        |
-| jatkaa          | Jatkaa                          | jatka.dev                | koko           | opas                 | väärä        |
-| auttaja         | Aideri                          | OSS (P. Gauthier)        | koko           | opas                 | totta        |
-| takoa           | ForgeCode                       | Antinomia HQ             | koko           | mukautettu           | totta        |
-| jcode           | jcode                           | 1jehuang (OSS)           | koko           | mukautettu           | väärä        |
-| deepseek-tui    | DeepSeek TUI                    | Hunter Bown (OSS)        | koko           | mukautettu           | väärä        |
-| koodivalas      | CodeWhale                       | hmbown (OSS)             | koko           | mukautettu           | väärä        |
-| avoin koodi     | OpenCode                        | Poikkeama (entinen SST)  | koko           | opas                 | totta        |
-| droidi          | Tehdasdroidi                    | Tehdas AI                | osittainen     | opas                 | väärä        |
-| lentoperämies   | GitHub Copilot CLI              | GitHub/MS                | koko           | mukautettu           | väärä        |
-| kursori-cli     | Cursor CLI                      | Mikä tahansa pallo       | osittainen     | opas                 | totta        |
-| kuore           | Kuore                           | leonardcser (OSS)        | koko           | mukautettu           | väärä        |
-| pi              | Pi (pi-koodausagentti)          | M. Zechner (OSS)         | koko           | mukautettu           | väärä        |
-| grok rakentaa   | Grok Build                      | xAI                      | koko           | mukautettu           | väärä        |
-| murskata        | Murskata                        | OSS (viehätys)           | koko           | mukautettu           | väärä        |
-| qwen            | Qwen koodi                      | Alibaba                  | koko           | opas                 | totta        |
-| openclaude      | OpenClaude                      | Gitlawb (OSS)            | koko           | opas                 | väärä        |
-| zed             | Zed                             | Zed Industries           | koko           | opas                 | väärä        |
-| kohdistin       | Cursor                          | Mikä tahansa pallo       | ei yhtään      | opas                 | väärä        |
-| antigravitaatio | Antigravity                     | Google                   | ei yhtään      | mitm                 | väärä        |
-| hermes          | Hermes                          | Nous Research            | ei yhtään      | opas                 | väärä        |
-| kiro            | Kiro AI                         | Amazon                   | ei yhtään      | mitm                 | väärä        |
-| mukautettu      | Mukautettu CLI                  | —                        | koko           | räätälöity rakentaja | väärä        |
+| id              | nimi                           | myyjä                    | baseUrlSupport | configType           | acpSpawnable |
+| --------------- | ------------------------------ | ------------------------ | -------------- | -------------------- | ------------ |
+| claude          | Claude Code                    | Anthropic                | koko           | env                  | totta        |
+| koodeksi        | OpenAI Codex CLI               | OpenAI                   | koko           | mukautettu           | totta        |
+| zcode           | ZCode (GLM-koodaussuunnitelma) | Z.ai                     | ei yhtään      | mukautettu           | väärä        |
+| cline           | Cline                          | OSS (entinen Claude Dev) | koko           | mukautettu           | totta        |
+| kilo            | Kilo koodi                     | Kilo-Org                 | koko           | mukautettu           | väärä        |
+| roo             | Roo Code                       | Roo (OSS)                | koko           | opas                 | väärä        |
+| jatkaa          | Jatkaa                         | jatka.dev                | koko           | opas                 | väärä        |
+| auttaja         | Aideri                         | OSS (P. Gauthier)        | koko           | opas                 | totta        |
+| takoa           | ForgeCode                      | Antinomia HQ             | koko           | mukautettu           | totta        |
+| jcode           | jcode                          | 1jehuang (OSS)           | koko           | mukautettu           | väärä        |
+| deepseek-tui    | DeepSeek TUI                   | Hunter Bown (OSS)        | koko           | mukautettu           | väärä        |
+| koodivalas      | CodeWhale                      | hmbown (OSS)             | koko           | mukautettu           | väärä        |
+| avoin koodi     | OpenCode                       | Poikkeama (entinen SST)  | koko           | opas                 | totta        |
+| droidi          | Factory Droid                  | Tehdas AI                | osittainen     | opas                 | väärä        |
+| lentoperämies   | GitHub Copilot CLI             | GitHub/MS                | koko           | mukautettu           | väärä        |
+| kursori-cli     | Cursor CLI                     | Mikä tahansa pallo       | osittainen     | opas                 | totta        |
+| kuore           | Kuore                          | leonardcser (OSS)        | koko           | mukautettu           | väärä        |
+| pi              | Pi (pi-koodausagentti)         | M. Zechner (OSS)         | koko           | mukautettu           | väärä        |
+| grok rakentaa   | Grok Build                     | xAI                      | koko           | mukautettu           | väärä        |
+| murskata        | Crush                          | OSS (viehätys)           | koko           | mukautettu           | väärä        |
+| qwen            | Qwen koodi                     | Alibaba                  | koko           | opas                 | totta        |
+| openclaude      | OpenClaude                     | Gitlawb (OSS)            | koko           | opas                 | väärä        |
+| atomikoodi      | AtomCode                       | AtomGit (OSS)            | koko           | opas                 | väärä        |
+| mistral-vibe    | Mistral Vibe CLI               | Mistral AI               | koko           | mukautettu           | totta        |
+| zed             | Zed                            | Zed Industries           | koko           | opas                 | väärä        |
+| kohdistin       | Cursor                         | Mikä tahansa pallo       | ei yhtään      | opas                 | väärä        |
+| antigravitaatio | Antigravity                    | Google                   | ei yhtään      | mitm                 | väärä        |
+| hermes          | Hermes                         | Nous Research            | ei yhtään      | opas                 | väärä        |
+| kiro            | Kiro AI                        | Amazon                   | ei yhtään      | mitm                 | väärä        |
+| mukautettu      | Mukautettu CLI                 | —                        | koko           | räätälöity rakentaja | väärä        |
 
 Työkaluissa, joissa on `baseUrlSupport: "partial"` kojelautakortissa on merkki "⚠ Base URL parcial".
+
 ---
 
 ## 2. CLI Agents Catalog (11 työkalua)
@@ -684,10 +687,10 @@ omniroute setup --add-provider \
 
 Tunnistetut ympäristömuuttujat ei-interaktiiviselle asennukselle:
 
-| Var                 | Tarkoitus                                                                         |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Palveluntarjoajan API -avain (sidottu `--api-key` :hen Commander `.env()` kautta) |
-| `DATA_DIR`          | Ohita OmniRoute -datahakemisto                                                    |
+| Var                 | Tarkoitus                                                                        |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Palveluntarjoajan API-avain (sidottu `--api-key` :hen Commander `.env()` kautta) |
+| `DATA_DIR`          | Ohita OmniRoute-datahakemisto                                                    |
 
 Kaikki muut ei-interaktiiviset syötteet välitetään lippuina, ei ympäristömuuttujina: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (katso yllä olevat `omniroute setup` -asetukset).
 
@@ -724,11 +727,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ovat API-ensimmäisiä ja toimivat siksi aktiivista paikallista tai etäkontekstia vastaan. Tunnistetietojen syötteen tulee käyttää `--credential-stdin` tai `--credential-env`; `--dry-run --json` raportoi vain redaktoidut presence/shape. `providers available` lukee OmniRoute -luettelon; `providers list/test/test-all/validate` säilyttää paikallisen SQLite käyttäytymisensä eivätkä vaadi palvelimen olevan käynnissä.
+`providers add/import/auth/edit/remove` ovat API-ensimmäisiä ja toimivat siksi aktiivista paikallista tai etäkontekstia vastaan. Tunnistetietojen syötteen tulee käyttää `--credential-stdin` tai `--credential-env`; `--dry-run --json` raportoi vain redaktoidut presence/shape. `providers available` lukee OmniRoute-luettelon; `providers list/test/test-all/validate` lukee tämän koneen tietokantaa eivätkä vaadi palvelimen olevan käynnissä. Etäpalvelimen osalta katso [Komennot, jotka jäävät koneellesi](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Jos haluat mukautetun OpenAI- tai Anthropic-yhteensopivan solmun, liitä valtuustiedot solmuun ID, jonka `omniroute nodes add` palauttaa käyttämällä `omniroute keys add "$NODE_ID" --stdin`. Tämä vaatii käynnissä olevan palvelimen ja hallinnan todennuksen aktiiviselle kontekstille. CLI käyttää `POST /api/providers`, joka vahvistaa solmun ja kopioi sen päätepisteen asetukset yhteyteen. Puuttuva solmu, valtuutusvirhe tai palvelin ei ole käytettävissä, palauttaa virheilmoituksen luomatta paikallista varatunnistetietoa.
 
-`nodes add --base-url` asettaa solmun päätepisteen; se eroaa palvelimen osoitteesta `OMNIROUTE_BASE_URL`:ssä. Käytä OpenAPI tiedostoille `omniroute openapi dump --format json --out ./openapi.json`; yleinen `--output` valitsee CLI -näytön muotoilun, ei kohdetiedoston nimeä.
+`nodes add --base-url` asettaa solmun päätepisteen; se eroaa palvelimen osoitteesta `OMNIROUTE_BASE_URL`:ssä. Käytä OpenAPI tiedostoille `omniroute openapi dump --format json --out ./openapi.json`; yleinen `--output` valitsee CLI-näytön muotoilun, ei kohdetiedoston nimeä.
 
 ### Palautus ja nollaus
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` on** vain paikallinen** (suora SQLite -luku, ei HTTP -reittiä) ja tarkoituksellisesti prints/writes** selkeä teksti** `apiKey`/`accessToken`/`refreshToken`/`idToken` arvot — joka on ominaisuus, ei vika. Tietokannasta ei lueta mitään, eikä salausta pureta ilman `--force`. Stderr-varoitusbanneri tulostuu aina ennen kuin tekstiä lähetetään. Vaatii `STORAGE_ENCRYPTION_KEY` asettamisen. Kenttä, jonka salauksen purkaminen ei onnistu (vanhentunut avain, vioittunut salateksti), raportoidaan `<field>DecryptFailed: true` sen sijaan, että koko vienti keskeytettäisiin tai taustalla oleva virhe vuotaisi.
+`auth export` on** vain paikallinen** (suora SQLite-luku, ei HTTP-reittiä) ja tarkoituksellisesti prints/writes** selkeä teksti** `apiKey`/`accessToken`/`refreshToken`/`idToken` arvot — joka on ominaisuus, ei vika. Tietokannasta ei lueta mitään, eikä salausta pureta ilman `--force`. Stderr-varoitusbanneri tulostuu aina ennen kuin tekstiä lähetetään. Vaatii `STORAGE_ENCRYPTION_KEY` asettamisen. Kenttä, jonka salauksen purkaminen ei onnistu (vanhentunut avain, vioittunut salateksti), raportoidaan `<field>DecryptFailed: true` sen sijaan, että koko vienti keskeytettäisiin tai taustalla oleva virhe vuotaisi.
 
 ### Muut alikomennot
 
@@ -790,15 +793,15 @@ omniroute completion                   # Generate shell completion
 
 ### Yhteiset liput
 
-| Lippu               | Kuvaus                                                        |
-| ------------------- | ------------------------------------------------------------- |
-| `--no-open`         | Älä avaa selainta automaattisesti käynnistyksen yhteydessä    |
-| `--port <n>`        | Ohita API portti (oletus 20128)                               |
-| `--mcp`             | Suorita MCP palvelimena stdion kautta ( IDEs:lle)             |
-| `--non-interactive` | CI -tila (ei kehotteita; lukee env/flags)                     |
-| `--json`            | Koneluettava JSON -tulostus (lääkäri, palveluntarjoajat jne.) |
-| `--help`, `-h`      | Näytä komentokohtainen ohje                                   |
-| `--version`, `-v`   | Tulosta asennettu versio                                      |
+| Lippu               | Kuvaus                                                       |
+| ------------------- | ------------------------------------------------------------ |
+| `--no-open`         | Älä avaa selainta automaattisesti käynnistyksen yhteydessä   |
+| `--port <n>`        | Ohita API portti (oletus 20128)                              |
+| `--mcp`             | Suorita MCP palvelimena stdion kautta ( IDEs:lle)            |
+| `--non-interactive` | CI-tila (ei kehotteita; lukee env/flags)                     |
+| `--json`            | Koneluettava JSON-tulostus (lääkäri, palveluntarjoajat jne.) |
+| `--help`, `-h`      | Näytä komentokohtainen ohje                                  |
+| `--version`, `-v`   | Tulosta asennettu versio                                     |
 
 ---
 

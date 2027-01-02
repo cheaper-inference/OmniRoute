@@ -405,17 +405,19 @@ Pogoste pretvorbe:
 
 ---
 
-## Strežnik MCP
+## strežnik MCP
 
-`open-sse/mcp-server/` implementira strežnik **Model Context Protocol**:
+`open-sse/mcp-server/` implementira** Model Context Protocol** strežnik:
 
-- **110 orodij** (upravljanje ponudnikov, kombinacije, pomnilnik, predpomnilnik, stiskanje, posredniški strežnik, veščine, igrifikacija, vtičniki, Notion, Obsidian, lokalni korpus)
-- **3 prenosi**: stdio, SSE, Streamable HTTP
-- **33 obsegov** za natančno določanje pooblastil
+- **Orodja** (upravljanje ponudnika, kombinacije, pomnilnik, predpomnilnik, stiskanje, proxy, veščine, igrifikacija, vtičniki, Notion, Obsidian, lokalni korpus)
+- **3 prevozi** : stdio, SSE, pretočni HTTP
+- **Območja** za natančno avtorizacijo
 
-### Registracija orodij
+[MCP-SERVER.md](MCP-SERVER.md) ima trenutno število orodij.
 
-Orodja so registrirana kot samostojne datoteke v `open-sse/mcp-server/tools/`, pri čemer vsaka izvaža ime, shemo, obravnavalnik in obseg:
+### Registracija orodja
+
+Orodja so registrirana kot samostojne datoteke v `open-sse/mcp-server/tools/`, pri čemer vsako izvaža ime, shemo, upravljalnik in obseg:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Prenosi
+### Prevozi
 
 ```ts
-// stdio (uporaba prek CLI-ja)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (pretočno pošiljanje na osnovi HTTP-ja)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (sodobni MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Pooblastila
+### Pooblastilo
 
-Vsak klic orodja gre skozi preverjanje obsegov (`open-sse/mcp-server/auth/`):
+Vsak klic orodja gre skozi preverjanje obsega (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -488,13 +490,13 @@ Ta obravnava:
 
 `open-sse/config/` vsebuje konfiguracijski sloj:
 
-| Datoteka                      | Namen                                                |
-| ----------------------------- | ---------------------------------------------------- |
-| `providerRegistry.ts`         | Register modela klepeta prek kataloga 590 ponudnikov |
-| `providerModels.ts`           | Vzdevki modela, preslikava formata                   |
-| `constants.ts`                | Časovne omejitve, omejitve, statusne kode            |
-| `defaultThinkingSignature.ts` | Privzeti podpis razmišljanja Claude                  |
-| `modelStrip.ts` (v storitvah) | Odstranjevanje polja na ponudnika                    |
+| Datoteka                      | Namen                                                 |
+| ----------------------------- | ----------------------------------------------------- |
+| `providerRegistry.ts`         | Register modelov klepeta prek kataloga 590 ponudnikov |
+| `providerModels.ts`           | Vzdevki modela, preslikava formata                    |
+| `constants.ts`                | Časovne omejitve, omejitve, statusne kode             |
+| `defaultThinkingSignature.ts` | Privzeti podpis razmišljanja Claude                   |
+| `modelStrip.ts` (v storitvah) | Odstranjevanje polja na ponudnika                     |
 
 ### Shema registra ponudnika
 

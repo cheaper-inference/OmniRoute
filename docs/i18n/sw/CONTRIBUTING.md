@@ -166,7 +166,7 @@ Mawanda (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,9 +224,9 @@ Maelezo ya chanjo:
 
 Kabla ya kufungua PR, tumia [Njia ya Dhahabu ya Mchango](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ili kutekeleza kitanzi kilicholengwa kwa ulichobadilisha. Kitengo kamili cha kitengo (kilichogawanywa katika CI, angalia [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, sakafu ya chanjo na ratchet (ona "Maelezo ya uhifadhi" hapo juu), na muundo wa uzalishaji ni jukumu la CI— kuziendesha ndani hakuongezi ishara kwamba ukaguzi wa PR hautakupa tayari, na kwenye mashine ndogo inaweza kueneza mwenyeji #8084( )
 
-- Endesha faili za majaribio zinazofunika mabadiliko yako: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Endesha faili za majaribio zinazofunika mabadiliko yako: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Endesha `npm run lint`
-- Jumuisha au usasishe majaribio ya kiotomatiki katika PR sawa wakati msimbo wa uzalishaji unapobadilika
+- Jumuisha au usasishe majaribio ya kiotomatiki katika PR sawa kila msimbo wa uzalishaji unapobadilika
 - Katika faili `node:test`, weka kila `await` ya kiwango cha juu (kama vile `await import(...)`) kabla ya `test()` / `describe()` ya kwanza : chini ya `--test-force-exit`, majaribio yaliyosajiliwa baada ya hayawezi kamwe kukimbia kimya kimya (#18045; kutekelezwa na `npm run check:test-tla-order`)
 - Jumuisha faili za majaribio zilizobadilishwa au zilizoongezwa katika maelezo ya PR msimbo wa uzalishaji ulipobadilishwa
 - Angalia matokeo ya SonarQube kwenye PR wakati siri za mradi zimesanidiwa katika CI
@@ -236,7 +236,7 @@ Hali ya mtihani wa sasa:** 122 faili za majaribio ya vitengo** kifuniko:
 - Watafsiri watoa huduma na ubadilishaji wa umbizo
 - Kupunguza viwango, kivunja mzunguko, na uthabiti
 - Akiba ya kisemantiki, kutokuwa na uwezo, ufuatiliaji wa maendeleo
-- Uendeshaji wa hifadhidata na schema (moduli 21 DB )
+- Uendeshaji wa hifadhidata na schema
 - OAuth mtiririko na uthibitishaji
 - uthibitishaji wa mwisho wa API (Zod v4)
 - zana za seva MCP na utekelezaji wa upeo
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -403,7 +403,7 @@ Andika majaribio ya vipengele katika `tests/unit/` yanayojumuisha angalau:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Fungua PR na uongeze `Closes #<issue>` kwa maelezo yake.

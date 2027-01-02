@@ -27,14 +27,14 @@ Mwongozo kamili wa kusakinisha na kusanidi OmniRoute kwenye VM (VPS) yenye kikoa
 
 ## 1. Sanidi VM
 
-### 1.1 Unda instance
+### 1.1 Unda mfano
 
-Kwa mtoa huduma wako wa VPS unayependelea:
+Kwa mtoa huduma VPS unayependelea:
 
 - Chagua Ubuntu 24.04 LTS
-- Chagua mpango wa kiwango cha chini (1 vCPU / 1 GB RAM)
-- Weka nenosiri imara la root au usanidi ufunguo wa SSH
-- Andika **IP ya umma** (k.m., `203.0.113.10`)
+- Chagua mpango wa chini zaidi (1 vCPU / 1 GB RAM)
+- Weka nenosiri kali la mzizi au usanidi ufunguo wa SSH
+- Kumbuka** umma IP** (kwa mfano, `203.0.113.10`)
 
 ### 1.2 Unganisha kupitia SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Sakinisha Docker
 
 ```bash
-# Sakinisha vitegemezi
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Ongeza hazina rasmi ya Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Sanidi ngome ya mtandao (UFW)
+### 1.6 Sanidi Firewall (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (uelekezaji upya)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Kidokezo**: Kwa usalama wa kiwango cha juu, ruhusu IP za Cloudflare pekee kutumia porti 80 na 443. Angalia sehemu ya [Usalama wa Kina](#advanced-security).
+> **Kidokezo** : Kwa usalama wa juu zaidi, zuia bandari 80 na 443 hadi Cloudflare IPs pekee. Sehemu ya [Usalama wa Hali ya Juu](#6-advanced-security) husanidi anwani za seva mbadala zinazoaminika katika nginx, lakini haizuii ufikiaji wa milango hii. Tumia kizuizi hicho cha ngome kando.
 
 ---
 

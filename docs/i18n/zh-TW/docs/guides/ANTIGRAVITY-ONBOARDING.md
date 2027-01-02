@@ -163,44 +163,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth 重新導向 URI
+## OAuth重定向URI
 
 ### 問題
 
-Google OAuth 需要有效的重新導向 URI。OmniRoute 預設使用 `http://127.0.0.1:20128/callback`（回送位址）。這適用於本機建置，但在**遠端部署時會失敗**（例如，透過區域網路 IP 存取的伺服器）。
+Google OAuth需要有效的重定向URI。 OmniRoute的預設使用`http://127.0.0.1:20128/callback` （環回）。這適用於本地構建，但是**遠端部署失敗**（例如，透過LAN IP存取的伺服器）。
 
-Google 會拒絕以下重新導向 URI：
+Google拒絕重定向URIs ：
 
-- 使用 IP 位址（必須是以 `.com`、`.org` 等結尾的網域）
-- 與 OAuth 用戶端設定中已註冊的重新導向 URI 不符
+- 使用IP位址（必須是以`.com`、 `.org`等結尾的域）
+- 與OAuth客戶端設定中註冊的重定向URIs不匹配
 
 ### 解決方案
 
-**選項 A：使用內建 OAuth 流程（預設）**
+**選項 A：使用內建OAuth流程（預設）**
 
-- 適用於從 `localhost` 或 `127.0.0.1` 存取 OmniRoute
-- 無需設定
+- 當您從`localhost`或`127.0.0.1`訪問OmniRoute時有效
+- 無需配置
 
-**選項 B：自訂 OAuth 憑證**
+**選項 B：自訂OAuth憑證**
 
-- 在您的環境中設定 `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
-- 提供您自己的 Google OAuth 憑證：
+- 在您的環境中設定`ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
+- 提供您自己的Google OAuth憑證：
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- 在 Google Cloud Console 中將 `https://your-domain.com/callback` 註冊為已授權的重新導向 URI
 
-**選項 C：使用 agy CLI 進行初次登入**
+- 在Google Cloud Console 中將`https://your-domain.com/callback`註冊為授權重定向URI
 
-- 在將存取 OmniRoute 的機器上執行 `agy login`
-- OAuth 流程會在本機完成，並儲存權杖
-- 透過 Dashboard 將連線匯入 OmniRoute
+**選項 C：使用 agy CLI進行初始登錄**
+
+- 在將存取OmniRoute的電腦上執行`agy login`
+- OAuth流程在本地完成，令牌被存儲
+- 透過 Dashboard 將連線導入OmniRoute
 
 ### 限制
 
-- 自訂 OAuth 憑證需要網域名稱（Google 不接受以 IP 位址作為重新導向 URI）
-- 如果您沒有網域，請改用選項 A 或 C
+- 自訂OAuth憑證需要網域名稱（Google不接受IP位址作為重定向URIs）
+- 如果您沒有網域，請使用選項 A 或 C
 
 ---
 

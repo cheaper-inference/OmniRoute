@@ -468,46 +468,43 @@ původní text se přepíše.
 
 ## REST API
 
-Všechny koncové body vyžadují ověření správy (`requireManagementAuth`).
+Všechny koncové body vyžadují ověření pro správu (`requireManagementAuth`).
 
-### Základní koncové body paměti (stávající + aktualizované)
+### Koncové body základní paměti (stávající + aktualizovány)
 
-| Metoda   | Cesta                | Popis                                                                                                                                                                                          |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Stránkovaný seznam s filtry: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Odpověď obsahuje `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                |
-| `POST`   | `/api/memory`        | Vytvoří záznam (ověřeno pomocí Zod: `content`, `key`, volitelně `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Volá `createMemory()`, která provede upsert podle `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Načte jeden záznam podle UUID                                                                                                                                                                  |
-| `PUT`    | `/api/memory/[id]`   | Aktualizuje pole záznamu (`type`, `key`, `content`, `metadata`). Tělo: `MemoryUpdatePutSchema`. Také synchronizuje vektor, pokud je dostupný zdroj embeddingu.                                 |
-| `DELETE` | `/api/memory/[id]`   | Odstraní záznam; odstraní jej také z `vec_memories` (D15) a v režimu best-effort z Qdrantu. Pokud neexistuje, vrátí 404.                                                                       |
-| `GET`    | `/api/memory/health` | Spustí `verifyExtractionPipeline("health-check")` — cyklus vytvoření→výpis→odstranění. Vrací `{working, latencyMs, error?}`                                                                    |
+| Metoda   | Cesta                | Popis                                                                                                                                                                                                                                                                                                     |
+| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Stránkovaný seznam s filtry: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Odpověď zahrnuje `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                           |
+| `POST`   | `/api/memory`        | Vytvořte položku (Ověřeno Zod: `content`, `key`, volitelné `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Volání `createMemory()`, které narušuje `(apiKeyId, key)`                                                                                                                           |
+| `GET`    | `/api/memory/[id]`   | Získejte jeden záznam od UUID                                                                                                                                                                                                                                                                             |
+| `PUT`    | `/api/memory/[id]`   | Aktualizujte vstupní pole (`type`, `key`, `content`, `metadata`, `apiKeyId`). Tělo: `MemoryUpdatePutSchema`. Synchronizuje také vektor, pokud je k dispozici zdroj vkládání. Vrátí 400, když `apiKeyId` není existující klíč, a 409, když nový `apiKeyId` nebo `key` odpovídá jiné paměti stejného klíče. |
+| `DELETE` | `/api/memory/[id]`   | Smazat záznam; také odstraní z `vec_memories` (D15) a Qdrant best-effort. Vrátí 404, když chybí.                                                                                                                                                                                                          |
+| `GET`    | `/api/memory/health` | Spustí `verifyExtractionPipeline("health-check")` — round-trip vytvoření → seznamu → delete. Vrátí `{working, latencyMs, error?}`                                                                                                                                                                         |
 
-### Nové koncové body paměťového enginu (plán 21)
+### Nové koncové body paměťového modulu (plán 21)
 
-| Metoda | Cesta                             | Popis                                                                                                                                                                                    |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Zkušební běh `retrieveMemories` — vrací seřazené výsledky se skóre, úrovní a tokeny. Tělo: `RetrievePreviewSchema`. Paměti NEVKLÁDÁ ani neupravuje.                                      |
-| `GET`  | `/api/memory/embedding-providers` | Uvádí poskytovatele s embeddingovými modely a označuje, kteří mají nakonfigurovaný API klíč.                                                                                             |
-| `GET`  | `/api/memory/engine-status`       | Vrací úplný stav enginu: úroveň klíčových slov, rozlišení embeddingu, statistiky vektorového úložiště, stav Qdrantu a konfiguraci opětovného řazení. Schéma: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Ručně spustí komprimaci paměti. Tělo: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Vrací `{candidates, tokensSaved}`.                                               |
-| `POST` | `/api/memory/reindex`             | Spustí přeindexování vektorů pro paměti s `needs_reindex=1`. Tělo: `MemoryReindexSchema` (`force`). Vrací `{started, pending}`.                                                          |
+| Metoda | Cesta                             | Popis                                                                                                                                                                          |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/memory/retrieve-preview`    | Dry-run `retrieveMemories` — vrátí hodnocené výsledky se skóre, úrovní, tokeny. Tělo: `RetrievePreviewSchema`. Injektuje nebo upravuje NOT paměti.                             |
+| `GET`  | `/api/memory/embedding-providers` | Uvádí poskytovatele s modely vkládání s uvedením, kteří mají nakonfigurovaný klíč API.                                                                                         |
+| `GET`  | `/api/memory/engine-status`       | Vrátí úplný stav motoru: úroveň klíčových slov, rozlišení vkládání, statistiky vektorového obchodu, zdraví Qdrant, přehodnocení konfigurace. Tvar: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Ručně spusťte komprimaci paměti. Tělo: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Vrátí `{candidates, tokensSaved}`.                                    |
+| `POST` | `/api/memory/reindex`             | Spusťte vektorový reindex pro vzpomínky pomocí `needs_reindex=1`. Tělo: `MemoryReindexSchema` (`force`). Vrátí `{started, pending}`.                                           |
 
-### Koncové body nastavení
+### Nastavení koncových bodů
 
 | Metoda | Cesta                                   | Popis                                                                                                        |
 | ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/settings/memory`                  | Aktuální normalizované nastavení `MemorySettingsExtended` (7 nových polí + starší pole)                      |
-| `PUT`  | `/api/settings/memory`                  | Aktualizuje libovolné pole z `MemorySettingsExtendedSchema` (celkem 12 polí)                                 |
-| `GET`  | `/api/settings/qdrant`                  | Aktuální nastavení Qdrantu (`QdrantSettingsSchema`)                                                          |
-| `PUT`  | `/api/settings/qdrant`                  | Aktualizuje nastavení Qdrantu. Tělo: `QdrantSettingsUpdateSchema`. `apiKey` = prázdný řetězec odstraní klíč. |
-| `GET`  | `/api/settings/qdrant/health`           | Kontrola dostupnosti nakonfigurované instance Qdrantu. Vrací `QdrantHealthResultSchema`.                     |
-| `POST` | `/api/settings/qdrant/search`           | Test sémantického vyhledávání v Qdrantu. Tělo: `QdrantSearchSchema` (`query`, `topK`).                       |
-| `POST` | `/api/settings/qdrant/cleanup`          | Odstraní z Qdrantu body odpovídající pamětem s prošlou platností nebo starým pamětem.                        |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Vypíše embeddingové modely dostupné pro Qdrant.                                                              |
+| `GET`  | `/api/settings/memory`                  | Aktuální normalizovaná `MemorySettingsExtended` (7 nových polí + starší)                                     |
+| `PUT`  | `/api/settings/memory`                  | Aktualizovat libovolné pole z `MemorySettingsExtendedSchema` (celkem 12 polí)                                |
+| `GET`  | `/api/settings/qdrant`                  | Aktuální nastavení Qdrant (`QdrantSettingsSchema`)                                                           |
+| `PUT`  | `/api/settings/qdrant`                  | Aktualizujte nastavení Qdrant. Tělo: `QdrantSettingsUpdateSchema`. `apiKey` = prázdný řetězec odstraní klíč. |
+| `GET`  | `/api/settings/qdrant/health`           | Test životnosti proti nakonfigurované instanci Qdrant. Vrátí `QdrantHealthResultSchema`.                     |
+| `POST` | `/api/settings/qdrant/search`           | Test sémantického vyhledávání proti Qdrant. Tělo: `QdrantSearchSchema` (`query`, `topK`).                    |
+| `POST` | `/api/settings/qdrant/cleanup`          | Odstraňte Qdrant body za vypršené / staré vzpomínky.                                                         |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Seznam modelů vkládání dostupných pro Qdrant.                                                                |
 
-Dotaz pro výpis `/api/memory` podporuje buď stránkování založené na `page`
-(`parsePaginationParams`), **nebo** přímo zadaný `offset` — pokud je přítomen
-`offset`, má přednost a pro strukturu odpovědi se vypočítá odvozená hodnota
-`page`.
+Dotaz na seznam `/api/memory` podporuje stránkování `page` -based (`parsePaginationParams`)** nebo** surové `offset` — když je přítomen `offset`, má přednost a pro tvar odezvy se vypočítá odvozené `page`.
 
 ## Nástroje MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -527,45 +524,39 @@ metadata?}` → obaluje `createMemory()`. Přijímá pouze 4 kanonické typy:
 
 Podrobnosti o transportu a rozsahu naleznete v dokumentu [MCP-SERVER.md](./MCP-SERVER.md).
 
-## Řídicí panel (Memory Studio)
+## Dashboard (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` je nyní **Studio se 3 kartami**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` je nyní a** Studio se 3 kartami** :
 
-### Karta: Vzpomínky
+### Záložka: Vzpomínky
 
-- Karta s popisem konceptu (sbalitelné vysvětlení „Jak to funguje“).
-- Seznam, vyhledávání a stránkování v reálném čase (prodleva 300 ms).
-- Filtr typu (`factual` / `episodic` / `procedural` / `semantic` / všechny).
-- Modální okno pro přidání vzpomínky (klíč, obsah, typ).
-- Úprava přímo v řádku (tlačítko s tužkou → `PUT /api/memory/[id]`).
-- Odstranění jednotlivých řádků (s potvrzovacím dialogem).
-- Export aktuální stránky do JSON; import JSON pomocí výběru souboru.
-- Karty statistik: `totalEntries`, `tokensUsed`, `hitRate`.
-- Tlačítko „Kompaktovat staré“ → `POST /api/memory/summarize` (nejprve zkušební běh zobrazí
-  počet kandidátů, poté požádá o potvrzení).
-- Zelený/červený indikátor stavu řízený pomocí `GET /api/memory/health`.
+- Karta konceptu (skládací vysvětlovač „Jak to funguje“).
+- Seznam, vyhledávání a stránkování v reálném čase (odskok 300 ms).
+- Zadejte filtr (`factual` / `episodic` / `procedural` / `semantic` / all).
+- Modální přídavná paměť (klíč, obsah, typ).
+- Inline edit (tlačítko tužky → `PUT /api/memory/[id]`).
+- Tlačítko "Přiřadit klíč" u pamětí, které nevlastní žádný existující klíč API (`PUT /api/memory/[id]` s `apiKeyId`).
+- Smazat na řádek (s potvrzovacím dialogem).
+- JSON export aktuální stránky; import JSON pomocí nástroje pro výběr souborů.
+- Statistické karty: `totalEntries`, `tokensUsed`, `hitRate`.
+- Tlačítko „Kompaktní staré“ → `POST /api/memory/summarize` (nasucho nejprve zobrazí počet kandidátů a poté potvrdí).
+- Bod zdraví green/red poháněný `GET /api/memory/health`.
 
-### Karta: Pískoviště
+### Záložka: Hřiště
 
-- Vstup pro dotaz + výběr strategie (Přesná / Sémantická / Hybridní) + rozpočet tokenů.
-- „Simulovat“ → `POST /api/memory/retrieve-preview` — zobrazí seřazené výsledky s
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Panel vyhodnocení zobrazující, který zdroj vnoření / které vektorové úložiště bylo použito a
-  zda došlo k použití náhradního řešení.
+- Vstup dotazu Selektor strategie + (přesný / sémantický / hybridní) rozpočet tokenu +.
+- "Simulovat" → `POST /api/memory/retrieve-preview` — zobrazí výsledky seřazené pomocí `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Panel rozlišení zobrazující, který zdroj vkládání / úložiště vektorů bylo použito a zda došlo k nouzové situaci.
 
-### Karta: Engine
+### Záložka: Motor
 
-- Panel stavu enginu (štítek klíčových slov FTS5, štítek vnoření, štítek vektorového úložiště,
-  štítek stavu Qdrant, štítek opětovného řazení).
-- Tlačítko „Reindexovat nyní“ → `POST /api/memory/reindex`.
-- Výběr zdroje vnoření (automatický / vzdálený / statický / transformery + přepínače).
-- Karta konfigurace Qdrant (přepínač aktivace, hostitel/port/kolekce/klíč, test připojení,
-  test sémantického vyhledávání, vyčištění).
-- Karta konfigurace opětovného řazení (přepínač aktivace, výběr poskytovatele/modelu).
+- Panel stavu motoru (klíčové slovo FTS5 čip, embedding chip, vector store chip, Qdrant health chip, rerank chip).
+- Tlačítko „Přeindexovat nyní“ → `POST /api/memory/reindex`.
+- Volič zdroje vkládání (automatický / vzdálený / statický / transformátory + přepíná).
+- Qdrant konfigurační karta (povolit přepínání, host/port/collection/key, test připojení, test sémantického vyhledávání, vyčištění).
+- Přehodnotit konfigurační kartu (povolit přepínání, selektor provider/model ).
 
-Nastavení paměti a Qdrant jsou také dostupná v
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) jako
-starší/globální rozhraní nastavení.
+Nastavení paměti a Qdrant také žije pod `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) pro povrch nastavení legacy/global.
 
 ## Ukládání do mezipaměti
 

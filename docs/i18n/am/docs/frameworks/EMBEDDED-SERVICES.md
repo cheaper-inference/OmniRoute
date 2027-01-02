@@ -235,7 +235,7 @@
 | `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
 | `400` | ልክ ያልሆነ የጥያቄ አካል (Zod ማረጋገጫ አለመሳካት)                    |
 | `409` | ቀድሞውንም በመጫን ላይ (መቆለፊያ ተይዟል)                            |
-| `500` | npm መጫን አልተሳካም — ለጓደኛ ስህተት `message` ይመልከቱ             |
+| `500` | npm install አልተሳካም — ለጓደኝነት ስህተት `message` ይመልከቱ       |
 
 **ማስታወሻዎች፡-** `execFile('npm', [...])` — ምንም ሼል የለም፣ ምንም interpolation (hard rule #13) ይጠቀማል። EACCES ስህተቶች እንደ ወዳጃዊ መልዕክቶች ብቅ አሉ።
 
@@ -298,7 +298,7 @@
 
 #### `POST /api/services/9router/update`
 
-9 ራውተርን ወደ አዲሱ የ npm ስሪት ያዘምናል። አገልግሎቱ እየሰራ ከሆነ በመጀመሪያ ይቆማል, npm ጫን ይሠራል (አዲሱን ስሪት በቦታ ውስጥ መጫን), እና ከዚያ አገልግሎቱ እንደገና ይጀምራል.
+9 ራውተርን ወደ አዲሱ የ npm ስሪት ያዘምናል። አገልግሎቱ እየሰራ ከሆነ በመጀመሪያ ይቆማል፣ npm install ይሰራል (አዲሱን እትም በቦታው ላይ በመጫን) እና ከዚያ አገልግሎቱ እንደገና ይጀምራል።
 
 **አካል ይጠይቁ** (ሁሉም አማራጭ)
 
@@ -471,6 +471,16 @@ CLIProxyAPI ከ 9 ራውተር ሲቀነስ `rotate-key`፣ እና `accounts`፣
 
 **የማዞሪያ መስመር፡** `BIFROST_BASE_URL` ሳይዋቀር ሲቀር እና ክትትል የሚደረግበት Bifrost ምሳሌ ሲሄድ፣ `getBifrostRoutingConfig()` (በ `routingBackend.ts` ውስጥ) በራስሰር `http://127.0.0.1:{port}` እንደ ሪሌይ መሰረት URL ይጠቀማል። ግልጽ `BIFROST_BASE_URL` env ሁል ጊዜ ቅድሚያ ይሰጣል።
 
+**በአገሬው ቧንቧ ላይ የሚቆዩ ጥያቄዎች፡-** ቢፍሮስት የራሱን የአቅራቢ መለያ ይመርጣል። ሂሳቡን የሚያስፈልጋቸው ጥያቄዎች ወይም OmniRoute መዝገቦች የሚቀርቡት በ OmniRoute በራሱ ነው። በ `/v1/chat/completions` እና `/v1/messages` ላይ የራስጌውን `X-Routing-Fallback: bifrost-ineligible` ይይዛሉ፣ እንዲሁም `OMNIROUTE_RELAY_BACKEND=bifrost` ሲይዙ፡-
+
+- የመቀየሪያ መቀየሪያ በርቷል (ጥያቄ PII, ምላሽ PII ወይም ምስክርነቶች);
+- ዓለም አቀፍ ቅድመ-ጥያቄ መንጠቆ ወይም ተሰኪ ንቁ ነው;
+- ቁልፉ ዘግቷል, ወይም ጥያቄው `x-omniroute-no-log` ይይዛል;
+- ሞዴሉ ጥምር ወይም `auto` መንገድ ነው ፣ ወይም ቁልፉ ወይም ጥያቄው ሌላ ሞዴል ያስተካክላል ፣
+- የ API ቁልፍ የፈቀደው ወይም የመረጠው መለያዎች፣ ወደ ውጭ የሚወጣ ፕሮክሲ፣ የኮታ ገንዳዎች፣ በአንድ ጊዜ ክፍለ ጊዜዎች ላይ ገደብ፣ በጀት (የራሱ፣ የቡድኑ ወይም የቡድኑ)፣ የማስመሰያ ገደብ፣ ወይም የአንድ ደቂቃ ወይም ወርሃዊ ቁልፍ ኮታ።
+
+እንዲህ ዓይነቱ ጥያቄ በ OmniRoute ውስጥ የአቅራቢ መለያ ያስፈልገዋል; በቢፍሮስት ውቅረት ውስጥ ብቻ ያለ መለያ አያገለግልም። ሞዴሎች፣ የመጨረሻ ነጥቦች፣ የጊዜ ሰሌዳ እና የቁልፍ ጥያቄ ገደቦች የጎን መኪናው ከመጠራቱ በፊት ይጣራሉ።
+
 ---
 
 ### 4.5 የዳሪዮ የመጨረሻ ነጥቦች (12 መንገዶች)
@@ -492,7 +502,7 @@ open-wa (`@open-wa/wa-automate`) WhatsApp ድርን በራስ ሰር ለመስ�
 | `POST` | `/api/services/openwa/auto-start` | ራስ-ጀምርን ቀያይር                               |
 | `GET`  | `/api/services/openwa/logs`       | SSE ሎግ ጅራት (በተጋራ `[name]/logs` ተለዋዋጭ መንገድ) |
 
-**API ቁልፍ:** እንደ `WA_KEY` — ክፍት-ዋ አጠቃላይ `WA_*` -prefixed env በ `--key`/`-k` CLI አማራጭ ላይ ይሽረው (`dist/cli/setup.js::envArgs()`፣ በተጫነው 4.76.0 ጥቅል ላይ የተረጋገጠ)። ቅድመ ቅጥያ `ow_` በ `generateServiceApiKey()` ሲፈጠር። ክፍት-ዋ ቁልፉን ከ `key`/`api_key` HTTP ራስጌ ( `Authorization: Bearer` አይደለም) ያነባል; `/api-docs*` ከቼክ በግልጽ ነፃ ነው (`setupAuthenticationLayer` በ `dist/cli/server.js`)፣ ስለዚህ የጤና ምርመራው ምንም የማረጋገጫ ርዕስ አያስፈልገውም።
+**API ቁልፍ** እንደ `WA_KEY` — ክፍት-ዋ አጠቃላይ `WA_*` -prefixed env በ `--key`/`-k` CLI አማራጭ ላይ ይሽረው (`dist/cli/setup.js::envArgs()`፣ በተጫነው 4.76.0 ጥቅል ላይ የተረጋገጠ)። ቅድመ ቅጥያ `ow_` በ `generateServiceApiKey()` ሲፈጠር። ክፍት-ዋ ቁልፉን ከ `key`/`api_key` HTTP ራስጌ ( `Authorization: Bearer` አይደለም) ያነባል; `/api-docs*` ከቼክ በግልጽ ነፃ ነው (`setupAuthenticationLayer` በ `dist/cli/server.js`)፣ ስለዚህ የጤና ምርመራው ምንም የማረጋገጫ ርዕስ አያስፈልገውም።
 
 **ማጣመር፡** open-wa ኦፊሴላዊ ያልሆነ እና ከ WhatsApp — ጋር ግንኙነት የለውም የተገናኘው ቁጥሩ ከ WhatsApp የራሱ አውቶማቲክ ማወቂያ የመከልከል አደጋ አለው። በመጀመሪያ ጅምር ላይ፣ የማጣመሪያው QR ኮድ ወደ stdout ታትሟል እና በነባሩ Logs panel/SSE ዥረት — በኩል በዚህ ውህደት ውስጥ ምንም የተወሰነ የQR-ምስል የመጨረሻ ነጥብ የለም።
 
@@ -542,7 +552,7 @@ LLMLingua ፈጣን-መጭመቂያ የጎን መኪና መጠቅለያ `@atjsh/
 
 ### 4.9 የተገላቢጦሽ ፕሮክሲ (9 ራውተር ዳሽቦርድ የተከተተ)
 
-ዳሽቦርዱ የ9 ራውተር ድር UI በኢፍራም ውስጥ በውስጣዊ በግልባጭ ፕሮክሲ በኩል ይከተታል፡-
+ዳሽቦርዱ የ9 ራውተር ድር UI በኢፍራሜ ውስጥ በውስጣዊ በግልባጭ ፕሮክሲ በኩል በ፡-
 
 ```
 GET|POST|... /dashboard/providers/services/9router/embed/[...path]
@@ -558,7 +568,7 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 
 ለተከተተው ዳሽቦርድ WebSocket ማሻሻያዎች የሚስተናገዱት በአንድ የተወሰነ ወደብ ላይ ባለው ተጓዳኝ አገልጋይ ነው ( `src/lib/services/embedWsProxy.ts` ይመልከቱ)። እያንዳንዱ ማሻሻያ ዋሻው ከመከፈቱ በፊት የተፈቀደ ነው፣ እንደ HTTP ከተከተተው መንገድ ጋር ተመሳሳይ ህጎች አሉት፡ እኩያው ምንም የተገላቢጦሽ ተኪ ማስተላለፊያ ራስጌ፣ አሳሽ `Origin` የዳሽቦርድ መነሻ መሆን አለበት (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` የ loopback ነባሪዎችን ያራዝመዋል) እና ደዋዩ የዳሽቦርድ ክፍለ ጊዜ ወይም የአስተዳደር-scope API ቁልፍ ከዳሽቦርድ መግቢያ ካልሆነ በስተቀር ያስፈልገዋል።
 
-**ደህንነት፡** የተከተቱት ተኪ መንገዶች በ `LOCAL_ONLY_API_PREFIXES` ስር የተከፋፈሉ ሲሆኑ ከ loopback ብቻ ሊገኙ ይችላሉ። በ Cloudflare/Ngrok መሿለኪያ በኩል JWT ያገኘ አጥቂ ለተከተቱ አገልግሎቶች ፕሮክሲ ማድረግ አይችልም።
+**ደህንነት፡** የተከተቱት ተኪ መንገዶች በ `LOCAL_ONLY_API_PREFIXES` ስር የተከፋፈሉ ሲሆን ከ loopback ብቻ ሊገኙ ይችላሉ። በ Cloudflare/Ngrok መሿለኪያ በኩል JWT ያገኘ አጥቂ ለተከተቱ አገልግሎቶች ፕሮክሲ ማድረግ አይችልም።
 
 ---
 

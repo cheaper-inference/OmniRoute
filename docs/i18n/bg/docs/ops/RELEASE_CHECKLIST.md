@@ -38,7 +38,16 @@ npm run test:e2e           # незадължително, но препоръч
 
 **Еднократна настройка (собственик):** npmjs.com → пакет `omniroute` → Настройки → _Trusted Publisher_ → GitHub: собственик `diegosouzapw`, репо `OmniRoute`, работен поток `npm-publish.yml` (околна среда: няма). Докато не съществува, автоматичната стъпка е неуспешна с `ENEEDAUTH`: повторно изпращане с `publish_mode=staged` (по-долу) или `direct`.
 
-Изпратете `npm-publish.yml` на референтния кандидат с `dry_run=true`, за да потвърдите неговия архив и да инсталирате матрица без публикуване. Резюмето на изпълнението записва SHA-256.
+**Задължително преди всеки етикет:** изпращане на `npm-publish.yml` с `dry_run=true` при последния комит. Той изгражда, пакетира, зарежда и инсталира архива по начина, по който го прави публикуването, без публикуване; резюмето на изпълнението записва SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Зелено** означава, че `publish` и всеки `validate-npm-install` етап са успешни и заданията за публикуване са пропуснати.
+- **червено** означава без етикет: коригирайте освобождаващия клон и репетирайте новата глава.
+- Репетирайте отново, когато изпратеният файл се промени след репетицията или когато е на повече от 24 часа: `npm install` разрешава диапазони на зависимости в деня, в който се изпълнява.
+- Етикетът отива при ангажимент на `main`. Стартирайте `git fetch origin main`. Ако `git diff --name-only <rehearsed commit> origin/main` изброява файл, който се изпраща, репетирайте и `main` (`--ref main`).
 
 ### Поетапно публикуване (по заявка — `publish_mode=staged`)
 
@@ -107,7 +116,7 @@ quality-gate, quality-extended) и запазва бързите проверк�
 
 ### Версия и регистър на промените
 
-- [ ] Стартирайте `/version-bump-cc <patch|minor|major>` (умение за Claude код)
+- [ ] Изпълнете `/version-bump-cc <patch|minor|major>` (умение Claude Code )
   - Подутини `package.json`, `electron/package.json`
   - Регенерира `CHANGELOG.md` от git ангажименти от последния маркер
   - Актуализира значките README.md
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` съществува след изграждането
 - [ ] Незадължителен локален пакетиран дим по време на изпълнение: `npm run dev:candidate -- validate` след `npm run dev:candidate -- build` зарежда пакетирания архив на изолиран `DATA_DIR` и проверява `/api/health` + `/v1/models` (вижте [Принос Златен път](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Маркиране и освобождаване
 
-- [ ] Стартирайте `/generate-release-cc` (умение за Claude код):
+- [ ] Преди да обедините освобождаването PR: всеки крак на** проверка на инсталацията Docker** успя на главата си. Затварянето на PR анулира изпълненията, които все още има на опашка или в процес на изпълнение
+- [ ] Преди етикета: `npm-publish.yml` репетицията (`dry_run=true`) е зелена за ангажимента за етикет ( [подробности](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] В главата на изданието PR, задачите `Lint`, `Build` и `Unit Tests` завършиха като `success`. `Gate / CI` също преминава, когато са били пропуснати
+- [ ] След сливането стартирайте `git fetch origin main` и сравнете файловете: `git diff --name-only <release PR head> origin/main`. Няма изход означава, че `main` има същите файлове като PR. Преди етикета изчакайте всяко задание на изпълнението на `main`, защото някои се изпълняват само там, като `Ecosystem E2E` и `Electron Package Smoke`. Изключенията са `Unit Tests`, който вече е предал PR, и задачите, които се нуждаят от тях: `Coverage`, `SonarQube`, `Gate / CI` и `CI Dashboard`. Прочетете ги, когато цикълът приключи. Червено задание спира етикета, докато някой не го прочете. Всеки изход означава изчакване на целия цикъл. Така или иначе, репетицията на npm и инсталациите на Docker по-горе остават задължителни
+- [ ] Изпълнете `/generate-release-cc` (Claude Code умение):
   - Създава етикет `vX.Y.Z`
   - Бута етикет и клон
   - Отваря GitHub Release с тяло на регистъра на промените
   - Прикачва Electron инсталатори (ако са изградени)
+
+Статистиката за изданието идва от `CHANGELOG.md` на етикета, така че проверете общите му стойности, преди да маркирате. Орган, съставен преди последното помирение, може да има други точки. Изобразете двата файла заедно** след маркиране** и спиране, ако изобразяването е неуспешно. Пълната книга може да надхвърли ограничението на GitHub от 125 000 символа на тялото, така че отива в прикачения файл и тялото запазва курираната чернова с маркираната статистика.
+
 - [ ] Или ръчно:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Третият аргумент е подбраната чернова на Markdown: бележки за надграждане, акценти и кредити. Без него тялото има само маркираната статистика и указател към прикачения файл.
+
+Използвайте нова изходна директория. Черновата трябва да включва един `Release by the numbers` раздел с двата реда за сътрудници. Ако има съседен етикет `Entries by type`, той трябва да бъде последван от неговата таблица. Рендърът замества генерираните таблици с маркираната версия и запазва околните акценти; той никога не чете регистъра на промените в работното дърво или не изчислява отново общите суми на участниците. Проверете изобразеното тяло и актив, преди да публикувате или актуализирате GitHub издание. Не публикувайте по-ранната чернова.
 
 ### Разположете
 
@@ -270,14 +298,15 @@ npm run build:release
 - [ ] Екземпляр на внедрен димен тест:
   - Отворете `/dashboard/health` → проверете низа на версията, който съответства на изданието
   - Изпълнете `/v1/chat/completions` заявка срещу известен доставчик
-  - Проверете дали `/api/monitoring/health` връща прекъсвачи `CLOSED`
+  - Проверете дали `/api/monitoring/health` връща `CLOSED` прекъсвачи
   - Потвърдете отговора MCP транспортите (`/mcp` HTTP, `/mcp-sse` SSE)
 
 ### След освобождаване
 
-- [ ] Стартирайте `/capture-release-evidences-cc` (умение за Claude код)
+- [ ] Преди да отворите PR, който връща `main` обратно в клона на следващото издание, изпълнете правилото за каталог, с което ще се сблъска PR. Стартирайте го в собствения клон на PR(в клона за освобождаване той отпечатва `SKIP`), като `BASE_SHA` е зададен на върха на клона за освобождаване: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, след това отново с `--catalog=cli`. Отворете PR готов за преглед, а не като чернова
+- [ ] Изпълнете `/capture-release-evidences-cc` (умение Claude Code )
   - Улавя WebP screenshots/recordings нови функции
-  - Прикачва се към бележки за изданието / публикация в блог
+  - Прилага се към бележки за изданието / публикация в блог
 - [ ] Актуализирайте GitHub Discussions / Discord с съобщение за издаване
 - [ ] Отворете крайъгълен камък за следващата версия
 - [ ] Ако е критично: фиксирайте дискусия или публикувайте в `news.json` за банер в приложението
@@ -335,34 +364,25 @@ npm run build:release
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` връща `403 LOCAL_ONLY`
 - [ ] Отговорите с грешки от `/api/services/*` не съдържат `err.stack` или абсолютни файлови пътища
 
-## Проверки за v3.8.0+
+## v3.8.0 + проверки
 
-Преди публикуване на версия от серията v3.8.x проверете и следното:
+Преди да изпратите която и да е версия v3.8.x, проверете тези допълнителни елементи:
 
-- [ ] `omniroute --tray` се стартира на macOS (systray2 е инсталиран в `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` се стартира на Linux (изисква DISPLAY; разбираема грешка, ако не е зададен)
-- [ ] `omniroute --tray` се стартира на Windows (PowerShell NotifyIcon, без допълнителни двоични файлове)
-- [ ] `omniroute config tray enable` създава запис за автоматично стартиране; деактивирането го премахва
-- [ ] `npm install -g omniroute@<this-version>` изпълнява postinstall без фатално прекратяване
-- [ ] Процесът на актуализиране запазва незадължителните зависимости: `omniroute update --apply` и автоматичната актуализация
-      изпълняват `npm install -g … --include=optional`, така че `optionalDependencies` (better-sqlite3,
-      keytar, tls-client и llmlingua SLM стекът: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) да се запазят след актуализация. Ultra SLM нивото с `modelPath` изисква също
-      модела tinybert, който се изтегля автоматично в `${DATA_DIR}/models/llmlingua` при първото използване. След това postinstall
-      (`scripts/build/colocateOptionals.mjs`) разполага заедно незадължителните зависимости на SLM в
-      `dist/node_modules`, така че worker процесът да използва ЕДИН екземпляр на `@huggingface/transformers` ^4.2.0
-      — самостоятелният trace пакетира само transformers, а не динамично импортираните
-      незадължителни зависимости, така че без това worker процесът би заредил llmlingua-2 с transformers от основната директория
-      и SLM нивото би преминало безшумно към резервен режим.
-- [ ] `omniroute status` работи без `.env` (път чрез CLI токен, само през loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` връща 401 (маршрут, който винаги е защитен)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` връща 401 (loopback защита)
-- [ ] При първото изпълнение SQLite средата се определя като `bundled` (вграденият двоичен файл е валиден за платформата)
-- [ ] SQLite средата преминава към `runtime`, когато `node_modules/better-sqlite3` бъде изтрита
-- [ ] Интелигентният MCP филтър компресира реален изход от `playwright-mcp browser_snapshot` (намаление с ≥50%)
-- [ ] Всичките 10 файла `skills/omniroute*/SKILL.md` са публично достъпни чрез необработен GitHub URL
-- [ ] При нова настройка съветникът за първоначално конфигуриране показва стъпката за представяне на нивата „Как работи“
-- [ ] Уиджетът за обхват на нивата в началното табло показва броя на конфигурираните/активните елементи
+- [ ] `omniroute --tray` стартира на macOS (systray2 е инсталиран в `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` стартира на Linux (изисква DISPLAY; грациозна грешка, ако не е зададена)
+- [ ] `omniroute --tray` Windows (PowerShell NotifyIcon, без допълнителни двоични файлове)
+- [ ] `omniroute config tray enable` създава запис за автоматично стартиране; disable го премахва
+- [ ] `npm install -g omniroute@<this-version>` работи след инсталиране без фатален изход
+- [ ] Пътят на актуализацията запазва незадължителни deps: `omniroute update --apply` и програмата за автоматично актуализиране изпълнява `npm install -g … --include=optional` така че `optionalDependencies` (better-sqlite3, keytar и стекът llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) оцеляват след актуализация. Нивото ultra `modelPath` SLM също се нуждае от модела tinybert, автоматично изтеглен в `${DATA_DIR}/models/llmlingua` при първа употреба. Postinstall (`scripts/build/colocateOptionals.mjs`) след това съвместно локализира SLM незадължителното затваряне в `dist/node_modules`, така че работникът разрешава SINGLE `@huggingface/transformers` ^4.3.2 екземпляр — самостоятелното проследяване обединява само трансформатори, а не динамично импортираните опции, така че без това работникът ще зареди llmlingua-2 срещу трансформаторите на root и SLM нивото ще се отвори безшумно.
+- [ ] `omniroute status` работи без `.env` (път CLI токен, само обратна връзка)
+- [ ] `curl http://localhost:20128/api/shutdown` връща 401 (винаги защитен маршрут)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` връща 401 (защита за обратна връзка)
+- [ ] време за изпълнение SQLite се разрешава на `bundled` при първо изпълнение (включен двоичен файл, валиден за платформа)
+- [ ] SQLite runtime се връща към `runtime`, когато `node_modules/better-sqlite3` бъде изтрит
+- [ ] Интелигентният MCP филтър компресира реалния `playwright-mcp browser_snapshot` изход (≥ 50% намаление)
+- [ ] Всичките 10 `skills/omniroute*/SKILL.md` файла са публично достъпни чрез необработен GitHub URL
+- [ ] Съветникът за включване показва стъпка от обиколката на ниво „Как работи“ при нова настройка
+- [ ] Приспособлението за покритие на ниво на таблото за управление на началното табло показва броя на configured/active
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Изпълнението прави `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, пакетира tarball, изпълнява `npm run check:pack-boot` (фалшиви тайни, ефимерна директория на данни), повторно пакетира и се проваля, освен ако дайджестът не е идентичен, след това записва `artifact-identity.json` (глава SHA, база SHA, хеш на заключващ файл, платформа, арка, възел ABI, пакет, политика за изграждане — `scripts/release/artifact-identity.mjs`) и удостоверява tarball в отделна работа. Насърчаването на предварителен преглед означава инсталиране на този tarball: никога не изграждайте отново от източника.
+Изпълнението прави `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, пакетира tarball, изпълнява `npm run check:pack-boot` (фалшиви тайни, краткотрайна директория на данни), повторно пакетира и се проваля, освен ако дайджестът не е идентичен, след което записва `artifact-identity.json` (глава SHA, база SHA, хеш на заключващ файл, платформа, арка, възел ABI, пакет, политика за изграждане — `scripts/release/artifact-identity.mjs`) и удостоверява tarball в отделно задание. Насърчаването на предварителен преглед означава инсталиране на този tarball: никога не изграждайте отново от източника.
 
 ### Изрязването (3.9.0, след GO)
 
@@ -426,7 +446,7 @@ npm install -g ./omniroute-*.tgz                          # preview install
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Защитете `stable/v3` и `develop` (опашка за сливане на набори от правила + ), преди първият PR да се приземи.
+4. Защитете `stable/v3` и `develop` (опашка за сливане на набори от правила + ) преди първият PR да се приземи.
 5. Спящите работни потоци се включват от съществуването на клон: `forward-port.yml` (натискане към `stable/v3`), `validate-stable-pr.yml` (PRs към `stable/v3`) и `nightly-v4-build.yml` (изгражда `develop`). Преди да стартирате на живо, задайте тайната на `secrets.FORWARD_PORT_TOKEN` хранилището (така че CI да работи на преден порт PRs); нощното публикуване остава изключено, докато собственикът не зададе променливата на хранилището `vars.NIGHTLY_PUBLISH` на `true` и npm Trusted Publishing приеме `nightly-v4-build.yml`. Разделителната способност на канала е `scripts/release/dist-tag.mjs`, същият резолвер, който `npm-publish.yml` използва.
 6. Проверете каналите: `npm view omniroute dist-tags --json` показва `latest` = 3.9.0 и няма `next` / `nightly`, докато v4 не бъде публикувано.
 7. Връщане, ако е необходимо: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` и `npm dist-tag add omniroute@3.8.59 latest`.

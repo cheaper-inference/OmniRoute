@@ -56,7 +56,7 @@ Cluaisín nua chun ábhar a bhaint as URL trí `POST /v1/web/fetch` (cruthaithe 
 - Cuir isteach → beir → rindreáil `ScrapeResult.tsx`.
 - `ScrapeResult` rindreáil marcáil réamhamharc + amh scoránaigh.
 - caipín: más comhlacht freagra >** 256 KB** , léiríonn UI `(truncated, view raw)` agus osclaíonn sé amh i modal Monacó (D21).
-- Painéal meiteashonraí: soláthraí (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, costas, méid freagartha, comhaireamh naisc.
+- Painéal meiteashonraí: soláthraí (ceann amháin de `WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`), latency, costas, méid freagartha, comhaireamh naisc.
 - Úsáideann `useScrapeFetch.ts` hook.
 
 ### Déan comparáid idir Cluaisín
@@ -101,29 +101,58 @@ Ritheann an query/URL céanna trasna suas go dtí** 4 sholáthraí ag an am céa
 
 ## Catalóg Soláthraí
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Cuardach agus Scríobadh
+
+Roghnaigh `contextdev-search` chun tagairtí a aimsiú agus léigh leathanach poiblí trí [Context.dev](https://docs.context.dev/keyless). Glaonn an dá bhealach ar Context.dev go díreach. Ní ritheann siad ach amháin nuair a roghnaítear go sainráite iad agus ní úsáideann siad an nasc Bosca Uirlisí AI/ML API. Ná húsáid ach fiosruithe poiblí agus URLs. Faigheann an in aghaidh an tsrutha na téarmaí cuardaigh agus na scagairí nó an leathanach URL agus roghanna rindreála.
+
+Le OmniRoute ag rith go háitiúil, bain triail as na hiarratais seo. Má theastaíonn fíordheimhniú ar do gheata, cuir a ghnáth-cheannteideal údaraithe cliant leis an dá ordú.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Liostaíonn an chéad fhreagra foinsí faoi `results`. Chun ceann amháin acu a léamh, cuir a URL in ionad an `url` sa dara sampla agus déan iniúchadh `content` agus `metadata`.
+
+| Oibríocht                                                               | Gan eochair Context.dev                                 | Le eochair Context.dev                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- |
+| [Cuardach](https://docs.context.dev/api-reference/web-scraping/search)  | Cuardach gréasáin teoranta ag ráta, suas le 10 dtorthaí | Gréasán nó nuacht, suas le 100 toradh                 |
+| [Scríobadh](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML nó naisc a bhaintear go háitiúil ó HTML  | Chomh maith leis sin screenshots agus fanann roghnóir |
+
+Chun eochair a úsáid, cuir nasc Context.dev faoi** Soláthraithe Cuardaigh** `/dashboard/providers`. [Faigh eochair](https://www.context.dev/dashboard/api-keys) agus coinnigh ar an geata í. Ritheann bailíochtú cuardach aontoraidh. Is féidir le hiarratais eochrach creidmheasanna a ithe, lena n-áirítear bailíochtú. Le haghaidh cuardaigh eochrach, taifeadann an geata na creidmheasanna tuairiscíonn Context.dev ag an bpraghas íoc mar a úsáidtear de $2 in aghaidh 1,000, meastachán le haghaidh pleananna eile. Déantar léimh leathanaigh a thaifeadadh gan phraghas.
+
+Gan eochair, roinneann cuardaigh agus léann leathanaigh cuóta laethúil amháin, atá i gceist chun an tseirbhís a thriail. Nuair a ritheann sé amach, freagraíonn OmniRoute iarratais gan eochair le HTTP 429 agus ní chuireann sé glaoch ar Context.dev arís go dtí 00:00 UTC. Ní choinnítear siar iarratais a bhfuil eochair acu.
+
+Glacann Cuardach leis an ailias `contextdev` freisin. Úsáid fiosruithe suas le 500 carachtar, `language`, `time_range`, agus `filters.include_domains` nó `filters.exclude_domains`. Ní ghlacann News ach le ceann amháin de suas le 3 fhearann san áireamh, `country` nó `language`, agus freagraíonn HTTP 400 go teaglaim. Déanann sé scagairí eisiata go háitiúil. Ní thacaítear le fritháirimh uimhriúla. Chun leathanach iomlán a léamh, bain úsáid as an mbealach beir le doimhneacht 0. Cuireann sé teorainn ar an téacs ag 100,000 carachtar agus freagraí réamhtheachtacha ag 4 MiB. Tugann an fhormáid `links` ar ais URLs dí-dhúbailte i `links`. Is éard is gabháil scáileáin ann ná sonraí URL in `screenshot_url`.
+
+**Sula rolladh ar ais go dtí leagan gan Context.dev** , déan athbhreithniú ar chuardach sábháilte agus faigh combos a úsáideann `contextdev-search` nó a ailias `contextdev`. Is féidir le leagan níos sine an sprioc sin a scipeáil go ciúin agus an t-iarratas a sheoladh chuig soláthraí eile sa teaglama. Mura bhfuil aon sprioc chomhoiriúnach fós ann, is féidir go dteipfidh ar an iarratas le HTTP 400. Sula ndéanfar íosghrádú, aistrigh na glaoiteoirí atá buailte chuig teaglama le soláthraithe ceadaithe nó cuir ar sos iad. Tar éis an ais-rollta, déan tástáil ar gach teaglama le fiosrúchán neamhíogair nó URL poiblí agus deimhnigh cén soláthraí a láimhseáil é sular thosaigh an trácht arís. Déan teaglama sábháilte a athsheiceáil ar an uasghrádú toisc gur féidir le sprioc Context.dev gan athrú a bheith gníomhach arís.
 
 ### DeepSeek Cuardach agus Fetch
 
-Tá an**DeepSeek Cuardach** mbaineann cárta faoi** Soláthraithe Cuardaigh** ag `/dashboard/providers`, le cumais Cuardaigh agus Fetch araon. Úsáideann sé na huirlisí neamhspleácha DeepSeek APIs, neamhspleách ar mhúnla comhrá DeepSeek. Cuir eochair DeepSeek API le `deepseek-search`, nó lig do na bealaí cuardaigh agus bealaigh nasc comhrá gníomhach `deepseek` a athúsáid. Tá srianta nasc API-eochair fós i bhfeidhm maidir leis an ais-ais sin.
+Tá an**DeepSeek Cuardach** mbaineann cárta faoi** Soláthraithe Cuardaigh** ag `/dashboard/providers`, le cumais Cuardaigh agus Fetch araon. Úsáideann sé na huirlisí neamhspleácha DeepSeek APIs, neamhspleách ar mhúnla comhrá DeepSeek. Cuir eochair DeepSeek API le `deepseek-search`, nó lig do na bealaí cuardaigh agus bealaigh nasc gníomhach `deepseek` chat a athúsáid. Tá srianta nasc API-eochair fós i bhfeidhm maidir leis an gcúl-aischur sin.
 
 Ní úsáideann `POST /v1/search` ach DeepSeek Search nuair a ainmníonn an t-iarratas é. Coinníonn iarratas gan `provider` á roghnú i measc na soláthraithe cuardaigh eile, fiú nuair a bhíonn nasc DeepSeek gníomhach.
 
-Bain úsáid as `provider: "deepseek-search"` le `POST /v1/search` nó `POST /v1/web/fetch` (ar fáil freisin trí na huirlisí gréasáin MCP atá ann cheana féin). Glacann Cuardach freisin leis an iarratas alias `deepseek`. Tacaíonn Cuardach le torthaí gréasáin, 1–50 toradh, agus ceisteanna ó 1–128 carachtar Unicode lena n-áirítear scagairí. léarscáil `domain_filter`, `language`, agus day/week/month/year `time_range` chun oibreoirí a cheistiú. Caomhnaítear oibreoirí fiosrúcháin atá ann cheana féin. tacaíonn `provider_options` le `need_content`, `ori_question`, agus `localization` bunaithe ar IP ; Cuireann `content_options.full_page` ar chumas `need_content` freisin.
+Bain úsáid as `provider: "deepseek-search"` le `POST /v1/search` nó `POST /v1/web/fetch` (ar fáil freisin trí na huirlisí gréasáin MCP atá ann cheana féin). Glacann Cuardach freisin leis an iarratas alias `deepseek`. Tacaíonn Cuardach le torthaí gréasáin, 1–50 toradh, agus fiosruithe 1–128 carachtar Unicode lena n-áirítear scagairí. léarscáil `domain_filter`, `language`, agus day/week/month/year `time_range` chun oibreoirí a cheistiú. Caomhnaítear oibreoirí fiosrúcháin atá ann faoi láthair. tacaíonn `provider_options` le `need_content`, `ori_question`, agus `localization` bunaithe ar IP ; Cuireann `content_options.full_page` ar chumas `need_content` freisin.
 
-Diúltaítear tír, fritháireamh uimhriúcháin, raonta in aghaidh na huaire, agus `content_options.max_characters` seachas neamhaird go ciúin. Glacann Fetch le HTTP(S) URLs gan dintiúir leabaithe, filleann sé Markdown amháin, cuireann caipíní ar ais ábhar ag 100,000 carachtar, agus ní thacaíonn sé le doimhneacht crawl nó ag fanacht le roghnóirí. Socraítear an dá chríochphointe in aghaidh an tsrutha agus díchumasaítear atreoruithe chun an eochair API a chosaint.
+Diúltaítear tír, fritháireamh uimhrithe, raonta in aghaidh na huaire, agus `content_options.max_characters` seachas neamhaird go ciúin. Glacann Fetch le HTTP(S) URLs gan dintiúir leabaithe, filleann sé Markdown amháin, cuireann caipíní ar ais ábhar ag 100,000 carachtar, agus ní thacaíonn sé le doimhneacht crawl nó ag fanacht le roghnóirí. Socraítear an dá chríochphointe in aghaidh an tsrutha agus díchumasaítear atreoruithe chun an eochair API a chosaint.
 
-Cosnaíonn gach iarratas in aghaidh an tsrutha rathúil neamhfholamh** $0.00075** , neamhspleách ar chomhaireamh na dtorthaí. Cosnaíonn torthaí cuardaigh folamh agus teipeanna nialas; ní dhéanann freagraí cuardaigh i dtaisce glao réamhtheachtacha eile. Is é seo an praghsáil aonair API : ní dhéantar bille in aghaidh an iarratais ar chuardaigh a ritheann an tsamhail trí uirlisí freastalaí DeepSeek(níl ann ach comharthaí samhla). Féach an [treoir oifigiúil Cuardach & Fetch](https://api-docs.deepseek.com/guides/search/).
+Cosnaíonn gach iarratas in aghaidh an tsrutha rathúil neamhfholamh** $0.00075** , neamhspleách ar chomhaireamh na dtorthaí. Cosnaíonn torthaí cuardaigh folamh agus teipeanna nialas; ní dhéanann freagraí cuardaigh i dtaisce glao réamhtheachtacha eile. Is é seo an praghsáil API neamhspleách: ní dhéantar bille in aghaidh an iarratais ar chuardaigh a ritheann an tsamhail trí uirlisí freastalaí DeepSeek(níl ann ach comharthaí samhla). Féach an [treoir oifigiúil Cuardach & Fetch](https://api-docs.deepseek.com/guides/search/).
 
 ### Freagra catalóige
 
-nochtar `ProviderCatalog.tsx` liosta iomlán na soláthróirí ó `GET /api/search/providers` (sínte i F4 chun soláthraithe beir a áireamh):
+nochtar `ProviderCatalog.tsx` liosta iomlán na soláthraithe ó `GET /api/search/providers` (sínte i F4 chun soláthraithe beir a áireamh):
 
-| `kind` | `"search"` (24 soláthraí) nó `"fetch"` (crawl dóiteáin, léitheoir jina, cuardach tavily, iasc beag bídeach, cuardach nimble, aon chuardach-cuardach, cuardach comhthreomhar, cuardach fonnmhar) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` i `open-sse/config/searchRegistry.ts`) nó `"fetch"` (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) |
 
-Tá an stádas** díorthaithe ag am iarratais** trí sheiceáil cibé an bhfuil dintiúir ann agus cibé an bhfuil na heochracha go léir faoi chuimsiú faoi láthair.
+Tá an stádas** díorthaithe ag am iarratais** trí sheiceáil cibé an bhfuil dintiúir ann agus an bhfuil na heochracha go léir faoi chuimsiú faoi láthair.
 
-Níl aon eochair dá chuid féin ag `codex-search` (Codex Web Search): déanann sé cuntas ceangailte Codex (ChatGPT) a athúsáid, mar sin caitheann gach cuardach cuóta síntiúis ChatGPT agus tógann sé thart ar 10-40 s. Ritheann sé nuair a ainmníonn iarratas é; Teastaíonn bratach na gné `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` le roghnú uathoibríoch (mídhleathach de réir réamhshocraithe).
+Níl aon eochair dá chuid féin ag `codex-search` (Codex Web Search): déanann sé cuntas Codex (ChatGPT) ceangailte a athúsáid, mar sin caitheann gach cuardach cuóta síntiúis ChatGPT agus tógann sé thart ar 10-40 s. Ritheann sé nuair a ainmníonn iarratas é; Teastaíonn bratach na gné `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` le roghnú uathoibríoch (amach de réir réamhshocraithe).
 
 ---
 
@@ -143,7 +172,7 @@ Ní raibh gá ach le hathrú inneall amháin don ghné seo:
 
 leathnaíodh `src/app/api/search/providers/route.ts` go:
 
-- Cuir san áireamh gach soláthraí beir (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) san eagar.
+- Cuir san áireamh gach soláthraí beir (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) san eagar.
 - Cuir `kind: "search" | "fetch"` le gach mír.
 - Cuir `status: "configured" | "missing" | "rate_limited"` a dhíorthaítear ó staid dhintiúir beo leis.
 - Comhoiriúnacht ar gcúl a choinneáil — réimsí atá ann cheana féin (`id`, `name`, etc.) gan athrú.

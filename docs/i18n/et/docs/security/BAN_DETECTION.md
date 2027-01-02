@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute skannib ülesvoolu teenusepakkujate veavastuseid signaalide suhtes, mis näitavad, et teenusepakkuja
-**konto on jäädavalt kasutuskõlbmatu** (peatatud / inaktiveeritud / kasutustingimuste rikkumise tõttu keelatud), ning vaste
-leidmisel viib selle ühenduse **lõplikku `banned` olekusse**, et seda enam
-päringute jaoks ei valitaks. Seda seadistab **Turvalisus → Keelatud märksõnad**
-seadete kaart („Täiendavad märksõnad, mis käivitavad konto püsiva keelu
-tuvastamise. Sisseehitatud märksõnad kehtivad alati.”).
+OmniRoute otsib ülesvoolu veavastuseid signaale, mis viitavad teenusepakkujale** konto on jäädavalt surnud** (peatatud / desaktiveeritud / teenusetingimustega keelatud) ja vastavuse korral teisaldab selle ühenduse** terminali `banned` olek** seega pole seda enam päringute jaoks valitud. See on see, mida** Seaded → Vastupidavus → Keelatud märksõnad** seadete kaart konfigureerib ("Täiendavad märksõnad, mis käivitavad püsiva kontoblokeeringu tuvastamise. Sisseehitatud märksõnad kehtivad alati.").
 
-Sellel lehel dokumenteeritakse sisseehitatud loendit, tuvastusvoogu ja selle ulatust, seda, kuidas
-kohandatud märksõnu turvaliselt lisada, ning seda, kuidas märgistatud ühendus taastada. Lõplik
-olek ise on osa töökindlusmudelist — vt
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) („Lõplikud olekud”).
+Sellel lehel dokumenteeritakse sisseehitatud loend, tuvastamisvoog, selle ulatus, kohandatud märksõnade ohutu lisamine ja märgistatud ühenduse taastamine. Lõppolek ise on osa vastupidavusmudelist — vt [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Terminal states").
 
-**Tõeallikas:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-samuti `open-sse/services/errorClassifier.ts` mittelõpliku kinnitamisklassi jaoks
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ja
-seda kasutava 403 haru jaoks.
+**Tõe allikas:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), pluss `open-sse/services/errorClassifier.ts` mitteterminali kinnitusklassi (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ja seda tarbiva 403 haru jaoks.
 
 ## Sisseehitatud märksõnad
 
@@ -59,7 +47,9 @@ Märkus: tavalised mööduvad fraasid nagu**`rate limit`** / `429` käideldakse 
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,71 +60,40 @@ upstream error response
 ```
 
 - Matš on a** tõstutundlik alamstring** otsi vastusest** keha** (`isAccountDeactivated`, `accountFallback.ts`).
-- Püsiv `banned` terminal vallandab keelatud signaaliga keha mis tahes HTTP olekus** välja arvatud 408, 429 ja 5xx** (mööduv olek, mis tsiteerib ainult keelufraasi, ei ole keeld), `markAccountUnavailable` → `checkFallbackError` kaudu. Mida kitsam**`deactivated`** silt (`isActive=false` kui ühendusel pole varu API klahve) kirjutatakse tekstisisese `chatCore.ts` teega**HTTP 401/403** (klassifitseeritud `classifyProviderError` → `ACCOUNT_DEACTIVATED` kaudu). Pange tähele, et `markAccountUnavailable()` tee kirjutab _eri_ terminali oleku —**`expired`** — sama `ACCOUNT_DEACTIVATED` signaali jaoks ( `resolveTerminalConnectionStatus` kaudu), nii et sama keeld võib ilmneda kas `deactivated` või `expired` olenevalt sellest, milline tee vastust käsitles. (Vanem koodikommentaar ütleb "kui 401 keha sisaldab neid stringe" —, mis alahinnab praegust käitumist.)
+- A** sisseehitatud** märksõna loeb ainult pakkuja enda sõnadega. HTML leht pärineb puhverserverist või CDN st pakkuja ees, seega pole see kohtuotsus. Märksõna, mida viga kordub ainult jutumärkide vahel (`Unknown value: '...'`), ei ole ka üks.** Kohandatud** märksõnadel pole kumbagi erandit.
+- Püsiv `banned` terminal vallandab keelatud signaaliga keha mis tahes HTTP olekus** välja arvatud 408, 429 ja 5xx** (mööduv olek, mis tsiteerib ainult keelufraasi, ei ole keeld), `markAccountUnavailable` → `checkFallbackError` kaudu. Mida kitsam**`deactivated`** silt on kirjutatud tekstisisese `chatCore.ts` teega**HTTP 401/403** (klassifitseeritud `classifyProviderError` → `ACCOUNT_DEACTIVATED` kaudu), kui ühendusel pole API klahve ja ülaltoodud seadistus lülitab selle välja. Kui seadistus on välja lülitatud või väljaspool selle ulatust, kirjutab see tee `banned` ja jätab `isActive` selliseks, nagu see on. Pange tähele, et `markAccountUnavailable()` tee kirjutab _erineva_ terminali oleku —**`expired`** — sama `ACCOUNT_DEACTIVATED`-signaali jaoks ( `resolveTerminalConnectionStatus` kaudu), nii et sama keeld võib olla kas `deactivated` või `expired` sõltuvalt sellest, milline tee vastust käsitles. (Vanem koodikommentaar ütleb "kui 401 keha sisaldab neid stringe" —, mis alahinnab praegust käitumist.)
 - `banned` ühendus jäetakse valikust välja kõikjal, kus terminali olekud filtreeritakse (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Ulatus — milliseid pakkujaid kontrollitakse
+## Kontrollige — milliseid teenusepakkujaid kontrollitakse
 
-**Kõiki pakkujaid.** Kontroll käivitatakse üldises veatöötluskonveieris, mida
-läbivad kõik nurjunud päringud ülesvoolu teenustele — see **ei ole** piiratud
-OAuthi/tellimuste kraapijatega. Tulemuseks olev lõppolek kehtib iga **ühenduse**,
-mitte iga pakkuja kohta.
+**Kõik pakkujad.** Kontrollimine toimub üldises veakäsitluse torujuhtmes, et iga ebaõnnestunud ülesvoolu päring voolab läbi — see on** mitte** OAuth/subscription kaabitsatega suletud. Saadud terminali olek on per** ühendus** , mitte pakkuja kohta.
 
-Samas on sisseehitatud _stringid_ suunatud tellimuse-/OAuth-pakkujatele, kelle
-puhul on tegelik blokeerimisoht (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity). API-võtme pakkuja käivitab tuvastaja ainult siis, kui tema veakeha
-sisaldab sõna-sõnalt üht alamstringidest.
+Sellegipoolest on sisseehitatud _stringid_ suunatud subscription/OAuth pakkujatele, kellel on reaalne keelurisk (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). API-võtme pakkuja käivitab detektori ainult siis, kui selle vea keha sisaldab sõna otseses mõttes üht alamstringi.
 
-`autoDisableBannedScope` (`all` | `subscription`, vaikimisi `all`) määrab, kas
-vaste korral seatakse ka `isActive=false`. `subscription` tähendab
-sisselogimispõhiseid kasutajakohti (tasulised tellimused ja tasuta kontod,
-sealhulgas veebiküpsistega seansid). Ettemakstud API-võtmete puhul salvestatakse
-endiselt `testStatus=banned`, kuid need jäetakse marsruutimiskogumisse. Püsiv
-lahendus on pakkuja- ja kontopõhine ülekirjutus; globaalne enum on esimene
-versioon.
+`autoDisableBannedScope` (`all` | `subscription`, vaikimisi `all`) määrab, kas vaste pöörab ka `isActive=false`. `subscription` tähendab sisselogimisstiilis istekohti (tasulisi tellimusi ja tasuta kontosid, sealhulgas veebiküpsiseande). See salvestab endiselt ettemakstud API-võtmete `testStatus=banned`, kuid jätab need marsruutimiskogumisse. Vastupidav disain on teenusepakkuja ja kontopõhine alistamine; ülemaailmne enum on esimene kärpe.
 
-## Kohandatud blokeerimise märksõnad
+Kui `autoDisableBannedAccounts` on välja lülitatud (vaikeseade) või väljaspool ulatust, säilitab keeldutud konto `isActive=true`. See ei saa ikka veel liiklust, sest ainuüksi `banned` olek välistab selle valikust ja perioodiline mandaadi tervisekontroll jätab selle vahele: mandaadi testi läbimine ei tõesta, et ülesvoolu tühistas keeldumise. Taustatööd, mis helistavad iseseisvalt ülesvoolu (mudeli sünkroonimine, mudeli tervisekontroll, kvoodipingid ja äratused, krediidi lähtestamine, igapäevane registreerimine), jätavad vahele ka `banned` konto. Märgi värskendamine, ebaõnnestunud ühenduse test või uus jahtumine ei asenda sisse jäetud konto `banned`-olekut.
 
-Lisage või eemaldage märksõnu jaotises **Turvalisus → Blokeerimise märksõnad**
-(salvestatakse globaalse sättena `customBannedSignals` päringu
-`PATCH /api/settings` kaudu). Need **lisatakse** sisseehitatud loendile ega
-asenda seda kunagi ning laaditakse salvestamisel (ja käivitamisel) dünaamiliselt
-uuesti funktsiooni `setCustomBannedSignals()` kaudu. Iga märksõna pikkus on
-piiratud 200 märgiga; massiivi pikkusele piirangut ei ole.
+## Kohandatud keelatud märksõnad
 
-**⚠ Valepositiivsete vastete oht — valige konkreetsed fraasid.** Tuvastamine
-põhineb töötlemata alamstringi vastel kogu vastusekehas ja vaste on **püsiv**
-(1-aastane jahtumisperiood, käsitsi taastamine). Liiga üldine märksõna võib
-blokeerida täiesti töökorras ühenduse:
+Lisage või eemaldage märksõnu** Seaded → Vastupidavus → Keelatud märksõnad** (säilis globaalse `customBannedSignals` sättena `PATCH /api/settings` kaudu). Nad on** lisatud** sisseehitatud loend — ei asenda kunagi — ja laadi uuesti salvestamisel (ja käivitamisel) `setCustomBannedSignals()` kaudu. Iga märksõna piirang on 200 tähemärki; massiivi pikkuse piirangut ei ole.
 
-- **Halb:** `quota`, `limit`, `error`, `denied` — esinevad paljudes ajutistes vigades.
-- **Hea:** täielikud blokeerimisteated, nt `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Valepositiivne risk — valige konkreetsed fraasid.** Tuvastamine on töötlemata alamstringi vaste kogu vastuse kehas ja vaste on** püsiv** (1-aastane jahtumine, käsitsi taastamine). Lai märksõna võib keelata täiesti terve ühenduse:
 
-Eelistage pikimat üheselt mõistetavat fraasi, mille pakkuja tegeliku blokeeringu
-korral tagastab. Kahtluse korral jälgige esmalt ühenduse välja `lastError` ja
-lisage seejärel täpne sõnastus.
+- **Halb:** `quota`, `limit`, `error`, `denied` — esinevad paljudes mööduvates vigades.
+- **Hea:** täiskeelu laused, nt `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Märgistatud ühenduse taastamine
+Eelistage pikimat ühemõttelist fraasi, mille teenusepakkuja tõelise keelu korral tagastab. Kui kahtlete, vaadake esmalt ühenduse `lastError` ja seejärel lisage täpne sõnastus.
 
-Lõppolekutest `banned` / `deactivated` **ei taastuta kunagi automaatselt** (need
-jäetakse ennetava taastamise tsüklist välja — iseseisvalt taastuvad ainult
-oleku `unavailable` jahtumisperioodid). Operaator peab need selgesõnaliselt
-tühistama:
+## Lipuga märgitud ühenduse taastamine
 
-1. **Testige ühendust uuesti** — juhtpaneeli toiming **Testi**
-   (`POST /api/providers/{id}/test`); edukas kontroll lähtestab välja
-   `testStatus` väärtusele `active` ja tühjendab veaväljad.
-2. **Autentige uuesti / muutke pääsuandmeid** — OAuth-pakkujate puhul käivitage
-   sisselogimis-/värskendusvoog uuesti; pakkuja loomise/impordi marsruudid
-   seavad `isActive = true`.
-3. **Lubage ühendus uuesti** — kui automaatne keelamine seadis
-   `isActive = false` (ulatus `all` või `subscription` OAuthi-/küpsise-/
-   seansiühenduse puhul), lülitage see pärast konto parandamist uuesti sisse.
+Terminali `banned` / `deactivated` olekud** ei taasta kunagi automaatselt** (need jäetakse ennetava taastamise linnukesest välja — ainult `unavailable` jahtumisperioodid taastuvad iseenesest). Operaator peab need selgesõnaliselt kustutama:
 
-Eraldi nuppu „tühista blokeerimismärge” ei ole — taastamine toimub uuesti
-testimise, autentimise või lubamise kaudu, järgides üldist lõppolekute reeglit
-dokumendis [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Katsetage ühendust uuesti** — armatuurlaud** Test** tegevus (`POST /api/providers/{id}/test`); edukas sond lähtestab `testStatus` väärtusele `active` ja tühjendab veaväljad.
+2. **Mandaate uuesti autentimine / muutmine** — OAuth pakkujate jaoks, logige uuesti sisse; API-võtme pakkujate jaoks salvestage uus võti. Pakkuja create/import marsruudid määravad `isActive = true`. Ainuüksi žetooni värskendamine ei tühjenda sissejäetud kontot.
+3. **Lubage ühendus uuesti** — automaatse keelamise korral määrake `isActive = false` (ulatus `all` või OAuth/cookie/session ühenduse puhul `subscription` ), lülitage see pärast konto parandamist uuesti sisse. Kui konto jäeti sisse, lülitage see välja ja uuesti sisse. Mõlemal juhul võib järgmine perioodiline mandaadi test oleku tühjendada, välja arvatud Kimi Coding kontodel, mille keeldumist ühenduse test ei kustuta.
+
+Eraldi nuppu "Tühjenda keelu lipp" ei ole. — taastamist testitakse uuesti, autentitakse uuesti või lubatakse uuesti, mis vastab [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) üldisele terminali oleku reeglile.
 
 ## Kontrollpäringute isoleerimine (kõigi mudelite testimine)
 

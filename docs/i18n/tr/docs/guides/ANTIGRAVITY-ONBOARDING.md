@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth Yönlendirme URI'si
+## 4. OAuth Yönlendirmesi URI
 
 ### Sorun
 
-Google OAuth, geçerli bir yönlendirme URI'si gerektirir. OmniRoute varsayılan olarak `http://127.0.0.1:20128/callback` (geri döngü) adresini kullanır. Bu, yerel derlemelerde çalışır ancak **uzak dağıtımlarda başarısız olur** (ör. LAN IP'si üzerinden erişilen bir sunucu).
+Google OAuth geçerli bir yönlendirme URI gerektirir. OmniRoute varsayılanı `http://127.0.0.1:20128/callback` (geri döngü) kullanır. Bu yerel yapılar için işe yarar ancak** uzak dağıtımlarda başarısız olur** (örneğin, LAN IP aracılığıyla erişilen bir sunucu).
 
-Google, aşağıdaki özelliklere sahip yönlendirme URI'lerini reddeder:
+Google URIs şu şekilde yönlendirmeyi reddeder:
 
-- IP adresi kullanır (`.com`, `.org` vb. ile biten bir alan adı olmalıdır)
-- OAuth istemci yapılandırmasında kayıtlı yönlendirme URI'leriyle eşleşmez
+- IP adreslerini kullanın ( `.com`, `.org` vb. ile biten bir alan adı olmalıdır)
+- OAuth istemci yapılandırmasındaki kayıtlı yönlendirme URIs eşleşmeyin
 
 ### Çözüm
 
 **Seçenek A: Yerleşik OAuth akışını kullanın (varsayılan)**
 
-- OmniRoute'a `localhost` veya `127.0.0.1` üzerinden eriştiğinizde çalışır
-- Yapılandırma gerekmez
+- OmniRoute `localhost` veya `127.0.0.1` eriştiğinizde çalışır
+- Yapılandırmaya gerek yok
 
 **Seçenek B: Özel OAuth kimlik bilgileri**
 
-- Ortamınızda `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` ayarını yapın
+- Ortamınızda `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` ayarlayın
 - Kendi Google OAuth kimlik bilgilerinizi sağlayın:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Google Cloud Console'da `https://your-domain.com/callback` adresini yetkili yönlendirme URI'si olarak kaydedin
 
-**Seçenek C: İlk oturum açma için agy CLI'ı kullanın**
+- `https://your-domain.com/callback` Google Cloud Console'da yetkili yönlendirme URI olarak kaydedin
 
-- OmniRoute'a erişecek makinede `agy login` komutunu çalıştırın
-- OAuth akışı yerel olarak tamamlanır ve belirteçler saklanır
-- Bağlantıyı Dashboard üzerinden OmniRoute'a aktarın
+**Seçenek C: İlk oturum açma için agy CLI kullanın**
+
+- OmniRoute erişecek makinede `agy login` çalıştırın
+- OAuth akışı yerel olarak tamamlanır, belirteçler depolanır
+- Bağlantıyı Kontrol Paneli aracılığıyla OmniRoute aktarın
 
 ### Sınırlamalar
 
-- Özel OAuth kimlik bilgileri bir alan adı gerektirir (Google, IP adreslerini yönlendirme URI'si olarak kabul etmez)
-- Bir alan adınız yoksa bunun yerine Seçenek A veya C'yi kullanın
+- Özel OAuth kimlik bilgileri bir etki alanı adı gerektirir (Google IP adreslerini URIs yönlendirmesi olarak kabul etmez)
+- Alan adınız yoksa bunun yerine A veya C seçeneğini kullanın
 
 ---
 

@@ -18,7 +18,7 @@ Dalam edisi Microsoft Store, kebijakan manajemen menerapkan `LOCAL_ONLY` terlebi
 
 Rute ini memunculkan proses anak atau mengeksekusi kode runtime. Mengekspos mereka ke lalu lintas non-loopback akan memungkinkan penyerang yang memperoleh JWT yang valid (misalnya, melalui terowongan Cloudflared/Ngrok ) untuk memicu proses pemijahan — kelas CVE yang dikenal ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Apa itu GHSA-fhh6-4qxv-rpqj (kelas serangan):** server management/agent memperlihatkan titik akhir yang meluncurkan subproses (`npm install`, `node`, browser, proxy, `git`, `tar`, …). Jika titik akhir tersebut dapat dijangkau dari — di luar host karena operator meletakkan OmniRoute di belakang terowongan nginx/Cloudflare/Tailscale dan JWT bocor, atau auth salah dikonfigurasi — penyerang mengubah "panggil API" menjadi "jalankan perintah di host" (eksekusi kode jarak jauh). OmniRoute menutup ini dengan menegakkan a** pemeriksaan host loopback tanpa syarat, sebelum pemeriksaan autentikasi apa pun** , di setiap rute yang mampu bertelur: token yang bocor melalui terowongan masih tidak dapat mencapai tempat bertelur.
+**Apa itu GHSA-fhh6-4qxv-rpqj (kelas serangan):** server management/agent memperlihatkan titik akhir yang meluncurkan subproses (`npm install`, `node`, browser, proxy, `git`, `tar`, …). Jika titik akhir tersebut dapat dijangkau dari — di luar host karena operator meletakkan OmniRoute di belakang terowongan nginx/Cloudflare/Tailscale dan JWT bocor, atau auth salah dikonfigurasi — penyerang mengubah "panggil API" menjadi "jalankan perintah di host" (eksekusi kode jarak jauh). OmniRoute menutup ini dengan menegakkan a** pemeriksaan host loopback tanpa syarat, sebelum pemeriksaan autentikasi apa pun** , pada setiap rute yang mampu bertelur: token yang bocor melalui terowongan masih tidak dapat mencapai tempat bertelur.
 
 **Set LOCAL_ONLY lengkap.** Sumber resminya adalah `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` di `src/server/authz/routeGuard.ts`; tabel di bawah mencerminkan keadaan saat ini. Gerbang `check-route-guard-membership` menghitung setiap `route.ts` di bawah awalan yang mampu memunculkan dan gagal CI jika ada yang tidak diklasifikasikan hanya lokal.
 
@@ -39,13 +39,13 @@ Rute ini memunculkan proses anak atau mengeksekusi kode runtime. Mengekspos mere
 | `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM server + DNS suntingan                                                                    |
 | `/api/tools/traffic-inspector/`                                                                          | Inspektur Lalu Lintas — http-proxy pendengar proksi sistem +                                                 |
 | `/api/settings/mitm`                                                                                     | Mengaktifkan intersepsi MITM (status proksi tingkat sistem)                                                  |
-| `/api/issue-agent/`                                                                                      | Agen penerbit — memunculkan peralatan lokal terhadap repo                                                    |
+| `/api/issue-agent/`                                                                                      | Agen penerbit — memunculkan perkakas lokal terhadap repo                                                     |
 | `/api/plugins/`, `/api/plugins`                                                                          | Plugin — load/execute melalui `worker_threads` + `child_process`                                             |
 | `/api/middleware/`                                                                                       | Kode operator middleware — loads/executes pengguna sedang dalam proses                                       |
 | `/api/system/version`                                                                                    | Pembaruan otomatis (hanya POST ; GET/HEAD/OPTIONS dikecualikan) — memunculkan `git checkout` + `npm install` |
 | `/api/db-backups/exportAll`                                                                              | Memunculkan `tar` untuk arsip ekspor                                                                         |
 | `/api/local/`                                                                                            | Peluncur lokal 1-klik (Redis hari ini) — memunculkan podman/docker                                           |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Siklus hidup proksi ruang kepala — memunculkan python CLI / memberi sinyal PID                               |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Siklus hidup proxy ruang kepala — memunculkan python CLI / memberi sinyal PID                                |
 | `/api/jobs`, `/api/jobs/`                                                                                | Kontrol pelari tugas — menjalankan pekerjaan sisi host yang dijadwalkan                                      |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` sebelum mengimpor kredit                                                     |
 | `/api/oauth/kiro/auto-import`                                                                            | Membaca file kredensial Kiro CLI dari host                                                                   |
@@ -92,7 +92,7 @@ Beberapa jalur LOCAL_ONLY dikecualikan hanya untuk `GET`/`HEAD`/`OPTIONS`, denga
 Jika Anda menjalankan OmniRoute di belakang proxy atau terowongan terbalik (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), pemeriksaan loopback masih melindungi rute yang mampu memunculkan di atas — permintaan yang alamat kliennya non-loopback ditolak dengan `403 LOCAL_ONLY`** sebelum autentikasi berjalan** , jadi JWT yang bocor tidak dapat muncul. Masih ada dua tanggung jawab operator:
 
 - **Jangan "memperbaiki" 403 dengan memalsukan IP klien sebagai loopback.** Pengaturan `X-Forwarded-For: 127.0.0.1`, atau proksi yang menulis ulang alamat sumber menjadi loopback, akan membuka kembali kelas RCE yang ditutup oleh tingkat ini. Ekspos dashboard/API melalui proxy — bukan rute yang mampu memunculkan.
-- **Jaga agar bypass lingkup pengelolaan tetap minimal.** Secara default, hanya `/api/mcp/` dan `/api/resilience/connections` baca-saja yang dapat dilewati, dan hanya dengan kunci `manage` -scoped API atau sesi dasbor yang diautentikasi. `SPAWN_CAPABLE_PREFIXES` tidak akan pernah dapat ditambahkan ke daftar bypass — skema zod menolaknya dan `isLocalOnlyBypassableByManageScope` menolaknya saat runtime (pertahanan mendalam), yang merupakan apa yang dimaksud oleh dasbor dengan "tidak dapat dibuat dapat dilewati". Daftar penolakan yang sama juga menyimpan beberapa rute LOCAL_ONLY yang tidak muncul tetapi tidak boleh dijangkau dari jarak jauh baik — `/api/oauth/kiro/auto-import` (membaca file kredensial Kiro host-lokal), `/api/oauth/cliproxy-import` (membaca direktori autentikasi CLIProxyAPI pada host), `/api/discovery/` dan `/api/issue-agent/`. Pemuat snapshot runtime juga menghapus entri tersebut dari baris pengaturan yang disimpan, dan JSON import (`/api/settings/import-json`) lama tidak pernah menulis kunci bypass. Setiap entri `LOCAL_ONLY_API_PREFIXES` harus ada dalam daftar penolakan atau ditinjau sebagai memenuhi syarat untuk dilewati (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rute berkemampuan spawn segmen dinamis dan jalur statis di bawah `/api/providers/` (misalnya `/login`, `/refresh-cursor`) dicakup oleh pendamping `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` berbasis regex di `src/shared/constants/spawnCapablePrefixes.ts`, bukan oleh array `SPAWN_CAPABLE_PREFIXES` datar — array datar harus mencakup seluruh awalan `/api/providers/` untuk menangkapnya, memperluas secara berlebihan pohon rute yang secara sah digunakan oleh dasbor jarak jauh untuk penyedia CRUD.
+- **Jaga agar bypass lingkup pengelolaan tetap minimal.** Secara default, hanya `/api/mcp/` dan `/api/resilience/connections` baca-saja yang dapat dilewati, dan hanya dengan kunci `manage` -scoped API atau sesi dasbor yang diautentikasi. `SPAWN_CAPABLE_PREFIXES` tidak akan pernah dapat ditambahkan ke daftar bypass — skema zod menolaknya dan `isLocalOnlyBypassableByManageScope` menolaknya saat runtime (pertahanan mendalam), yang merupakan apa yang dimaksud oleh dasbor dengan "tidak dapat dibuat dapat dilewati". Daftar penolakan yang sama juga menyimpan beberapa rute LOCAL_ONLY yang tidak muncul tetapi tidak boleh dijangkau dari jarak jauh baik — `/api/oauth/kiro/auto-import` (membaca file kredensial Kiro host-lokal), `/api/oauth/cliproxy-import` (membaca direktori autentikasi CLIProxyAPI pada host), `/api/discovery/` dan `/api/issue-agent/`. Pemuat snapshot runtime juga menghapus entri tersebut dari baris pengaturan yang disimpan, dan JSON import (`/api/settings/import-json`) lama tidak pernah menulis kunci bypass. Setiap entri `LOCAL_ONLY_API_PREFIXES` harus ada dalam daftar penolakan atau ditinjau sebagai memenuhi syarat untuk dilewati (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rute dengan kemampuan spawn segmen dinamis dan jalur statis di bawah `/api/providers/` (misalnya `/login`, `/refresh-cursor`) dicakup oleh pendamping `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` berbasis regex di `src/shared/constants/spawnCapablePrefixes.ts`, bukan oleh array `SPAWN_CAPABLE_PREFIXES` datar — array datar harus mencakup seluruh awalan `/api/providers/` untuk menangkapnya, memperluas secara berlebihan pohon rute yang secara sah digunakan oleh dasbor jarak jauh untuk penyedia CRUD.
 
 **Akses audit** — untuk memverifikasi tidak ada off-host yang mencapai rute ini:
 
@@ -131,6 +131,7 @@ Rute-rute ini bersifat destruktif atau tidak dapat diubah. Mengizinkannya dalam 
 | `/api/providers/health-autopilot/actions` | Menjalankan tindakan remediasi autopilot                                 |
 | `/api/settings/obsidian`                  | Kredit WebDAV mint yang dapat digunakan kembali untuk root vault apa pun |
 | `/api/relay/tokens`                       | Mencetak, mendaftar, mengedit, dan mencabut token relai                  |
+| `/api/cli/tokens`                         | Membuat, mencantumkan, dan mencabut token akses CLI                      |
 | `/api/agent-skills/generate`              | Menulis dan memangkas folder keterampilan di host                        |
 | `/api/skills/marketplace/install`         | Memasang keterampilan global untuk setiap kunci                          |
 | `/api/skills/skillssh/install`            | Memasang keterampilan global untuk setiap kunci                          |
@@ -143,7 +144,7 @@ Rute-rute ini bersifat destruktif atau tidak dapat diubah. Mengizinkannya dalam 
 
 **Tanggapan terhadap pelanggaran:** `401 Authentication required`
 
-`/api/settings/obsidian` menutupi anak `/webdav` -nya: `POST` menunjuk layanan file WebDAV — yang dilayani oleh lapisan Node khusus sebelum Next.js, di luar pipa ini — pada root yang dipilih pemanggil dan menggemakan kredensial Dasar yang baru dicetak, `DELETE` memutarnya, dan induk `POST` menyimpan token Obsidian REST API. GHSA-62vw hanya menutupi pengungkapan kata sandi `GET` ; penerbitannya masih pada tingkat fail-open (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` juga menolak brankas yang ada di dalamnya, atau berisi direktori data.
+`/api/settings/obsidian` menutupi anak `/webdav`-nya: `POST` menunjuk layanan file WebDAV — yang dilayani oleh lapisan Node khusus sebelum Next.js, di luar pipa ini — pada root yang dipilih pemanggil dan menggemakan kredensial Dasar yang baru dicetak, `DELETE` memutarnya, dan induk `POST` menyimpan token Obsidian REST API. GHSA-62vw hanya menutupi pengungkapan kata sandi `GET` ; penerbitannya masih pada tingkat fail-open (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` juga menolak brankas yang ada di dalamnya, atau berisi direktori data.
 
 #### Ekspor dan pemulihan kredensial hanya dilakukan oleh operator
 
@@ -151,7 +152,17 @@ Tingkat di atas hanya memutuskan apakah kredensial _some_ diperlukan. Rute yang 
 
 ### Bootstrap yang baru dipasang adalah — khusus loopback oleh rekan sebenarnya, bukan `Host`
 
-Tanpa kata sandi manajemen yang dikonfigurasi (dan tanpa `INITIAL_PASSWORD`), `isAuthRequired()` di `src/shared/utils/apiAuth.ts` membuat bootstrap anonim tetap terbuka** hanya untuk rekan loopback** . Loopback ditentukan dari sinyal rekan tepercaya, dengan urutan: rekan TCP nyata yang diberi stempel token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, apa yang dilihat oleh kebijakan), keputusan `AUTHZ_HEADER_PEER_LOCALITY` milik pipeline (apa yang dilihat oleh penangan rute, hanya dipercaya saat `OMNIROUTE_PEER_STAMP_TOKEN` disetel), atau rekan soket nyata untuk pemanggil langsung. `Host` / `nextUrl.hostname` tidak pernah dikonsultasikan, dan penulisan kata sandi pertama (`POST /api/settings/require-login`) berada di bawah batasan yang sama daripada terbuka untuk setiap rekan jaringan (GHSA-7pq4-8pvv-rx7r). `managementPolicy` menurunkan keputusan `peerContext` nya sendiri secara eksplisit, sehingga header permintaan ORIGINAL (pra-strip) tidak pernah memutuskannya.
+Tanpa kata sandi manajemen yang dikonfigurasi (dan tanpa `INITIAL_PASSWORD`), `isAuthRequired()` di `src/shared/utils/apiAuth.ts` membuat bootstrap anonim tetap terbuka** hanya untuk rekan loopback** . Loopback ditentukan dari sinyal rekan tepercaya, dengan urutan: rekan TCP nyata yang diberi stempel token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, apa yang dilihat oleh kebijakan), keputusan `AUTHZ_HEADER_PEER_LOCALITY` milik pipeline (apa yang dilihat oleh penangan rute, hanya dipercaya saat `OMNIROUTE_PEER_STAMP_TOKEN` disetel), atau rekan soket nyata untuk pemanggil langsung. `Host` / `nextUrl.hostname` tidak pernah dikonsultasikan, dan penulisan kata sandi pertama (`POST /api/settings/require-login`) berada di bawah batasan yang sama dan tidak terbuka untuk setiap rekan jaringan (GHSA-7pq4-8pvv-rx7r). `managementPolicy` menurunkan keputusan `peerContext` nya sendiri secara eksplisit, sehingga header permintaan ORIGINAL (pra-strip) tidak pernah memutuskannya.
+
+### Permintaan yang dikirimkan server ke dirinya sendiri
+
+Panggilan dari server ke salah satu rute manajemennya memerlukan tanda internal, yang ditambahkan oleh aplikasi itu sendiri. Tanpa tanda, setiap tingkatan kecuali klien API menghitung panggilan sebagai jarak jauh:
+
+- `scripts/dev/peer-stamp.mjs` mengenali koneksi yang dibuka oleh proses ini dan memberi stempel pada permintaan `OWN_PROCESS_HEADER`, dilindungi oleh token per proses yang sama dengan `PEER_IP_HEADER`. `peerContext.ts` lalu menjawab "bukan loopback, bukan LAN".
+- Kode aplikasi yang memanggil salah satu rute pengelolaannya menambahkan `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), yang merupakan tanda, dan mempertahankan keputusan lokal. Jangan pernah menambahkannya ke permintaan yang alamatnya dapat ditetapkan oleh penelepon. Penjelajah API juga menambahkannya: permintaannya masuk ke server ini dan membawa alamat pemanggil. Tandanya adalah untuk loopback dan alamat IP mesin ini: ketika `OMNIROUTE_BASE_URL` memiliki nama host, panggilan tersebut dihitung sebagai panggilan jarak jauh.
+- Rute API klien yang dapat memulai proses lokal berbunyi `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Titik masuk yang sama menghapus header yang hanya ditulis oleh pipeline authz, dan menjawab 400 ke jalur dengan segmen `.` atau `..`, yang dikodekan secara literal atau persen. Penulisan ulang dalam `next.config.mjs` untuk `/anthropic`, `/openai`, `/metrics`, `/debug` dan `/.env` menggunakan tujuan tetap.
 
 ### Tingkat 3 — MANAGEMENT (default)
 
@@ -208,12 +219,13 @@ DB yang kedaluwarsa tidak diam-diam berubah menjadi "tolak".
 
 ## File
 
-| File                                         | Tujuan                                         |
-| -------------------------------------------- | ---------------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Konstanta dan fungsi pembantu                  |
-| `src/server/authz/policies/management.ts`    | Logika evaluasi                                |
-| `tests/unit/authz/routeGuard.test.ts`        | Pengujian unit untuk pembantu tingkat keamanan |
-| `tests/unit/authz/management-policy.test.ts` | Pengujian unit untuk evaluate()                |
+| Mengajukan                                   | Tujuan                            |
+| -------------------------------------------- | --------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konstanta dan fungsi pembantu     |
+| `src/server/authz/policies/management.ts`    | Logika evaluasi                   |
+| `scripts/dev/peer-stamp.mjs`                 | Perangko tepercaya di pintu masuk |
+| `tests/unit/authz/routeGuard.test.ts`        | Tes unit untuk pembantu tingkat   |
+| `tests/unit/authz/management-policy.test.ts` | Tes unit untuk evaluasi()         |
 
 ## Mendokumentasikan Tingkat Keamanan di OpenAPI
 

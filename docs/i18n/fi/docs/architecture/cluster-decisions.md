@@ -35,17 +35,17 @@ Nämä kaksi profiilia ovat **skaalausvaihtoehtoja käyttöönotoille, jotka saa
 
 | Palvelu  | Kuva                    | Portit      | Huomautuksia                                           |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksi; jatkuva tilavuus `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeksi; jatkuva tilavuus `omniroute-qdrant-data` |
 
 **Aktivointi:** flip `qdrantEnabled = true` kohdassa Asetukset UI** tai** aseta `QDRANT_HOST=qdrant` env. Katso [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ensisijaisuussäännöistä (asetustaulukko → env var → oletus).
 
 **Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (katso `.env.example` rivit 1672-1683).
 
-### `bifrost` — Bifrost Tier-1 -reitittimen sivuvaunu
+### `bifrost` — Bifrost Tier-1-reitittimen sivuvaunu
 
 **Milloin kääntää päälle:**
 
-- Käytät ≥ 3 `omniroute` -kopioita ja haluat keskitetyn palveluntarjoajan vaihdon yhteen Go-prosessiin.
+- Käytät ≥ 3 `omniroute`-kopioita ja haluat keskitetyn palveluntarjoajan vaihdon yhteen Go-prosessiin.
 - Haluat yhden audit/logging pinnan ylävirran palveluntarjoajan pyyntöille kaikissa replikoissa.
 - Haluat Tier-1 reitityskerroksen vaakasuuntaisen skaalauksen OmniRoute kopioista riippumatta.
 

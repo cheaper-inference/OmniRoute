@@ -6,11 +6,13 @@
 
 > **TL;DR** — 3条命令，1个本地端点，0月费。没有SaaS计费，没有多租户隔离，没有托管提示处理跃点。您的提示将直接发送至您选择的提供者。
 
+<!-- -->
+
 > **版本说明：**此流程适用于**v3.8.51**在。它使用的两个文件（`docker-compose.selfhost.yml`和`.env.selfhost.example`）不在 v3.8.50 或任何早期标签中。在 v3.8.50 上，改用[Docker指南中的单容器`docker run`流程](../guides/DOCKER_GUIDE.md#quick-run)。
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute提供了一个带有配置文件（`base`、 `web`、 `cli`、 `host`�
 - ~ 2 GB RAM免费（请参阅[尺寸调整](#sizing-the-container)）。
 - 来自任何支持的提供者（OpenAI、 Anthropic、 Google或[可免费访问的 79 个提供者](./FREE-TIERS-GUIDE.md)之一）的提供者API密钥。
 
-无需构建工具链，无需 Node，无需 git 克隆：下载两个文件（compose 文件和 env 模板，步骤 1）并拉取镜像。
+无需构建工具链，无需 Node，无需git clone ：您下载两个文件（compose 文件和 env 模板，步骤 1）并拉取镜像。
 
 ---
 
 ## 步骤 1 —配置（1 分钟）
 
-将两个自托管文件下载到空目录中，固定到发布标签，然后从模板创建`.env` ：
+将两个自托管文件下载到空目录中并从模板创建`.env`。 `main`分支拥有最新版本：
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-（从 v3.8.51 或更高版本的 git 克隆工作？两个文件都位于存储库根目录；只需运行`cp`。）
+（使用 v3.8.51 或更高版本的git clone工作？这两个文件都位于存储库根目录；只需运行`cp`即可。）
 
 撰写文件读取**`./.env`紧邻`docker-compose.selfhost.yml`** （`env_file: .env`）。确实如此**不是**读取`~/.omniroute/.env`：该文件属于 npm CLI install （`omniroute`命令，请参阅[本地二进制构建](#local-binary-build-optional)）并且对Docker流程没有影响。
 
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-拉取`cheaperinference/omniroute:latest` （多架构AMD64 + ARM64、 ~ 530 MB压缩）和`redis:8.8.5-alpine`，启动两者，并在应用程序启动之前等待Redis正常运行。
+拉取`cheaperinference/omniroute:latest` （多架构AMD64 + ARM64、 ~ 530 MB压缩）和`redis:8.8.6-alpine`，启动两者，并在应用程序启动之前等待Redis正常运行。
 
 ### 步骤 3 —验证（30 秒）
 
@@ -148,10 +150,10 @@ OMNIROUTE_MEMORY_MB=4096
 
 ## 本地二进制构建（可选）
 
-更喜欢二进制而不是Docker？ npm 包是相同的代码：
+更喜欢二进制文件而不是Docker？ npm 包是相同的代码：
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -170,9 +172,9 @@ npm run build && npm start
 
 ## 暴露在本地主机之外
 
-**不要**在`REQUIRE_API_KEY=false`同时翻转`APP_BIND_HOST=0.0.0.0` 。这会在每个LAN/WAN接口上发布一个开放的`/v1`代理—网络上的任何人都可以消耗您的提供者配额。顺序是固定的：
+**不要**在`REQUIRE_API_KEY=false`同时翻转`APP_BIND_HOST=0.0.0.0`。这会在每个LAN/WAN接口上发布一个开放的`/v1`代理—网络上的任何人都可以消耗您的提供者配额。顺序是固定的：
 
-1. 在`.env`中设置`REQUIRE_API_KEY=true` 。
+1. 在`.env`中设置`REQUIRE_API_KEY=true`，然后重新启动OmniRoute：它仅在启动时读取该文件。使用Docker Compose，再次运行`docker compose -f docker-compose.selfhost.yml up -d`，因为`docker restart`保留旧值。
 2. 在入职向导中创建登录密码（见上文）并登录。
 3. _只有这样_设置`APP_BIND_HOST=0.0.0.0` （或在前面放置一个强制执行身份验证的反向代理并保持环回）。
 
@@ -183,19 +185,43 @@ npm run build && npm start
 ## 数据、备份和重置
 
 - **数据目录**: `./data` （绑定安装到`/app/data`）。所有SQLite DBs、迁移、审计跟踪和加密的提供程序密钥都位于此处。
-- **备份**： SQLite自动备份默认处于开启状态（`DISABLE_SQLITE_AUTO_BACKUP`未设置→已启用）。对于手动快照：
+- **备份**： SQLite自动备份默认处于开启状态（`DISABLE_SQLITE_AUTO_BACKUP`未设置→已启用）。如需手动备份，请打开**设置**→**一般的**→**贮存**在仪表板中并单击**立即备份**。**查看备份**在同一张卡上恢复一张，并且**导出数据库**下载副本以保留在另一台计算机上。**导入数据库**加载该副本。
+
+  仅凭副本并不能恢复您的提供者凭据。它们被加密，密钥位于`./data/server.env`中， OmniRoute在第一次启动时创建该密钥。将该文件与副本一起保存在私人位置，因为它会解锁凭据。如果您在`.env`中设置`STORAGE_ENCRYPTION_KEY`，请保留该值。
+
+  如果您从存储库的克隆运行 Compose，则会有两个脚本从主机进行备份和恢复。在运行任一操作之前停止OmniRoute ：
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  使用`./bin/restore-data.sh`恢复。
-- **重置仪表板密码**:
+
+  备份：
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  恢复：
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  然后再次启动OmniRoute ：
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  如果脚本需要`sudo`，请在启动之前运行`sudo chown -R 1000:1000 ./data` （请参阅[常见问题](#common-issues)中的`EACCES`条目）。
+
+- **重置仪表板密码**（v3.8.57 或更高版本）：
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **重置政策**（routing/failover/quota为出厂默认值）：
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  几秒钟后，您就可以使用新密码登录。对于较旧的映像、npm 和桌面应用程序，请参阅[忘记仪表板密码](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password)。
 
 ---
 
@@ -204,13 +230,13 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-自托管文件不在您的当前目录中。首先下载它们（参见[步骤1](#step-1--configure-1-min) ）；它们从 v3.8.51 开始发布，因此 v3.8.50 或更早版本中不存在标记固定的URLs 。在 v3.8.50 上使用[`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run) 。
+自托管文件不在您的当前目录中。首先下载它们（参见[步骤 1](#step-1--configure-1-min) ）。它们适用于 v3.8.51 及更高版本。在 v3.8.50 上使用[`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run)。
 </details>
 
 <details>
-<summary>编辑了<code>~/.omniroute/.env</code> ，没有任何改变</summary>
+<summary>编辑了<code>~/.omniroute/.env</code>，没有任何改变</summary>
 
-该文件仅由 npm CLI install 读取。 Docker流读取`docker-compose.selfhost.yml`旁边的`.env` 。编辑该内容并重新运行`docker compose -f docker-compose.selfhost.yml up -d`。
+该文件只能由 npm CLI install 读取。 Docker流读取`docker-compose.selfhost.yml`旁边的`.env`。编辑该内容并重新运行`docker compose -f docker-compose.selfhost.yml up -d`。
 </details>
 
 <details>
@@ -230,7 +256,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 - 检查Redis是否已启动： `docker inspect --format '{{.State.Health.Status}}' omniroute-redis`
 - 检查应用程序日志： `docker logs omniroute`
-- 健康检查探测`/healthz`并默认允许 180 秒的启动时间。如果应用程序日志显示主机上首次启动时的数据库迁移时间超过 180 秒，请增加 Compose 文件中的`start_period` 。
+- 健康检查探测`/healthz`并默认允许 180 秒的启动时间。如果应用程序日志显示主机上首次启动时的数据库迁移时间超过 180 秒，请增加 Compose 文件中的`start_period`。
 
 </details>
 
@@ -243,14 +269,14 @@ docker compose -f docker-compose.selfhost.yml up -d
 <details>
 <summary><code>EACCES: permission denied</code>写入<code>/app/data</code></summary>
 
-`docker-compose.selfhost.yml`默认绑定挂载`./data:/app/data` ，因此容器继承主机目录的所有权。某些托管部署平台以 root 身份运行Docker守护进程，而容器进程以非特权用户身份运行，这可能会在第一次写入时导致`EACCES` 。
+`docker-compose.selfhost.yml`默认绑定挂载`./data:/app/data`，因此容器继承主机目录的所有权。某些托管部署平台以 root 身份运行Docker守护进程，而容器进程以非特权用户身份运行，这可能会在第一次写入时导致`EACCES`。
 
 修复此问题的方法有两种，无需更改记录的默认值：
 
 - **`chown`主机目录**容器的用户，因此绑定安装是可写的。该映像以`node`用户 (UID/GID 1000) 的身份运行： `sudo chown -R 1000:1000 ./data`。
 - **选择加入 Docker 管理的命名卷**而不是绑定挂载：在`docker-compose.selfhost.yml`中，注释掉`- ./data:/app/data`行并取消注释其正下方的`- omniroute-data:/app/data`替代项，以及顶级`volumes:`下的`omniroute-data:`条目。请注意，这会更改您的数据所在的位置：
   - 一个新的命名卷启动**空的**—在现有安装上，首先将`./data`复制到其中，否则OmniRoute将作为新实例启动；
-  - `bin/snapshot-data.sh`和`bin/restore-data.sh` read/write `./data`直接在主机上，因此它们不会看到命名卷的内容，除非您单独备份它，例如：
+  - `bin/snapshot-data.sh`和`bin/restore-data.sh`在主机的目录上工作，因此它们看不到命名卷。单独备份，例如：
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,10 +328,10 @@ docker compose --profile web up -d
 - [ ] `APP_BIND_HOST`留在`127.0.0.1` _除非_位于授权执行代理后面
 - [ ] TLS由前面的Caddy/Traefik/Cloudflare终止（永远不要在WAN上使用简单的HTTP ）
 - [ ] Redis未发布到主机（自主机组合已经强制执行此操作）
-- [ ] 定期备份`./data`卷 (`bin/snapshot-data.sh`)
+- [ ] `./data`定期备份，并使用其加密密钥（请参阅[数据、备份和重置](#data-backups-and-resets)）
 - [ ] 根据提供者自己的政策轮换提供者密钥
 
-有关完整的供应链/镜像/依赖性审计维度，请参阅[SECURITY.md](../../SECURITY.md)和[SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md) 。
+有关完整的供应链/镜像/依赖性审计维度，请参阅[SECURITY.md](../../SECURITY.md)和[SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md)。
 
 ---
 
@@ -313,6 +339,6 @@ docker compose --profile web up -d
 
 - [Docker指南](../guides/DOCKER_GUIDE.md)—配置文件、Caddy HTTPS、隧道、图像标签
 - [快速入门](./QUICK-START.md)—适合初次用户的 3 分钟路径
-- [免费等级指南](./FREE-TIERS-GUIDE.md)— 79 个可免费访问的提供者
+- [免费等级指南](./FREE-TIERS-GUIDE.md)— 79 提供者可免费访问
 - [提供者指南](./PROVIDERS-GUIDE.md)—连接和配置提供者
 - —[故障排除](../guides/TROUBLESHOOTING.md)更深入的问题解决

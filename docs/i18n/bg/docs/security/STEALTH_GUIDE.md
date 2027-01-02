@@ -240,49 +240,49 @@ interface CliFingerprint {
 
 ## MITM прокси (Antigravity, Linux/macOS/Windows)
 
-За CLI инструменти, чиито двоични файлове не могат да бъдат пренасочени чрез `OPENAI_BASE_URL`, OmniRoute изпълнява локален прокси сървър с прекратяване на TLS. Крайните точки се намират в `src/app/api/cli-tools/antigravity-mitm/`.
+За CLIs, чиито двоични файлове не могат да бъдат пренасочени чрез `OPENAI_BASE_URL`, OmniRoute изпълнява локален TLS-терминиращ прокси. Крайните точки живеят под `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Метод  | Крайна точка                            | Предназначение                                         |
-| ------ | --------------------------------------- | ------------------------------------------------------ |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Състояние — работи, pid, dnsConfigured, certExists     |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Стартиране на MITM (изисква `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Спиране на MITM                                        |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Списък с псевдони на модели                            |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Запазване на псевдони на модели за инструмент          |
+| Метод  | Крайна точка                            | Цел                                                  |
+| ------ | --------------------------------------- | ---------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Състояние — работи, pid, dnsConfigured, certExists   |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Стартирайте MITM (изисква `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Спрете MITM                                          |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Избройте псевдонимите на модела                      |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Запазване на псевдоними на модели за инструмент      |
 
-Целеви прихванат хост: **`daily-cloudcode-pa.googleapis.com`** (сървърът на Antigravity нагоре по веригата).
+Целеви прихванат хост:**`daily-cloudcode-pa.googleapis.com`** (Antigravity нагоре по веригата).
 
-### Последователност при стартиране (`src/mitm/manager.ts::startMitm`)
+### Стартова последователност (`src/mitm/manager.ts::startMitm`)
 
-1. Генериране на самоподписан сертификат чрез `selfsigned` (RSA-2048, SHA-256, 1 г.) — `cert/generate.ts`
-2. Инсталиране на сертификата в системното хранилище за доверени сертификати — `cert/install.ts`
-3. Добавяне на запис в hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Стартиране на `src/mitm/server.cjs` с `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (по подразбиране `443`)
-5. Запазване на PID в `<DATA_DIR>/mitm/.mitm.pid`
+1. Генериране на самоподписан сертификат чрез `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Инсталирайте сертификат в магазина за доверие на системата — `cert/install.ts`
+3. Добавете запис за хостове `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Създаване на `src/mitm/server.cjs` с `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (винаги `443`)
+5. Продължете PID към `<DATA_DIR>/mitm/.mitm.pid`
 
-### Динамично откриване на хранилището за доверени сертификати в Linux — `cert/install.ts`
+### Linux динамично откриване на надеждно хранилище — `cert/install.ts`
 
-`getLinuxCertConfig()` обхожда списък по приоритет и избира първата съществуваща директория:
+`getLinuxCertConfig()` обхожда списък с приоритети и избира първата съществуваща директория:
 
-| Семейство дистрибуции    | Директория                                  | Команда за актуализиране |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| Дистро семейство          | Справочник                                  | Команда за актуализиране |
+| ------------------------- | ------------------------------------------- | ------------------------ |
+| Debian / Ubuntu           | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Арка / CachyOS / Манджаро | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                  | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Име на файла на сертификата: `omniroute-mitm.crt`. Съпоставяне на отпечатъка чрез `getCertFingerprint()` (SHA-1 на DER).
+Име на файла на сертификата: `omniroute-mitm.crt`. Съвпадение на пръстови отпечатъци чрез `getCertFingerprint()` (SHA-1 от DER).
 
-Освен това `updateNssDatabases()` инсталира сертификата в NSS базите данни на отделните потребители, когато е наличен `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, всички профили на Firefox (включително snap), с псевдонима **`OmniRoute MITM Root CA`**.
+Освен това `updateNssDatabases()` се инсталира в NSS DBs за всеки потребител, когато `certutil` е наличен: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, всички профили на Firefox (включително snap), под прякора**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell с повишени права → `certutil -addstore Root`
+- **Windows:** повишен PowerShell → `certutil -addstore Root`
 
-### Удостоверяване
+### авт
 
-Всички MITM крайни точки изискват удостоверяване за управление (`requireCliToolsAuth`). Паролата за sudo се кешира в обхвата на модула (никога в `globalThis`) и се изчиства при `stopMitm()`.
+Всички MITM крайни точки изискват удостоверяване за управление (`requireCliToolsAuth`). Паролата sudo се кешира в обхвата на модула (никога `globalThis`) и се изчиства на `stopMitm()`.
 
 ---
 

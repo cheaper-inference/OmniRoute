@@ -9,12 +9,13 @@
 ## 目次
 
 - [インストール方法](#install-methods)
-- [CLI ツールの設定](#cli-tool-configuration)
-- [プロトコルのセットアップ（MCP + A2A）](#protocol-setup-mcp--a2a)
+- [CLIツールの構成](#cli-tool-configuration)
+- [プロトコルのセットアップ (MCP + A2A)](#protocol-setup-mcp--a2a)
 - [タイムアウト設定](#timeout-configuration)
 - [分割ポートモード](#split-port-mode)
-- [Void Linux（xbps-src）](#void-linux-xbps-src-template)
-- [アンインストール](#uninstalling)
+- [ボイドLinux (xbps-src)](#void-linux-xbps-src-template)
+- [更新中](#updating)
+- [アンインストールする](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### npm (推奨)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 ダッシュボードは`http://localhost:20128`およびAPIで開きます。ベースURLは`http://localhost:20128/v1`です。
 
-> **npm ユーザー:** npm がインストール スクリプト ( `omniroute`、 `better-sqlite3`など) がブロックされたことを警告する場合は、 [— npm install-scriptsブロックされたトラブルシューティング」](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install)を参照してください。
+> **npm ユーザー:**このコマンドは、パッケージのインストール スクリプトを意図的にスキップします。パッケージには、事前に構築されたネイティブ ファイルがすでに含まれています。それらを確認する方法については、 [「 npm install-scripts block 」を](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install)参照してください。
 
 ### pnpm
 
@@ -60,7 +61,9 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 
 > **Windowsメモ:**デフォルトでは、レガシー`%USERPROFILE%\.omniroute`ディレクトリが存在しない場合、 OmniRoute `%APPDATA%\omniroute`を使用します。別のデータ ディレクトリの場所を選択するように`DATA_DIR`を設定します。
 
-> **注記：** `npm install` 、最初の実行時に`.env.example`から`.env`自動生成します。後続のインストールでは既存の`.env`が上書きされないため、カスタマイズは保持されます。再シードするには、再実行する前に`.env`を削除します。
+<!-- -->
+
+> **注記：** `npm install`、最初の実行時に`.env.example`から`.env`自動生成します。後続のインストールでは既存の`.env`が上書きされないため、カスタマイズは保持されます。再シードするには、再実行する前に`.env`を削除します。
 
 ### Docker
 
@@ -94,21 +97,21 @@ omniroute providers test-batch
 
 ### CLIオプション
 
-| 指示                    | 説明                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `omniroute`             | サーバーを起動します (同じポート上の`PORT=20128`、 API 、およびダッシュボード) |
-| `omniroute setup`       | パスワードと最初のプロバイダーに関するガイド付きCLIオンボーディング            |
-| `omniroute doctor`      | サーバーを起動せずにローカルヘルスチェックを実行する                           |
-| `omniroute providers`   | CLIからプロバイダーを検出、リスト、検証、テストします                          |
-| `omniroute config`      | CLIツール構成—リスト、構成の取得、設定、検証                                   |
-| `omniroute status`      | オフライン ステータス ダッシュボード—バージョン、 DB、ツール、構成             |
-| `omniroute logs`        | APIから使用状況ログをストリーミングします ( `--follow`をサポート)              |
-| `omniroute update`      | OmniRouteアップデートを確認または適用する                                      |
-| `omniroute provider`    | プロバイダー接続の管理—追加、リスト、削除、テスト、デフォルト                  |
-| `omniroute --port 3000` | canonical/APIポートを 3000 に設定します                                        |
-| `omniroute --mcp`       | MCPサーバー (stdio トランスポート) を開始します。                              |
-| `omniroute --no-open`   | ブラウザを自動的に開かない                                                     |
-| `omniroute --help`      | ヘルプを表示する                                                               |
+| 指示                    | 説明                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `omniroute`             | サーバーを起動します (同じポート上の`PORT=20128`、 API、およびダッシュボード) |
+| `omniroute setup`       | パスワードと最初のプロバイダーに関するガイド付きCLIオンボーディング           |
+| `omniroute doctor`      | サーバーを起動せずにローカルヘルスチェックを実行する                          |
+| `omniroute providers`   | CLIからプロバイダーを検出、リスト、検証、テストします                         |
+| `omniroute config`      | CLIツール構成—リスト、構成の取得、設定、検証                                  |
+| `omniroute status`      | オフライン ステータス ダッシュボード—バージョン、 DB、ツール、構成            |
+| `omniroute logs`        | APIから使用状況ログをストリーミングします ( `--follow`をサポート)             |
+| `omniroute update`      | OmniRouteアップデートを確認または適用する                                     |
+| `omniroute provider`    | プロバイダー接続の管理—追加、リスト、削除、テスト、デフォルト                 |
+| `omniroute --port 3000` | canonical/APIポートを 3000 に設定します                                       |
+| `omniroute --mcp`       | MCPサーバー (stdio トランスポート) を開始します。                             |
+| `omniroute --no-open`   | ブラウザを自動的に開かない                                                    |
+| `omniroute --help`      | ヘルプを表示する                                                              |
 
 ヘッドレス セットアップは、フラグまたは環境変数を使用してスクリプト化できます。
 
@@ -140,58 +143,60 @@ omniroute providers validate
 
 ---
 
-## CLI ツールの設定
+## CLIツールの構成
 
-### 1) プロバイダーを接続して API キーを作成する
+### 1) プロバイダーに接続し、 APIキーを作成する
 
-1. ダッシュボード → `Providers` を開き、少なくとも 1 つのプロバイダー（OAuth または API キー）を接続します。
-2. ダッシュボード → `Endpoints` を開き、API キーを作成します。
-3. （任意）ダッシュボード → `Combos` を開き、フォールバックチェーンを設定します。
+1. ダッシュボード→ `Providers`を開き、少なくとも 1 つのプロバイダー (OAuthまたはAPIキー) に接続します。
+2. ダッシュボード→ `Endpoints`を開き、 APIキーを作成します。
+3. (オプション) ダッシュボード→ `Combos`を開き、フォールバック チェーンを設定します。
 
-### 2) コーディングツールの接続先を設定する
-
-```txt
-ベース URL: http://localhost:20128/v1
-API キー:   [Endpoint ページからコピー]
-モデル:     if/qwen3.8-max-preview（または任意のプロバイダー/モデルのプレフィックス）
-```
-
-エディターが `Authorization: Bearer ...` を送信できない場合は、代わりにトークンを含む互換性ベース URL を使用してください。
+### 2) コーディングツールを指定する
 
 ```txt
-ベース URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-モデル URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-チャット URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama タグ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code、Codex CLI、Cursor、Cline、OpenClaw、OpenCode、および OpenAI 互換 SDK で動作します。
+エディターが`Authorization: Bearer ...`送信できない場合は、代わりにトークン化された互換性ベースを使用します。
 
-#### `setup-*` による自動設定
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-ベース URL とキーを手動で貼り付ける代わりに、OmniRoute にライブモデルカタログから各ツール固有の設定を書き込ませることができます。ツールごとに 1 つのコマンドを使用します。
+リクエスト ログと使用履歴には、キーの代わりに`[redacted]`を使用してこれらのパスが保存されます。 OmniRouteの前にあるリバース プロキシまたはアクセス ログでは、依然として完全なURLが参照されるため、エディターが送信できる場合は常に`Authorization`ヘッダーを優先します。
+
+Claude Code、 Codex CLI、 Cursor、 Cline、 OpenClaw、 OpenCode、および OpenAI 互換のSDKsで動作します。
+
+#### `setup-*`による自動構成
+
+ベースのURLとキーを手動で貼り付ける代わりに、 OmniRouteライブ モデル カタログから各ツールの独自の構成を書き込ませます。ツールごとに 1 つのコマンド:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml のプロファイル
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json（OpenAI 互換）
-omniroute setup-cline        # Cline CLI + VS Code 拡張機能の設定
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
-omniroute setup-continue     # ~/.continue/config.yaml（Continue / cn）
-omniroute setup-cursor       # Cursor のアプリ内設定手順を表示
-omniroute setup-roo          # Roo Code のインポート + autoImport ポインター
+omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
-omniroute setup-zed          # ~/.config/zed/settings.json（openai_compatible）
+omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
 omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-各コマンドでは、`--remote <url> --api-key <key>` を指定して、ローカルツールを**リモート**の OmniRoute に接続するよう設定できます。また、`--dry-run` で事前確認もできます。適切な環境変数を注入し、設定を一切書き込まずに CLI を起動するには、汎用ランチャーの `omniroute run <target>`（claude、codex、aider、goose、opencode、qwen、gemini）を使用します。従来のツール別ランチャーである `omniroute launch`（Claude Code）および `omniroute launch-codex`（Codex）も引き続き利用できます。
+それぞれが`--remote <url> --api-key <key>`受け入れて、ローカル ツールを構成します。**リモート**OmniRoute、および`--dry-run`をプレビューします。適切な環境が挿入され、構成がまったく書き込まれていない状態でCLI起動するには、汎用ランチャー`omniroute run <target>` (claude、codex、aider、goose、opencode、qwen、gemini) を使用します。従来のツールごとのランチャー`omniroute launch` (Claude Code) および`omniroute launch-codex` (Codex) は引き続き使用できます。
 
-完全な一覧（各コマンドが書き込む内容、すべてのフラグ、ローカルとリモートの違い、ベース URL の `/v1` 規則）については、**[CLI インテグレーション](./CLI-INTEGRATIONS.md)**を参照してください。
+完全な表 (各コマンドが書き込む内容、すべてのフラグ、ローカルとリモート、ベース URL の`/v1`規則) については、を参照してください。** [CLI統合](./CLI-INTEGRATIONS.md)**。
 
-ツール別の詳細な設定（Claude Code、Codex CLI、Cursor、Cline、OpenClaw、Kilo Code、Copilot など）については、専用の**[CLI ツールガイド](../reference/CLI-TOOLS.md)**を参照してください。
+ツールごとの詳細な設定 (Claude Code、 Codex CLI、 Cursor、 Cline、 OpenClaw、 Kilo Code、 Copilotなど) については、専用の**[CLIツールガイド](../reference/CLI-TOOLS.md)**。
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### MCPクライアント構成
 
-**Claudeコード:**
+**Claude Code:**
 
-ClaudeコードはHTTP経由で接続しますが、 `omniroute --mcp` (stdio) は起動しません。 HTTPトランスポートはデフォルトではオフになっています。最初に実行中のサーバーで有効にしてください。ダッシュボード ログインが有効な場合、資格情報のないリクエストは`401`を取得するため、 `mcp:connect` (または`manage`) を保持するAPIキーを渡します。 `manage`/`admin`のないキーには、各ツールのスコープも必要です ( [MCPサーバー→ MCPツール スコープ](../frameworks/MCP-SERVER.md#mcp-tool-scopes)」を参照)。
+Claude Code HTTP経由で接続しますが、 `omniroute --mcp` (stdio) は起動しません。 HTTPトランスポートはデフォルトではオフになっています。最初に実行中のサーバーで有効にしてください。ダッシュボード ログインが有効な場合、資格情報のないリクエストは`401`を取得するため、 `mcp:connect` (または`manage`) を保持するAPIキーを渡します。 `manage`/`admin`のないキーには、各ツールのスコープも必要です ( [MCPサーバー→ MCPツール スコープ](../frameworks/MCP-SERVER.md#mcp-tool-scopes)」を参照)。
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -254,7 +259,7 @@ MCP設定に追加します (stdio、呼び出し元がプリンシパルを持�
 
 キーは`Authorization: Bearer <api-key>`として送信されます ( [MCPサーバー→リモート ホストのリモート アクセス」](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass)を参照。リモート キーには`mcp:connect`とそのread/writeスコープが必要です)。
 
-**完全なMCPドキュメント:** [MCPサーバーREADME](../../open-sse/mcp-server/README.md) — 110 ツール、 IDE config、 Python/TS/Goクライアント。圧縮CCR/dedupツールのオペレーター リファレンス (マーカー、前提条件、ツールごとのスコープ、検索ページネーション、診断):[圧縮エンジン→前提条件 / オペレーター ガイド](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup)。
+**完全なMCPドキュメント:** [MCPサーバーREADME](../../open-sse/mcp-server/README.md) —ツール、 IDE config、 Python/TS/Goクライアント。圧縮CCR/dedupツールのオペレーター リファレンス (マーカー、前提条件、ツールごとのスコープ、検索ページネーション、診断):[圧縮エンジン→前提条件 / オペレーター ガイド](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup)。
 
 ### A2Aセットアップ (エージェント間プロトコル)
 
@@ -280,42 +285,57 @@ curl -X POST http://localhost:20128/a2a \
 
 ### 基本的なタイムアウト
 
-ほとんどのデプロイでは、次の2つの変数のみが必要です。
+ほとんどの展開では、次の 2 つの変数のみが必要です。
 
-| 変数                     | デフォルト値                | 用途                                                                                                                                                                   |
-| ------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                    | アップストリームのレスポンス開始タイムアウト、Undici の内部タイムアウト、TLS フィンガープリント要求、および API ブリッジの要求／プロキシタイムアウトで共有される基準値 |
-| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` を継承 | OmniRoute が SSE ストリームを中断するまでの、ストリーミングチャンク間の最大待機時間                                                                                    |
+| 変数                     | デフォルト                       | 目的                                                                                                                                                           |
+| ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                         | アップストリームの応答開始タイムアウト、非表示の Undici タイムアウト、 TLSフィンガープリント要求、およびAPIブリッジrequest/proxyタイムアウトの共有ベースライン |
+| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS`を継承します | OmniRoute SSEストリームを中止するまでのストリーミング チャンク間の最大ギャップ                                                                                 |
 
-後方互換性は維持されています。既存の `FETCH_TIMEOUT_MS`、`API_BRIDGE_PROXY_TIMEOUT_MS`、およびその他のレイヤー別タイムアウト変数も引き続き機能し、共有の基準値を上書きします。
+下位互換性は維持されます。既存の`FETCH_TIMEOUT_MS`、 `API_BRIDGE_PROXY_TIMEOUT_MS`、およびその他のレイヤーごとのタイムアウト変数は引き続き機能し、共有ベースラインをオーバーライドします。
 
 ### プロバイダー固有の注意事項
 
-Claude Code 互換のアップストリーム（`anthropic-compatible-cc-*`）では、プロバイダー側の読み取りタイムアウトが環境設定と一致するように、OmniRoute は解決済みのフェッチタイムアウトから送信 `X-Stainless-Timeout` ヘッダーを生成します。
+Claude Code互換のアップストリーム (`anthropic-compatible-cc-*`) の場合、 OmniRoute解決されたフェッチ タイムアウトからアウトバウンド`X-Stainless-Timeout`ヘッダーを派生するため、プロバイダー側の読み取りタイムアウトは環境設定と一致した状態になります。
 
-サードパーティー製の Claude Code 互換リバースプロキシでは、OmniRoute はデフォルトの `anthropic-beta` セットを保守的に維持し、`Client Cache Control` が `Auto` のままの場合は、クライアントから提供された `cache_control` マーカーのみを転送します。アップストリームが編集済みの Claude 思考ストリームを明示的に必要とする場合にのみ、接続ごとの「Enable redact-thinking beta」切り替えを有効にしてください。
+サードパーティのClaude Code互換リバース プロキシの場合、 OmniRouteデフォルトの`anthropic-beta`セットを控えめに保ち、 `Client Cache Control` `Auto`上に残されている場合、クライアント提供の`cache_control`マーカーのみを転送します。アップストリームが特に編集されたClaude思考ストリームを必要とする場合にのみ、接続ごとの「編集思考ベータを有効にする」トグルを有効にします。
 
-### 高度なタイムアウトの上書き
+### 高度なタイムアウトオーバーライド
 
-| 変数                                     | デフォルト値                                | 用途                                                                                   |
-| ---------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` を継承                 | レスポンスヘッダーを受信するまで使用されるアップストリームのレスポンス開始タイムアウト |
-| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` を継承                   | アップストリームのレスポンスヘッダーを受信するための Undici の制限時間                 |
-| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` を継承                   | アップストリームのボディチャンク間に対する Undici の制限時間（`0` で無効化）           |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                     | Undici の TCP 接続タイムアウト                                                         |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                      | Undici のアイドル keep-alive ソケットタイムアウト                                      |
-| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` を継承                   | `wreq-js` を介して行われる TLS フィンガープリント要求のタイムアウト                    |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` または `600000` を継承 | API ポートからダッシュボードポートへの `/v1` プロキシ転送のタイムアウト                |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`  | API ブリッジサーバーでの受信要求タイムアウト                                           |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                     | API ブリッジサーバーでの受信ヘッダータイムアウト                                       |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                      | API ブリッジサーバーでの keep-alive タイムアウト                                       |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                         | API ブリッジサーバーでのソケット非アクティブタイムアウト（`0` で無効化）               |
+| 変数                                     | デフォルト                                     | 目的                                                                                  |
+| ---------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS`を継承します               | 応答ヘッダーが到着するまでに使用されるアップストリーム応答開始タイムアウト            |
+| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS`を継承します                 | アップストリーム応答ヘッダーを受信するための Undici 時間制限                          |
+| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS`を継承します                 | 上流のボディチャンク間の Undici 時間制限 (`0`無効化されます)                          |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                        | Undici TCP接続タイムアウト                                                            |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                         | Undici アイドル キープアライブ ソケット タイムアウト                                  |
+| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS`を継承します                 | `wreq-js`経由で行われたTLSフィンガープリント要求のタイムアウト                        |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS`または`600000`を継承します | APIポートからダッシュボード ポートへの`/v1`プロキシ転送のタイムアウト                 |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`     | APIブリッジ サーバーでの受信リクエストのタイムアウト                                  |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                        | APIブリッジ サーバーでの受信ヘッダーのタイムアウト                                    |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                         | APIブリッジ サーバーでのキープアライブ タイムアウト                                   |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                            | APIブリッジ サーバーでのソケットの非アクティブ タイムアウト (`0`により無効化されます) |
 
-> **注:** ストリーミング要求の場合、`FETCH_TIMEOUT_MS` が対象とするのは、接続のセットアップおよびアップストリームからの最初のレスポンスを待機する時間のみです。ストリームがアクティブになった後、OmniRoute が中断するのは、実際に停止状態になった場合（`STREAM_IDLE_TIMEOUT_MS`）または Undici のボディが非アクティブになった場合（`FETCH_BODY_TIMEOUT_MS`）のみです。
+> **注記：**ストリーミング要求の場合、 `FETCH_TIMEOUT_MS`接続のセットアップと最初のアップストリーム応答の待機のみをカバーします。ストリームがアクティブになると、 OmniRoute実際のストール (`STREAM_IDLE_TIMEOUT_MS`) または Undici 本体の非アクティブ (`FETCH_BODY_TIMEOUT_MS`) の場合にのみ中止されます。
 
 ### リバースプロキシの互換性
 
-Nginx、Caddy、Cloudflare、またはその他のリバースプロキシの背後で OmniRoute を実行する場合は、プロキシのタイムアウトも OmniRoute のストリーム／フェッチタイムアウトより長く設定してください。
+Nginx、Caddy、 Cloudflare、または別のリバース プロキシの背後でOmniRoute実行する場合は、プロキシのタイムアウトがOmniRoute stream/fetchタイムアウトよりも大きいことを確認してください。
+
+プロキシは、沈黙状態が長時間続く接続も切断します。回答が沈黙する期間は、その種類によって異なります。
+
+- あ**ストリーム**黙っていない。 OmniRoute 15 秒ごとにハートビートを送信します (`SSE_HEARTBEAT_INTERVAL_MS`、 `0`ハートビートをオフにします)。これは、 Anthropic `ping`、選択肢のないOpenAIチャンク ( Geminiルート上の空のチャンク)、または Responses `response.in_progress`イベントです。他のストリーム形式の場合、ハートビートは`:`コメント行であり、 `OMNIROUTE_SSE_COMMENTS=on`の場合にのみ送信されます。
+- あ**非ストリーミング**答えは準備ができるまで沈黙します。 `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`を設定しない限り、 OmniRouteその間何も送信しません。これは、 `/v1/messages`、 `/v1/responses`および`/v1/chat/completions`に適用されます。
+
+これらの信号は、Bifrost サイドカーまたは`OMNIROUTE_SELF_HOSTED_PROVIDERS`に設定されたプロバイダーが`/v1/chat/completions`に応答するとき、または Bifrost が`/v1/messages`をストリーミングするときに追加されません。そこで、アップストリームの最長沈黙を超えるプロキシ制限を設定します。
+
+| 限界                                            | 何を切るのか                                                | 何をするか                                                                                                                                                                                                                                        |
+| ----------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (デフォルトは 60 秒) | OmniRouteからのバイトがそれほど長くない接続                 | ハートビートのため、ストリームは開いたままになります。非ストリーミング回答の場合は、最も遅い回答の上に設定するか、 `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`を設定します。 [VMガイドは](../ops/VM_DEPLOYMENT_GUIDE.md)`600s`を使用します。               |
+| Cloudflare (エラー 524)                         | 125 秒間OmniRouteからのバイトがなかった接続                 | `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`を設定します。その後、 OmniRoute最初に`200`を送信します。その後、遅延エラーが`200`の下のJSONエラー本体として到着します。エンタープライズ ゾーンのみが制限を最大 6,000 秒まで引き上げることができます。    |
+| メインサーバーの`requestTimeout`                | クライアントが 300 秒経っても送信を完了していないリクエスト | 何もない。これはノードのデフォルトであり、 OmniRouteメイン サーバーにこれを設定しません。完了したリクエストはカットされず、遅い応答を待ちます。分割ポート モードでは、 APIポートは`API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`を使用します (上記の表)。 |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS`はデフォルトではオフになっています。全文については[ENVIRONMENT.md](../reference/ENVIRONMENT.md)参照してください。
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## 更新中
+
+これらの手順により、グローバルnpm install (`npm install -g omniroute`) が更新されます。 `omniroute update`コマンドは`npm install -g`を実行します。
+
+1. **データをバックアップします。**更新では、 CLIプログラム ファイルのコピーのみが作成されます。データベースはコピーされません。
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **新しいバージョンを確認してください。**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   最新の状態の場合、終了コードは`0`です。新しいバージョンが存在する場合、または最新バージョンが読み込めない場合は`1`です。
+
+3. **アップデートを適用します。**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply`確認を求めません。インストール コマンドを実行せずに表示するには、代わりに`--dry-run`を追加します。手動で更新するには、アップデーターが実行するのと同じコマンドを実行します。
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **サーバーを再起動します。**実行中のサーバーは、再起動するまで古いバージョンを保持します。
+
+   ```bash
+   omniroute restart
+   ```
+
+   `--port`を使用してサーバーを起動した場合は、ここで同じ`--port`指定します。 systemd または pm2 がサーバーを実行している場合は、そのツールを使用してサーバーを再起動します。
+
+自動リカバリを取得するには、更新自体にフラグ`omniroute update --apply --rollback-on-failure`を追加します。新しいバージョンが起動しない場合、アップデーターは以前のバージョンとそのデータを戻します。このフラグがないと、既に失敗した更新は修復されません。これは、デーモン サービスを使用してLinux上のグローバルnpm installに対して機能します。 [「失敗したアップデートからの回復」を](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure)参照してください。
+
+データのバックアップを復元するには、まずサーバーを停止します。 `omniroute restore`サーバーが稼働している間は実行を拒否します。
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

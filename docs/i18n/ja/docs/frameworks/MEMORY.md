@@ -411,43 +411,43 @@ Qdrant 関連の DB キー（`qdrantEnabled`、`qdrantHost`、`qdrantPort`、
 
 ## REST API
 
-すべてのエンドポイントで管理認証（`requireManagementAuth`）が必要です。
+すべてのエンドポイントには管理認証 (`requireManagementAuth`) が必要です。
 
-### コアメモリエンドポイント（既存 + 更新）
+### コア メモリ エンドポイント (既存の+が更新されました)
 
-| メソッド | パス                 | 説明                                                                                                                                                                                                      |
-| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | フィルター付きのページネーションされた一覧：`apiKeyId`、`type`、`sessionId`、`q`、`limit`、`page`、`offset`。レスポンスには `stats.total`、`stats.tokensUsed`、`stats.hitRate`、`cacheStats` が含まれます |
-| `POST`   | `/api/memory`        | エントリを作成します（Zod で検証：`content`、`key`、任意の `type`、`sessionId`、`apiKeyId`、`metadata`、`expiresAt`）。`createMemory()` を呼び出し、`(apiKeyId, key)` に基づいてアップサートします        |
-| `GET`    | `/api/memory/[id]`   | UUID で単一のエントリを取得します                                                                                                                                                                         |
-| `PUT`    | `/api/memory/[id]`   | エントリのフィールド（`type`、`key`、`content`、`metadata`）を更新します。本文：`MemoryUpdatePutSchema`。埋め込み元が利用可能な場合はベクトルも同期します。                                               |
-| `DELETE` | `/api/memory/[id]`   | エントリを削除します。`vec_memories`（D15）からも削除し、Qdrant からはベストエフォートで削除します。対象が存在しない場合は 404 を返します。                                                               |
-| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` を実行し、作成→一覧取得→削除のラウンドトリップを検証します。`{working, latencyMs, error?}` を返します                                                          |
+| 方法     | パス                 | 説明                                                                                                                                                                                                                                                                                                      |
+| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | フィルターを使用したページ分割されたリスト: `apiKeyId`、 `type`、 `sessionId`、 `q`、 `limit`、 `page`、 `offset`。応答には`stats.total`、 `stats.tokensUsed`、 `stats.hitRate`、 `cacheStats`が含まれます                                                                                                |
+| `POST`   | `/api/memory`        | エントリを作成します (Zod 検証済み: `content`、 `key`、オプションの`type`、 `sessionId`、 `apiKeyId`、 `metadata`、 `expiresAt`)。 `(apiKeyId, key)`で更新/挿入を行う`createMemory()`を呼び出します                                                                                                       |
+| `GET`    | `/api/memory/[id]`   | UUIDによって単一のエントリをフェッチします                                                                                                                                                                                                                                                                |
+| `PUT`    | `/api/memory/[id]`   | 入力フィールド (`type`、 `key`、 `content`、 `metadata`、 `apiKeyId`) を更新します。本体: `MemoryUpdatePutSchema`。埋め込みソースが利用可能な場合はベクトルも同期します。 `apiKeyId`既存のキーではない場合は 400 を返し、新しい`apiKeyId`または`key`同じキーの別のメモリと一致する場合は 409 を返します。 |
+| `DELETE` | `/api/memory/[id]`   | エントリを削除します。 `vec_memories` (D15) およびQdrantベストエフォートからも削除されます。見つからない場合は 404 を返します。                                                                                                                                                                           |
+| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` —ラウンドトリップ create → list → delete を実行します。 `{working, latencyMs, error?}`を返します                                                                                                                                                               |
 
-### 新しいメモリエンジンのエンドポイント（プラン21）
+### 新しいメモリ エンジン エンドポイント (プラン 21)
 
-| メソッド | パス                              | 説明                                                                                                                                                                 |
-| -------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/api/memory/retrieve-preview`    | `retrieveMemories` のドライランです。スコア、階層、トークン数を含むランキング済みの結果を返します。本文：`RetrievePreviewSchema`。メモリへの注入や変更は行いません。 |
-| `GET`    | `/api/memory/embedding-providers` | 埋め込みモデルを持つプロバイダーを一覧表示し、API キーが設定されているプロバイダーを示します。                                                                       |
-| `GET`    | `/api/memory/engine-status`       | キーワード階層、埋め込み解決、ベクトルストアの統計、Qdrant の正常性、再ランキング設定を含む、エンジンの完全な状態を返します。形式：`MemoryEngineStatusSchema`。      |
-| `POST`   | `/api/memory/summarize`           | メモリ圧縮を手動でトリガーします。本文：`MemorySummarizeSchema`（`olderThanDays`、`apiKeyId?`、`dryRun`）。`{candidates, tokensSaved}` を返します。                  |
-| `POST`   | `/api/memory/reindex`             | `needs_reindex=1` のメモリに対してベクトルの再インデックスをトリガーします。本文：`MemoryReindexSchema`（`force`）。`{started, pending}` を返します。                |
+| 方法   | パス                              | 説明                                                                                                                                                                  |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` —のドライランは、スコア、ティア、トークンを含むランク付けされた結果を返します。本体: `RetrievePreviewSchema`。 NOTメモリを挿入または変更しますか。 |
+| `GET`  | `/api/memory/embedding-providers` | 埋め込みモデルを含むプロバイダーをリストし、 APIキーが構成されているプロバイダーを示します。                                                                          |
+| `GET`  | `/api/memory/engine-status`       | エンジンの完全なステータスを返します: キーワード層、埋め込み解像度、ベクター ストア統計、 Qdrantヘルス、再ランク設定。形状: `MemoryEngineStatusSchema`。              |
+| `POST` | `/api/memory/summarize`           | メモリ圧縮を手動でトリガーします。本体: `MemorySummarizeSchema` (`olderThanDays`、 `apiKeyId?`、 `dryRun`)。 `{candidates, tokensSaved}`を返します。                  |
+| `POST` | `/api/memory/reindex`             | `needs_reindex=1`を使用してメモリのベクトルの再インデックスをトリガーします。本体: `MemoryReindexSchema` (`force`)。 `{started, pending}`を返します。                 |
 
 ### 設定エンドポイント
 
-| メソッド | パス                                    | 説明                                                                                                             |
-| -------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/settings/memory`                  | 現在の正規化済み `MemorySettingsExtended`（新規7フィールド + レガシーフィールド）                                |
-| `PUT`    | `/api/settings/memory`                  | `MemorySettingsExtendedSchema` の任意のフィールドを更新します（合計12フィールド）                                |
-| `GET`    | `/api/settings/qdrant`                  | 現在の Qdrant 設定（`QdrantSettingsSchema`）                                                                     |
-| `PUT`    | `/api/settings/qdrant`                  | Qdrant 設定を更新します。本文：`QdrantSettingsUpdateSchema`。`apiKey` に空文字列を指定するとキーが削除されます。 |
-| `GET`    | `/api/settings/qdrant/health`           | 設定済みの Qdrant インスタンスに対して稼働状態プローブを実行します。`QdrantHealthResultSchema` を返します。      |
-| `POST`   | `/api/settings/qdrant/search`           | Qdrant に対するセマンティック検索をテストします。本文：`QdrantSearchSchema`（`query`、`topK`）。                 |
-| `POST`   | `/api/settings/qdrant/cleanup`          | 期限切れまたは古いメモリに対応する Qdrant のポイントを削除します。                                               |
-| `GET`    | `/api/settings/qdrant/embedding-models` | Qdrant で利用可能な埋め込みモデルを一覧表示します。                                                              |
+| 方法   | パス                                    | 説明                                                                                                  |
+| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | 現在の正規化された`MemorySettingsExtended` (7 つの新しいフィールド+レガシー)                          |
+| `PUT`  | `/api/settings/memory`                  | `MemorySettingsExtendedSchema`から任意のフィールドを更新します (合計 12 フィールド)                   |
+| `GET`  | `/api/settings/qdrant`                  | 現在のQdrant設定 (`QdrantSettingsSchema`)                                                             |
+| `PUT`  | `/api/settings/qdrant`                  | Qdrant設定を更新します。本体: `QdrantSettingsUpdateSchema`。 `apiKey` =空の文字列はキーを削除します。 |
+| `GET`  | `/api/settings/qdrant/health`           | 構成されたQdrantインスタンスに対する liveness プローブ。 `QdrantHealthResultSchema`を返します。       |
+| `POST` | `/api/settings/qdrant/search`           | Qdrantに対するセマンティック検索テスト。本体: `QdrantSearchSchema` (`query`、 `topK`)。               |
+| `POST` | `/api/settings/qdrant/cleanup`          | 期限切れ/古い思い出のQdrantポイントを削除します。                                                     |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Qdrantで利用可能な埋め込みモデルをリストします。                                                      |
 
-`/api/memory` の一覧クエリは、`page` ベースのページネーション（`parsePaginationParams`）または生の `offset` のいずれかをサポートします。`offset` が指定されている場合はそちらが優先され、レスポンス形式に合わせて `page` が算出されます。
+`/api/memory`リスト クエリは、 `page` -basedページネーション (`parsePaginationParams`) のいずれかをサポートします。**または**raw `offset` — `offset`が存在する場合、それが優先され、応答形状に対して派生`page`が計算されます。
 
 ## MCP ツール (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -467,39 +467,39 @@ metadata?}` → `createMemory()` をラップします。4 つの標準タイプ
 
 トランスポートとスコープの詳細については、[MCP-SERVER.md](./MCP-SERVER.md) を参照してください。
 
-## ダッシュボード (Memory Studio)
+## ダッシュボード (メモリースタジオ)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` は現在、**3 タブ構成の Studio** です。
+`src/app/(dashboard)/dashboard/memory/page.tsx`は現在、** 3タブスタジオ**:
 
-### タブ: Memories
+### タブ: 思い出
 
-- コンセプトカード（折りたたみ可能な「仕組み」説明）。
-- リアルタイムの一覧表示、検索、ページネーション（300 ms のデバウンス）。
-- タイプフィルター（`factual` / `episodic` / `procedural` / `semantic` / すべて）。
-- メモリ追加モーダル（キー、コンテンツ、タイプ）。
-- インライン編集（鉛筆ボタン → `PUT /api/memory/[id]`）。
-- 行ごとの削除（確認ダイアログ付き）。
-- 現在のページを JSON としてエクスポート。ファイルピッカーを介した JSON インポート。
-- 統計カード: `totalEntries`、`tokensUsed`、`hitRate`。
-- 「古い項目を圧縮」ボタン → `POST /api/memory/summarize`（最初にドライランで候補数を表示し、その後に確認）。
-- `GET /api/memory/health` に基づく緑色／赤色のヘルスドット。
+- コンセプト カード (折りたたみ可能な「仕組み」の説明)。
+- リアルタイムのリスト、検索、ページネーション (デバウンス 300 ミリ秒)。
+- フィルタ (`factual` / `episodic` / `procedural` / `semantic` / all) を入力します。
+- メモリモーダル (キー、コンテンツ、タイプ) を追加します。
+- インライン編集 (鉛筆ボタン→ `PUT /api/memory/[id]`)。
+- 既存のAPIキーが所有していないメモリ (`PUT /api/memory/[id]`と`apiKeyId`) の [キーの割り当て] ボタン。
+- 行ごとに削除します（確認ダイアログあり）。
+- 現在のページのJSONエクスポート。ファイルピッカー経由でJSONインポート。
+- 統計カード: `totalEntries`、 `tokensUsed`、 `hitRate`。
+- 「古いものを圧縮」ボタン→ `POST /api/memory/summarize` (ドライランでは、最初に候補数が表示され、次に確認されます)。
+- `GET /api/memory/health`によって駆動されるgreen/redヘルス ドット。
 
-### タブ: Playground
+### タブ: 遊び場
 
-- クエリ入力 + 戦略セレクター（完全一致 / セマンティック / ハイブリッド）+ トークン予算。
-- 「シミュレート」→ `POST /api/memory/retrieve-preview` — `score`、`tier`、`tokens`、`vecScore`、`ftsScore` を含むランキング結果を表示します。
-- 使用された埋め込みソース／ベクトルストアと、フォールバックが発生したかどうかを示す解決パネル。
+- クエリ入力+戦略セレクター (正確 / セマンティック / ハイブリッド) +トークン バジェット。
+- 「シミュレート」 → `POST /api/memory/retrieve-preview` —、 `score`、 `tier`、 `tokens`、 `vecScore`、 `ftsScore`でランク付けされた結果を表示します。
+- どの埋め込みソース/ベクター ストアが使用されたか、およびフォールバックが発生したかどうかを示す解像度パネル。
 
-### タブ: Engine
+### タブ: エンジン
 
-- エンジンステータスパネル（キーワード FTS5 チップ、埋め込みチップ、ベクトルストアチップ、Qdrant ヘルスチップ、再ランキングチップ）。
-- 「今すぐ再インデックス」ボタン → `POST /api/memory/reindex`。
-- 埋め込みソースセレクター（自動 / リモート / 静的 / Transformers + 切り替え）。
-- Qdrant 設定カード（有効化切り替え、ホスト／ポート／コレクション／キー、接続テスト、セマンティック検索テスト、クリーンアップ）。
-- 再ランキング設定カード（有効化切り替え、プロバイダー／モデルセレクター）。
+- エンジン ステータス パネル (キーワードFTS5チップ、埋め込みチップ、ベクター ストア チップ、 Qdrantヘルス チップ、リランク チップ)。
+- 「今すぐインデックスを再作成」ボタン→ `POST /api/memory/reindex`。
+- エンベディングソースセレクター（オート/リモート/スタティック/トランスフォーマー+トグル）。
+- Qdrant構成カード (切り替え、 host/port/collection/key、テスト接続、セマンティック検索テスト、クリーンアップを有効にする)。
+- 構成カードを再ランク付けします (トグル、 provider/modelセレクターを有効にします)。
 
-メモリと Qdrant の設定は、従来の／グローバルな設定画面として
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) にもあります。
+メモリおよびQdrant設定も、 legacy/global設定サーフェスの`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) の下に存在します。
 
 ## キャッシュ
 

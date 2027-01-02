@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## Sẹ́fà MCP
+## MCP Server
 
-`open-sse/mcp-server/` ń mú sẹ́fà **Model Context Protocol** ṣẹ:
+`open-sse/mcp-server/` imuse awọn** Awoṣe Ilana Ilana** olupin:
 
-- **irinṣẹ́ 110** (ìṣàkóso olùpèsè, àwọn àkójọpọ̀, ìrántí, cache, compression, proxy, àwọn ọgbọ́n, gamification, plugins, Notion, Obsidian, àkójọpọ̀ àdúgbò)
-- **ọ̀nà ìgbéwọlé 3**: stdio, SSE, Streamable HTTP
-- **àwọn scope 33** fún àṣẹ ìwọlé alálàyé
+- **Awọn irinṣẹ** (isakoso olupese, combos, iranti, kaṣe, funmorawon, aṣoju, ogbon, gamification, afikun, Notion, Obsidian, agbegbe koposi)
+- **3 awọn gbigbe** : stdio, SSE, Streamable HTTP
+- **Awọn aaye** fun iwe-aṣẹ ti o dara
 
-### Ìforúkọsílẹ̀ Irinṣẹ́
+[MCP-SERVER.md](MCP-SERVER.md) ni iye irinṣẹ lọwọlọwọ.
 
-A forúkọsílẹ̀ àwọn irinṣẹ́ gẹ́gẹ́ bí fáìlì ọ̀tọ̀ọ̀tọ̀ nínú `open-sse/mcp-server/tools/`, ọ̀kọ̀ọ̀kan ń ṣe àgbéjáde orúkọ, schema, handler, àti scope:
+### Iforukọsilẹ Irinṣẹ
+
+Awọn irinṣẹ ti wa ni iforukọsilẹ bi awọn faili adaduro ni `open-sse/mcp-server/tools/`, ọkọọkan n ṣe okeere orukọ kan, ero, oluṣakoso, ati iwọn:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Àwọn Ọ̀nà Ìgbéwọlé
+### Awọn gbigbe
 
 ```ts
-// stdio (lílò CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (ìṣàn tí ó dá lórí HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP òde òní)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Àṣẹ Ìwọlé
+### Aṣẹ
 
-Gbogbo ìpè irinṣẹ́ ń gba inú àwọn àyẹ̀wò scope kọjá (`open-sse/mcp-server/auth/`):
+Gbogbo ipe ohun elo lọ nipasẹ awọn sọwedowo iwọn (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -491,7 +493,7 @@ createResponsesApiTransformStream(): TransformStream
 | Faili                           | Idi                                                  |
 | ------------------------------- | ---------------------------------------------------- |
 | `providerRegistry.ts`           | Iforukọsilẹ-awoṣe iwiregbe lori katalogi olupese 590 |
-| `providerModels.ts`             | Awọn inagijẹ awoṣe, aworan atọka                     |
+| `providerModels.ts`             | Awọn inagijẹ awoṣe, aworan kika                      |
 | `constants.ts`                  | Awọn akoko ipari, awọn opin, awọn koodu ipo          |
 | `defaultThinkingSignature.ts`   | Ibuwọlu ero aiyipada Claude                          |
 | `modelStrip.ts` (ninu awọn iṣẹ) | Fun-olupese aaye idinku                              |

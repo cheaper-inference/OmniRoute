@@ -177,17 +177,21 @@ Bertahan kepada `<DATA_DIR>/server.env`. `DATA_DIR` memutuskan untuk:
 
 ## Carian fail persekitaran
 
-Sebelum melahirkan pelayan, proses utama (`getPreferredEnvFilePath()` dalam `electron/main.js`) memilih** satu** fail `.env` : yang pertama daripada ini wujud.
+Sebelum melahirkan pelayan, proses utama (`readEnvFile()` dalam `electron/lib/envFileRules.js`) memilih** satu** fail `.env` : yang pertama daripada ini wujud.
 
 1. `$DATA_DIR/.env`, apabila `DATA_DIR` ditetapkan dalam persekitaran apl itu dilancarkan dengan.
 2. `<resolved DATA_DIR>/.env`, menggunakan lalai yang sama seperti di atas: `%APPDATA%\omniroute\.env` pada Windows, `$XDG_CONFIG_HOME/omniroute/.env` atau `~/.omniroute/.env` pada Linux dan macOS.
-3. `.env` dalam direktori kerja proses.
+3. `.env` dalam direktori kerja proses, folder aplikasi dibuka.
 
-Proses utama hanya membaca fail itu; calon kemudian tidak digabungkan. Persekitaran pelayan kemudian dibina dengan keutamaan ini (tertinggi dahulu):
+Dua yang pertama boleh menetapkan setiap pembolehubah. Yang ketiga mengikut peraturan yang sama seperti baris arahan: ia boleh menetapkan hanya `REQUIRE_API_KEY` (untuk menghidupkannya), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` dan `FORCE_COLOR`. Apabila ia mempunyai baris lain, mesej menamakannya dan menunjukkan fail untuk mengalihkannya. Dalam mod tanpa kepala, nama hanya pergi ke log. Jika salah satu baris ialah `DATA_DIR`, tulis laluan penuh folder itu dalam fail baharu.
+
+Proses utama hanya membaca fail yang dipilihnya; calon kemudian tidak digabungkan. Persekitaran pelayan kemudian dibina dengan keutamaan ini (tertinggi dahulu):
 
 1. Persekitaran proses Electron (pembolehubah yang diwarisi daripada apa sahaja yang melancarkan apl).
 2. Fail `.env` yang dipilih.
 3. `<DATA_DIR>/server.env` (rahsia bootstrap di atas).
+
+Nilai kosong tidak pernah menggantikan satu dari peringkat yang lebih rendah, jadi `JWT_SECRET=` dalam salinan `.env.example` meninggalkan rahsia yang disimpan untuk digunakan.
 
 Persekitaran proses ditangkap apabila apl dimulakan, jadi pembolehubah sistem atau persekitaran pengguna ditetapkan semasa apl sedang berjalan (termasuk semasa ia duduk di dalam dulang selepas tetingkapnya ditutup) tidak sampai ke pelayan sehingga apl dihentikan sepenuhnya dan dilancarkan semula. Untuk tombol masa jalan seperti `CONTEXT_LENGTH_<PROVIDER>` (lihat [Pembolehubah Persekitaran: Panjang konteks setiap penyedia](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), lebih suka fail `.env`, kemudian berhenti sepenuhnya (dulang,** Berhenti** ) dan melancarkan semula.
 
@@ -197,6 +201,15 @@ Persekitaran proses ditangkap apabila apl dimulakan, jadi pembolehubah sistem at
 - macOS: `titleBarStyle: "hiddenInset"`, lampu isyarat di `{ x: 16, y: 16 }`.
 - Windows/Linux: bar tajuk asli.
 - Butang tutup diminimumkan ke dulang; menu dulang mempunyai** Buka OmniRoute** ,** Buka Papan Pemuka** (pelayar luaran),** Pelabuhan Pelayan** submenu,** Semak Kemas Kini** ,** Berhenti** .
+
+### Berlari tanpa tingkap
+
+Mulakan apl dengan `--headless` untuk menjalankan pelayannya tanpa tetingkap dan ikon dulang. Ia tidak membuka penyemak imbas untuk anda: buka papan pemuka di `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` juga mematikan papan pemuka (lihat [Mod Tanpa Kepala](./HEADLESS.md) ).
+
+- **Tulis betul-betul `true`.** Pelayan dan CLI juga menerima `1`, `yes` dan `on`. Dalam apl, nilai tersebut membuka tetingkap pada `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Tetapkannya dalam persekitaran tempat apl dilancarkan.** Fail `.env` sampai ke pelayan tetapi bukan tetingkap, jadi ralat yang sama muncul, walaupun dengan `true`.
+- **Untuk memastikan ia berjalan,** buka `http://127.0.0.1:20128/api/monitoring/health`. Melancarkan apl sekali lagi tidak menunjukkan apa-apa.
+- **Untuk menghentikannya,** gunakan terminal yang memulakan apl. Tanpa dulang tidak ada** Berhenti** menu, dan apl mencetak `Press Ctrl+C to terminate the process.` di sana apabila pelayannya sedia.
 
 ## Dasar Keselamatan Kandungan
 

@@ -167,34 +167,55 @@ Odgovor vključuje dodeljeni `publicUrl` (npr. `https://abcd-1234.ngrok-free.app
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` upravlja sistemski CLI `tailscale`, da prek funkcije **Funnel** (Tailscalov izhod v javni internet za streženje) izpostavi vrata lokalnega API-ja. Podpira celoten življenjski cikel: namestitev, prijavo, zagon demona, omogočanje in onemogočanje.
+`src/lib/tailscaleTunnel.ts` orkestrira sistem `tailscale` CLI, da izpostavi lokalna vrata API prek** Lijak** (javni internetni izhod Tailscale za storitev). Podpira celoten življenjski cikel: namestitev, prijava, zagon demona, omogoči, onemogoči.
 
 Izvedba prikliče `tailscale funnel --bg <port>` (način v ozadju). Javni URL ima obliko `https://<machine>.<tailnet>.ts.net/`.
 
 ### Predpogoji
 
-1. Namestite Tailscale (ali pustite, da to stori OmniRoute — glejte spodnjo končno točko `install`).
-2. Prijavite se (`tailscale login` ali prek končne točke `login` v OmniRoute).
-3. Omogočite Funnel za svoje omrežje tailnet v skrbniški konzoli Tailscale:
+1. Namestite Tailscale (ali naj to stori OmniRoute — glejte končno točko `install` spodaj).
+2. Prijavite se (`tailscale login` ali prek končne točke `login` OmniRoute).
+3. Omogočite Funnel za vaš tailnet v skrbniški konzoli Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-V sistemih Linux in macOS demon (`tailscaled`) za upravljanje zahteva `sudo`. Končne točke POST sprejmejo izbirno polje `sudoPassword`, ki se za čas trajanja klica posreduje predpomnilniku gesel MITM v OmniRoute (`getCachedPassword` / `setCachedPassword`). Windows uporablja privzeto namestitev storitve na naslovu `C:\Program Files\Tailscale\tailscale.exe`.
+Na Linux in macOS demon (`tailscaled`) za nadzor potrebuje `sudo`. Končne točke POST sprejmejo neobvezno polje `sudoPassword`, ki se med trajanjem klica posreduje v predpomnilnik gesel OmniRoute MITM (`getCachedPassword` / `setCachedPassword`). Windows uporablja privzeto namestitev storitve na `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Končne točke REST
+### Sprememba možnosti Enable in Stop
 
-Tailscale ima obsežnejši vmesnik kot druge zaledne storitve, ker so namestitev, prijava, demon in tunel ločene funkcije.
+OmniRoute upravlja en vnos v Tailscale: `/` na vratih 443, ki kaže na lastna vrata API.
 
-| Končna točka                          | Metoda | Namen                                                          |
-| ------------------------------------- | ------ | -------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Združeno stanje tunela (`phase`, `tunnelUrl`, `apiUrl` itd.)   |
-| `/api/tunnels/tailscale/check`        | `GET`  | Preverjanje nižje ravni: nameščen? prijavljen? demon deluje?   |
-| `/api/tunnels/tailscale/install`      | `POST` | Namestitev Tailscale (dogodki napredka prek SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Zagon `tailscaled` v sistemih Linux/macOS                      |
-| `/api/tunnels/tailscale/login`        | `POST` | Začetek prijave; vrne `authUrl`, ki se odpre v brskalniku      |
-| `/api/tunnels/tailscale/enable`       | `POST` | Zagon funkcije Funnel za vrata API-ja                          |
-| `/api/tunnels/tailscale/disable`      | `POST` | Zaustavitev funkcije Funnel                                    |
+**Omogoči** odpre ta vnos. Ko vrata 443 že uporablja drug vnos Tailscale ali ko trenutnih vnosov ni mogoče prebrati, odgovori `409` z razlogom in ne spremeni ničesar.
 
-Vse končne točke Tailscale zahtevajo skrbniško preverjanje pristnosti (glejte `routeUtils.ts :: requireTailscaleAuth`).
+**Stop** zapre ta vnos, nato pa vnose znova prebere, da jih potrdi. Če tega ni mogoče potrditi, odgovori `500`, tunel ostane označen kot omogočen, stanje pa lahko preverite z `tailscale funnel status`. Odgovor ima še dve polji:
+
+| Polje    | Vrednost         | Pomen                                                                           |
+| -------- | ---------------- | ------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Lijak je zaprt                                                                  |
+| `funnel` | `closed_port`    | Tok je zaprt in tok je zdaj izklopljen za celotna vrata 443                     |
+| `funnel` | `open_elsewhere` | vnos OmniRoute je zaprt, drug pa ohranja vrata 443 odprta                       |
+| `daemon` | `stopped`        | OmniRoute je začel `tailscaled` in se je končal                                 |
+| `daemon` | `not_ours`       | OmniRoute ni zagnal `tailscaled`, zato se nadaljuje                             |
+| `daemon` | `needs_password` | OmniRoute je zagnal `tailscaled`, vendar potrebuje `sudoPassword`, da ga ustavi |
+| `daemon` | `unverified`     | Ni gotovo, da je OmniRoute začela `tailscaled` ali da se je končala             |
+| `daemon` | `kept_in_use`    | OmniRoute je zagnal `tailscaled`, vendar se prek njega streže nekaj drugega     |
+
+Na Windows je Tailscale storitev celotnega stroja in OmniRoute je nikoli ne ustavi.
+
+### končne točke REST
+
+Tailscale ima bogatejšo površino kot druga ozadja, ker so namestitev, prijava, demon in tunel ločeni problemi.
+
+| Končna točka                          | Metoda | Namen                                                                |
+| ------------------------------------- | ------ | -------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Združeno stanje tunela (`phase`, `tunnelUrl`, `apiUrl` itd.)         |
+| `/api/tunnels/tailscale/check`        | `GET`  | Preverjanje nižje ravni: nameščeno? prijavljeni? daemon teče?        |
+| `/api/tunnels/tailscale/install`      | `POST` | Namestite Tailscale (dogodki napredka, pretočni v SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Zaženite `tailscaled` na Linux/macOS                                 |
+| `/api/tunnels/tailscale/login`        | `POST` | Začni tok prijave; vrne `authUrl` za odpiranje v brskalniku          |
+| `/api/tunnels/tailscale/enable`       | `POST` | Zaženite lijak za vrata API                                          |
+| `/api/tunnels/tailscale/disable`      | `POST` | Ustavi lijak                                                         |
+
+Vse končne točke Tailscale zahtevajo avtorizacijo upravljanja (glejte `routeUtils.ts :: requireTailscaleAuth`).
 
 Primer omogočanja:
 
@@ -205,13 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Če funkcija Funnel ni omogočena v skrbniški konzoli, odgovor vključuje `funnelNotEnabled: true` in `enableUrl`, ki ga lahko odprete v brskalniku.
+Če tok ni omogočen v skrbniški konzoli, odgovor vključuje `funnelNotEnabled: true` in `enableUrl` za odpiranje v brskalniku.
 
-### Izbirne okoljske spremenljivke
+### Izbirne var. env
 
-| Spremenljivka   | Namen                                        |
-| --------------- | -------------------------------------------- |
-| `TAILSCALE_BIN` | Preglasi pot do binarne datoteke `tailscale` |
+| Spremenljivka   | Namen                            |
+| --------------- | -------------------------------- |
+| `TAILSCALE_BIN` | Preglasi binarno pot `tailscale` |
 
 ## Povzetek končne točke
 
@@ -287,13 +308,17 @@ OmniRoute poskuša samodejno namestiti ob prvi uporabi. Če je namestitev blokir
 
 Ko odziv za omogočanje vključuje `funnelNotEnabled: true`, je tok onemogočen za vaš tailnet. Odprite vrnjeni `enableUrl` (ali stran s funkcijami skrbniške konzole) in vklopite Funnel.
 
+### "Vrata 443 že uporablja drug vnos Tailscale "
+
+Zaženite `tailscale serve status`, da vidite, kaj uporablja vrata 443. Premaknite ta vnos na druga vrata ali ga izklopite, nato znova omogočite tok.
+
 ### Tunel URL spremeni prekinitev OAuth
 
-Uporabite ngrok z rezervirano domeno ali tok Tailscale (oboje je stabilno na vozlišče). Hitri tuneli Cloudflare so po zasnovi kratkotrajni in niso priporočljivi za dolgotrajne povratne klice OAuth.
+Uporabite ngrok z rezervirano domeno ali Tailscale Funnel (oboje je stabilno na vozlišče). Hitri tuneli Cloudflare so po zasnovi kratkotrajni in niso priporočljivi za dolgotrajne povratne klice OAuth.
 
 ### Dovoljenje zavrnjeno na Linux/macOS za Tailscale
 
-`tailscaled` potrebuje root. Zagotovite `sudoPassword` ustrezni končni točki POST ali zaženite demon sami (`sudo systemctl start tailscaled`).
+`tailscaled` potrebuje root. Zagotovite `sudoPassword` ustrezni končni točki POST ali sami zaženite demon (`sudo systemctl start tailscaled`).
 
 ## Glejte tudi
 

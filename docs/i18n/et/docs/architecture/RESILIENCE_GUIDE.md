@@ -10,6 +10,8 @@ OmniRoute on kolm erinevat, kuid omavahel seotud vastupidavusmehhanismi. Igal ne
 
 > Allikas: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Vastupidavuse lülitite ümbris-vs-armatuurlaua prioriteetsus.** Lubatud vastupidavus lülitab keskkonnast külvatud — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — ainult _vaikeväärtuse_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). `resilienceSettings` (Armatuurlaud →** Seaded → Vastupidavus** / `PATCH /api/resilience`, salvestatud `key_value`) võidab env väärtuse: normaliseerimine (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) säilitab salvestatud tõeväärtuse, kui see on olemas. Sellise env var väärtuseks `true` määramine juurutamisel, kus armatuurlaud on `false` juba salvestatud, ei muuda seetõttu midagi — lülitab lüliti sisse** Seadistused → Vastupidavus** (või tühjendage salvestatud väli).
 
 ## 1. Pakkuja kaitselüliti
@@ -84,7 +86,7 @@ Allpool künnist on teenusepakkuja** mitte** peetakse jahutamiseks; edu teeb akn
 
 - OAuth alus: 5s
 - API-võtmebaas: 3 s
-- API-võti 429: eelistab ülesvoolu `Retry-After`/reset headers/parseable lähtestamise teksti
+- API-võti 429: eelistab ülesvoolu `Retry-After` /reset headers/parseable lähtestamise teksti
 - Tagasivõtmine: `baseCooldownMs * 2 ** failureIndex`
 
 **Pakkujapõhine korduskatse viivitus.** Pakkuja üksikasjade lehel on a** Proovi viivitus uuesti** vali (Automaatne, 15s kuni 1h). See säästab `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, `PATCH /api/resilience` kaudu). Kui kiiruspiirangu tõrge ei sisalda ülesvoolu uuesti proovimise vihjet, asendab see väärtus pakkuja skaleeritud tagasilöögi ja lähtestab `backoffLevel` väärtusele 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Piiratud sagedusega vea prioriteetsus, kõrgeim kõigepealt: ülesvoolu uuesti proovimise vihje, seejärel ühendusepõhine `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, seejärel teenusepakkujapõhine korduskatse viivitus, seejärel env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, seejärel skaleeritud tagasiminek. Auto eemaldab välja. See mõjutab ainult kiiruspiirangu põhjust, mitte kunagi lõppolekuid.
@@ -103,9 +105,9 @@ Allpool künnist on teenusepakkuja** mitte** peetakse jahutamiseks; edu teeb akn
 
 **Voogesisu kioskid ei jahuta kontot.** Kui sisu seiskumise valvekoer (`open-sse/utils/streamHandler.ts`) loobub voost, mis ei saatnud õigel ajal mudeliväljundit, registreerib `markAccountUnavailable()` ühenduse vea, kuid ei seadista jahtumist: seiskumine kuulub selle päringu juurde, enamasti pikk arutluskäik ilma väljundita. Operaatorid saavad uuesti lubada `resilienceSettings.streamStallCooldown.enabled` (vaikimisi `false`).
 
-**Lubatud latentsussignaal `p2c` konto valimiseks.** Iga saadetud katse salvestab oma aja esimese baidini ja tulemuse ühenduse kohta (ja ühenduse + mudeli kohta) mälus jooksvas aknas: viimased 20 proovi 15 minuti jooksul (`open-sse/services/connectionLatencyTracker.ts`, salvestatud `safeLogEvents()` -st `src/sse/handlers/chatHelpers.ts`). Kui `resilienceSettings.p2cLatency.weight` on suurem kui `0` (vahemik 0–20, vaikimisi `0` = on välja lülitatud), liidab `compareP2CConnections()` - `src/sse/services/auth.ts` `weight` -punktid igale paari kandidaadile. Pool sellest tuleneb latentsusest kui suhtarvust kiirema kandidaadiga (kaks korda aeglasem võtab täis poole) ja pool veerevast veamäärast. See tähtaeg kehtib ainult siis, kui mõlemal kandidaadil on vähemalt 3 näidist, nii et uusi kontosid ei karistata ja selle ülemmäär jääb allapoole kvoodiga blokeeritud ja kvoodiga ammendatud karistusi. See reegel tähendab, et aeglane konto võidab jätkuvalt sidemeid kontoga, mida pole kunagi proovitud, nii et proovimata konto ei saa kunagi esimesi näidiseid. `p2cLatency.oneSidedFloorMs` (vahemik 0–600000, vaikimisi `0` = välja lülitatud) valib ühepoolse võrdluse: kui ainult ühel kandidaadil on 3 valimit, rakendatakse latentsustrahvi, kui selle keskmine TTFB on põrandast kõrgemal, mõõdetuna põranda suhtes (kaks korda korrus võtab täis poole), pluss selle veamäära pool. Proovimata kandidaati ei karistata kunagi. See ei lisa oma vooluringi: ebaõnnestunud kontodega tegelevad endiselt jahtumis-, lukustus- ja katkestuskihid. Ühepoolse põranda lisamiseks määrake see `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` või `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` abil.
+**Lubatud latentsussignaal `p2c` konto valimiseks.** Iga saadetud katse salvestab oma aja esimese baidini ja tulemuse ühenduse kohta (ja ühenduse + mudeli kohta) mälus jooksvas aknas: viimased 20 proovi 15 minuti jooksul (`open-sse/services/connectionLatencyTracker.ts`, salvestatud `safeLogEvents()`-st `src/sse/handlers/chatHelpers.ts`). Kui `resilienceSettings.p2cLatency.weight` on suurem kui `0` (vahemik 0–20, vaikimisi `0` = on välja lülitatud), liidab `compareP2CConnections()` - `src/sse/services/auth.ts` `weight`-punktid igale paari kandidaadile. Pool sellest tuleneb latentsusest kui suhtarvust kiirema kandidaadiga (kaks korda aeglasem võtab täis poole) ja pool veerevast veamäärast. See tähtaeg kehtib ainult siis, kui mõlemal kandidaadil on vähemalt 3 näidist, nii et uusi kontosid ei karistata ja selle ülemmäär jääb allapoole kvoodiga blokeeritud ja kvoodiga ammendatud karistusi. See reegel tähendab, et aeglane konto võidab jätkuvalt sidemeid kontoga, mida pole kunagi proovitud, nii et proovimata konto ei saa kunagi esimesi näidiseid. `p2cLatency.oneSidedFloorMs` (vahemik 0–600000, vaikimisi `0` = välja lülitatud) valib ühepoolse võrdluse: kui ainult ühel kandidaadil on 3 valimit, rakendatakse latentsustrahvi, kui selle keskmine TTFB on põrandast kõrgemal, mõõdetuna põranda suhtes (kaks korda korrus võtab täis poole), pluss selle veamäära pool. Proovimata kandidaati ei karistata kunagi. See ei lisa oma vooluringi: ebaõnnestunud kontodega tegelevad endiselt jahtumis-, lukustus- ja katkestuskihid. Ühepoolse põranda lisamiseks määrake see `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` või `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` abil.
 
-**Põhjendusraamid taaskäivitavad sisu seiskumise eelarve.** Arutlusmudel suudab mõelda minutite jooksul enne oma esimest nähtavat tunnust: Claude voogustab `thinking_delta` -kaadreid, mille mõtlemistekst võib olla tühi, ja vastused API voogestab ühe arutlusüksuse teise järel. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) tunneb need kaadrid ära ja valvekoer taaskäivitab oma eelarve pöörde tühistamise asemel. Need ei ole ikka veel mudeliväljundid, nii et pööre, mis lõpeb ainult arutlemisega, teatatakse endiselt tühjaks ja pööre, mis peatab arutlemise ja saadab ainult südamelööke, paneb valvekoera ikkagi komistama.
+**Põhjendusraamid taaskäivitavad sisu seiskumise eelarve.** Arutlusmudel suudab mõelda minutite jooksul enne oma esimest nähtavat tunnust: Claude voogestab `thinking_delta`-kaadreid, mille mõtlemistekst võib olla tühi, ja Responses API voogestab ühe arutlusüksuse teise järel. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) tunneb need kaadrid ära ja valvekoer taaskäivitab oma eelarve pöörde tühistamise asemel. Need ei ole ikka veel mudeliväljundid, nii et pööre, mis lõpeb ainult arutlemisega, teatatakse endiselt tühjaks ja pööre, mis peatab arutlemise ja saadab ainult südamelööke, paneb valvekoera ikkagi komistama.
 
 Kiro binaarsed `reasoningContentEvent` kaadrid mittetühja allkirjaga säilitavad selle arutlustegevuse läbi täitja tühja `reasoning_content` deltana. Allkirja ei edastata. Metaandmed, mittetäielikud raamid ja tühjad allkirjad ei taaskäivita sisueelarvet; sõltumatu aktiivse voo ajalõpp ja kliendi tühistamine kehtivad endiselt (`open-sse/executors/kiro/reasoning.ts`).
 
@@ -131,7 +133,7 @@ Terminalolekud (`banned`, `expired`, `credits_exhausted`, `deactivated`) võtava
 
 ### Claude OAuth kasutussein: madalama prioriteediga rada + seansipiirangu lähtestamine
 
-**Ulatus:** üks Claude abonemendi (OAuth) ühendus. Mõlemad omadused on** luba ühenduse kohta** (Redigeeri ühenduse → Claude sektsiooni → `lowPriorityMode` / `autoLimitReset` in `providerSpecificData`, mõlemad on vaikimisi välja lülitatud) ja peegeldage Claude koodi `/low-priority` ja `/limit-reset` käske (juhtmeleping on jäädvustatud Claude koodist 2.1.263).
+**Ulatus:** üks Claude abonemendi (OAuth) ühendus. Mõlemad omadused on** luba ühenduse kohta** (Redigeeri ühenduse → Claude sektsiooni → `lowPriorityMode` / `autoLimitReset` in `providerSpecificData`, mõlemad on vaikimisi välja lülitatud) ja peegeldage Claude Code `/low-priority` ja `/limit-reset` käske (juhtmeleping on jäädvustatud versioonist Claude Code 2.1.263).
 
 **Rakendamine:**
 
@@ -159,7 +161,7 @@ Regressioonikaitsed: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/
 
 ### Rakenda panga lähtestused automaatselt
 
-**Ulatus:** Codex ja Claude abonemendi (OAuth) ühendused.** Lubatud** : `bankedResetAutoApply` säte on vaikimisi välja lülitatud ja `dry-run` -režiimis (Settings → AI → Rakenda panga lähtestused automaatselt).
+**Ulatus:** Codex ja Claude abonemendi (OAuth) ühendused.** Lubatud** : `bankedResetAutoApply` säte on vaikimisi välja lülitatud ja `dry-run`-režiimis (Settings → AI → Rakenda panga lähtestused automaatselt).
 
 **Eesmärk:** kulutavad panga lähtestamisi ise, kui konto satub kasutusseinale, selle asemel, et oodata, kuni operaator vajutab teenusepakkuja piirangute lehel nuppu "Lunasta".
 
@@ -179,7 +181,7 @@ Regressioonikaitsed: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/
 
 **Otsuse järjekord** (esimene ebaõnnestunud reegel on registreeritud põhjus):
 
-1. Funktsioon on välja lülitatud, krediiditüüp on välja lülitatud või konto on väljaspool rakendust (`accountScope` `all` / `selected` pluss kontopõhine `connections` -kaart).
+1. Funktsioon on välja lülitatud, krediiditüüp on välja lülitatud või konto on väljaspool rakendust (`accountScope` `all` / `selected` pluss kontopõhine `connections`-kaart).
 2. Väljaspool valikulist UTC ajakava (`startHourUtc` > `endHourUtc` ületab keskööd).
 3. Ülemmäärad viimase 24 tunni jooksul: `maxPerAccountPerDay` (1), `maxPerDay` (3) ja `minSpacingMinutes` (30) mis tahes kahe lunastamise vahel.
 4. Päästik: seinaga ümbritsetud `session` või `weekly` aken (loe `getQuotaWindowStatus().reachedThreshold`, mitte `isAccountQuotaExhausted()`, mis kajastab ainult kontot iga kulutatud aknaga) või krediit, mis aegub `expiringCreditHours` (24) jooksul kontol, mis on kasutanud vähemalt `expiringCreditMinUsedPercent` (50).
@@ -190,9 +192,9 @@ Regressioonikaitsed: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/
 
 Puuduvad kvoodiandmed ei võimalda kunagi lunastada: teadmata lähtestamisaeg või iganädalane kasutus jäetakse vahele.
 
-**Claude seansi lähtestamine:** kui funktsioon on välja lülitatud või `claudeSessionReset` välja lülitatud, otsustab kontopõhine `autoLimitReset` lüliti täpselt nagu varem. Kui mõlemad on sisse lülitatud, asendab funktsioon kontopõhised lülitid: kohaldamisalasse kuuluv konto võib nõuda ainult siis, kui poliitika seda lubab, ja `dry-run` -režiimis nõuet ei esitata.
+**Claude seansi lähtestamine:** kui funktsioon on välja lülitatud või `claudeSessionReset` välja lülitatud, otsustab kontopõhine `autoLimitReset` lüliti täpselt nagu varem. Kui mõlemad on sisse lülitatud, asendab funktsioon kontopõhised lülitid: kohaldamisalasse kuuluv konto võib nõuda ainult siis, kui poliitika seda lubab, ja `dry-run`-režiimis nõuet ei esitata.
 
-**Ohutus:** töö lunastab maksimaalselt ühe krediidi iga linnukese kohta, otsustab enne krediitide lisamist (vahelejäetud kontot ei loetleta kunagi), kasutab idempotentsusklahve `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` ja tühistab konto 1 tunni jooksul pärast ebaõnnestunud kandmist või lunastamist. Iga lunastamine, ebaõnnestumine ja kuivkäivitusotsus kirjutatakse `audit_log` -sse (`action: "bankedReset.redeem"`, ei märke ega krediidi ID-sid); mütsid loetakse nendest ridadest, nii et need jäävad taaskäivitamise ellu. Edukad lunastamised käivitavad ka `provider.reset_redeemed` veebihaagi.
+**Ohutus:** töö lunastab maksimaalselt ühe krediidi iga linnukese kohta, otsustab enne krediitide lisamist (vahelejäetud kontot ei loetleta kunagi), kasutab idempotentsusklahve `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` ja tühistab konto 1 tunni jooksul pärast ebaõnnestunud kandmist või lunastamist. Iga lunastamine, ebaõnnestumine ja kuivkäivitusotsus kirjutatakse `audit_log`-sse (`action: "bankedReset.redeem"`, ei märke ega krediidi ID-sid); mütsid loetakse nendest ridadest, nii et need jäävad taaskäivitamise ellu. Edukad lunastamised käivitavad ka `provider.reset_redeemed` veebihaagi.
 
 Regressioonikaitsed: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
 
@@ -200,18 +202,18 @@ Regressioonikaitsed: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banke
 
 **Ulatus:** üks kliendiseanss (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` päis) on kinnitatud ühele ühendusele,** ükskõik milline** pakkuja.
 
-**Eesmärk:** hoidke mitme käiguga agenti (Claude kood, abistaja, kohandatud agendid) taotluste lõikes samal kontol, vähendades kontoülese konteksti kadu ja korduvaid külmkäivitusi kontopõhise seansi olekuga pakkujate puhul.
+**Eesmärk:** hoidke mitme käiguga agenti (Claude Code, abistaja, kohandatud agendid) taotluste lõikes samal kontol, vähendades kontoülese konteksti kadu ja korduvaid külmkäivitusi kontopõhise seansi olekuga pakkujate puhul.
 
 **Rakendamine:**
 
 - TTL eraldusvõime: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Uued tihvtid: `fill-first`, `priority` ja `cost-optimized` kinnitavad uue seansi esimesele sobilikule kontole prioriteedi järjekorras (kontode vahelejätmine nende samaaegsuse ülempiiriga), nii et madalamad prioriteedid jäävad ainult tõrkesiirde alla. Teised kontostrateegiad kinnitavad selle kõige vähem hiljuti kasutatud kontole (`startsNewSessionsOnLru()`).
+- Uued tihvtid: `fill-first`, `priority` ja `cost-optimized` kinnitavad uue seansi esimesele sobilikule kontole prioriteedi järjekorras (kontode vahelejätmine nende samaaegsuse ülempiiriga), nii et madalamad prioriteedid jäävad ainult tõrkesiirde alla. `expiry-first` koos `expiryFirstOrder: "deadline"` ga kinnitab selle kontole, mille kvoot lähtestatakse esimesena. Teised kontostrateegiad ja `expiry-first` vaikejärjestuses `rate` kinnitavad selle kõige vähem kasutatud kontole (`startsNewSessionsOnLru()`).
 - Päise ekstraheerimine (üldine, mis tahes pakkuja): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Püsiva nööpnõelaga laud: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Säte: `sessionAffinityTtlMs` (globaalne TTL ms-des, `0` keelab) — `src/lib/db/settings.ts`. Nimetatud ainult Codex-i jaoks mõeldud `codexSessionAffinityTtlMs` ümber migreerimise teel `124_generic_session_affinity_ttl.sql`, mis kannab uue vaikeväärtusena üle kõik varem konfigureeritud Codex TTL.
+- Seade: `sessionAffinityTtlMs` (globaalne TTL ms-des, `0` keelab) — `src/lib/db/settings.ts`. Nimetatud ümber ainult Codexi jaoks mõeldud `codexSessionAffinityTtlMs` migreerimise teel `124_generic_session_affinity_ttl.sql`, mis kannab uue vaikeväärtusena üle kõik varem konfigureeritud Codex TTL.
 
-Enne #7274 oli `resolveSessionAffinityTtlMs()` kõvasti `0` -ga kõigi pakkujate jaoks, välja arvatud `codex`, nii et TTL seadistus (ja seansi päised) ei mõjutanud kusagil mujal, kuigi kinnitusmehhanism ja päise ekstraheerimine olid juba pakkuja-agnostilised. Parandus eemaldas selle varajase tagastamise; TTL kehtib nüüd ühtselt kõikidele pakkujatele, kui see on globaalselt seatud `0` kõrgemale.
+Enne #7274 oli `resolveSessionAffinityTtlMs()` kõvasti `0`-ga kõigi pakkujate jaoks, välja arvatud `codex`, nii et TTL seadistus (ja seansi päised) ei mõjutanud kusagil mujal, kuigi kinnitusmehhanism ja päise ekstraheerimine olid juba pakkuja-agnostilised. Parandus eemaldas selle varajase tagastamise; TTL kehtib nüüd ühtselt kõikidele pakkujatele, kui see on globaalselt seatud `0` kõrgemale.
 
 Kolme seansi afiinsusega päist ei edastata kunagi ülesvoolu — täitjad loovad oma ülesvoolu päised nullist, selle asemel, et klientide päiseid läbi lasta, nii et see jääb ainult sisemiseks korrelatsiooni ID-ks.
 
@@ -222,7 +224,7 @@ Kolme seansi afiinsusega päist ei edastata kunagi ülesvoolu — täitjad loova
 **Eesmärk:** kui konto vastab tühistamisklassiga 401 (`token_invalidated`, `token_revoked`, tagasilükatud värskendusluba, deaktiveeritud konto), esitab vaikeruuter päringu järgmisel kontol. OAuth istmete puhul, mis jagavad ühte ülesvoolu asuvat tööruumi (nt mitu ChatGPT Business/Team istekohta), taasesitab see vestluse, mis algas tühistatud istmel sama tööruumi venna-istmel. Operaatorid, kes eelistavad 401-le, saavad seda tõrkesiiret piirata või välja lülitada.
 
 - Säte: `revokedCredentialFailover: { mode, providers }` — `mode` on `any-account` (vaikeseade), `other-workspace` (jätke vahele sama `providerSpecificData.workspaceId` kontod, väärtus Codex saadab kui `chatgpt-account-id`) või `none` (mitte muud pakkuja kontot, klient saab 401). `providers` alistab `mode` pakkuja ID kohta. Skeem: `src/shared/validation/settingsSchemas.ts`; Eraldusvõime: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
-- Jõustamine: `src/sse/handlers/chat/revokedCredentialFailover.ts` (klassifikaator ja päringu ulatusega valvur), ühendatud `handleSingleModelChat` -sse `src/sse/handlers/chat.ts`. Kombineeritud sihtmärgile, mille valvur blokeerib, vastatakse kohalikult päringu ulatusega koodiga `revoked_credential_failover_blocked`, nii et kontot, mida ta kunagi ei valinud, ei jahutata maha.
+- Enforcement: `src/sse/handlers/chat/revokedCredentialFailover.ts` (classifier and request-scoped guard), wired into `handleSingleModelChat` in `src/sse/handlers/chat.ts`. A combo target the guard blocks is answered locally with `revoked_credential_failover_blocked`, a request-scoped code, so the account it never dialed is not cooled down.
 - Muutub ainult päringupõhine tõrkesiirde. Tühistatud kontot tähistavad endiselt `markAccountUnavailable` ja värskendustee nagu varem ning hilisem päring suunatakse tavapäraselt. Ilma tööruumi ID-ta kontosid ei käsitleta kunagi selle jagamisena; kasutage `none`, kui see on liiga lubav.
 
 Regressioonikaitsja: `tests/unit/revoked-credential-failover.test.ts`.
@@ -233,9 +235,9 @@ Regressioonikaitsja: `tests/unit/revoked-credential-failover.test.ts`.
 
 **Eesmärk:** pakkuda püsivat eksklusiivset ühenduse omandiõigust klientidele, kes vajavad rasket marsruutimispiiret üle taotluste. See erineb seansi afiinsusest, mis on pehme järjepidevuse eelistus: eksklusiivne liising püsib SQLite elutsükli olekus, jõustab globaalse aktiivse omaniku ja aktiivse ühenduse unikaalsuse ning lükkab tagasi aegunud genereerimise enne pakkuja väljasaatmist.
 
-Funktsioon on lubatav API klahvi kohta. Hallatud võtmel peab olema `lease:exclusive` ulatus ja selge, mittetühi `allowedConnections` loend. Iga HTTP klient saab kasutada elutsükli lõpp-punkti; kliendi nime, kasutajaagenti, pakkujat, OAuth meetodit ega mudelit pole vaja. Liisingulepingule kuulub ühendus, mitte mudel, nii et mudeli muudatus säilitab siduvuse, kuni ühendus jääb tavaliselt kõlblikuks. Tavamudeli-, kvoodi-, tervise-, jahtumis- ja lubade loendi reeglid jäävad autoriteetseks ning võivad sama põlvkonna üle kanda teisele tasuta sobilikule ühendusele.
+Funktsioon on valitav API klahvi kohta. Hallatud võtmel peab olema `lease:exclusive` ulatus ja selge, mittetühi `allowedConnections` loend. Iga HTTP klient saab kasutada elutsükli lõpp-punkti; kliendi nime, kasutajaagenti, pakkujat, OAuth meetodit ega mudelit pole vaja. Liisingulepingule kuulub ühendus, mitte mudel, nii et mudeli muudatus säilitab siduvuse, kuni ühendus jääb tavaliselt kõlblikuks. Tavamudeli-, kvoodi-, tervise-, jahtumis- ja lubade loendi reeglid jäävad autoriteetseks ning võivad sama põlvkonna üle kanda teisele tasuta sobilikule ühendusele.
 
-Elutsükkel on `POST /api/v1/session-leases` koos JSON toimingutega `acquire`, `renew` ja `release`. Hallatud järelduspäringud esitavad läbipaistmatu `X-OmniRoute-Lease-Owner` väärtuse ja täpse `X-OmniRoute-Lease-Generation`. Omanik kasutab `vlo_` millele järgneb 43 märki base64url; salvestatakse ainult selle SHA-256 räsi. Iga lõplik väljasaatmispiirkond seob ka autentitud API -klahvi ID ja aktiivse ühenduse ID. Rendikontrolli päised eemaldatakse logidest, säilitatud päringu hetktõmmistest ja ülesvoolu täitjapäistest.
+Elutsükkel on `POST /api/v1/session-leases` koos JSON toimingutega `acquire`, `renew` ja `release`. Hallatud järelduspäringud esitavad läbipaistmatu `X-OmniRoute-Lease-Owner` väärtuse ja täpse `X-OmniRoute-Lease-Generation`. Omanik kasutab `vlo_` millele järgneb 43 märki base64url; salvestatakse ainult selle SHA-256 räsi. Iga lõplik väljasaatmispiirkond seob ka autentitud API-klahvi ID ja aktiivse ühenduse ID. Rendikontrolli päised eemaldatakse logidest, säilitatud päringu hetktõmmistest ja ülesvoolu täitjapäistest.
 
 Kui tavalisel marsruutimisel on sobilikud hallatud kandidaadid, kuid iga vaba kandidaadi hõivab välisriigi aktiivne liising, tagastab OmniRoute koodi HTTP `429`, rendivõimsuse puudumise koodi, võimsuse ootamise oleku ja piiratud `Retry-After` mis on tuletatud varaseimast asjakohasest aegumistähtamisest. Tavaline tühi sobivus ei ole rendivaidlus ja säilitab olemasoleva marsruutimise vea semantika.
 
@@ -369,6 +371,8 @@ Tellimuskontod (GLM, MiniMax jne) võtavad sageli vastu ainult ~ 1–3 samaaegse
 
 Iga teenusepakkuja ühendus saab deklareerida `max_concurrent` ülemmäära (`provider_connections.max_concurrent`, määratud ühenduses modal / API / DB). Jätke see piiranguteta tühjaks. See on ainuke nupp, mis juhib — all olevat serialiseerimiskihti, mis seab selle konto tegelikule samaaegsusele (nt GLM ~ 1, MiniMax ~ 2).
 
+Järjestatud strateegiaga kombinatsioonis suunatakse sihtmärk, mille ühendused on täis piiri, üle, samal ajal kui teine sihtmärk saab taotlust teenindada. Kui toimingus ei nimetata ühendust, valib teenusepakkuja kontostrateegia ühenduste hulgast, millel on veel pesa. Kui ükski ei saa või kui kombinatsioonil on üks sihtmärk, ootab ühendusteta samm pesa. Samm, mis nimetab ühenduse või strateegia laieneb üheks sihtmärgiks ühenduse kohta, ei oota, kui selle pakkujal pole oma kontojärjekorda: kui iga samm sel viisil vahele jäetakse, on vastuseks `429 concurrency_limited`. Kui kombinatsioonis on `queueDepth` `0` kõrgemal, ootavad mõlemat tüüpi sammud kuni `queueTimeoutMs` ni, enne kui kombinatsioon liigub edasi.
+
 ### Mudelipõhised samaaegsuse piirid (`modelConcurrency`)
 
 Ühendus võib lisaks deklareerida täpsed mudelipõhised samaaegsuse ülemmäärad oma `rateLimitOverrides` kaardil:
@@ -382,12 +386,12 @@ Iga teenusepakkuja ühendus saab deklareerida `max_concurrent` ülemmäära (`pr
 }
 ```
 
-Seadke see ühenduse modaali (** Rate limiit alistab → mudelipõhised samaaegsuse ülemmäärad** , üks `model=cap` rea kohta) või `PATCH /api/providers/[id]` kaudu sama JSON -kujuga. Peamised semantika:
+Seadke see ühenduse modaali (** Rate limiit alistab → mudelipõhised samaaegsuse ülemmäärad** , üks `model=cap` rea kohta) või `PATCH /api/providers/[id]` kaudu sama JSON-kujuga. Peamised semantika:
 
 - **Kogu ühendust hõlmav vs mudelipõhine:** `maxConcurrent` jääb ühisühendust hõlmavaks laeks. Mõlema rakendumisel omandatakse mõlemad väravad aatomiliselt samas liitväravas (`global → provider → account → model`); tõhus käitumine on rangem kohaldatav piir.
-- **Täpne mudeli ja võtme vaste:** võti on mudelistring, mis edastatakse täitjale pärast marsruutimislahutust — tavaliselt tühi ülesvoolu mudeli ID (`glm-5`), mitte kliendipoolne `provider/model` alias (`zai/glm-5` ei ühti `glm-5`). Väärtused on positiivsete täisarvude samaaegse taotluse ülemmäärad.
-- **Kohalik järjekord, avastamata:** üleliigsed päringud lokaalselt olemasoleva queue/timeout semantikaga (tipitud `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` vastuvõtuvead). OmniRoute ei tuvasta ega järelda ülesvoolupoliitikat — see jõustab operaatori seadistatud täpsed ülemmäärad. Küllastunud mudelivärav ei keela kunagi teenusepakkujat ega loo püsivat mudelisulgust; ülesvoolu 429/cooldown/fallback käitumine jääb vea tagamise vahendiks.
-- **Ühenduse kohta, protsessi ulatus:** piirangud on andmebaasiühenduse kohta ja neid hoitakse mälus, nii et kaks sama ülesvoolu API -võtit uuesti kasutavad ühendust ei koordineeri end üksteisega.
+- **Täpne mudeli ja võtme vaste:** võti on mudelistring, mis edastatakse täitjale pärast marsruutimislahutust — tavaliselt tühi ülesvoolu mudeli ID (`glm-5`), mitte kliendipoolne `provider/model` alias (`zai/glm-5` ei ühti `glm-5`). Väärtused on positiivse täisarvuga samaaegse taotluse ülemmäärad.
+- **Kohalik järjekord, avastamata:** üleliigsed päringud lokaalselt olemasoleva queue/timeout semantikaga (tipitud `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` vastuvõtuvead). OmniRoute ei tuvasta ega järelda ülesvoolupoliitikat — see jõustab operaatori seadistatud täpsed ülemmäärad. Küllastunud mudelivärav ei keela kunagi teenusepakkujat ega loo kunagi püsivat mudeli lukustamist; ülesvoolu 429/cooldown/fallback käitumine jääb vea tagamise vahendiks.
+- **Ühenduse kohta, protsessi ulatus:** piirangud on andmebaasiühenduse kohta ja neid hoitakse mälus, nii et kaks sama ülesvoolu API-võtit uuesti kasutavad ühendust ei koordineeri end üksteisega.
 - **Konfigureerimata tähendab muutmata:** kaardi väljajätmine (või armatuurlaua välja tühjaks jätmine) ei lisa mudeliväravat. Konfiguratsiooni näide ilma universaalse pakkuja piiranguta:
 
 ```text
@@ -395,15 +399,36 @@ glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Ühendusepõhise päevataotluse piirmäär (`rpd`)
+
+`rateLimitOverrides.rpd` piirab, mitu vestlustaotlust ühendus päevas saadab. Seadke see ühenduse modaali (** Määra piirang alistab → RPD** ) või API kaudu; `0` või tühi väli tähendab, et korki pole:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Lähtesta:** `rolling` (vaikimisi) loeb viimased 24 tundi; `fixed` alustab uut päeva `rpdResetTime` (UTC, vaikimisi `00:00`).
+- **Aken:** `rpdWindowHours` (1–24, vaikimisi 24) lühendab perioodi, mida kork katab. Veeremine loeb nii palju tunde tagasi. Fikseeritud loendab sellise pikkusega aknaid alates `rpdResetTime` ja alustab sealt iga päev: `5` alates `00:00` lähtestab kell 05, 10, 15, 20 ja 00 h.
+- **Mis loeb:** kaasa arvatud kõik pakkujale antud vestluskatsed, ebaõnnestunud vestlused ja armatuurlaua mudelitestid. Taotlus, millest kohalik järjekord keeldub, annab oma pesa tagasi.
+- **Korgi juures:** ühendus lähtestab `rate_limited_until` = järgmise ja päring läheb teisele kontole või kombineeritud sihtmärgile. Kui ühtki pole jäänud, kuvatakse kliendil kiiruspiirangu viga. See on kohalik keeldumine: kaitselüliti riket pole, mudeli lukustust pole.
+- **Korgi vahetamine** tõstab pausi, mille vana kirjutas, ja jätkab loendust. Pakkuja määratud pikemat jahtumist ei lühendata ega tühistata kunagi.
+- **Taaskäivita:** loendusi hoitakse `key_value` (nimeruum `rpdCounters`), kirjutatakse 15 sekundi jooksul ja väljalülitamisel.
+
 ### Kvoodi jagamise taotluse serialiseerimine
 
-Kui kvoodijagamise saatmine sihib ühendust, mis deklareerib positiivse `max_concurrent`, esitatakse sellele samaaegsed taotlused** konto** jadatakse ühendusepõhise semafoori kaudu (klahv `qsconn:<connectionId>`): liigsed päringud** järjekorras ootama** konto üle ujutamise asemel. On küll** tõrgeteta avatud** — küllastunud järjekord või ajalõpp kulgeb edasi ilma pesa, mitte ei lükka kunagi tagasi saadetavat taotlust. Lülitage sisse** Seaded → Vastupidavus → Kvoodi jagamine ühenduse kohta samaaegsus** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, vaikimisi sees). Ilma `max_concurrent` korgita on käitumine muutumatu.
+Kui kvoodijagamise saatmine sihib ühendust, mis deklareerib positiivse `max_concurrent`, esitatakse sellele samaaegsed taotlused** konto** serialiseeritakse ühendusepõhise semafoori kaudu (klahv `qsconn:<connectionId>`): liigsed päringud** järjekorras ootama** konto üle ujutamise asemel. On küll** tõrgeteta avatud** — küllastunud järjekord või ajalõpp kulgeb edasi ilma pesa, mitte ei lükka kunagi tagasi saadetavat taotlust. Lülitage sisse** Seaded → Vastupidavus → Kvoodi jagamine ühenduse kohta samaaegsus** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, vaikimisi sees). Ilma `max_concurrent` korgita on käitumine muutumatu.
 
 > Kvoodijagamise marsruutimise värav (`selectQuotaShareTarget`, DRR + P2C) on ise tõrkeavatud ja _defitseerib_ ainult ühe ühendusega ühenduse — prioriteedid, nii et see semafor on see, mis tegelikult üleujutust sisaldab.
 
 ### Kombineeritud jahtumist arvestav uuesti proovimine
 
-Iga kombineeritud strateegia puhul (kui see on lubatud) ootab taotlus, mis kristalliseerib 429 SHORT ajutise jahtumise jaoks, ja saadetakse uuesti, selle asemel, et tagastada 429 — see hõlmab Gemini-klassi TPM/RPM aknaid (~ 60s uuesti proovimine-pärast) mitme mudeli kombinatsioonidel, nt kamm-model-model mõlema piirangu tabamissagedus. Piiratud `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`)** Seaded → Vastupidavus** . See ei oota kunagi `quota_exhausted` (lukus keskööni) või auth/not-found põhjustel. Kui `comboTimeoutMs` on seatud, ei alga ootamine, mis ei saa enne seda tähtaega lõppeda (#18998): kombinatsioon vastab `COMBO_TIMEOUT` 504 asemel kohe oma terminali vastusega.
+Iga kombineeritud strateegia puhul, välja arvatud ring-robin, fusioon ja konveier (kui see on lubatud), ootab taotlus, mis kristalliseerib 429 SHORT mööduva jahtumise jaoks, ja saadetakse uuesti, selle asemel, et tagastada 429 —, see hõlmab Gemini-klassi TPM/RPM aknaid (~ 60s uuesti proovimine pärast mõlemat mudelit) kombineeritud mudelite piirmäär. Piiratud `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`)** Seaded → Vastupidavus** ; `COMBO_COOLDOWN_WAIT_*` env vars määrab vaikeväärtused, kuni sinna väärtus salvestatakse. See ei oota kunagi `quota_exhausted` (lukus keskööni) või auth/not-found põhjustel. Kui `comboTimeoutMs` on seatud, ei alga ootamine, mis ei saa enne seda tähtaega lõppeda (#18998): kombinatsioon vastab `COMBO_TIMEOUT` 504 asemel kohe oma terminali vastusega.
+
+Sihtmärk, mille lukk sai otsa ajal, mil aeglasem sihtmärk veel keeldus, on juba vaba, nii et kombinatsioon alustab korraga lisaringi, selle asemel, et oodata aeglasemat. Lisaraund ei lähe arvesse `maxAttempts` puhul, kuid selle kõned lähevad arvesse `maxGlobalAttempts` puhul. Kui see ebaõnnestub, tuleb järgmisena oodata sihtmärke, mis olid käivitamise ajal veel lukus, ja see ootamine läheb arvesse. Kui ootamine pole lubatud või kui `comboTimeoutMs` jätab vähem aega kui eelmisel ringil, siis lisaringi ei tehta.
+
+Round-robin kasutab endiselt seda ühe ühendusega kinnitatud native-Codexi pöörde ootamist.
 
 Kombo saab `config.comboCooldownWaitEnabled: false` abil loobuda. Ainult sõnasõnaline `false` keelab need jagatud kombineeritud ooteootused (saatmisjärgne jahtumine ja väljasaatmiseelne circuit-open/model-lock ootamine) ja nende oote-eelarve ajalõpu-põrandalaienduse. Puuduv või `true` säilitab globaalse poliitika; `true` ei saa lubada globaalselt keelatud ootamist. Selgesõnaline `targetTimeoutMs` võidab ikkagi. See loobumine ei muuda eraldi natiivse Codexi nööpnõela saatmiseelset ootamist.
 
@@ -686,7 +711,7 @@ jääb ühe teenusepakkuja reegli lisamise ulatusest välja.
 
 - **22 marsruutimisstrateegiat** (prioriteedi, kaalutud, ümmargune, kontekstirelee, täitmine enne, p2c, juhuslik, vähimkasutatud, kuluoptimeeritud, lähtestamisteadlik, lähtestamisaken, aegumistähtaeg, pearuum, kvoodiga kaalutud, range-juhuslik, automaatne, lkgp, konteksti optimeeritud, vahemälu optimeeritud, fusioon) —, [AUTO-COMBO.md](../routing/AUTO-COMBO.md) )
 - **Lähtestateadlik marsruutimine** (v3.8.0) — eelistab ühendusi kvoodi lähtestamise aja järgi.
-- **Taustarežiimi halvenemine** — vastused API `background: true` on sünkroonitud hoiatusega.
+- **Taustarežiimi halvenemine** — Responses API-päring, mis läbib vestluse lõpuleviimise, kaotab `background: true` ja lõpetatakse sünkroonselt, koos hoiatusega logis. Pakkujad, kes kasutavad otse Responses API seda veel ei toeta: vaadake [jaotist Tõrkeotsing](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Dünaamiline tööriistapiirangu tuvastamine** — loobub pakkujatest, kui tööriistade arvu piirangud saavutavad.
 - **Hädaabi** — juhib `OMNIROUTE_EMERGENCY_FALLBACK`; operaatorid saavad selle ilma taaskäivitamiseta lehel Funktsioonilipud alistada. Kombineeritud sihtmärgid ja automatiseeritud proovid (armatuurlaua konto test, kombineeritud reaalajas test, hinnangud) ei võta seda kunagi, seega teatab test testitud konto veast.
 

@@ -33,19 +33,19 @@ De twee profielen zijn **opties voor horizontale opschaling van implementaties d
 
 **Wat het toevoegt:**
 
-| Dienst   | Afbeelding              | Poorten     | Opmerkingen                                            |
-| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW -index; persistent volume `omniroute_qdrant_data` |
+| Dienst   | Afbeelding              | Poorten     | Opmerkingen                                           |
+| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW-index; persistent volume `omniroute-qdrant-data` |
 
 **Activering:** flip `qdrantEnabled = true` in de Instellingen UI** of** set `QDRANT_HOST=qdrant` env. Zie [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) voor de prioriteitsregels (instellingentabel → env var → standaard).
 
-**Env-vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (zie `.env.example` -regels 1672-1683).
+**Env-vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (zie `.env.example`-regels 1672-1683).
 
 ### `bifrost` — Bifrost Tier-1 Router zijspan
 
 **Wanneer inschakelen:**
 
-- U voert ≥ 3 `omniroute` -replica's uit en wilt dat de rotatie van providers in één Go-proces wordt gecentraliseerd.
+- U voert ≥ 3 `omniroute`-replica's uit en wilt dat de rotatie van providers in één Go-proces wordt gecentraliseerd.
 - U wilt één audit/logging oppervlak voor aanvragen van upstream-providers voor alle replica's.
 - U wilt een horizontale schaling van de Tier-1 routeringslaag, onafhankelijk van de OmniRoute replica's.
 

@@ -32,35 +32,27 @@ OmniRoute-ს შეუძლია დაუკავშირდეს **Notio
 
 ## დაყენება
 
-Notion-ის ტოკენისთვის **გარემოს ცვლადი არ არსებობს** — იგი
-`src/lib/db/notion.ts`-ის მეშვეობით ინახება SQLite-ის `key_value` ცხრილში (სახელთა სივრცე `notion`, გასაღები `integration_token`).
-მისი კონფიგურაცია შესაძლებელია Endpoint-ის მართვის პანელის **Context Sources** ჩანართიდან
-(`ObsidianSourceCard`-ის გვერდით მდებარე `NotionSourceCard`), ან პარამეტრების REST API-ის მეშვეობით.
+არსებობს** არ არის გარემოს ცვლადი** Notion ნიშნისთვის — ის ინახება SQLite `key_value` ცხრილში (სახელთა სივრცე `notion`, გასაღები `integration_token`) `src/lib/db/notion.ts`. კონფიგურაცია** კონტექსტური წყაროები** ბოლო წერტილის დაფის ჩანართი (`ObsidianSourceCard` ს ძმა `NotionSourceCard`) ან პარამეტრების მეშვეობით REST API.
 
 > [!NOTE]
-> ტოკენი არის **Notion-ის შიდა ინტეგრაციის ტოკენი**. შექმენით ინტეგრაცია მისამართზე
-> <https://www.notion.com/my-integrations>, შემდეგ კი ამ ინტეგრაციას გაუზიარეთ გვერდები/მონაცემთა ბაზები, რომლებზეც
-> OmniRoute-ს წვდომა უნდა ჰქონდეს (Notion-ის ნებართვების მოდელი გაზიარებაზეა დაფუძნებული
-> და არა მთელ სამუშაო სივრცეზე).
+> ჟეტონი არის ა**Notion შიდა ინტეგრაციის ნიშანი** . შექმენით ინტეგრაცია <https://www.notion.com/my-integrations> ზე, შემდეგ გააზიარეთ pages/databases რომლის წვდომაც გსურთ OmniRoute თან ამ ინტეგრაციით (Notion ს ნებართვის მოდელი დაფუძნებულია გაზიარებაზე და არა სამუშაო სივრცეში).
 
-### კონფიგურაცია REST-ის მეშვეობით
+### კონფიგურაცია REST საშუალებით
 
 ```bash
-# ინტეგრაციის ტოკენის შენახვა + ვალიდაცია (POST ვალიდაციას სატესტო ძიების გაგზავნით ასრულებს)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# კავშირის სტატუსის შემოწმება
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# გათიშვა (შენახული ტოკენის გასუფთავება)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-სამივე მეთოდი მართვის პანელის ავტორიზაციას (`isAuthenticated`) საჭიროებს. `POST`-ის დროს
-OmniRoute ინახავს ტოკენს და დაუყოვნებლივ ასრულებს 1-შედეგიან სატესტო ძიებას; თუ Notion
-შეცდომის ობიექტს დააბრუნებს, ტოკენი წაიშლება და გამოძახება `400` შეცდომით დასრულდება.
+სამივე მეთოდი მოითხოვს დაფის ავთენტიფიკაციას (`isAuthenticated`). `POST` ზე OmniRoute ჯერ აწარმოებს 1 შედეგიანი ტესტის ძიებას ახალი ჟეტონით. თუ Notion უარს იტყვის მასზე, ან მიუწვდომელია, ზარი ვერ ხერხდება `400` ით და უკვე შენახული ჟეტონი ადგილზე რჩება. შემდეგ მოქმედი ჟეტონი ცვლის შენახულს; თუ მისი შენახვა შეუძლებელია, ზარი ვერ ხერხდება `500` ით.
 
 ## MCP ინსტრუმენტები (6)
 

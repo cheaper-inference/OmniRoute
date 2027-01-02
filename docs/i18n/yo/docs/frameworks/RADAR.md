@@ -280,6 +280,8 @@ Ni kete ti imuṣẹ bẹrẹ, awọn imudojuiwọn katalogi laaye, awọn igbeg
 2. Tẹ koodu ti o han ni [github.com/login/device](https://github.com/login/device) ki o fun ẹrọ laṣẹ. Awọn ibeere sisan ẹrọ GitHub ko si awọn aaye OAuth.
 3. OmniRoute fi aami ranṣẹ si olupin kikọ sii Radar. Reda ṣayẹwo irawọ rẹ ati da iwe-iwọle ti o fowo si pada. Dasibodu naa n gbiyanju amuṣiṣẹpọ nigbati ayẹwo ba ṣaṣeyọri ati mimuṣiṣẹpọ ti ṣiṣẹ. Ti Reda ko ba le ri irawo, Star ibi ipamọ ko si yan** Ṣayẹwo lẹẹkansi** tabi lo `--recheck` lati tun lo aami ti o fipamọ.
 
+Nigbati `GET /health` ti o kẹhin royin `mode` bi `off`, ko si irawọ ti o nilo. `omniroute radar star` ati `--recheck` sọ bẹ ki o jade pẹlu koodu 0, laisi iwọle GitHub tabi ibeere si Radar.
+
 OmniRoute pe `POST https://github.com/login/device/code` lati beere koodu ati `POST https://github.com/login/oauth/access_token` si idibo fun ami naa. Rada n ṣakoso ayẹwo-irawọ ibi ipamọ lori olupin kikọ sii rẹ. Lakoko imuṣiṣẹpọ, OmniRoute ngbiyanju lati tunse iwe-iwọle kan nitosi ipari tabi lẹhin ijabọ ifunni ti pari.
 
 ### Ibi ipamọ ati yiyọ kuro
@@ -309,6 +311,8 @@ Awọn ipa-ọna wọnyi nilo ijẹrisi ati asia `RADAR_ENABLED` ti o ṣiṣẹ
 | `POST`   | `/api/radar/star/poll`    | Idibo fun ašẹ ati ki o mọ daju awọn star.  |
 | `POST`   | `/api/radar/star/recheck` | Daju irawọ naa nipa lilo aami ti o fipamọ. |
 | `DELETE` | `/api/radar/star`         | Ko aṣẹ ti o fipamọ kuro.                   |
+
+`start` ati `recheck` dahun `409` pẹlu koodu `star_not_required` nigbati `mode` ti a royin kẹhin jẹ `off`.
 
 ---
 

@@ -25,36 +25,36 @@ Potpuni vodič za instalaciju i konfiguraciju sustava OmniRoute na virtualnom st
 
 ---
 
-## 1. Konfiguriranje virtualnog stroja
+## 1. Konfigurirajte VM
 
-### 1.1 Kreiranje instance
+### 1.1 Stvorite instancu
 
-Kod vašeg omiljenog VPS pružatelja usluge:
+Na vašem željenom VPS pružatelju:
 
 - Odaberite Ubuntu 24.04 LTS
 - Odaberite minimalni plan (1 vCPU / 1 GB RAM)
 - Postavite jaku root lozinku ili konfigurirajte SSH ključ
-- Zabilježite **javnu IP adresu** (npr. `203.0.113.10`)
+- Obratite pažnju na** javna IP** (npr. `203.0.113.10`)
 
-### 1.2 Spajanje putem SSH-a
+### 1.2 Povežite se putem SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Ažuriranje sustava
+### 1.3 Ažurirajte sustav
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Instaliranje Dockera
+### 1.4 Instalirajte Docker
 
 ```bash
-# Instaliranje ovisnosti
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Dodavanje službenog Docker repozitorija
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Instaliranje nginx-a
+### 1.5 Instalirajte nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Konfiguriranje vatrozida (UFW)
+### 1.6 Konfigurirajte vatrozid (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (preusmjeravanje)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Savjet**: Za maksimalnu sigurnost, ograničite portove 80 i 443 samo na Cloudflare IP adrese. Pogledajte odjeljak [Napredna sigurnost](#advanced-security).
+> **Savjet** : Za maksimalnu sigurnost, ograničite priključke 80 i 443 samo na Cloudflare IPs. Odjeljak [Advanced Security](#6-advanced-security) konfigurira pouzdane proxy adrese u nginxu, ali ne ograničava pristup tim priključcima. Zasebno primijenite to ograničenje vatrozida.
 
 ---
 

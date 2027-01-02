@@ -405,24 +405,26 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## Сервер MCP
+## MCP сервер
 
-`open-sse/mcp-server/` реализует сервер **Model Context Protocol**:
+`open-sse/mcp-server/` реализует** Протокол контекста модели** сервер:
 
-- **110 инструментов** (управление провайдерами, комбинации, память, кэш, сжатие, прокси, навыки, геймификация, плагины, Notion, Obsidian, локальный корпус)
-- **3 транспорта**: stdio, SSE, Streamable HTTP
-- **33 области доступа** для детального управления авторизацией
+- **Инструменты** (управление провайдером, комбинации, память, кеш, сжатие, прокси, навыки, геймификация, плагины, Notion, Obsidian, локальный корпус)
+- **3 транспорта** : stdio, SSE, потоковый HTTP
+- **Области применения** для детальной авторизации
 
-### Регистрация инструментов
+[MCP-SERVER.md](MCP-SERVER.md) содержит текущее количество инструментов.
 
-Инструменты регистрируются как отдельные файлы в `open-sse/mcp-server/tools/`, каждый из которых экспортирует имя, схему, обработчик и область доступа:
+### Регистрация инструмента
+
+Инструменты регистрируются как отдельные файлы в `open-sse/mcp-server/tools/`, каждый из которых экспортирует имя, схему, обработчик и область действия:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Получить снимок состояния системы",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Транспорты
+### Транспорт
 
 ```ts
-// stdio (использование в CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (потоковая передача на основе HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (современный MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Авторизация
 
-Каждый вызов инструмента проходит проверку областей доступа (`open-sse/mcp-server/auth/`):
+Каждый вызов инструмента проходит проверку области действия (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Недостаточная область доступа");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -488,13 +490,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/` содержит уровень конфигурации:
 
-| Файл                          | Цель                                           |
-| ----------------------------- | ---------------------------------------------- |
-| `providerRegistry.ts`         | Реестр чат-моделей по каталогу 590 провайдеров |
-| `providerModels.ts`           | Псевдонимы моделей, сопоставление форматов     |
-| `constants.ts`                | Таймауты, лимиты, коды состояния               |
-| `defaultThinkingSignature.ts` | Подпись мышления Claude по умолчанию           |
-| `modelStrip.ts` (в услугах)   | Удаление полей для каждого провайдера          |
+| Файл                          | Цель                                              |
+| ----------------------------- | ------------------------------------------------- |
+| `providerRegistry.ts`         | Реестр чат-моделей по каталогу из 590 провайдеров |
+| `providerModels.ts`           | Псевдонимы моделей, сопоставление форматов        |
+| `constants.ts`                | Таймауты, лимиты, коды состояния                  |
+| `defaultThinkingSignature.ts` | Подпись мышления Claude по умолчанию              |
+| `modelStrip.ts` (в услугах)   | Удаление полей для каждого провайдера             |
 
 ### Схема реестра поставщиков
 

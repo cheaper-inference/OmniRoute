@@ -10,74 +10,59 @@ OmniRoute ჩაწერს ადმინისტრაციულ ქმ�
 
 იმპლემენტაცია მოქმედებს `src/lib/compliance/index.ts` ში (T-43 — "შესაბამისობის კონტროლი") და `src/lib/compliance/providerAudit.ts`. აუდიტი წერს არასოდეს გადააგდოთ: ნებისმიერი წარუმატებლობის შემთხვევაში ზარი ჩუმად იყლაპება, ამიტომ აუდიტის ჟურნალი ვერ არღვევს მოთხოვნის ძირითად ნაკადს.
 
-## რა იწერება ჟურნალში
+## რა ხდება შესული
 
-### ადმინისტრაციული აუდიტის მოვლენები (`audit_log`)
+### ადმინისტრაციული აუდიტის ღონისძიებები (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })`-ის ყოველი გამოძახება
-ერთ სტრიქონს წარმოქმნის. მოქმედებების სტრიქონები მიჰყვება `domain.verb` (ან
-`domain.verb.outcome`) შაბლონს. კოდში დადასტურებული მოქმედებების ტიპებია:
+ყოველი ზარი `logAuditEvent({ action, actor, target, details, ... })` ზე წარმოქმნის ერთ რიგს. სამოქმედო სტრიქონები მიჰყვება `domain.verb` (ან `domain.verb.outcome`) შაბლონს. ხეში მოქმედების დადასტურებული ტიპები მოიცავს:
 
-| მოქმედება                            | წყარო                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| მოქმედება                            | წყარო                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-თითოეული ჩანაწერი ინახავს `action`-ს, `actor`-ს (ნაგულისხმევად `"system"`),
-`target`-ს, `details`/`metadata`-ს (JSON), `ip_address`-ს, `resource_type`-ს,
-`status`-ს, `request_id`-ს და `timestamp`-ს. მგრძნობიარე გასაღებები
-(`apiKey`, `accessToken`, `refreshToken`, `password`, ნებისმიერი, რომელიც
-ემთხვევა `*token`/`*secret`/`*apikey`-ს და სხვ.) სტრიქონის ჩაწერამდე
-რეკურსიულად იფარება `"[redacted]"` მნიშვნელობით.
+თითოეული ჩანაწერი იჭერს `action`, `actor` (ნაგულისხმევი `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` და `timestamp`. სენსიტიური კლავიშები (`apiKey`, `accessToken`, `refreshToken`, `password`, ყველაფერი, რომელიც შეესაბამება `*token`/`*secret`/`*apikey` და ა.შ.) რეკურსიულად რედაქტირდება `"[redacted]"` ზე, სანამ მწკრივი ჩაიწერება.
 
-`api_key.auth.touch` სტრიქონები აღრიცხავს API-გასაღების წარმატებულ მეტამონაცემებსა
-და აღმოჩენის წაკითხვებს (GET/HEAD), რომლებიც მოთხოვნების ჟურნალამდე ვერ აღწევს:
-რომელი გასაღები გამოიყენეს, როდის და ნორმალიზებული გზა; ჩანაწერები ერთიანდება და
-მათი რაოდენობა 1,000 სტრიქონით შემოიფარგლება. `noLog`-ის მქონე გასაღებები და
-გარემოს გასაღები გამოტოვებულია. გამომძახებლის IP-მისამართი და user-agent
-ემატება მხოლოდ მაშინ, როდესაც `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ფუნქციის
-ალამი ჩართულია (ნაგულისხმევად გამორთულია).
+`api_key.auth.touch` სტრიქონები ჩაწერენ წარმატებულ API-გასაღების მეტამონაცემებს და აღმოჩენის წაკითხულებს (GET/HEAD), რომლებიც არასოდეს მიაღწევენ მოთხოვნის ჟურნალს: რომელი კლავიში, როდის და ნორმალიზებული გზა გაერთიანდა და დახურულია 1000 მწკრივზე. კლავიშები `noLog` და გარემოს ღილაკით გამოტოვებულია. აბონენტის IP მისამართი და მომხმარებლის აგენტი ემატება მხოლოდ მაშინ, როდესაც `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ფუნქციის დროშა ჩართულია (ნაგულისხმევად გამორთულია).
 
-### MCP ხელსაწყოების გამოძახებები (`mcp_tool_audit`)
+### MCP ინსტრუმენტის ზარები (`mcp_tool_audit`)
 
-MCP ხელსაწყოს ყოველი გამოძახება სტრიქონს წერს
-`open-sse/mcp-server/audit.ts`-ის მეშვეობით. სქემა (აქედან
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+ყოველი MCP ინსტრუმენტის გამოძახება წერს მწკრივს `open-sse/mcp-server/audit.ts` ში. სქემა ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` დან):
 
-| სვეტი            | შენიშვნები                             |
-| ---------------- | -------------------------------------- |
-| `id`             | ავტოინკრემენტი                         |
-| `tool_name`      | MCP ხელსაწყოს იდენტიფიკატორი           |
-| `input_hash`     | შეყვანის sha256 (payload არ ინახება)   |
-| `output_summary` | მოკლე, შეკვეცილი შეჯამება              |
-| `duration_ms`    | გასული დრო                             |
-| `api_key_id`     | გამომძახებელი (შეიძლება იყოს null)     |
-| `success`        | `1` / `0`                              |
-| `error_code`     | საბოლოო შეცდომის კოდი წარუმატებლობისას |
-| `created_at`     | ISO დროის ნიშნული                      |
+| სვეტი            | შენიშვნები                                              |
+| ---------------- | ------------------------------------------------------- |
+| `id`             | ავტოინკრემენტი                                          |
+| `tool_name`      | MCP ინსტრუმენტის იდენტიფიკატორი                         |
+| `input_hash`     | შეყვანის sha256 (სასარგებლო დატვირთვა არ არის შენახული) |
+| `output_summary` | მოკლე, შეკვეცილი რეზიუმე                                |
+| `duration_ms`    | კედლის დრო                                              |
+| `api_key_id`     | აბონენტი (გაუქმებადი)                                   |
+| `success`        | `1` / `0`                                               |
+| `error_code`     | ტერმინალის შეცდომის კოდი წარუმატებლობისას               |
+| `created_at`     | ISO დროის შტამპი                                        |
 
-### მოთხოვნებისა და გამოყენების ჟურნალები
+### მოთხოვნის/გამოყენების ჟურნალი
 
-ესენი ოპერაციული ტელემეტრიაა (და არა მკაცრად ადმინისტრაციული აუდიტი), თუმცა
-იგივე შენახვის პროცესს იზიარებს:
+ეს არის ოპერაციული ტელემეტრია (არ არის მკაცრად ადმინისტრაციული აუდიტი), მაგრამ იზიარებს იგივე შეკავების მილსადენს:
 
-- `usage_history` — თითოეული მოთხოვნის გამოყენების აგრეგირებული ჩანაწერი
-- `call_logs` — თითოეული მოთხოვნის სრული ჟურნალი (სტრიქონების ლიმიტს ექვემდებარება; იხილეთ ქვემოთ)
-- `proxy_logs` — პროქსი-ტრაფიკის ჟურნალი (სტრიქონების ლიმიტს ექვემდებარება)
-- `request_detail_logs` — მოთხოვნის ძველი დეტალური ჟურნალი (არსებობის შემთხვევაში კვლავ იწმინდება)
+- `usage_history` — თითო მოთხოვნის გამოყენების შეკრება
+- `call_logs` — სრული თითო მოთხოვნის ჟურნალი (ექვემდებარება მწკრივის ქუდი, იხილეთ ქვემოთ)
+- `proxy_logs` — პროქსის ტრაფიკის ჟურნალი (ექვემდებარება მწკრივის ქუდი)
+- `request_detail_logs` — მოძველებული მოთხოვნის დეტალური ჟურნალი (ასეთის არსებობის შემთხვევაში ჯერ კიდევ მოჭრილი)
 
 ## შენახვის სქემა
 
@@ -105,18 +90,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## შეკავება და გასუფთავება
 
-დაფასებულია ორი ცალკე შესანახი ფანჯარა:
+ჟურნალის შენახვისა და მწკრივის ლიმიტების გარემოს კონტროლი არის:
 
-| Env var                     | ნაგულისხმევი | ეხება                                                             |
-| --------------------------- | ------------ | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`          | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | მწკრივი ქუდის მორთვა `call_logs` სთვის                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | მწკრივი ქუდის მორთვა `proxy_logs` სთვის                           |
+| Env var                     | ნაგულისხმევი | ეხება                                            |
+| --------------------------- | ------------ | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`          | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | მწკრივი ქუდის მორთვა `call_logs` სთვის           |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | მწკრივი ქუდის მორთვა `proxy_logs` სთვის          |
+
+გაშვება და გამოყენების ისტორიის დაგეგმილი გასუფთავება ორივე იყენებს `retention.usageHistory`, საჭიროებისამებრ გაფართოვდა აქტიური გამოყენების ლიმიტის ფანჯრების დასაფარად. თუ გაშვების საშვი ვერ წაიკითხავს ამ პოლიტიკას, ის გამოტოვებს გამოყენების ისტორიის წაშლას.
 
 `cleanupExpiredLogs()` აწარმოებს შეკავების პასს. ის დაგეგმილია სერვერის გაშვების შემდეგ `src/instrumentation-node.ts` დან მოლოდინის გარეშე, ასე რომ, გაშვება არ ელოდება დიდი ვადაგასული `usage_history` ბექლოგის შეკრებას და წაშლას. საშვი გადის ფონზე თითო განცხადებაში ერთი UTC დღე და იძლევა დღეებს შორის (ყოველი დღის შეკრება და წაშლა კვლავ სინქრონულად შესრულდება SQLite ზე) და დაგეგმილი შენახვის საშვი სერიულირდება მის უკან გადაფარვის ნაცვლად. ყოველი გაშვება აღრიცხავს `compliance.cleanup` აუდიტის მოვლენას თითო ცხრილის წაშლის ნომრით, ხოლო გამოყენების ისტორიის საშვი აღრიცხავს ერთი პროგრესის ხაზს წაშლილ დღეში. მარიონეტული ჟურნალის მორთვა არის ჯგუფური (`BATCH_SIZE = 5000`) ხანგრძლივი ჩაწერის დაბლოკვის თავიდან ასაცილებლად. ვადაგასული `call_logs` სტრიქონები და `call_logs` თავსახურის ზემოთ მწკრივები იშლება 500-ჯერ. საშვი გადაეცემა ღონისძიების ციკლს ყოველი ამ პარტიების შემდეგ, ასე რომ, მოთხოვნები ემსახურება მათ შორის.
 
-მოთხოვნის ისტორიის ხელით გასუფთავება განცალკევებულია შენახვისგან. მოთხოვნის ჟურნალის გვერდი უწოდებს `POST /api/settings/purge-request-history`, რომელიც წაშლის `call_logs`, ძველ `request_detail_logs` და ადგილობრივი მოთხოვნის არტეფაქტებს `${DATA_DIR}/call_logs/` ში.
+მოთხოვნის ისტორიის ხელით გასუფთავება განცალკევებულია შენახვისგან. მოთხოვნის ჟურნალის გვერდი უწოდებს `POST /api/settings/purge-request-history`, რომელიც შლის `call_logs`, ძველ `request_detail_logs` და ადგილობრივი მოთხოვნის არტეფაქტებს `${DATA_DIR}/call_logs/` ში.
 
 ნაგულისხმევი განსაზღვრულია `src/lib/logEnv.ts` ში (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
@@ -150,28 +137,24 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| საბოლოო წერტილი             | მეთოდი | აღწერა                                                          | ავტორიზაცია |
-| --------------------------- | ------ | --------------------------------------------------------------- | ----------- |
-| `/api/compliance/audit-log` | `GET`  | ადმინისტრატორის აუდიტის გვერდებად დაყოფილი ჩანაწერები ფილტრებით | მართვა      |
-| `/api/mcp/audit`            | `GET`  | MCP ხელსაწყოების აუდიტის გვერდებად დაყოფილი ჩანაწერები          | (open-sse)  |
-| `/api/mcp/audit/stats`      | `GET`  | MCP აუდიტის აგრეგირებული სტატისტიკა                             | (open-sse)  |
+| ბოლო წერტილი                | მეთოდი | აღწერა                                                    | ავტორიზაცია |
+| --------------------------- | ------ | --------------------------------------------------------- | ----------- |
+| `/api/compliance/audit-log` | `GET`  | პაგინირებული ადმინისტრატორის აუდიტის ჩანაწერები ფილტრებით | მენეჯმენტი  |
+| `/api/mcp/audit`            | `GET`  | პაგინირებული MCP ინსტრუმენტის აუდიტის ჩანაწერები          | (ღია-სე)    |
+| `/api/mcp/audit/stats`      | `GET`  | გაერთიანებული MCP აუდიტის სტატისტიკა                      | (ღია-სე)    |
 
-ამჟამად CSV ექსპორტის საბოლოო წერტილი არ არის მოწოდებული — მონაცემები გაიტანეთ მართვის პანელიდან ან უშუალოდ მიმართეთ
-SQLite მონაცემთა ბაზას.
+არცერთი CSV ექსპორტის საბოლოო წერტილი არ იგზავნება დღეს — ექსპორტი საინფორმაციო დაფიდან ან პირდაპირ გამოიკითხეთ SQLite მონაცემთა ბაზა.
 
-### `/api/compliance/audit-log`-ის მოთხოვნა
+### შეკითხვა `/api/compliance/audit-log`
 
-მხარდაჭერილი მოთხოვნის პარამეტრები (ყველა არასავალდებულოა, ტექსტური ფილტრებისთვის ყველა იყენებს
-`LIKE %value%` შესაბამისობას):
+მხარდაჭერილი შეკითხვის პარამეტრები (ყველა სურვილისამებრ, ყველა იყენებს `LIKE %value%` შესაბამისობას ტექსტის ფილტრებისთვის):
 
-- `action`, `actor`, `target`, `resourceType` (ან `resource_type`),
-  `status`, `requestId` (ან `request_id`)
-- `from` / `since`, `to` / `until` — ISO დროის ნიშნულები
-- `limit` (ნაგულისხმევი `50`, მინ. `1`, მაქს. `500`)
-- `offset` (ნაგულისხმევი `0`, მაქს. `10_000`)
+- `action`, `actor`, `target`, `resourceType` (ან `resource_type`), `status`, `requestId` (ან `request_id`)
+- `from` / `since`, `to` / `until` — ISO დროის ანაბეჭდები, ან მარტო თარიღი (`YYYY-MM-DD`). მარტო თარიღი იწყება შუაღამისას UTC ში `from` / `since` ში და მოიცავს მთელ დღეს, UTC ში, `to` / `until` ში
+- `limit` (ნაგულისხმევი `50`, min `1`, max `500`)
+- `offset` (ნაგულისხმევი `0`, max `10_000`)
 
-პასუხი JSON მასივია. გვერდებად დაყოფის მეტამონაცემები ბრუნდება სათაურებში:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+პასუხი არის JSON მასივი. პაგინაციის მეტამონაცემები ბრუნდება სათაურებში: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

@@ -40,7 +40,7 @@ Việc chụp xảy ra ở `open-sse/handlers/chatCore.ts` (hai địa điểm, 
 
 Các mục nhập cuộc gọi công cụ được lưu trữ trong `buildToolCallCacheKey()`, bản tóm tắt phạm vi yêu cầu, nhà cung cấp và mô hình cũng như id cuộc gọi công cụ, do đó, cùng một id được sử dụng bởi khóa, phiên hoặc mục tiêu API khác không chọn hoặc ghi đè mục nhập. Phạm vi đến từ `buildReasoningCacheScope()`: id khóa API, cộng với khóa phiên khi yêu cầu có. Do đó, cột `tool_call_id` và bảng điều khiển hiển thị thông báo này cho các mục nhập đó. Cả chụp và phát lại đều sử dụng nhận dạng provider/model được yêu cầu, trước khi bí danh vòng đời hoặc chuẩn hóa biến thể nỗ lực thay đổi mô hình ngược dòng, do đó cả hai bên đều khóa và xác thực cùng một mục nhập.
 
-Các lượt trợ lý đơn giản (không gọi công cụ) được khóa khác nhau: `buildAssistantMessageCacheKey()` phân tích phạm vi phiên, nhà cung cấp và mô hình, cộng với bản ghi định dạng OpenAI được chuẩn hóa cho đến lượt đó, vì DeepSeek yêu cầu lý luận _mọi_ lượt trước khi `tools` có mặt. Đối với các mục tiêu API phản hồi (ví dụ `opencode-go/deepseek-v4-flash`, được định tuyến đến `/responses`), phần thượng nguồn mang `input`, không phải `messages`, do đó `translateRequest()` (`open-sse/translator/index.ts`) báo cáo bản ghi trục mà nó đã tiêu hóa thông qua tùy chọn gọi lại và các trang web chụp sẽ tiêu hóa cùng bản ghi đó. Thẻ phát lại Phản hồi chạy trên trục OpenAI cho mọi định dạng nguồn, do đó, ứng dụng khách Tin nhắn Anthropic (Claude → OpenAI → Phản hồi) cũng được phát lại.
+Các lượt trợ lý đơn giản (không gọi công cụ) được khóa khác nhau: `buildAssistantMessageCacheKey()` phân tích phạm vi phiên, nhà cung cấp và mô hình, cộng với bản ghi định dạng OpenAI được chuẩn hóa cho đến lượt đó, vì DeepSeek yêu cầu lý luận _mọi_ lượt trước khi `tools` có mặt. Đối với các mục tiêu API phản hồi (ví dụ `opencode-go/deepseek-v4-flash`, được định tuyến đến `/responses`), phần thượng nguồn mang `input`, không phải `messages`, do đó `translateRequest()` (`open-sse/translator/index.ts`) báo cáo bản ghi trục mà nó đã tiêu hóa thông qua tùy chọn gọi lại và các trang web chụp sẽ tiêu hóa cùng bản ghi đó. Thẻ phát lại Phản hồi chạy trên trục OpenAI cho mọi định dạng nguồn, vì vậy các ứng dụng khách Anthropic Messages (Claude → OpenAI → Phản hồi) cũng được phát lại.
 
 ## Lưu trữ — Bộ nhớ lai + SQLite
 
@@ -104,7 +104,8 @@ Tính năng phát lại được bật khi `requiresReasoningReplay(provider, mo
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (các biến thể Qwen4 preserve_thinking; `-nothink` vẫn bị loại trừ)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -161,7 +162,8 @@ Bộ đệm hiển thị hai điểm cuối dưới `src/app/api/cache/reasoning
 - **Lưu ý nâng cấp:** các mục vẫn tồn tại trước khi thay đổi không gian tên provider/model sử dụng thông báo trước đó và không còn khớp nữa; chúng vẫn ở SQLite cho đến khi 2 h TTL của chúng hết hạn và sau đó được dọn sạch.
 - **Không có lý do, không có bộ đệm:** `cacheReasoningFromAssistantMessage` trả về `0` khi tin nhắn trợ lý không có trường `reasoning_content` / `reasoning`, vì vậy những phản hồi không cần suy nghĩ sẽ không mất phí.
 - **Viết cũng bị kiểm soát:** cả hai đều gọi các trang web trong `chatCore.ts` (không phát trực tuyến và phát trực tuyến) chỉ gọi `cacheReasoningFromAssistantMessage()` khi `requiresReasoningReplay(provider, model)` là `true` — cùng một vị từ kiểm tra bên đọc. Các lượt cài đặt không bao giờ liên quan đến nhà cung cấp dịch vụ phát lại sẽ ngừng trả tiền cho việc ghi, cập nhật chỉ mục và try/catch trên mọi phản hồi có lý do.
-- **Nhà cung cấp không nghiêm ngặt:** Khi `requiresReasoningReplay` là `false` và định dạng đích là OpenAI, người dịch** dải** bất kỳ trường `reasoning_content` từ các tin nhắn gửi đi — OpenAI Hoàn thành trò chuyện đều không chấp nhận nó.
+- **Nhà cung cấp không nghiêm ngặt:** Khi `requiresReasoningReplay` là `false` và định dạng đích là OpenAI, người dịch** dải** bất kỳ trường `reasoning_content` từ các tin nhắn gửi đi — OpenAI Chat Completions đều không chấp nhận nó.
+- **Bảo tồn cơ hội Qwen4:** Mặc định `preserve_thinking` của Qwen4 được bật và NVIDIA/Inferway chấp nhận `reasoning_content` được lặp lại ở các lượt công cụ tiếp theo. Các mô hình này lưu giữ lý luận client/translated thực hoặc được ghi lại về lịch sử công cụ định dạng OpenAI và phát lại suy nghĩ được lưu trong bộ nhớ đệm về lịch sử công cụ mục tiêu Claude, trong khi các biến thể `-nothink` vẫn bị loại trừ và các máy chủ không nghiêm ngặt không nhận được trình giữ chỗ tổng hợp khi thiếu bộ nhớ đệm cho một trong hai định dạng mục tiêu.
 
 ## Quyền sở hữu của Muse Opaque-Reasoning
 

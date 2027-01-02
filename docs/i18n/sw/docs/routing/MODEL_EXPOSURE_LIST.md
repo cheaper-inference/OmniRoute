@@ -66,7 +66,7 @@ Kama orodha zingine kwenye ukurasa huu inabadilisha tangazo pekee: kila kitambul
 
 ## Mtoa huduma katika majina ya mifano (`catalogProviderInName`)
 
-boolean ya kujijumuisha, `false` kwa chaguo-msingi, kwa wateja wanaoonyesha `name` ya kielelezo pekee na kwa hivyo haiwezi kujua ni mtoa huduma gani ambaye njia za safu mlalo kwenda (#20369, #4516). Inapokuwa `true`, `name` ya kila safu ya mtoa huduma katika orodha ya umma huishia na ` · <Provider>`, kwa mfano `Claude Haiku 5.5 · OpenRouter`. Lebo hii inahitaji bendera `MODEL_CATALOG_INCLUDE_NAMES` kuwezeshwa, ambayo ndiyo chaguomsingi yake. Bendera hiyo inapozimwa, uorodheshaji huondoa `name` kutoka kwa kila safu, kwa hivyo kiambishi tamati hakionekani hata wakati `catalogProviderInName` ni kweli.
+boolean ya kujijumuisha, `false` kwa chaguo-msingi, kwa wateja wanaoonyesha `name` ya kielelezo pekee na kwa hivyo haiwezi kujua ni mtoa huduma gani ambaye njia za safu mlalo kwenda (#20369, #4516). Inapokuwa `true`, `name` ya kila safu ya mtoa huduma katika tangazo la umma huisha kwa nafasi ikifuatiwa na `· <Provider>`, kwa mfano `Claude Haiku 5.5 · OpenRouter`. Lebo hii inahitaji bendera `MODEL_CATALOG_INCLUDE_NAMES` kuwezeshwa, ambayo ndiyo chaguomsingi yake. Bendera hiyo inapozimwa, uorodheshaji huondoa `name` kutoka kwa kila safu, kwa hivyo kiambishi tamati hakionekani hata wakati `catalogProviderInName` ni kweli.
 
 Igeuze** Mipangilio → Uelekezaji wa Miundo ya → API uorodheshaji** , au na `PATCH /api/settings {"catalogProviderInName": true}`.
 

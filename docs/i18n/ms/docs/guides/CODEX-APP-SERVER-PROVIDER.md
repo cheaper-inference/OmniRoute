@@ -61,11 +61,27 @@ Buka** Had Penyedia → penggunaan** untuk melihat tetingkap penggunaan akaun Pe
 
 Tetapan semula yang disahkan tidak mengosongkan kuota tempatan OmniRoute bertenang untuk sambungan secara lalai: tempoh bertenang berlangsung hingga tamat. Hidupkan bendera ciri `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` untuk mengosongkannya, dan kunci model keluarga kuota Codex sambungan, sebaik sahaja bacaan baharu daripada daemon dan akaun yang sama melaporkan bahawa penggunaan biasa dibenarkan semula.
 
+### Perintah dijalankan oleh Codex sendiri
+
+Secara lalai Codex tidak menjalankan arahan pada hos pelayan aplikasi: OmniRoute memulakan setiap urutan tanpa persekitaran pelaksanaan, jadi Codex tidak boleh menjalankan arahannya sendiri, mengedit fail atau membuka imej di sana. Alatan pelanggan anda berfungsi seperti biasa. Ini memerlukan Codex CLI 0.125.0 atau lebih baharu pada pelayan aplikasi. CLI yang lebih lama mengabaikan tetapan dan memastikan alatannya sendiri tersedia. Tetapan tidak mengawal pelayan MCP yang anda tambahkan pada `config.toml` pelayan aplikasi itu sendiri.
+
+Untuk membenarkan Codex menjalankan perintah di sana, tetapkan `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, atau `codexAppServerAllowCommands: "true"` dalam `providerSpecificData` sambungan. Setiap pelanggan yang boleh menggunakan pembekal ini kemudiannya boleh menjalankan perintah, jadi jalankan pelayan aplikasi sebagai pengguna yang boleh membaca hanya perkara yang diperlukan oleh arahan tersebut.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (atau `codexAppServerSandbox`) menetapkan had bagi perintah tersebut. Ia tidak menghidupkan atau mematikannya:
+
+| Nilai                       | Apakah arahan yang boleh dilakukan                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `read-only`                 | Baca setiap fail yang boleh dibaca oleh pengguna pelayan aplikasi. Tulis apa-apa.                                    |
+| `workspace-write` _(lalai)_ | Perkara yang sama dibaca, dan tulis dalam direktori kerja (`OMNIROUTE_CODEX_APPSERVER_CWD`) dan direktori sementara. |
+| `danger-full-access`        | Tiada kotak pasir.                                                                                                   |
+
+Benang tidak kekal: Codex tidak menyimpannya pada cakera pelayan aplikasi, jadi `codex resume` tidak menemuinya. Benang yang disimpan oleh versi OmniRoute terdahulu kekal pada cakera itu.
+
 ### Mod berterusan
 
 Hantar `persistent_mode: true` (atau `reasoning.effort: "persistent"`) ke `POST /v1/responses` untuk membiarkan giliran berjalan sehingga 24 jam. Pelayan apl mesti menjalankan Codex CLI 0.178.0 atau lebih baharu, dilog masuk dan menyenaraikan `persistent` antara usaha yang disokong model. Jika tidak, permintaan gagal dengan kod ralat `persistent_*` sebelum giliran bermula.
 
-Atas permintaan bukan penstriman, tambah `background: true` untuk mendapatkan kembali id balasan sementara giliran terus berjalan. Gunakan id itu untuk membaca status, membatalkan belokan atau mengemudinya. Lihat [Latar Belakang dan respons berterusan](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Hantar permintaan dengan `stream: true`. Permintaan bukan penstriman dengan `background: true` gagal dengan 502 sementara pusingan terus berjalan dan pusingan larian tidak boleh dibaca, dibatalkan atau dikemudi oleh id lagi. Lihat [Latar Belakang dan respons berterusan](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Senario penggunaan
 

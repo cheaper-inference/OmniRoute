@@ -55,7 +55,7 @@ Nuova scheda per estrarre il contenuto da uno URL tramite `POST /v1/web/fetch` (
 - Invia → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` esegue il rendering dell'anteprima del markdown + attiva/disattiva raw.
 - Cap: se il corpo della risposta >** 256 KB** , UI mostra `(truncated, view raw)` e si apre grezzo in un modale Monaco (D21).
-- Pannello dei metadati: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latenza, costo, dimensione della risposta, conteggio dei collegamenti.
+- Pannello dei metadati: provider (uno di `WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`), latenza, costo, dimensione della risposta, conteggio dei collegamenti.
 - Utilizza il gancio `useScrapeFetch.ts`.
 
 ### Confronta la scheda
@@ -100,11 +100,40 @@ Esegue lo stesso query/URL fino a** 4 fornitori in parallelo** (D22):
 
 ## Catalogo dei fornitori
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Cerca e raschia
+
+Scegli `contextdev-search` per trovare riferimenti e leggere una pagina pubblica tramite [Context.dev](https://docs.context.dev/keyless). Entrambi i percorsi chiamano direttamente Context.dev. Vengono eseguiti solo quando selezionati esplicitamente e non utilizzano la connessione AI/ML API Toolbox. Utilizza solo query pubbliche e URLs. L'upstream riceve i termini di ricerca e i filtri o la pagina URL e le opzioni di rendering.
+
+Con OmniRoute in esecuzione localmente, prova queste richieste. Se il tuo gateway richiede l'autenticazione, aggiungi la consueta intestazione di autorizzazione client a entrambi i comandi.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+La prima risposta elenca le fonti sotto `results`. Per leggerne uno, sostituisci URL nel secondo esempio con il suo `url` e controlla `content` e `metadata`.
+
+| Operazione                                                              | Senza una chiave Context.dev                              | Con una chiave Context.dev              |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| [Ricerca](https://docs.context.dev/api-reference/web-scraping/search)   | Ricerca web a velocità limitata, fino a 10 risultati      | Web o notizie, fino a 100 risultati     |
+| [Raschiare](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML o collegamenti estratti localmente da HTML | Anche screenshot e attese del selettore |
+
+Per utilizzare una chiave, aggiungi una connessione Context.dev in** Cerca provider** `/dashboard/providers`. [Prendi una chiave](https://www.context.dev/dashboard/api-keys) e tienila sul gateway. La convalida esegue una ricerca con un risultato. Le richieste con chiave possono consumare crediti, inclusa la convalida. Per una ricerca con chiave, il gateway registra i crediti riportati da Context.dev al prezzo a consumo di $ 2 per 1.000, una stima per altri piani. Le letture delle pagine vengono registrate senza prezzo.
+
+Senza chiave, le ricerche e le letture delle pagine condividono una quota giornaliera, destinata alla prova del servizio. Quando si esaurisce, OmniRoute risponde alle richieste senza chiave con HTTP 429 e non chiama nuovamente Context.dev fino alle 00:00 UTC. Le richieste con chiave non vengono trattenute.
+
+La ricerca accetta anche l'alias `contextdev`. Utilizza query fino a 500 caratteri, `language`, `time_range` e `filters.include_domains` o `filters.exclude_domains`. News accetta solo uno dei 3 domini inclusi, `country` o `language`, e risponde HTTP 400 a una combinazione. Filtra localmente gli host esclusi. Gli offset numerici non sono supportati. Per leggere un'intera pagina, utilizza il percorso di recupero con profondità 0. Limita il testo a 100.000 caratteri e le risposte upstream a 4 MiB. Il formato `links` restituisce URLs deduplicato in `links`. Uno screenshot è un dato URL in `screenshot_url`.
+
+**Prima di tornare a una versione senza Context.dev** , esamina le combinazioni di ricerca e recupero salvate che utilizzano `contextdev-search` o il suo alias `contextdev`. Una versione precedente può saltare silenziosamente quella destinazione e inviare la richiesta a un altro provider nella combo. Se non rimane alcun target compatibile, la richiesta può fallire con HTTP 400. Prima di effettuare il downgrade, trasferisci i chiamanti interessati a un combo con fornitori approvati o mettili in pausa. Dopo il rollback, testa ciascuna combinazione con una query non sensibile o URL pubblico e verifica quale provider l'ha gestita prima di riprendere il traffico. Ricontrolla le combo salvate durante l'aggiornamento perché un target Context.dev invariato può diventare nuovamente attivo.
 
 ### DeepSeek Cerca e recupera
 
-IL**DeepSeek Cerca** la carta appartiene a** Cerca provider** su `/dashboard/providers`, con funzionalità di ricerca e recupero. Utilizza gli strumenti DeepSeek autonomi APIs, indipendentemente dal modello di chat DeepSeek. Aggiungi una chiave DeepSeek API a `deepseek-search` o lascia che i percorsi di ricerca e recupero riutilizzino una connessione chat `deepseek` attiva. Le restrizioni sulla connessione della chiave API si applicano ancora a quel fallback.
+IL**DeepSeek Cerca** la carta appartiene a** Cerca provider** su `/dashboard/providers`, con funzionalità di ricerca e recupero. Utilizza gli strumenti DeepSeek autonomi APIs, indipendentemente dal modello di chat DeepSeek. Aggiungi una chiave DeepSeek API a `deepseek-search` o lascia che i percorsi di ricerca e recupero riutilizzino una connessione chat `deepseek` attiva. Le restrizioni sulla connessione della chiave API continuano a applicarsi a tale fallback.
 
 `POST /v1/search` utilizza DeepSeek Search solo quando la richiesta lo nomina. Una richiesta senza `provider` continua a scegliere tra gli altri provider di ricerca, anche quando è attiva una connessione DeepSeek.
 
@@ -118,7 +147,7 @@ Ogni richiesta upstream non vuota riuscita ha un costo** $ 0,00075** , indipende
 
 `ProviderCatalog.tsx` espone l'elenco completo dei fornitori da `GET /api/search/providers` (esteso in F4 per includere i fornitori di recupero):
 
-| `kind` | `"search"` (24 fornitori) o `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, awareable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) o `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 Lo stato è** derivato al momento della richiesta** controllando se esistono credenziali e se tutte le chiavi sono attualmente in fase di raffreddamento.
 
@@ -142,7 +171,7 @@ Per questa funzionalità è stata necessaria una sola modifica al backend:
 
 `src/app/api/search/providers/route.ts` è stato esteso a:
 
-- Includere ogni provider di recupero (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) nell'array.
+- Includere ogni provider di recupero (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) nell'array.
 - Aggiungi `kind: "search" | "fetch"` a ogni articolo.
 - Aggiungi `status: "configured" | "missing" | "rate_limited"` derivato dallo stato delle credenziali attive.
 - Mantenere invariati la compatibilità con le versioni precedenti — dei campi esistenti (`id`, `name`, ecc.).

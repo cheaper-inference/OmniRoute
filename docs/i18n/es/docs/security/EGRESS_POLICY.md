@@ -4,13 +4,15 @@
 
 ---
 
-> **Fija el tráfico saliente a una única familia IP — `auto`, `ipv4` o `ipv6` — por proxy, para que una salida exclusiva por IPv6 nunca vuelva silenciosamente a IPv4.**
+> **Fije el tráfico saliente a una única familia IP — `auto`, `ipv4` o `ipv6` — por proxy, de modo que una salida IPv6-only nunca vuelva silenciosamente a IPv4.**
 
-> **Fuente de referencia:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute permite que cada proxy tenga una **directiva de familia de direcciones para la salida**. De forma predeterminada, el sistema operativo elige IPv4 o IPv6 (pila dual, "Happy Eyeballs"). Cuando estableces la directiva en `ipv4` o `ipv6`, OmniRoute fija todas las conexiones a través de ese proxy a la familia elegida y **falla de forma cerrada** en lugar de recurrir a la otra familia.
+> **Fuente de la verdad:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Esta página documenta qué es la directiva, por qué existe, dónde se configura y cómo la resuelve el entorno de ejecución.
+OmniRoute permite que cada proxy lleve un** directiva de salida dirección-familia** . De forma predeterminada, OS elige IPv4 o IPv6 (doble pila, "Happy Eyeballs"). Cuando configura la directiva en `ipv4` o `ipv6`, OmniRoute fija cada conexión a través de ese proxy a la familia elegida y** falla cerrada** en lugar de recurrir a la otra familia.
+
+Esta página documenta qué es la directiva, por qué existe, dónde la configura y cómo la resuelve el tiempo de ejecución.
 
 ---
 

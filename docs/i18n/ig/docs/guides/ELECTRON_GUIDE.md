@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-Ma `main.js` na `preload.js` bụ**CommonJS `.js` faịlụ** , ọ bụghị TypeScript. Mpempe akwụkwọ-n'akụkụ na-ebi na `electron/types.d.ts`.
+Ma `main.js` na `preload.js` bụ**CommonJS `.js` faịlụ** , ọ bụghị TypeScript. Mpịnye-n'akụkụ ihe na-ebi na `electron/types.d.ts`.
 
 ## IPC Bridge (`preload.js`)
 
@@ -177,19 +177,23 @@ Na-aga n'ihu `<DATA_DIR>/server.env`. `DATA_DIR` kpebiri na:
 
 ## Nyochaa faịlụ gburugburu
 
-Tupu ịmalite ihe nkesa, usoro bụ isi (`getPreferredEnvFilePath()` na `electron/main.js`) na-ahọrọ** otu** `.env` faịlụ: nke mbụ n'ime ndị a dị.
+Tupu ịmalite ihe nkesa, usoro bụ isi (`readEnvFile()` na `electron/lib/envFileRules.js`) na-ahọrọ** otu** `.env` faịlụ: nke mbụ n'ime ndị a dị.
 
-1. `$DATA_DIR/.env`, mgbe emebere `DATA_DIR` na gburugburu ebe eji malite ngwa ahụ.
+1. `$DATA_DIR/.env`, mgbe emebere `DATA_DIR` na gburugburu ebe a malitere ngwa ahụ.
 2. `<resolved DATA_DIR>/.env`, na-eji otu ndabara dị n'elu: `%APPDATA%\omniroute\.env` na Windows, `$XDG_CONFIG_HOME/omniroute/.env` ma ọ bụ `~/.omniroute/.env` na Linux na macOS.
-3. `.env` na ndekọ ọrụ usoro.
+3. `.env` na ndekọ ndekọ na-arụ ọrụ, nchekwa ahụ ka emepere ngwa ahụ.
 
-Isi usoro na-agụ naanị faịlụ ahụ; A naghị ejikọta ndị na-aga ime emechaa. A na-ewukwa gburugburu ebe nkesa na nke a ụzọ (nke mbụ kachasị elu):
+Abụọ mbụ nwere ike ịtọ mgbanwe ọ bụla. Nke atọ na-agbaso otu iwu ahụ dị ka ahịrị iwu: ọ nwere ike ịtọ naanị `REQUIRE_API_KEY` (iji gbanye ya), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` na `FORCE_COLOR`. Mgbe o nwere ahịrị ndị ọzọ, ozi na-akpọ ha aha wee gosi faịlụ ka ibugharịa ya. Na ọnọdụ enweghị isi aha na-aga naanị na log. Ọ bụrụ na otu n'ime ahịrị ahụ bụ `DATA_DIR`, dee ụzọ nchekwa ahụ zuru oke na faịlụ ọhụrụ ahụ.
+
+Isi usoro na-agụ naanị faịlụ ọ họọrọ; A naghị ejikọta ndị na-aga ime emechaa. A na-ewukwa gburugburu ebe nkesa site na nke a (nke mbụ kachasị elu):
 
 1. Gburugburu usoro Electron (mgbanwe ketara site na ihe ọ bụla ewepụtara ngwa ahụ).
 2. faịlụ `.env` ahọpụtara.
 3. `<DATA_DIR>/server.env` (ihe nzuzo bootstrap n'elu).
 
-A na-ejide gburugburu usoro ahụ mgbe ngwa ahụ malitere, ya mere usoro ma ọ bụ gburugburu ebe obibi onye ọrụ setịpụrụ mgbe ngwa ahụ na-arụ ọrụ (gụnyere mgbe ọ na-anọdụ na tray mgbe emechichara windo ya) anaghị erute ihe nkesa ahụ ruo mgbe ngwa ahụ kwụsịrị ma malitegharịa. Maka mkpịsị ọsọ ọsọ dị ka `CONTEXT_LENGTH_<PROVIDER>` (lee [mgbanwe gburugburu ebe obibi: Ogologo onodu onye na-enye ihe](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), họrọ faịlụ `.env`, wee kwụsị kpamkpam (trị,** Kwụsị** ) ma malitegharịa.
+Uru efu anaghị edochi otu site na ọkwa dị ala, yabụ `JWT_SECRET=` na nnomi `.env.example` na-ahapụ ihe nzuzo echekwara na ojiji.
+
+A na-ejide gburugburu usoro ahụ mgbe ngwa ahụ malitere, ya mere usoro ma ọ bụ gburugburu ebe obibi onye ọrụ setịpụrụ mgbe ngwa ahụ na-arụ ọrụ (gụnyere mgbe ọ na-anọdụ na tray mgbe emechichara windo ya) anaghị erute ihe nkesa ahụ ruo mgbe ngwa ahụ kwụsịrị ma malitegharịa. Maka mkpịsị ọsọ ọsọ dị ka `CONTEXT_LENGTH_<PROVIDER>` (lee [mgbanwe gburugburu ebe obibi: Ogologo onodu onye na-enye ya](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), họrọ faịlụ `.env`, wee kwụsị kpamkpam (trị,** Kwụsị** ) ma malitegharịa.
 
 ## Ohere & Tray
 
@@ -197,6 +201,15 @@ A na-ejide gburugburu usoro ahụ mgbe ngwa ahụ malitere, ya mere usoro ma ọ
 - macOS: `titleBarStyle: "hiddenInset"`, okporo ụzọ-ọkụ na `{ x: 16, y: 16 }`.
 - Windows/Linux: mmanya aha obodo.
 - Bọtịnụ mechie na-ebelata ka ọ bụrụ tray; menu tray nwere** Mepee OmniRoute** ,** Mepee dashboard** (nchọgharị mpụga),** Port nke sava** submenu,** Lelee maka mmelite** ,** Kwụsị** .
+
+### Na-agba ọsọ na-enweghị windo
+
+Jiri `--headless` malite ngwa ahụ iji mee ihe nkesa ya na-enweghị windo yana akara tray. Ọ naghị emeghere gị ihe nchọgharị: mepee dashboard na `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` na-agbanyụkwa dashboard ahụ (lee [Ọnọdụ enweghị isi](./HEADLESS.md) ).
+
+- **Dee `true` kpọmkwem.** Ihe nkesa na CLI na-anabatakwa `1`, `yes` na `on`. N'ime ngwa ahụ, ụkpụrụ ndị ahụ na-emepe windo na `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Tọọ ya na gburugburu ebe a na-ewepụta ngwa ahụ.** Faịlụ `.env` na-erute ihe nkesa ma ọ bụghị windo, yabụ otu njehie ahụ pụtara, ọbụlagodi na `true`.
+- **Ka ịlele na ọ na-agba ọsọ,** oghe `http://127.0.0.1:20128/api/monitoring/health`. Mwepụta ngwa ahụ ọzọ egosighi ihe ọ bụla.
+- **Iji kwụsị ya,** jiri ọnụ nke malitere ngwa ahụ. Enweghị tray ọ dịghị** Kwụsị** menu, na ngwa na-ebipụta `Press Ctrl+C to terminate the process.` ebe ahụ mgbe ihe nkesa ya dị njikere.
 
 ## Amụma Nchekwa Ọdịnaya
 
@@ -292,7 +305,7 @@ npm run electron:smoke:packaged
 
 Env na-ewepụ: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON_SMOKE_TIMEOUT_MS`, `ELECTRON_SMOKE_SETTLE_MS`, `ELECTRON_SMOKE_DATA_DIR`, `ELECTRON_SMOKE_KEEP_DATA`, `ELECTRON_SMOKE_STREAM_LOGS`.
 
-## Ntinye koodu
+## Ịbanye koodu
 
 `electron/package.json` eme** ọ bụghị** waya mbinye aka nzere ozugbo. Nyefee ha site na env vars gaa `electron-builder`:
 

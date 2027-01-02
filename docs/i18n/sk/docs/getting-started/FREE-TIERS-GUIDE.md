@@ -45,8 +45,8 @@ Títo poskytovatelia ponúkajú prihlasovacie granty alebo propagačné kredity 
 
 Títo poskytovatelia majú** voľné úrovne** so špecifickými limitmi:
 
-| Poskytovateľ                    | Voľný limit                                                                                              | Modelky                                 | Najlepšie pre |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------- |
+| Poskytovateľ                    | Voľný limit                                                                                              | Najlepšie pre                           |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | **GitHub modely**               | Auditovaný zdieľaný fond odhaduje ~ 18 miliónov tokens/month                                             | Široké hodnotenie modelu                |
 | **Objímajúca tvár**             | Malý opakujúci sa mesačný bazén                                                                          | Experimenty a modelová rozmanitosť      |
 | **bezplatné modely OpenRouter** | Zdieľaný fond s obmedzenými požiadavkami; voliteľné jednorazové doplnenie zvyšuje opakujúci sa príspevok | Široký záložný katalóg                  |

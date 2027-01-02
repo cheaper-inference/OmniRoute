@@ -6,11 +6,13 @@
 
 > **TL;DR** — amri tatu, mwisho mmoja wa ndani, ada ya kila mwezi ya sifuri. Hakuna malipo SaaS, hakuna kutengwa kwa wapangaji wengi, hakuna hop ya usindikaji wa haraka iliyopangishwa. Vidokezo vyako huenda moja kwa moja kwa mtoa huduma unayemchagua.
 
+<!-- -->
+
 > **Toleo dokezo:** mtiririko huu unatumika kutoka** v3.8.51** juu. Faili mbili inazotumia (`docker-compose.selfhost.yml` na `.env.selfhost.example`) haziko katika v3.8.50 au lebo yoyote ya awali. Kwenye v3.8.50, tumia [mtiririko wa kontena moja `docker run` kwenye Mwongozo Docker](../guides/DOCKER_GUIDE.md#quick-run) badala yake.
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,17 +49,17 @@ Hakuna mnyororo wa zana za ujenzi, hakuna Njia, hakuna git clone inayohitajika: 
 
 ## Hatua ya 1 — Sanidi (dakika 1)
 
-Pakua faili mbili za mwenyeji binafsi kwenye saraka tupu, iliyobandikwa kwenye lebo ya kutolewa, na uunde `.env` yako kutoka kwa kiolezo:
+Pakua faili mbili za mwenyeji wa kibinafsi kwenye saraka tupu na uunde `.env` yako kutoka kwa kiolezo. Tawi la `main` linashikilia toleo jipya zaidi:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Je, unafanya kazi kutoka kwa git clone ya v3.8.51 au baadaye? Faili zote mbili ziko kwenye mzizi wa repo; endesha tu `cp`.)
+(Je, unafanya kazi kutoka kwa git clone ya v3.8.51 au baadaye? Faili zote mbili ziko kwenye mzizi wa repo; endesha `cp` tu.)
 
 Faili ya kutunga inasoma**`./.env` karibu na `docker-compose.selfhost.yml`** (`env_file: .env`). Inafanya** sivyo** soma `~/.omniroute/.env`: faili hiyo ni ya npm CLI install (`omniroute` amri, angalia [Local binary build](#local-binary-build-optional) ) na haina athari kwa mtiririko wa Docker.
 
@@ -84,7 +86,7 @@ Vigezo vingine (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Huvuta `cheaperinference/omniroute:latest` (zao nyingi AMD64 + ARM64, ~ 530 MB imebanwa) na `redis:8.8.5-alpine`, huanza zote mbili, na kusubiri Redis kuwa na afya kabla ya programu kuwasha.
+Huvuta `cheaperinference/omniroute:latest` (zao nyingi AMD64 + ARM64, ~ 530 MB imebanwa) na `redis:8.8.6-alpine`, huanza zote mbili, na kusubiri Redis kuwa na afya kabla ya programu kuwasha.
 
 ### Hatua ya 3 — Thibitisha (sek. 30)
 
@@ -151,7 +153,7 @@ Kumbukumbu ni dari ya lundo la V8; bafa asili (SQLite, ONNX, better-sqlite3) huk
 Je! unapendelea binary badala ya Docker? Kifurushi cha npm ni nambari sawa:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -168,11 +170,11 @@ npm run build && npm start
 
 ---
 
-## Inafichua zaidi ya mwenyeji
+## Inaonyesha zaidi ya mwenyeji
 
 **Usifanye** geuza `APP_BIND_HOST=0.0.0.0` wakati `REQUIRE_API_KEY=false`. Ambayo huchapisha proksi iliyo wazi `/v1` kwenye kila kiolesura cha LAN/WAN — mtu yeyote kwenye mtandao anaweza kuchoma viwango vya mtoa huduma wako. Agizo limewekwa:
 
-1. Weka `REQUIRE_API_KEY=true` katika `.env`.
+1. Weka `REQUIRE_API_KEY=true` ndani `.env`, kisha anza upya OmniRoute: inasoma faili hiyo tu inapoanza. Ukiwa na Docker Tunga, endesha `docker compose -f docker-compose.selfhost.yml up -d` tena, kwa sababu `docker restart` huweka thamani ya zamani.
 2. Unda nenosiri la kuingia kwenye mchawi wa upandaji (tazama hapo juu) na uingie.
 3. _Basi tu_ weka `APP_BIND_HOST=0.0.0.0` (au weka seva mbadala inayotekeleza uthibitishaji mbele na urudishe nyuma).
 
@@ -183,19 +185,43 @@ Kwa TLS / kikoa, endesha Caddy au Traefik mbele na uache `APP_BIND_HOST` kwa `12
 ## Data, chelezo, na kuweka upya
 
 - **Data dir** : `./data` (imefungwa kwa `/app/data`). SQLite DBs, uhamaji, ufuatiliaji na funguo zote za watoa huduma zilizosimbwa huishi hapa.
-- **Hifadhi rudufu** : Hifadhi rudufu otomatiki SQLite imewashwa kwa chaguo-msingi (`DISABLE_SQLITE_AUTO_BACKUP` haijawekwa → imewezeshwa). Kwa muhtasari wa mwongozo:
+- **Hifadhi rudufu** : Hifadhi rudufu otomatiki SQLite imewashwa kwa chaguo-msingi (`DISABLE_SQLITE_AUTO_BACKUP` haijawekwa → imewezeshwa). Kwa nakala rudufu ya mwongozo, fungua** Mipangilio** →** Mkuu** →** Hifadhi** kwenye dashibodi na ubofye** Hifadhi nakala Sasa** .** Tazama Hifadhi Nakala** kwenye kadi hiyo hiyo hurejesha moja, na** Hamisha Hifadhidata** inapakua nakala ili kuweka kwenye mashine nyingine.** Ingiza Hifadhidata** inapakia nakala hiyo nyuma.
+
+  Nakala pekee hairejeshi kitambulisho cha mtoa huduma wako. Zimesimbwa kwa njia fiche, na ufunguo uko ndani `./data/server.env`, ambayo OmniRoute huunda mwanzoni mwa kwanza. Weka faili hiyo pamoja na nakala, mahali pa faragha, kwa sababu inafungua vitambulisho. Ukiweka `STORAGE_ENCRYPTION_KEY` ndani `.env`, weka thamani hiyo badala yake.
+
+  Ukiendesha Tunga kutoka kwa mshirika wa hazina, hati mbili zitahifadhi nakala na kurejesha kutoka kwa seva pangishi. Acha OmniRoute kabla ya kukimbia mojawapo:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Rejesha na `./bin/restore-data.sh`.
-- **Weka upya nenosiri la dashibodi** :
+
+  Ili kuhifadhi nakala:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Ili kurejesha:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Kisha anza OmniRoute tena:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Ikiwa ulihitaji `sudo` kwa hati, endesha `sudo chown -R 1000:1000 ./data` kabla ya kuianzisha (tazama ingizo la `EACCES` katika [Common issues](#common-issues) ).
+
+- **Weka upya nenosiri la dashibodi** (v3.8.57 au baadaye):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Weka upya sera** (routing/failover/quota kwa chaguo-msingi za kiwanda):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Sekunde chache baadaye unaweza kuingia kwa kutumia nenosiri jipya. Kwa picha za zamani, npm na programu ya eneo-kazi, angalia [Umesahau Nenosiri la Dashibodi](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Kwa TLS / kikoa, endesha Caddy au Traefik mbele na uache `APP_BIND_HOST` kwa `12
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Faili za mwenyeji binafsi haziko kwenye saraka yako ya sasa. Pakua kwanza (tazama [Hatua ya 1](#step-1--configure-1-min) ); zinasafirisha kutoka v3.8.51 na kuendelea, kwa hivyo URLs iliyobandikwa tag haipo kwa v3.8.50 au mapema zaidi. Kwenye v3.8.50 tumia [mtiririko `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Faili za mwenyeji binafsi haziko kwenye saraka yako ya sasa. Pakua kwanza (tazama [Hatua ya 1](#step-1--configure-1-min) ). Ni za v3.8.51 na baadaye. Kwenye v3.8.50 tumia [mtiririko wa `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -216,7 +242,7 @@ Faili hiyo inasomwa na npm CLI install tu. Mtiririko wa Docker husoma `.env` kar
 <details>
 <summary><code>docker compose up</code> inaanza Redis pekee</summary>
 
-Unaendesha** kamili** `docker-compose.yml`, ambaye huduma zake za programu zimewekewa lango la wasifu. Kwa njia ya amri moja tumia faili ya mwenyeji binafsi:
+Unaendesha** kamili** `docker-compose.yml`, ambayo huduma zake za programu zimewekewa lango la wasifu. Kwa njia ya amri moja tumia faili ya mwenyeji binafsi:
 
 ```bash
 docker compose -f docker-compose.selfhost.yml up -d
@@ -249,8 +275,8 @@ Njia mbili za kuirekebisha, bila kubadilisha chaguo-msingi iliyoandikwa:
 
 - **mwenyeji `chown`** kwa mtumiaji wa kontena ili kifungo cha kufunga kiweze kuandikwa. Picha inaendeshwa kama mtumiaji wa `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Jijumuishe kwa sauti inayodhibitiwa na Doka** badala ya bind mount: in `docker-compose.selfhost.yml`, toa maoni kwa mstari wa `- ./data:/app/data` na uondoe maoni mbadala `- omniroute-data:/app/data` chini yake, pamoja na ingizo la `omniroute-data:` chini ya kiwango cha juu `volumes:`. Kumbuka kuwa hii inabadilika mahali data yako inaishi:
-  - sauti mpya iliyopewa jina inaanza** tupu** — kwenye usakinishaji uliopo, nakili `./data` ndani yake kwanza, au OmniRoute itaanza kama mfano mpya;
-  - `bin/snapshot-data.sh` na `bin/restore-data.sh` read/write `./data` kwenye mwenyeji moja kwa moja, kwa hivyo hawataona yaliyomo kwenye kiasi kilichotajwa isipokuwa ukiihifadhi kando, kwa mfano:
+  - sauti mpya iliyopewa jina huanza** tupu** — kwenye usakinishaji uliopo, nakili `./data` ndani yake kwanza, au OmniRoute itaanza kama mfano mpya;
+  - `bin/snapshot-data.sh` na `bin/restore-data.sh` hufanya kazi kwenye saraka ya mwenyeji, kwa hivyo hawaoni kiasi kilichopewa jina. Ihifadhi nakala tofauti, kwa mfano:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -263,13 +289,13 @@ Njia mbili za kuirekebisha, bila kubadilisha chaguo-msingi iliyoandikwa:
 <summary>Watoa huduma za vidakuzi vya wavuti (Gemini Web, Claude Turnstile) wanashindwa na
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-Picha `base` inasafirishwa bila Chromium. Utungaji wa mwenyeji binafsi hutumia picha `base` iliyochapishwa. Kwa watoa huduma za vidakuzi vya wavuti, badilisha hadi utunzi kamili na wasifu wa `web` (ambao hufunga Playwright/Chromium):
+Picha `base` inasafirishwa bila Chromium. Utungaji wa mwenyeji binafsi hutumia picha `base` iliyochapishwa. Kwa watoa huduma za vidakuzi vya wavuti, badilisha hadi utunzi kamili na wasifu wa `web` (ambao hujumuisha Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
 ```
 
-Angalia [DOCKER_GUIDE — Maelezo Mafupi Yanayopatikana](../guides/DOCKER_GUIDE.md#available-profiles).
+Angalia [DOCKER_GUIDE — Wasifu Unaopatikana](../guides/DOCKER_GUIDE.md#available-profiles).
 </details>
 
 <details>
@@ -302,7 +328,7 @@ Kabla ya kufichua zaidi ya kitanzi:
 - [ ] `APP_BIND_HOST` iliachwa kwa `127.0.0.1` _unless_ nyuma ya proksi inayotekeleza uthibitishaji
 - [ ] TLS imekomeshwa na Caddy/Traefik/Cloudflare mbele (kamwe HTTP wazi kwenye WAN)
 - [ ] Redis haijachapishwa kwa mwenyeji (mtunzi wa mwenyeji tayari anatekeleza hili)
-- [ ] kiasi cha `./data` kinachelezwa mara kwa mara (`bin/snapshot-data.sh`)
+- [ ] `./data` inachelezwa mara kwa mara, na ufunguo wake wa usimbuaji (angalia [Data, chelezo, na kuweka upya](#data-backups-and-resets) )
 - [ ] Vifunguo vya mtoa huduma vimezungushwa kulingana na sera ya mtoa huduma mwenyewe
 
 Kwa mwelekeo kamili wa ukaguzi wa ugavi / picha / utegemezi, angalia [SECURITY.md](../../SECURITY.md) na [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

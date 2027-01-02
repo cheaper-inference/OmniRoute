@@ -24,7 +24,7 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **スケジュール**— one `JobRegistry` cron ジョブ、 `log_export`、デフォルトは`0 * * * *` (時間ごと、 UTC)。 `src/lib/initCloudSync.ts`に登録されました。 `OMNIROUTE_LOG_EXPORT_CRON`でオーバーライド可能。各ダニは毎回排出されます**有効**目的地を順番に。
+- **スケジュール**— one `JobRegistry` cron ジョブ、 `log_export`、デフォルトは`0 * * * *` (時間ごと、 UTC)。 `src/lib/initCloudSync.ts`に登録されました。 `OMNIROUTE_LOG_EXPORT_CRON`でオーバーライド可能。各ダニは毎回排出されます**有効化**目的地を順番に。
 - **Cursor** — SQLiteの暗黙的な`call_logs.rowid` `log_export_destinations.cursor_row_id`宛先ごとに保持されます。 `timestamp`は意図的にカーソルではありません。呼び出し元は独自の値を指定できるため、後で開始された高速リクエストの後に低速リクエストを書き込むことができ、タイムスタンプ カーソルはそれをスキップします。
 - **バッチ処理**— `batch_size`はリクエストごとに行数 (デフォルトは 500)、 `max_rows_per_run`実行ごとに行数 (デフォルトは 10000) なので、大きなバックログは 1 ティックをブロックするのではなく、数ティックにわたって排出されます。
 - **Delivery** — the cursor advances only after `send()` resolves. A failed batch leaves the cursor where it was, so the same rows are retried on the next run. The guarantee is at-least-once plus destination-side de-duplication, not true exactly-once: BigQuery keys each row by the call-log id, which it honours on a best-effort basis within its own dedup window.
@@ -33,7 +33,7 @@ server (decrypt + validate config, reconcile cursor)
 
 ### 孤立したランナーと制限
 
-Node 上で実行されるすべての宛先は、別個の短期間のOS子プロセス ( IPCではなく、 `worker_threads`を伴う`child_process` ) を開始します。本体の読み取り、ペイロードJSON parsing/serialization、宛先`prepare()` 、および宛先ネットワークI/Oはすべて、サーバーのイベント ループ上ではなく、そこで実行されます。 IPCを通過するのは構成メッセージと小さな進行状況メッセージのみです。エクスポートされたレコードはサーバーに戻ることはありません。 cron ジョブと今すぐ実行ルートは同じ公開結果を維持し、ガードをオーバーラップします。
+Node 上で実行されるすべての宛先は、別個の短期間のOS子プロセス ( IPCではなく、 `worker_threads`を伴う`child_process` ) を開始します。本体の読み取り、ペイロードJSON parsing/serialization、宛先`prepare()`、および宛先ネットワークI/Oはすべて、サーバーのイベント ループ上ではなく、そこで実行されます。 IPCを通過するのは構成メッセージと小さな進行状況メッセージのみです。エクスポートされたレコードはサーバーに戻ることはありません。 cron ジョブと今すぐ実行ルートは同じ公開結果を維持し、ガードをオーバーラップします。
 
 The child opens the server's resolved `DATA_DIR/storage.sqlite` read-only using `node:sqlite`, with `busy_timeout=5000` and `query_only=ON`. It imports no DB singleton and performs no migrations, backups or SQLite updates. Missing/corrupt artifact bookkeeping (including the corrupt-artifact UPDATE) remains in the dashboard detail path only. Both paths share a pure detail resolver; export uses asynchronous filesystem reads and the same artifact → legacy inline → legacy disk → none resolution order. A run snapshots the maximum insertion rowid when the child opens its reader; later inserts wait for the next run. This is an insertion boundary, not a long-lived SQLite transaction: WAL writers and checkpoints remain free during network waits. Updates/deletions of existing rows are not frozen by this boundary.
 
@@ -48,9 +48,9 @@ Invalid/non-positive/non-integer値はデフォルトを使用します。ヒー
 
 子は、解決された`DATA_DIR`、 `NODE_ENV`、明示的な`TZ` (従来のファイル名ローカル時間解決)、 `ELECTRON_RUN_AS_NODE`存在する場合)、および次の送信入力のみを継承します: `HTTP_PROXY`、 `HTTPS_PROXY`、 `ALL_PROXY`、 `NO_PROXY` (およびそれらの小文字形式)、 `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`、 `NODE_EXTRA_CA_CERTS`、 `SSL_CERT_FILE`、 `SSL_CERT_DIR`。グローバル Undici ディスパッチャは、サーバーの純粋な環境プロキシ解決とローカル ホスト バイパス ルール`NO_PROXY`を含む) を共有します。 `proxyFetch.ts`またはそのDB/featureフラグはインポートされません。プロキシ資格情報は、転送された出力と記録されたエラーから編集されます。宛先資格情報は 1 つの開始IPCメッセージ内でのみ送信され、argv や環境では送信されません。 output/error転送にはプレフィックスが付けられ、サニタイズされます。 cron が実行されるたびにノードのSQLite警告が繰り返されるのを避けるために、子 exec 引数では`ExperimentalWarning`のみが無効になります。他の種類の警告は表示されたままになります。
 
-宛先モジュールは、 Next.js/server-only依存関係なしでインポート可能である必要があります。既存のBigQuery実装はすでにその契約を満たしています。アクセス トークン キャッシュは、実行間ではなく、子の実行に対してのみ保持されます。ノードはサポートされているランタイム (`package.json`エンジン) です。ベストエフォートのサポートされていないBun互換パス ( `src/lib/db/core.ts` /adapters の`bun:sqlite` 、および`Dockerfile.bun`) が存在するため、エクスポートがそのパスで中断されないようにする必要があります。 Bunでは、エクスポートは以前のインプロセス パスを保持し、子heap/timeout分離が利用できないという 1 回限りの警告を発行します。イベント ループとOOM分離にはノードを使用します。
+宛先モジュールは、 Next.js/server-only依存関係なしでインポート可能である必要があります。既存のBigQuery実装はすでにその契約を満たしています。アクセス トークン キャッシュは、実行間ではなく、子の実行に対してのみ保持されます。ノードはサポートされているランタイム (`package.json`エンジン) です。ベストエフォートのサポートされていないBun互換パス ( `src/lib/db/core.ts` /adapters の`bun:sqlite`、および`Dockerfile.bun`) が存在するため、エクスポートがそのパスで中断されないようにする必要があります。 Bunでは、エクスポートは以前のインプロセス パスを保持し、子heap/timeout分離が利用できないという 1 回限りの警告を発行します。イベント ループとOOM分離にはノードを使用します。
 
-`includeBodies`が有効な場合は、時間ごとのペイロード バックログを蓄積するのではなく、 `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`などの分レベルのケイデンスを優先します。バッチと行の制限は依然として各実行に制限されています。プロセスの起動料金は、実行ごとに宛先ごとに支払われます。これにより、 CPU合計使用量が削減されるのではなく、サーバーのイベント ループが分離されるため、わずかな起動コストが犠牲になります。
+`includeBodies`が有効な場合は、時間ごとのペイロード バックログを蓄積するよりも、 `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`などの分レベルのケイデンスを優先します。バッチと行の制限は依然として各実行に制限されています。プロセスの起動料金は、実行ごとに宛先ごとに支払われます。これにより、 CPU合計使用量が削減されるのではなく、サーバーのイベント ループが分離されるため、わずかな起動コストが犠牲になります。
 
 ### ペイロード (プロンプトと完了)
 
@@ -68,7 +68,11 @@ Invalid/non-positive/non-integer値はデフォルトを使用します。ヒー
 | `pipeline_error`                 | 失敗した呼び出しのパイプラインレベルのエラーの詳細          |
 | `bodies_truncated`               | 上記のいずれかのフィールドが`maxBodyBytes`ヒットすると True |
 
-これは即時的な内容ですので、**デフォルトではオフになっています**そして意図的に目的地ごとに選択します。エクスポートと`getCallLogById`詳細な解決策を共有しているため、出荷されるものはダッシュボードに表示されます。ペイロードは、書き込み時にすでに PII サニタイズおよび秘密編集されており、 `noLog` APIキーを使用して行われた呼び出しではペイロードがまったく保存されないため、エクスポートするものはありません。
+これは即時的な内容ですので、**デフォルトではオフになっています**そして意図的に目的地ごとに選択します。エクスポートと`getCallLogById`詳細解像度を共有するため、ダッシュボードに表示されるものが出荷されます。編集は、通話がエクスポートされるときではなく、通話が記録されるときに行われます。
+
+- **資格：** `api_key`、 `authorization`、 `password`などのフィールドは`[REDACTED]`として保存されます。プロンプトに貼り付けられたキーはフィールドではなくテキストであるため、入力されたとおりに保存されます。
+- **Personal data:** stored as received by default. With `PII_RESPONSE_SANITIZATION` on, in `redact` (the default mode) or `block` mode, the kinds selected in **Dashboard → Settings → Security → PII masking** are masked in requests and responses. `PII_REDACTION_ENABLED` alone is not enough: it masks the request sent to the provider, while the request as the client sent it and the replies are stored as received. Turning a flag on does not change calls that are already logged.
+- **ログなしキー:** `noLog` APIキーを使用して行われた呼び出しではペイロードがまったく保存されないため、エクスポートするものは何もありません。
 
 ペイロードはファイルシステム アーティファクトから行ごとに読み取られるため、ハイドレーションはそれを要求した宛先に対してのみ実行されます。欠落または破損したアーティファクトは、バッチが失敗してカーソルが停止するのではなく、null ペイロードで概要をエクスポートします。
 

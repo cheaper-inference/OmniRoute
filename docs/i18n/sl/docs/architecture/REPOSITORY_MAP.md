@@ -75,7 +75,7 @@ Vse sledene datoteke v korenu skladišča (`git ls-files | grep -v /`), razvrš�
 | Datoteka    | Namen                                                                                    |
 | ----------- | ---------------------------------------------------------------------------------------- |
 | `AGENTS.md` | En sam vir resnice za vsakega pomočnika AI : konvencije, vrata kakovosti, stroga pravila |
-| `CLAUDE.md` | Claude Code-specifične delte; uvozi `AGENTS.md`                                          |
+| `CLAUDE.md` | Claude Code– specifične delte; uvozi `AGENTS.md`                                         |
 | `GEMINI.md` | Delte, značilne za Gemini; kaže nazaj na `AGENTS.md`                                     |
 
 Poleg kode, ki jo opisujejo, obstajajo tudi ugnezdeni vodniki: `open-sse/services/AGENTS.md` in `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Poleg kode, ki jo opisujejo, obstajajo tudi ugnezdeni vodniki: `open-sse/service
 | `eslint.complexity.config.mjs`            | Samostojna konfiguracija z jedrom `complexity` + `max-lines-per-function` (uporabljajo ga testi)                    |
 | `prettier.config.mjs` / `.prettierignore` | pravila in izključitve Prettier                                                                                     |
 | `.editorconfig`                           | Privzete nastavitve urejevalnika (zamik z 2 presledkoma)                                                            |
-| `.markdownlint.json`                      | Svetovalno znižanje lint (`npm run lint:md`)                                                                        |
+| `.markdownlint.json`                      | Svetovalni markdown lint (`npm run lint:md`), datoteke, ki jih preskoči v `.markdownlint-cli2.jsonc`                |
 | `.vale.ini`                               | Svetovalna proza lint (`npm run lint:prose`), besedišče v `.vale/`                                                  |
 
 ### Testi, vrednotenje in pokritost
@@ -164,14 +164,14 @@ Poleg kode, ki jo opisujejo, obstajajo tudi ugnezdeni vodniki: `open-sse/service
 
 ### Predloge okolja, stanje in viri
 
-| Datoteka                    | Namen                                                                       |
-| --------------------------- | --------------------------------------------------------------------------- |
-| `.env.example`              | Predloga kopirana v `.env` ob prvi namestitvi; referenčni seznam var. env   |
-| `.env.selfhost.example`     | Predloga za `docker-compose.selfhost.yml`                                   |
-| `.env.homolog.example`      | Predloga za homologacijski tekač (`npm run homolog`)                        |
-| `.env.devin-bridge.example` | Primer datoteke env za nastavitev mostu Devin                               |
-| `.i18n-state.json`          | Inkrementalno stanje prevoda (zgoščene vrednosti vira na dokument in jezik) |
-| `news.json`                 | Lokaliziran vir obvestil (shema v2), ki ga bere nadzorna plošča             |
+| Datoteka                    | Namen                                                                     |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `.env.example`              | Predloga kopirana v `.env` ob prvi namestitvi; referenčni seznam var. env |
+| `.env.selfhost.example`     | Predloga za `docker-compose.selfhost.yml`                                 |
+| `.env.homolog.example`      | Predloga za homologacijski tekač (`npm run homolog`)                      |
+| `.env.devin-bridge.example` | Primer datoteke env za nastavitev mostu Devin                             |
+| `.i18n-state.json`          | Stanje prirastnega prevoda (zgoščene vrednosti vira na dokument in jezik) |
+| `news.json`                 | Lokaliziran vir obvestil (shema v2), ki ga bere nadzorna plošča           |
 
 ---
 
@@ -264,12 +264,12 @@ Moduli najvišje ravni, ki jih je vredno poznati:
 
 | Pot                   | Namen                                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                 |
+| `db/core.ts`          | `getDbInstance()` singleton ( vodenje dnevnika WAL )                                                                         |
 | `db/migrations/`      | Oštevilčene, idempotentne migracije `.sql` (291 datotek v času pisanja; `check-migration-numbering.mjs` varuje oštevilčenje) |
 | `db/migrationRunner/` | Selitveni tekač                                                                                                              |
 | `db/adapters/`        | adapterji gonilnika SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                 |
 | `db/repositories/`    | implementacije repozitorija SQLite (kombinacije, prednastavitve igrišča, konfiguracija usmerjanja)                           |
-| `db/<domain>.ts`      | Približno 231 domenskih modulov (ponudniki, kombinacije, apiKeys, nastavitve, uporaba, …) — jih vedno uvozi neposredno       |
+| `db/<domain>.ts`      | Približno 231 modulov domene (ponudniki, kombinacije, apiKeys, nastavitve, uporaba, …) — jih vedno uvozi neposredno          |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -284,7 +284,7 @@ Moduli najvišje ravni, ki jih je vredno poznati:
 | `server/ws/`                                                   | Strežnik WebSocket nadzorne plošče v živo                                                                                                                  |
 | `shared/components/`                                           | Komponente nadzorne plošče in adapterji prek `packages/ui-kit` — glejte [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                               |
 | `shared/constants/`                                            | Katalog ponudnikov (`providers.ts`), strategije usmerjanja, orodja CLI, zemljevid ikon, zavrnitveni seznam glave navzgor, …                                |
-| `shared/validation/`                                           | Zod schemas and validation helpers                                                                                                                         |
+| `shared/validation/`                                           | Zod sheme in pomočniki pri preverjanju                                                                                                                     |
 | `shared/utils/`                                                | Odklopnik, preverjanje ključa API-ja, časovne omejitve pridobivanja, zastavice funkcij, …                                                                  |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Vmesna programska oprema za sprejem klepeta, omrežni pomočniki, storitve za odjemalce, kljuke React                                                        |
 
@@ -557,11 +557,12 @@ Celotna matrika: `CONTRIBUTING.md` → "Izvajanje testov" in [COVERAGE_PLAN.md](
 
 ## `deploy/` — Kubernetes
 
-| Pot                                                | Namen                                                                                                                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Helm grafikon (`Chart.yaml`, `values.yaml`, predloge za uvajanje, storitev, vstop, PVC, skrivnost, konfiguracijski zemljevid) |
-| `deploy/kubernetes/base/`                          | Prilagodite osnovo (imenski prostor, uvedba, storitev, PVC, configmap, `secret.example.yaml`)                                 |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrivanja, specifična za gručo (vhod, razred shranjevanja, viri, sonde)                                                     |
+| Pot                                                | Namen                                                                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helm grafikon (`Chart.yaml`, `values.yaml`, predloge za uvajanje, storitev, vstop, PVC, skrivnost, konfiguracijski zemljevid)      |
+| `deploy/kubernetes/base/`                          | Prilagodite osnovo (imenski prostor, uvajanje, storitev, PVC, konfiguracijski zemljevid, pravilnik omrežja, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrivanja, specifična za gruče (razred shranjevanja, viri, sonde)                                                                |
+| `deploy/kubernetes/components/`                    | Privoli Ingress za ingress-nginx ali Traefik, vsak s svojim dovoljenim pravilom NetworkPolicy                                      |
 
 Glej [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

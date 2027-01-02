@@ -407,15 +407,17 @@ Traducciones habituales:
 
 ## Servidor MCP
 
-`open-sse/mcp-server/` implementa el servidor del **Model Context Protocol**:
+`open-sse/mcp-server/` implementa el** Protocolo de contexto modelo** servidor:
 
-- **110 herramientas** (gestión de proveedores, combinaciones, memoria, caché, compresión, proxy, habilidades, gamificación, complementos, Notion, Obsidian y corpus local)
-- **3 transportes**: stdio, SSE y Streamable HTTP
-- **33 ámbitos** para una autorización detallada
+- **Herramientas** (gestión de proveedores, combos, memoria, caché, compresión, proxy, skills, gamificación, plugins, Notion, Obsidian, corpus local)
+- **3 transportes** : stdio, SSE, HTTP transmitible
+- **Alcances** para autorización detallada
+
+[MCP-SERVER.md](MCP-SERVER.md) tiene el recuento de herramientas actual.
 
 ### Registro de herramientas
 
-Las herramientas se registran como archivos independientes en `open-sse/mcp-server/tools/`; cada uno exporta un nombre, un esquema, un controlador y un ámbito:
+Las herramientas se registran como archivos independientes en `open-sse/mcp-server/tools/` y cada una exporta un nombre, esquema, controlador y alcance:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -434,19 +436,19 @@ export default {
 ### Transportes
 
 ```ts
-// stdio (uso de la CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (transmisión basada en HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP moderno)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Autorización
 
-Cada llamada a una herramienta pasa por comprobaciones de ámbito (`open-sse/mcp-server/auth/`):
+Cada llamada a la herramienta pasa por comprobaciones de alcance (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -490,7 +492,7 @@ Esto gestiona:
 
 | Archivo                        | Objetivo                                                        |
 | ------------------------------ | --------------------------------------------------------------- |
-| `providerRegistry.ts`          | Registro de modelo de chat sobre el catálogo de proveedores 590 |
+| `providerRegistry.ts`          | Registro de modelo de chat sobre el catálogo de 590 proveedores |
 | `providerModels.ts`            | Alias de modelo, mapeo de formato                               |
 | `constants.ts`                 | Tiempos de espera, límites, códigos de estado                   |
 | `defaultThinkingSignature.ts`  | Firma de pensamiento Claude predeterminada                      |

@@ -142,7 +142,7 @@ Alle åtte følger samme tilsynsmodell:
 | `src/lib/services/ServiceSupervisor.ts`     | Kjerneklasse: livssyklus, lås, helse, ringbuffer        |
 | `src/lib/services/bootstrap.ts`             | Registrering på prosessnivå og autostart                |
 | `src/lib/services/registry.ts`              | Singleton kart `tool → supervisor`                      |
-| `src/lib/services/apiKey.ts`                | Nøkkelgenerering, AES-256-GCM -kryptering i hvile       |
+| `src/lib/services/apiKey.ts`                | Nøkkelgenerering, AES-256-GCM-kryptering i hvile        |
 | `src/lib/services/modelSync.ts`             | Periodisk modellsynkronisering (5 min) + på forespørsel |
 | `src/lib/services/ringBuffer.ts`            | 5 MB sirkulær loggbuffer med SSE abonnement             |
 | `src/lib/services/healthCheck.ts`           | HTTP helseprobe (konfigurerbart intervall)              |
@@ -152,7 +152,7 @@ Alle åtte følger samme tilsynsmodell:
 | `src/lib/services/installers/openwa.ts`     | npm install/update/uninstall for åpen-wa                |
 | `src/lib/services/installers/llmlingua.ts`  | npm install/update/uninstall for LLMLingua              |
 | `src/app/api/services/9router/_lib.ts`      | `getOrInitSupervisor()` hjelper                         |
-| `src/app/api/services/[name]/logs/route.ts` | Delt endepunkt SSE -logger                              |
+| `src/app/api/services/[name]/logs/route.ts` | Delt endepunkt SSE-logger                               |
 | `open-sse/executors/ninerouter.ts`          | Leverandørutøver (lag 4)                                |
 
 ---
@@ -229,14 +229,14 @@ Installer 9Router fra npm. Oppretter `DATA_DIR/services/9router/` med sin egen `
 
 **Svar:**
 
-| Status | Beskrivelse                                                |
-| ------ | ---------------------------------------------------------- |
-| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`     |
-| `400`  | Ugyldig forespørselstekst (Zod -valideringsfeil)           |
-| `409`  | Installerer allerede (lås holdt)                           |
-| `500`  | npm installasjon mislyktes — se `message` for vennlig feil |
+| Status | Beskrivelse                                            |
+| ------ | ------------------------------------------------------ |
+| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
+| `400`  | Ugyldig forespørselstekst (Zod-valideringsfeil)        |
+| `409`  | Installerer allerede (lås holdt)                       |
+| `500`  | npm install mislyktes — se `message` for vennlig feil  |
 
-**Merknader:** Bruker `execFile('npm', [...])` — uten skall, ingen interpolasjon (hard regel #13). EACCES feil vises som vennlige meldinger.
+**Merknader:** Bruker `execFile('npm', [...])` — ingen skall, ingen interpolasjon (hard regel #13). EACCES feil vises som vennlige meldinger.
 
 ---
 
@@ -386,7 +386,7 @@ Veksle på autostart-flagget. Når `enabled: true`, starter tjenesten automatisk
 
 #### `GET /api/services/9router/logs`
 
-SSE strøm av live-logger fra 9Routers stdout/stderr -ringbuffer.
+SSE strøm av live-logger fra 9Routers stdout/stderr-ringbuffer.
 
 **Søkeparametere:**
 
@@ -419,7 +419,7 @@ SSE strøm av live-logger fra 9Routers stdout/stderr -ringbuffer.
 
 ---
 
-### 4,2 CLIProxyAPI -endepunkter (10 ruter)
+### 4,2 CLIProxyAPI-endepunkter (10 ruter)
 
 CLIProxyAPI har samme endepunktform som 9Router minus `rotate-key`, pluss `accounts`, `provider-expose` og `auto-restart-adopted`. Den mottar nå en dedikert dataplan API nøkkel injisert ved spawn (`needsApiKey: true` in `bootstrap.ts`, brukt for modellsynkronisering); `status` inkluderer færre felt.
 
@@ -448,14 +448,14 @@ Mux har samme endepunktform som CLIProxyAPI — ingen `rotate-key` rute i API ov
 | `POST` | `/api/services/mux/stop`       | Stopp Mux                           |
 | `POST` | `/api/services/mux/restart`    | Start Mux på nytt                   |
 | `POST` | `/api/services/mux/update`     | Oppdater til nyere npm-versjon      |
-| `GET`  | `/api/services/mux/status`     | Live + DB -status                   |
+| `GET`  | `/api/services/mux/status`     | Live + DB-status                    |
 | `POST` | `/api/services/mux/auto-start` | Slå automatisk start                |
 
 ---
 
 ### 4.4 Bifrost-endepunkter (8 ruter)
 
-Bifrost er en Go AI-gateway relay backend (`@maximhq/bifrost`). Den bruker samme endepunktform som CLIProxyAPI (ingen `rotate-key` — Bifrost administrerer sine egne leverandørnøkler i `config.json` under sin `-app-dir`).
+Bifrost er en Go AI-gateway relay backend (`@maximhq/bifrost`). Den bruker samme endepunktform som CLIProxyAPI (ingen `rotate-key` — Bifrost administrerer sine egne leverandørnøkler i `config.json` under `-app-dir`).
 
 | Metode | Sti                                | Beskrivelse                                         |
 | ------ | ---------------------------------- | --------------------------------------------------- |
@@ -464,11 +464,21 @@ Bifrost er en Go AI-gateway relay backend (`@maximhq/bifrost`). Den bruker samme
 | `POST` | `/api/services/bifrost/stop`       | Stopp Bifrost                                       |
 | `POST` | `/api/services/bifrost/restart`    | Start Bifrost på nytt                               |
 | `POST` | `/api/services/bifrost/update`     | Oppdater til nyere versjon                          |
-| `GET`  | `/api/services/bifrost/status`     | Live + DB -status                                   |
+| `GET`  | `/api/services/bifrost/status`     | Live + DB-status                                    |
 | `POST` | `/api/services/bifrost/auto-start` | Slå automatisk start                                |
 | `GET`  | `/api/services/bifrost/logs`       | SSE log tail (via delt `[name]/logs` dynamisk rute) |
 
 **Ruting av ledninger:** Når `BIFROST_BASE_URL` er deaktivert og den overvåkede Bifrost-forekomsten kjører, bruker `getBifrostRoutingConfig()` (i `routingBackend.ts`) automatisk `http://127.0.0.1:{port}` som relébasen URL. Eksplisitt `BIFROST_BASE_URL` env har alltid forrang.
+
+**Forespørsler som forblir på den opprinnelige rørledningen:** Bifrost velger sin egen leverandørkonto. Forespørslene som trenger kontoen eller postene til OmniRoute betjenes av OmniRoute selv. På `/v1/chat/completions` og `/v1/messages` bærer de overskriften `X-Routing-Fallback: bifrost-ineligible`, også når `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- en redaksjonsbryter er på (forespørsel PII, respons PII eller legitimasjon);
+- en global pre-request hook eller en plugin er aktiv;
+- nøkkelen logger av, eller forespørselen bærer `x-omniroute-no-log`;
+- modellen er en kombinasjon eller en `auto`-rute, eller nøkkelen eller forespørselen fikser en annen modell;
+- API nøkkelen har tillatte eller foretrukne kontoer, en utgående proxy, kvotepooler, en grense for samtidige økter, et budsjett (sitt eget, for gruppen eller teamet), en symbolgrense eller en per minutt eller månedlig nøkkelkvote.
+
+En slik forespørsel trenger en leverandørkonto i OmniRoute; en konto som bare eksisterer i Bifrost-konfigurasjonen tjener ikke den. Modeller, endepunkter, tidsplan og forespørselsgrensene for en nøkkel kontrolleres før sidevognen kalles opp.
 
 ---
 
@@ -487,41 +497,41 @@ open-wa (`@open-wa/wa-automate`) driver en hodeløs Chromium-forekomst (via Pupp
 | `POST` | `/api/services/openwa/stop`       | Stopp åpen-wa                                       |
 | `POST` | `/api/services/openwa/restart`    | Start open-wa på nytt                               |
 | `POST` | `/api/services/openwa/update`     | Oppdater til nyere versjon                          |
-| `GET`  | `/api/services/openwa/status`     | Live + DB -status                                   |
+| `GET`  | `/api/services/openwa/status`     | Live + DB-status                                    |
 | `POST` | `/api/services/openwa/auto-start` | Slå automatisk start                                |
 | `GET`  | `/api/services/openwa/logs`       | SSE log tail (via delt `[name]/logs` dynamisk rute) |
 
 **API nøkkel:** injisert som `WA_KEY` — open-was generiske `WA_*` -prefixed env-overstyring kartlegger den til `--key`/`-k` CLI alternativet (`dist/cli/setup.js::envArgs()`, verifisert mot den installerte 4.76.0-pakken). Prefiks `ow_` når generert av `generateServiceApiKey()`. open-wa leser nøkkelen tilbake fra en `key`/`api_key` HTTP header (ikke `Authorization: Bearer`); `/api-docs*` er eksplisitt unntatt fra kontrollen (`setupAuthenticationLayer` in `dist/cli/server.js`), så helseproben trenger ingen auth-header.
 
-**Sammenkobling:** open-wa er uoffisielt og ikke tilknyttet WhatsApp — det tilkoblede nummeret medfører en forbudsrisiko fra WhatsApp sin egen automatiseringsdeteksjon. Ved første start blir sammenkoblings- QR koden skrevet ut til stdout og dukket opp gjennom den eksisterende Logs panel/SSE strømmen — det er ikke noe dedikert QR-bildeendepunkt i denne integrasjonen ennå.
+**Paring:** open-wa er uoffisiell og ikke tilknyttet WhatsApp — det tilkoblede nummeret medfører en forbudsrisiko fra WhatsApp sin egen automatiseringsdeteksjon. Ved første start blir sammenkoblings- QR koden skrevet ut til stdout og dukket opp gjennom den eksisterende Logs panel/SSE strømmen — det er ikke noe dedikert QR-bildeendepunkt i denne integrasjonen ennå.
 
 ---
 
-### 4,7 LLMLingua -endepunkter (8 ruter)
+### 4,7 LLMLingua-endepunkter (8 ruter)
 
-LLMLingua er en hurtigkompresjons-sidevogn-innpakning `@atjsh/llmlingua-2` (ekte ONNX token-klassifiseringsmodell, lastet ned fra Hugging Face ved første `/compress` anrop). Den bruker samme endepunktform som Bifrost (ingen API nøkkel — `needsApiKey: false`, den håndterer aldri legitimasjon).
+LLMLingua er en hurtigkompresjons-sidevogn-innpakning av `@atjsh/llmlingua-2` (ekte ONNX token-klassifiseringsmodell, lastet ned fra Hugging Face ved første `/compress` anrop). Den bruker samme endepunktform som Bifrost (ingen API nøkkel — `needsApiKey: false`, den håndterer aldri legitimasjon).
 
-| Metode | Sti                                            | Beskrivelse                                                              |
-| ------ | ---------------------------------------------- | ------------------------------------------------------------------------ |
-| `POST` | `/api/services/llmlingua/install`              | npm-installer `@atjsh/llmlingua-2` + peers, skriv sidevognserverskriptet |
-| `POST` | `/api/services/llmlingua/start`                | Start sidevognen på port 20135 (standard)                                |
-| `POST` | `/api/services/llmlingua/stop`                 | Stopp sidevognen                                                         |
-| `POST` | `/api/services/llmlingua/restart`              | Start sidevognen på nytt                                                 |
-| `POST` | `/api/services/llmlingua/update`               | Oppdater til den nyere pakkeversjonen                                    |
-| `GET`  | `/api/services/llmlingua/status`               | Live + DB -status                                                        |
-| `POST` | `/api/services/llmlingua/auto-start`           | Slå automatisk start                                                     |
-| `POST` | `/api/services/llmlingua/auto-restart-adopted` | Slå automatisk omstart av en vedtatt (pre-eksisterende) forekomst        |
-| `GET`  | `/api/services/llmlingua/logs`                 | SSE log tail (via delt `[name]/logs` dynamisk rute)                      |
+| Metode | Sti                                            | Beskrivelse                                                                      |
+| ------ | ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| `POST` | `/api/services/llmlingua/install`              | npm-installer `@atjsh/llmlingua-2` + jevnaldrende, skriv sidevognsserverskriptet |
+| `POST` | `/api/services/llmlingua/start`                | Start sidevognen på port 20135 (standard)                                        |
+| `POST` | `/api/services/llmlingua/stop`                 | Stopp sidevognen                                                                 |
+| `POST` | `/api/services/llmlingua/restart`              | Start sidevognen på nytt                                                         |
+| `POST` | `/api/services/llmlingua/update`               | Oppdater til den nyere pakkeversjonen                                            |
+| `GET`  | `/api/services/llmlingua/status`               | Live + DB-status                                                                 |
+| `POST` | `/api/services/llmlingua/auto-start`           | Slå automatisk start                                                             |
+| `POST` | `/api/services/llmlingua/auto-restart-adopted` | Slå automatisk omstart av en vedtatt (pre-eksisterende) forekomst                |
+| `GET`  | `/api/services/llmlingua/logs`                 | SSE log tail (via delt `[name]/logs` dynamisk rute)                              |
 
-**Sidevognskontrakt:** serverskriptet avslører `GET /health` (umiddelbar — venter ikke på modellen) og `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Modellen laster dovent på det første `/compress` -kallet.
+**Sidevognskontrakt:** serverskriptet avslører `GET /health` (umiddelbar — venter ikke på modellen) og `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Modellen laster dovent på det første `/compress`-kallet.
 
-**Kompresjonsledninger:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` kaller `LLMLINGUA_BASE_URL` (standard `http://127.0.0.1:20135`) og aksepterer bare sidevognens respons når den er strengt tatt kortere enn inngangen; Enhver feil (kjører ikke, tidsavbrudd, respons uten operasjon) faller tilbake til den igangværende arbeidertråden (`./worker.ts`).
+**Kompresjonsledninger:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` kaller `LLMLINGUA_BASE_URL` (standard `http://127.0.0.1:20135`) og aksepterer bare sidevognens respons når den er strengt tatt kortere enn inngangen; Enhver feil (kjører ikke, tidsavbrudd, ingen operasjon) faller tilbake til den igangværende arbeidertråden (`./worker.ts`).
 
 ---
 
 ### 4.8 endepunkter med syngeboks (8 ruter)
 
-sing-box har samme endepunktform som Mux — no `rotate-key` rute, ingen API -nøkkelinjeksjon (`needsApiKey: false` in `bootstrap.ts`). Det er kun livssyklusstyrt: aldri en routing/LLM leverandør. `install()` laster ned den offisielle GitHub -utgivelsesbinæren (`SagerNet/sing-box`) for den festede versjonen (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) og verifiserer dens SHA256 mot en kontrollsum bakt inn i den samme filen før den noen gang skrives til disken — noen annen forespurt versjon blir avvist.
+sing-box har samme endepunktform som Mux — no `rotate-key` rute, ingen API-nøkkelinjeksjon (`needsApiKey: false` in `bootstrap.ts`). Det er kun livssyklusstyrt: aldri en routing/LLM leverandør. `install()` laster ned den offisielle GitHub-utgivelsesbinæren (`SagerNet/sing-box`) for den festede versjonen (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) og verifiserer dens SHA256 mot en kontrollsum bakt inn i den samme filen før den noen gang skrives til disken — noen annen forespurt versjon blir avvist.
 
 | Metode | Sti                                          | Beskrivelse                                                  |
 | ------ | -------------------------------------------- | ------------------------------------------------------------ |
@@ -530,12 +540,12 @@ sing-box har samme endepunktform som Mux — no `rotate-key` rute, ingen API -n�
 | `POST` | `/api/services/singbox/stop`                 | Stopp synge-boks                                             |
 | `POST` | `/api/services/singbox/restart`              | Start sing-box på nytt                                       |
 | `POST` | `/api/services/singbox/update`               | Re-verify/reinstall den festede utgivelsen                   |
-| `GET`  | `/api/services/singbox/status`               | Live + DB -status                                            |
+| `GET`  | `/api/services/singbox/status`               | Live + DB-status                                             |
 | `POST` | `/api/services/singbox/auto-start`           | Slå automatisk start                                         |
 | `POST` | `/api/services/singbox/auto-restart-adopted` | Slå automatisk omstart for en vedtatt (eksisterende) prosess |
 | `GET`  | `/api/services/singbox/logs`                 | SSE log tail (via delt `[name]/logs` dynamisk rute)          |
 
-**TPROXY ledninger:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) skriver `config.json` og starter veilederen før `applyTproxy()` installerer TPROXY -brannmurreglene. Hvis veilederen mangler eller ikke klarer å nå `running`, logger den nå på feilnivå (i stedet for å svelge feilen stille) slik at en operatør kan fortelle at TPROXY -reglene ble brukt uten en fungerende lytter bak dem.
+**TPROXY ledninger:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) skriver `config.json` og starter veilederen før `applyTproxy()` installerer TPROXY-brannmurreglene. Hvis veilederen mangler eller ikke klarer å nå `running`, logger den nå på feilnivå (i stedet for å svelge feilen stille) slik at en operatør kan fortelle at TPROXY-reglene ble brukt uten en fungerende lytter bak dem.
 
 ---
 
@@ -555,9 +565,7 @@ Denne proxyen:
 - Striper `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` fra svaret
 - Omskriver HTML svar for å injisere `<base href>` og normalisere absolutte baner (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket oppgraderinger for det innebygde dashbordet håndteres av en følgeserver på en dedikert port (se `src/lib/services/embedWsProxy.ts`).
-
-Hver oppgradering er autorisert før tunnelen åpnes, med de samme reglene som HTTP innbyggingsruten: peeren må være loopback uten omvendt proxy-videresendingsoverskrift, en nettleser `Origin` må være en dashboard-opprinnelse (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` extend the loopback standards), og den som ringer trenger en dashbord-økt eller en API -påloggingsnøkkel med administrasjonsomfang med mindre dashboard kan deaktiveres.
+WebSocket oppgraderinger for det innebygde dashbordet håndteres av en følgeserver på en dedikert port (se `src/lib/services/embedWsProxy.ts`). Hver oppgradering er autorisert før tunnelen åpner, med de samme reglene som HTTP innbyggingsruten: peeren må være loopback uten omvendt proxy-videresendingsoverskrift, en nettleser `Origin` må være en dashboard-opprinnelse (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` utvide tilbakesløyfestandardene), og den som ringer trenger en dashboard-økt eller en API-nøkkel med administrasjonsomfang med mindre dashboard kan deaktiveres.
 
 **Sikkerhet:** Embed proxy-rutene er klassifisert under `LOCAL_ONLY_API_PREFIXES` og kan bare nås fra loopback. En angriper som skaffer seg en JWT via en Cloudflare/Ngrok tunnel kan ikke proxy til innebygde tjenester.
 

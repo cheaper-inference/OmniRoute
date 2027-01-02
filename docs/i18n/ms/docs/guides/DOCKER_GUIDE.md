@@ -15,6 +15,7 @@
 - [Pengerasan bekas](#container-hardening)
 - [Mengkonfigurasi alat CLI hos apabila OmniRoute berjalan dalam Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Karang Pengeluaran](#production-compose)
 - [Peringkat Dockerfile](#dockerfile-stages)
 - [Pembolehubah Persekitaran Kritikal](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Lekapan `/app/data` sedia ada kekal boleh ditulis. Uji beban kerja anda sebelum menggunakan penggantian ini dalam pengeluaran, kerana ia mungkin perlu menulis ke laluan lain.
 
-## Mengkonfigurasi alat CLI hos apabila OmniRoute dijalankan dalam Docker
+## Mengkonfigurasi alat CLI hos apabila OmniRoute berjalan dalam Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` dan butang
-**Simpan konfigurasi** pada papan pemuka semuanya menulis fail seperti `~/.codex/*.config.toml`. Laluan tersebut
-hanya bermakna pada mesin tempat CLI sebenarnya dijalankan. Jalankannya di dalam
-bekas dan penulisan akan dilakukan dalam direktori utama bekas itu sendiri (`/home/node` —
-imej dijalankan sebagai `USER node`), yang tidak akan pernah dibaca oleh CLI hos dan akan
-dibuang sebaik sahaja bekas dicipta semula.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` dan papan pemuka** Simpan konfigurasi** butang semua tulis fail seperti `~/.codex/*.config.toml`. Laluan tersebut hanya bermakna sesuatu pada mesin di mana CLI sebenarnya berjalan. Jalankan mereka di dalam bekas dan tulisan itu mendarat di rumah bekas itu sendiri (`/home/node` — imej berjalan `USER node`), di mana tiada hos CLI akan membacanya dan di mana ia dibuang sebaik bekas itu dicipta semula.
 
-OmniRoute mengesan keadaan ini dan menolak penulisan dengan memberikan arahan, bukannya
-melaporkan kejayaan yang tidak dapat anda gunakan: CLI keluar dengan kod `2`, dan API membalas `422`
-dengan `containerEphemeralTarget: true`.
+OmniRoute mengesan ini dan menolak tulis dengan arahan dan bukannya melaporkan kejayaan yang anda tidak boleh gunakan: CLI keluar `2`, dan API menjawab `422` dengan `containerEphemeralTarget: true`.
 
 ### Disyorkan: jalankan CLI pada hos, OmniRoute dalam Docker
 
-Bekas menyediakan API; CLI mengkonfigurasi alat hos anda.
+Bekas menghidangkan API; CLI mengkonfigurasi alat hos anda.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # halakan CLI kepada bekas
-omniroute setup-codex                      # menulis ~/.codex sebenar pada hos anda
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Ini ialah pilihan yang tepat apabila Codex, Claude Code, Cursor atau alat serupa dijalankan pada
-komputer riba anda — yang merupakan persediaan biasa.
+Ini adalah pilihan yang tepat apabila Codex, Claude Code, Cursor atau yang serupa dijalankan pada — komputer riba anda yang merupakan persediaan biasa.
 
-### Alternatif: lekap-ikat direktori konfigurasi hos (profil `host`)
+### Alternatif: bind-mount dirs konfigurasi hos ( profil `host` )
 
-Jika anda mahu bekas itu sendiri menulis konfigurasi hos anda, lekapkan
-direktori tersebut dan halakan `CLI_CONFIG_HOME` kepada punca lekapan. Profil `host`
-sudah melakukan perkara ini:
+Jika anda mahu bekas itu sendiri menulis konfigurasi hos anda, lekapkan direktori dan arahkan `CLI_CONFIG_HOME` pada akar pelekap. Profil `host` sudah melakukan ini:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Lekapan ikat menjadikan laluan itu boleh dipercayai: OmniRoute membaca
-`/proc/self/mountinfo` dan membenarkan penulisan ke laluan yang dilekapkan (serta ke direktori
-yang anak direktorinya merupakan lekapan, tepat seperti struktur `/host-home` di atas), sambil
-terus menolak laluan yang tidak dilekapkan.
+Lekapan bind ialah perkara yang menjadikan laluan itu boleh dipercayai: OmniRoute membaca `/proc/self/mountinfo` dan membenarkan penulisan ke laluan yang dipasang (dan ke direktori yang anaknya adalah pelekap, iaitu betul-betul bentuk `/host-home` di atas) sambil tetap menolak laluan yang tidak dilekapkan.
 
-### Jalan keluar: konfigurasikan CLI milik bekas itu sendiri (gunakan secara berhemat)
+### Escape hatch: konfigurasikan CLIs bekas sendiri (gunakan dengan berhati-hati)
 
-Apabila CLI benar-benar berada di dalam bekas (profil `cli`), penulisan tersebut
-adalah disengajakan. Berikan `--allow-container-write` kepada mana-mana perintah `setup-*`, atau tetapkan
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` untuk pelayan. Penulisan akan diteruskan
-dengan amaran bahawa ia tidak akan kekal selepas bekas tersebut tamat.
+Apabila CLIs benar-benar tinggal di dalam bekas (profil `cli` ), tulisan itu disengajakan. Hantar `--allow-container-write` kepada mana-mana arahan `setup-*`, atau tetapkan `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` untuk pelayan. Tulisan diteruskan dengan amaran bahawa ia tidak akan bertahan dalam bekas.
 
-> **Amaran keselamatan — profil `cli` + lekapan `docker.sock`.**
-> Profil `cli` melekap-ikat `/var/run/docker.sock` supaya pengemas kini automatik
-> dalam bekas boleh mencipta semula tindanan melalui daemon hos
-> (`src/lib/system/autoUpdate.ts` mengesan soket tersebut dan melangkau laluan
-> Docker apabila soket itu tiada). Soket tersebut ialah **sempadan kepercayaan root hos**:
-> apa-apa sahaja yang boleh mencapainya boleh mengawal daemon Docker hos sebagai
-> root — ia boleh mencipta, memeriksa, menghentikan dan mengalih keluar mana-mana bekas pada hos.
-> Implikasinya:
+> **Amaran keselamatan — `cli` profil + `docker.sock` mount.** Profil `cli` bind-mount `/var/run/docker.sock` supaya pengemas kini automatik dalam bekas boleh mencipta semula tindanan daripada daemon hos ( kuar `src/lib/system/autoUpdate.ts` untuk soket itu dan melangkau laluan Docker apabila ia tiada). Soket itu adalah** sempadan amanah akar hos** : apa sahaja yang boleh mencapainya memacu hos Docker daemon sebagai root — ia boleh mencipta, memeriksa, menghentikan dan mengalih keluar sebarang bekas pada hos. Implikasi:
 >
-> 1. **Jangan sekali-kali dedahkan port profil `cli` kepada rangkaian.** Terbitkannya
->    pada `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — profil `cli` yang boleh dicapai melalui LAN menukar sebarang RCE pada peringkat papan pemuka
->    kepada pencerobohan penuh hos.
-> 2. **Jangan ikat sebarang direktori hos tambahan ke dalam profil `cli`.**
->    Soket Docker bersama sebarang lekapan tambahan memberikan bekas akses baca/tulis penuh
->    kepada sistem fail dan konfigurasi hos anda. Jika anda memerlukan alat untuk
->    mengakses sesuatu projek, jalankannya secara setempat menggunakan perduaan CLI — jangan lekapkannya
->    ke dalam bekas `cli`.
+> 1. **Jangan sekali-kali dedahkan port profil `cli` kepada rangkaian.** Terbitkannya pada `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — profil `cli` yang boleh dicapai LAN menukar mana-mana RCE peringkat papan pemuka kepada kompromi hos penuh. 2.** Jangan ikat mana-mana direktori hos tambahan ke dalam profil `cli`.** Soket Docker ditambah sebarang lekapan selanjutnya memberikan bekas read/write penuh kepada sistem fail dan konfigurasi hos anda. Jika anda memerlukan alat untuk melihat projek, jalankannya secara setempat dengan CLI binari — jangan lekapkannya ke dalam bekas `cli`.
 >
-> Jika anda tidak memerlukan kemas kini automatik dalam bekas, jangan aktifkan profil `cli`
-> (`COMPOSE_PROFILES=core,redis` atau yang lebih ringkas). Profil lain tidak
-> melekapkan soket Docker.
+> Jika anda tidak memerlukan kemas kini automatik dalam bekas, biarkan profil `cli` dimatikan (`COMPOSE_PROFILES=core,redis` atau lebih pendek). Profil lain tidak memasang soket Docker.
 >
-> Lihat `docs/security/MITM-TPROXY-DECRYPT.md` (git; tidak dikompilasikan ke dalam `/docs`) untuk model ancaman berkaitan
-> MITM, dan `docs/security/SUPPLY_CHAIN.md` untuk
-> rantaian asal-usul perduaan `codex`/`claude-code`/`droid`/`openclaw`.
+> Lihat `docs/security/MITM-TPROXY-DECRYPT.md` (git; tidak disusun ke dalam `/docs`) untuk model ancaman yang berkaitan di sekitar MITM, dan `docs/security/SUPPLY_CHAIN.md` untuk rantaian asal perduaan `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Sidecar Redis
 
@@ -229,6 +195,49 @@ Pemboleh ubah persekitaran berkaitan:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profil `memory` menjalankan Qdrant sebagai kedai vektor pilihan. Lihat [Sistem memori](../frameworks/MEMORY.md) untuk mengetahui masa untuk menggunakannya.
+
+Pemasangan baharu tidak memerlukan langkah tambahan: `docker compose --profile memory up -d` mencipta volum kosong.
+
+### Menaik taraf volum Qdrant sedia ada
+
+Qdrant tidak menyokong melangkau versi minor pada satu nod: setiap permulaan memindahkan storan daripada minor sebelumnya. Memulakan imej semasa pada volum yang lebih lama boleh berhenti pada permulaan dengan `Failed to read segment state`. Langkah volum `omniroute-qdrant-data` melalui tampung terkini setiap minor sebelum anda memulakan fail karang baharu.
+
+1. Hentikan kereta sisi dan simpan salinan volum dalam direktori semasa:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Mulakan setiap versi sekali, mengikut urutan. Gelung berhenti pada versi pertama yang tidak bermula atau tidak bersedia:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Mulakan sidecar semula: `docker compose --profile memory up -d`.
+
+Langkau versi kelantangan anda telah dijalankan. OmniRoute v3.8.55 dan lebih awal dihantar Qdrant v1.12.4, dan v3.8.56 dihantar v1.17.1; gelung bermula pada v1.17.1 kerana ia membuka storan yang ditulis oleh v1.12.4.
+
+Jika langkah gagal, keluarkan bekas `qdrant-upgrade` dan pulihkan `qdrant-storage.tgz` ke dalam kelantangan sebelum anda mencuba lagi. OmniRoute terus berfungsi sementara itu: pengambilan kembali ke kedai tempatan apabila Qdrant tidak dapat dicapai.
+
 ## Karang Pengeluaran
 
 Untuk syot kilat pengeluaran terpencil yang berjalan bersama dev, gunakan `docker-compose.prod.yml`.
@@ -239,7 +248,7 @@ Untuk syot kilat pengeluaran terpencil yang berjalan bersama dev, gunakan `docke
 | Port papan pemuka lalai | `PROD_DASHBOARD_PORT=20130` (dipetakan ke `${DASHBOARD_PORT:-20128}` dalaman )               |
 | Port API lalai          | `PROD_API_PORT=20131`                                                                        |
 | Imej                    | `omniroute:prod` (dibina daripada sasaran `runner-cli` )                                     |
-| bekas Redis             | `omniroute-redis-prod` (`redis:8.8.5`, volum `redis-prod-data` khusus)                       |
+| bekas Redis             | `omniroute-redis-prod` (`redis:8.8.6`, volum `redis-prod-data` khusus)                       |
 | Jumlah data             | `omniroute-prod-data` (bernama, berterusan merentasi binaan semula)                          |
 | Pemeriksaan kesihatan   | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` berpagar pada kesihatan Redis |
 
@@ -276,6 +285,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### Varian mengeras (DHI).
+
+`Dockerfile.hardened` ialah imej ikut serta untuk penggunaan proksi sahaja. Ia menyalin aplikasi OmniRoute daripada imej `runner-base` ke dalam Docker yang disematkan digest Hardened Images (DHI) Nod runtime dan berjalan sebagai UID/GID `1000:1000`. Varian itu belum lagi mempunyai teg yang diterbitkan. Bina secara setempat selepas log masuk ke `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Masa jalan dihantar tanpa shell, npm, libsecret, atau pembekal yang dibundel CLIs. Ciri yang melancarkan CLIs tersebut, memasang perkhidmatan terbenam melalui npm, membaca rantai kunci Linux melalui libsecret atau menjalankan arahan melalui `sh` tidak tersedia. Bina semula dan atur semula daripada hos untuk mengemas kini imej. Papan pemuka tidak boleh mengemas kininya di tempatnya. Imej melangkau `check-permissions.sh`, jadi ia tidak memberi amaran tentang volum data yang tidak boleh ditulis atau menggunakan perubahan laluan asas masa jalan.
 
 ### Sumber masa binaan
 
@@ -620,11 +642,11 @@ Perkhidmatan tersebut mengalih keluar permintaan sebelum menarik imej supaya pel
 
 Stok Docker / Kubernetes OmniRoute adalah** satu proses Nod + satu penulis SQLite** . Ketersediaan tinggi adalah** tidak disokong** pada topologi itu.
 
-| Kekangan                                        | Akibat                                                                                                                                                                                                                                                                                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Penulis tunggal                                 | buat** bukan** jalankan berbilang replika terhadap fail SQLite yang sama. Itu merosakkan DB.                                                                                                                                                                                                                                                                 |
-| Buat semula / mulakan semula / HEALTHCHECK kill | **Gangguan sepenuhnya** SSE dalam penerbangan, sesi papan pemuka dan keadaan dalam ingatan. Setiap pelanggan yang disambungkan jatuh. Permintaan baharu semasa tetingkap titik akhir kosong mendapat proksi terbalik**`502 Bad Gateway: Unknown error`** , bukan OmniRoute JSON — pelanggan tidak dapat membezakan ini daripada kegagalan pembekal (#11015). |
-| Gelung peristiwa yang sama seperti `/healthz`   | Katalog yang sibuk atau tanda mampatan boleh melambatkan probe; tamat masa yang singkat kemudian memulakan semula** sahaja** replika.                                                                                                                                                                                                                        |
+| Kekangan                                      | Akibat                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Replika tunggal                               | buat** bukan** skala penggunaan stok dengan menghalakan replika pada satu fail SQLite. SQLite menyerikan penulisan, tetapi had proses-tempatan OmniRoute dan cache tidak diselaraskan, dan memulihkan pangkalan data boleh meninggalkan proses lain menulis kepada fail lama. Pada volum rangkaian seperti NFS atau CIFS, fail masih boleh rosak.            |
+| Buat semula / mulakan semula                  | **Gangguan sepenuhnya** SSE dalam penerbangan, sesi papan pemuka dan keadaan dalam ingatan. Setiap pelanggan yang disambungkan jatuh. Permintaan baharu semasa tetingkap titik akhir kosong mendapat proksi terbalik**`502 Bad Gateway: Unknown error`** , bukan OmniRoute JSON — pelanggan tidak dapat membezakan ini daripada kegagalan pembekal (#11015). |
+| Gelung peristiwa yang sama seperti `/healthz` | Katalog yang sibuk atau tanda mampatan boleh melambatkan probe. Dalam Kubernetes, tamat masa keaktifan yang singkat boleh menyebabkan kubelet memulakan semula** sahaja** replika.                                                                                                                                                                           |
 
 **Matriks siasatan** (lihat juga [cadangan siasatan Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Stok Docker / Kubernetes OmniRoute adalah** satu proses Nod + satu penulis SQLit
 | Kesediaan       | HTTP `GET /healthz`                                            | Tamat masa yang ketat yang menganggap gelung acara sibuk sebagai mati |
 | Dalam / manusia | `/api/monitoring/health`                                       | Keaktifan kubelet automatik                                           |
 
-**Peningkatan:** menjangkakan setiap sesi akan turun. Toskan pelanggan jika anda boleh; tiada kemas kini bergulir pada SQLite lalai. Karang `restart: unless-stopped` tambah Docker `HEALTHCHECK` juga akan menggantikan satu-satunya proses apabila bekas tidak sihat — jejari letupan yang sama.
+**Peningkatan:** menjangkakan setiap sesi akan turun. Toskan pelanggan jika anda boleh; tiada kemas kini bergulir pada SQLite lalai. Docker restart policy mulakan semula bekas yang keluar. `HEALTHCHECK` melaporkan `unhealthy` tidak dengan sendirinya memulakan semula bekas yang sedang berjalan.
 
 Manifes sedia dibuat dan carta Helm secara langsung dalam `deploy/kubernetes/` dan `deploy/helm/omniroute/` — lihat [panduan penggunaan Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

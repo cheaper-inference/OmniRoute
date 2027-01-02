@@ -75,7 +75,7 @@ Podobnie jak inne listy na tej stronie, zmienia tylko reklamę: każdy ukryty id
 
 ## Dostawca w nazwach modeli (`catalogProviderInName`)
 
-Opcjonalna wartość logiczna, domyślnie `false`, dla klientów, którzy pokazują tylko `name` modelu i dlatego nie mogą określić, do którego dostawcy prowadzi wiersz (#20369, #4516). Gdy jest to `true`, `name` każdego wiersza dostawcy na liście publicznej kończy się na ` · <Provider>`, na przykład `Claude Haiku 5.5 · OpenRouter`. Ta etykieta wymaga włączenia flagi `MODEL_CATALOG_INCLUDE_NAMES`, która jest jej domyślną. Gdy ta flaga jest wyłączona, lista usuwa `name` z każdego wiersza, więc przyrostek nie pojawia się nawet wtedy, gdy `catalogProviderInName` ma wartość true.
+Opcjonalna wartość logiczna, domyślnie `false`, dla klientów, którzy pokazują tylko `name` modelu i dlatego nie mogą określić, do którego dostawcy prowadzi wiersz (#20369, #4516). Jeśli jest to `true`, `name` każdego wiersza dostawcy na liście publicznej kończy się spacją, po której następuje `· <Provider>`, na przykład `Claude Haiku 5.5 · OpenRouter`. Ta etykieta wymaga włączenia flagi `MODEL_CATALOG_INCLUDE_NAMES`, która jest jej domyślną. Gdy ta flaga jest wyłączona, lista usuwa `name` z każdego wiersza, więc przyrostek nie pojawia się nawet wtedy, gdy `catalogProviderInName` ma wartość true.
 
 Włącz to** Ustawienia → Routing → Modele API Lista** lub z `PATCH /api/settings {"catalogProviderInName": true}`.
 

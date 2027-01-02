@@ -35,7 +35,7 @@ OmniRoute 现有的部署形态已经足够精简，并且经过了验证：
 
 | 服务     | 图像                    | 港口        | 笔记                                    |
 | -------- | ----------------------- | ----------- | --------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW索引；持久卷`omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW索引；持久卷`omniroute-qdrant-data` |
 
 **激活：**在设置UI中翻转`qdrantEnabled = true`**或者**设置`QDRANT_HOST=qdrant`环境。请参阅[`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)了解优先规则（设置表→ env var →默认值）。
 
@@ -55,7 +55,7 @@ OmniRoute 现有的部署形态已经足够精简，并且经过了验证：
 | --------- | --------------------------------- | ------ | -------------------------------------------------------- |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | 基于Go的Tier-1路由器；持久日志卷`omniroute_bifrost_logs` |
 
-**激活：**在`.env.example`中设置`BIFROST_BASE_URL=http://bifrost:8080` 。 [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)处现有的 sidecar 代理路由（在PR #4381中添加）将自动选择此路由。
+**激活：**在`.env.example`中设置`BIFROST_BASE_URL=http://bifrost:8080`。 [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)处现有的 sidecar 代理路由（在PR #4381中添加）将自动选择此路由。
 
 **环境变量：** `BIFROST_BASE_URL`、 `BIFROST_API_KEY`、 `BIFROST_STREAMING_ENABLED`、 `BIFROST_TIMEOUT_MS` （参见`.env.example`第 1685-1695 行）。
 

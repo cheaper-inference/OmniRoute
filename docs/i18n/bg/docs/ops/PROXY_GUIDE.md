@@ -12,16 +12,16 @@ OmniRoute включва пълнофункционална система за 
 
 ## Съдържание
 
-- [Защо да използвате прокси сървъри?](#why-use-proxies)
+- [Защо да използвате проксита?](#why-use-proxies)
 - [Преглед на архитектурата](#architecture-overview)
-- [4-степенна прокси система](#4-level-proxy-system)
-- [Регистър на прокси сървъри (CRUD)](#proxy-registry-crud)
-- [Безплатен пазар на 1proxy](#1proxy-free-proxy-marketplace)
-- [Ротация на прокси сървъри](#proxy-rotation)
-- [Защита от откриване и скрит режим](#anti-detection--stealth)
-- [Режими за прокси към външни услуги](#upstream-proxy-modes)
-- [Потребителски интерфейс на таблото](#dashboard-ui)
-- [Справочник за API](#api-reference)
+- [Прокси система на 4 нива](#4-level-proxy-system)
+- [Прокси регистър (CRUD)](#proxy-registry-crud)
+- [1прокси безплатен пазар](#1proxy-free-proxy-marketplace)
+- [Прокси ротация](#rotation-strategies)
+- [Анти-откриване и стелт](#anti-detection--stealth)
+- [Прокси режими нагоре по веригата](#upstream-proxy-modes)
+- [Табло UI](#dashboard-ui)
+- [справка API](#api-reference)
 - [Променливи на средата](#environment-variables)
 - [Отстраняване на неизправности](#troubleshooting)
 

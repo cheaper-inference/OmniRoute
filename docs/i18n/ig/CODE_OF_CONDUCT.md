@@ -64,7 +64,7 @@ a họpụtara ịnọchite anya obodo na mmemme dị n'ịntanetị ma ọ bụ
 
 Enwere ike ịkọrọ ndị isi obodo na-ahụ maka mmanye ihe ngosi nke mkparị, mmekpa ahụ, ma ọ bụ omume anabataghị nke ọma site na imepe ndụmọdụ nchekwa nkeonwe na
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ma ọ bụ site na iziga onye na-elekọta ya email na diagosouza.pw@outlook.com. Maka ihe omume nwere mmetụta nchekwa, hụ [`SECURITY.md`](SECURITY.md). A ga-enyocha mkpesa niile ma nyochaa ngwa ngwa na nke ziri ezi.
+ma ọ bụ site na iziga onye na-elekọta ya email na <diegosouza.pw@outlook.com>. Maka ihe omume nwere mmetụta nchekwa, hụ [`SECURITY.md`](SECURITY.md). A ga-enyocha mkpesa niile ma nyochaa ngwa ngwa na nke ziri ezi.
 
 Ndị isi obodo niile nwere ọrụ ịsọpụrụ nzuzo na nchekwa nke onye nta akụkọ ihe merenụ.
 
@@ -114,17 +114,15 @@ otu onye, ma ọ bụ ime ihe ike megide ma ọ bụ ịkatọ ìgwè mmadụ d�
 **Nsonaazụ**: Mmachibido iwu na-adịgide adịgide megide ụdị mmekọrịta ọ bụla n'ihu ọha n'ime
 obodo.
 
-## Ebe E Si Nweta Ya
+## Njirimara
 
-E mere Usoro Omume a site n'ịgbanwe [Contributor Covenant][homepage],
-version 2.1, nke dị na
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Emegharịrị Usoro Omume a site na [Contributor Covenant][homepage], ụdị 2.1, dị na
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-[Usoro Ntuziaka Mmetụta Obodo sitere n'ike mmụọ nsọ nke usoro nrịgo mmanye
-Usoro Omume Mozilla](https://github.com/mozilla/diversity).
+[Usoro ụkpụrụ omume nke Mozilla](https://github.com/mozilla/diversity) sitere n'ike mmụọ nsọ ntuziaka mmetụta obodo.
 
 [homepage]: https://www.contributor-covenant.org
 
-Maka azịza nye ajụjụ ndị a na-ajụkarị gbasara usoro omume a, lee FAQ na
-https://www.contributor-covenant.org/faq. Ntụgharị asụsụ dị na
-https://www.contributor-covenant.org/translations.
+Maka azịza nye ajụjụ ndị a na-ajụkarị gbasara ụkpụrụ omume a, lee FAQ na
+<https://www.contributor-covenant.org/faq>. Ntụgharị asụsụ dị na
+<https://www.contributor-covenant.org/translations>.

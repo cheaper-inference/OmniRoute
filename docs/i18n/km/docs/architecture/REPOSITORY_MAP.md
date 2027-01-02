@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ឯកសារ       | គោលបំណង                                                     |
 | ----------- | ---------------------------------------------------------- |
 | `AGENTS.md` | ប្រភពនៃការពិតតែមួយសម្រាប់ជំនួយការ AI នីមួយៗ៖ អនុសញ្ញា ច្រកគុណភាព ច្បាប់រឹង |
-| `CLAUDE.md` | Claude Code-តំបន់ដីសណ្តជាក់លាក់; នាំចូល `AGENTS.md`                |
+| `CLAUDE.md` | Claude Code- ដីសណ្តជាក់លាក់; នាំចូល `AGENTS.md`                  |
 | `GEMINI.md` | Gemini-specific deltas; ចង្អុលត្រឡប់ទៅ `AGENTS.md`             |
 
 មគ្គុទ្ទេសក៍ Nested ក៏មាននៅជាប់នឹងកូដដែលពួកគេពិពណ៌នាផងដែរ៖ `open-sse/services/AGENTS.md` និង `src/lib/db/AGENTS.md`។
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | ការកំណត់រចនាសម្ព័ន្ធដាច់ដោយឡែកដែលមានតែស្នូល `complexity` + `max-lines-per-function` (ប្រើដោយការធ្វើតេស្ត)      |
 | `prettier.config.mjs` / `.prettierignore` | Prettier ច្បាប់ និងការលើកលែង                                                                           |
 | `.editorconfig`                           | កម្មវិធីនិពន្ធលំនាំដើម (ការចូលបន្ទាត់ 2 ដកឃ្លា)                                                                |
-| `.markdownlint.json`                      | ទីប្រឹក្សា markdown lint (`npm run lint:md`)                                                            |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`) ឯកសារវារំលងជា `.markdownlint-cli2.jsonc`                  |
 | `.vale.ini`                               | ប្រឹក្សាពាក្យសំដី lint (`npm run lint:prose`) វាក្យសព្ទក្នុង `.vale/`                                         |
 
 ### ការធ្វើតេស្ត ការវាយតម្លៃ និងការគ្របដណ្តប់
@@ -262,31 +262,31 @@ src/
 
 ### មូលដ្ឋានទិន្នន័យ `src/lib/db/` —
 
-| ផ្លូវ                   | គោលបំណង                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                  |
-| `db/migrations/`      | ការធ្វើចំណាកស្រុក `.sql` ដែលមានលេខរៀង និងគ្មានសក្តានុពល (291 ឯកសារនៅពេលសរសេរ; `check-migration-numbering.mjs` ឆ្មាំលេខ) |
-| `db/migrationRunner/` | អ្នករត់ចំណាកស្រុក                                                                                                  |
-| `db/adapters/`        | អាដាប់ទ័រកម្មវិធីបញ្ជាSQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                    |
-| `db/repositories/`    | ការអនុវត្តឃ្លាំង SQLite (បន្សំ, ការកំណត់ជាមុនសួនកុមារ, ការកំណត់ផ្លូវ)                                                        |
-| `db/<domain>.ts`      | ប្រហែល 231 ម៉ូឌុលដែន (អ្នកផ្តល់, បន្សំ, apiKeys, ការកំណត់, ការប្រើប្រាស់, …) — តែងតែនាំចូលទាំងនេះដោយផ្ទាល់                       |
+| ផ្លូវ                   | គោលបំណង                                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                   |
+| `db/migrations/`      | ការធ្វើចំណាកស្រុក `.sql` ដែលមានលេខរៀង និងគ្មានសក្តានុពល (291 ឯកសារនៅពេលសរសេរ; លេខឆ្មាំ `check-migration-numbering.mjs` ) |
+| `db/migrationRunner/` | អ្នករត់ចំណាកស្រុក                                                                                                   |
+| `db/adapters/`        | អាដាប់ទ័រកម្មវិធីបញ្ជាSQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                     |
+| `db/repositories/`    | ការអនុវត្តឃ្លាំង SQLite (បន្សំ, ការកំណត់ជាមុនសួនកុមារ, ការកំណត់ផ្លូវ)                                                         |
+| `db/<domain>.ts`      | អំពី 231 ម៉ូឌុលដែន (អ្នកផ្តល់, បន្សំ, apiKeys, ការកំណត់, ការប្រើប្រាស់, …) — តែងតែនាំចូលទាំងនេះដោយផ្ទាល់                           |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
-| ផ្លូវ                                                            | គោលបំណង                                                                                                                                         |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | ម៉ាស៊ីនគោលនយោបាយ                                                                                                                                  |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ការសម្រេចចិត្តត្រលប់មកវិញ គោលការណ៍ចាក់សោរ ច្បាប់ចំណាយ                                                                                                     |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | ឃ្លាំងសម្ងាត់កូតា និងការបន្តការថតរូប                                                                                                                   |
-| `domain/assessment/`                                           | ការវាយតម្លៃគំរូ (អ្នកវាយតម្លៃ អ្នកចាត់ថ្នាក់ អ្នកព្យាបាលដោយខ្លួនឯង)                                                                                         |
-| `server/authz/`                                                | បំពង់ផ្តល់ការអនុញ្ញាត និងផ្លូវការពារ (`routeGuard.ts`) — មើល [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
-| `server/origin/`, `server/cors/`                               | ដំណោះស្រាយដើម Public/MCP/WS និង CORS — សូមមើល [CORS.md](../security/CORS.md)                                                                       |
-| `server/ws/`                                                   | ផ្ទាំងគ្រប់គ្រងផ្ទាល់ WebSocket server                                                                                                                |
-| `shared/components/`                                           | សមាសធាតុនៃផ្ទាំងគ្រប់គ្រង និងអាដាប់ទ័រលើ `packages/ui-kit` — សូមមើល [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                 |
-| `shared/constants/`                                            | កាតាឡុកអ្នកផ្តល់សេវា (`providers.ts`), យុទ្ធសាស្រ្តកំណត់ផ្លូវ , ឧបករណ៍ CLI, ផែនទីរូបតំណាង , បញ្ជីបឋមកថាបដិសេធ , …                                                 |
-| `shared/validation/`                                           | គ្រោងការណ៍Zod និងជំនួយការផ្ទៀងផ្ទាត់                                                                                                                   |
-| `shared/utils/`                                                | ឧបករណ៍បំបែកសៀគ្វី, ការផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវ API, ការអស់ពេលទៅយក, ទង់មុខងារ, ...                                                                            |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | ឧបករណ៍កណ្តាលចូលជជែក, អ្នកជំនួយបណ្តាញ, សេវាកម្មអតិថិជន, ទំពក់ React                                                                                         |
+| ផ្លូវ                                                            | គោលបំណង                                                                                                                                   |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | ម៉ាស៊ីនគោលនយោបាយ                                                                                                                            |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ការសម្រេចចិត្តត្រលប់មកវិញ គោលការណ៍ចាក់សោរ ច្បាប់ចំណាយ                                                                                               |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | ឃ្លាំងសម្ងាត់កូតា និងការបន្តការថតរូប                                                                                                             |
+| `domain/assessment/`                                           | ការវាយតម្លៃគំរូ (អ្នកវាយតម្លៃ អ្នកចាត់ថ្នាក់ អ្នកព្យាបាលដោយខ្លួនឯង)                                                                                   |
+| `server/authz/`                                                | បំពង់ផ្តល់សិទ្ធិ និងផ្លូវការពារ (`routeGuard.ts`) — មើល [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | ដំណោះស្រាយដើម Public/MCP/WS និង CORS — សូមមើល [CORS.md](../security/CORS.md)                                                                 |
+| `server/ws/`                                                   | ផ្ទាំងគ្រប់គ្រងផ្ទាល់ WebSocket server                                                                                                          |
+| `shared/components/`                                           | សមាសធាតុនៃផ្ទាំងគ្រប់គ្រង និងអាដាប់ទ័រលើ `packages/ui-kit` — សូមមើល [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                           |
+| `shared/constants/`                                            | កាតាឡុកអ្នកផ្តល់សេវា (`providers.ts`), យុទ្ធសាស្រ្តកំណត់ផ្លូវ , ឧបករណ៍ CLI, ផែនទីរូបតំណាង , បញ្ជីបឋមកថាបដិសេធ , …                                           |
+| `shared/validation/`                                           | គ្រោងការណ៍Zod និងជំនួយការផ្ទៀងផ្ទាត់                                                                                                             |
+| `shared/utils/`                                                | ឧបករណ៍បំបែកសៀគ្វី, ការផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវ API, ការអស់ពេលទៅយក, ទង់មុខងារ, ...                                                                      |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | ឧបករណ៍កណ្តាលចូលជជែក, អ្នកជំនួយបណ្តាញ, សេវាកម្មអតិថិជន, ទំពក់ React                                                                                   |
 
 ---
 
@@ -560,8 +560,9 @@ PR បន្ថែមបំណែកមួយជំនួសឱ្យការ�
 | ផ្លូវ                                                | គោលបំណង                                                                                                        |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | គំនូសតាង Helm (`Chart.yaml`, `values.yaml`, templates for deployment, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | កែប្រែមូលដ្ឋាន (ទំហំឈ្មោះ ការដាក់ពង្រាយ សេវាកម្ម PVC ការកំណត់រចនាសម្ព័ន្ធ `secret.example.yaml`)                            |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ការត្រួតលើគ្នាដោយចង្កោម (បញ្ចូល ថ្នាក់ផ្ទុក ធនធាន ការស៊ើបអង្កេត)                                                          |
+| `deploy/kubernetes/base/`                          | ប្ដូរមូលដ្ឋាន (namespace, deployment, service, PVC, configmap, network policy, `secret.example.yaml`)             |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ការត្រួតលើគ្នាដោយចង្កោម (ថ្នាក់ផ្ទុក ធនធាន ការស៊ើបអង្កេត)                                                               |
+| `deploy/kubernetes/components/`                    | ជ្រើសរើស Ingress សម្រាប់ ingress-nginx ឬ Traefik ដែលនីមួយៗមានច្បាប់អនុញ្ញាត NetworkPolicy របស់វា។                       |
 
 សូមមើល [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

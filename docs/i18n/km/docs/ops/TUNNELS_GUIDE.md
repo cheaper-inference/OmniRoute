@@ -16,11 +16,11 @@ OmniRoute អាចបង្ហាញម៉ាស៊ីនមេក្នុង�
 
 ## ទិដ្ឋភាពទូទៅនៃប្រព័ន្ធខាងក្រោយ
 
-| ប្រព័ន្ធខាងក្រោយ            | ភាពអចិន្ត្រៃយ៍                                       | តម្លៃ                                    | ការរៀបចំ                                                |
-| --------------------------- | ---------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------- |
-| **Cloudflare Quick Tunnel** | បណ្ដោះអាសន្ន (URL ផ្លាស់ប្ដូររាល់ពេលចាប់ផ្ដើមឡើងវិញ) | ឥតគិតថ្លៃ                                | មិនត្រូវការរៀបចំ — ដំឡើង `cloudflared` ដោយស្វ័យប្រវត្តិ |
-| **ngrok**                   | មានស្ថិរភាពនៅពេលបានកំណត់គម្រោងបង់ប្រាក់ ឬ domain ថេរ | កម្រិតឥតគិតថ្លៃ + បង់ប្រាក់              | តម្រូវឱ្យមានគណនី ngrok + authtoken                      |
-| **Tailscale Funnel**        | មានស្ថិរភាពតាម node នីមួយៗនៅក្នុង tailnet របស់អ្នក   | ឥតគិតថ្លៃសម្រាប់ការប្រើប្រាស់ផ្ទាល់ខ្លួន | តម្រូវឱ្យដំឡើង Tailscale + login + Funnel ACL           |
+| ប្រព័ន្ធខាងក្រោយ                | ភាពអចិន្ត្រៃយ៍                                   | តម្លៃ                          | ការរៀបចំ                                       |
+| --------------------------- | -------------------------------------------- | ----------------------------- | --------------------------------------------- |
+| **Cloudflare Quick Tunnel** | បណ្ដោះអាសន្ន (URL ផ្លាស់ប្ដូររាល់ពេលចាប់ផ្ដើមឡើងវិញ)   | ឥតគិតថ្លៃ                       | មិនត្រូវការរៀបចំ — ដំឡើង `cloudflared` ដោយស្វ័យប្រវត្តិ |
+| **ngrok**                   | មានស្ថិរភាពនៅពេលបានកំណត់គម្រោងបង់ប្រាក់ ឬ domain ថេរ | កម្រិតឥតគិតថ្លៃ + បង់ប្រាក់          | តម្រូវឱ្យមានគណនី ngrok + authtoken                |
+| **Tailscale Funnel**        | មានស្ថិរភាពតាម node នីមួយៗនៅក្នុង tailnet របស់អ្នក   | ឥតគិតថ្លៃសម្រាប់ការប្រើប្រាស់ផ្ទាល់ខ្លួន | តម្រូវឱ្យដំឡើង Tailscale + login + Funnel ACL     |
 
 ការអនុវត្តទាំងនេះស្ថិតនៅក្នុង `src/lib/cloudflaredTunnel.ts`,
 `src/lib/ngrokTunnel.ts` និង `src/lib/tailscaleTunnel.ts`។ ទាំងបីត្រឡប់
@@ -115,12 +115,12 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ### អថេរបរិស្ថានជាជម្រើស
 
-| អថេរ                                                 | គោលបំណង                                                                                                                                                                                        |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARED_BIN`                                    | កំណត់ជាន់លើផ្លូវទៅកាន់ binary។ ប្រសិនបើបានកំណត់ និងត្រឹមត្រូវ OmniRoute នឹងប្រើវាជំនួសឱ្យការទាញយក។                                                                                             |
-| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | ពិធីការដឹកជញ្ជូន (លំនាំដើម `http2`; ក៏គាំទ្រ `quic`, `auto` ផងដែរ)។                                                                                                                            |
+| អថេរ                                                 | គោលបំណង                                                                                                                                                                  |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARED_BIN`                                    | កំណត់ជាន់លើផ្លូវទៅកាន់ binary។ ប្រសិនបើបានកំណត់ និងត្រឹមត្រូវ OmniRoute នឹងប្រើវាជំនួសឱ្យការទាញយក។                                                                                          |
+| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | ពិធីការដឹកជញ្ជូន (លំនាំដើម `http2`; ក៏គាំទ្រ `quic`, `auto` ផងដែរ)។                                                                                                               |
 | `CLOUDFLARED_CONFIG`                                 | ផ្លូវទៅកាន់ `config.yml` របស់ cloudflared ដែលគ្រប់គ្រងក្នុងមូលដ្ឋាន។ នៅពេលកំណត់ OmniRoute នឹងដំណើរការ tunnel **ដែលមានឈ្មោះ/អចិន្ត្រៃយ៍** (`tunnel --config <path> run`) ជំនួសឱ្យ quick tunnel។ |
-| `CLOUDFLARED_HOSTNAME`                               | កំណត់ជាន់លើ hostname សាធារណៈដែលបានរាយការណ៍របស់ tunnel ដែលមានឈ្មោះ (ឧ. `ai.example.com`)។ នៅពេលមិនបានកំណត់ វានឹងអានពី hostname `ingress` ដំបូងក្នុង config។                                     |
+| `CLOUDFLARED_HOSTNAME`                               | កំណត់ជាន់លើ hostname សាធារណៈដែលបានរាយការណ៍របស់ tunnel ដែលមានឈ្មោះ (ឧ. `ai.example.com`)។ នៅពេលមិនបានកំណត់ វានឹងអានពី hostname `ingress` ដំបូងក្នុង config។                             |
 
 ## 2. ngrok
 
@@ -167,37 +167,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` សម្របសម្រួល CLI `tailscale` របស់ប្រព័ន្ធ ដើម្បីបើកបង្ហាញ port របស់ API local តាមរយៈ **Funnel** (ច្រកចេញទៅអ៊ីនធឺណិតសាធារណៈរបស់ Tailscale សម្រាប់ serve)។ វាគាំទ្រវដ្ដជីវិតពេញលេញ៖ ដំឡើង ចូលគណនី ចាប់ផ្ដើម daemon បើក និងបិទ។
+`src/lib/tailscaleTunnel.ts` រៀបចំប្រព័ន្ធ `tailscale` CLI ដើម្បីបង្ហាញច្រក API មូលដ្ឋានតាមរយៈ** ចីវលោ** (អ៊ិនធឺណិតសាធារណៈរបស់Tailscale សម្រាប់បម្រើ) ។ វាគាំទ្រវដ្តជីវិតពេញលេញ៖ ដំឡើង, ចូល, ចាប់ផ្តើមដេមិន, បើក, បិទ។
 
-ការអនុវត្តនេះហៅ `tailscale funnel --bg <port>` (របៀបផ្ទៃខាងក្រោយ)។ URL សាធារណៈមានទម្រង់ `https://<machine>.<tailnet>.ts.net/`។
+ការអនុវត្តបានហៅ `tailscale funnel --bg <port>` (របៀបផ្ទៃខាងក្រោយ) ។ URL សាធារណៈមានរូបរាង `https://<machine>.<tailnet>.ts.net/`។
 
 ### តម្រូវការជាមុន
 
-1. ដំឡើង Tailscale (ឬអនុញ្ញាតឱ្យ OmniRoute ដំឡើងវា — សូមមើល endpoint `install` ខាងក្រោម)។
-2. ចូលគណនី (`tailscale login` ឬតាមរយៈ endpoint `login` របស់ OmniRoute)។
-3. បើក Funnel សម្រាប់ tailnet របស់អ្នកនៅក្នុង console គ្រប់គ្រងរបស់ Tailscale៖
-   <https://login.tailscale.com/admin/settings/features>។
+1. ដំឡើង Tailscale (ឬអនុញ្ញាតឱ្យ OmniRoute ធ្វើវា — មើលចំណុចបញ្ចប់ `install` ខាងក្រោម) ។
+2. ចូល (`tailscale login` ឬតាមរយៈចំណុចបញ្ចប់ `login` របស់ OmniRoute) ។
+3. បើកដំណើរការ Funnel សម្រាប់កន្ទុយរបស់អ្នកនៅក្នុងកុងសូលគ្រប់គ្រង Tailscale ៖
+   <https://login.tailscale.com/admin/settings/features>.
 
-នៅលើ Linux និង macOS daemon (`tailscaled`) ត្រូវការ `sudo` ដើម្បីគ្រប់គ្រង។ endpoint ប្រភេទ POST ទទួលយក field `sudoPassword` ជាជម្រើស ដែលត្រូវបានបញ្ជូនបន្តទៅឃ្លាំងសម្ងាត់ពាក្យសម្ងាត់ MITM របស់ OmniRoute (`getCachedPassword` / `setCachedPassword`) សម្រាប់រយៈពេលនៃការហៅនោះ។ Windows ប្រើការដំឡើង service លំនាំដើមនៅ `C:\Program Files\Tailscale\tailscale.exe`។
+នៅលើ Linux និង macOS ដេមិន (`tailscaled`) ទាមទារ `sudo` ដើម្បីគ្រប់គ្រង។ ចំណុចបញ្ចប់ POST ទទួលយកវាល `sudoPassword` ស្រេចចិត្ត ដែលត្រូវបានបញ្ជូនទៅឃ្លាំងសម្ងាត់ MITM របស់ OmniRoute(`getCachedPassword` / `setCachedPassword`) សម្រាប់រយៈពេលនៃការហៅទូរសព្ទ។ Windows ប្រើសេវាកម្មលំនាំដើមដំឡើងនៅ `C:\Program Files\Tailscale\tailscale.exe`។
 
-### REST endpoints
+### អ្វីដែលបើកនិងបញ្ឈប់ការផ្លាស់ប្តូរ
 
-Tailscale មានផ្ទៃមុខងារទូលំទូលាយជាង backend ផ្សេងទៀត ពីព្រោះការដំឡើង ការចូលគណនី daemon និង tunnel គឺជាកិច្ចការដាច់ដោយឡែកពីគ្នា។
+OmniRoute គ្រប់គ្រងធាតុមួយនៅក្នុង Tailscale: `/` នៅលើច្រក 443 ដោយចង្អុលទៅច្រក API របស់វា។
 
-| Endpoint                              | Method | គោលបំណង                                                                 |
-| ------------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | ស្ថានភាព tunnel សរុប (`phase`, `tunnelUrl`, `apiUrl`, ជាដើម)            |
-| `/api/tunnels/tailscale/check`        | `GET`  | ការត្រួតពិនិត្យកម្រិតទាប៖ បានដំឡើង? បានចូលគណនី? daemon កំពុងដំណើរការ?   |
-| `/api/tunnels/tailscale/install`      | `POST` | ដំឡើង Tailscale (ព្រឹត្តិការណ៍វឌ្ឍនភាពដែល stream តាម SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | ចាប់ផ្ដើម `tailscaled` នៅលើ Linux/macOS                                 |
-| `/api/tunnels/tailscale/login`        | `POST` | ចាប់ផ្ដើមលំហូរចូលគណនី; ត្រឡប់ `authUrl` សម្រាប់បើកក្នុង browser         |
-| `/api/tunnels/tailscale/enable`       | `POST` | ចាប់ផ្ដើម Funnel សម្រាប់ port របស់ API                                  |
-| `/api/tunnels/tailscale/disable`      | `POST` | បញ្ឈប់ Funnel                                                           |
+**បើក** បើកធាតុនោះ។ នៅពេលដែលច្រក 443 ត្រូវបានប្រើប្រាស់រួចហើយដោយធាតុ Tailscale ផ្សេងទៀត ឬនៅពេលដែលធាតុបច្ចុប្បន្នមិនអាចអានបាន វាឆ្លើយតប `409` ដោយហេតុផល និងគ្មានអ្វីផ្លាស់ប្តូរទេ។
 
-endpoint ទាំងអស់របស់ Tailscale តម្រូវឱ្យមានការផ្ទៀងផ្ទាត់សិទ្ធិគ្រប់គ្រង (សូមមើល `routeUtils.ts ::
-requireTailscaleAuth`)។
+**ឈប់** បិទធាតុនោះ បន្ទាប់មកអានធាតុម្តងទៀតដើម្បីបញ្ជាក់វា។ ប្រសិនបើមិនអាចបញ្ជាក់បានទេ វាឆ្លើយ `500` ផ្លូវរូងក្រោមដីនៅតែសម្គាល់ថាបានបើក ហើយអ្នកអាចពិនិត្យមើលស្ថានភាពដោយប្រើ `tailscale funnel status`។ ចំលើយមានពីរផ្នែកទៀត៖
 
-ឧទាហរណ៍នៃការបើក៖
+| វាល      | តម្លៃ             | អត្ថន័យ                                                                   |
+| -------- | ---------------- | ----------------------------------------------------------------------- |
+| `funnel` | `closed`         | Funnel ត្រូវបានបិទ                                                         |
+| `funnel` | `closed_port`    | Funnel ត្រូវបានបិទ ហើយ Funnel ឥឡូវនេះត្រូវបានបិទសម្រាប់ច្រកទាំងមូល 443              |
+| `funnel` | `open_elsewhere` | ធាតុរបស់OmniRoute ត្រូវបានបិទ ប៉ុន្តែមួយទៀតរក្សាច្រក 443 បើក                       |
+| `daemon` | `stopped`        | OmniRoute បានចាប់ផ្តើម `tailscaled` ហើយវាបានបញ្ចប់                          |
+| `daemon` | `not_ours`       | OmniRoute មិនបានចាប់ផ្តើម `tailscaled` ដូច្នេះវានៅតែបន្តដំណើរការ               |
+| `daemon` | `needs_password` | OmniRoute បានចាប់ផ្តើម `tailscaled` ប៉ុន្តែត្រូវការ `sudoPassword` ដើម្បីបញ្ឈប់វា។ |
+| `daemon` | `unverified`     | វាមិនប្រាកដថា OmniRoute បានចាប់ផ្តើម `tailscaled` ឬថាវាបានបញ្ចប់នោះទេ។        |
+| `daemon` | `kept_in_use`    | OmniRoute បានចាប់ផ្តើម `tailscaled` ប៉ុន្តែមានអ្វីផ្សេងទៀតត្រូវបានបម្រើតាមរយៈវា។   |
+
+នៅលើ Windows Tailscale គឺជាសេវាកម្មរបស់ម៉ាស៊ីនទាំងមូល ហើយ OmniRoute មិនដែលបញ្ឈប់វាទេ។
+
+### ចំណុចបញ្ចប់REST
+
+Tailscale មានផ្ទៃដែលសម្បូរបែបជាងផ្នែកខាងក្រោយផ្សេងទៀត ដោយសារតែការដំឡើង ការចូល ដេមិន និងផ្លូវរូងក្រោមដីគឺជាកង្វល់ដាច់ដោយឡែក។
+
+| ចំណុចបញ្ចប់                               | វិធីសាស្រ្ត | គោលបំណង                                                       |
+| ------------------------------------- | ------- | ------------------------------------------------------------ |
+| `/api/tunnels/tailscale`              | `GET`   | ស្ថានភាពផ្លូវរូងក្រោមដីសរុប (`phase`, `tunnelUrl`, `apiUrl`។ល។)     |
+| `/api/tunnels/tailscale/check`        | `GET`   | ការត្រួតពិនិត្យកម្រិតទាប៖ ដំឡើងហើយឬនៅ? ចូល? ដេមិនកំពុងរត់?                |
+| `/api/tunnels/tailscale/install`      | `POST`  | ដំឡើង Tailscale (ព្រឹត្តិការណ៍វឌ្ឍនភាពដែលផ្សាយដោយ SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | ចាប់ផ្តើម `tailscaled` នៅលើ Linux/macOS                        |
+| `/api/tunnels/tailscale/login`        | `POST`  | ចាប់ផ្តើមលំហូរចូល; ត្រឡប់ `authUrl` ដើម្បីបើកនៅក្នុងកម្មវិធីរុករក           |
+| `/api/tunnels/tailscale/enable`       | `POST`  | ចាប់ផ្តើម Funnel សម្រាប់ច្រក API                                  |
+| `/api/tunnels/tailscale/disable`      | `POST`  | បញ្ឈប់ Funnel                                                  |
+
+ចំណុចបញ្ចប់ Tailscale ទាំងអស់ទាមទារសិទ្ធិគ្រប់គ្រង (សូមមើល `routeUtils.ts :: requireTailscaleAuth`) ។
+
+ឧទាហរណ៍បើក៖
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -206,29 +226,29 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-ប្រសិនបើ Funnel មិនត្រូវបានបើកនៅក្នុង console គ្រប់គ្រងទេ ចម្លើយតបនឹងរួមបញ្ចូល `funnelNotEnabled: true` ព្រមទាំង `enableUrl` សម្រាប់បើកក្នុង browser។
+ប្រសិនបើ Funnel មិនត្រូវបានបើកនៅក្នុងកុងសូលអ្នកគ្រប់គ្រងទេ ការឆ្លើយតបរួមមាន `funnelNotEnabled: true` បូក `enableUrl` ដើម្បីបើកនៅក្នុងកម្មវិធីរុករក។
 
-### env vars ជាជម្រើស
+### ជម្រើស env vars
 
-| អថេរ            | គោលបំណង                                 |
-| --------------- | --------------------------------------- |
-| `TAILSCALE_BIN` | កំណត់ជំនួស path របស់ binary `tailscale` |
+| អថេរ            | គោលបំណង                    |
+| --------------- | ------------------------- |
+| `TAILSCALE_BIN` | បដិសេធផ្លូវគោលពីរ `tailscale` |
 
 ## សង្ខេបចំណុចបញ្ចប់
 
-| ចំណុចបញ្ចប់                           | វិធីសាស្រ្ត | រាងកាយ                              | សិទ្ធិ       |
-| ------------------------------------- | ----------- | ----------------------------------- | ------------ |
-| `/api/tunnels/cloudflared`            | `GET`       | —                                   | ការគ្រប់គ្រង |
-| `/api/tunnels/cloudflared`            | `POST`      | `{action: "enable" \| "disable"}`   | ការគ្រប់គ្រង |
-| `/api/tunnels/ngrok`                  | `GET`       | —                                   | ការគ្រប់គ្រង |
-| `/api/tunnels/ngrok`                  | `POST`      | `{action, authToken?}`              | ការគ្រប់គ្រង |
-| `/api/tunnels/tailscale`              | `GET`       | —                                   | ការគ្រប់គ្រង |
-| `/api/tunnels/tailscale/check`        | `GET`       | —                                   | ការគ្រប់គ្រង |
-| `/api/tunnels/tailscale/install`      | `POST`      | `{sudoPassword?}` (SSE)             | ការគ្រប់គ្រង |
-| `/api/tunnels/tailscale/start-daemon` | `POST`      | `{sudoPassword?}`                   | ការគ្រប់គ្រង |
-| `/api/tunnels/tailscale/login`        | `POST`      | `{hostname?}`                       | ការគ្រប់គ្រង |
-| `/api/tunnels/tailscale/enable`       | `POST`      | `{sudoPassword?, hostname?, port?}` | ការគ្រប់គ្រង |
-| `/api/tunnels/tailscale/disable`      | `POST`      | `{sudoPassword?}`                   | ការគ្រប់គ្រង |
+| ចំណុចបញ្ចប់                               | វិធីសាស្រ្ត | រាងកាយ                              | សិទ្ធិ       |
+| ------------------------------------- | ------- | ----------------------------------- | --------- |
+| `/api/tunnels/cloudflared`            | `GET`   | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | ការគ្រប់គ្រង |
+| `/api/tunnels/ngrok`                  | `GET`   | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale`              | `GET`   | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | ការគ្រប់គ្រង |
 
 មិនមានចំណុចបញ្ចប់ `/api/settings/tunnels` កណ្តាល — ផ្នែកខាងក្រោយនីមួយៗឯករាជ្យទេ។
 
@@ -284,11 +304,15 @@ OmniRoute ព្យាយាមដំឡើងដោយស្វ័យប្រ�
 
 ### "មាត្រដ្ឋានកន្ទុយ៖ ចីវលោមិនត្រូវបានបើកទេ"
 
-នៅពេលដែលការឆ្លើយតបដែលអាចអនុញ្ញាតបានរួមបញ្ចូល `funnelNotEnabled: true` Funnel ត្រូវបានបិទសម្រាប់ tailnet របស់អ្នក។ បើក `enableUrl` ត្រឡប់មកវិញ (ឬទំព័រមុខងារកុងសូលអ្នកគ្រប់គ្រង) ហើយបិទបើក Funnel ។
+នៅពេលដែលការឆ្លើយតបដែលអនុញ្ញាតរួមមាន `funnelNotEnabled: true` Funnel ត្រូវបានបិទសម្រាប់ tailnet របស់អ្នក។ បើក `enableUrl` ត្រឡប់មកវិញ (ឬទំព័រមុខងារកុងសូលអ្នកគ្រប់គ្រង) ហើយបិទបើក Funnel ។
+
+### "ច្រក 443 ត្រូវបានប្រើប្រាស់រួចហើយដោយធាតុ Tailscale ផ្សេងទៀត"
+
+ដំណើរការ `tailscale serve status` ដើម្បីមើលអ្វីដែលប្រើច្រក 443។ ផ្លាស់ទីធាតុនោះទៅច្រកផ្សេងទៀត ឬបិទវា បន្ទាប់មកបើកដំណើរការ Funnel ម្តងទៀត។
 
 ### ផ្លូវរូងក្រោមដី URL ផ្លាស់ប្តូរបំបែក OAuth
 
-ប្រើ ngrok ជាមួយដែនដែលបានបម្រុងទុក ឬ Tailscale Funnel (ទាំងពីរមានស្ថេរភាពក្នុងមួយថ្នាំង)។ Cloudflare Quick Tunnels គឺមានលក្ខណៈស្មុគ្រស្មាញដោយការរចនា ហើយមិនត្រូវបានណែនាំសម្រាប់ការហៅត្រឡប់ OAuth ដែលមានអាយុកាលយូរនោះទេ។
+ប្រើ ngrok ជាមួយដែនដែលបានបម្រុងទុក ឬ Tailscale Funnel (ទាំងពីរមានស្ថេរភាពក្នុងមួយថ្នាំង) ។ Cloudflare Quick Tunnels គឺមានលក្ខណៈស្មុគ្រស្មាញដោយការរចនា ហើយមិនត្រូវបានណែនាំសម្រាប់ការហៅត្រឡប់ OAuth ដែលមានអាយុកាលយូរនោះទេ។
 
 ### ការអនុញ្ញាតត្រូវបានបដិសេធនៅលើ Linux/macOS សម្រាប់ Tailscale
 

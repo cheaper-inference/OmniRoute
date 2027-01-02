@@ -12,12 +12,12 @@ Halaman ini mendokumentasikan dua jalur konfigurasi statis di bawah; keduanya me
 
 ---
 
-## Jalur 1 generator — CLI (tidak ada instalasi npm)
+## Jalur 1 generator — CLI (tanpa npm install)
 
 Direkomendasikan untuk pengguna akhir. Dikirim dengan OmniRoute. Menulis `opencode.json` di tempatnya.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

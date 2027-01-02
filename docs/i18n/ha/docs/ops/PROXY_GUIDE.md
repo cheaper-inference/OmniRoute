@@ -10,20 +10,20 @@ OmniRoute ya ƙunshi cikakken tsarin sarrafa proxy wanda ke ba ka damar bi da zi
 
 ---
 
-## Jerin Abubuwan da ke Ciki
+## Teburin Abubuwan Ciki
 
-- [Me Ya Sa Ake Amfani da Proxies?](#why-use-proxies)
-- [Bayanin Tsarin Gine-gine](#architecture-overview)
-- [Tsarin Proxy Mai Matakai 4](#4-level-proxy-system)
-- [Rajistar Proxy (CRUD)](#proxy-registry-crud)
-- [Kasuwar Proxies Kyauta ta 1proxy](#1proxy-free-proxy-marketplace)
-- [Sauya Proxy](#proxy-rotation)
-- [Kariya Daga Ganowa & Ɓoyewa](#anti-detection--stealth)
-- [Yanayin Upstream Proxy](#upstream-proxy-modes)
+- [Me yasa Amfani da Proxies?](#why-use-proxies)
+- [Bayanin Gine-gine](#architecture-overview)
+- [4-Level Proxy System](#4-level-proxy-system)
+- [Wakilci Registry (CRUD)](#proxy-registry-crud)
+- [1 Wakilin Kasuwanci Kyauta](#1proxy-free-proxy-marketplace)
+- [Juyawa wakili](#rotation-strategies)
+- [Anti-Gane & Stealth](#anti-detection--stealth)
+- [Hanyoyin Wakilci na Upstream](#upstream-proxy-modes)
 - [Dashboard UI](#dashboard-ui)
-- [Manazartar API](#api-reference)
-- [Environment Variables](#environment-variables)
-- [Warware Matsaloli](#troubleshooting)
+- [API Reference](#api-reference)
+- [Canje-canjen Muhalli](#environment-variables)
+- [Shirya matsala](#troubleshooting)
 
 ---
 

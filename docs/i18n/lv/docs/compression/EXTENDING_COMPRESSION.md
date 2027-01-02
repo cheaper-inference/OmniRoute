@@ -561,35 +561,15 @@ kontroli (`check:compression-budget`).
 
 ## Izvades stila pievienošana
 
-Izvades stili (skatiet [rokasgrāmatas kataloga tabulu](./COMPRESSION_GUIDE.md#output-styles-catalog))
-ir ievades dziņu analogs atbildes pusē: tā vietā, lai saspiestu jūsu
-sūtīto saturu, tie norāda modelim veidot ekonomiskāku izvadi. Reģistrs ir
-`OUTPUT_STYLE_CATALOG` failā `open-sse/services/compression/outputStyles/catalog.ts`, un
-**viens kataloga ieraksts ir visa funkcionalitāte**: injektors, informācijas paneļa iestatījumu panelis,
-noturīgā glabāšana un telemetrija izmanto kataloga uzskaitījumu — nav neviena cita saraksta, kas būtu jāatjaunina.
+Izvades stili (skatiet [ceļveža kataloga tabulu](./COMPRESSION_GUIDE.md#output-styles-catalog) ) ir ievades dzinēju atbildes līdzinieks: tā vietā, lai saspiestu nosūtīto, tie norāda modelim ražot lētāku izvadi. Reģistrs ir `OUTPUT_STYLE_CATALOG` `open-sse/services/compression/outputStyles/catalog.ts`, un** viens kataloga ieraksts ir visa funkcija** : inžektors, informācijas paneļa iestatījumu panelis, noturība un telemetrija uzskaita katalogu — nav cita saraksta, ko atjaunināt.
 
-1. **Pievienojiet vienu ierakstu `OUTPUT_STYLE_CATALOG`** ar `id`, `label`, `description` un
-   trim līmeņiem angļu valodā (`lite`, `full`, `ultra`). Katram līmenim jābeidzas ar
-   `${SHARED_BOUNDARIES}`, lai kods, ceļi, komandas, kļūdas un URL paliktu nemainīti.
-   Instrukcijas tekstam jābūt **statiskam un deterministiskam** katrai
-   `(id, level, language)` kombinācijai — `${SHARED_BOUNDARIES}` ir vienīgā atļautā interpolācija.
-2. **Iztulkojiet to.** Iekļaujiet vismaz `pt-BR` bloku zem `i18n`; `ponytail` un
-   `i-have-adhd` (en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi) ir struktūras paraugi. Apzināti
-   vienas valodas stilam tā vietā iestatiet `locale` (piemēram, `terse-cjk` → `zh`), un tad tas
-   tiek piedāvāts tikai šajā lokalizācijā.
-3. **Atjauniniet matricas aizsargtestu** — pievienojiet stila valodas `BASELINE_LANGUAGES` failā
-   `tests/unit/compression/output-styles-i18n-matrix.test.ts`. Pārbaude noraida jebkuru jaunu
-   stilu, kas nav ierobežots ar lokalizāciju un kam trūkst nepieciešamo tulkojumu, ja vien tam nav
-   skaidri norādīta `KNOWN_ENGLISH_ONLY` vērtība ar izsekošanas pieteikumu.
-4. **Pievienojiet katram stilam atsevišķu testu**, par paraugu izmantojot
-   `tests/unit/compression/i-have-adhd-catalog.test.ts`: kataloga struktūra, robežu
-   klauzula katram līmenim un enkura pārbaude, kas apliecina, ka katrs tulkojums ir rakstīts attiecīgajā
-   valodā, nevis nokopēts no angļu valodas.
-5. **Attiecinājums**: ja stils ir pielāgots no augšupstraumes projekta, norādiet tā autorību
-   avota komentārā pie ieraksta (piemēram, `i-have-adhd` → ayghri/i-have-adhd, MIT) — tas pats
-   noteikums, kas minēts iepriekš sadaļā "Augšupstraumes projekta iedvesmota uzlabojuma ierosināšana".
+1. **Pievienojiet vienu ierakstu `OUTPUT_STYLE_CATALOG`** ar `id`, `label`, `description` un trīs angļu valodas `levels` (`lite`, `full`, `ultra`). Katram līmenim ir jābeidzas ar `${SHARED_BOUNDARIES}`, tāpēc kods, ceļi, komandas, kļūdas un URLs paliek burtiski. Instrukcijas tekstam jābūt** statisks un deterministisks** per `(id, level, language)` — `${SHARED_BOUNDARIES}` ir vienīgā atļautā interpolācija.
+2. **Tulko to.** Nosūtiet vismaz `pt-BR` bloku zem `i18n`; `ponytail` un `i-have-adhd` (en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi) ir atsauces forma. Apzināti vienas valodas stils tā vietā iestata `locale` (piemēram `terse-cjk` → `zh`) un pēc tam tiek piedāvāts tikai šajā lokalizācijā.
+3. **Atjauniniet matricas aizsargu** — pievienojiet stila valodas `BASELINE_LANGUAGES` `tests/unit/compression/output-styles-i18n-matrix.test.ts`. Vārtiem neizdodas neviens jauns stils, kas nav saistīts ar lokalizāciju, bez nepieciešamajiem tulkojumiem, ja vien tajā nav ietverts skaidrs `KNOWN_ENGLISH_ONLY` ieraksts ar izsekošanas problēmu.
+4. **Pievienojiet katra stila testu** veidots pēc `tests/unit/compression/i-have-adhd-catalog.test.ts`: kataloga forma, robežu klauzula katrā līmenī un enkurs, kas apliecina, ka katrs tulkojums ir rakstīts savā valodā, nevis kopētajā angļu valodā.
+5. **Attiecinājums** : ja stils ir pielāgots no augšupejoša projekta, norādiet to avota komentārā par ierakstu (piem. `i-have-adhd` → ayghri/i-have-adhd, MIT) — to pašu noteikumu kā "Iepriekšējā straumes iedvesmota uzlabojuma ierosināšana".
 
-Nav nepieciešamas lietotāja saskarnes, shēmas vai telemetrijas izmaiņas — šie komponenti tiek atveidoti no kataloga.
+Nav nepieciešamas nekādas UI, shēmas vai telemetrijas izmaiņas — šīs virsmas tiek renderētas no kataloga.
 
 ---
 

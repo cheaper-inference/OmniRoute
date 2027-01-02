@@ -12,16 +12,16 @@ OmniRoute turi visavertę tarpinių serverių valdymo sistemą, leidžiančią n
 
 ## Turinys
 
-- [Kodėl verta naudoti tarpinius serverius?](#why-use-proxies)
+- [Kodėl naudoti tarpinius serverius?](#why-use-proxies)
 - [Architektūros apžvalga](#architecture-overview)
-- [4 lygių tarpinių serverių sistema](#4-level-proxy-system)
-- [Tarpinių serverių registras (CRUD)](#proxy-registry-crud)
-- [Nemokama „1proxy“ prekyvietė](#1proxy-free-proxy-marketplace)
-- [Tarpinių serverių rotacija](#proxy-rotation)
-- [Apsauga nuo aptikimo ir maskavimas](#anti-detection--stealth)
-- [Išorinių tarpinių serverių režimai](#upstream-proxy-modes)
-- [Valdymo skydelio sąsaja](#dashboard-ui)
-- [API žinynas](#api-reference)
+- [4 lygių tarpinio serverio sistema](#4-level-proxy-system)
+- [Tarpinio serverio registras (CRUD)](#proxy-registry-crud)
+- [1 tarpinio serverio nemokama prekyvietė](#1proxy-free-proxy-marketplace)
+- [Tarpinio serverio rotacija](#rotation-strategies)
+- [Aptikimo apsauga ir slaptumas](#anti-detection--stealth)
+- [Prieš srovę tarpinio serverio režimai](#upstream-proxy-modes)
+- [Prietaisų skydelis UI](#dashboard-ui)
+- [API nuoroda](#api-reference)
 - [Aplinkos kintamieji](#environment-variables)
 - [Trikčių šalinimas](#troubleshooting)
 

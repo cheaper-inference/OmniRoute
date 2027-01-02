@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ npm run lint
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ npm run lint
 **फोकस गरिएको लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-परिवर्तनले संकलन, स्ट्यान्डअलोन असेंबली, सम्पत्ति, वा रनटाइम बन्डलिङलाई असर गर्दा मात्र स्थानीय रूपमा `npm run build` प्रयोग गर्नुहोस्। release/deploy प्रमाणीकरणको लागि मात्र `npm run build:release` प्रयोग गर्नुहोस्। CI को निर्माण अन्तिम क्रस-प्लेटफर्म संकेत हो; प्लेटफर्म-विशिष्ट Electron परिवर्तनहरू मिल्दो फोकस निर्माण वा धुम्रपान प्रमाण चाहिन्छ।
+परिवर्तनले संकलन, स्ट्यान्डअलोन असेम्ब्ली, सम्पत्ति, वा रनटाइम बन्डलिङलाई असर गर्दा मात्र स्थानीय रूपमा `npm run build` प्रयोग गर्नुहोस्। release/deploy प्रमाणीकरणको लागि मात्र `npm run build:release` प्रयोग गर्नुहोस्। CI को निर्माण अन्तिम क्रस-प्लेटफर्म संकेत हो; प्लेटफर्म-विशिष्ट Electron परिवर्तनहरू मिल्दो फोकस निर्माण वा धुम्रपान प्रमाण चाहिन्छ।
 
 ## साझा मेसिनका लागि विकासकर्ता स्क्रिप्टहरू
 
@@ -243,11 +243,11 @@ Exit codes: सफलताका लागि `0`, validation वा promotion 
 
 ## स्थानीय लूप बनाम CI
 
-| प्रत्येक प्याचका लागि स्थानीय रूपमा चलाउनुहोस्                                 | CI ले व्यापक संकेत प्रदान गर्छ                                      |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| माथिका प्रत्यक्ष व्यवहार परीक्षणहरू र श्रेणी गेटहरू                            | शार्ड गरिएको पूर्ण युनिट सुइट र क्रमिक परीक्षणहरू                   |
-| `npm run lint`                                                                 | Vitest सुइटहरू र कभरेज/गुणस्तर र्याचेटहरू                           |
-| प्रभावित कन्ट्र्याक्टले आवश्यक ठहर्याउँदा मात्र टाइपचेक वा बिल्ड               | उत्पादन बिल्ड, सुरक्षा, दस्तावेज, निर्भरता र PR-नीति गेटहरू         |
+| प्रत्येक प्याचका लागि स्थानीय रूपमा चलाउनुहोस्                            | CI ले व्यापक संकेत प्रदान गर्छ                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| माथिका प्रत्यक्ष व्यवहार परीक्षणहरू र श्रेणी गेटहरू                         | शार्ड गरिएको पूर्ण युनिट सुइट र क्रमिक परीक्षणहरू                |
+| `npm run lint`                                                    | Vitest सुइटहरू र कभरेज/गुणस्तर र्याचेटहरू                        |
+| प्रभावित कन्ट्र्याक्टले आवश्यक ठहर्याउँदा मात्र टाइपचेक वा बिल्ड              | उत्पादन बिल्ड, सुरक्षा, दस्तावेज, निर्भरता र PR-नीति गेटहरू       |
 | स्वचालनले व्यवहार प्रमाणित गर्न नसक्दा मात्र म्यानुअल अन्तरक्रिया/लाइभ जाँचहरू | वर्कफ्लोद्वारा कन्फिगर गरिएका क्रस-जबसँग एकीकरण र प्लेटफर्म जाँचहरू |
 
 सफल केन्द्रित लूप परिवर्तन गरिएको कन्ट्र्याक्टबारेको प्रमाण हो, असम्बन्धित CI जाँचहरू

@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-เส้นทางท้องถิ่น ที่สร้างขึ้น หรือส่วนตัว (gitignor ทั้งหมด ไม่เคยคอมมิต ไม่ได้อธิบายเพิ่มเติม):
+เส้นทางท้องถิ่น สร้าง หรือส่วนตัว (gitignor ทั้งหมด ไม่เคยคอมมิต ไม่ได้อธิบายเพิ่มเติม):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ไฟล์         | วัตถุประสงค์                                                    |
 | ----------- | ------------------------------------------------------------ |
 | `AGENTS.md` | แหล่งความจริงแหล่งเดียวสำหรับผู้ช่วย AI ทุกคน: แบบแผน ประตูคุณภาพ กฎยาก |
-| `CLAUDE.md` | สันดอนเฉพาะของรหัส Claude; นำเข้า `AGENTS.md`                   |
+| `CLAUDE.md` | Claude Code– สันดอนเฉพาะ; นำเข้า `AGENTS.md`                   |
 | `GEMINI.md` | สันดอนเฉพาะราศีเมถุน ชี้กลับไปที่ `AGENTS.md`                        |
 
 คำแนะนำแบบซ้อนยังมีอยู่ถัดจากโค้ดที่อธิบาย: `open-sse/services/AGENTS.md` และ `src/lib/db/AGENTS.md`
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | การกำหนดค่าแบบสแตนด์อโลนที่มีเฉพาะคอร์ `complexity` + `max-lines-per-function` (ใช้โดยการทดสอบ)    |
 | `prettier.config.mjs` / `.prettierignore` | กฎและข้อยกเว้นของ Prettier                                                                    |
 | `.editorconfig`                           | ค่าเริ่มต้นของตัวแก้ไข (การเยื้อง 2 ช่องว่าง)                                                         |
-| `.markdownlint.json`                      | คำแนะนำ markdown ผ้าสำลี (`npm run lint:md`)                                                  |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`) ไฟล์ที่ข้ามไปใน `.markdownlint-cli2.jsonc`           |
 | `.vale.ini`                               | ที่ปรึกษาร้อยแก้วผ้าสำลี (`npm run lint:prose`) คำศัพท์ใน `.vale/`                                   |
 
 ### การทดสอบ การประเมินผล และความครอบคลุม
@@ -159,7 +159,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `.size-limit.json`                           | งบประมาณขนาดมัดรวม                                                         |
 | `.mergify.yml`                               | ผสานการกำหนดค่าคิวผสาน                                                      |
 | `.coderabbit.yaml`                           | การกำหนดค่าการตรวจสอบ CodeRabbit                                           |
-| `.cbmignore`                                 | ละเว้นรายการสำหรับดัชนีรหัส codebase-memory-mcp                                |
+| `.cbmignore`                                 | ละเว้นรายการสำหรับดัชนีโค้ด codebase-memory-mcp                                |
 | `.gitignore` / `.gitattributes` / `.mailmap` | ละเว้นกฎ การลงท้ายบรรทัด LF สำหรับสคริปต์ ข้อมูลประจำตัวผู้เขียนตามรูปแบบบัญญัติ          |
 
 ### เทมเพลตสภาพแวดล้อม สถานะ และฟีด
@@ -236,7 +236,7 @@ src/
 | ฐานข้อมูล                    | `db/` โมดูลโดเมน —, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                                  | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | การใช้งาน โควต้า และการใช้จ่าย | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | ผู้ให้บริการและรุ่น              | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth และข้อมูลรับรอง         | `oauth/` (ผู้ให้บริการ/, บริการ/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                      | `resolvePublicCred()` (เอกสารตัวดำเนินการ ไม่ให้บริการต่อสาธารณะ)                                                                                    |
+| OAuth และข้อมูลประจำตัว       | `oauth/` (ผู้ให้บริการ/, บริการ/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                      | `resolvePublicCred()` (เอกสารตัวดำเนินการ ไม่ให้บริการต่อสาธารณะ)                                                                                    |
 | ความปลอดภัยและการกำกับดูแล    | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | คุณสมบัติตัวแทน                | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | ปลั๊กอินและบริการ              | `plugins/`, `services/` (ตัวติดตั้งและผู้ดูแลบริการแบบฝัง)                                                                   | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -267,8 +267,8 @@ src/
 | `db/core.ts`          | `getDbInstance()` singleton (การทำเจอร์นัล WAL )                                                                             |
 | `db/migrations/`      | การโยกย้าย `.sql` แบบกำหนดหมายเลขและ idempotent (291 ไฟล์ในขณะที่เขียน; การกำหนดหมายเลข `check-migration-numbering.mjs` guards) |
 | `db/migrationRunner/` | นักวิ่งการอพยพ                                                                                                                |
-| `db/adapters/`        | อะแดปเตอร์ไดรเวอร์SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                                 |
-| `db/repositories/`    | การใช้งานพื้นที่เก็บข้อมูล SQLite (คอมโบ, ค่าที่ตั้งไว้ล่วงหน้าของ Playground, การกำหนดค่าการกำหนดเส้นทาง)                                   |
+| `db/adapters/`        | อะแดปเตอร์ไดรเวอร์SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                   |
+| `db/repositories/`    | การใช้งานพื้นที่เก็บข้อมูล SQLite (คอมโบ, ค่าที่ตั้งล่วงหน้าของ Playground, การกำหนดค่าการกำหนดเส้นทาง)                                     |
 | `db/<domain>.ts`      | โมดูลโดเมนประมาณ 231 โมดูล (ผู้ให้บริการ, คอมโบ, apiKeys, การตั้งค่า, การใช้งาน, …) — นำเข้าสิ่งเหล่านี้โดยตรงเสมอ                         |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
@@ -560,8 +560,9 @@ PR เพิ่มหนึ่งแฟรกเมนต์แทนการ�
 | เส้นทาง                                             | วัตถุประสงค์                                                                                             |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | แผนภูมิ Helm (`Chart.yaml`, `values.yaml`, เทมเพลตสำหรับการปรับใช้, บริการ, ทางเข้า, PVC, ความลับ, configmap) |
-| `deploy/kubernetes/base/`                          | ปรับแต่งฐาน (เนมสเปซ, การปรับใช้, บริการ, PVC, configmap, `secret.example.yaml`)                           |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | การซ้อนทับเฉพาะคลัสเตอร์ (ทางเข้า คลาสพื้นที่เก็บข้อมูล ทรัพยากร โพรบ)                                             |
+| `deploy/kubernetes/base/`                          | ปรับแต่งฐาน (เนมสเปซ, การปรับใช้, บริการ, PVC, configmap, นโยบายเครือข่าย, `secret.example.yaml`)            |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | การซ้อนทับเฉพาะคลัสเตอร์ (คลาสหน่วยเก็บข้อมูล ทรัพยากร โพรบ)                                                   |
+| `deploy/kubernetes/components/`                    | เลือกใช้ Ingress สำหรับ ingress-nginx หรือ Traefik โดยแต่ละรายการมีกฎการอนุญาต NetworkPolicy                 |
 
 ดูที่ [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 

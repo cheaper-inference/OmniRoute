@@ -8,7 +8,7 @@ OmniRoute se integrira s tri kategorije CLI alata raspoređenih na tri namjenske
 
 | Stranica       | Ruta                    | Koncept                                                                               | Računati         |
 | -------------- | ----------------------- | ------------------------------------------------------------------------------------- | ---------------- |
-| **CLI kodovi** | `/dashboard/cli-code`   | Alati za kodiranje koje usmjerite na OmniRoute (klijent → CLI → OmniRoute → davatelj) | 26               |
+| **CLI kodovi** | `/dashboard/cli-code`   | Alati za kodiranje koje usmjerite na OmniRoute (klijent → CLI → OmniRoute → davatelj) | 25               |
 | **CLI agenti** | `/dashboard/cli-agents` | Autonomni agenti koje usmjerite na OmniRoute (isti protok, širi opseg)                | 11               |
 | **ACP agenti** | `/dashboard/acp-agents` | CLIs koji OmniRoute pokreće kao backend preko stdio/ACP (obrnuti tok)                 | vidjeti registar |
 
@@ -105,15 +105,15 @@ na jednu površinu bez ostalih uzrokuje pad skupa testova umjesto neprimjetnog o
 
 ---
 
-## 1. katalog CLI koda (28 alata)
+## 1. katalog CLI koda (30 alata)
 
 Svi alati koji se pojavljuju u `/dashboard/cli-code`. Oni sa `baseUrlSupport: none` povezani su putem MITM ili ručnog vodiča umjesto prilagođene baze URL:
 
 | id                | ime                         | prodavač               | baseUrlSupport | configType            | acpSpawnable |
 | ----------------- | --------------------------- | ---------------------- | -------------- | --------------------- | ------------ |
-| Claude            | Claude kod                  | Anthropic              | puna           | okruženje             | pravi        |
+| Claude            | Claude Code                 | Anthropic              | puna           | okruženje             | pravi        |
 | kodeks            | OpenAI Codex CLI            | OpenAI                 | puna           | običaj                | pravi        |
-| zcode             | ZCode (plan kodiranja GLM ) | Z.ai                   | nijedan        | običaj                | lažno        |
+| zcode             | ZCode (plan kodiranja GLM ) | Z.ai                   | nikakav        | običaj                | lažno        |
 | cline             | Cline                       | OSS (bivši Claude Dev) | puna           | običaj                | pravi        |
 | kilo              | Šifra kilograma             | Kilo-Org               | puna           | običaj                | lažno        |
 | roo               | Rooov kod                   | Roo (OSS)              | puna           | vodič                 | lažno        |
@@ -124,7 +124,7 @@ Svi alati koji se pojavljuju u `/dashboard/cli-code`. Oni sa `baseUrlSupport: no
 | deepseek-tui      | DeepSeek TUI                | Hunter Bown (OSS)      | puna           | običaj                | lažno        |
 | kodirani kit      | CodeWhale                   | Hmbown (OSS)           | puna           | običaj                | lažno        |
 | otvoreni kod      | OpenCode                    | Anomalija (ex-SST)     | puna           | vodič                 | pravi        |
-| droid             | Tvornički droid             | Tvornica AI            | djelomičan     | vodič                 | lažno        |
+| droid             | Factory Droid               | Tvornica AI            | djelomičan     | vodič                 | lažno        |
 | ko-pilot          | GitHub Copilot CLI          | GitHub/MS              | puna           | običaj                | lažno        |
 | kursor-cli        | Cursor CLI                  | Bilo koja sfera        | djelomičan     | vodič                 | pravi        |
 | gavun             | Gavun                       | leonardcser (OSS)      | puna           | običaj                | lažno        |
@@ -133,14 +133,17 @@ Svi alati koji se pojavljuju u `/dashboard/cli-code`. Oni sa `baseUrlSupport: no
 | zdrobiti          | Crush                       | OSS (šarm)             | puna           | običaj                | lažno        |
 | qwen              | Qwen kod                    | Alibaba                | puna           | vodič                 | pravi        |
 | openclaude        | OpenClaude                  | Gitlawb (OSS)          | puna           | vodič                 | lažno        |
+| atomski kod       | AtomCode                    | AtomGit (OSS)          | puna           | vodič                 | lažno        |
+| maestral-vibra    | Mistral Vibe CLI            | Mistral AI             | puna           | običaj                | pravi        |
 | zed               | Zed                         | Zed industrije         | puna           | vodič                 | lažno        |
-| kursor            | Cursor                      | Bilo koja sfera        | nijedan        | vodič                 | lažno        |
-| antigravitacijski | Antigravity                 | Google                 | nijedan        | mitm                  | lažno        |
-| Hermes            | Hermes                      | Nous Research          | nijedan        | vodič                 | lažno        |
-| kiro              | Kiro AI                     | Amazon                 | nijedan        | mitm                  | lažno        |
+| kursor            | Cursor                      | Bilo koja sfera        | nikakav        | vodič                 | lažno        |
+| antigravitacijski | Antigravity                 | Google                 | nikakav        | mitm                  | lažno        |
+| Hermes            | Hermes                      | Nous Research          | nikakav        | vodič                 | lažno        |
+| kiro              | Kiro AI                     | Amazon                 | nikakav        | mitm                  | lažno        |
 | običaj            | Prilagođeni CLI             | —                      | puna           | graditelj po narudžbi | lažno        |
 
 Alati sa `baseUrlSupport: "partial"` prikazuju značku "⚠ Base URL parcial" na kartici nadzorne ploče.
+
 ---
 
 ## 2. CLI katalog agenata (11 alata)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` su API prvi i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos vjerodajnica treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` izvještava samo redigirano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` zadržavaju svoje lokalno SQLite ponašanje i ne zahtijevaju da poslužitelj radi.
+`providers add/import/auth/edit/remove` su API prvi i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos vjerodajnica treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` izvještava samo redigirano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` čita bazu podataka ovog stroja i ne zahtijeva da poslužitelj radi. Za udaljeni poslužitelj pogledajte [Naredbe koje ostaju na vašem računalu](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Za prilagođeni čvor kompatibilan s OpenAI ili Anthropic, priložite vjerodajnice čvoru ID koji vraća `omniroute nodes add`, koristeći `omniroute keys add "$NODE_ID" --stdin`. To zahtijeva aktivan poslužitelj i provjeru autentičnosti upravljanja za aktivni kontekst. CLI koristi `POST /api/providers`, koji potvrđuje čvor i kopira njegove postavke krajnje točke u vezu. Čvor koji nedostaje, neuspješna autorizacija ili nedostupan poslužitelj vraća pogrešku bez stvaranja lokalne rezervne vjerodajnice.
 

@@ -6,11 +6,11 @@
 
 OmniRoute integreras med tre kategorier av CLI verktyg fördelade på tre dedikerade instrumentpanelsidor:
 
-| Sida           | Rutt                    | Begrepp                                                                     | Räkna        |
-| -------------- | ----------------------- | --------------------------------------------------------------------------- | ------------ |
-| **CLI -koden** | `/dashboard/cli-code`   | Kodningsverktyg du pekar på OmniRoute (Client → CLI → OmniRoute → Provider) | 26           |
-| **CLI ombud**  | `/dashboard/cli-agents` | Autonoma agenter du pekar på OmniRoute (samma flöde, bredare räckvidd)      | 11           |
-| **ACP ombud**  | `/dashboard/acp-agents` | CLIs som OmniRoute genererar som backend via stdio/ACP (omvänt flöde)       | se registret |
+| Sida          | Rutt                    | Begrepp                                                                     | Räkna        |
+| ------------- | ----------------------- | --------------------------------------------------------------------------- | ------------ |
+| **CLI-koden** | `/dashboard/cli-code`   | Kodningsverktyg du pekar på OmniRoute (Client → CLI → OmniRoute → Provider) | 25           |
+| **CLI ombud** | `/dashboard/cli-agents` | Autonoma agenter du pekar på OmniRoute (samma flöde, bredare räckvidd)      | 11           |
+| **ACP ombud** | `/dashboard/acp-agents` | CLIs som OmniRoute genererar som backend via stdio/ACP (omvänt flöde)       | se registret |
 
 Äldre rutter omdirigerar via 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
@@ -105,13 +105,13 @@ en yta utan de andra gör att testsviten misslyckas i stället för att avvikels
 
 ---
 
-## 1. CLI Codes katalog (28 verktyg)
+## 1. CLI Codes katalog (30 verktyg)
 
 Alla verktyg som visas i `/dashboard/cli-code`. De med `baseUrlSupport: none` är anslutna via MITM eller en manuell guide istället för en anpassad bas URL:
 
 | id              | namn                     | försäljare          | baseUrlSupport | configType     | acpSpawnable |
 | --------------- | ------------------------ | ------------------- | -------------- | -------------- | ------------ |
-| claude          | Claude kod               | Anthropic           | full           | env            | sann         |
+| claude          | Claude Code              | Anthropic           | full           | env            | sann         |
 | kodex           | OpenAI Codex CLI         | OpenAI              | full           | beställnings-  | sann         |
 | zcode           | ZCode (GLM kodningsplan) | Z.ai                | ingen          | beställnings-  | falsk        |
 | cline           | Cline                    | OSS (ex-Claude Dev) | full           | beställnings-  | sann         |
@@ -124,15 +124,17 @@ Alla verktyg som visas i `/dashboard/cli-code`. De med `baseUrlSupport: none` ä
 | deepseek-tui    | DeepSeek TUI             | Hunter Bown (OSS)   | full           | beställnings-  | falsk        |
 | kodval          | CodeWhale                | Hmbown (OSS)        | full           | beställnings-  | falsk        |
 | öppen kod       | OpenCode                 | Anomali (ex-SST)    | full           | guide          | sann         |
-| droid           | Fabriksdroid             | Factory AI          | partiell       | guide          | falsk        |
+| droid           | Factory Droid            | Factory AI          | partiell       | guide          | falsk        |
 | copilot         | GitHub Copilot CLI       | GitHub/MS           | full           | beställnings-  | falsk        |
 | markör-cli      | Cursor CLI               | Anysphere           | partiell       | guide          | sann         |
 | smälta          | Smälta                   | leonardcser (OSS)   | full           | beställnings-  | falsk        |
 | pi              | Pi (pi-kodningsagent)    | M. Zechner (OSS)    | full           | beställnings-  | falsk        |
 | grok-bygga      | Grok Bygg                | xAI                 | full           | beställnings-  | falsk        |
-| krossa          | Krossa                   | OSS (Charm)         | full           | beställnings-  | falsk        |
+| krossa          | Crush                    | OSS (Charm)         | full           | beställnings-  | falsk        |
 | qwen            | Qwen kod                 | Alibaba             | full           | guide          | sann         |
 | öppen claude    | OpenClaude               | Gitlawb (OSS)       | full           | guide          | falsk        |
+| atomkod         | AtomCode                 | AtomGit (OSS)       | full           | guide          | falsk        |
+| mistral-vibe    | Mistral Vibe CLI         | Mistral AI          | full           | beställnings-  | sann         |
 | zed             | Zed                      | Zed industrier      | full           | guide          | falsk        |
 | markören        | Cursor                   | Anysphere           | ingen          | guide          | falsk        |
 | antigravitation | Antigravity              | Google              | ingen          | mitm           | falsk        |
@@ -141,6 +143,7 @@ Alla verktyg som visas i `/dashboard/cli-code`. De med `baseUrlSupport: none` ä
 | beställnings-   | Anpassad CLI             | —                   | full           | specialbyggare | falsk        |
 
 Verktyg med `baseUrlSupport: "partial"` visar märket "⚠ Base URL parcial" på instrumentbrädans kort.
+
 ---
 
 ## 2. CLI Agents Catalog (11 verktyg)
@@ -687,7 +690,7 @@ Igenkända miljövariabler för icke-interaktiva inställningar:
 | Var                 | Ändamål                                                              |
 | ------------------- | -------------------------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | Provider API nyckel (bunden till `--api-key` via Commander `.env()`) |
-| `DATA_DIR`          | Åsidosätt OmniRoute -datakatalogen                                   |
+| `DATA_DIR`          | Åsidosätt OmniRoute-datakatalogen                                    |
 
 Alla andra icke-interaktiva ingångar skickas som flaggor, inte miljövariabler: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (se `omniroute setup` alternativen ovan).
 
@@ -724,11 +727,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` är API-first och fungerar därför mot den aktiva lokala eller fjärrkontexten. Autentiseringsinmatning bör använda `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterar endast redigerad presence/shape. `providers available` läser OmniRoute -katalogen; `providers list/test/test-all/validate` behåller sitt lokala SQLite beteende och kräver inte att servern körs.
+`providers add/import/auth/edit/remove` är API-first och fungerar därför mot den aktiva lokala eller fjärrkontexten. Autentiseringsinmatning bör använda `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterar endast redigerad presence/shape. `providers available` läser OmniRoute-katalogen; `providers list/test/test-all/validate` läser denna maskins databas och kräver inte att servern körs. För en fjärrserver, se [Kommandon som finns kvar på din maskin](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 För en anpassad OpenAI-kompatibel eller Antropisk-kompatibel nod, bifoga referenser till noden ID som returneras av `omniroute nodes add`, med hjälp av `omniroute keys add "$NODE_ID" --stdin`. Detta kräver en körande server och hanteringsautentisering för det aktiva sammanhanget. CLI använder `POST /api/providers`, som validerar noden och kopierar dess slutpunktsinställningar till anslutningen. En saknad nod, auktoriseringsfel eller otillgänglig server returnerar ett fel utan att skapa en lokal reservreferens.
 
-`nodes add --base-url` ställer in nodens slutpunkt; den är skild från serveradressen i `OMNIROUTE_BASE_URL`. För OpenAPI filer, använd `omniroute openapi dump --format json --out ./openapi.json`; den globala `--output` väljer CLI -visningsformatering, inte ett målfilnamn.
+`nodes add --base-url` ställer in nodens slutpunkt; den är skild från serveradressen i `OMNIROUTE_BASE_URL`. För OpenAPI filer, använd `omniroute openapi dump --format json --out ./openapi.json`; den globala `--output` väljer CLI-visningsformatering, inte ett målfilnamn.
 
 ### Återställning och återställning
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` är** endast lokalt** (direkt SQLite läsning, ingen HTTP -rutt) och avsiktligt prints/writes** klartext** `apiKey`/`accessToken`/`refreshToken`/`idToken` värden — som är funktionen, inte en bugg. Ingenting läses från databasen, och ingenting dekrypteras, utan `--force`. En stderr-varningsbanner skrivs alltid ut innan någon klartext sänds ut. Kräver att `STORAGE_ENCRYPTION_KEY` ställs in. Ett fält som inte lyckas dekryptera (inaktuell nyckel, korrupt chiffertext) rapporteras som `<field>DecryptFailed: true` istället för att avbryta hela exporten eller läcka det underliggande felet.
+`auth export` är** endast lokalt** (direkt SQLite läsning, ingen HTTP-rutt) och avsiktligt prints/writes** klartext** `apiKey`/`accessToken`/`refreshToken`/`idToken` värden — som är funktionen, inte en bugg. Ingenting läses från databasen, och ingenting dekrypteras, utan `--force`. En stderr-varningsbanner skrivs alltid ut innan någon klartext sänds ut. Kräver att `STORAGE_ENCRYPTION_KEY` ställs in. Ett fält som inte lyckas dekryptera (inaktuell nyckel, korrupt chiffertext) rapporteras som `<field>DecryptFailed: true` istället för att avbryta hela exporten eller läcka det underliggande felet.
 
 ### Andra underkommandon
 
@@ -790,15 +793,15 @@ omniroute completion                   # Generate shell completion
 
 ### Gemensamma flaggor
 
-| Flagga              | Beskrivning                                            |
-| ------------------- | ------------------------------------------------------ |
-| `--no-open`         | Öppna inte webbläsaren automatiskt vid start           |
-| `--port <n>`        | Åsidosätt API -porten (standard 20128)                 |
-| `--mcp`             | Kör som MCP server över stdio (för IDEs)               |
-| `--non-interactive` | CI -läge (inga uppmaningar; läser från env/flags)      |
-| `--json`            | Maskinläsbar JSON -utgång (läkare, leverantörer, etc.) |
-| `--help`, `-h`      | Visa kommandospecifik hjälp                            |
-| `--version`, `-v`   | Skriv ut den installerade versionen                    |
+| Flagga              | Beskrivning                                           |
+| ------------------- | ----------------------------------------------------- |
+| `--no-open`         | Öppna inte webbläsaren automatiskt vid start          |
+| `--port <n>`        | Åsidosätt API-porten (standard 20128)                 |
+| `--mcp`             | Kör som MCP server över stdio (för IDEs)              |
+| `--non-interactive` | CI-läge (inga uppmaningar; läser från env/flags)      |
+| `--json`            | Maskinläsbar JSON-utgång (läkare, leverantörer, etc.) |
+| `--help`, `-h`      | Visa kommandospecifik hjälp                           |
+| `--version`, `-v`   | Skriv ut den installerade versionen                   |
 
 ---
 

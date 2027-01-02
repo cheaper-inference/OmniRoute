@@ -406,45 +406,43 @@ apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}` ያ�
 
 ## REST API
 
-ሁሉም መዳረሻዎች የአስተዳደር ማረጋገጫ (`requireManagementAuth`) ይፈልጋሉ።
+ሁሉም የመጨረሻ ነጥቦች የአስተዳደር ማረጋገጫ (`requireManagementAuth`) ያስፈልጋቸዋል።
 
-### ዋና የትውስታ መዳረሻዎች (ነባር + የተዘመኑ)
+### ዋና የማህደረ ትውስታ የመጨረሻ ነጥቦች (ነባር + ተዘምኗል)
 
-| ዘዴ       | ዱካ                   | መግለጫ                                                                                                                                                                    |
-| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | ገጽ የተከፋፈለ ዝርዝር ከማጣሪያዎች ጋር፦ `apiKeyId`፣ `type`፣ `sessionId`፣ `q`፣ `limit`፣ `page`፣ `offset`። ምላሹ `stats.total`፣ `stats.tokensUsed`፣ `stats.hitRate`፣ `cacheStats`ን ያካትታል |
-| `POST`   | `/api/memory`        | ግቤት ይፍጠሩ (በZod የተረጋገጠ፦ `content`፣ `key`፣ አማራጭ `type`፣ `sessionId`፣ `apiKeyId`፣ `metadata`፣ `expiresAt`)። በ`(apiKeyId, key)` ላይ upsert የሚያደርገውን `createMemory()` ይጠራል    |
-| `GET`    | `/api/memory/[id]`   | በUUID አንድ ግቤት ያምጡ                                                                                                                                                       |
-| `PUT`    | `/api/memory/[id]`   | የግቤቱን መስኮች (`type`፣ `key`፣ `content`፣ `metadata`) ያዘምኑ። አካል፦ `MemoryUpdatePutSchema`። የembedding ምንጭ ካለ ቬክተሩንም ያመሳስላል።                                                  |
-| `DELETE` | `/api/memory/[id]`   | ግቤትን ይሰርዙ፤ ከ`vec_memories` (D15) እና ከQdrantም በሚቻለው መጠን ይሰርዛል። ካልተገኘ 404 ይመልሳል።                                                                                          |
-| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")`ን ያስኬዳል — ሙሉ ዑደት ፍጠር→ዘርዝር→ሰርዝ። `{working, latencyMs, error?}`ን ይመልሳል                                                          |
+| ዘዴ       | መንገድ                 | መግለጫ                                                                                                                                                                                                                                |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | የተጣራ ዝርዝር ከማጣሪያዎች ጋር `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. ምላሽ `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` ያካትታል                                                                    |
+| `POST`   | `/api/memory`        | ግቤት ይፍጠሩ (ዞድ-የተረጋገጠ `content`፣ `key`፣ አማራጭ `type`፣ `sessionId`፣ `apiKeyId`፣ `metadata`፣ `expiresAt`)። `createMemory()` ላይ የሚጠራው `(apiKeyId, key)` ላይ ነው።                                                                            |
+| `GET`    | `/api/memory/[id]`   | ነጠላ ግቤት በ UUID ያውጡ                                                                                                                                                                                                                  |
+| `PUT`    | `/api/memory/[id]`   | የመግቢያ መስኮችን (`type`, `key`, `content`, `metadata`, `apiKeyId`) አዘምን. አካል `MemoryUpdatePutSchema`. እንዲሁም የመክተት ምንጭ ካለ ቬክተርን ያመሳስላል። `apiKeyId` ነባር ቁልፍ ካልሆነ 400 ይመልሳል፣ እና 409 አዲስ `apiKeyId` ወይም `key` ከተመሳሳዩ ቁልፍ ማህደረ ትውስታ ጋር ሲዛመድ። |
+| `DELETE` | `/api/memory/[id]`   | ግቤት ሰርዝ; እንዲሁም ከ `vec_memories` (D15) እና Qdrant best-ጥረትን ይሰርዛል። ሲጎድል 404 ይመልሳል።                                                                                                                                                    |
+| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` — ዙር-ጉዞን ያካሂዳል → ዝርዝር → ሰርዝ። `{working, latencyMs, error?}` ይመልሳል                                                                                                                        |
 
-### አዲስ የትውስታ ሞተር መዳረሻዎች (ዕቅድ 21)
+### አዲስ የማህደረ ትውስታ ሞተር የመጨረሻ ነጥቦች (እቅድ 21)
 
-| ዘዴ     | ዱካ                                | መግለጫ                                                                                                                             |
-| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | የ`retrieveMemories` የሙከራ ሂደት — በውጤት ነጥብ፣ ደረጃ እና ቶከኖች የተሰናዱ ውጤቶችን ይመልሳል። አካል፦ `RetrievePreviewSchema`። ትውስታዎችን አያስገባም ወይም አያሻሽልም። |
-| `GET`  | `/api/memory/embedding-providers` | የትኞቹ የተዋቀረ API ቁልፍ እንዳላቸው በማመልከት፣ አቅራቢዎችን ከembedding ሞዴሎች ጋር ይዘረዝራል።                                                             |
-| `GET`  | `/api/memory/engine-status`       | ሙሉ የሞተሩን ሁኔታ ይመልሳል፦ የቁልፍ ቃል ደረጃ፣ የembedding ውሳኔ፣ የቬክተር ማከማቻ ስታቲስቲክስ፣ የQdrant ጤና፣ የrerank ውቅር። ቅርጽ፦ `MemoryEngineStatusSchema`።   |
-| `POST` | `/api/memory/summarize`           | የትውስታ ማመቅን በእጅ ያስጀምሩ። አካል፦ `MemorySummarizeSchema` (`olderThanDays`፣ `apiKeyId?`፣ `dryRun`)። `{candidates, tokensSaved}`ን ይመልሳል። |
-| `POST` | `/api/memory/reindex`             | `needs_reindex=1` ላላቸው ትውስታዎች የቬክተር ዳግም መረጃ ጠቋሚ ማዘጋጀትን ያስጀምሩ። አካል፦ `MemoryReindexSchema` (`force`)። `{started, pending}`ን ይመልሳል። |
+| ዘዴ     | መንገድ                              | መግለጫ                                                                                                                                  |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` — የደረቀ ሩጫ የደረጃ ውጤቶችን በውጤት ፣ በደረጃ ፣ በቶከኖች ይመልሳል። አካል: `RetrievePreviewSchema`. NOT ትዝታዎችን ያስገባል ወይም ይቀይራል።          |
+| `GET`  | `/api/memory/embedding-providers` | የተዋቀረ API ቁልፍ እንዳላቸው የሚያመላክት የመክተት ሞዴሎች ያላቸው አቅራቢዎችን ይዘረዝራል።                                                                          |
+| `GET`  | `/api/memory/engine-status`       | የሙሉ ሞተር ሁኔታን ይመልሳል፡ የቁልፍ ቃል ደረጃ፣ የመክተት ጥራት፣ የቬክተር ማከማቻ ስታቲስቲክስ፣ Qdrant ጤና፣ የዳግም ውቅር። ቅርጽ: `MemoryEngineStatusSchema`.                 |
+| `POST` | `/api/memory/summarize`           | የማህደረ ትውስታ መጨናነቅን በእጅ ያስነሳል። አካል `MemorySummarizeSchema` (`olderThanDays`፣ `apiKeyId?`፣ `dryRun`)። `{candidates, tokensSaved}` ይመልሳል። |
+| `POST` | `/api/memory/reindex`             | በ `needs_reindex=1` ለትውስታዎች የቬክተር ሪኢንዴክስ ቀስቅሰው። አካል: `MemoryReindexSchema` (`force`). `{started, pending}` ይመልሳል።                     |
 
-### የቅንብሮች መዳረሻዎች
+### ቅንብሮች የመጨረሻ ነጥቦች
 
-| ዘዴ     | ዱካ                                      | መግለጫ                                                                                      |
-| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | የአሁኑ ደረጃውን የጠበቀ `MemorySettingsExtended` (7 አዲስ መስኮች + የቆየ)                               |
-| `PUT`  | `/api/settings/memory`                  | ከ`MemorySettingsExtendedSchema` ውስጥ ማንኛውንም መስክ ያዘምኑ (በድምሩ 12 መስኮች)                        |
-| `GET`  | `/api/settings/qdrant`                  | የአሁኑ የQdrant ቅንብሮች (`QdrantSettingsSchema`)                                               |
-| `PUT`  | `/api/settings/qdrant`                  | የQdrant ቅንብሮችን ያዘምኑ። አካል፦ `QdrantSettingsUpdateSchema`። `apiKey` = ባዶ ሕብረቁምፊ ቁልፉን ያስወግዳል። |
-| `GET`  | `/api/settings/qdrant/health`           | በተዋቀረው የQdrant አብነት ላይ የህያውነት ምርመራ ያካሂዳል። `QdrantHealthResultSchema`ን ይመልሳል።              |
-| `POST` | `/api/settings/qdrant/search`           | በQdrant ላይ የትርጉም ፍለጋ ሙከራ ያካሂዳል። አካል፦ `QdrantSearchSchema` (`query`፣ `topK`)።              |
-| `POST` | `/api/settings/qdrant/cleanup`          | ጊዜያቸው ላለፈ / ለቆዩ ትውስታዎች የQdrant ነጥቦችን ያስወግዱ።                                               |
-| `GET`  | `/api/settings/qdrant/embedding-models` | ለQdrant የሚገኙትን embedding ሞዴሎች ይዘርዝሩ።                                                      |
+| ዘዴ     | መንገድ                                    | መግለጫ                                                                                     |
+| ------ | --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | አሁን ያለው መደበኛ `MemorySettingsExtended` (7 አዳዲስ መስኮች + ቅርስ)                                |
+| `PUT`  | `/api/settings/memory`                  | ማንኛውንም መስክ ከ `MemorySettingsExtendedSchema` አዘምን (12 ጠቅላላ መስኮች)                          |
+| `GET`  | `/api/settings/qdrant`                  | የአሁኑ Qdrant ቅንብሮች (`QdrantSettingsSchema`)                                               |
+| `PUT`  | `/api/settings/qdrant`                  | Qdrant ቅንብሮችን ያዘምኑ። አካል: `QdrantSettingsUpdateSchema`. `apiKey` = ባዶ ሕብረቁምፊ ቁልፉን ያስወግዳል። |
+| `GET`  | `/api/settings/qdrant/health`           | በተዋቀረው Qdrant ምሳሌ ላይ የቀጥታነት ምርመራ። `QdrantHealthResultSchema` ይመልሳል።                      |
+| `POST` | `/api/settings/qdrant/search`           | የፍቺ ፍተሻ በ Qdrant ላይ። አካል `QdrantSearchSchema` (`query`፣ `topK`)።                         |
+| `POST` | `/api/settings/qdrant/cleanup`          | ጊዜው ያለፈባቸው/የቆዩ ትውስታዎች Qdrant ነጥቦችን ያስወግዱ።                                                |
+| `GET`  | `/api/settings/qdrant/embedding-models` | ለ Qdrant የሚገኙ የመክተት ሞዴሎችን ይዘርዝሩ።                                                         |
 
-የ`/api/memory` ዝርዝር መጠይቅ በ`page` ላይ የተመሠረተ ገጽ ክፍፍልን
-(`parsePaginationParams`) **ወይም** ጥሬ `offset`ን ይደግፋል — `offset` ካለ
-ቅድሚያ ይወስዳል፣ እና ለምላሹ ቅርጽ የተሰላ `page` ይፈጠራል።
+`/api/memory` ዝርዝር መጠይቁ `page` -based pagination (`parsePaginationParams`)ን ይደግፋል።** ወይም** ጥሬ `offset` — `offset` በሚገኝበት ጊዜ ቅድሚያ ይሰጣል እና የተገኘ `page` ለምላሽ ቅርጽ ይሰላል።
 
 ## MCP መሣሪያዎች (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -465,44 +463,39 @@ metadata?}` → `createMemory()`ን ይጠቀልላል። 4ቱን መደበኛ �
 
 ስለ ማጓጓዣ እና ወሰን ዝርዝሮች [MCP-SERVER.md](./MCP-SERVER.md)ን ይመልከቱ።
 
-## ዳሽቦርድ (የማህደረ ትውስታ ስቱዲዮ)
+## ዳሽቦርድ (የማስታወሻ ስቱዲዮ)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` አሁን **ባለ3-ትር ስቱዲዮ** ነው፦
+`src/app/(dashboard)/dashboard/memory/page.tsx` አሁን ሀ** 3-ትር ስቱዲዮ** :
 
-### ትር፦ ማህደረ ትውስታዎች
+### ትር፡ ትውስታዎች
 
-- የፅንሰ-ሐሳብ ካርድ (ሊታጠፍ የሚችል «እንዴት እንደሚሠራ» ማብራሪያ)።
-- ቅጽበታዊ ዝርዝር፣ ፍለጋ እና ገጽ ክፍፍል (በ300 ms የዘገየ)።
-- የዓይነት ማጣሪያ (`factual` / `episodic` / `procedural` / `semantic` / ሁሉም)።
-- የማህደረ ትውስታ ማከያ ሞዳል (ቁልፍ፣ ይዘት፣ ዓይነት)።
-- በቦታው ላይ ማርትዕ (የእርሳስ አዝራር → `PUT /api/memory/[id]`)።
-- በየረድፉ መሰረዝ (ከማረጋገጫ መገናኛ ሳጥን ጋር)።
-- የአሁኑን ገጽ ወደ JSON መላክ፤ በፋይል መራጭ በኩል JSON ማስገባት።
-- የስታቲስቲክስ ካርዶች፦ `totalEntries`፣ `tokensUsed`፣ `hitRate`።
-- «የቆዩትን አጠቃልል» አዝራር → `POST /api/memory/summarize` (በመጀመሪያ
-  dry-run የዕጩዎችን ብዛት ያሳያል፣ ከዚያም ማረጋገጫ ይጠይቃል)።
-- በ`GET /api/memory/health` የሚመራ አረንጓዴ/ቀይ የጤና ነጥብ።
+- የፅንሰ-ሀሳብ ካርድ (የሚሰበሰብ "እንዴት እንደሚሰራ" ገላጭ).
+- የእውነተኛ ጊዜ ዝርዝር፣ ፍለጋ እና የገጽ መግለጫ (ከ300 ሚሴ የወረደ)።
+- ማጣሪያ ይተይቡ (`factual` / `episodic` / `procedural` / `semantic` / ሁሉም)።
+- የማህደረ ትውስታ ሞዳል (ቁልፍ፣ ይዘት፣ አይነት)።
+- የመስመር ውስጥ ማስተካከያ (የእርሳስ አዝራር → `PUT /api/memory/[id]`)።
+- ምንም ነባር API ቁልፍ በባለቤትነት በሌለው ትውስታዎች ላይ "ቁልፍ መድብ" (`PUT /api/memory/[id]` with `apiKeyId`)።
+- በአንድ ረድፍ ሰርዝ (ከማረጋገጫ ንግግር ጋር)።
+- የአሁኑን ገጽ JSON ወደ ውጭ መላክ; JSON ማስመጣት በፋይል መራጭ በኩል።
+- የስታት ካርዶች `totalEntries`, `tokensUsed`, `hitRate`.
+- "Compact Old" አዝራር → `POST /api/memory/summarize` (በደረቅ አሂድ መጀመሪያ የእጩዎችን ብዛት ያሳያል ከዚያም ያረጋግጣል)።
+- በ `GET /api/memory/health` የሚመራ green/red የጤና ነጥብ።
 
-### ትር፦ የሙከራ መድረክ
+### ትር፡ የመጫወቻ ሜዳ
 
-- የመጠይቅ ግቤት + የስልት መራጭ (ትክክለኛ / ትርጉማዊ / ድብልቅ) + የቶከን በጀት።
-- «አስመስል» → `POST /api/memory/retrieve-preview` — በደረጃ የተደረደሩ
-  ውጤቶችን ከ`score`፣ `tier`፣ `tokens`፣ `vecScore`፣ `ftsScore` ጋር ያሳያል።
-- የትኛው የመክተቻ ምንጭ / ቬክተር ማከማቻ ጥቅም ላይ እንደዋለ እና
-  የአማራጭ መመለሻ መከሰቱን የሚያሳይ የመፍትሔ ፓነል።
+- የጥያቄ ግቤት + ስትራቴጂ መራጭ (ትክክለኛ / የትርጉም / ድብልቅ) + ማስመሰያ በጀት።
+- "አስመስሎ" → `POST /api/memory/retrieve-preview` — በ `score`, `tier`, `tokens`, `vecScore`, `ftsScore` ደረጃዎችን ያሳያል።
+- የትኛው የመክተት ምንጭ/ቬክተር ማከማቻ ጥቅም ላይ እንደዋለ እና መውደቅ መከሰቱን የሚያሳይ የመፍትሄ ፓነል።
 
-### ትር፦ ሞተር
+### ትር፡ ሞተር
 
-- የሞተር ሁኔታ ፓነል (የቁልፍ ቃል FTS5 ቺፕ፣ የመክተቻ ቺፕ፣ የቬክተር ማከማቻ ቺፕ፣
-  የQdrant ጤና ቺፕ፣ የድጋሚ ደረጃ አሰጣጥ ቺፕ)።
-- «አሁን ዳግም አውጫ» አዝራር → `POST /api/memory/reindex`።
-- የመክተቻ ምንጭ መራጭ (ራስ-ሰር / ሩቅ / የማይለወጥ / transformers + መቀያየሪያዎች)።
-- የQdrant ውቅር ካርድ (የማንቃት መቀያየሪያ፣ አስተናጋጅ/ወደብ/ስብስብ/ቁልፍ፣ ግንኙነትን
-  መሞከር፣ የትርጉማዊ ፍለጋ ሙከራ፣ ማጽዳት)።
-- የድጋሚ ደረጃ አሰጣጥ ውቅር ካርድ (የማንቃት መቀያየሪያ፣ የአቅራቢ/ሞዴል መራጭ)።
+- የሞተር ሁኔታ ፓነል (ቁልፍ ቃል FTS5 ቺፕ፣ መክተቻ ቺፕ፣ የቬክተር ማከማቻ ቺፕ፣ Qdrant የጤና ቺፕ፣ ሪራንክ ቺፕ)።
+- "አሁን እንደገና ጠቋሚ" አዝራር → `POST /api/memory/reindex`.
+- የምንጭ መምረጫ መክተት (ራስ-ሰር / የርቀት / የማይንቀሳቀስ / ትራንስፎርመሮች + መቀየሪያ)።
+- Qdrant ማዋቀር ካርድ (መቀያየርን አንቃ host/port/collection/key, የሙከራ ግንኙነት, የትርጉም ፍለጋ ሙከራ, ማጽዳት).
+- የማዋቀር ካርድን እንደገና ያዙ (መቀያየርን አንቃ፣ provider/model መራጭ)።
 
-የማህደረ ትውስታ እና Qdrant ቅንብሮች ለቀድሞው/ዓለም አቀፍ የቅንብሮች በይነገጽ
-በ`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) ሥርም ይገኛሉ።
+የማህደረ ትውስታ እና Qdrant ቅንጅቶች እንዲሁ ለ legacy/global ቅንጅቶች ወለል በ `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) ስር ይኖራሉ።
 
 ## መሸጎጫ
 

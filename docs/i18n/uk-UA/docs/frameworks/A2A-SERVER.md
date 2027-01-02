@@ -45,9 +45,9 @@ A2A керується перемикачем **Endpoints → A2A** і за за
 
 ## Методи JSON-RPC 2.0
 
-### `message/send` — синхронне виконання
+### `message/send` — Синхронне виконання
 
-Надсилає повідомлення навичці й очікує на повну відповідь.
+Надсилає повідомлення навичці та очікує на повну відповідь.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Для `smart-routing` значення `metadata.combo` явно перевизначає
-`metadata.model` для запиту до шлюзу; воно надсилається як фактичне `model`,
-а не як ігнороване поле JSON `x-combo`. Стандартна авторизація шлюзу за ключем API та
-для кожної цілі все одно застосовується. Недійсна або порожня комбінація відхиляється.
+Для `smart-routing` `metadata.combo` є явним перевизначенням `metadata.model` для запиту шлюзу; воно надсилається як справжній `model`, а не як ігноруване поле `x-combo` JSON. Звичайний ключ API шлюзу та авторизація для кожної цілі все ще застосовуються. Недійсний або порожній комбо відхиляється.
 
-Результат містить `requested_combo` (намір виклику), `dispatched_model`
-(фактичний запит до шлюзу), `response_model` (відповідь шлюзу) та
-`confirmed_combo`. Останнє поле має значення `null`, якщо шлюз явно не
-ідентифікує комбінацію. Журнали рішень A2A пов’язують виконання лише з
-підтвердженою комбінацією, зберігаючи непідтверджений запит як `requestedCombo`.
+Результат розкриває `requested_combo` (намір абонента), `dispatched_model` (фактичний запит шлюзу), `response_model` (відповідь шлюзу) і `confirmed_combo`. Останнє поле – це `null` якщо тільки шлюз явно не визначає комбо. Журнали рішень A2A приписують виконання лише підтвердженому комбо, зберігаючи непідтверджений запит як `requestedCombo`.
 
 **Відповідь:**
 
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — потокове передавання SSE
+#### Неблокуючий режим — `configuration.returnImmediately`
 
-Працює так само, як `message/send`, але повертає події Server-Sent Events для потокового передавання в реальному часі.
+`message/send` за умовчанням очікує навик. З `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; протоім’я `return_immediately` також приймається) відповідь повертається, щойно створюється завдання, а навичка продовжує працювати. Слідкуйте за завданням за допомогою `tasks/get` доки його стан не стане `completed` (артефакти знаходяться в завданні), `failed` (навичка, яка не вдається, залишає один артефакт `error` який передає повідомлення; завдання, яке переживе свій TTL має порожній масив `artifacts`, а його останній запис `events` несе повідомлення, `Task expired` або `TTL expired`) або `cancelled`. Результат навички `metadata` (для `smart-routing`: пояснення маршрутизації, конверт вартості, вердикт політики) не зберігається в завданні: `tasks/get` повертає артефакти, і лише відповідь на блокування або потік переносить ці метадані.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Відповідь:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Викликаний як `SendMessage`, той самий запит відповідає `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Потім клієнт A2A 1.0 виконує завдання за допомогою `GetTask` і зупиняє його за допомогою `CancelTask`.
+
+Завдання живе 5 хвилин: одне, яке все ще виконується, коли закінчується його TTL позначається як `failed`. Навичка `smart-routing` також обмежує свій висхідний виклик, 30 с за замовчуванням; встановити `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` для більш довгих запитів.
+
+### `message/stream` — SSE потокове передавання
+
+Те саме, що й `message/send` але повертає події, надіслані сервером, для трансляції в реальному часі.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Події SSE:**
+**Події SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — запит стану завдання
+### `tasks/get` — Статус завдання запиту
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — скасування завдання
+Назва A2A 1.0 — `GetTask` із завданням у `params.id`. Його результатом є саме завдання без обгортки `task` : стан у `status.state` (`"TASK_STATE_COMPLETED"`), текст виконаного завдання в `artifacts` і `status.message`, а невдале завдання вказує чому в `status.message`.
+
+### `tasks/cancel` — Скасувати завдання
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Назва A2A 1.0 — `CancelTask`. Він повертає завдання так, як це робить `GetTask`, зі станом `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute розкриває 6 навичок A2A, підключених до `
 | Звіт про здоров'я       | `health-report`      | Агрегує автоматичний вимикач, час відновлення, стан блокування для кожного постачальника                                                                         | здоров'я, стійкість         | «Показати стан здоров'я всіх постачальників» |
 | Список можливостей      | `list-capabilities`  | Повертає повний каталог навичок агента з 45 записів (23 API + 21 CLI + 1 конфігурація) як таблицю уцінки з необробленим SKILL.md URLs для впровадження контексту | каталог, відкриття, навички | «Перерахувати всі можливості OmniRoute »     |
 
-> Картку агента слід узгоджувати з поточним каталогом постачальників 590; кількість провайдерів і метадані free/no-auth отримані з реєстру часу виконання.
+> Картка агента повинна бути узгоджена з поточним каталогом постачальників 590; кількість провайдерів і метадані free/no-auth отримані з реєстру часу виконання.
 
 ### Деталі навичок `list-capabilities`
 

@@ -19,7 +19,7 @@ Ulinganisho wa kipengele cha lengo dhidi ya vipanga njia maarufu vya chanzo-wazi
 | **Kiwango 1/2/3 kurudi nyuma (usajili → nafuu → bila malipo)** |                    ✅ + UI                    |     mwongozo      |         n/a          |  mwongozo   |
 | **Ukandamizaji wa ishara**                                     | Rafu ya injini 12 (RTK + Caveman + LLMLingua) |      hakuna       |        hakuna        |   hakuna    |
 | **Uzalishaji wa multimodal (speech/music/video)**              |                      ✅                       |        ❌         |    njia ya kupita    |     ❌      |
-| **Seva MCP iliyojengwa ndani**                                 |             ✅ 110 zana, 33 upeo              |        ❌         |          ❌          |     ❌      |
+| **Seva MCP iliyojengwa ndani**                                 |         ✅ yenye upeo wa kila-funguo          |        ❌         |          ❌          |     ❌      |
 | **itifaki A2A**                                                |                  ✅ 6 ujuzi                   |        ❌         |          ❌          |     ❌      |
 | **Kumbukumbu (FTS5 + vekta )**                                 |                      ✅                       |        ❌         |          ❌          |     ❌      |
 | **Walinzi (PII, sindano, maono)**                              |                      ✅                       |      sehemu       |          ❌          | ✅ kulipwa  |

@@ -4,16 +4,16 @@
 
 ---
 
-> **Lühidalt**: OmniRoute kasutab oma peamise andmehoidlana **SQLite'i koos WAL-logimisega** ning tundlikud väljad on puhkeolekus kaitstud **AES-256-GCM**-krüpteeringuga. See juhend käsitleb skeemi, migratsioone, varundamist/taastamist ja operatiivseid tegevusjuhiseid.
+> **TL;DR** : OmniRoute kasutab**SQLite koos WAL ajakirjandusega** selle peamise kauplusena, koos**AES-256-GCM** tundlike väljade krüpteerimine puhkeolekus. See juhend hõlmab skeemi, migratsioone, backup/recovery ja tööjuhendeid.
 
 **Allikad:**
 
-- `src/lib/db/core.ts` — üksikeksemplar + SCHEMA_SQL (17 põhitabelit)
-- `src/lib/db/migrationRunner.ts` — versioonitud migratsioonid
-- `src/lib/db/migrations/` — 167 versioonitud SQL-faili
-- `src/lib/db/encryption.ts` — krüpteerimise abifunktsioonid
-- `src/lib/db/backup.ts` — varukoopia eksport/import
-- `src/lib/db/healthCheck.ts` — seisundi diagnostika
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (baastabelid)
+- `src/lib/db/migrationRunner.ts` — versioonidega migratsioonid
+- `src/lib/db/migrations/` — versiooniga SQL failid
+- `src/lib/db/encryption.ts` — krüptimise abilised
+- `src/lib/db/backup.ts` — varundus export/import
+- `src/lib/db/healthCheck.ts` — tervisediagnostika
 
 ---
 
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## Domeenimoodulite arhitektuur
+## Domeenimooduli arhitektuur
 
-OmniRoute'i andmebaasis on **110 ülataseme TypeScripti moodulit** kataloogis `src/lib/db/`. Iga domeenimoodul:
+OmniRoute andmebaasi kood elab `src/lib/db/` tipptasemel TypeScript moodulites. Iga domeeni moodul:
 
-- Haldab üht või mitut konkreetset tabelit
-- Ekspordib tüübitud CRUD-funktsioone
-- Ei kasuta kunagi teise mooduli tabeleid
-- Kasutab andmebaasile juurdepääsuks faili `core.ts` funktsiooni `getDbInstance()`
+- Omab ühte või mitut konkreetset tabelit
+- Ekspordib trükitud CRUD funktsioonid
+- Ei puuduta kunagi teise mooduli tabeleid
+- Kasutab `getDbInstance()` juurdepääsuks `core.ts`-st DB
 
-### 110 ülataseme andmebaasimoodulit
+### Tipptasemel DB moodulid
 
-OmniRoute'il on kataloogis `src/lib/db/` **110 ülataseme TypeScripti faili**. Allpool on valik põhimooduleid; täieliku loendi leiate kataloogi sisust:
+Allpool on põhimoodulite näidised; täieliku loendi leiate `src/lib/db/` kataloogist:
 
-| Moodul                  | Tabelid                                                        | Vastutus                                                                 |
-| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `providers.ts`          | `provider_connections`                                         | OAuthi/API-võtme pakkujate registreerimine ja autentimisandmed           |
-| `models.ts`             | `key_value` (mudeliandmed)                                     | Mudelite määratlused, võimekused ja hinnastus                            |
-| `combos.ts`             | `combos`                                                       | Kombineeritud marsruutimise konfiguratsioonid ja järjestus               |
-| `apiKeys.ts`            | `api_keys`                                                     | API-võtmete elutsükkel, ulatused ja kvoodi jälgimine                     |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Süsteemi konfiguratsioon ja jagatud võtme-väärtuse hoidla                |
-| `backup.ts`             | —                                                              | Varukoopiate eksportimise/importimise toimingud                          |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Puhverserverite konfiguratsioonid ja marsruutimisreeglid                 |
-| `prompts.ts`            | `prompt_templates`                                             | Korduskasutatavad viibamallid ja versioonihaldus                         |
-| `webhooks.ts`           | `webhooks`                                                     | Sündmuspõhised veebihaagi tellimused ja logid                            |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Päringupõhine auditlogimine (valikuline, suure mahuga)                   |
-| `domainState.ts`        | `domain_*` (5 tabelit)                                         | Domeenide eelarved, kaitselülitid, lukustused, varuahelad ja kuluajalugu |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | MCP/A2A lubatud API-võtmed                                               |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Kvoodikasutuse ajalugu                                                   |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Mudelite vastendamine vaikimisi kombinatsioonidega                       |
-| `cliToolState.ts`       | `cli_tool_state`                                               | CLI-spetsiifiline püsiolek                                               |
-| `encryption.ts`         | —                                                              | Abifunktsioonid väljade krüptimiseks/dekrüptimiseks                      |
-| `readCache.ts`          | —                                                              | Mälusisene vahemälu lugemismahukate toimingute jaoks                     |
-| `secrets.ts`            | `key_value` (krüptitud kirjed)                                 | Krüptitud saladuste talletamine                                          |
-| `stateReset.ts`         | —                                                              | Andmebaasi oleku kustutamine/lähtestamine testimiseks                    |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Seansi kontekst agendi üleandmiseks                                      |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Kasutuse jälgimine                                                       |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Tihendamise konfiguratsioon                                              |
+| Moodul                  | Tabelid                                                        | Vastutus                                                              |
+| ----------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API võtme pakkuja registreerimine ja mandaadid                  |
+| `models.ts`             | `key_value` (mudeli andmed)                                    | Mudeli määratlused, võimalused, hinnakujundus                         |
+| `combos.ts`             | `combos`                                                       | Kombineeritud marsruutimise konfiguratsioonid ja tellimine            |
+| `apiKeys.ts`            | `api_keys`                                                     | API võtme elutsükkel, ulatused, kvoodi jälgimine                      |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Süsteemi konfiguratsioon ja jagatud KV pood                           |
+| `backup.ts`             | —                                                              | Varundage export/import toiminguid                                    |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Puhverserveri konfiguratsioonid ja marsruutimise reeglid              |
+| `prompts.ts`            | `prompt_templates`                                             | Korduvkasutatavad viipade mallid, versioonide koostamine              |
+| `webhooks.ts`           | `webhooks`                                                     | Sündmuspõhised veebihaagi tellimused ja logid                         |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Päringupõhine auditi logimine (valikuline, suur maht)                 |
+| `domainState.ts`        | `domain_*`                                                     | Domeeni eelarved, kaitselülitid, blokeeringud, varuketid, kuluajalugu |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Lubatud loendisse kantud API klahvid MCP/A2A jaoks                    |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Ajalooline kvoodikasutus                                              |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Kaardista mudelid kombineeritud vaikeseadetele                        |
+| `cliToolState.ts`       | `cli_tool_state`                                               | CLI-spetsiifiline püsiv olek                                          |
+| `encryption.ts`         | —                                                              | Abilised encrypting/decrypting põldudele                              |
+| `readCache.ts`          | —                                                              | Mälusisene vahemälu suure lugemisega operatsioonide jaoks             |
+| `secrets.ts`            | `key_value` (krüpteeritud kirjed)                              | Krüpteeritud salajane salvestusruum                                   |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB olek testimiseks                                        |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Agendi üleandmise seansi kontekst                                     |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Kasutamise jälgimine                                                  |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Tihendamise konfiguratsioon                                           |
 
-### Moodulite piirid
+### Mooduli piirid
 
-Arhitektuuri põhireegel: **moodulid ei kasuta üksteise tabeleid otse**. Teise mooduli andmetega töötamiseks importige funktsioon sellest moodulist.
+Arhitektuuri põhireegel:** moodulid ei pääse otse üksteise tabelitele juurde** . Teise mooduli andmetega töötamiseks importige funktsioon sellest moodulist.
 
 ```ts
-// ❌ VALE: otsene SQL teisest moodulist
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ ÕIGE: kasutage providers-mooduli funktsiooni
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Selle reegli järgimist kontrollitakse koodi ülevaatuse käigus — staatilist kontrolli pole, kuid rikkumised märgistatakse.
+Seda reeglit jõustab koodiülevaatus. — staatiline kontroll puudub, kuid rikkumised märgitakse.
 
 ---
 
-## Baasskeem (17 tabelit)
+## Põhiskeem
 
-`core.ts` määratleb 17 baastabelit muutujas `SCHEMA_SQL`. Need luuakse migratsiooniga `001_initial_schema.sql` ja moodustavad põhiskeemi.
+`core.ts` määratleb `SCHEMA_SQL` baastabelid ja loob need andmebaasi avamisel enne migratsiooni käivitamist. Seetõttu registreeritakse migratsioon `001_initial_schema.sql` juba rakendatuna.
 
-### Põhitabelid (loodud algses migratsioonis)
+### Põhitabelid
 
-| Tabel                      | Otstarve                                  | Põhiveerud                                                              |
-| -------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Teenusepakkuja pääsuandmed (krüpteeritud) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Teenusepakkuja sõlme marsruutimisteave    | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Üldine võtme-väärtuse hoidla              | `namespace`, `key`, `value`                                             |
-| `combos`                   | Marsruutimiskombinatsioonide määratlused  | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Lüüsile mõeldud API-võtmed                | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Andmebaasi metaandmed                     | `key`, `value`                                                          |
-| `usage_history`            | Päringute kasutuskirjed                   | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Päringute sisu ja vastused                | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Puhverserveri päringulogid                | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Mudeli ja teenusepakkuja ahelad           | `model`, `chain`                                                        |
-| `domain_budgets`           | Domeenipõhised kululimiidid               | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Eelarve lähtestamise ajalugu              | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Domeenipõhine kulude jälgimine            | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Domeeni päringusageduse piirangu olek     | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Domeenipõhine kaitselüliti olek           | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | LLM-i vastuste vahemälu                   | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Kvoodi ajaloolised hetktõmmised           | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Tabel                      | Eesmärk                                 | Võtmeveerud                                                             |
+| -------------------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Pakkuja mandaadid (krüpteeritud)        | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Pakkuja sõlme marsruutimise teave       | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Üldine KV pood                          | `namespace`, `key`, `value`                                             |
+| `combos`                   | Marsruutimise kombineeritud määratlused | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API võtmed lüüsi jaoks                  | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Andmebaasi metaandmed                   | `key`, `value`                                                          |
+| `usage_history`            | Taotlege kasutusandmeid                 | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Taotlege koormat ja vastuseid           | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Puhverserveri taotluste logid           | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Mudelilt pakkujani ketid                | `model`, `chain`                                                        |
+| `domain_budgets`           | Domeenipõhised kulueelarved             | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Eelarve lähtestamise ajalugu            | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Domeeni kulude jälgimine                | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Domeeni intressipiirangu olek           | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Kaitselüliti olek domeeni kohta         | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM vastuse vahemälu                    | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Ajaloolised kvoodi hetktõmmised         | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API võtmemallid                         | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Lisatabelid (lisatud hilisemate migratsioonidega)
+### Täiendavad tabelid (lisatud hilisemate migratsioonidega)
 
-Järgnevad migratsioonid lisavad muu hulgas järgmised tabelid:
+Järgnevad migratsioonid lisavad tabeleid, näiteks:
 
-- `cli_tool_state` (migratsioon 011) — CLI-tööriista olek
-- `mcp_*` tabelid — MCP-serveri audit
-- `a2a_*` tabelid — A2A-ülesannete olek
-- `usage_*` tabelid — kasutuse jälgimine
-- `plugin_*` tabelid — pistikprogrammisüsteem
-- `skill_executions` — oskuste täitmise ajalugu
+- `cli_tool_state` (migratsioon 011) — CLI tööriista olek
+- `mcp_*` tabelid — MCP serveri audit
+- `a2a_*` tabelid — A2A ülesande olek
+- `usage_*` tabelid — kasutamise jälgimine
+- `plugin_*` tabelid — pistikprogrammide süsteem
+- `skill_executions` — oskuste teostamise ajalugu
 - `memory_*` tabelid — mälusüsteem
 - `compression_*` tabelid — tihendussüsteem
-- `webhook_*` tabelid — veebihaakide edastuslogi
-- `acp_*` tabelid — agendikliendi protokoll
-- `oneproxy_*` tabelid — 1proxy turuplats
-- `proxy_assignments` — puhverserveri ulatuse seosed
-- `detailed_call_artifacts` — kutselogi artefaktide metaandmed
-- `quota_alert_history` — kvoodihoiatuste audit
-- `command_code_auth_sessions` — Command Code OAuthi seansid
+- `webhook_*` tabelid — veebihaagi kohaletoimetamise logi
+- `acp_*` tabelid — Agent Client Protocol
+- `oneproxy_*` tabelid — 1 puhverserveri turg
+- `proxy_assignments` — puhverserveri ulatuse sidumised
+- `detailed_call_artifacts` — kõnelogi artefaktide metaandmed
+- `quota_alert_history` — kvoodihoiatuse audit
+- `command_code_auth_sessions` — käsukoodi OAuth seansid
 
-Ligikaudu 30+ tabeli täielik loend asub kataloogis `src/lib/db/migrations/`.
+Täielik tabelite loend on `src/lib/db/migrations/`.
 
 ---
 
@@ -412,61 +413,62 @@ Vahemälu muudetakse kehtetuks iga vastavasse tabelisse kirjutamise korral.
 ### Käsitsi varundamine
 
 ```bash
-# Kasutage kohaliku varukoopia loomiseks CLI-d
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Või API kaudu
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Varukoopiafail sisaldab järgmist:
+Varundusfail sisaldab:
 
-- Kõik andmebaasitabelid (JSON-iks serialiseeritud)
-- Kõnelogi artefaktid (base64-kodeeringus, valikuline)
-- Sätted ja saladused (krüptitud)
-- Pistikprogrammi konfiguratsioon
+- Kõik DB tabelid (serialiseeritud JSON)
+- Kõnelogi artefaktid (base64-encoded, valikuline)
+- Seadistused + secrets (krüpteeritud)
+- Plugina konfiguratsioon
 
-### Taastamine
+### Taasta
 
 ```bash
-# CLI kaudu
+# Via CLI
 omniroute restore pre-migration
 
-# API kaudu
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Hoiatus**: taastamine kirjutab kogu andmebaasi üle. Esmalt peatage kõik kliendid.
+> **Hoiatus** : Restore kirjutab kogu DB üle. Enne taastamise või SQLite-varukoopia importimist peatage kliendid ja muud seda andmekataloogi kasutavad protsessid, sealhulgas ooterežiimi eksemplarid. Hoidke need protsessid peatatud, kuni toiming on lõpetatud.
 
-### Automaatsed varukoopiad
+Võrgutaaste (`POST /api/db-backups`) ja SQLite import (`POST /api/db-backups/import`) tagastavad HTTP 409, kui nad tuvastavad WAL (ettekirjutamise logi) režiimis SQLite algandmebaasi kasutades teise ühenduse. See on parima pingutuse kontroll, mitte faili asendamise eksklusiivne lukk. See võib vahele jätta protsessi, mis on faili avanud, kuid ei ole käivitanud esimest SQL lauset, või protsessi, mis avab faili pärast viimast kontrolli. See pole saadaval mitte-WAL-failide ega `sql.js` draiveri jaoks. Edukas taastamine või importimine ei tõenda, et muud protsessid peatati.
+
+### Automatiseeritud varukoopiad
 
 ```bash
-# Lubage CLI kaudu automaatsed igapäevased varukoopiad
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Ajastust käitab serveris tausttöö, mis käivitub iga 30 sekundi järel
-(vaikimisi) ja võrdleb cron-avaldist serveri kohaliku ajaga.
+Ajakava käivitab serveripoolne tausttöö, mis tiksub iga 30 sekundi järel (vaikimisi) ja hindab cron-avaldist kohaliku serveri aja järgi.
 
-| Muutuja                                     | Vaikeväärtus | Kirjeldus                                                                                                                        |
-| ------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`      | Käivitumisintervall millisekundites (min `5000`). Sobivasse cron-minutisse usaldusväärselt jõudmiseks peab olema lühem kui 60 s. |
+| Muutuv                                      | Vaikimisi | Kirjeldus                                                                                                                  |
+| ------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`   | Tikimise intervall ms (min `5000`). Peab olema lühem kui 60 sekundit, et usaldusväärselt maanduda sobiva kroonminuti sees. |
 
-### SQLite'i töötava andmebaasi varundamine
+### SQLite Hot Backup
 
-Töötava andmebaasi katkestusteta varundamiseks:
+Reaalajas DB varundamiseks ilma seisakuta:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-See kasutab SQLite'i veebipõhist varundus-API-t, mistõttu on käsku ohutu käitada ka OmniRoute'i töötamise ajal.
+See kasutab SQLite võrgus varukoopiat API — mis on OmniRoute töötamise ajal ohutu.
 
 ---
 
@@ -480,7 +482,7 @@ WAL on vaikimisi lubatud. Suure kirjutamiskoormuse korral kaaluge järgmist.
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute ei määra `journal_size_limit`. Kontrollpunkt teisaldab WAL raamid põhifaili, kuid WAL fail säilitab oma suurima eraldatud suuruse. `OMNIROUTE_WAL_GUARD_MAX_MB` valvur ainult hoiatab ja käivitab `wal_checkpoint(RESTART)`; see ei ole kettasuurune kork.
+OmniRoute ei määra `journal_size_limit`. Kontrollpunkt teisaldab WAL kaadreid põhifaili, kuid WAL fail säilitab oma suurima eraldatud suuruse. `OMNIROUTE_WAL_GUARD_MAX_MB` valve ainult hoiatab ja käivitab `wal_checkpoint(RESTART)`, mille ta jätab vahele, kui tervisekontrollis, `VACUUM` või lugemistöötajas on fail avatud; see ei ole kettasuurune kork.
 
 ### Indeksid
 
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Käivitage igakuiselt vähese liiklusega akende ajal. (WAL režiim vähendab vajadust, kuid ei kõrvalda seda.)
 
+Server käivitab ka `VACUUM` ise, salvestuslehe ajakava alusel või selle nupu (`src/lib/db/vacuumScheduler.ts`) abil. Täielik `VACUUM` töötab alamprotsessis, nii et päringud ja `/healthz` töötavad edasi, kuid SQLite hoiab kirjutuslukku kuni selle lõpuni:** kirjutamine ebaõnnestub vahepeal** , sealhulgas kasutusajalugu, taotluste logid ja seaded. Selle tõttu:
+
+- Värskendatud mandaadid, loa kasutamise limiit, eelarvekulu ja konto jahtumine või viimane viga salvestatakse `VACUUM` lõppedes. Kuni selle ajani limiit seda kasutust arvesse ei võta ja ühest taotlusest keeldunud kontot saab järgmisel korral uuesti proovida.
+- Klahvipõhised USD piirangud loevad kasutusajalugu. Selle kirjutamist proovitakse uuesti umbes 30 sekundit ja seejärel katkestatakse, nii et enamikku pikema `VACUUM` kasutust ei võeta kunagi arvesse.
+- Konto või API klahvi viimast kasutust, seansi afiinsusnõela ja seansil kasutatud kombineeritud mudelit ei salvestata, nii et ringtöö saab sama konto uuesti valida.
+- Pärast `401` ootab päring `VACUUM` kuni 30 sekundit, enne kui see proovib järgmist kontot.
+- Eksklusiivset liitumislepingut omav päring nurjub, kuna rendilepingut ei saa kontrollida.
+- OAuth värskendusi hoitakse `VACUUM` ajal tagasi, kuna mõned pakkujad aktsepteerivad iga värskendusluba ainult üks kord ja uut ei saanud salvestada. Kontot, mille juurdepääsuluba vahepeal aegub, ei saa kasutada enne `VACUUM` lõppu.
+- `VACUUM` peatatakse 24 tunni pärast. SQLite loobub seejärel osalisest ümberehitusest.
+- 128 MiB või enama andmebaasi puhul ei alga ajakava kunagi täielikku `VACUUM`. See logib hoiatuse ja jätab taotluse ootele. Käivitage see vaikses aknas lehel Salvestus või käivitage see võrguühenduseta, kui server on peatatud, mis ei kaota kirjutusi. Leht küsib esmalt kinnitust.
+- Andmebaas, mis on juba `auto_vacuum = INCREMENTAL` ja millel pole muud režiimi salvestatud, ei vaja täielikku `VACUUM`; ajakava nõuab tagasi piiratud hulga lehti mis tahes suuruses.
+- Teise `auto_vacuum`-režiimi salvestamine ei taasta faili. Muudatus salvestatakse ja rakendatakse järgmise täispika `VACUUM`; kuni selle ajani näitab leht Storage režiimi, mida fail endiselt kasutab. Suure andmebaasi võrguühenduseta teisendamiseks tehke järgmist.
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Uus lehe suurus rakendatakse ainult alla 128 MiB salvestamisel.
+
+Jätke SQLite ajutise koopia ja WAL jaoks umbes kaks korda suuremat vaba kettaruumi.
+
 ---
 
 ## Tervisekontroll
 
-`src/lib/db/healthCheck.ts` pakub **andmebaasitaseme tervisediagnostikat**:
+`src/lib/db/healthCheck.ts` pakub** DB-taseme tervisediagnostika** :
 
-Mõlemad meetodid nõuavad autentimist (muidu tagastatakse `401`). `GET` ainult diagnoosib; `POST` käivitab
-sama kontrolli lubatud suvandiga `autoRepair`.
+Mõlemad verbid nõuavad autentimist (muidu `401` ). ainult `GET` diagnoosid; `POST` käivitab sama kontrolli, kui `autoRepair` on lubatud.
 
 ```bash
-GET  /api/db/health   # diagnoosimine
-POST /api/db/health   # diagnoosimine + parandamine
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Vastus on funktsiooni `runDbHealthCheck()` loodud `DbHealthCheckResult`
-(`src/lib/db/healthCheck.ts`):
+Vastuseks on `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`) tekitatud `DbHealthCheckResult` :
 
 ```json
 {
@@ -542,7 +563,7 @@ Vastus on funktsiooni `runDbHealthCheck()` loodud `DbHealthCheckResult`
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Domeenide eelarved viitasid API-võtmetele, mida enam ei eksisteeri.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,41 +575,43 @@ Vastus on funktsiooni `runDbHealthCheck()` loodud `DbHealthCheckResult`
 }
 ```
 
-| Väli              | Tähendus                                                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `true`, kui `issues` on tühi. `driver` ei mõjuta seda kunagi.                                                                                                  |
-| `issues[].type`   | Üks järgmistest: `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                              |
-| `repairedCount`   | Selle käituse jooksul parandatud read; alati `0`, kui `autoRepair` on väär.                                                                                    |
-| `backupCreated`   | Kas enne parandamist loodi varukoopia.                                                                                                                         |
-| `checkedAt`       | ISO ajatempel, mida jagavad käitus ja selle kirjutatud paranduse märkus.                                                                                       |
-| `driver.name`     | Kontrollitud andmebaasi teenindav SQLite'i draiver.                                                                                                            |
-| `driver.degraded` | `true`, kui kirjutatud andmed pole andmebaasifailis püsivalt talletatud — `sql.js`-i WASM-varuvariant (kogu faili püsiv talletamine) või mälusisene andmebaas. |
+| Väli              | Tähendus                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` kui `issues` on tühi. `driver` ei mõjuta seda kunagi.                                                                  |
+| `issues[].type`   | Üks `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                          |
+| `repairedCount`   | Selle jooksu ajal parandatud read; alati `0` kui `autoRepair` on vale.                                                        |
+| `backupCreated`   | Kas enne parandamist tehti varukoopia.                                                                                        |
+| `checkedAt`       | ISO ajatempel, mida jagab käitamine ja mis tahes parandusmärkus, mida see kirjutab.                                           |
+| `driver.name`     | SQLite draiver, mis teenindab kontrollitud andmebaasi.                                                                        |
+| `driver.degraded` | `true` kui kirjutusi ei toeta püsivalt andmebaasifail — `sql.js` WASM tagavara (kogu faili püsivus) või mälusisene andmebaas. |
 
-Sama andmekoormuse tagastab MCP-tööriist `omniroute_db_health_check`.
+Sama kasuliku koormuse tagastab tööriist `omniroute_db_health_check` MCP.
 
-Kahjustuste tuvastamiseks käivitage `PRAGMA integrity_check`:
+Kontroll käib ka käivitamisel ja vaikimisi iga 6 tunni järel. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` muudab intervalli; `0` lülitab perioodilise kontrolli välja. Välja arvatud käivitamisel andmebaasis alla 128 MiB, töötab see alamprotsessis ja peatatakse 30 minuti pärast. `sql.js` varuandmebaasidel ja mälusisestel andmebaasidel pole alamprotsessi: seal blokeerib kontroll serveri ja sellel pole ajalimiiti. Enne esimest päringut kontrollitakse mis tahes suurusega `sql.js` andmebaasi, välja arvatud juhul, kui `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` on sisse lülitatud. Logi näitab algust, andmebaasi suurust, kestust ja leitud probleeme. Varukoopia taastamisest keeldutakse kontrolli või `VACUUM` töötamise ajal.
+
+Korruptsiooni tuvastamiseks käivitage `PRAGMA integrity_check` :
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Peaks väljastama: ok
+# Should print: ok
 ```
 
-Kui see tagastab midagi muud kui `ok`, **lõpetage kohe andmebaasi kasutamine** ja taastage see varukoopiast.
+Kui see tagastab midagi muud peale `ok`,** lõpetage kohe andmebaasi kasutamine** ja taastage varukoopiast.
 
 ---
 
-## Taaste pärast avariid
+## Katastroofitaaste
 
-### Stsenaarium 1: WAL-fail on kadunud
+### 1. stsenaarium: WAL fail on kadunud
 
-Fail `-wal` puudub, kuid `-shm` ja põhiandmebaas on alles:
+`-wal` fail puudub, kuid `-shm` ja peamine DB on puutumata:
 
 ```bash
-# Taastub järgmisel avamisel automaatselt
+# Recovers automatically on next open
 omniroute
 ```
 
-Kui SQLite ei suuda automaatselt taastuda:
+Kui SQLite ei saa automaatset taastamist:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,43 +619,55 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Stsenaarium 2: Põhiandmebaasi fail on rikutud
+### 2. stsenaarium: DB põhifail on rikutud
 
-Taastage varukoopiast:
+Kui OmniRoute ei saa lugeda `storage.sqlite`, nimetab see faili ümber `storage.sqlite.probe-failed-<timestamp>`, peatab andmebaasi avamise ja nimetab failile vea. Midagi ei kustutata ja tühja andmebaasi ei asendata.
+
+Kui teil on `omniroute backup create` või `omniroute backup auto enable` abil tehtud varukoopia, peatage OmniRoute ja taastage see.
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` laadib töötavast serverist alla ainult täieliku `.tar.gz`-arhiivi
-(`GET /api/db-backups/exportAll`, nõutav on operaatori autentimisteave); see ei taasta midagi.
-
-### Stsenaarium 3: Krüpteerimisvõti on kadunud
-
-Ilma võtmeta **pole taastamine võimalik**. Krüpteeritud väljad on loetamatud. Lisage kõik teenusepakkujad uute autentimisandmetega käsitsi uuesti.
-
-> **Leevendus**: Varundage krüpteerimisvõti alati eraldi, eelistatavalt paroolihalduris või KMS-is.
-
-### Stsenaarium 4: Ketas on täis
-
-SQLite tagastab vead `SQLITE_FULL`. Vabastage kettaruumi ja seejärel käivitage:
+Vastasel juhul kasutage ühte automaatsetest koopiatest, mida server hoiab `db_backups/`. Viga nimetab uusima, mis avaneb ja millel on andmed. Kui OmniRoute on peatatud:
 
 ```bash
-# Tehke WAL-i kontrollpunkt, et ruumi vabastada
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Hoidke `storage.sqlite.probe-failed-*` faili alles seni, kuni olete oma andmeid kontrollinud. Selle asemel tühja andmebaasiga alustamiseks teisaldage see fail teise kausta ja käivitage OmniRoute.
+
+`omniroute sync pull [outPath]` laadib töötavast serverist alla ainult täieliku `.tar.gz` arhiivi (`GET /api/db-backups/exportAll`, nõutav operaatori mandaat); see ei taasta midagi.
+
+### 3. stsenaarium: krüpteerimisvõti on kadunud
+
+**Taastumine pole võimalik** ilma võtmeta. Krüpteeritud väljad on loetamatud. Lisage kõik pakkujad uute mandaatidega käsitsi uuesti.
+
+> **Leevendus** : varundage krüpteerimisvõti alati eraldi, ideaaljuhul paroolihalduris või KMS.
+
+### 4. stsenaarium: ketas on täis
+
+SQLite tagastab `SQLITE_FULL` vead. Vaba kettaruumi, siis:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Levinud toimingud
+## Ühised toimingud
 
-### Tabeli vaatamine
+### Kontrollige lauda
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Kõigi tabelite ridade loendamine
+### Loendage ridu kõigis tabelites
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Kõigi andmete lähtestamine (kustutamine)
+### Lähtestage (pühkige) kõik andmed
 
 ```bash
-# Esmalt peatage OmniRoute
+# Stop OmniRoute first
 omniroute stop
 
-# Kustutage andmebaasifail
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Taaskäivitage (luuakse uus tühi andmebaas)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-**Valikuliseks** lähtestamiseks (säilitage teenusepakkujad, kustutage kasutusandmed):
+a** valikuline** lähtestamine (jätke pakkujad alles, kustutage kasutus):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Ühe tabeli eksportimine
+### Ekspordi ühtne tabel
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -720,9 +755,9 @@ Selle vältimiseks testige migratsioone alati esmalt andmebaasi koopial.
 
 ---
 
-## Vaadake ka
+## Vaata ka
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — kasutustabelid
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — seisundi jälgimine
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — väljalaskeprotsess
-- Lähtekood: `src/lib/db/` (üle 80 faili, ~25K koodirida)
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — tervise jälgimine
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — vabastusvool
+- Allikas: `src/lib/db/`

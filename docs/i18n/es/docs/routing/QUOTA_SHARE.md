@@ -386,14 +386,14 @@ resolveComboTargets / handleSingleModel
 
 **Apertura fallida** : si `enforceQuotaShare` arroja, se permite la solicitud con un registro `pino.warn`. Esto evita que un error del motor de cuotas bloquee todo el tráfico.
 
-**Cuando vuelva la capacidad.** Un rechazo de la parte de la clave o del límite del pool finaliza con una de dos frases, en ambas modalidades de préstamo:
+**Cuando vuelva la capacidad.** Un rechazo de la parte de la clave o del techo del pool finaliza con una de dos frases, en ambas modalidades de préstamo:
 
 - Ventana `percent` : `. The <window> window resets at <time>.` La hora es el reinicio que informa el proveedor.
 - Unidad contable: `. Enough <window> usage is expected to clear by <time>.` El tiempo es un límite superior de la ventana deslizante, si la clave no envía nada más.
 
 `<time>` es un instante ISO 8601 en UTC. La negativa conlleva entonces `Retry-After`: los segundos completos hasta ese instante, más uno. Un cliente que espera tanto tiempo reintenta como máximo un segundo después del instante. Cuando se desconoce el instante, la negativa no lleva ni la sentencia ni el encabezado. Un rechazo absoluto del tope no conlleva ninguna de las dos cosas. El código público permanece `quota_share_blocked`.
 
-Un rechazo de compartir no afecta la conexión compartida. No establece ningún tiempo de reutilización, ningún bloqueo de modelo ni falla del interruptor del proveedor, y las otras claves del grupo siguen siendo entregadas. Cuando cada objetivo de un combo rechaza la llave que le corresponde, el combo responde 429 sin esperar. Su respuesta lleva la pista como `Retry-After`. La ruta de incrustaciones finaliza su rechazo con la misma frase y no envía `Retry-After`.
+Un rechazo de compartir no afecta la conexión compartida. No establece ningún tiempo de reutilización, ningún bloqueo de modelo ni falla del interruptor del proveedor, y las otras claves del grupo siguen siendo entregadas. Cuando cada objetivo de un combo rechaza la llave que le corresponde, el combo responde 429 sin esperar. Su respuesta lleva la pista como `Retry-After`. Un rechazo no se cuenta en `maxGlobalAttempts` cuando no se ha llamado a ningún proveedor antes. Luego, el combo omite los otros objetivos anclados a la misma conexión durante el resto de la solicitud, con dos excepciones: un modelo cap rechaza solo un modelo y un objetivo con `fallbackOnlyOnQuotaExhaustion` aún se le solicita, porque su propio rechazo puede detener el combo. La ruta de incrustaciones finaliza su rechazo con la misma frase y no envía `Retry-After`.
 
 ### gancho POST (consumo récord)
 
@@ -428,17 +428,16 @@ La penalización se aplica después de todos los demás factores de puntuación.
 
 Componentes (todos en `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Componente             | Objetivo                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Tarjeta introductoria que explica el reparto de cuotas a los nuevos usuarios            |
-| `CreatePoolModal`      | Crear un nuevo grupo de cuotas (conexión + nombre + asignaciones iniciales)             |
-| `PoolCard`             | Resumen por grupo: nombre, conexión, recuento de asignaciones                           |
-| `DimensionBar`         | Barra apilada por dimensión: cada clave comparte el uso global +                        |
-| `AllocationTable`      | Tabla con bandera consumida, parte justa, deficit/surplus endeudamiento                 |
-| `BurnRateChart`        | Gráfico de líneas de tasa de grabación EMA (Recharts diferidos a través de `dynamic()`) |
-| `EditAllocationsModal` | Editar ponderaciones, límites y políticas de asignación para un grupo                   |
-| `BorrowModeField`      | Selector de modo de préstamo (`saturation` o `consent`) en el asistente                 |
-| `LendingBadge`         | Insignia de solo lectura en una clave que presta, solo en grupos `consent`              |
+| Componente         | Objetivo                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Tarjeta introductoria que explica el reparto de cuotas a los nuevos usuarios            |
+| `PoolWizard`       | Crear o editar un grupo: cuenta, límites del plan, claves y asignaciones                |
+| `PoolCard`         | Resumen por grupo: nombre, conexión, recuento de asignaciones                           |
+| `DimensionBar`     | Barra apilada por dimensión: cada clave comparte el uso global +                        |
+| `AllocationTable`  | Tabla con bandera consumida, parte justa, deficit/surplus endeudamiento                 |
+| `BurnRateChart`    | Gráfico de líneas de tasa de grabación EMA (Recharts diferidos a través de `dynamic()`) |
+| `BorrowModeField`  | Selector de modo de préstamo (`saturation` o `consent`) en el asistente                 |
+| `LendingBadge`     | Insignia de solo lectura en una clave que presta, solo en grupos `consent`              |
 
 La insignia de préstamo muestra el porcentaje y, cuando se establece, la fecha límite en UTC con la zona nombrada. Juzga la fecha límite en el momento de la instantánea de uso. Una fecha límite vencida o ilegible se muestra como `lending expired`.
 
@@ -450,11 +449,11 @@ La página engancha:
 
 El paso de claves del asistente de piscina tiene un cuadro `Show usage by member to key holders`. Establece la opción `memberBreakdown` del grupo (consulte [Uso de miembros](#member-usage) ). Debajo, el asistente advierte que alguien que sepa qué clave se usó puede hacer coincidir una barra con esa clave. Con la casilla marcada, lo dice cuando el paso enumera menos de tres o más de 20 claves, ya que las barras permanecen ocultas. Cuenta las claves en el paso y no puede decir cuál de ellas puede realizar solicitudes.
 
-### Configuración del plan del proveedor `/dashboard/costs/quota-share/plans` —
+### Configuración del plan del proveedor
 
-- `ProviderPlanConfigClient.tsx`: menú desplegable para seleccionar un proveedor, ver el plan resuelto (automático desde el catálogo o anulación manual) y editar dimensiones.
+- El segundo paso del asistente de piscina edita las dimensiones del plano de la primera conexión de la piscina.
 - Los cambios escriben en `PUT /api/quota/plans/[connectionId]`.
-- La eliminación vuelve al catálogo o al plan vacío.
+- `DELETE` en la misma ruta vuelve al catálogo o a un plan vacío.
 
 ---
 
@@ -729,30 +728,21 @@ La configuración DB (`quotaStore.*`) anula las variables env.
 
 ## Solución de problemas
 
-### Redis está configurado, pero no se conecta
+### Redis configurado pero no conectando
 
-Compruebe que `ioredis` esté instalado (`npm ls ioredis`) y que se pueda acceder a
-`QUOTA_STORE_REDIS_URL`. Si falla la conexión, la fábrica recurre a SQLite (se registra
-con el nivel `warn`).
+Compruebe que `ioredis` esté instalado (`npm ls ioredis`) y que se pueda acceder a `QUOTA_STORE_REDIS_URL`. En caso de fallo de conexión, la fábrica recurre a SQLite (registrado en `warn`).
 
-### `peek` devuelve datos obsoletos / apertura en caso de fallo
+### `peek` devuelve obsoleto/falla de apertura
 
-Si `peek` genera una excepción, `enforceQuotaShare` interpreta el resultado como
-"permitir" (apertura en caso de fallo). Revise los registros de `pino` para buscar
-entradas de `quota:enforce` y `quota:factory` e identificar la causa raíz.
+Si `peek` arroja, `enforceQuotaShare` trata el resultado como "permitir" (fallo de apertura). Verifique los registros `pino` en busca de entradas `quota:enforce` y `quota:factory` para identificar la causa raíz.
 
-### Desviación del contador de consumo
+### Deriva del contador de consumo
 
-Si el uso real del proveedor difiere de los contadores, es algo esperado: la
-ventana deslizante de 2 bloques tiene un error de aproximadamente el 1 % en los límites
-de la ventana, y `consume` se ejecuta tras la respuesta sin esperar a que termine.
-La señal de saturación (`saturationSignals.ts`) lee la utilización real del proveedor
-con un TTL de 30 s y ajusta `globalUsedPercent` en consecuencia.
+Si el uso real del proveedor difiere de los contadores, se espera — la ventana deslizante de 2 cubos tenga ~ un error del 1% en los límites de la ventana, y `consume` sea una respuesta posterior de disparar y olvidar. La señal de saturación (`saturationSignals.ts`) lee la utilización real del proveedor con un TTL de 30 segundos y ajusta `globalUsedPercent` en consecuencia.
 
-### El grupo muestra "sin datos" para la tasa de consumo
+### El grupo muestra "sin datos" para la tasa de grabación
 
-`computeBurnRate` requiere al menos 2 muestras históricas. Los grupos nuevos sin llamadas
-previas a `consume` mostrarán `tokensPerSecond: 0` y `timeToExhaustionMs: null`.
+La tasa de combustión es el consumo simbólico de la ventana deslizante dividido por la longitud de esa ventana (`computeBurnRateFromWindow` en `src/lib/quota/burnRate.ts`). Necesita una dimensión `tokens` en el plan y una llamada `consume` en la última ventana. Hasta que un grupo haya estado en uso durante una ventana completa, la tarifa es más baja que la real.
 
 ---
 

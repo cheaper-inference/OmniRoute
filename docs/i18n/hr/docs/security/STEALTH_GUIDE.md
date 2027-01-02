@@ -249,49 +249,51 @@ Uključuje se ili isključuje zasebno za svakog pružatelja putem varijabli okru
 
 ## MITM proxy (Antigravity, Linux/macOS/Windows)
 
-Za CLI-jeve čije se binarne datoteke ne mogu preusmjeriti putem `OPENAI_BASE_URL`, OmniRoute pokreće lokalni proxy koji terminira TLS. Krajnje točke nalaze se pod `src/app/api/cli-tools/antigravity-mitm/`.
+Za CLIs čije se binarne datoteke ne mogu preusmjeriti putem `OPENAI_BASE_URL`, OmniRoute pokreće lokalni TLS-terminirajući proxy. Krajnje točke žive pod `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Metoda | Krajnja točka                           | Namjena                                                 |
-| ------ | --------------------------------------- | ------------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Status — radi li, pid, dnsConfigured, certExists        |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Pokretanje MITM-a (zahtijeva `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Zaustavljanje MITM-a                                    |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Popis pseudonima modela                                 |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Spremanje pseudonima modela za alat                     |
+| metoda | Krajnja točka                           | Svrha                                                |
+| ------ | --------------------------------------- | ---------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Status — radi, pid, dnsConfigured, certExists        |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Pokrenite MITM (zahtijeva `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Zaustavi MITM                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Navedite pseudonime modela                           |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Spremite pseudonime modela za alat                   |
 
-Ciljni presretnuti host: **`daily-cloudcode-pa.googleapis.com`** (Antigravityjev nadređeni poslužitelj).
+Ciljani presretnuti host:**`daily-cloudcode-pa.googleapis.com`** (Antigravity je uzvodno).
 
-### Slijed pokretanja (`src/mitm/manager.ts::startMitm`)
+### Početak niza (`src/mitm/manager.ts::startMitm`)
 
-1. Generiranje samopotpisanog certifikata putem `selfsigned` (RSA-2048, SHA-256, 1 godina) — `cert/generate.ts`
-2. Instaliranje certifikata u sistemsko spremište pouzdanih certifikata — `cert/install.ts`
-3. Dodavanje zapisa `127.0.0.1 daily-cloudcode-pa.googleapis.com` u hosts datoteku — `dns/dnsConfig.ts`
-4. Pokretanje procesa `src/mitm/server.cjs` uz `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (zadano `443`)
-5. Trajno spremanje PID-a u `<DATA_DIR>/mitm/.mitm.pid`
+1. Generirajte samopotpisani certifikat putem `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Instalirajte certifikat u pohranu povjerenja sustava — `cert/install.ts`
+3. Dodajte unos domaćina `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Pokreni `src/mitm/server.cjs` sa `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (uvijek `443`)
+5. Ustrajati PID do `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dinamičko otkrivanje spremišta pouzdanih certifikata na Linuxu — `cert/install.ts`
+### Linux dinamičko otkrivanje skladišta povjerenja — `cert/install.ts`
 
-`getLinuxCertConfig()` prolazi popis prioriteta i odabire prvi postojeći direktorij:
+`getLinuxCertConfig()` prolazi kroz listu prioriteta i odabire prvi postojeći direktorij:
 
-| Obitelj distribucija     | Direktorij                                  | Naredba za ažuriranje    |
+| Distro obitelj           | Imenik                                      | Naredba ažuriranja       |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Naziv datoteke certifikata: `omniroute-mitm.crt`. Podudaranje otiska putem `getCertFingerprint()` (SHA-1 DER-a).
+Naziv datoteke certifikata: `omniroute-mitm.crt`. Podudaranje otisaka prstiju putem `getCertFingerprint()` (SHA-1 od DER).
 
-Osim toga, `updateNssDatabases()` instalira certifikat u NSS baze podataka pojedinačnih korisnika kada je `certutil` dostupan: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, svi Firefox profili (uključujući snap), pod nadimkom **`OmniRoute MITM Root CA`**.
+Osim toga, `updateNssDatabases()` se instalira u NSS DBs po korisniku kada je `certutil` dostupan: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, svi Firefox profili (uključujući snap), pod nadimkom**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell s povišenim ovlastima → `certutil -addstore Root`
+- **Windows:** povišen PowerShell → `certutil -addstore Root`
 
-### Autentifikacija
+### Auth
 
-Sve MITM krajnje točke zahtijevaju autentifikaciju za upravljanje (`requireCliToolsAuth`). Sudo lozinka predmemorira se u opsegu modula (nikada u `globalThis`) i briše se pri pozivu `stopMitm()`.
+Sve MITM krajnje točke zahtijevaju autorizaciju upravljanja (`requireCliToolsAuth`). Lozinka za sudo pohranjuje se u predmemoriju u opsegu modula (nikada `globalThis`) i briše na `stopMitm()`.
+
+---
 
 ## User-Agent nadjačava — env vars (`.env.example` odjeljak 12)
 

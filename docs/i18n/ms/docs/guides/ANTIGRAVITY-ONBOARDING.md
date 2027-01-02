@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI Ubah Hala OAuth
+## 4. OAuth Ubah hala URI
 
-### Masalah
+### Masalahnya
 
-Google OAuth memerlukan URI ubah hala yang sah. Tetapan lalai OmniRoute menggunakan `http://127.0.0.1:20128/callback` (gelung balik). Ini berfungsi untuk binaan setempat tetapi **gagal untuk penggunaan jauh** (contohnya, pelayan yang dicapai melalui IP LAN).
+Google OAuth memerlukan ubah hala yang sah URI. lalai OmniRoute menggunakan `http://127.0.0.1:20128/callback` (loopback). Ini berfungsi untuk binaan tempatan tetapi** gagal untuk penempatan jauh** (cth, pelayan diakses melalui LAN IP).
 
-Google menolak URI ubah hala yang:
+Google menolak ubah hala URIs bahawa:
 
-- Menggunakan alamat IP (mestilah domain yang berakhir dengan `.com`, `.org`, dan sebagainya)
-- Tidak sepadan dengan URI ubah hala yang didaftarkan dalam konfigurasi klien OAuth
+- Gunakan alamat IP (mestilah domain yang berakhir dengan `.com`, `.org`, dsb.)
+- Jangan padankan URIs ubah hala berdaftar dalam konfigurasi klien OAuth
 
 ### Penyelesaian
 
 **Pilihan A: Gunakan aliran OAuth terbina dalam (lalai)**
 
-- Berfungsi apabila anda mengakses OmniRoute daripada `localhost` atau `127.0.0.1`
+- Berfungsi apabila anda mengakses OmniRoute dari `localhost` atau `127.0.0.1`
 - Tiada konfigurasi diperlukan
 
 **Pilihan B: Bukti kelayakan OAuth tersuai**
 
 - Tetapkan `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` dalam persekitaran anda
-- Berikan bukti kelayakan Google OAuth anda sendiri:
+- Sediakan kelayakan Google OAuth anda sendiri:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Daftarkan `https://your-domain.com/callback` sebagai URI ubah hala yang dibenarkan dalam Google Cloud Console
 
-**Pilihan C: Gunakan CLI agy untuk log masuk awal**
+- Daftar `https://your-domain.com/callback` sebagai URI ubah hala yang dibenarkan dalam Konsol Awan Google
+
+**Pilihan C: Gunakan agy CLI untuk log masuk awal**
 
 - Jalankan `agy login` pada mesin yang akan mengakses OmniRoute
-- Aliran OAuth diselesaikan secara setempat dan token disimpan
-- Import sambungan ke dalam OmniRoute melalui Dashboard
+- Aliran OAuth selesai secara tempatan, token disimpan
+- Import sambungan ke dalam OmniRoute melalui Papan Pemuka
 
-### Batasan
+### Had
 
-- Bukti kelayakan OAuth tersuai memerlukan nama domain (Google tidak menerima alamat IP sebagai URI ubah hala)
-- Jika anda tidak mempunyai domain, gunakan Pilihan A atau C
+- Bukti kelayakan OAuth tersuai memerlukan nama domain (Google tidak menerima alamat IP sebagai ubah hala URIs)
+- Jika anda tidak mempunyai domain, gunakan Pilihan A atau C sebaliknya
 
 ---
 

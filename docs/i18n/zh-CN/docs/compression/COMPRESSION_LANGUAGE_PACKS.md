@@ -42,7 +42,7 @@ open-sse/services/compression/rules/<language>/
 
 检测结果仅用于选择规则包。它不会更改提供者路由、区域设置选择或 UI 语言。
 
-## 配置结构
+## 配置形状
 
 压缩设置可以包括：
 
@@ -62,7 +62,7 @@ open-sse/services/compression/rules/<language>/
 }
 ```
 
-`languageConfig` 控制仪表板/预览的默认设置。`cavemanConfig` 是 Caveman 压缩消息文本时使用的运行时引擎配置。
+`languageConfig`控制dashboard/preview默认值。 `cavemanConfig`是 Caveman 压缩消息文本时使用的运行时引擎配置。
 
 ## 添加语言包
 
@@ -74,7 +74,7 @@ open-sse/services/compression/rules/<language>/
 
 ## API
 
-可以使用以下命令查询可用的语言包：
+可用的包可以通过以下方式查询：
 
 ```bash
 curl http://localhost:20128/api/compression/language-packs

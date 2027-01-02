@@ -48,7 +48,7 @@ Sidecar kreira svoj WS token sposobnosti pri prvom pokretanju (u dijeljeni `code
 
 1. Na kontrolnoj tabli dodajte vezu za**OpenAI Codex (App-Server)** . Nije potreban API ključ ili token (to je provajder bez autentifikacije — auth posjeduje sidecar).
 2. Ako je Codex CLI prikolice** još niste prijavljeni** , provjera zdravlja veze izvještava _"pokreće se, ali niste prijavljeni"_ (nije crvena greška autentifikacije). Koristi** Prijavite se sa ChatGPT** : ovo pokreće standardni Codex uređaj-OAuth u vašem pretraživaču, a zatim upisuje `~/.codex/auth.json` u zajednički volumen putem** Primijeniti auth** (ista jedna prijava služi i `codex` i `codex-app-server` provajderima).
-3. Pokrenite test veze nakon prijave. Zahtijeva da `/readyz` vrati HTTP 200 i OmniRouteWebSocket transport bude dostupan. Ispituje `account/read` i prijavljuje zahtjev za prijavom ako se zna da je CLI odjavljen. Neuvjerljiva provjera računa još uvijek može ostaviti test zelenom.
+3. Pokrenite test veze nakon prijave. Zahtijeva da `/readyz` vrati HTTP 200 i OmniRoute WebSocket transport bude dostupan. Ispituje `account/read` i prijavljuje zahtjev za prijavom ako se zna da je CLI odjavljen. Neuvjerljiva provjera računa još uvijek može ostaviti test zelenom.
 
 Kontrolna tabla nikada ne kvari zdrav postojeći `~/.codex/auth.json` — on piše samo kada datoteka nema ili je njen token zastareo (uvek se pravi rezervna kopija).
 
@@ -58,11 +58,27 @@ Otvori** Ograničenja za korištenje → dobavljača** da vidite prozore koriš�
 
 Potvrđeno resetiranje ne briše OmniRoute-inu lokalnu kvotu za hlađenje veze prema zadanim postavkama: hlađenje traje do kraja. Uključite oznaku `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funkcije da je obrišete i zaključavanje modela Codex kvote za vezu, čim novo očitanje istog demona i naloga prijavi da je uobičajena upotreba ponovo dozvoljena.
 
+### Komande koje pokreće sama Codex
+
+Podrazumevano, Codex ne pokreće komande na host serveru aplikacija: OmniRoute pokreće svaku nit bez okruženja za izvršavanje, tako da Codex ne može tamo da pokreće sopstvene komande, uređuje datoteke ili otvara slike. Alati vašeg klijenta rade kao i obično. Za ovo je potreban Codex CLI 0.125.0 ili noviji na app-serveru. Stariji CLI ignoriše postavku i drži svoje alate na raspolaganju. Postavka ne kontrolira MCP servere koje dodate u vlastiti `config.toml` poslužitelja aplikacije.
+
+Da dozvolite Codex da tamo izvodi komande, postavite `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` ili `codexAppServerAllowCommands: "true"` u `providerSpecificData` veze. Svaki klijent koji može koristiti ovog provajdera tada može pokrenuti komande, pa pokrenite app-server kao korisnik koji može čitati samo ono što je tim naredbama potrebno.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (ili `codexAppServerSandbox`) postavlja granice tih naredbi. Ne uključuje ih i ne isključuje:
+
+| Vrijednost                   | Šta komande mogu da urade                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `read-only`                  | Pročitajte svaki fajl koji korisnik servera aplikacija može pročitati. Ne piši ništa.                 |
+| `workspace-write` _(zadano)_ | Isto se čita i upisuje u radni direktorij (`OMNIROUTE_CODEX_APPSERVER_CWD`) i privremene direktorije. |
+| `danger-full-access`         | Nema sandbox.                                                                                         |
+
+Niti su efemerne: Codex ih ne sprema na disk servera aplikacija, tako da ih `codex resume` ne pronalazi. Niti koje je sačuvala ranija OmniRoute verzija ostaju na tom disku.
+
 ### Persistent mode
 
 Pošaljite `persistent_mode: true` (ili `reasoning.effort: "persistent"`) na `POST /v1/responses` da pustite krug da radi do 24 sata. App-server mora pokrenuti Codex CLI 0.178.0 ili noviji, biti prijavljen i navesti `persistent` među podržanim naporima modela. U suprotnom zahtjev ne uspijeva sa `persistent_*` kodom greške prije početka skretanja.
 
-Na zahtjev koji se ne emituje, dodajte `background: true` da vratite ID odgovora dok se red nastavlja. Koristite taj ID da pročitate status, otkažete skretanje ili upravljate njime. Pogledajte [Pozadina i trajni odgovori](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Pošaljite zahtjev sa `stream: true`. Zahtjev koji se ne strimuje sa `background: true` ne uspijeva sa 502 dok se skretanje nastavlja, a pokretni skretanje se još ne može pročitati, otkazati ili upravljati pomoću id-a. Pogledajte [Pozadina i trajni odgovori](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scenariji implementacije
 

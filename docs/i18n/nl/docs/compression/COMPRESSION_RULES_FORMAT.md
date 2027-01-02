@@ -11,13 +11,13 @@ Compressieregels zijn JSON-bestanden die tijdens runtime worden geladen. Ze beva
 
 ## Caveman-regelpakketten
 
-Caveman-regelpakketten bevinden zich onder:
+Caveman-regelpakketten bestaan onder:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Elk pakket bevat vervangingen die op normale proza worden toegepast nadat beschermde gebieden zijn geïsoleerd.
+Elk pakket bevat vervangingen die van toepassing zijn op normaal proza nadat beschermde regio's zijn geïsoleerd.
 
 ```json
 {
@@ -42,24 +42,26 @@ Elk pakket bevat vervangingen die op normale proza worden toegepast nadat besche
 }
 ```
 
-### Caveman-velden
+### Holbewoner velden
 
-| Veld                     | Verplicht | Beschrijving                                                                      |
-| ------------------------ | --------- | --------------------------------------------------------------------------------- |
-| `language`               | ja        | BCP-47-achtige taalsleutel, zoals `en`, `pt-BR`, `es`                             |
-| `category`               | ja        | Bestandsnaam/categorie van het pakket, bijvoorbeeld `filler` of `dedup`           |
-| `rules`                  | ja        | Array met regex-vervangingsregels                                                 |
-| `rules[].name`           | ja        | Stabiele regelnaam                                                                |
-| `rules[].pattern`        | ja        | JavaScript-regexbron                                                              |
-| `rules[].flags`          | nee       | JavaScript-regexvlaggen; standaard `gi`                                           |
-| `rules[].replacement`    | nee       | Vervangende tekenreeks of terugvalwaarde als `replacementMap` niets vindt         |
-| `rules[].replacementMap` | nee       | Matchspecifieke vervangingen met genormaliseerde overeenkomende tekst als sleutel |
-| `rules[].context`        | nee       | `all`, `user`, `assistant` of `system`; standaard `all`                           |
-| `rules[].category`       | nee       | `filler`, `context`, `structural`, `dedup`, `terse` of `ultra`                    |
-| `rules[].minIntensity`   | nee       | `lite`, `full` of `ultra`; standaard `lite`                                       |
-| `rules[].description`    | nee       | Voor mensen leesbare samenvatting van de regel                                    |
+| Veld                     | Vereist | Beschrijving                                                                      |
+| ------------------------ | ------- | --------------------------------------------------------------------------------- |
+| `language`               | Ja      | BCP-47-like taalsleutel zoals `en`, `pt-BR`, `es`                                 |
+| `category`               | Ja      | Pakketcategorie filename/category, bijvoorbeeld `filler` of `dedup`               |
+| `rules`                  | Ja      | Een reeks regex-vervangingsregels                                                 |
+| `rules[].name`           | Ja      | Stabiele regelnaam                                                                |
+| `rules[].pattern`        | Ja      | JavaScript regex-bron                                                             |
+| `rules[].flags`          | Nee     | JavaScript regex-vlaggen; standaard `gi`                                          |
+| `rules[].replacement`    | Nee     | Vervangingssnaar of terugval wanneer `replacementMap` mist                        |
+| `rules[].replacementMap` | Nee     | Match-specifieke vervangingen gecodeerd door genormaliseerde overeenkomende tekst |
+| `rules[].context`        | Nee     | `all`, `user`, `assistant` of `system`; standaard `all`                           |
+| `rules[].category`       | Nee     | `filler`, `context`, `structural`, `dedup`, `terse` of `ultra`                    |
+| `rules[].minIntensity`   | Nee     | `lite`, `full` of `ultra`; standaard `lite`                                       |
+| `rules[].description`    | Nee     | Voor mensen leesbare regelsamenvatting                                            |
 
-Gebruik `flags` wanneer hoofdlettergevoelige overeenkomsten van belang zijn, bijvoorbeeld bij het verwijderen van lidwoorden vóór proza in kleine letters zonder `the OpenAI API` te verwijderen. Gebruik `replacementMap` wanneer één regex meerdere alternatieven heeft die verschillende uitvoer vereisen; zo blijven JSON-regelpakketten uitsluitend uit gegevens bestaan, terwijl het gedrag van de uitgebreidere ingebouwde TypeScript-vervangingsfuncties behouden blijft.
+Gebruik `flags` wanneer hoofdlettergevoelige overeenkomsten van belang zijn, bijvoorbeeld het verwijderen van artikelen vóór kleine letters proza zonder `the OpenAI API` te verwijderen. Gebruik `replacementMap` wanneer één regex meerdere alternatieven heeft die verschillende uitvoer nodig hebben; hierdoor blijven JSON-regelpakketten alleen gegevens bevatten, terwijl het gedrag van de rijkere ingebouwde TypeScript vervangingsfuncties behouden blijft.
+
+De engine slaat een overeenkomst over die direct na een ontkenning komt, zoals `not`, `não` of `nicht`. Zonder de overeenkomst zou de ontkenning van toepassing zijn op het volgende woord, en zou "niet graag samenvoegen" "niet samenvoegen" worden. Regels met de categorie `terse` of `ultra` zijn vrijgesteld, evenals regels waarvan `replacement` `$` bevat.
 
 ## RTK-filterpakketten
 

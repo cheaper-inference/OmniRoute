@@ -45,9 +45,9 @@ A2A-ն կառավարվում է **Endpoints → A2A** փոխարկիչով և �
 
 ## JSON-RPC 2.0 մեթոդներ
 
-### `message/send` — Համաժամանակյա կատարում
+### `message/send` — Սինխրոն կատարում
 
-Հաղորդագրություն է ուղարկում հմտությանը և սպասում ամբողջական պատասխանին։
+Ուղարկում է հաղորդագրություն հմտության համար և սպասում ամբողջական պատասխանին:
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing`-ի դեպքում `metadata.combo`-ն գեյթվեյի հարցման համար բացահայտ կերպով վերագրում է
-`metadata.model`-ը․ այն ուղարկվում է որպես իրական `model`,
-այլ ոչ թե որպես անտեսվող `x-combo` JSON դաշտ։ Գեյթվեյի API բանալու և
-ըստ թիրախի թույլտվության սովորական կանոնները շարունակում են գործել։ Անվավեր կամ դատարկ համակցությունը մերժվում է։
+`smart-routing` համար `metadata.combo` `metadata.model` ի բացահայտ վերացումն է դարպասի հարցման համար. այն ուղարկվում է որպես իրական `model`, ոչ թե որպես անտեսված `x-combo` JSON դաշտ: Դարպասի սովորական API-բանալին և մեկ թիրախի թույլտվությունը դեռևս գործում է: Անվավեր կամ դատարկ համակցությունը մերժվում է:
 
-Արդյունքում հասանելի են `requested_combo` (կանչողի մտադրությունը), `dispatched_model`
-(գեյթվեյի իրական հարցումը), `response_model` (գեյթվեյի պատասխանը) և
-`confirmed_combo` դաշտերը։ Վերջին դաշտը `null` է, եթե գեյթվեյը հստակորեն
-չի նույնականացնում համակցությունը։ A2A որոշումների մատյանները կատարումը վերագրում են միայն
-հաստատված համակցությանը՝ չհաստատված հարցումը պահպանելով որպես `requestedCombo`։
+Արդյունքը բացահայտում է `requested_combo` (զանգահարողի մտադրությունը), `dispatched_model` (փաստացի մուտքի հարցում), `response_model` (դարպասի պատասխան) և `confirmed_combo`. Վերջին դաշտը `null` է, եթե դարպասը բացահայտորեն չի նույնականացնում կոմբինատը: A2A որոշումների տեղեկամատյանները վերագրում են կատարումը միայն հաստատված կոմբոյին, չհաստատված հարցումը պահելով որպես `requestedCombo`:
 
-**Պատասխան՝**
+**Պատասխան.**
 
 ```json
 {
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — SSE հոսքային փոխանցում
+#### Ոչ արգելափակման ռեժիմ — `configuration.returnImmediately`
 
-Նույնն է, ինչ `message/send`-ը, սակայն իրական ժամանակում հոսքային փոխանցման համար վերադարձնում է սերվերի կողմից ուղարկվող իրադարձություններ։
+`message/send` լռելյայն սպասում է հմտությանը: `configuration.returnImmediately: true` ով (A2A 1.0 `SendMessageConfiguration`; `return_immediately` պրոտո անունը նույնպես ընդունվում է), պատասխանը գալիս է առաջադրանքը ստեղծվելուն պես, մինչդեռ հմտությունը շարունակում է աշխատել: Հետևեք առաջադրանքին `tasks/get` ով, մինչև դրա վիճակը լինի `completed` (արտեֆակտները առաջադրանքի վրա են), `failed` (հմտություն, որը ձախողվում է, թողնում է մեկ `error` արտեֆակտի հաղորդագրությունը. այն առաջադրանքը, որը գոյատևում է իր TTL ունի դատարկ `artifacts` զանգված, և նրա վերջին `events` մուտքը կրում է հաղորդագրությունը, `Task expired` կամ `TTL expired`) կամ `cancelled`: Հմտության արդյունքը `metadata` ( `smart-routing` համար՝ երթուղային բացատրություն, ծախսերի ծրար, քաղաքականության վճիռ) չի պահվում առաջադրանքի վրա. `tasks/get` վերադարձնում է արտեֆակտները, և միայն արգելափակող պատասխանը կամ հոսքը կրում է այդ մետատվյալները:
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Պատասխան.**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage` կոչված , նույն խնդրանքը պատասխանում է `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Այնուհետև A2A 1.0 հաճախորդը հետևում է `GetTask` առաջադրանքին և դադարեցնում այն `CancelTask` ով:
+
+Առաջադրանքը տևում է 5 րոպե. մեկը դեռ աշխատում է, երբ դրա TTL լրանում է, նշվում է `failed`: `smart-routing` հմտությունը նաև սահմանում է իր վերին հոսքի զանգը՝ լռելյայն 30 վրկ. սահմանել `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` ավելի երկար հարցումների համար:
+
+### `message/stream` — SSE Streaming
+
+Նույնը, ինչ `message/send`, բայց վերադարձնում է սերվերից ուղարկված իրադարձությունները իրական ժամանակի հոսքի համար:
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE իրադարձություններ՝**
+**SSE Իրադարձություններ:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Առաջադրանքի կարգավիճակի հարցում
+### `tasks/get` — Հարցման առաջադրանքի կարգավիճակը
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Առաջադրանքի չեղարկում
+A2A 1.0 անունը `GetTask` է, առաջադրանքը՝ `params.id`: Դրա արդյունքն ինքնին առաջադրանքն է՝ առանց `task` փաթաթման. վիճակը `status.state` ում է (`"TASK_STATE_COMPLETED"`), ավարտված առաջադրանքի տեքստը՝ `artifacts` ով և `status.message` ով, իսկ ձախողված առաջադրանքն ասում է, թե ինչու է `status.message` ում:
+
+### `tasks/cancel` — Չեղարկել առաջադրանքը
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 անունը `CancelTask` է: Այն վերադարձնում է առաջադրանքը այնպես, ինչպես անում է `GetTask` ՝ `"TASK_STATE_CANCELED"` վիճակով:
 
 ---
 

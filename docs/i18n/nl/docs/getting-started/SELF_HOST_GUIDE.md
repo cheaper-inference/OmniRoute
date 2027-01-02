@@ -6,11 +6,13 @@
 
 > **TL;DR** — drie opdrachten, één lokaal eindpunt, nul maandelijkse kosten. Geen SaaS facturering, geen isolatie van meerdere tenants, geen gehoste hop voor promptverwerking. Uw prompts gaan rechtstreeks naar de provider die u kiest.
 
-> **Versieopmerking:** deze stroom geldt vanaf** v3.8.51** op. De twee bestanden die het gebruikt (`docker-compose.selfhost.yml` en `.env.selfhost.example`) bevinden zich niet in v3.8.50 of een eerdere tag. Gebruik in v3.8.50 in plaats daarvan de [`docker run` -stroom met één container in de Docker handleiding](../guides/DOCKER_GUIDE.md#quick-run).
+<!-- -->
+
+> **Versieopmerking:** deze stroom geldt vanaf** v3.8.51** op. De twee bestanden die het gebruikt (`docker-compose.selfhost.yml` en `.env.selfhost.example`) bevinden zich niet in v3.8.50 of een eerdere tag. Gebruik in v3.8.50 in plaats daarvan de [`docker run`-stroom met één container in de Docker handleiding](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute levert een geavanceerde `docker-compose.yml` met profielen (`base`, `w
 - ~ 2 GB RAM gratis (zie [Maatvoering](#sizing-the-container) ).
 - Een API sleutel van een provider van een ondersteunde provider (OpenAI, Anthropic, Google of een van de [79 providers met gratis toegang](./FREE-TIERS-GUIDE.md) ).
 
-Geen build toolchain, geen knooppunt, geen git-kloon vereist: je downloadt twee bestanden (het compose-bestand en de env-sjabloon, stap 1) en de afbeelding wordt opgehaald.
+Geen build-toolchain, geen knooppunt, geen git clone vereist: u downloadt twee bestanden (het compose-bestand en de env-sjabloon, stap 1) en de afbeelding wordt opgehaald.
 
 ---
 
 ## Stap 1 — configureren (1 min)
 
-Download de twee zelf-hostbestanden naar een lege map, vastgemaakt aan de releasetag, en maak uw `.env` op basis van de sjabloon:
+Download de twee zelfhostbestanden naar een lege map en maak uw `.env` op basis van de sjabloon. De `main` tak bevat de nieuwste release:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Werkt u met een git-kloon van v3.8.51 of hoger? Beide bestanden bevinden zich in de repo-root; voer gewoon de `cp` uit.)
+(Werkt u vanuit een git clone van v3.8.51 of hoger? Beide bestanden bevinden zich in de repo-root; voer gewoon de `cp` uit.)
 
 Het opstelbestand leest**`./.env` naast `docker-compose.selfhost.yml`** (`env_file: .env`). Dat doet het** niet** read `~/.omniroute/.env`: dat bestand behoort tot de npm CLI install (opdracht `omniroute`, zie [Lokale binaire build](#local-binary-build-optional) ) en heeft geen effect op de Docker stroom.
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` zorgt ervoor dat `/v1` -verzoeken een API sleutel vereisen (een ingelogde dashboardsessie werkt ook), en het dashboard vereist inloggen zodra er een wachtwoord bestaat. Bij het eerste bezoek maakt u het inlogwachtwoord aan in de onboardingwizard van het dashboard; Als u die stap overslaat, wordt het inloggen op het dashboard uitgeschakeld, zelfs met `REQUIRE_API_KEY=true`. Docker port-forwarding zorgt ervoor dat uw browser er niet-lokaal uitziet voor de container, dus nadat u het wachtwoord heeft ingediend, vraagt de wizard om een eenmalig bootstrap-token, dat de container op dat moment naar zijn log afdrukt:
+`REQUIRE_API_KEY=true` zorgt ervoor dat `/v1`-verzoeken een API sleutel vereisen (een ingelogde dashboardsessie werkt ook), en het dashboard vereist inloggen zodra er een wachtwoord bestaat. Bij het eerste bezoek maakt u het inlogwachtwoord aan in de onboardingwizard van het dashboard; Als u die stap overslaat, wordt het inloggen op het dashboard uitgeschakeld, zelfs met `REQUIRE_API_KEY=true`. Docker port-forwarding zorgt ervoor dat uw browser er niet-lokaal uitziet voor de container, dus nadat u het wachtwoord heeft ingediend, vraagt de wizard om een eenmalig bootstrap-token, dat de container op dat moment naar zijn log afdrukt:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ De andere variabelen (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Haalt `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB gecomprimeerd) en `redis:8.8.5-alpine` op, start beide en wacht tot Redis gezond is voordat de app opstart.
+Haalt `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB gecomprimeerd) en `redis:8.8.6-alpine` op, start beide en wacht tot Redis gezond is voordat de app opstart.
 
 ### Stap 3 — Verifiëren (30 s)
 
@@ -151,7 +153,7 @@ Geheugen is een V8-hoopplafond; native buffers (SQLite, ONNX, better-sqlite3) zi
 Liever een binair bestand dan Docker? Het npm-pakket is dezelfde code:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,30 +174,54 @@ npm run build && npm start
 
 **Niet doen** draai `APP_BIND_HOST=0.0.0.0` om terwijl `REQUIRE_API_KEY=false`. Dat publiceert een open `/v1` proxy op elke LAN/WAN interface — iedereen op het netwerk uw providerquota kan verbranden. De volgorde staat vast:
 
-1. Stel `REQUIRE_API_KEY=true` in `.env`.
+1. Stel `REQUIRE_API_KEY=true` in `.env` in en start OmniRoute opnieuw: het leest dat bestand alleen wanneer het start. Met Docker Compose voer je `docker compose -f docker-compose.selfhost.yml up -d` opnieuw uit, omdat `docker restart` de oude waarde behoudt.
 2. Maak het inlogwachtwoord aan in de onboardingwizard (zie hierboven) en log in.
 3. _Alleen dan_ stel `APP_BIND_HOST=0.0.0.0` in (of plaats een auth-afdwingende reverse proxy vooraan en behoud loopback).
 
-Voor TLS /a-domein voer je Caddy of Traefik vooraan uit en laat `APP_BIND_HOST` staan op `127.0.0.1`. Zie de [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) en [Cloudflare Quick Tunnel-](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) secties voor het kopiëren en plakken van reverse-proxy-configuraties.
+Voor TLS /a-domein voer je Caddy of Traefik vooraan uit en laat `APP_BIND_HOST` op `127.0.0.1` staan. Zie de [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) en [Cloudflare Quick Tunnel-](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) secties voor het kopiëren en plakken van reverse-proxy-configuraties.
 
 ---
 
 ## Gegevens, back-ups en resets
 
 - **Gegevens richt** : `./data` (gekoppeld aan `/app/data`). Alle SQLite DBs, migraties, audittrails en gecodeerde providersleutels bevinden zich hier.
-- **Back-ups** : SQLite automatische back-up is standaard ingeschakeld (`DISABLE_SQLITE_AUTO_BACKUP` is uitgeschakeld en → is ingeschakeld). Voor een handmatige momentopname:
+- **Back-ups** : SQLite automatische back-up is standaard ingeschakeld (`DISABLE_SQLITE_AUTO_BACKUP` is uitgeschakeld en → is ingeschakeld). Voor een handmatige back-up opent u** Instellingen** →** Algemeen** →** Opslag** in het dashboard en klik** Maak nu een back-up** .** Back-ups bekijken** op dezelfde kaart herstelt er één, en** Database exporteren** downloadt een kopie om op een andere machine te bewaren.** Database importeren** laadt die terug kopiëren.
+
+  Met de kopie alleen worden de inloggegevens van uw provider niet hersteld. Ze zijn gecodeerd en de sleutel bevindt zich in `./data/server.env`, die OmniRoute bij de eerste start aanmaakt. Bewaar dat bestand bij de kopie op een privéplaats, omdat hierdoor de inloggegevens worden ontgrendeld. Als je `STORAGE_ENCRYPTION_KEY` in `.env` instelt, behoud dan die waarde.
+
+  Als u Compose uitvoert vanuit een kloon van de repository, maken twee scripts een back-up en herstellen ze vanaf de host. Stop OmniRoute voordat u een van beide uitvoert:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Herstel met `./bin/restore-data.sh`.
-- **Reset het dashboardwachtwoord** :
+
+  Een back-up maken:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Om te herstellen:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Start dan OmniRoute opnieuw:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Als je `sudo` nodig hebt voor de scripts, voer dan `sudo chown -R 1000:1000 ./data` uit voordat je het start (zie het `EACCES` item in [Algemene problemen](#common-issues) ).
+
+- **Reset het dashboardwachtwoord** (v3.8.57 of hoger):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Beleid opnieuw instellen** (routing/failover/quota naar fabrieksinstellingen):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Enkele seconden later kunt u inloggen met het nieuwe wachtwoord. Voor oudere afbeeldingen, npm en de desktop-app, zie [Dashboardwachtwoord vergeten](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Voor TLS /a-domein voer je Caddy of Traefik vooraan uit en laat `APP_BIND_HOST` 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-De zelf-hostbestanden bevinden zich niet in uw huidige map. Download ze eerst (zie [stap 1](#step-1--configure-1-min) ); ze worden verzonden vanaf v3.8.51, dus de aan de tag vastgezette URLs bestaat niet voor v3.8.50 of eerder. Gebruik op v3.8.50 de [`docker run` stroom](../guides/DOCKER_GUIDE.md#quick-run).
+De zelf-hostbestanden bevinden zich niet in uw huidige map. Download ze eerst (zie [Stap 1](#step-1--configure-1-min) ). Ze zijn voor v3.8.51 en hoger. Gebruik op v3.8.50 de [`docker run` stroom](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Er zijn twee manieren om dit probleem op te lossen, zonder de gedocumenteerde st
 - **`chown` de host-directory** aan de gebruiker van de container, zodat de bindmount beschrijfbaar is. De afbeelding wordt uitgevoerd als de `node` gebruiker (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Meld u aan voor een door Docker beheerd benoemd volume** in plaats van de bind mount: geef in `docker-compose.selfhost.yml` commentaar op de `- ./data:/app/data` regel en verwijder het commentaar op het `- omniroute-data:/app/data` alternatief er direct onder, plus de `omniroute-data:` invoer onder de `volumes:` op het hoogste niveau. Houd er rekening mee dat dit verandert waar uw gegevens zich bevinden:
   - er wordt een nieuw benoemd volume gestart** leeg** — op een bestaande installatie, kopieer `./data` er eerst naar, anders zal OmniRoute opstarten als een nieuwe instance;
-  - `bin/snapshot-data.sh` en `bin/restore-data.sh` read/write `./data` rechtstreeks op de host, zodat ze de inhoud van een benoemd volume niet zullen zien tenzij u er afzonderlijk een back-up van maakt, bijvoorbeeld:
+  - `bin/snapshot-data.sh` en `bin/restore-data.sh` werken op een map van de host, zodat ze geen benoemd volume zien. Maak er afzonderlijk een back-up van, bijvoorbeeld:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,7 +328,7 @@ Voordat je verder gaat dan loopback:
 - [ ] `APP_BIND_HOST` vertrok bij `127.0.0.1` _unless_ achter een auth-afdwingende proxy
 - [ ] TLS beëindigd door Caddy/Traefik/Cloudflare vooraan (nooit gewoon HTTP op WAN)
 - [ ] Redis niet gepubliceerd naar de host (de zelf-host compose dwingt dit al af)
-- [ ] `./data` volume waarvan regelmatig een back-up wordt gemaakt (`bin/snapshot-data.sh`)
+- [ ] `./data` maakt regelmatig een back-up met de coderingssleutel (zie [Gegevens, back-ups en resets](#data-backups-and-resets) )
 - [ ] Providersleutels worden gerouleerd volgens het eigen beleid van de provider
 
 Zie [SECURITY.md](../../SECURITY.md) en [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md) voor de volledige auditdimensie van de toeleveringsketen/imago/afhankelijkheid.

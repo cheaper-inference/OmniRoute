@@ -87,21 +87,23 @@ description: "പ്രൊവൈഡർ കണക്ഷനുകൾ നിയന�
 
 ## REST API കണ്ടെത്തൽ
 
-| എൻഡ്പോയിന്റ്                 | രീതി | വിവരണം                                                                          | പ്രാമാണീകരണം |
-| :--------------------------- | :--- | :------------------------------------------------------------------------------ | :----------- |
-| `/api/agent-skills`          | GET  | കാറ്റലോഗ് പട്ടികപ്പെടുത്തുക (ഐച്ഛികം: `?category=api\|cli\|config&area=<area>`) | ആവശ്യമില്ല   |
-| `/api/agent-skills/{id}`     | GET  | ഒരു സ്കില്ലിന്റെ മെറ്റാഡാറ്റ നേടുക                                              | ആവശ്യമില്ല   |
-| `/api/agent-skills/{id}/raw` | GET  | SKILL.md `text/markdown` ആയി ലഭ്യമാക്കുക                                        | ആവശ്യമില്ല   |
-| `/api/agent-skills/coverage` | GET  | കവറേജ് സ്ഥിതിവിവരക്കണക്കുകൾ (എത്ര SKILL.md ഫയലുകൾ നിലവിലുണ്ട്)                  | ആവശ്യമില്ല   |
-| `/api/agent-skills/generate` | POST | ജനറേറ്റർ പ്രവർത്തിപ്പിക്കുക (dryRun/prune/onlyIds)                              | മാനേജ്മെന്റ് |
+| അവസാന പോയിൻ്റ്                 | രീതി | വിവരണം                                                         | ഓത്ത്       |
+| :--------------------------- | :--- | :------------------------------------------------------------- | :-------- |
+| `/api/agent-skills`          | GET  | പട്ടിക കാറ്റലോഗ് (ഓപ്ഷണൽ `?category=api\|cli\|config&area=<area>`) | മാനേജ്മെൻ്റ് |
+| `/api/agent-skills/{id}`     | GET  | സിംഗിൾ സ്കിൽ മെറ്റാഡാറ്റ നേടുക                                     | മാനേജ്മെൻ്റ് |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md `text/markdown` ആയി നേടുക                              | മാനേജ്മെൻ്റ് |
+| `/api/agent-skills/coverage` | GET  | കവറേജ് സ്ഥിതിവിവരക്കണക്കുകൾ (എത്ര SKILL.md ഫയലുകൾ നിലവിലുണ്ട്)           | മാനേജ്മെൻ്റ് |
+| `/api/agent-skills/generate` | POST | ട്രിഗർ ജനറേറ്റർ (dryRun/prune/onlyIds)                           | മാനേജ്മെൻ്റ് |
 
-ഉദാഹരണം — എല്ലാ API സ്കില്ലുകളും പട്ടികപ്പെടുത്തുക:
+ഡാഷ്ബോർഡ് ലോഗിൻ ഓഫായിരിക്കുമ്പോൾ, നാല് GET റൂട്ടുകൾ തുറന്നിരിക്കും, `generate` ഇപ്പോഴും പ്രാമാണീകരണം ആവശ്യമാണ്. ലോഗിൻ ഓണായിരിക്കുമ്പോൾ, `manage` സ്കോപ്പുള്ള ഒരു API കീ ഉപയോഗിച്ച് ഈ ഗൈഡിലെ `GET /api/agent-skills` ഉദാഹരണങ്ങളിലേക്ക് `-H "Authorization: Bearer YOUR_KEY"` ചേർക്കുക. GitHub ഉദാഹരണത്തിന് കീ ആവശ്യമില്ല. HTTPS ൽ മാത്രം താക്കോൽ മറ്റൊരു മെഷീനിലേക്ക് അയയ്ക്കുക.
+
+ഉദാഹരണം — എല്ലാ API കഴിവുകളും പട്ടികപ്പെടുത്തുക:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-ഉദാഹരണം — ഒരൊറ്റ SKILL.md ലഭ്യമാക്കുക:
+ഉദാഹരണം — ഒരൊറ്റ SKILL.md ലഭ്യമാക്കുന്നു:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -113,11 +115,11 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 `read:catalog` സ്കോപ്പിന് കീഴിൽ മൂന്ന് MCP ടൂളുകൾ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്:
 
-| ടൂൾ                               | വിവരണം                                                               |
-| :-------------------------------- | :------------------------------------------------------------------- |
+| ടൂൾ                                | വിവരണം                                                    |
+| :-------------------------------- | :-------------------------------------------------------- |
 | `omniroute_agent_skills_list`     | സ്കില്ലുകൾ പട്ടികപ്പെടുത്തുക (ഐച്ഛിക `category` / `area` ഫിൽട്ടറുകൾ) |
-| `omniroute_agent_skills_get`      | `id` ഉപയോഗിച്ച് ഒരു സ്കില്ലിന്റെ മെറ്റാഡാറ്റയും SKILL.md-ഉം നേടുക    |
-| `omniroute_agent_skills_coverage` | കവറേജ് സ്ഥിതിവിവരക്കണക്കുകൾ (API/CLI നിലവിലുള്ളത്/ആകെ)               |
+| `omniroute_agent_skills_get`      | `id` ഉപയോഗിച്ച് ഒരു സ്കില്ലിന്റെ മെറ്റാഡാറ്റയും SKILL.md-ഉം നേടുക   |
+| `omniroute_agent_skills_coverage` | കവറേജ് സ്ഥിതിവിവരക്കണക്കുകൾ (API/CLI നിലവിലുള്ളത്/ആകെ)            |
 
 സ്കോപ്പ് വയറിങ്ങിനും പ്രാമാണീകരണത്തിനും [MCP-SERVER.md](./MCP-SERVER.md) കാണുക.
 
@@ -147,61 +149,61 @@ A2A സ്കിൽ `list-capabilities`, 45 സ്കില്ലുകളുള
 
 ### API കഴിവുകൾ (23)
 
-| ID                     | ഏരിയ               | എൻട്രി പോയിൻ്റ്                            |
-| :--------------------- | :----------------- | :----------------------------------------- |
-| `omni-auth`            | auth               | Auth + സെഷൻ മാനേജ്മെൻ്റ്                   |
-| `omni-providers`       | ദാതാക്കൾ           | ദാതാവിൻ്റെ കണക്ഷൻ മാനേജ്മെൻ്റ്             |
-| `omni-models`          | മോഡലുകൾ            | മോഡൽ കാറ്റലോഗും കഴിവുകളും                  |
-| `omni-combos-routing`  | കോമ്പോസ്-റൂട്ടിംഗ് | കോംബോ റൂട്ടിംഗ് തന്ത്രങ്ങൾ                 |
-| `omni-api-keys`        | api-കീകൾ           | API കീ മാനേജ്മെൻ്റ്                        |
-| `omni-usage-logs`      | ഉപയോഗരേഖകൾ         | ഉപയോഗവും ചെലവും ലോഗുകൾ                     |
-| `omni-budget`          | ബജറ്റ്             | ബജറ്റ് ഗാർഡുകൾ                             |
-| `omni-settings`        | ക്രമീകരണങ്ങൾ       | ആഗോള ക്രമീകരണങ്ങൾ                          |
-| `omni-proxies`         | പ്രോക്സികൾ         | പ്രോക്സി പൂൾ മാനേജ്മെൻ്റ്                  |
-| `omni-cache`           | കാഷെ               | സെമാൻ്റിക് + പ്രോംപ്റ്റ് കാഷെ              |
-| `omni-compression`     | കംപ്രഷൻ            | സന്ദർഭ കംപ്രഷൻ എഞ്ചിനുകൾ                   |
-| `omni-context-rtk`     | സന്ദർഭം-rtk        | RTK കംപ്രഷൻ                                |
-| `omni-resilience`      | പ്രതിരോധശേഷി       | സർക്യൂട്ട് ബ്രേക്കറുകൾ + കൂൾഡൗണുകൾ         |
-| `omni-cli-tools`       | cli-ടൂളുകൾ         | CLI ടൂളുകൾ REST പ്രോക്സി                   |
-| `omni-tunnels`         | തുരങ്കങ്ങൾ         | ടണൽ മാനേജ്മെൻ്റ്                           |
-| `omni-sync-cloud`      | സമന്വയം-മേഘം       | ക്ലൗഡ് സമന്വയം                             |
-| `omni-db-backups`      | db-ബാക്കപ്പുകൾ     | ഡാറ്റാബേസ് ബാക്കപ്പുകൾ                     |
-| `omni-webhooks`        | വെബ്ഹൂക്കുകൾ       | Webhook ഇവൻ്റ് ഡിസ്പാച്ചർ                  |
-| `omni-mcp`             | mcp                | MCP സെർവർ (110 ടൂളുകൾ, 3 ട്രാൻസ്പോർട്ടുകൾ) |
-| `omni-agents-a2a`      | agents-a2a         | A2A ഏജൻ്റ് പ്രോട്ടോക്കോൾ                   |
-| `omni-version-manager` | പതിപ്പ് മാനേജർ     | പതിപ്പും അപ്ഡേറ്റ് മാനേജ്മെൻ്റും           |
-| `omni-inference`       | അനുമാനം            | നേരിട്ടുള്ള അനുമാനം / പൂർത്തീകരണം          |
+| ID                     | ഏരിയ          | എൻട്രി പോയിൻ്റ്                       |
+| :--------------------- | :------------ | :--------------------------------- |
+| `omni-auth`            | auth          | Auth + സെഷൻ മാനേജ്മെൻ്റ്              |
+| `omni-providers`       | ദാതാക്കൾ       | ദാതാവിൻ്റെ കണക്ഷൻ മാനേജ്മെൻ്റ്          |
+| `omni-models`          | മോഡലുകൾ        | മോഡൽ കാറ്റലോഗും കഴിവുകളും              |
+| `omni-combos-routing`  | കോമ്പോസ്-റൂട്ടിംഗ് | കോംബോ റൂട്ടിംഗ് തന്ത്രങ്ങൾ               |
+| `omni-api-keys`        | api-കീകൾ      | API കീ മാനേജ്മെൻ്റ്                   |
+| `omni-usage-logs`      | ഉപയോഗരേഖകൾ    | ഉപയോഗവും ചെലവും ലോഗുകൾ                |
+| `omni-budget`          | ബജറ്റ്          | ബജറ്റ് ഗാർഡുകൾ                        |
+| `omni-settings`        | ക്രമീകരണങ്ങൾ    | ആഗോള ക്രമീകരണങ്ങൾ                    |
+| `omni-proxies`         | പ്രോക്സികൾ      | പ്രോക്സി പൂൾ മാനേജ്മെൻ്റ്                |
+| `omni-cache`           | കാഷെ          | സെമാൻ്റിക് + പ്രോംപ്റ്റ് കാഷെ            |
+| `omni-compression`     | കംപ്രഷൻ        | സന്ദർഭ കംപ്രഷൻ എഞ്ചിനുകൾ               |
+| `omni-context-rtk`     | സന്ദർഭം-rtk    | RTK കംപ്രഷൻ                         |
+| `omni-resilience`      | പ്രതിരോധശേഷി   | സർക്യൂട്ട് ബ്രേക്കറുകൾ + കൂൾഡൗണുകൾ          |
+| `omni-cli-tools`       | cli-ടൂളുകൾ      | CLI ടൂളുകൾ REST പ്രോക്സി               |
+| `omni-tunnels`         | തുരങ്കങ്ങൾ       | ടണൽ മാനേജ്മെൻ്റ്                      |
+| `omni-sync-cloud`      | സമന്വയം-മേഘം   | ക്ലൗഡ് സമന്വയം                        |
+| `omni-db-backups`      | db-ബാക്കപ്പുകൾ   | ഡാറ്റാബേസ് ബാക്കപ്പുകൾ                  |
+| `omni-webhooks`        | വെബ്ഹൂക്കുകൾ      | Webhook ഇവൻ്റ് ഡിസ്പാച്ചർ              |
+| `omni-mcp`             | mcp           | MCP സെർവർ (stdio, SSE, HTTP സ്ട്രീം) |
+| `omni-agents-a2a`      | agents-a2a    | A2A ഏജൻ്റ് പ്രോട്ടോക്കോൾ                |
+| `omni-version-manager` | പതിപ്പ് മാനേജർ  | പതിപ്പും അപ്ഡേറ്റ് മാനേജ്മെൻ്റും           |
+| `omni-inference`       | അനുമാനം        | നേരിട്ടുള്ള അനുമാനം / പൂർത്തീകരണം        |
 
 ### CLI കഴിവുകൾ (21)
 
-| ID                    | ഏരിയ                | CLI കമാൻഡ് റൂട്ട്       |
-| :-------------------- | :------------------ | :---------------------- |
-| `cli-serve`           | cli-serve           | `omniroute serve`       |
-| `cli-health`          | ക്ലി-ആരോഗ്യം        | `omniroute health`      |
-| `cli-providers`       | ക്ലി-ദാതാക്കൾ       | `omniroute providers`   |
+| ID                    | ഏരിയ               | CLI കമാൻഡ് റൂട്ട്           |
+| :-------------------- | :----------------- | :---------------------- |
+| `cli-serve`           | cli-serve          | `omniroute serve`       |
+| `cli-health`          | ക്ലി-ആരോഗ്യം         | `omniroute health`      |
+| `cli-providers`       | ക്ലി-ദാതാക്കൾ        | `omniroute providers`   |
 | `cli-keys`            | ക്ലി-കീകൾ           | `omniroute keys`        |
-| `cli-models`          | ക്ലി മോഡലുകൾ        | `omniroute models`      |
-| `cli-chat`            | ക്ലി-ചാറ്റ്         | `omniroute chat`        |
-| `cli-routing`         | ക്ലൈ-റൂട്ടിംഗ്      | `omniroute combo`       |
-| `cli-resilience`      | ക്ലൈ-റെസിലൻസ്       | `omniroute resilience`  |
-| `cli-compression`     | ക്ലി-കംപ്രഷൻ        | `omniroute compression` |
-| `cli-contexts`        | ക്ലി-സന്ദർഭങ്ങൾ     | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-ഉപയോഗം     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp             | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a             | `omniroute a2a`         |
+| `cli-models`          | ക്ലി മോഡലുകൾ         | `omniroute models`      |
+| `cli-chat`            | ക്ലി-ചാറ്റ്           | `omniroute chat`        |
+| `cli-routing`         | ക്ലൈ-റൂട്ടിംഗ്         | `omniroute combo`       |
+| `cli-resilience`      | ക്ലൈ-റെസിലൻസ്        | `omniroute resilience`  |
+| `cli-compression`     | ക്ലി-കംപ്രഷൻ         | `omniroute compression` |
+| `cli-contexts`        | ക്ലി-സന്ദർഭങ്ങൾ       | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-cost-ഉപയോഗം    | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
 | `cli-tunnel`          | ക്ലി-ടണൽ            | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync     | `omniroute backup`      |
-| `cli-policy-audit`    | ക്ലൈ-പോളിസി-ഓഡിറ്റ് | `omniroute policy`      |
-| `cli-batches`         | ക്ലി ബാച്ചുകൾ       | `omniroute batches`     |
-| `cli-eval`            | cli-eval            | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills  | `omniroute plugin`      |
-| `cli-setup`           | ക്ലി-സെറ്റപ്പ്      | `omniroute setup`       |
-| `cli-skill-collector` | ക്ലി-സെറ്റപ്പ്      | `omniroute skills`      |
+| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
+| `cli-policy-audit`    | ക്ലൈ-പോളിസി-ഓഡിറ്റ്   | `omniroute policy`      |
+| `cli-batches`         | ക്ലി ബാച്ചുകൾ         | `omniroute batches`     |
+| `cli-eval`            | cli-eval           | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | ക്ലി-സെറ്റപ്പ്         | `omniroute setup`       |
+| `cli-skill-collector` | ക്ലി-സെറ്റപ്പ്         | `omniroute skills`      |
 
 ### കോൺഫിഗറേഷൻ വർക്ക്ഫ്ലോ (1)
 
 | ID                 | ഏരിയ             | എൻട്രി പോയിൻ്റ്                 |
-| :----------------- | :--------------- | :------------------------------ |
+| :----------------- | :--------------- | :--------------------------- |
 | `config-codex-cli` | config-codex-cli | Codex CLI കോൺഫിഗറേഷൻ വർക്ക്ഫ്ലോ |
 
 ---
@@ -212,10 +214,10 @@ A2A സ്കിൽ `list-capabilities`, 45 സ്കില്ലുകളുള
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP വഴി കണ്ടെത്തൽ
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

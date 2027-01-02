@@ -4,23 +4,11 @@
 
 ---
 
-O OmniRoute analisa as respostas de erro dos serviços a montante à procura de sinais que indiquem que uma
-**conta de fornecedor está permanentemente inativa** (suspensa / desativada / banida por violação dos Termos de Serviço) e, quando
-é encontrada uma correspondência, coloca essa ligação num **estado terminal `banned`**, para que deixe de
-ser selecionada para pedidos. É isto que o cartão de definições **Segurança → Palavras-chave de banimento**
-configura ("Palavras-chave adicionais que acionam a deteção de banimento permanente da
-conta. As palavras-chave incorporadas aplicam-se sempre.").
+OmniRoute verifica as respostas de erro a montante em busca de sinais que indiquem um fornecedor** conta está permanentemente morta** (suspenso/desativado/banido por ToS) e, quando correspondido, move essa ligação para um** estado `banned` do terminal** portanto, já não está selecionado para pedidos. Isto é o que** Configurações → Resiliência → Palavras-chave banidas** definições do cartão de definições ("Palavras-chave adicionais que acionam a deteção de banimento permanente da conta. As palavras-chave integradas aplicam-se sempre.").
 
-Esta página documenta a lista incorporada, o fluxo de deteção, o respetivo âmbito, como adicionar
-palavras-chave personalizadas em segurança e como recuperar uma ligação sinalizada. O próprio estado terminal
-faz parte do modelo de resiliência — consulte
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Estados terminais").
+Esta página documenta a lista integrada, o fluxo de deteção, o seu âmbito, como adicionar palavras-chave personalizadas em segurança e como recuperar uma ligação sinalizada. O próprio estado terminal faz parte do modelo de resiliência — ver [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Estados terminais").
 
-**Fonte fidedigna:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-bem como `open-sse/services/errorClassifier.ts` para a classe de verificação não terminal
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) e para
-o ramo 403 que a utiliza.
+**Fonte da verdade:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), mais `open-sse/services/errorClassifier.ts` para a classe de verificação não terminal (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) e para a ramificação 403 que a consome.
 
 ## Palavras-chave integradas
 
@@ -59,7 +47,9 @@ Nota: frases transitórias comuns como**`rate limit`** / `429` são tratados pel
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,43 +60,40 @@ upstream error response
 ```
 
 - A partida é um** substring que não distingue maiúsculas de minúsculas** pesquise na resposta** corpo** (`isAccountDeactivated`, `accountFallback.ts`).
-- A terminalização `banned` permanente é acionada num corpo de sinal banido em qualquer estado HTTP** exceto 408, 429 e 5xx** (um estado transitório que apenas cita uma frase de ban não é um ban), via `markAccountUnavailable` → `checkFallbackError`. Quanto mais estreito**`deactivated`** label (`isActive=false` quando a ligação não tem chaves API de reserva) é escrito pelo caminho `chatCore.ts` incorporado no**HTTP 401/403** (classificado através de `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Note-se que o caminho `markAccountUnavailable()` escreve um estado de terminal _diferente_ —**`expired`** — para o mesmo sinal `ACCOUNT_DEACTIVATED` (através de `resolveTerminalConnectionStatus`), pelo que o mesmo ban pode surgir como `deactivated` ou `expired` dependendo de qual o caminho que geriu a resposta. (O comentário do código mais antigo diz "quando um corpo 401 contém estas strings" — que subestima o comportamento actual.)
-- Uma ligação `banned` é excluída da seleção em todos os locais em que os estados do terminal são filtrados (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- UM** embutido** a palavra-chave conta apenas com as próprias palavras do fornecedor. Uma página HTML vem de um proxy ou CDN à frente do fornecedor, pelo que não é um veredicto. Uma palavra-chave que o erro apenas repete entre aspas (`Unknown value: '...'`) também não é uma.** Personalizado** palavras-chave não têm exceção.
+- A terminalização `banned` permanente é acionada num corpo de sinal banido em qualquer estado HTTP** exceto 408, 429 e 5xx** (um estado transitório que apenas cita uma frase de banimento não é um banimento), via `markAccountUnavailable` → `checkFallbackError`. Quanto mais estreito**`deactivated`** o rótulo é escrito pelo caminho `chatCore.ts` incorporado no**HTTP 401/403** (classificado através de `classifyProviderError` → `ACCOUNT_DEACTIVATED`) quando a ligação não tem interruptores API de reserva e a configuração acima a desliga. Com a ativação desativada ou fora do seu âmbito, este caminho escreve `banned` e deixa `isActive` como está. Note-se que o caminho `markAccountUnavailable()` escreve um estado de terminal _diferente_ —**`expired`** — para o mesmo sinal `ACCOUNT_DEACTIVATED` (através de `resolveTerminalConnectionStatus`), pelo que o mesmo ban pode surgir como `deactivated` ou `expired` dependendo de qual o caminho que administrou a resposta. (O comentário do código mais antigo diz "quando um corpo 401 contém estas strings" — que subestima o comportamento actual.)
+- Uma ligação `banned` é excluída da selecção em todos os locais em que os estados do terminal são filtrados (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Âmbito — que fornecedores são analisados
+## Âmbito — quais os fornecedores que são verificados
 
-**Todos os fornecedores.** A verificação é executada no pipeline genérico de tratamento de erros pelo qual passam todos os pedidos upstream que falham — **não** está limitada aos scrapers de OAuth/subscrições. O estado terminal resultante aplica-se por **ligação**, não por fornecedor.
+**Todos os fornecedores.** A verificação é executada no pipeline genérico de tratamento de erros de que cada pedido upstream com falha flui através —.** não** fechado para raspadores OAuth/subscription. O estado terminal resultante é por** conexão** , e não por prestador.
 
-Ainda assim, as _strings_ incorporadas estão orientadas para fornecedores de subscrições/OAuth com risco real de bloqueio (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Um fornecedor com chave de API apenas acionará o detetor se o corpo do erro contiver literalmente uma das substrings.
+Posto isto, as _strings_ integradas estão orientadas para os fornecedores subscription/OAuth com risco real de ban (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Um fornecedor de chaves API só desarmará o detetor se o corpo do erro contiver literalmente uma das substrings.
 
-`autoDisableBannedScope` (`all` | `subscription`, predefinição `all`) controla se uma correspondência também define `isActive=false`. `subscription` refere-se a acessos do tipo início de sessão (subscrições pagas e contas gratuitas, incluindo sessões com cookies da Web). Continua a registar `testStatus=banned` para chaves de API pré-pagas, mas mantém-nas no conjunto de encaminhamento. A solução duradoura consiste numa substituição por fornecedor e por conta; a enumeração global é a primeira implementação.
+`autoDisableBannedScope` (`all` | `subscription`, `all` default ) controla se uma correspondência também inverte `isActive=false`. `subscription` significa assentos estilo login (subscrições pagas e contas gratuitas, incluindo sessões de cookies da web). Ainda regista `testStatus=banned` para chaves API pré-pagas, mas deixa-as no pool de encaminhamento. O design durável é uma substituição por fornecedor e por conta; o enum global é o primeiro corte.
 
-## Palavras-chave de bloqueio personalizadas
+Com `autoDisableBannedAccounts` desativado (o predefinido) ou fora do âmbito, uma conta recusada mantém `isActive=true`. Continua a não receber tráfego, porque o estado `banned` por si só o exclui da seleção, e o teste periódico de integridade da credencial ignora-o: um teste de credencial aprovado não prova que o upstream suspendeu a recusa. Os trabalhos em segundo plano que chamam o upstream por conta própria (sincronização do modelo, verificação da integridade do modelo, pings e ativações de quota, reposição de créditos, check-in diário) também ignoram uma conta `banned`. Uma atualização de token, um teste de ligação com falha ou um novo arrefecimento não substitui o estado `banned` de uma conta que foi deixada ativada.
 
-Adicione ou remova palavras-chave em **Segurança → Palavras-chave de bloqueio** (persistidas como a definição global `customBannedSignals` através de `PATCH /api/settings`). Estas são **adicionadas à** lista incorporada — nunca a substituem — e são recarregadas imediatamente ao guardar (e no arranque) através de `setCustomBannedSignals()`. Cada palavra-chave está limitada a 200 caracteres; não existe qualquer limite para o comprimento do array.
+## Palavras-chave banidas personalizadas
 
-**⚠ Risco de falsos positivos — escolha expressões específicas.** A deteção consiste numa correspondência simples de substring em todo o corpo da resposta, e uma correspondência é **permanente** (período de suspensão de 1 ano, recuperação manual). Uma palavra-chave demasiado abrangente pode bloquear uma ligação perfeitamente funcional:
+Adicione ou remova palavras-chave em** Configurações → Resiliência → Palavras-chave banidas** (persistiu como a configuração global `customBannedSignals` via `PATCH /api/settings`). Eles são** adicionado a** a lista interna — nunca substitui — e recarrega a quente ao guardar (e no arranque) através do `setCustomBannedSignals()`. Cada palavra-chave tem um limite de 200 caracteres; não existe limite de comprimento da matriz.
+
+**⚠ Risco falso-positivo — escolha frases específicas.** A deteção é uma correspondência de substring bruta em todo o corpo da resposta, e uma correspondência é** permanente** (tempo de espera de 1 ano, recuperação manual). Uma palavra-chave ampla pode proibir uma ligação perfeitamente saudável:
 
 - **Mau:** `quota`, `limit`, `error`, `denied` — aparecem em muitos erros transitórios.
-- **Bom:** frases de bloqueio completas, por exemplo, `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+- **Bom:** frases completas de proibição, por exemplo, `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-Prefira a expressão inequívoca mais longa que o fornecedor devolve perante um bloqueio real. Em caso de dúvida, observe primeiro o `lastError` da ligação e, em seguida, adicione o texto exato.
+Prefira a frase mais longa e inequívoca que o fornecedor devolve num banimento real. Em caso de dúvida, observe primeiro o `lastError` da ligação e, em seguida, adicione o texto exato.
 
 ## Recuperar uma ligação sinalizada
 
-Os estados terminais `banned` / `deactivated` **nunca recuperam automaticamente** (são excluídos do ciclo de recuperação proativa — apenas os períodos de suspensão `unavailable` recuperam por si próprios). Um operador tem de os limpar explicitamente:
+Estados do terminal `banned` / `deactivated`** nunca recupera automaticamente** (são excluídos do — proactive recovery tick apenas os cooldowns `unavailable` recuperam por si). Um operador deve limpá-los explicitamente:
 
-1. **Voltar a testar a ligação** — a ação **Testar** do painel
-   (`POST /api/providers/{id}/test`); uma sondagem bem-sucedida repõe `testStatus`
-   como `active` e limpa os campos de erro.
-2. **Voltar a autenticar/editar as credenciais** — para fornecedores OAuth, execute novamente o fluxo de início de sessão/atualização; as rotas de criação/importação do fornecedor definem `isActive = true`.
-3. **Reativar a ligação** — se a desativação automática tiver definido `isActive = false`
-   (âmbito `all`, ou `subscription` para uma ligação OAuth/cookie/sessão),
-   volte a ativá-la após corrigir a conta.
+1. **Teste novamente a ligação** — o painel** Teste** ação (`POST /api/providers/{id}/test`); uma investigação bem-sucedida redefine `testStatus` para `active` e limpa os campos de erro.
+2. **Reautenticar/editar credenciais** — para fornecedores OAuth, inicie sessão novamente; para fornecedores de chaves API, guarde uma nova chave. Conjunto de rotas create/import do fornecedor `isActive = true`. Uma atualização de token por si só não limpa uma conta que foi deixada ativa.
+3. **Reative a ligação** — se desativar automaticamente o set `isActive = false` (escopo `all` ou `subscription` para uma ligação OAuth/cookie/session ), volte a ativá-lo após corrigir a conta. Se a conta foi deixada ativada, desative-a e volte a ativá-la. De qualquer forma, o próximo teste periódico de credenciais pode limpar o estado, excepto nas contas Kimi Coding, cujas recusas nenhum teste de ligação limpa.
 
-Não existe um botão separado para «limpar o indicador de bloqueio» — a recuperação é feita através de um novo teste, uma nova autenticação ou uma reativação, em conformidade com a regra geral de estados terminais descrita em
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+Não existe um botão separado para "limpar sinalizador de banimento" — recuperação é testado novamente, reautenticado ou reativado, correspondendo à regra geral de estado do terminal em [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Isolamento de sondagens (testar todos os modelos)
 

@@ -47,7 +47,7 @@ bait pertama dan memadankannya dengan bait magik platform yang diketahui:
 
 Bait magik yang tidak sepadan → fail diabaikan, proses sandaran diteruskan ke langkah seterusnya.
 
-## Menyemak pemacu aktif
+## Memeriksa pemacu aktif
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -103,13 +103,9 @@ Pelaksanaan:
 
 ## Topologi penulis tunggal (HA tidak disokong)
 
-Rantaian sandaran pemacu di atas masih berjalan dalam **satu proses**. Secara lalai, SQLite
-OmniRoute ialah **penulis tunggal**:
+Rantai sandaran pemandu di atas masih berjalan masuk** satu proses** . SQLite OmniRoute lalai ialah a** penulis tunggal** :
 
-- Jangan sambungkan dua replika OmniRoute kepada fail `storage.sqlite` yang sama.
-- Mulakan semula bekas, penggunaan Recreate, penghentian OOM atau mula semula HEALTHCHECK akan menamatkan
-  setiap sesi SSE yang sedang berjalan. Tiada pengosongan sesi pada laluan standard.
-- Keaktifan pengatur yang menganggap `/healthz` perlahan sebagai mati akan menamatkan satu-satunya
-  replika. Utamakan keaktifan TCP + kesediaan HTTP `/healthz`. Lihat
-  [Panduan Docker — ketersediaan](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  dan [cadangan prob Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Jangan lampirkan dua replika OmniRoute pada fail `storage.sqlite` yang sama.
+- Pada pemasangan baharu dan selepas naik taraf, proses pertama yang membuka pangkalan data mencipta atau memindahkannya. Sebarang proses OmniRoute lain pada mesin yang sama yang membukanya sementara itu, contohnya editor yang menjalankan `omniroute --mcp`, mencatat bahawa ia sedang menunggu dan diteruskan apabila yang pertama tamat. Jika proses pertama mati, proses seterusnya mengambil alih sekaligus. Jika ia masih hidup tetapi tidak selesai dalam masa 10 minit, proses menunggu berhenti dengan ralat. Penantian menggunakan fail kosong di sebelah pangkalan data, `storage.sqlite.migration-lock`. Biarkan fail itu di tempatnya.
+- Mulakan semula kontena, Buat semula penggunaan, OOM kill atau HEALTHCHECK restart jatuh setiap sesi SSE dalam penerbangan. Tiada aliran sesi pada laluan saham.
+- Keaktifan orkestra yang menganggap `/healthz` perlahan sebagai mati akan membunuh satu-satunya replika. Lebih suka TCP liveness + HTTP `/healthz` kesediaan. Lihat [ketersediaan Docker Panduan —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) dan [pengesyoran siasatan Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

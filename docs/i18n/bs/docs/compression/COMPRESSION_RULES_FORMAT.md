@@ -11,15 +11,15 @@ Pravila kompresije su JSON datoteke koje se učitavaju tokom izvršavanja (runti
 > **Kanonicka šema (izvor istine):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12).
 > Primjeri ispod su ilustrativni — ako ste u nedoumici, validirajte svoj paket prema `_schema.json`.
 
-## Caveman paketi pravila
+## Caveman Rule Packs
 
-Caveman paketi pravila se nalaze u:
+Paketi pravila Caveman žive pod:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Svaki paket sadrži zamjene koje se primjenjuju na običan tekst nakon što se izoluju zaštićeni regioni.
+Svako pakovanje sadrži zamjene koje se primjenjuju na normalnu prozu nakon izolacije zaštićenih područja.
 
 ```json
 {
@@ -38,45 +38,47 @@ Svaki paket sadrži zamjene koje se primjenjuju na običan tekst nakon što se i
       "context": "all",
       "category": "context",
       "minIntensity": "lite",
-      "description": "Pretvaranje opširnih pitanja u direktne zahtjeve."
+      "description": "Convert verbose questions into direct requests."
     }
   ]
 }
 ```
 
-### Caveman polja
+### Caveman Fields
 
-| Polje                    | Obavezno | Opis                                                                                 |
-| ------------------------ | -------- | ------------------------------------------------------------------------------------ |
-| `language`               | da       | BCP-47 ključ jezika kao što je `en`, `pt-BR`, `es`                                   |
-| `category`               | da       | Naziv datoteke/kategorija paketa, na primjer `filler` ili `dedup`                    |
-| `rules`                  | da       | Niz regex pravila zamjene                                                            |
-| `rules[].name`           | da       | Stabilan naziv pravila                                                               |
-| `rules[].pattern`        | da       | Izvorni JavaScript regex                                                             |
-| `rules[].flags`          | ne       | JavaScript regex zastavice; podrazumijevano `gi`                                     |
-| `rules[].replacement`    | ne       | Zamjenski string ili rezervna opcija kada `replacementMap` ne pronađe podudaranje    |
-| `rules[].replacementMap` | ne       | Zamjene specifične za podudaranje, ključirane prema normalizovanom podudarnom tekstu |
-| `rules[].context`        | ne       | `all`, `user`, `assistant` ili `system`; podrazumijevano `all`                       |
-| `rules[].category`       | ne       | `filler`, `context`, `structural`, `dedup`, `terse` ili `ultra`                      |
-| `rules[].minIntensity`   | ne       | `lite`, `full` ili `ultra`; podrazumijevano `lite`                                   |
-| `rules[].description`    | ne       | Čitljiv sažetak pravila                                                              |
+| Polje                    | Obavezno | Opis                                                                         |
+| ------------------------ | -------- | ---------------------------------------------------------------------------- |
+| `language`               | da       | BCP-47-like jezički ključ kao što su `en`, `pt-BR`, `es`                     |
+| `category`               | da       | Kategorija pakovanja filename/category, na primjer `filler` ili `dedup`      |
+| `rules`                  | da       | Niz pravila zamjene regularnih izraza                                        |
+| `rules[].name`           | da       | Ime stabilnog pravila                                                        |
+| `rules[].pattern`        | da       | izvor JavaScript regularnog izraza                                           |
+| `rules[].flags`          | br       | JavaScript regex zastavice; default `gi`                                     |
+| `rules[].replacement`    | br       | Zamjenski niz ili rezervni niz kada `replacementMap` promaši                 |
+| `rules[].replacementMap` | br       | Zamjene specifične za podudaranje označene normaliziranim podudarnim tekstom |
+| `rules[].context`        | br       | `all`, `user`, `assistant` ili `system`; default `all`                       |
+| `rules[].category`       | br       | `filler`, `context`, `structural`, `dedup`, `terse` ili `ultra`              |
+| `rules[].minIntensity`   | br       | `lite`, `full` ili `ultra`; default `lite`                                   |
+| `rules[].description`    | br       | Ljudski čitljiv sažetak pravila                                              |
 
-Koristite `flags` kada je važno podudaranje osjetljivo na velika i mala slova, na primjer uklanjanje članova prije teksta malim slovima bez uklanjanja `the OpenAI API`. Koristite `replacementMap` kada jedan regex ima više alternativa koje zahtijevaju različite izlaze; ovo održava JSON pakete pravila samo kao podatke, uz očuvanje ponašanja bogatijih ugrađenih TypeScript funkcija za zamjenu.
+Koristite `flags` kada je važno podudaranje osjetljivo na mala slova, na primjer uklanjanje članka prije male proze bez uklanjanja `the OpenAI API`. Koristite `replacementMap` kada jedan regex ima više alternativa kojima su potrebni različiti rezultati; ovo zadržava JSON pakete pravila samo za podatke uz očuvanje ponašanja bogatijih ugrađenih TypeScript zamjenskih funkcija.
 
-## RTK paketi filtera
+Motor preskače podudaranje koje dolazi odmah nakon negacije kao što je `not`, `não` ili `nicht`. Bez podudaranja, negacija bi se odnosila na sljedeću riječ, a "nije drago spajanju" bi postalo "nije spajanje". Pravila sa kategorijom `terse` ili `ultra` su izuzeta, kao i pravila čiji `replacement` sadrži `$`.
 
-RTK filteri se nalaze u:
+## RTK filter paketi
+
+RTK filteri žive ispod:
 
 ```txt
 open-sse/services/compression/engines/rtk/filters/<filter>.json
 ```
 
-Svaki filter opisuje kako prepoznati i komprimirati porodicu izlaza komandi.
+Svaki filter opisuje kako prepoznati i komprimirati komandno-izlaznu porodicu.
 
 ```json
 {
   "id": "test-vitest",
-  "label": "Vitest izlaz",
+  "label": "Vitest output",
   "category": "test",
   "priority": 92,
   "match": {
@@ -88,11 +90,7 @@ Svaki filter opisuje kako prepoznati i komprimirati porodicu izlaza komandi.
     "stripAnsi": true,
     "replace": [{ "pattern": "\\s+\\[[0-9]+ms\\]", "replacement": "" }],
     "matchOutput": [
-      {
-        "pattern": "All tests passed",
-        "message": "vitest: ok",
-        "unless": "FAIL|Error:"
-      }
+      { "pattern": "All tests passed", "message": "vitest: ok", "unless": "FAIL|Error:" }
     ],
     "includePatterns": ["FAIL", "Error:", "Test Files", "Tests"],
     "dropPatterns": ["^\\s*$", "Duration\\s+\\d+"],
@@ -111,7 +109,7 @@ Svaki filter opisuje kako prepoznati i komprimirati porodicu izlaza komandi.
   },
   "tests": [
     {
-      "name": "zadržava neuspjele testove",
+      "name": "keeps failing tests",
       "command": "vitest",
       "input": "FAIL test/a.test.ts\\nError: boom\\nTest Files 1 failed",
       "expected": "FAIL test/a.test.ts\\nError: boom\\nTest Files 1 failed"
@@ -120,46 +118,43 @@ Svaki filter opisuje kako prepoznati i komprimirati porodicu izlaza komandi.
 }
 ```
 
-### RTK polja
+### RTK Fields
 
 | Polje                      | Obavezno | Opis                                                                              |
 | -------------------------- | -------- | --------------------------------------------------------------------------------- |
-| `id`                       | da       | Stabilni ID filtera                                                               |
-| `label`                    | da       | Naziv čitljiv na kontrolnoj tabli                                                 |
-| `category`                 | da       | Porodica filtera: git, test, build, shell, docker, package, infra, cloud, generic |
-| `priority`                 | ne       | Veći prioritet pobjeđuje kada se podudara više filtera                            |
-| `match.outputTypes`        | ne       | ID-ovi izlaza detektora koji biraju ovaj filter                                   |
-| `match.commands`           | ne       | Tokeni komandi koji biraju ovaj filter                                            |
-| `match.patterns`           | ne       | Regex uzorci koji biraju ovaj filter iz izlaznog teksta                           |
-| `rules.stripAnsi`          | ne       | Ukloni ANSI escape sekvence prije regex faza                                      |
-| `rules.replace`            | ne       | Uređene regex zamjene primijenjene liniju po liniju                               |
-| `rules.matchOutput`        | ne       | Short-circuit pravila izlaza sa opcionom unless zaštitom                          |
-| `rules.includePatterns`    | ne       | Linije koje treba preferirano sačuvati                                            |
-| `rules.dropPatterns`       | ne       | Linije koje treba ukloniti kao šum                                                |
-| `rules.collapsePatterns`   | ne       | Ponavljajuće podudarajuće linije koje se mogu sažeti                              |
-| `rules.deduplicate`        | ne       | Sažmi duplikate normalizovanih linija                                             |
-| `rules.truncateLineAt`     | ne       | Unicode-sigurno ograničenje znakova po liniji                                     |
-| `rules.maxLines`           | ne       | Maksimalan broj zadržanih linija prije očuvanja kraja                             |
-| `rules.headLines`          | ne       | Početne linije zadržane tokom skraćivanja                                         |
-| `rules.tailLines`          | ne       | Završne linije zadržane za nedavni kontekst                                       |
-| `rules.onEmpty`            | ne       | Rezervna poruka kada filtriranje ukloni sav sadržaj                               |
-| `rules.filterStderr`       | ne       | Normalizuj uobičajene stderr prefikse prije kasnijih faza filtriranja             |
-| `preserve.errorPatterns`   | ne       | Linije grešaka koje trebaju preživjeti skraćivanje                                |
-| `preserve.summaryPatterns` | ne       | Linije sažetka koje trebaju preživjeti skraćivanje                                |
-| `tests[]`                  | ne       | Uzorci za provjeru unutar koda koje koristi RTK verify gate                       |
+| `id`                       | da       | Id stabilnog filtera                                                              |
+| `label`                    | da       | Ime čitljivo na kontrolnoj tabli                                                  |
+| `category`                 | da       | Porodica filtera: git, test, build, shell, docker, paket, infra, cloud, generički |
+| `priority`                 | br       | Viši prioritet pobjeđuje kada se više filtera podudara                            |
+| `match.outputTypes`        | br       | ID-ovi izlaza detektora koji biraju ovaj filter                                   |
+| `match.commands`           | br       | Tokeni naredbi koji odabiru ovaj filter                                           |
+| `match.patterns`           | br       | Obrasci regularnog izraza koji odabiru ovaj filter iz izlaznog teksta             |
+| `rules.stripAnsi`          | br       | Uklonite ANSI escape sekvence prije faza regularnog izraza                        |
+| `rules.replace`            | br       | Naređene zamjene regularnih izraza primijenjene red po red                        |
+| `rules.matchOutput`        | br       | Izlazna pravila kratkog spoja sa opcionim `unless` štitnikom                      |
+| `rules.includePatterns`    | br       | Linije koje želite sačuvati                                                       |
+| `rules.dropPatterns`       | br       | Linije koje treba ukloniti kao šum                                                |
+| `rules.collapsePatterns`   | br       | Ponovljene podudarne linije koje se mogu skupiti                                  |
+| `rules.deduplicate`        | br       | Skupi duple normalizirane linije                                                  |
+| `rules.truncateLineAt`     | br       | Ograničenje broja znakova po redu za Unicode sigurno                              |
+| `rules.maxLines`           | br       | Maksimalno zadržane linije prije očuvanja repa                                    |
+| `rules.headLines`          | br       | Linije glave zadržane tokom skraćivanja                                           |
+| `rules.tailLines`          | br       | Linije repa zadržane za noviji kontekst                                           |
+| `rules.onEmpty`            | br       | Rezervna poruka prilikom filtriranja uklanja sav sadržaj                          |
+| `rules.filterStderr`       | br       | Normalizirajte uobičajene stderr prefikse prije kasnijih faza filtriranja         |
+| `preserve.errorPatterns`   | br       | Linije greške koje bi trebale preživjeti skraćivanje                              |
+| `preserve.summaryPatterns` | br       | Redovi sažetka koji bi trebali preživjeti skraćivanje                             |
+| `tests[]`                  | br       | Inline verifikacijski uzorci koje koristi RTK verify gate                         |
 
-RTK primjenjuje deklarativne faze ovim redoslijedom: `stripAnsi`, `filterStderr`, `replace`,
-`matchOutput`, `dropPatterns`/`includePatterns`, `truncateLineAt`, `headLines`/`tailLines`,
-`maxLines`, i `onEmpty`.
+RTK primjenjuje deklarativne faze ovim redoslijedom: `stripAnsi`, `filterStderr`, `replace`, `matchOutput`, `dropPatterns`/`includePatterns`, `truncateLineAt`, `headLines`/`tailLines`, `maxLines` i `onEmpty`.
 
-Prilagođeni filteri se mogu učitati iz:
+Prilagođeni filteri se mogu učitati sa:
 
-1. Projektnih `.rtk/filters.json` datoteka samo nakon što je prisutan odgovarajući `.rtk/trust.json` hash ili je omogućena opcija `trustProjectFilters`.
-2. Globalne `DATA_DIR/rtk/filters.json`.
-3. Ugrađenih filtera.
+1. Projektujte `.rtk/filters.json` datoteke samo nakon što je prisutan odgovarajući `.rtk/trust.json` hash ili je `trustProjectFilters` omogućen.
+2. Global `DATA_DIR/rtk/filters.json`.
+3. Ugrađeni filteri.
 
-Projektne/globalne prilagođene datoteke mogu sadržavati jedan objekt filtera ili niz objekata filtera. Neispravni
-prilagođeni filteri se preskaču uz dijagnostiku; neispravni ugrađeni filteri ne prolaze validaciju.
+Project/global prilagođene datoteke mogu sadržavati jedan objekt filtera ili niz objekata filtera. Nevažeći prilagođeni filteri se preskaču uz dijagnostiku; nevažeći ugrađeni filteri nisu uspjeli provjeru valjanosti.
 
 Datoteka povjerenja projekta:
 
@@ -169,8 +164,7 @@ Datoteka povjerenja projekta:
 }
 ```
 
-Promjenljiva okruženja `OMNIROUTE_RTK_TRUST_PROJECT_FILTERS=1` vjeruje projektnim filterima bez
-hasha i treba je ograničiti na kontrolisani lokalni razvoj.
+Okolina nadjačava `OMNIROUTE_RTK_TRUST_PROJECT_FILTERS=1` filtere projekta bez heša i treba biti ograničena na kontrolirani lokalni razvoj.
 
 ## Sigurnosna pravila
 

@@ -10,23 +10,49 @@
 
 ## 1 veiksmas: įdiekite OmniRoute
 
-Pasirinkite pageidaujamą metodą:
+Pasirinkite parinktį, kuri tinka jūsų įrenginiui. Apie telefoną žr. [Telefone](#on-a-phone).
 
 ### A variantas: npm (rekomenduojama)
 
+Pirmiausia patikrinkite savo Node.js versiją:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute reikia Node.js 22.22.2 arba naujesnės versijos 22.x eilutėje arba 24.x, 25.x arba 26.x. Jei komandos trūksta arba rodoma kita versija, [įdiekite Node.js](https://nodejs.org/en/download) ir atidarykite naują terminalą. Tada paleiskite:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Pirmą kartą įdiegus atsisiunčiama daug paketų ir tai gali užtrukti kelias minutes. Tai daroma, kai npm išspausdina `added <N> packages`.
+
+Žymės praleidžia paketo diegimo scenarijus ir išsaugo iš anksto sukurtus vietinius failus. npm gali spausdinti `ERESOLVE` ir `deprecated` įspėjimus, kurie [yra nekenksmingi](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Jei diegimas sustoja arba komanda nevykdoma:
+
+- **Windows, "skriptų vykdymas šioje sistemoje išjungtas":** PowerShell blokuoja npm. Vietoj to [naudokite komandų eilutę](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`).
+- **Windows, "omniroute neatpažintas":** atlikite [šiuos veiksmus](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS arba Linux, `EACCES`:** jūsų vartotojas negali rašyti į npm visuotinį aplanką. npm paaiškina [, kaip ją ištaisyti](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### B variantas: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` yra aukščiausia** paskelbta** stabilus SemVer. Taip** ne** sekti git `main`. Smeigtukas `cheaperinference/omniroute:X.Y.Z` skirtas GitOps. Žr. [Vaizdo žymos / išleidimo kanalai](../guides/DOCKER_GUIDE.md#release-channels).
+`-v` parinktis saugo jūsų duomenis Docker tūryje. Be jo, kai iš naujo sukursite konteinerį, prarasite duomenis. Naudojant `127.0.0.1`, tik šis kompiuteris gali jį atidaryti tiesiogiai. Norėdami naudoti kitą įrenginį, žr [. Telefone](#on-a-phone).
 
-### C variantas: iš šaltinio
+`:latest` yra aukščiausias** paskelbta** stabilus SemVer. Taip** ne** sekti git `main`. Smeigtukas `cheaperinference/omniroute:X.Y.Z` skirtas GitOps. Žr. [Vaizdo žymos / išleidimo kanalai](../guides/DOCKER_GUIDE.md#release-channels).
+
+### C parinktis: darbalaukio programa
+
+Atsisiųskite diegimo programą iš [naujausios leidimo](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` skirtą Windows, `.dmg` skirtą macOS, arba `.AppImage` arba `.deb`, skirtą Linux. Programa veikia savo serveryje, todėl jai nereikia Node.js.
+
+Windows diegimo programa nėra pasirašyta kodu, todėl Windows arba jūsų antivirusinė programa gali apie tai įspėti. Žr. [Antivirusinės programos klaidingi teigiami pranešimai](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### D variantas: iš šaltinio
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Telefone
+
+OmniRoute neturi atskiros telefono programėlės. Tai, ką galite padaryti, priklauso nuo telefono:
+
+- **Android:** paleiskite serverį pačiame telefone su Termux. Vadovaukitės [Termux vadovu](../guides/TERMUX_GUIDE.md).
+- **iPhone arba iPad:** paleiskite serverį kitame kompiuteryje, pvz., kompiuteryje arba VPS. Atidarykite jo HTTPS adresą „Safari“ ir pasirinkite** Dalintis** →** Pridėti prie pagrindinio ekrano** . [PWA vadove](../guides/PWA_GUIDE.md) pateikiami iOS ir Android veiksmai.
+
+Jei serveris yra jūsų kompiuteryje, [tunelis](../ops/TUNNELS_GUIDE.md) suteikia jam HTTPS adresą, kurį telefonas gali atidaryti. Prieš atidarydami, nustatykite prietaisų skydelio slaptažodį ir [reikalaukite API klavišų](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Cloudflare greitojo tunelio adresas keičiasi kiekvieną kartą paleidus iš naujo, todėl pagrindinio ekrano nuoroda nustoja veikti.
+
 ---
 
 ## 2 veiksmas: paleiskite OmniRoute
+
+Jei įdiegėte naudodami npm, paleiskite:
 
 ```bash
 omniroute
 ```
 
-OmniRoute paleidžiama adresu `http://localhost:20128`. Valdymo skydelis atidaromas automatiškai.
+OmniRoute prasideda `http://localhost:20128`. Prietaisų skydelis atsidaro automatiškai.
+
+Darbalaukio programa paleidžia serverį, kai jį atidarote. Su Docker arba iš šaltinio serveris jau veikia, todėl atidarykite `http://localhost:20128` savo naršyklėje.
+
+Naudojant Docker, sąrankos vedlys prašo vienkartinio** Bootstrap prieigos raktas** pasirinkus slaptažodį. Parodykite konteinerio žurnalą ir nukopijuokite prieigos raktą iš paskutinės `[BOOTSTRAP]` eilutės pabaigos. Ženklas pasikeičia, kai konteineris paleidžiamas iš naujo, todėl senesnės eilutės nebeveikia:
+
+```bash
+docker logs omniroute
+```
+
+macOS ir Linux `docker logs omniroute | grep BOOTSTRAP` rodo tik tas eilutes.
 
 ---
 
@@ -136,27 +183,31 @@ Išsamią užklausos informaciją galite pamatyti kairiojoje šoninėje juostoje
 
 ---
 
-## Dažniausiai užduodami klausimai
+## Dažni klausimai
 
-### „Ar man reikia API rakto?“
+### "Ar man reikia API rakto?"
 
-OmniRoute API raktas autentifikuoja jūsų įrankius. Tiekėjų prisijungimo duomenys priklauso nuo konkretaus tiekėjo: kai kuriems reikia API rakto arba prisijungti prie paskyros. Nemokama prieiga negarantuojama.
+Raktas OmniRoute API patvirtina jūsų įrankių autentiškumą. Ankstesni kredencialai priklauso nuo teikėjo: kai kuriems reikalingas API raktas arba paskyros prisijungimas. Nemokama prieiga negarantuojama.
 
-### „Kas yra `auto`?“
+### "Kas yra `auto`?"
 
-`auto` nurodo OmniRoute automatiškai parinkti geriausią tiekėją kiekvienai užklausai. Atsižvelgiama į spartą, kainą, kokybę ir pasiekiamumą. Daugiau informacijos rasite [automatinio derinio vadove](./AUTO-COMBO-GUIDE.md).
+`auto` nurodo OmniRoute automatiškai pasirinkti geriausią teikėją kiekvienai užklausai. Atsižvelgiama į greitį, kainą, kokybę ir prieinamumą. Norėdami gauti daugiau informacijos, žr. [automatinio derinimo vadovą](./AUTO-COMBO-GUIDE.md).
 
-### „Kiek tai kainuoja?“
+### "Kiek tai kainuoja?"
 
-Pats OmniRoute yra **nemokamas ir atvirojo kodo**. Mokate tik už naudojamus tiekėjus. Daugelis tiekėjų siūlo nemokamus planus — žr. [nemokamų planų vadovą](./FREE-TIERS-GUIDE.md).
+OmniRoute pati yra** nemokamas ir atviro kodo** . Mokate tik už tuos paslaugų teikėjus, kuriais naudojatės. Daugelis paslaugų teikėjų turi nemokamų pakopų — žr. [nemokamų pakopų vadovą](./FREE-TIERS-GUIDE.md).
 
-### „Ar galiu jį naudoti su Claude Code / Cursor / Copilot?“
+### "Ar galiu jį naudoti su Claude Code / Cursor / Copilot?"
 
-**Taip!** OmniRoute veikia su bet kuriuo OpenAI formatą palaikančiu įrankiu. Tiesiog nustatykite bazinį URL į `http://localhost:20128/v1`. Konkrečias sąrankos instrukcijas rasite [CLI įrankių vadove](../reference/CLI-TOOLS.md).
+**Taip!** OmniRoute veikia su bet kokiu įrankiu, kuris palaiko OpenAI formatą. Tiesiog nustatykite bazinį URL į `http://localhost:20128/v1`. Konkrečių sąrankos instrukcijų ieškokite [CLI įrankių vadove](../reference/CLI-TOOLS.md).
 
-### „Kas nutinka, jei tiekėjas nustoja veikti?“
+### "Pamiršau prietaisų skydelio slaptažodį. Kas dabar?"
 
-OmniRoute automatiškai praleidžia neveikiančius tiekėjus ir išbando kitą. Jums nieko daryti nereikia. Daugiau informacijos rasite [automatinio derinio vadove](./AUTO-COMBO-GUIDE.md).
+Nustatykite naują iš terminalo. npm, Docker ir darbalaukio programos veiksmai pateikiami skiltyje [„Pamiršau prietaisų skydelio slaptažodį“](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "O kas, jei paslaugų teikėjas nustos veikti?"
+
+OmniRoute automatiškai praleidžia nesėkmingus teikėjus ir bando kitą. Jums nieko nereikia daryti. Norėdami gauti daugiau informacijos, žr. [automatinio derinimo vadovą](./AUTO-COMBO-GUIDE.md).
 
 ---
 

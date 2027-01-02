@@ -45,9 +45,9 @@ A2A は **Endpoints → A2A** トグルで制御され、デフォルトでは�
 
 ## JSON-RPC 2.0 メソッド
 
-### `message/send` — 同期実行
+### `message/send` —同期実行
 
-スキルにメッセージを送信し、完全なレスポンスを待機します。
+スキルにメッセージを送信し、完全な応答を待ちます。
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing` の場合、`metadata.combo` はゲートウェイリクエストにおいて
-`metadata.model` を明示的に上書きします。無視される `x-combo` JSON フィールドとしてではなく、
-実際の `model` として送信されます。ゲートウェイの通常の API キー認証および
-ターゲットごとの認可は引き続き適用されます。無効または空のコンボは拒否されます。
+`smart-routing`の場合、 `metadata.combo`はゲートウェイ要求の`metadata.model`の明示的なオーバーライドです。これは、無視された`x-combo` JSONフィールドとしてではなく、実際の`model`として送信されます。ゲートウェイの通常の API キーとターゲットごとの認可は引き続き適用されます。無効なコンボまたは空のコンボは拒否されます。
 
-結果には、`requested_combo`（呼び出し元の意図）、`dispatched_model`
-（実際のゲートウェイリクエスト）、`response_model`（ゲートウェイのレスポンス）、
-および `confirmed_combo` が含まれます。最後のフィールドは、ゲートウェイがコンボを明示的に
-識別しない限り `null` です。A2A の決定ログでは、実行は確認済みのコンボにのみ帰属され、
-未確認のリクエストは `requestedCombo` として保持されます。
+結果は、 `requested_combo` (呼び出し側の意図)、 `dispatched_model` (実際のゲートウェイ要求)、 `response_model` (ゲートウェイ応答)、および`confirmed_combo`を公開します。ゲートウェイが明示的にコンボを識別しない限り、最後のフィールドは`null`です。 A2A決定は、実行を確認されたコンボのみに記録し、未確認のリクエストを`requestedCombo`として保持します。
 
-**レスポンス:**
+**応答：**
 
 ```json
 {
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — SSE ストリーミング
+#### ノンブロッキングモード— `configuration.returnImmediately`
 
-`message/send` と同様ですが、リアルタイムストリーミング用の Server-Sent Events を返します。
+`message/send` waits for the skill by default. With `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; the proto name `return_immediately` is accepted too), the reply comes back as soon as the task is created, while the skill keeps running. Follow the task with `tasks/get` until its state is `completed` (the artifacts are on the task), `failed` (a skill that fails leaves one `error` artifact carrying the message; a task that outlives its TTL has an empty `artifacts` array and its last `events` entry carries the message, `Task expired` or `TTL expired`) or `cancelled`. The skill's result `metadata` (for `smart-routing`: routing explanation, cost envelope, policy verdict) is not stored on the task: `tasks/get` returns the artifacts, and only the blocking reply or the stream carries that metadata.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**応答：**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage`と呼ばれる同じリクエストは`{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`に応答します。次に、 A2A 1.0 クライアントは`GetTask`でタスクを追跡し、 `CancelTask`でタスクを停止します。
+
+タスクの存続期間は 5 分間です。 TTLの期限が切れてもまだ実行中のタスクには、 `failed`とマークされます。 `smart-routing`スキルは、アップストリーム呼び出しも制限します (デフォルトでは 30 秒)。より長いリクエストには`OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS`を設定します。
+
+### `message/stream` — SSEストリーミング
+
+`message/send`と同じですが、リアルタイム ストリーミングのサーバー送信イベントを返します。
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE イベント:**
+**SSEイベント:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — タスクステータスの照会
+### `tasks/get` —タスクステータスのクエリ
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — タスクのキャンセル
+A2A 1.0 の名前は`GetTask`で、タスクは`params.id`にあります。その結果は、 `task`ラッパーなしのタスク自体です。状態は`status.state` (`"TASK_STATE_COMPLETED"`) にあり、完了したタスクのテキストは`artifacts`と`status.message`にあり、失敗したタスクの理由は`status.message`に示されます。
+
+### `tasks/cancel` —タスクをキャンセルする
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 の名前は`CancelTask`です。 `GetTask`と同じように、状態`"TASK_STATE_CANCELED"`のタスクを返します。
 
 ---
 

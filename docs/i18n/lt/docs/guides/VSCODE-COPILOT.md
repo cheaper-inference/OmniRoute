@@ -12,7 +12,7 @@
 | **Įdiegti (atidaryti VSX)** | [Atidaryti VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — reikia suderinamo kalbos modelio teikėjo ir pokalbių APIs |
 | **Šaltinis / problemos**    | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
 | **Reikalauja**              | VS kodas 1.104 + (1.122 + jei norite jį naudoti be GitHub prisijungimo ar Copilot plano)                                             |
-| **Dabartinis leidimas**     | OmniCopilot v1.5.5 abiejose parduotuvėse (išleista 2026-12-13)                                                                       |
+| **Dabartinis leidimas**     | OmniCopilot v1.5.6 abiejose parduotuvėse (išleista 2026-12-29)                                                                       |
 
 Išsaugoti momentinę nuotrauką** 2026-12-02 (13:25 UTC)** , dabartinis leidimas:** 54 469 Marketplace diegimai** ir** 23 856 Open VSX atsisiuntimai** . Tai skirtinga parduotuvių metrika, o ne bendras vartotojų skaičius. Šaltiniai: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ir [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Atviras VSX prieinamumas pats savaime nenustato suderinamumo su kiekvienu tą re
 
 ## Sąranka
 
-1. **Paleisti OmniRoute** — `npm install -g omniroute && omniroute` (prietaisų skydelis `http://localhost:20128`).
+1. **Paleisti OmniRoute** : įdiekite jį naudodami `npm install -g --ignore-scripts --include=optional omniroute`, tada paleiskite `omniroute` (prietaisų skydelis `http://localhost:20128`).
 2. **Įdiekite plėtinį** — ieškokite „OmniRoute“ plėtinių rodinyje.
 3. **Prisijunkite** — išsaugokite numatytąjį `http://localhost:20128` arba nustatykite savo serverio URL ir API raktus**OmniRoute: Tvarkyti ryšį** .
 4. **Pasirinkite modelį** — Copilot Pokalbių → modelių rinkiklis →** Tvarkyti modelius…** →**OmniRoute** , tada pažymėkite, ką norite.
@@ -72,11 +72,11 @@ Matomas katalogas atitinka jūsų serverio sukonfigūruotus ryšius, tinkamus be
 
 ---
 
-## Prietaisų skydelis VS kodo skirtuke
+## Prietaisų skydelis VS kodo skirtuko viduje
 
 `omnicopilot.dashboardOpen: "editor"` pateikia OmniRoute prietaisų skydelį redaktoriaus skirtuke per paprastą naršyklę, o ne išorinę naršyklę. Įterpimas yra** pasirinkti serveryje** per `DASHBOARD_ALLOW_EMBED=vscode`, kuris pateikia HTML puslapius su `frame-ancestors 'self' vscode-webview:` vietoj numatytojo `frame-ancestors 'none'` + `X-Frame-Options: DENY`. API paviršius (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) bet kuriuo atveju išlaiko griežtas antraštes.
 
-> **Norint įterpti, reikalinga kūrimo laiko vėliavėlė.** Next.js sukompiliuoja `headers()` į maršruto aprašą, todėl `next.config.mjs` nuskaito kintamąjį, kol kuriamas paketas (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Eksportuojant jį prieš jau sukurtą serverį, — nepasikeičia.
+> **Norint įterpti, reikia kūrimo laiko vėliavėlės.** Next.js sukompiliuoja `headers()` į maršruto aprašą, todėl `next.config.mjs` nuskaito kintamąjį, kol kuriamas paketas (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Eksportuojant jį į jau sukurtą serverį, — nepasikeičia.
 
 ```bash
 # the variable has to be present on the BUILD command
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Kaip įdiegėte              | Ar galite įjungti įterpimą?                                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Iš šaltinio                | Nustatykite kintamąjį kūrimo komandoje, kaip nurodyta aukščiau                                                                  |
-| `npm install -g omniroute` | Paskelbtame pakete vietoj jo pateikiamas iš anksto sukurtas paketas — build“ iš šaltinio                                        |
-| Docker vaizdas             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub iš anksto sukurtas vaizdas neįjungtas |
+| Kaip įdiegėte           | Ar galite įjungti įterpimą?                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Iš šaltinio             | Nustatykite kintamąjį kūrimo komandoje, kaip nurodyta aukščiau                                                                  |
+| npm visuotinis diegimas | Paskelbtame pakete vietoj jo pateikiamas iš anksto sukurtas paketas — build“ iš šaltinio                                        |
+| Docker vaizdas          | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub iš anksto sukurtas vaizdas neįjungtas |
 
 Be įgalintos versijos puslapis atsisako įrėminti, plėtinys aptinka, kad iš atsako antraščių ir grįžta į išorinę naršyklę — niekas nenutrūksta, ir tai sako vieną kartą. Žr. [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) ir išduokite [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

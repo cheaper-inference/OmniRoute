@@ -25,16 +25,16 @@
 
 ---
 
-## 1. Конфигуриране на виртуалната машина
+## 1. Конфигурирайте VM
 
-### 1.1 Създаване на инстанцията
+### 1.1 Създайте екземпляра
 
-При предпочитания от вас VPS доставчик:
+На предпочитания от вас доставчик VPS :
 
 - Изберете Ubuntu 24.04 LTS
 - Изберете минималния план (1 vCPU / 1 GB RAM)
 - Задайте силна root парола или конфигурирайте SSH ключ
-- Запишете **публичния IP адрес** (напр. `203.0.113.10`)
+- Обърнете внимание на** публична IP** (напр. `203.0.113.10`)
 
 ### 1.2 Свързване чрез SSH
 
@@ -42,19 +42,19 @@
 ssh root@203.0.113.10
 ```
 
-### 1.3 Актуализиране на системата
+### 1.3 Актуализирайте системата
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Инсталиране на Docker
+### 1.4 Инсталирайте Docker
 
 ```bash
-# Инсталиране на зависимостите
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Добавяне на официалното хранилище на Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Инсталиране на nginx
+### 1.5 Инсталирайте nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Конфигуриране на защитната стена (UFW)
+### 1.6 Конфигуриране на защитна стена (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (пренасочване)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Съвет**: За максимална сигурност ограничете портове 80 и 443 само до IP адресите на Cloudflare. Вижте раздела [Разширена сигурност](#advanced-security).
+> **Съвет** : За максимална сигурност ограничете портове 80 и 443 само до Cloudflare IPs. Разделът [Advanced Security](#6-advanced-security) конфигурира надеждни прокси адреси в nginx, но не ограничава достъпа до тези портове. Приложете това ограничение на защитната стена отделно.
 
 ---
 

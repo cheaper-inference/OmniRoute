@@ -1,4 +1,9 @@
+# Compression Language Packs (Polski)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇪🇹 [am](../../../am/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇸🇦 [ar](../../../ar/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇦🇿 [az](../../../az/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇧🇬 [bg](../../../bg/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇧🇩 [bn](../../../bn/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇧🇦 [bs](../../../bs/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇨🇿 [cs](../../../cs/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇩🇰 [da](../../../da/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇩🇪 [de](../../../de/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇬🇷 [el](../../../el/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇪🇸 [es](../../../es/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇪🇪 [et](../../../et/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇷 [fa](../../../fa/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇫🇮 [fi](../../../fi/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇫🇷 [fr](../../../fr/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇪 [ga](../../../ga/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [gu](../../../gu/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇳🇬 [ha](../../../ha/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇱 [he](../../../he/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [hi](../../../hi/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇭🇷 [hr](../../../hr/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇭🇺 [hu](../../../hu/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇦🇲 [hy](../../../hy/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇩 [id](../../../id/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇳🇬 [ig](../../../ig/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇹 [it](../../../it/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇯🇵 [ja](../../../ja/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇬🇪 [ka](../../../ka/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇰🇭 [km](../../../km/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [kn](../../../kn/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇰🇷 [ko](../../../ko/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇱🇹 [lt](../../../lt/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇱🇻 [lv](../../../lv/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [ml](../../../ml/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [mr](../../../mr/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇲🇾 [ms](../../../ms/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇲🇹 [mt](../../../mt/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇲🇲 [my](../../../my/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇳🇵 [ne](../../../ne/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇳🇱 [nl](../../../nl/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇳🇴 [no](../../../no/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [or](../../../or/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [pa](../../../pa/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇵🇭 [phi](../../../phi/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇵🇹 [pt](../../../pt/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇷🇴 [ro](../../../ro/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇷🇺 [ru](../../../ru/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇱🇰 [si](../../../si/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇸🇰 [sk](../../../sk/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇸🇮 [sl](../../../sl/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇷🇸 [sr](../../../sr/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇸🇪 [sv](../../../sv/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇰🇪 [sw](../../../sw/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [ta](../../../ta/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇮🇳 [te](../../../te/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇹🇭 [th](../../../th/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇹🇷 [tr](../../../tr/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇵🇰 [ur](../../../ur/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇺🇿 [uz](../../../uz/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇻🇳 [vi](../../../vi/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇳🇬 [yo](../../../yo/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/compression/COMPRESSION_LANGUAGE_PACKS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/compression/COMPRESSION_LANGUAGE_PACKS.md)
+
 ---
+
 title: "Paczki językowe kompresji"
 version: 3.8.40
 lastUpdated: 2026-06-28
@@ -12,29 +17,30 @@ i przyszłe mogą ewoluować niezależnie.
 
 ## Lokalizacja
 
-Paczki językowe znajdują się w:
+Pakiety językowe są dostępne pod:
 
 ```txt
 open-sse/services/compression/rules/<language>/
 ```
 
-Aktualnie dostarczane paczki (zweryfikowane względem zawartości katalogu `rules/`):
+Aktualne wysłane pakiety (zweryfikowane z zawartością katalogu `rules/` ):
 
-| Język                  | Katalog        | Obecne kategorie reguł                              |
+| Język                  | Informator     | Istnieją kategorie reguł                            |
 | ---------------------- | -------------- | --------------------------------------------------- |
-| Angielski              | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| Hiszpański             | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| Portugalski (Brazylia) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| Indonezyjski           | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| Niemiecki              | `rules/de/`    | `context`, `filler`, `structural`                   |
-| Francuski              | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| Japoński               | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| angielski              | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| hiszpański             | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| portugalski (Brazylia) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| indonezyjski           | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| włoski                 | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| niemiecki              | `rules/de/`    | `context`, `filler`, `structural`                   |
+| francuski              | `rules/fr/`    | `context`, `filler`, `structural`                   |
+| japoński               | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
-> **Uwaga o parytecie:** paczki `en`, `es`, `pt-BR` i `id` mają pełne 5 kategorii; `de`, `fr`, `ja` dostarczają 3 kategorie. Brakujące kategorie `dedup` i `ultra` cicho wracają do angielskich wbudowanych. Wkład mile widziany — dodaj `dedup.json` i `ultra.json` do mniejszych paczek.
+> **Uwaga dotycząca parytetu:** Pakiety `en`, `es`, `pt-BR`, `id` i `it` mają pełnych 5 kategorii; `de`, `fr`, `ja` statek 3 kategorie. Brakujące kategorie `dedup` i `ultra` po cichu wracają do wbudowanych wersji angielskich. Zachęcamy do dodania `dedup.json` i `ultra.json` dla mniejszych pakietów.
 >
-> Paczka `pt-BR` opiera się na **[Troglodita](https://github.com/leninejunior/troglodita)** autorstwa Lenine Júnior — systemie kompresji zaprojektowanym od zera pod gramatykę portugalskiego brazylijskiego (redukcja pleonazmów, usuwanie wypełniaczy PT-BR, skróty techniczne dla społeczności deweloperów BR).
+> Na czym opiera się pakiet `pt-BR`** [Troglodita](https://github.com/leninejunior/troglodita)** autor: Lenine Júnior — system kompresji zaprojektowany od podstaw dla brazylijskiej gramatyki portugalskiej (redukcja pleonazmu, usuwanie wypełniaczy PT-BR, skróty techniczne dla społeczności deweloperów BR ).
 >
-> Kanoniczna lista kategorii i schemat per kategoria znajdują się w [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12).
+> Kanoniczna lista kategorii i schemat poszczególnych kategorii są dostępne w [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (wersja robocza schematu JSON 2020-12).
 
 ## Wykrywanie języka
 

@@ -42,7 +42,7 @@ Kode Etik ini berlaku di semua ruang komunitas, dan juga berlaku ketika seseoran
 
 Contoh perilaku yang kasar, melecehkan, atau perilaku yang tidak dapat diterima dapat dilaporkan kepada tokoh masyarakat yang bertanggung jawab atas penegakan hukum dengan membuka penasihat keamanan swasta di
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-atau dengan mengirim email kepada pengelola di diegosouza.pw@outlook.com. Untuk insiden sensitif keamanan, lihat [`SECURITY.md`](SECURITY.md). Semua keluhan akan ditinjau dan diselidiki dengan segera dan adil.
+atau dengan mengirim email ke pengelola di <diegosouza.pw@outlook.com>. Untuk insiden sensitif keamanan, lihat [`SECURITY.md`](SECURITY.md). Semua keluhan akan ditinjau dan diselidiki dengan segera dan adil.
 
 Semua tokoh masyarakat wajib menghormati privasi dan keamanan pelapor kejadian apa pun.
 
@@ -76,14 +76,13 @@ Pemimpin komunitas akan mengikuti Pedoman Dampak Komunitas ini dalam menentukan 
 
 ## Atribusi
 
-Kode Etik ini diadaptasi dari [Contributor Covenant][homepage],
-versi 2.0, tersedia di
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Kode Etik ini diadaptasi dari [Contributor Covenant][homepage], versi 2.1, tersedia di
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Pedoman Dampak Komunitas terinspirasi dari [tangga penegakan kode etik Mozilla](https://github.com/mozilla/diversity).
+Pedoman Dampak Komunitas terinspirasi oleh [tangga penegakan kode etik Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[beranda]: https://www.contributor-covenant.org
 
 Untuk jawaban atas pertanyaan umum tentang kode etik ini, lihat FAQ di
-https://www.contributor-covenant.org/faq. Terjemahan tersedia di
-https://www.contributor-covenant.org/translations.
+<https://www.contributor-covenant.org/faq>. Terjemahan tersedia di
+<https://www.contributor-covenant.org/translations>.

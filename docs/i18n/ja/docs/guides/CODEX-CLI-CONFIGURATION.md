@@ -108,40 +108,42 @@ OmniRoute を使用する場合、別個の変換プロキシは必要ありま�
 
 ### トークン設定フィールド
 
-| フィールド                       | 説明                                                                                                                                                                        |
+| 分野                             | 説明                                                                                                                                                                        |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | アクティブなモデルの総トークン予算。モデルが公表している上限に設定します。                                                                                                  |
-| `model_auto_compact_token_limit` | 履歴の自動圧縮を開始するしきい値。**最大値: `model_context_window` の90%** — 90%を超える値は通知なく無視されます。                                                          |
-| `tool_output_token_limit`        | ツール呼び出しごとに履歴へ保存される出力トークン数の上限。単一の大きなツール応答によってウィンドウが埋まるのを防ぎます。**最大出力ではありません** — 履歴への保存上限です。 |
-| `compact_prompt`                 | 圧縮時に使用されるシステムプロンプトのインラインオーバーライド（v0.138以降）。                                                                                              |
+| `model_context_window`           | アクティブなモデルの合計トークン予算。モデルの公表されている制限に設定します。                                                                                              |
+| `model_auto_compact_token_limit` | 履歴の自動圧縮をトリガーするしきい値。**最大: `model_context_window`の 90%** 90% を超える—値は黙って無視されます。                                                          |
+| `tool_output_token_limit`        | 履歴内のツール呼び出し出力ごとに保存されるトークンの上限。単一の大きなツールの応答がウィンドウを埋めるのを防ぎます。**これは最大出力ではありません**—履歴保存キャップです。 |
+| `compact_prompt`                 | 圧縮中に使用されるシステム プロンプトのインライン オーバーライド (v0.138 +)。                                                                                               |
 
-> **`model_max_output_tokens` に関する注意**: このフィールドは **Codex CLIの設定スキーマには含まれていません**（CodexのRustコードベースには存在しません）。設定しても通知なく無視されます。このフィールドに依存せず、履歴に保存されるツール出力の量を制御するには `tool_output_token_limit` を使用してください。
+> **`model_max_output_tokens`に関する注意事項**: このフィールドは**Codex CLI config スキーマの一部ではありません**( Codex Rust コードベースには存在しません)。設定されている場合は黙って無視されます。これに依存しないでください— `tool_output_token_limit`して、履歴に保存されるツール出力の量を制御します。
 
-### モデル別コンテキストウィンドウ
+### モデル別のコンテキストウィンドウ
 
-| モデル                                | OmniRoute ID                         | コンテキストウィンドウ | `auto_compact` | `tool_output_limit` |
-| ------------------------------------- | ------------------------------------ | ---------------------- | -------------- | ------------------- |
-| GPT-5.5                               | `cx/gpt-5.5`                         | 400k（安定）、最大1M   | 350,000        | 32,768              |
-| Kimi K2.7（思考）                     | `kmc/kimi-k2.7`                      | 131,072                | 112,000        | 32,768              |
-| Kimi K2.6                             | `kmc/kimi-k2.6`                      | 131,072                | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max（思考）             | `glm/glm-5.2`                        | 131,072                | 112,000        | 32,768              |
-| MiMo V2.5 Pro（思考）                 | `opencode-go/mimo-v2.5-pro`          | 131,072                | 112,000        | 32,768              |
-| Qwen 3.7 Plus（思考）                 | `opencode-go/qwen3.7-plus`           | 32,768                 | 28,000         | 16,384              |
-| DeepSeek V4 Pro（OllamaCloud）        | `ollamacloud/deepseek-v4-pro`        | 131,072                | 112,000        | 32,768              |
-| DeepSeek V4 Pro                       | `ds/deepseek-v4-pro`                 | 1,000,000              | 900,000        | 65,536              |
-| MiMo V2.5                             | `opencode-go/mimo-v2.5`              | 131,072                | 112,000        | 32,768              |
-| Gemma 4 31B（OllamaCloud）            | `ollamacloud/gemma4:31b`             | 32,768                 | 28,000         | 16,384              |
-| Nemotron 3 Super（OllamaCloud）       | `ollamacloud/nemotron-3-super`       | 32,768                 | 28,000         | 16,384              |
-| GPT-OSS 20B（OllamaCloud）            | `ollamacloud/gpt-oss:20b`            | 32,768                 | 28,000         | 16,384              |
-| DeepSeek V4 Flash（OllamaCloud）      | `ollamacloud/deepseek-v4-flash`      | 65,536                 | 56,000         | 16,384              |
-| Gemini 3 Flash Preview（OllamaCloud） | `ollamacloud/gemini-3-flash-preview` | 1,000,000              | 850,000        | 32,768              |
-| GLM-5 Turbo                           | `glm/glm-5-turbo`                    | 131,072                | 112,000        | 16,384              |
-| GLM-4.7 Flash                         | `glm/glm-4.7-flash`                  | 131,072                | 112,000        | 16,384              |
-| Mistral Large Latest                  | `mistral/mistral-large-latest`       | 262,144                | 220,000        | 16,384              |
+| モデル                               | OmniRoute ID                         | コンテキストウィンドウ  | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ----------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k の信頼性 (最大 1M) | 350,000        | 32,768              |
+| Kimi K2.7 (思考)                     | `kmc/kimi-k2.7`                      | 131,072                 | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                 | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (考え中)           | `glm/glm-5.2`                        | 131,072                 | 112,000        | 32,768              |
+| MiMo V2.5 Pro (考え中)               | `opencode-go/mimo-v2.5-pro`          | 131,072                 | 112,000        | 32,768              |
+| Qwen 3.7 プラス (考え中)             | `opencode-go/qwen3.7-plus`           | 32,768                  | 28,000         | 16,384              |
+| DeepSeek V4 プロ (OllamaCloud)       | `ollamacloud/deepseek-v4-pro`        | 131,072                 | 112,000        | 32,768              |
+| DeepSeek V4 プロ                     | `ds/deepseek-v4-pro`                 | 1,000,000               | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                 | 112,000        | 32,768              |
+| ジェマ 4 31B (OllamaCloud)           | `ollamacloud/gemma4:31b`             | 32,768                  | 28,000         | 16,384              |
+| Nemotron 3 スーパー (OllamaCloud)    | `ollamacloud/nemotron-3-super`       | 32,768                  | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                  | 28,000         | 16,384              |
+| DeepSeek V4 フラッシュ (OllamaCloud) | `ollamacloud/deepseek-v4-flash`      | 65,536                  | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000               | 850,000        | 32,768              |
+| GLM-5ターボ                          | `glm/glm-5-turbo`                    | 131,072                 | 112,000        | 16,384              |
+| GLM-4.7 フラッシュ                   | `glm/glm-4.7-flash`                  | 131,072                 | 112,000        | 16,384              |
+| Mistral大最新                        | `mistral/mistral-large-latest`       | 262,144                 | 220,000        | 16,384              |
 
-> **圧縮の計算式:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`。20kを超える値は、圧縮の開始条件に影響しません。
+> **圧縮式:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`。 20k を超える値は圧縮トリガーを変更しません。
 
-> **目安:** `model_auto_compact_token_limit` は `model_context_window` の85～88%に設定してください。90%を超える値は通知なく無視されるため、決して設定しないでください。
+<!-- -->
+
+> **経験則:** `model_auto_compact_token_limit` `model_context_window`の 85 ～ 88% に設定します。 — 90% を超えることはありません。黙って無視されます。
 
 ---
 
@@ -157,6 +159,22 @@ OmniRoute のすべての Codex モデルでは、`cx/` プレフィックスを
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 その他のプロバイダーは、それぞれ独自のプレフィックス（`kmc/`、`glm/`、`ds/`、`ollamacloud/`、`opencode-go/`、`mistral/`）を使用します。プレフィックスは OmniRoute のプロバイダーエイリアスと一致します。
+
+---
+
+## 他プロバイダーモデルのコードモードとマルチエージェント
+
+OmniRoute Codexに提供するモデル カタログ (`/v1/models?catalog=codex`、およびCodexカードから書き込まれたファイル) では、 `codex/*`モデルのみがコード モードとマルチエージェントを提供します。他のモデルは、コード モード ツールを使用できないモデルがあるため、プレーン シェル ツールを取得します。
+
+モデルがそれらを適切に処理する場合は、 `code_mode`オーバーライドを使用してモデルをオプトインします。リクエストには管理ログインまたはキーが必要です。
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+自動ルートのターゲットとして`auto/cheap`使用し、コンボまたはプレーン`auto`には`combo/<name>`使用します。これを元に戻すには、クエリ パラメータとして同じ`target`および`key`を指定して`DELETE`送信します。 Codexファイルからカタログを読み取る場合は、 Codexカードを再度適用します。
 
 ---
 
@@ -272,36 +290,36 @@ codex -p chat     # cx/gpt-5.5、強度未設定（サーバー既定値）
 
 ---
 
-## `omniroute setup-codex` によるプロファイルの自動生成
+## `omniroute setup-codex`を使用したプロファイルの自動生成
 
-VPS 上で OmniRoute を実行している場合、稼働中のモデルカタログからプロファイルファイルを自動生成できます。
+VPS上でOmniRoute実行すると、ライブ モデル カタログからプロファイル ファイルを自動生成できます。
 
 ```bash
-# VPS から（ポート 20128 のローカル OmniRoute を使用）
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# 任意のマシンから — VPS を指定
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# ファイルを書き込まずにプレビュー
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# GLM と Kimi のプロファイルのみを生成
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# カスタムディレクトリに書き込み
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-このコマンドは `/v1/models` を取得し、既知のモデルには調整済みのプロファイルを使用します。その他の互換性のあるテキストモデルにはカタログのメタデータを代替として使用し、それぞれについて `~/.codex/<name>.config.toml` を書き込みます。冪等であるため、安全に再実行できます。
+このコマンドは`/v1/models`をフェッチし、既知のモデルの調整されたプロファイルを使用し、他の互換性のあるテキスト モデルのカタログ メタデータにフォールバックして、それぞれの`~/.codex/<name>.config.toml`を書き込みます。べき等な—再実行しても安全です。
 
-ベースの `config.toml` に `model_providers.omniroute` の定義がない場合、明示的に実行された `setup-codex` は、選択されたローカルまたはリモートのエンドポイントを使用して、その定義を生成される各オーバーレイに含めます。ベースファイルは変更されません。既存のプロバイダー定義がある場合は、そのエンドポイントと認証設定を含めて継承されます。ベースの TOML が無効な場合、プロファイルを書き込む前に生成が停止します。
+ベース`config.toml`に`model_providers.omniroute`定義がない場合、明示的`setup-codex`、選択されたローカルまたはリモート エンドポイントを使用して、生成された各オーバーレイにその定義を含めます。基本ファイルは変更されないままになります。既存のプロバイダー定義は、エンドポイントと認証設定を含めて継承されます。無効なベースTOMLプロファイルを書き込む前に生成を停止します。
 
-`--api-key` または `OMNIROUTE_API_KEY` を指定すると、新しく定義されるプロバイダーは `env_key = "OMNIROUTE_API_KEY"` を参照します。キー自体が保存されたり、プレビューに出力されたりすることはありません。Codex を起動する環境でこの変数を設定してください。キーを指定しない場合、新しい定義ではキーは要求されません。これは、認証なしのリクエストを受け入れるように構成された OmniRoute インスタンス向けです。
+`--api-key`または`OMNIROUTE_API_KEY`を指定すると、新しく定義されたプロバイダーは`env_key = "OMNIROUTE_API_KEY"`を参照します。キー自体は保存されたり、プレビューに印刷されたりすることはありません。 Codexを起動する環境でその変数を設定します。キーが提供されない場合、認証されていない要求を受け入れるように構成されたOmniRouteインスタンスに対して、新しい定義にはキー要件がありません。
 
-以下で説明するオプトイン方式のカタログ自動同期は、オーバーレイにすでに存在するプロバイダー定義を保持しますが、新しいプロバイダー設定を自動作成することはありません。最初に明示的なセットアップまたはダッシュボードでプロバイダーを構成してください。既存のプロバイダー設定には運用者が管理する認証情報が含まれている可能性があるため、ドライランのプレビューには表示されません。
+以下で説明するオプトイン カタログの自動同期では、オーバーレイ内にすでに存在するプロバイダー定義は保持されますが、新しいプロバイダー設定はブートストラップされません。最初に明示的なセットアップまたはダッシュボードを使用してプロバイダーを構成します。既存のプロバイダー設定にはオペレーターが管理する資格情報が含まれている可能性があるため、ドライラン プレビューからは省略されます。
 
-OmniRoute は、プロバイダーのモデル検出またはインポートが正常に完了し、稼働中のカタログが変更された後、同じプロファイルファイルを**自動同期**することもできます。これは**オプトイン方式で、デフォルトでは無効**です。**CLI Code ダッシュボード**（「CLI profile auto-sync」→ Codex）から切り替えるか、`OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` を設定してください（デフォルトで有効な `CLI_ALLOW_CONFIG_WRITES` も尊重されます）。有効にすると、個別の `~/.codex/*.config.toml` プロファイルファイルのみが書き込まれます。アクティブまたはデフォルトの `~/.codex/config.toml`、Codex-lb の設定、認証、プロバイダーの選択が変更されることはありません。
+OmniRouteでもできます**自動同期**成功したプロバイダー モデルdiscovery/importライブ カタログを変更した後、これらの同じプロファイル ファイルが作成されます。これは**デフォルトでのオプトインとオフ**: から切り替えます。**CLIコードダッシュボード**(「CLI profile auto-sync」 → Codex)、または`OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true`を設定します (デフォルトでオンの`CLI_ALLOW_CONFIG_WRITES`も尊重されます)。有効にすると、個別の`~/.codex/*.config.toml`プロファイル ファイルのみが書き込まれます。 active/default `~/.codex/config.toml`、Codex-lb 設定、認証、またはプロバイダーの選択は決して変更されません。
 
 ---
 
@@ -467,7 +485,7 @@ codex debug models --bundled       # バンドルされたモデルカタログ�
 | セッションがアカウントの切り替えを繰り返す/ターン間でプロンプトキャッシュの連続性が失われる | セッション アフィニティTTLは`0` (無効)                                                  | `sessionAffinityTtlMs`   |
 | クライアント側のプロンプトが表示されず、推論の途中で接続が切断される                        | ストリーム アイドル ウォッチドッグがアップストリーム チャンクなしで 10 分後に起動される | `STREAM_IDLE_TIMEOUT_MS` |
 
-関連する議論: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (長いタスクのドロップ)、 [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (アフィニティがデフォルトでオフになる理由)。追跡: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287) 。
+関連する議論: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (長いタスクのドロップ)、 [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (アフィニティがデフォルトでオフになる理由)。追跡: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287)。
 
 ### 1. セッション アフィニティ— 1 つの会話を 1 つのアカウントに固定します
 
@@ -480,7 +498,9 @@ codex debug models --bundled       # バンドルされたモデルカタログ�
 
 > Codex 専用の`codexSessionAffinityTtlMs`から#7274に名前変更されました。従来のキーは引き続き読み取り専用のエイリアスとして受け入れられます。新しい構成では`sessionAffinityTtlMs`使用する必要があります。アフィニティが適用されるようになりました**どれでも**TTLが`0`より上になると、プロバイダーはCodex —だけでなく、 [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →セッション アフィニティを参照してください。
 
-> **Qoderおよびその他のプロバイダー。**この設定はグローバルであり、PIN はプロバイダーごとに保持されるため、 `0`上のTTLも 1 つのセッションに対して 1 つのQoderアカウントを保持します。 OmniRoute 、セッション ヘッダー (`x-session-id`、 `x-codex-session-id`、 `x-omniroute-session`、 `x-claude-code-session-id`)、本文 (`metadata.session_id`、 `conversation_id`、 `session_id`、 `prompt_cache_key`)、または最初のユーザー メッセージのハッシュからセッション キーを取得します。 TTLが`0` (デフォルト) の場合、コンボは各ターンを別のQoderアカウントに送信でき、別のアカウントに移動したターンは最初のターンのプロンプト キャッシュを失います。 PATトランスポートでは、 OmniRouteリクエストごとに新しい`qodercli`プロセスを開始するため、アフィニティはアカウントを保持しますが、 Qoderクライアント セッションは保持しません。 [『プロバイダー ガイド』のQoderを](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport)参照してください。
+<!-- -->
+
+> **Qoderおよびその他のプロバイダー。**この設定はグローバルであり、PIN はプロバイダーごとに保持されるため、 `0`上のTTLも 1 つのセッションに対して 1 つのQoderアカウントを保持します。 OmniRoute、セッション ヘッダー (`x-session-id`、 `x-codex-session-id`、 `x-omniroute-session`、 `x-claude-code-session-id`)、本文 (`metadata.session_id`、 `conversation_id`、 `session_id`、 `prompt_cache_key`)、または最初のユーザー メッセージのハッシュからセッション キーを取得します。 TTLが`0` (デフォルト) の場合、コンボは各ターンを別のQoderアカウントに送信でき、別のアカウントに移動したターンは最初のターンのプロンプト キャッシュを失います。 PATトランスポートでは、 OmniRouteリクエストごとに新しい`qodercli`プロセスを開始するため、アフィニティはアカウントを保持しますが、 Qoderクライアント セッションは保持しません。 [『プロバイダー ガイド』のQoderを](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport)参照してください。
 
 **0のままだと何が壊れるのか**
 
@@ -504,7 +524,7 @@ TTLを設定する**タスクの予想される実時間の長さを超えてい
 
 **デフォルトで壊れるもの**
 
-で10分以上沈黙するCodex推理・ツールターン。**実際の上流チャンクが存在しない**SSEアイドル ウォッチドッグ (`open-sse/utils/stream.ts`) によって強制的に閉じられます。クライアントでは、ベア接続ドロップ—一致が「通知なしで自動的に停止」されることがよくあります。
+で10分以上沈黙するCodex推理・ツールターン。**実際の上流チャンクが存在しない**SSEアイドル ウォッチドッグ (`open-sse/utils/stream.ts`) によって強制的に閉じられます。クライアントでは、「通知なしで自動的に停止した」 —一致のベア接続ドロップが頻繁に表示されます。
 
 重要な詳細: OmniRouteの合成SSE**心拍がリセットされない**アイドルクロック。実際の上流の本体チャンクのみが`lastChunkTime`を更新します。まだ「考えている」静かなモデルは、監視者の観点からは上流で停止しているモデルと同じに見えます。
 
@@ -560,7 +580,7 @@ FETCH_BODY_TIMEOUT_MS=0
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)
 ```
 
-`Idle timeout: no data from` (またはコード`stream_idle_timeout` / エラー名`StreamIdleTimeoutError`) の grep。プロバイダー セグメントは、そのリクエストに使用されるOmniRoute (`codex`、別のプロバイダー ID、または不明な場合は`provider` ) です。 — 、必ずしもリテラル文字列`codex`であるとは限りません。
+`Idle timeout: no data from` (またはコード`stream_idle_timeout` / エラー名`StreamIdleTimeoutError`) の grep。プロバイダー セグメントは、そのリクエストに使用されるOmniRoute (`codex`、別のプロバイダー ID、または不明な場合は`provider` ) です—、必ずしもリテラル文字列`codex`であるとは限りません。
 
 ---
 

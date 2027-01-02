@@ -4,13 +4,15 @@
 
 ---
 
-> **Weka trafiki inayotoka itumie familia moja tu ya IP — `auto`, `ipv4`, au `ipv6` — kwa kila proksi, ili njia ya kutoka ya IPv6 pekee isivuje kimyakimya na kurudi kwenye IPv4.**
+> **Bandika trafiki ya nje kwa familia moja IP — `auto`, `ipv4`, au `ipv6` — kwa kila seva mbadala, ili utokaji wa IPv6-only usirudi nyuma kwa IPv4 kimyakimya.**
+
+<!-- -->
 
 > **Chanzo cha ukweli:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute huruhusu kila proksi kuwa na **agizo la familia ya anwani kwa trafiki inayotoka**. Kwa chaguo-msingi, mfumo wa uendeshaji huchagua IPv4 au IPv6 (dual-stack, "Happy Eyeballs"). Unapoweka agizo kuwa `ipv4` au `ipv6`, OmniRoute hulazimisha kila muunganisho unaopitia proksi hiyo kutumia familia iliyochaguliwa na **huzuia muunganisho unaposhindikana** badala ya kurudi kwenye familia nyingine.
+OmniRoute huruhusu kila proksi kubeba a** maagizo ya kuhama kwa anwani-familia** . Kwa chaguo-msingi OS huchagua IPv4 au IPv6 (rundo mbili, "Furaha za Macho"). Unapoweka maagizo kuwa `ipv4` au `ipv6`, OmniRoute hubandika kila muunganisho kupitia proksi hiyo kwa familia iliyochaguliwa na** inashindwa kufungwa** badala ya kurudi kwa familia nyingine.
 
-Ukurasa huu unafafanua agizo hilo ni nini, kwa nini lipo, mahali pa kulisanidi, na jinsi mazingira ya utekelezaji yanavyolitatua.
+Ukurasa huu huandika maagizo ni nini, kwa nini yapo, wapi unayasanidi, na jinsi muda wa utekelezaji hutatua.
 
 ---
 

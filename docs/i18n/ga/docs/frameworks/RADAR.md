@@ -313,71 +313,51 @@ Maidir leis an gcatalóg agus na tarchuir, glacann `parseServedTierHeader()` `co
 
 ---
 
-## Díghlasáil le réalta
+## Díghlasáil réalta
 
 Tuairiscíonn `GET /health` an fhotha `starGate` le `mode` (`off` nó `enforce`) agus `enforceAfter` (stampa ama nó `null`). Ní athraíonn rochtain ach amháin nuair a shocraíonn an freastalaí beatha `mode` go `enforce` agus nuair a shroichtear stampa ama ar bith `enforceAfter`. Agus `enforceAfter` socraithe go `null`, tosaítear ar an bhforfheidhmiú láithreach.
 
-Nuair a thosaíonn an forfheidhmiú, teastaíonn réalta ar [stór GitHub OmniRoute](https://github.com/cheaper-inference/OmniRoute)
-le haghaidh nuashonruithe beo na catalóige, promóisin, tairiscintí agus Intel.
-Tá na leathanaigh phoiblí, iomláin agus modheolaíocht na catalóige, atreoruithe
-agus sláinte an fhotha oscailte gan réalta. Fanann catalóg na heisiúna ar fáil
-freisin. Úsáideann ródú, `/v1/models` agus `auto` catalóg na heisiúna.
+Nuair a chuirtear tús le forfheidhmiú, bíonn réalta ar an [stór OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute) ag teastáil le haghaidh nuashonruithe beo ar chatalóg, arduithe céime, tairiscintí agus Intel. Tá na leathanaigh phoiblí, iomláin chatalóg agus modheolaíocht, atreoruithe, agus sláinte beatha oscailte gan réalta. Fanann an catalóg scaoileadh ar fáil freisin. Úsáideann ródú, `/v1/models`, agus `auto` an catalóg scaoileadh.
 
-### Údarú agus fíorú
+### A údarú agus a fhíorú
 
-1. Roghnaigh **Unlock with GitHub** ar dheais Radar nó Free Tiers nuair a thaispeántar
-   an cárta díghlasála. I gcríochfort, rith `omniroute radar star`.
-2. Cuir isteach an cód a thaispeántar ag [github.com/login/device](https://github.com/login/device)
-   agus údaraigh an gléas. Ní iarrann sreabhadh gléis GitHub aon scóip OAuth.
-3. Seolann OmniRoute an comhartha chuig freastalaí fotha Radar. Seiceálann Radar
-   do réalta agus seolann sé pas sínithe ar ais. Déanann an deais iarracht an
-   sioncronú arís nuair a éiríonn leis an seiceáil agus nuair atá an sioncronú
-   cumasaithe. Mura féidir le Radar an réalta a aimsiú, tabhair réalta don stór
-   agus roghnaigh **Check again**, nó úsáid `--recheck` chun an comhartha stóráilte
-   a athúsáid.
+1. Roghnaigh** Díghlasáil le GitHub** ar an Painéal Radar nó Sraitheanna Saor in Aisce nuair a bhíonn an cárta díghlasála le feiceáil. I teirminéal, rith `omniroute radar star`.
+2. Cuir isteach an cód ar taispeáint ag [github.com/login/device](https://github.com/login/device) agus údar an gléas. Ní iarrann an sreabhadh gléas GitHub aon scóip OAuth.
+3. cuireann OmniRoute an comhartha chuig an bhfreastalaí fothaithe Radar. Seiceálann Radar do réalta agus cuireann sé pas sínithe ar ais. Déanann an deais sioncrónú arís nuair a éiríonn leis an tseiceáil agus nuair a bhíonn sioncronú cumasaithe. Mura bhfuil Radar in ann an réalta a aimsiú, cuir réalta sa stór agus roghnaigh** Seiceáil arís** nó bain úsáid as `--recheck` chun an comhartha stóráilte a athúsáid.
 
-Glaonn OmniRoute ar `POST https://github.com/login/device/code` chun an cód a
-iarraidh agus ar `POST https://github.com/login/oauth/access_token` chun vótaíocht
-a dhéanamh don chomhartha. Láimhseálann Radar seiceáil réalta an stór ar a
-fhreastalaí fotha. Le linn an tsioncronaithe, déanann OmniRoute iarracht pas a
-athnuachan gar dá dhul in éag nó tar éis don fhotha a thuairisciú go ndeachaigh
-sé in éag.
+Nuair a thuairiscigh an `GET /health` deireanach `mode` mar `off`, níl aon réalta ag teastáil. Deir `omniroute radar star` agus `--recheck` amhlaidh agus scoir le cód 0, gan logáil isteach GitHub ná iarratas chuig Radar.
+
+Cuireann OmniRoute glaoch ar `POST https://github.com/login/device/code` chun an cód a iarraidh agus `POST https://github.com/login/oauth/access_token` chun vótaíocht a dhéanamh don chomhartha. Láimhseálann Radar an tseiceáil réalta-stór ar a fhreastalaí beathaithe. Le linn sioncronaithe, déanann OmniRoute iarracht pas a athnuachan gar don dul in éag nó tar éis don fhotha a thuairisciú go ndeachaigh sé in éag.
 
 ### Stóráil agus baint
 
-Stórálann OmniRoute an pas, comhartha GitHub, logáil isteach agus dul in éag an
-phas sa tábla áitiúil SQLite `radar_settings`. Criptíonn sé an pas agus an
-comhartha agus iad ar fos nuair atá `STORAGE_ENCRYPTION_KEY` cumraithe. Gan an
-eochair sin, stórálann sé iad mar ghnáth-théacs. Ní choinníonn an freastalaí
-fotha an comhartha ná an pas.
+stórálann OmniRoute an pas, comhartha GitHub, logáil isteach, agus dul in éag pas sa tábla SQLite `radar_settings` áitiúil. Criptíonn sé an pas agus an comhartha gan stad nuair a bhíonn `STORAGE_ENCRYPTION_KEY` cumraithe. Gan an eochair sin, stórálann sé iad mar ghnáththéacs. Ní leanann an freastalaí fothaithe an comhartha nó an pas.
 
-Chun an t-údarú a bhaint, rith `omniroute radar star --forget`, nó seol
-`DELETE /api/radar/star` fíordheimhnithe chuig an deais. Glanann an dá rogha an
-pas agus an comhartha stóráilte, chomh maith leis an logáil isteach agus dul in
-éag an phas. Glanann múchadh sioncronaithe Radar iad freisin.
+Chun an t-údarú a bhaint, rith `omniroute radar star --forget`, nó seol `DELETE /api/radar/star` fíordheimhnithe chuig an deais. Glanann an dá cheann an pas agus an comhartha stóráilte, chomh maith leis an logáil isteach agus an pas dul in éag. Má mhúchtar an sioncronú Radar glantar iad freisin.
 
-### Roghanna CLI
+### roghanna CLI
 
-| Rogha       | Iompar                                                        |
-| ----------- | ------------------------------------------------------------- |
-| `--status`  | Taispeáin stádas reatha an díghlasála.                        |
-| `--forget`  | Glan an t-údarú áitiúil.                                      |
-| `--recheck` | Fíoraigh an réalta arís leis an gcomhartha stóráilte.         |
-| `--json`    | Scríobh an toradh mar JSON. Seol an leid ghléis chuig stderr. |
+| Rogha       | Iompar                                                          |
+| ----------- | --------------------------------------------------------------- |
+| `--status`  | Taispeáin an stádas díghlasála reatha.                          |
+| `--forget`  | Glan an t-údarú áitiúil.                                        |
+| `--recheck` | Fíoraigh an réalta arís leis an comhartha stóráilte.            |
+| `--json`    | Scríobh an toradh mar JSON. Seol an gléas leid chuig an stderr. |
 
-Úsáid ceann amháin de `--status`, `--forget` nó `--recheck` in aghaidh gach
-agairt. Is féidir `--json` a chomhcheangal le haon cheann acu.
+Bain úsáid as ceann amháin de `--status`, `--forget`, nó `--recheck` le haghaidh gach agairt. is féidir `--json` a chomhcheangal le haon cheann acu.
 
-### Bealaí deiseal áitiúil
+### Bealaí painéil áitiúla
 
-Teastaíonn fíordheimhniú agus bratach chumasaithe `RADAR_ENABLED` ó na bealaí seo.
+Tá fíordheimhniú agus bratach `RADAR_ENABLED` cumasaithe de dhíth ar na bealaí seo.
 
-| Modh     | Bealach                   | Iompar                                                 |
-| -------- | ------------------------- | ------------------------------------------------------ |
-| `POST`   | `/api/radar/star/start`   | Tosaigh údarú gléis agus seol cód an úsáideora ar ais. |
-| `POST`   | `/api/radar/star/poll`    | Déan vótaíocht don údarú agus fíoraigh an réalta.      |
-| `POST`   | `/api/radar/star/recheck` | Fíoraigh an réalta leis an gcomhartha sábháilte.       |
-| `DELETE` | `/api/radar/star`         | Glan an t-údarú sábháilte.                             |
+| Modh     | Bealach                   | Iompar                                                        |
+| -------- | ------------------------- | ------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Tosaigh údarú gléas agus cuir an cód úsáideora ar ais.        |
+| `POST`   | `/api/radar/star/poll`    | Vótaíocht ar údarú agus fíoraigh an réalta.                   |
+| `POST`   | `/api/radar/star/recheck` | Fíoraigh an réalta ag baint úsáide as an comhartha sábháilte. |
+| `DELETE` | `/api/radar/star`         | Glan an t-údarú sábháilte.                                    |
+
+freagair `start` agus `recheck` `409` leis an gcód `star_not_required` nuair is é `off` an `mode` tuairiscithe deiridh .
 
 ---
 

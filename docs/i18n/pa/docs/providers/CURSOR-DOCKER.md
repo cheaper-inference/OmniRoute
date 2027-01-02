@@ -113,8 +113,8 @@ scrape, ਅਤੇ ਫਿਰ ਇੱਕ pinned build id ਰਾਹੀਂ `x-cursor-
 ਸਿਰਫ਼ access-token ਵਾਲੇ ਇੰਪੋਰਟ ਫਿਰ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ, ਪਰ refresh token ਤੋਂ ਬਿਨਾਂ ਉਹਨਾਂ ਦੀ ਮਿਆਦ ਖ਼ਤਮ ਹੋ ਜਾਵੇਗੀ —
 ਜਦੋਂ ਚੈਟ authentication ਗਲਤੀਆਂ ਵਾਪਸ ਕਰੇ, ਤਾਂ ਮੁੜ ਇੰਪੋਰਟ ਕਰੋ।
 
-## ਸੰਬੰਧਿਤ
+## ਸਬੰਧਤ
 
 - Zed Docker ਮਾਰਗਦਰਸ਼ਨ: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor ਲੌਗਇਨ ਹਵਾਲਾ (ਬਾਹਰੀ):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- OpenCodex Cursor ਲਾਗਇਨ ਹਵਾਲਾ (ਬਾਹਰੀ):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

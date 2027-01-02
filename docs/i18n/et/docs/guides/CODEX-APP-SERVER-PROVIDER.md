@@ -51,21 +51,37 @@ Kõrvalkonteiner loob esmakordsel käivitamisel oma WS-i võimekusloa (jagatud
 
 1. Lisage armatuurlaual ühendus**OpenAI Codex (rakenduse server)** . API võtit ega luba pole vaja (see on autentimiseta pakkuja — autentimine kuulub külgkorvile).
 2. Kui külgkorvi Codex CLI on** pole veel sisse logitud** , teatab ühenduse tervisekontroll _"töötab, kuid pole sisse logitud"_ (pole punane autentimisviga). Kasuta** Logige sisse ChatGPT** : see käivitab teie brauseris standardse Codex seade-OAuthi ja kirjutab seejärel `~/.codex/auth.json` jagatud köitesse** Rakenda autentimine** (sama sisselogimisnimi teenindab nii `codex` kui ka `codex-app-server` pakkujaid).
-3. Käivitage pärast sisselogimist ühenduse test. Selleks, et `/readyz` tagastaks HTTP 200 ja OmniRouteWebSocket transport oleks saadaval, on vaja. See uurib `account/read` ja teatab sisselogimisnõudest, kui CLI on teadaolevalt välja logitud. Ebaselge kontoproov võib testi siiski roheliseks jätta.
+3. Käivitage pärast sisselogimist ühenduse test. Selleks, et `/readyz` tagastaks HTTP 200 ja OmniRoute WebSocket transport oleks saadaval, on vaja. See uurib `account/read` ja teatab sisselogimisnõudest, kui CLI on teadaolevalt välja logitud. Ebaselge kontoproov võib testi siiski roheliseks jätta.
 
 Armatuurlaud ei blokeeri kunagi tervet olemasolevat `~/.codex/auth.json` — see kirjutab ainult siis, kui fail puudub või selle tunnus on aegunud (alati tehakse varukoopia).
 
 ### Konto kasutamine ja krediidid
 
-Avatud** Kasutamise → pakkuja piirangud** et näha sisselogitud Codex App Serveri konto kasutusaknaid, makstud krediidijääki ja pangakonto lähtestamise krediite, kui need pakuvad Codex. See töötab ka Codex ühenduste puhul, mis on otseselt konfigureeritud kasutama App Serveri transporti. Logige armatuurlauale sisse, seejärel valige ja kinnitage krediidivalijas pangakrediit, et lähtestada App Serveri konto kasutuslimiidid. API kliendid vajavad pangakrediidi loetlemiseks või lunastamiseks haldusmandaati. Rakenduseserveri versioonid või kontod, millelt puuduvad lähtestamise-krediidi üksikasjad, võivad kuvada loenduse ilma lähtestamist pakkumata.
+Avatud** Kasutamise → pakkuja piirangud** et näha sisselogitud Codex App Serveri konto kasutusaknaid, makstud krediidijääki ja pangakonto lähtestamise krediite, kui need pakuvad Codex. See töötab ka Codex ühenduste puhul, mis on otseselt konfigureeritud kasutama App Serveri transporti. Logige armatuurlauale sisse, seejärel valige ja kinnitage krediidivalijas pangakrediit, et lähtestada App Serveri konto kasutuslimiidid. API kliendid vajavad pangakrediidi loetlemiseks või lunastamiseks haldusmandaati. Rakenduseserveri versioonid või kontod, mis jätavad välja lähtestamise-krediidi üksikasjad, võivad kuvada loenduse ilma lähtestamist pakkumata.
 
-Kinnitatud lähtestamine ei tühjenda vaikimisi OmniRoute kohaliku kvoodi jahtumist ühenduse jaoks: jahtumine kulgeb lõpuni. Selle kustutamiseks lülitage sisse `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funktsiooni lipp ja ühenduse Codex kvoodipere mudelilukk niipea, kui sama deemoni ja konto värske lugemine teatab, et tavakasutus on taas lubatud.
+Kinnitatud lähtestamine ei tühjenda vaikimisi OmniRoute kohaliku kvoodi jahtumist ühenduse jaoks: jahtumine kulgeb lõpuni. Selle kustutamiseks lülitage sisse `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funktsiooni lipp ja ühenduse Codex kvoodipere mudeli lukk niipea, kui sama deemoni ja konto värske lugemine teatab, et tavakasutus on taas lubatud.
+
+### Käsklusi juhib Codex ise
+
+Vaikimisi ei käivita Codex rakendusserveri hostis käske: OmniRoute käivitab iga lõime ilma täitmiskeskkonnata, nii et Codex ei saa seal oma käske käitada, faile redigeerida ega pilte avada. Teie kliendi tööriistad töötavad nagu tavaliselt. Selleks on rakenduseserveris vaja Codex CLI 0.125.0 või uuemat. Vanem CLI ignoreerib sätet ja jätab oma tööriistad kättesaadavaks. Seade ei reguleeri MCP servereid, mille lisate rakenduse-serveri enda `config.toml`.
+
+Kui soovite, et Codex saaks seal käske käivitada, määrake ühenduse `providerSpecificData` `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` või `codexAppServerAllowCommands: "true"`. Igal kliendil, kes saab seda pakkujat kasutada, saab seejärel käsud käivitada, nii et käivitage rakendusserver kasutajana, kes saab lugeda ainult seda, mida need käsud vajavad.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (või `codexAppServerSandbox`) määrab nende käskude piirid. See ei lülita neid sisse ega välja:
+
+| Väärtus                         | Mida käsud saavad teha                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `read-only`                     | Lugege kõiki faile, mida rakenduseserveri kasutaja saab lugeda. Ei kirjuta midagi.          |
+| `workspace-write` _(vaikimisi)_ | Sama loeb ja kirjutab töökataloogi (`OMNIROUTE_CODEX_APPSERVER_CWD`) ja ajutisse kataloogi. |
+| `danger-full-access`            | Liivakasti pole.                                                                            |
+
+Lõimed on lühiajalised: Codex ei salvesta neid rakenduse-serveri kettale, seega `codex resume` ei leia neid. Varasema OmniRoute versiooniga salvestatud lõimed jäävad sellele kettale.
 
 ### Püsiv režiim
 
 Saatke `persistent_mode: true` (või `reasoning.effort: "persistent"`) `POST /v1/responses`, et lasta pöörel töötada kuni 24 tundi. Rakenduseserveris peab töötama Codex CLI 0.178.0 või uuem, olema sisse logitud ja loendama `persistent` mudeli toetatud jõupingutuste hulgas. Muidu taotlus nurjub `persistent_*` veakoodiga enne pöörde algust.
 
-Mittevoogedastuse päringu korral lisage `background: true`, et saada vastuse ID tagasi pöörde ajal. Kasutage seda ID-d oleku lugemiseks, pöörde tühistamiseks või juhtimiseks. Vt [Taust ja püsivad vastused](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Saatke päring `stream: true`. Mittevoogedastustaotlus `background: true` ga nurjub 502-ga, kui pööre jätkub ja jooksvat pööret ei saa veel lugeda, tühistada ega juhtida ID-ga. Vt [Taust ja püsivad vastused](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Kasutuselevõtu stsenaariumid
 

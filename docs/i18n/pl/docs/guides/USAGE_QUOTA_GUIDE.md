@@ -267,7 +267,7 @@ Saldo planu tokena SenseNova jest ujawniane tylko przez konsolę SenseNova, któ
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -389,7 +389,7 @@ Przechowywanie historii użytkowania konfiguruje się w Ustawieniach bazy danych
 
 Domyślnie historia użytkowania jest zachowywana** 90 dni** .
 
-Migawki przydziałów dostawcy są czyszczone osobno, z wbudowanym limitem wynoszącym 90 dni. Zapisana wartość zastępuje ją:** Migawki przydziału (dni)** w Ustawieniach bazy danych akceptuje wartości od 1 do 365, a `retention.quotaSnapshots` w API akceptuje wartości od 1 do 3650. Każde zapisanie na tej stronie panelu kontrolnego przechowuje również wartość pokazaną w polu.
+Migawki przydziałów dostawcy są czyszczone osobno, z wbudowanym limitem wynoszącym 90 dni. Zapisana wartość zastępuje ją:** Migawki przydziału (dni)** w Ustawieniach bazy danych akceptuje wartości od 1 do 365, a `retention.quotaSnapshots` w API akceptuje wartości od 1 do 3650. Zapisanie ustawień bazy danych w panelu kontrolnym powoduje również zapisanie wartości pokazanej w tym polu.
 
 ### Posprzątać
 
@@ -403,9 +403,9 @@ Stare rekordy są czyszczone przez `src/lib/db/cleanup.ts`:
 
 | Stawka żądania  | Przechowywanie 30 dni | Przechowywanie 90 dni |
 | --------------- | --------------------- | --------------------- |
-| 100 req/day     | ~ 3 MB                | ~ 9 MB                |
-| 1,000 req/day   | ~ 30 MB               | ~ 90MB                |
-| 10,000 req/day  | ~ 300MB               | ~ 900 MB              |
+| 100 req/day     | ~ 3 MB                | ~ 9MB                 |
+| 1,000 req/day   | ~ 30MB                | ~ 90MB                |
+| 10,000 req/day  | ~ 300MB               | ~ 900MB               |
 | 100,000 req/day | ~ 3 GB                | ~ 9 GB                |
 
 W przypadku bardzo dużego ruchu należy rozważyć:

@@ -14,32 +14,22 @@ To omogućuje podnaredbama CLI-ja (`omniroute status`, `omniroute providers` itd
 pozivanje krajnjih točaka za upravljanje bez potrebe da korisnik pri svakom pokretanju
 navede JWT ili lozinku.
 
-## Kako funkcionira
+## Kako radi
 
-1. `getMachineTokenSync()` čita hardverski identifikator računala putem paketa `node-machine-id`
-   (u slučaju neuspjeha vraća prazan niz, čime se onemogućuje autentifikacija CLI-ja).
-2. Izračunava `HMAC-SHA256(machine_id, salt)` i vraća potpuni heksadecimalni sažetak od
-   64 znaka — deterministički, nepovratni token povezan s ovim računalom.
-3. CLI šalje token kao `x-omniroute-cli-token` samo kada je razriješeno odredište
-   eksplicitni URL povratne petlje (`localhost`, `127.0.0.0/8` ili IPv6 adresa
-   povratne petlje). Zahtjevi koji sadržavaju token upotrebljavaju `redirect: error`,
-   tako da ga lokalno preusmjeravanje ne može proslijediti drugom izvorištu. Udaljeni
-   konteksti umjesto toga upotrebljavaju pristupne tokene ograničenog opsega. Ako
-   izvođenje tokena nije dostupno, CLI izostavlja zaglavlje, a `omniroute doctor`
-   prijavljuje neuspjeh umjesto da prazan token smatra valjanim.
-4. Poslužitelj (`src/server/authz/policies/management.ts`) ponovno izračunava
-   očekivani token s istom soli i uspoređuje ga putem funkcije `timingSafeEqual`
-   kako bi spriječio njegovo otkrivanje na temelju vremena izvođenja.
+1. `getMachineTokenSync()` čita hardverski stroj ID preko `node-machine-id` (vraća se na prazan niz u slučaju kvara, onemogućujući CLI autentifikaciju).
+2. Izračunava `HMAC-SHA256(machine_id, salt)` i vraća puni heksadecimalni sažetak — od 64 znaka kao deterministički, nepovratni token povezan s ovim strojem.
+3. CLI šalje token kao `x-omniroute-cli-token` samo poslužitelju ovog stroja: povratna petlja URL (`localhost`, `127.0.0.0/8` ili povratna petlja IPv6) na portu tog poslužitelja. To su portovi u `PORT` (20128 kada nije postavljen), `DASHBOARD_PORT` i `API_PORT`, te oni koje je pokrenuti poslužitelj zapisao u `<DATA_DIR>/server/.ports/`. Drugi program može odgovoriti na bilo kojem drugom priključku, stoga koristite API ključ ili kontekst tamo. Token koji postavite u `OMNIROUTE_CLI_TOKEN` ide na bilo koji povratni URL. Zahtjevi koji nose token koriste `redirect: error`, tako da ga lokalno preusmjeravanje ne može proslijediti drugom izvorištu. Udaljeni konteksti umjesto toga koriste označene pristupne tokene. Ako derivacija nije dostupna, CLI izostavlja zaglavlje i `omniroute doctor` prijavljuje grešku umjesto da tretira prazan token kao valjan.
+4. Poslužitelj (`src/server/authz/policies/management.ts`) ponovno izračunava očekivani token s istom soli i uspoređuje putem `timingSafeEqual` kako bi spriječio ekstrakciju na temelju vremena.
 
 ## Sigurnosna svojstva
 
-| Svojstvo                               | Pojedinosti                                                                                                                                                                                                                                           |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Samo povratna petlja**               | Prihvaća se samo kada poslužiteljeva pouzdana oznaka lokalnosti ravnopravnog čvora (izvedena iz stvarne TCP adrese čvora) označava povratnu petlju. Klijentski kontrolirano zaglavlje `Host` nikada se ne smatra pouzdanim za određivanje lokalnosti. |
-| **Usporedba u konstantnom vremenu**    | `crypto.timingSafeEqual` sprječava napade mjerenjem vremena.                                                                                                                                                                                          |
-| **Nepovratno**                         | Iz HMAC izlaza nije moguće dobiti identifikator računala.                                                                                                                                                                                             |
-| **Nema zaobilaženja zaštite `always`** | `isAlwaysProtectedPath()` procjenjuje se prije provjere tokena CLI-ja. `/api/shutdown` i `/api/settings/database` uvijek zahtijevaju JWT.                                                                                                             |
-| **Ne može se izvesti**                 | Token se nikada ne zapisuje na disk niti u zapisnike.                                                                                                                                                                                                 |
+| Vlasništvo                          | Detalj                                                                                                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Samo povratna petlja**            | Prihvaća se samo kada poslužiteljeva oznaka pouzdanog peer-locality (izvedena iz stvarne TCP peer adrese) kaže povratnu petlju. Zaglavlje `Host` kojim upravlja klijent nikada se ne vjeruje za lokalitet. |
+| **Usporedba u konstantnom vremenu** | `crypto.timingSafeEqual` sprječava vremenske napade.                                                                                                                                                       |
+| **Nepovratno**                      | HMAC izlaz ne može povratiti ID stroja.                                                                                                                                                                    |
+| **Na rutama `always` -protected**   | Prihvaćeno, kao i na drugim rutama upravljanja: token se provjerava prije `isAlwaysProtectedPath()`, koji ove rute drži zaključanima samo kada je prijava onemogućena.                                     |
+| **Nije za izvoz**                   | Token se nikada ne zapisuje na disk niti bilježi.                                                                                                                                                          |
 
 ## Zadana sol (nasumična za svaku instalaciju)
 
@@ -82,14 +72,16 @@ korisnik na istom računalu mogao izračunati isti token.
 
 ## Datoteke
 
-| Datoteka                                  | Svrha                                                   |
-| ----------------------------------------- | ------------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Izvođenje tokena (`getMachineTokenSync`)                |
-| `bin/cli/utils/cliToken.mjs`              | CLI preslika istog postupka izvođenja                   |
-| `<DATA_DIR>/cli-token-salt.json`          | Trajno spremljena nasumična sol pojedinačne instalacije |
-| `src/server/authz/headers.ts`             | Konstanta `CLI_TOKEN_HEADER`                            |
-| `src/server/authz/policies/management.ts` | Provjera na strani poslužitelja                         |
-| `src/server/authz/routeGuard.ts`          | Provjera lokalnog hosta (`isLoopbackHost`)              |
+| File                                      | Svrha                                      |
+| ----------------------------------------- | ------------------------------------------ |
+| `src/lib/machineToken.ts`                 | Izvođenje tokena (`getMachineTokenSync`)   |
+| `bin/cli/utils/cliToken.mjs`              | CLI bočno zrcalo iste izvedbe              |
+| `<DATA_DIR>/cli-token-salt.json`          | Postojana nasumična sol po instalaciji     |
+| `<DATA_DIR>/server/.ports/`               | Pid i portovi pokrenutih poslužitelja      |
+| `src/lib/runtime/serverPortsFile.ts`      | Zapisuje datoteke u `server/.ports/`       |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` konstanta               |
+| `src/server/authz/policies/management.ts` | Provjera na strani poslužitelja            |
+| `src/server/authz/routeGuard.ts`          | Povratna provjera hosta (`isLoopbackHost`) |
 
 ## Vidi također
 

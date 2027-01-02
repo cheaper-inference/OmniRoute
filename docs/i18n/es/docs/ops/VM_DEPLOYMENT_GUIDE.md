@@ -25,18 +25,18 @@ Guía completa para instalar y configurar OmniRoute en una máquina virtual (VPS
 
 ---
 
-## 1. Configurar la máquina virtual
+## 1. Configurar el VM
 
 ### 1.1 Crear la instancia
 
-En su proveedor de VPS preferido:
+En su proveedor VPS preferido:
 
 - Elija Ubuntu 24.04 LTS
-- Seleccione el plan mínimo (1 vCPU / 1 GB RAM)
-- Establezca una contraseña segura para root o configure una clave SSH
-- Anote la **IP pública** (p. ej., `203.0.113.10`)
+- Selecciona el plan mínimo (1 vCPU / 1 GB RAM)
+- Establezca una contraseña de root segura o configure la clave SSH
+- Tenga en cuenta el** público IP** (p. ej., `203.0.113.10`)
 
-### 1.2 Conectarse mediante SSH
+### 1.2 Conectarse a través de SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Instalar Docker
 
 ```bash
-# Instalar dependencias
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Añadir el repositorio oficial de Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Configurar el firewall (UFW)
+### 1.6 Configurar el cortafuegos (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (redirección)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Consejo**: Para obtener la máxima seguridad, restrinja los puertos 80 y 443 únicamente a las IP de Cloudflare. Consulte la sección [Seguridad avanzada](#advanced-security).
+> **Consejo** : Para máxima seguridad, restrinja los puertos 80 y 443 solo a Cloudflare IPs. La sección [Seguridad avanzada](#6-advanced-security) configura direcciones proxy confiables en nginx, pero no restringe el acceso a estos puertos. Aplique esa restricción de firewall por separado.
 
 ---
 

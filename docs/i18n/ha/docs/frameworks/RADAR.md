@@ -286,13 +286,15 @@ Da zarar an fara aiwatarwa, sabuntawar kasidar kai tsaye, talla, tayi, da Intel 
 2. Shigar da lambar da aka nuna a [github.com/login/device](https://github.com/login/device) kuma ba da izini ga na'urar. Zubar da na'urar GitHub ba ta buƙatun OAuth.
 3. OmniRoute tana aika alamar zuwa uwar garken ciyarwar Radar. Radar yana duba tauraruwar ku kuma ya dawo da takardar izinin shiga. Dashboard ɗin yana ƙoƙarin daidaitawa lokacin da rajistan ya yi nasara kuma aka kunna aiki tare. Idan Radar ba zai iya samun tauraro ba, tauraro wurin ajiyar kuma zaɓi** Duba kuma** ko amfani da `--recheck` don sake amfani da alamar da aka adana.
 
+Lokacin da `GET /health` ta ƙarshe ta ruwaito `mode` a matsayin `off`, ba a buƙatar tauraro. `omniroute radar star` da `--recheck` suna faɗin haka kuma ku fita tare da lambar 0, ba tare da shiga GitHub ba ko buƙatar zuwa Radar.
+
 OmniRoute ta kira `POST https://github.com/login/device/code` don neman lambar da `POST https://github.com/login/oauth/access_token` don yin zabe don alamar. Radar yana sarrafa duban tauraro akan sabar ciyarwar sa. Yayin aiki tare, OmniRoute yana ƙoƙarin sabunta izinin wucewa kusa da ƙarewa ko bayan ciyarwar ta ba da rahoton ƙarewa.
 
 ### Adana da cirewa
 
 OmniRoute tana adana fasfo, alamar GitHub, shiga, da wucewa a cikin tebur SQLite `radar_settings` na gida. Yana ɓoye bayanan wucewa da alamar a hutawa lokacin da aka saita `STORAGE_ENCRYPTION_KEY`. Ba tare da wannan maɓalli ba, yana adana su azaman rubutu mai haske. Sabar ciyarwar ba ta dage alamar ko wucewa.
 
-Don cire izini, gudanar da `omniroute radar star --forget`, ko aika ingantaccen `DELETE /api/radar/star` zuwa gaban dashboard. Duka suna share fas ɗin da aka adana da alamar, tare da shiga da ƙarewar ƙarewa. Kashe Radar sync yana share su kuma.
+Don cire izini, gudanar da `omniroute radar star --forget`, ko aika ingantaccen `DELETE /api/radar/star` zuwa dashboard. Duka suna share fas ɗin da aka adana da alamar, tare da shiga da ƙarewar ƙarewa. Kashe Radar sync yana share su kuma.
 
 ### zažužžukan CLI
 
@@ -315,6 +317,8 @@ Waɗannan hanyoyin suna buƙatar tabbaci da tutar `RADAR_ENABLED` mai kunnawa.
 | `POST`   | `/api/radar/star/poll`    | Zaɓe don izini kuma tabbatar da tauraro.            |
 | `POST`   | `/api/radar/star/recheck` | Tabbatar da tauraro ta amfani da ajiyayyun alamar.  |
 | `DELETE` | `/api/radar/star`         | Share ajiyar izini.                                 |
+
+`start` da `recheck` suna amsa `409` tare da lambar `star_not_required` lokacin da aka ruwaito `mode` na ƙarshe shine `off`.
 
 ---
 

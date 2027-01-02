@@ -4,184 +4,184 @@
 
 ---
 
-Poskytovatelé využívající webové cookies umožňují OmniRoute používat službu AI prostřednictvím vaší stávající relace v prohlížeči namísto klíče API. Jsou užiteční, pokud již máte přístup ke službě prostřednictvím jejího webu a chcete, aby OmniRoute používal stejnou ověřenou relaci.
+Poskytovatelé webových souborů cookie umožňují OmniRoute používat službu AI prostřednictvím vaší stávající relace prohlížeče namísto klíče API. Jsou užitečné, když již máte přístup ke službě prostřednictvím jejích webových stránek a chcete, aby OmniRoute používal stejnou ověřenou relaci.
 
-Na rozdíl od poskytovatelů používajících klíče API se poskytovatelé využívající webové cookies ověřují pomocí přihlašovacích údajů, které váš prohlížeč odesílá webu.
+Na rozdíl od poskytovatelů klíčů API se poskytovatelé webových souborů cookie ověřují pomocí přihlašovacích údajů, které váš prohlížeč odešle na web.
 
 ---
 
-# Než začnete
+## Než začnete
 
-> **Důležité:** Přihlašovací údaje vždy kopírujte ze **živého síťového požadavku**, **nikoli** z úložiště cookies v prohlížeči.
+> **Důležité:** Vždy zkopírujte přihlašovací údaje z a** živý požadavek sítě** ,** ne** z úložiště souborů cookie vašeho prohlížeče.
 
-Mnoho problémů s ověřováním je způsobeno zkopírováním cookies z nesprávného místa.
+Mnoho problémů s autentizací je způsobeno kopírováním souborů cookie ze špatného místa.
 
-## Nekopírujte z úložiště cookies
+### Zkopírujte NOT z úložiště souborů cookie
 
-Většina prohlížečů zpřístupňuje uložené cookies prostřednictvím:
+Většina prohlížečů zpřístupňuje uložené soubory cookie prostřednictvím:
 
 ```
 DevTools
-→ Aplikace (nebo Úložiště)
+→ Application (or Storage)
 → Cookies
 ```
 
-Přestože tyto cookies vypadají správně, mohou být:
+Přestože tyto soubory cookie vypadají správně, mohou být:
 
-- zastaralé
-- neúplné
-- bez cookies odesílaných pouze při ověřených požadavcích
+- zatuchlý
+- neúplný
+- chybějící soubory cookie jsou odesílány pouze na ověřené požadavky
 
 Použití těchto hodnot může způsobit selhání ověřování, i když se zdají být platné.
 
-## Kopírování ze živého požadavku
+### Zkopírujte z živého požadavku
 
-Místo toho použijte cookies z úspěšného požadavku:
+Místo toho použijte soubory cookie z úspěšného požadavku:
 
 ```
 DevTools
-→ Síť
-→ Obnovte stránku
-→ Otevřete požadavek chatu nebo konverzace
-→ Hlavičky požadavku
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-Hlavička požadavku `Cookie` obsahuje přesné ověřovací údaje, které váš prohlížeč úspěšně použil.
+Záhlaví požadavku `Cookie` obsahuje přesné ověřovací informace, které váš prohlížeč úspěšně použil.
 
-U většiny poskytovatelů využívajících webové cookies je to hodnota, kterou je třeba vložit do OmniRoute.
+U většiny poskytovatelů webových souborů cookie je to hodnota, která by měla být vložena do OmniRoute.
 
 ---
 
-# Obecné nastavení
+## Obecné nastavení
 
-Proces nastavení je u většiny poskytovatelů využívajících webové cookies stejný.
+Proces nastavení je stejný pro většinu poskytovatelů webových souborů cookie.
 
 1. Přihlaste se na web poskytovatele.
-2. Otevřete vývojářské nástroje prohlížeče.
-3. Otevřete kartu **Síť**.
+2. Otevřete v prohlížeči Vývojářské nástroje.
+3. Otevřete** Síť** tab.
 4. Obnovte stránku.
-5. Otevřete ověřený požadavek chatu nebo konverzace.
+5. Otevřete ověřený požadavek na chat nebo konverzaci.
 6. Zkopírujte požadované ověřovací údaje.
 7. Otevřete OmniRoute.
-8. Přejděte na **Poskytovatelé → Přidat poskytovatele**.
-9. Vyberte poskytovatele využívajícího webové cookies.
+8. Přejít na** Poskytovatelé → Přidat poskytovatele** .
+9. Vyberte svého poskytovatele webových souborů cookie.
 10. Vložte přihlašovací údaje.
-11. Klikněte na **Otestovat připojení**.
+11. Klikněte** Test připojení** .
 12. Uložte poskytovatele.
 
-Přesné požadované přihlašovací údaje závisí na poskytovateli.
+Přesná požadovaná pověření závisí na poskytovateli.
 
 ---
 
-# Formáty přihlašovacích údajů poskytovatelů
+## Formáty pověření poskytovatele
 
-Různé weby ukládají ověřovací údaje různými způsoby. Některé vyžadují pouze cookies, zatímco jiné mohou vyžadovat další hlavičky nebo tokeny.
+Různé webové stránky ukládají ověřování odlišně. Některé vyžadují pouze soubory cookie, zatímco jiné mohou vyžadovat další záhlaví nebo tokeny.
 
-| Poskytovatel                    | Formát přihlašovacích údajů     | Průvodce poskytovatele           |
+| Poskytovatel                    | Formát pověření                 | Průvodce poskytovatele           |
 | ------------------------------- | ------------------------------- | -------------------------------- |
-| Claude Web                      | Úplná hlavička požadavku Cookie | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Úplná hlavička Cookie           | `docs/providers/CHATGPT_WEB.md`  |
+| Claude Web                      | Úplná hlavička požadavku cookie | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Úplné záhlaví cookie            | `docs/providers/CHATGPT_WEB.md`  |
 | Gemini Web                      | _(ověřit)_                      |                                  |
-| Copilot Web                     | _(ověřit)_                      | `docs/providers/COPILOT-M365.md` |
+| Copilot web                     | _(ověřit)_                      | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath   | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(ověřit)_                      |                                  |
+| Grok web                        | _(ověřit)_                      |                                  |
 | ...                             | ...                             | ...                              |
 
-> Tuto tabulku aktualizujte při přidání nových poskytovatelů využívajících webové cookies nebo při změně požadavků stávajících poskytovatelů na ověřování.
+> Aktualizujte tuto tabulku, jakmile budou přidáni noví poskytovatelé webových souborů cookie nebo stávající poskytovatelé změní své požadavky na ověřování.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) je bezplatná chatovací platforma pro uživatele, která nevyžaduje registraci — relace se vytvoří anonymně při první návštěvě a uchovává se pomocí tří souborů cookie: `uid`, `si_usr_id` a `si_ses_id`. OmniRoute zprostředkovává stejný koncový bod `/api/dispatch` prostřednictvím jediného ID modelu (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) je bezplatná spotřebitelská chatovací platforma bez nutnosti registrace — relace je vytvořena anonymně při první návštěvě a přetrvává prostřednictvím tří souborů cookie: `uid`, `si_usr_id` a `si_ses_id`. OmniRoute zastupuje stejný koncový bod `/api/dispatch` prostřednictvím jediného ID modelu (`notrack-c`, alias `ntw`).
 
-### Postup připojení
+#### Kroky k připojení
 
-1. Otevřete v prohlížeči [notrack.ai](https://notrack.ai) a nechte nastavit soubor cookie anonymní relace.
-2. Otevřete **Vývojářské nástroje → Síť**, obnovte stránku a klikněte na libovolný požadavek `/api`.
-3. V části **Hlavičky požadavku** zkopírujte celou hodnotu hlavičky `Cookie`.
-4. V OmniRoute přejděte do části **Poskytovatelé → Přidat poskytovatele → NoTrack Web (zdarma)**.
-5. Vložte řetězec souborů cookie do pole `apiKey` a klikněte na **Uložit**.
+1. Otevřete ve svém prohlížeči [notrack.ai](https://notrack.ai) a nechte nastavit soubor cookie anonymní relace.
+2. OTEVŘENO**DevTools →** , obnovte stránku a klikněte na libovolný požadavek `/api`.
+3. V** Záhlaví požadavků** , zkopírujte celou hodnotu záhlaví `Cookie`.
+4. V OmniRoute přejděte na** Poskytovatelé → Přidat poskytovatele → NoTrack Web (zdarma)** .
+5. Vložte řetězec cookie do pole `apiKey` a** Uložit** .
 
-OmniRoute z vloženého řetězce extrahuje `uid`, `si_usr_id` a `si_ses_id` a znovu sestaví čistou hlavičku `Cookie`, která obsahuje pouze tyto dvojice — a také `nt_session` (token `ntk_…` nastavený pro přihlášené účty), pokud je přítomen. Pokud některá z těchto tří hodnot chybí, nezměněný vložený řetězec se předá dál, aby správci mohli experimentovat s alternativními formáty.
+OmniRoute extrahuje `uid`, `si_usr_id` a `si_ses_id` z vloženého řetězce a znovu sestaví čisté záhlaví `Cookie` pouze s těmi páry — plus `nt_session` (token `ntk_…` nastavený pro přihlášené účty), pokud jsou k dispozici. Pokud některý z těchto tří chybí, vložený řetězec je předán beze změny. Kontrola připojení pak varuje, které z nich chybí, a stejně tak chyba, když NoTrack odmítne požadavek. Text bez žádného ze čtyř souborů cookie se neodešle.
 
-### ID modelů
+#### ID modelů
 
-| ID modelu   | Zobrazovaný název | Poznámky                                                   |
-| ----------- | ----------------- | ---------------------------------------------------------- |
-| `notrack-c` | NoTrack C         | Výchozí — nadřazený model pro zpracování požadavků `C`.    |
-| `C`         | NoTrack C         | Alias pro `notrack-c` (nezpracovaný nadřazený kód modelu). |
-| `notrack`   | NoTrack C         | Alias pro `notrack-c`.                                     |
-| `ntw`       | NoTrack C         | Krátký alias pro `notrack-c`.                              |
+| ID modelu   | Zobrazovaný název | Poznámky                                            |
+| ----------- | ----------------- | --------------------------------------------------- |
+| `notrack-c` | NoTrack C         | Výchozí — model odesílání směrem nahoru `C`.        |
+| `C`         | NoTrack C         | Alias pro `notrack-c` (nezpracovaný odesílací kód). |
+| `notrack`   | NoTrack C         | Alias pro `notrack-c`.                              |
+| `ntw`       | NoTrack C         | Krátký alias pro `notrack-c`.                       |
 
-Všechna čtyři ID modelů odkazují na stejný nadřazený model pro zpracování požadavků (`C`).
+Všechna čtyři ID modelu se mapují na stejný model odesílání proti proudu (`C`).
 
-### Možnosti požadavku
+#### Možnosti žádosti
 
-Prováděcí modul přijímá v těle požadavku tato volitelná pole:
+Exekutor akceptuje tato volitelná pole v těle požadavku:
 
-| Pole těla             | Výchozí hodnota | Účel                                                                        |
-| --------------------- | --------------- | --------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`         | Režim zpracování (libovolný řetězec; nadřazená služba přijímá `usual`, …).  |
-| `notrack_max_turns`   | `6`             | Počet interních tahů, které může nadřazená služba provést před odpovědí.    |
-| `notrack_chat_id`     | `null`          | Pokračování existujícího chatu nadřazené služby (pro nový chat vynechte).   |
-| `notrack_attachments` | `[]`            | Průchozí pole deskriptorů příloh nadřazené služby.                          |
-| `notrack_regenerate`  | `false`         | Nastavením na `true` vyžádáte znovu vygenerovanou odpověď na předchozí tah. |
+| Pole těla             | Výchozí | Účel                                                                      |
+| --------------------- | ------- | ------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual` | Režim odeslání (volně tvarovaný řetězec; upstream přijímá `usual`, …)     |
+| `notrack_max_turns`   | `6`     | Počet vnitřních otáček, které může upstream provést, než odpoví.          |
+| `notrack_chat_id`     | `null`  | Obnovte existující chat upstream (vynechejte pro nový chat).              |
+| `notrack_attachments` | `[]`    | Průchozí pole upstream deskriptorů příloh.                                |
+| `notrack_regenerate`  | `false` | Nastavte `true`, aby si vyžádala regenerovanou odpověď za předchozí kolo. |
 
-### Funkce
+#### Schopnosti
 
-- **Streamované i nestreamované** dokončování chatu.
-- **Volání nástrojů** — v požadavku nastavte `tools: [...]`; prováděcí modul je serializuje podle kontraktu obálky volání nástrojů a odpovědi modelu převede zpět na `tool_calls` ve formátu OpenAI.
-- **`response_format`** — jsou podporovány možnosti `json_object` a `json_schema`. Prováděcí modul extrahuje první objekt JSON z odpovědi modelu a před vrácením jej převede na řetězec.
-- **Informace o uvažování** — prováděcí modul vyšle přírůstek `reasoning`, když nadřazená služba odešle událost `thinking`.
+- **Streamování a nestreamování** dokončení chatu.
+- **Volání nástroje** — nastavit `tools: [...]` na žádost; exekutor je serializuje do smlouvy obálky volání nástroje a analyzuje odpovědi modelu zpět do OpenAI `tool_calls`.
+- **`response_format`** — jsou podporovány `json_object` a `json_schema`. Exekutor extrahuje první objekt JSON z odpovědi modelu a před návratem jej zřetězí.
+- **Nápověda k odůvodnění** — exekutor vyšle `reasoning` delta, když upstream odešle událost `thinking`.
 
-### Omezení
+#### Omezení
 
-- Nadřazená služba vynucuje kvóty anonymního používání — při jejich překročení prováděcí modul vrátí stav 429 s uživatelsky přívětivou zprávou.
-- Všechna ID modelů odkazují na stejný nadřazený model pro zpracování požadavků; model nelze přepínat jednotlivě.
-- Prováděcí modul nevolá koncový bod `/api/chats` nadřazené služby, takže historie chatů ani relace nejsou spravovány automaticky. Chcete-li pokračovat v existujícím chatu nadřazené služby, použijte `notrack_chat_id`.
+- Upstream vynucuje anonymní kvóty využití — když je spuštěn, exekutor zobrazí 429 s přátelskou zprávou.
+- Všechna ID modelu se převádějí na stejný model odesílání proti proudu; neexistuje žádný přepínač pro model.
+- Exekutor nevolá koncový bod `/api/chats` upstreamu, takže historie chatu / relace nejsou automaticky spravovány. Použijte `notrack_chat_id` k obnovení existujícího upstream chatu.
 
 ---
 
-# Co poskytovatelé využívající webové soubory cookie mohou a nemohou dělat
+## Co mohou a nemohou dělat poskytovatelé webových souborů cookie
 
-Poskytovatelé využívající webové soubory cookie používají chatovací rozhraní webu. **Nenabízejí** stejné možnosti jako oficiální API.
+Poskytovatelé webových souborů cookie opakovaně používají chatovací rozhraní webových stránek. Oni ano** ne** poskytují stejné možnosti jako oficiální APIs.
 
-## Podporováno
+### Podporováno
 
-- Ověření pomocí stávající relace prohlížeče
+- Proveďte ověření pomocí stávající relace prohlížeče
 - Přístup k modelům dostupným prostřednictvím vašeho účtu
-- Streamování odpovědí chatu
-- Není vyžadován žádný API klíč
+- Streamujte odpovědi chatu
+- Není potřeba žádný klíč API
 
-## Není podporováno
+### Není podporováno
 
-- Volání funkcí
-- Volání nástrojů
-- Automatické úpravy souborů
-- Agentní pracovní postupy v IDE
-- Funkce dostupné pouze přes API
+- Volání funkce
+- Volání nástroje
+- Automatická úprava souborů
+- Agentní pracovní postupy IDE
+- Funkce pouze API
 
-Toto je očekávané chování a **nejedná se** o chybu.
+Toto je očekávané chování a je** ne** chyba.
 
-Pokud potřebujete spouštění nástrojů, automatické úpravy souborů nebo jiné agentní pracovní postupy, použijte místo poskytovatele Web Cookie **poskytovatele s API klíčem**.
-
----
-
-# Upozornění k ověření
-
-Úspěšný **Test Connection** nebo ověření souboru cookie pouze potvrzuje, že zadané přihlašovací údaje mají zřejmě očekávaný formát.
-
-Dokud nebude vyřešen problém č. 7857, úspěšné ověření **nezaručuje**, že se poskytovateli podaří úspěšně provést autentizaci.
-
-Pokud se autentizace přesto nezdaří, ověřte, že jste přihlašovací údaje zkopírovali z aktivního síťového požadavku, a nikoli z úložiště souborů cookie v prohlížeči.
+Pokud potřebujete spuštění nástroje, automatické úpravy souborů nebo jiné pracovní postupy agenta, použijte** Poskytovatel klíče API** místo poskytovatele webových souborů cookie.
 
 ---
 
-# Řešení problémů
+## Upozornění na ověření
 
-## Autentizace selže
+Úspěšný** Test připojení** nebo ověření souborů cookie pouze ověřuje, že dodaná pověření se zdají být v očekávaném formátu.
 
-Ověřte, že byly přihlašovací údaje zkopírovány z:
+Dokud nebude problém #7857 vyřešen, úspěšné ověření** nezaručuje** že se poskytovatel úspěšně ověří.
+
+Pokud se ověření stále nezdaří, ověřte, že jste zkopírovali přihlašovací údaje z živého síťového požadavku, nikoli z úložiště souborů cookie prohlížeče.
+
+---
+
+## Odstraňování problémů
+
+### Autentizace se nezdaří
+
+Ověřte, zda byly přihlašovací údaje zkopírovány z:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-a **nikoli** z:
+a** ne** z:
 
 ```
 Application
@@ -198,57 +198,57 @@ Application
 
 ---
 
-## Soubor cookie funguje v prohlížeči, ale ne v OmniRoute
+### Cookie funguje v prohlížeči, ale ne v OmniRoute
 
-Někteří poskytovatelé používají soubory cookie, které se odesílají pouze během autentizovaných požadavků.
+Někteří poskytovatelé zahrnují soubory cookie, které se odesílají pouze během ověřených požadavků.
 
-Po úspěšném otevření konverzace znovu zkopírujte přihlašovací údaje z nového síťového požadavku.
-
----
-
-## Platnost relace vypršela
-
-Poskytovatelé Web Cookie používají vaši stávající relaci prohlížeče.
-
-Pokud platnost relace prohlížeče vyprší nebo se odhlásíte, musíte zkopírovat novou sadu přihlašovacích údajů. Chcete-li automatizovat obnovování souborů cookie pro podporované webové poskytovatele, použijte doprovodný nástroj [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Po úspěšném otevření konverzace zkopírujte přihlašovací údaje z nového síťového požadavku.
 
 ---
 
-## Test připojení projde, ale požadavky selhávají
+### Platnost relace vypršela
 
-Dokud nebude vyřešen problém č. 7857, úspěšné ověření nezaručuje, že požadavek na autentizaci uspěje.
+Poskytovatelé webových souborů cookie používají vaši stávající relaci prohlížeče.
 
-Než budete pokračovat v řešení problémů, znovu zkopírujte přihlašovací údaje z nového autentizovaného požadavku.
+Pokud vyprší platnost relace prohlížeče nebo se odhlásíte, musíte zkopírovat novou sadu přihlašovacích údajů. Chcete-li automatizovat obnovu souborů cookie pro podporované webové poskytovatele, podívejte se na doprovodný nástroj [Rozšíření synchronizace relací prohlížeče](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web selže s chybou "Unsupported ChatGPT integrity dependency"
+### Test připojení proběhl úspěšně, ale požadavky se nezdařily
+
+Dokud nebude problém #7857 vyřešen, předání ověření nezaručuje, že požadavek na ověření bude úspěšný.
+
+Před dalším odstraňováním problémů zkopírujte své přihlašovací údaje z nového ověřeného požadavku.
+
+---
+
+### ChatGPT Web selže s "nepodporovanou závislostí integrity ChatGPT "
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Přihlašovací údaj je v pořádku — tato chyba pochází z přemosťovacího modulu, nikoli z relace. Web chatgpt.com přiřazuje ID modulů pro každé nasazení a přemosťovací modul dříve napevno používal ID pomocného modulu Sentinel, který instancuje. Sestavení webu chatgpt.com, jež pomocný modul přejmenovalo, proto znemožnilo každou interakci, přestože soubor cookie zůstal platný. Opětovná autorizace připojení tento problém nevyřeší.
+Pověření je v pořádku —, že chyba pochází z mostu, nikoli z relace. chatgpt.com přiřadí svá ID modulů pro každé nasazení a most použitý k připnutí id pomocníka Sentinel, který vytváří instanci, takže přebudování webu chatgpt.com, které přejmenovalo pomocníka, se pokaždé zlomilo, zatímco cookie zůstala platná. Opětovná autorizace připojení to nemůže vyřešit.
 
-Sestavení, která modul vyhledávají prostřednictvím běhového prostředí samotné stránky, nepoužívají žádné ID napevno a tento problém u nich nenastává. Pokud se tato chyba zobrazí, upgradujte OmniRoute a znovu spusťte kontrolu připojení.
+Sestavení, která řeší modul prostřednictvím vlastního runtime pin no id stránky a nenarazí na toto. Pokud se zobrazí chyba, upgradujte OmniRoute a znovu spusťte kontrolu připojení.
 
 ---
 
-# Příklad poskytovatele
+## Příklad poskytovatele
 
-Kompletní postup specifický pro konkrétního poskytovatele naleznete zde:
+Úplný návod pro konkrétní poskytovatele viz:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Průvodce Claude Web ukazuje celý proces nastavení poskytovatele Web Cookie a slouží jako referenční implementace.
+Průvodce Claude Web ukazuje kompletní proces nastavení poskytovatele webových souborů cookie a slouží jako referenční implementace.
 
 ---
 
-# Doporučené postupy
+## Nejlepší postupy
 
-- Kopírujte přihlašovací údaje z nového autentizovaného požadavku.
-- Nepoužívejte opakovaně staré soubory cookie.
-- Při používání poskytovatelů Web Cookie udržujte relaci prohlížeče aktivní.
-- Se zkopírovanými soubory cookie zacházejte jako s citlivými přihlašovacími údaji.
-- Pokud potřebujete volání funkcí nebo agentní pracovní postupy, používejte poskytovatele s API klíčem.
+- Zkopírujte přihlašovací údaje z nového ověřeného požadavku.
+- Vyhněte se opětovnému použití starých cookies.
+- Při používání poskytovatelů webových souborů cookie udržujte relaci prohlížeče aktivní.
+- Zacházejte se zkopírovanými soubory cookie jako s citlivými přihlašovacími údaji.
+- Použijte poskytovatele klíčů API, když potřebujete pracovní postupy volání funkcí nebo agentů.

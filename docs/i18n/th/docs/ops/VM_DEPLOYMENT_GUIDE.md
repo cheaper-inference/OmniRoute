@@ -12,14 +12,14 @@
 
 ## ข้อกำหนดเบื้องต้น
 
-| รายการ             | ขั้นต่ำ                | แนะนำ            |
-| ------------------ | ---------------------- | ---------------- |
-| **CPU**            | 1 vCPU                 | 2 vCPU           |
-| **RAM**            | 1 GB                   | 2 GB             |
-| **ดิสก์**          | 10 GB SSD              | 25 GB SSD        |
-| **ระบบปฏิบัติการ** | Ubuntu 22.04 LTS       | Ubuntu 24.04 LTS |
-| **โดเมน**          | จดทะเบียนบน Cloudflare | —                |
-| **Docker**         | Docker Engine 24+      | Docker 27+       |
+| รายการ          | ขั้นต่ำ                  | แนะนำ            |
+| --------------- | --------------------- | ---------------- |
+| **CPU**         | 1 vCPU                | 2 vCPU           |
+| **RAM**         | 1 GB                  | 2 GB             |
+| **ดิสก์**         | 10 GB SSD             | 25 GB SSD        |
+| **ระบบปฏิบัติการ** | Ubuntu 22.04 LTS      | Ubuntu 24.04 LTS |
+| **โดเมน**       | จดทะเบียนบน Cloudflare | —                |
+| **Docker**      | Docker Engine 24+     | Docker 27+       |
 
 **ผู้ให้บริการที่ผ่านการทดสอบแล้ว**: Akamai (Linode), DigitalOcean, Vultr, Hetzner, AWS Lightsail
 
@@ -29,12 +29,12 @@
 
 ### 1.1 สร้างอินสแตนซ์
 
-บนผู้ให้บริการ VPS ที่คุณเลือก:
+บนผู้ให้บริการ VPS ที่คุณต้องการ:
 
 - เลือก Ubuntu 24.04 LTS
 - เลือกแผนขั้นต่ำ (1 vCPU / 1 GB RAM)
-- ตั้งรหัสผ่าน root ที่รัดกุมหรือกำหนดค่าคีย์ SSH
-- จดบันทึก **IP สาธารณะ** (เช่น `203.0.113.10`)
+- ตั้งรหัสผ่านรูทที่รัดกุมหรือกำหนดค่าคีย์ SSH
+- หมายเหตุ** IP** (เช่น `203.0.113.10`)
 
 ### 1.2 เชื่อมต่อผ่าน SSH
 
@@ -42,7 +42,7 @@
 ssh root@203.0.113.10
 ```
 
-### 1.3 อัปเดตระบบ
+### 1.3 อัพเดตระบบ
 
 ```bash
 apt update && apt upgrade -y
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 ติดตั้ง Docker
 
 ```bash
-# ติดตั้งแพ็กเกจที่จำเป็น
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# เพิ่มคลังแพ็กเกจอย่างเป็นทางการของ Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (เปลี่ยนเส้นทาง)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **เคล็ดลับ**: เพื่อความปลอดภัยสูงสุด ให้จำกัดพอร์ต 80 และ 443 เฉพาะ IP ของ Cloudflare เท่านั้น ดูส่วน[ความปลอดภัยขั้นสูง](#advanced-security)
+> **เคล็ดลับ** : เพื่อความปลอดภัยสูงสุด จำกัดพอร์ต 80 และ 443 ไว้ที่ Cloudflare IPs เท่านั้น ส่วน [ความปลอดภัยขั้นสูง](#6-advanced-security) กำหนดค่าที่อยู่พร็อกซีที่เชื่อถือได้ใน nginx แต่ไม่จำกัดการเข้าถึงพอร์ตเหล่านี้ ใช้ข้อจำกัดไฟร์วอลล์นั้นแยกกัน
 
 ---
 
@@ -270,8 +270,8 @@ nginx -t && systemctl reload nginx
 
 ในแดชบอร์ด Cloudflare → DNS:
 
-| ประเภท | ชื่อ   | เนื้อหา                    | พร็อกซี           |
-| ------ | ------ | -------------------------- | ----------------- |
+| ประเภท | ชื่อ     | เนื้อหา                      | พร็อกซี         |
+| ------ | ------ | -------------------------- | ------------- |
 | A      | `llms` | `203.0.113.10` (IP ของ VM) | ✅ เปิดใช้พร็อกซี |
 
 ### 4.2 กำหนดค่า SSL
@@ -338,13 +338,13 @@ docker start omniroute
 
 ---
 
-## 6. การรักษาความปลอดภัยขั้นสูง
+## 6. ความปลอดภัยขั้นสูง
 
-### จำกัด nginx ให้เข้าถึงได้จาก IP ของ Cloudflare เท่านั้น
+### จำกัด nginx ไว้ที่ Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# ช่วง IPv4 ของ Cloudflare — อัปเดตเป็นระยะ
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,31 +365,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-เพิ่มข้อความต่อไปนี้ลงใน `nginx.conf` ภายในบล็อก `http {}`:
+เพิ่มสิ่งต่อไปนี้ใน `nginx.conf` ภายในบล็อก `http {}` :
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### ติดตั้ง fail2ban
+### ติดตั้ง Fail2ban
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# ตรวจสอบสถานะ
+# Check status
 fail2ban-client status sshd
 ```
 
 ### บล็อกการเข้าถึงพอร์ต Docker โดยตรง
 
 ```bash
-# ป้องกันการเข้าถึงพอร์ต 20128 โดยตรงจากภายนอก
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# ทำให้กฎคงอยู่ถาวร
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```
@@ -414,10 +414,10 @@ npx wrangler deploy
 
 ## สรุปพอร์ต
 
-| พอร์ต | บริการ      | การเข้าถึง                   |
-| ----- | ----------- | ---------------------------- |
+| พอร์ต  | บริการ       | การเข้าถึง                    |
+| ----- | ----------- | --------------------------- |
 | 22    | SSH         | สาธารณะ (พร้อม fail2ban)     |
-| 80    | nginx HTTP  | เปลี่ยนเส้นทาง → HTTPS       |
+| 80    | nginx HTTP  | เปลี่ยนเส้นทาง → HTTPS         |
 | 443   | nginx HTTPS | ผ่าน Cloudflare Proxy        |
 | 20128 | OmniRoute   | เฉพาะ localhost (ผ่าน nginx) |
 

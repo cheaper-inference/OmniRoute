@@ -31,32 +31,34 @@ Siehe auch: [Remote-Modus](./REMOTE-MODE.md) (wie `oma_live_…` für eine Remot
 
 ## Scope-Matrizen
 
-Scopes für die API-Schlüsselverwaltung und Access-Token-Scopes verwenden unterschiedliche Vokabulare.
-MCP-Tool-Scopes bilden ein drittes Vokabular und werden mit `scopeMatches` statt mit
-einer der Funktionen in den nachstehenden Tabellen geprüft. Gegenüberstellung:
-[Drei Scope-Namespaces](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API-Schlüsselverwaltungsbereiche und Zugriffstokenbereiche sind unterschiedliche Vokabulare. MCP-Tool-Umfänge sind ein drittes Vokabular, das mit `scopeMatches` und nicht mit einer der Funktionen in den folgenden Tabellen überprüft wird. Nebeneinander: [Drei Bereichsnamespaces](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Access-Token-Scopes (`oma_live_…`)
+### Zugriffstokenbereiche (`oma_live_…`)
 
-| Scope   | Typische Operationen                                                                                  |
-| ------- | ----------------------------------------------------------------------------------------------------- |
-| `read`  | Listen-/Status-GETs, die das Token sehen darf                                                         |
-| `write` | Mutationen (Erstellen/Aktualisieren/Löschen) unterhalb von Admin                                      |
-| `admin` | Vollständige Remote-CLI / Verbindungs-Token (Passwort-Bootstrap verwendet standardmäßig diesen Scope) |
+| Umfang  | Typische Operationen                                                                |
+| ------- | ----------------------------------------------------------------------------------- |
+| `read`  | List/status GETs, die das Token sehen darf                                          |
+| `write` | Mutationen (create/update/delete) unter Admin                                       |
+| `admin` | Vollständiges Remote- CLI /Verbindungstoken (Passwort-Bootstrap-Standardwerte hier) |
 
-Ein Token mit `read` kann keine `write`-Route aufrufen. Format der Laufzeitmeldung:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Ein Token mit `read` kann keine `write`-Route aufrufen. Form der Laufzeitnachricht: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Scopes für die API-Schlüsselverwaltung
+Diese Änderungen erfordern `admin` (`src/server/authz/accessScopes.ts` hat die vollständige Liste):
 
-| Scope    | Bedeutung                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------- |
-| (keiner) | Nur Inferenz. Verwaltungsrouten geben 403 zurück.                                                   |
-| `manage` | Verwaltungs-API (dieselbe Zugriffsschranke wie der API-Schlüssel-Zweig von `requireManagementAuth`) |
-| `admin`  | Erfüllt auch `hasManageScope` (wird als verwaltungsfähig behandelt)                                 |
+- Anbieterverbindungen (`/api/providers`) und benutzerdefinierte Anbieterknoten (`/api/provider-nodes`);
+- API-Schlüssel (`/api/keys`);
+- CLI Konfiguration auf dem Server-Host geschrieben (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` und `backups`);
+- eine neue Adresse für einen Proxy oder ein Protokollexportziel, das seine gespeicherten Anmeldeinformationen behält. Senden Sie mit `write` die Anmeldeinformationen in derselben Anfrage erneut. Ein Relay behält immer seinen Token, daher benötigt es eine neue Adresse `admin`.
 
-Aktivieren Sie `manage` für den Schlüssel in der Benutzeroberfläche „API Keys / API Manager“. Verwenden Sie einen
-Chat-Client-Schlüssel nicht für die Automatisierung, es sei denn, Sie haben ihm diesen Scope bewusst gewährt.
+### API-Schlüsselverwaltungsbereiche
+
+| Umfang   | Bedeutung                                                                     |
+| -------- | ----------------------------------------------------------------------------- |
+| (keiner) | Nur Schlussfolgerung. Verwaltungsrouten geben 403 zurück.                     |
+| `manage` | Management API (gleiches Gate wie `requireManagementAuth`-API-Schlüsselzweig) |
+| `admin`  | Erfüllt auch `hasManageScope` (wird als führungsfähig behandelt)              |
+
+Aktivieren Sie `manage` für den Schlüssel im API Keys / API Manager UI. Verwenden Sie einen Chat-Client-Schlüssel nicht für die Automatisierung wieder, es sei denn, Sie haben diesen Bereich absichtlich gewährt.
 
 ---
 
@@ -130,21 +132,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Aktuelle Laufzeitfehler (keine Geheimnisse ausgeben)
+## Aktuelle Laufzeitfehler (keine Echo-Geheimnisse)
 
-| Situation                                                        | Typischer Status | Meldung (bereinigt)                                                                                        |
-| ---------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| Keine Anmeldedaten                                               | 401              | `Authentifizierung erforderlich`                                                                           |
-| Ungültiges/abgelaufenes `oma_live_…`                             | 401              | `Ungültiges oder abgelaufenes Zugriffstoken`                                                               |
-| Gültiger API-Schlüssel ohne `manage`/`admin`                     | 403              | `Dem API-Schlüssel fehlt der Geltungsbereich 'manage'. Aktivieren Sie ihn im Dashboard für API-Schlüssel.` |
-| Ungültiger gewöhnlicher API-Schlüssel auf einer Verwaltungsroute | 403              | `Ungültiges Verwaltungstoken`                                                                              |
-| Geltungsbereich des Zugriffstokens zu niedrig                    | 403              | `Der Geltungsbereich '<have>' des Zugriffstokens reicht nicht aus; '<need>' ist erforderlich.`             |
+| Situation                                                        | Typischer Status | Nachricht (bereinigt)                                                |
+| ---------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------- |
+| Kein Ausweis                                                     | 401              | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`                                     | 401              | `Invalid or expired access token`                                    |
+| Gültiger API-Schlüssel ohne `manage`/`admin`                     | 403              | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Ungültiger gewöhnlicher API-Schlüssel auf einer Verwaltungsroute | 403              | `Invalid management token`                                           |
+| Der Umfang des Zugriffstokens ist zu niedrig                     | 403              | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-„Ungültiges Verwaltungstoken“ bedeutet, dass das Bearer-Token **nicht** als
-Verwaltungsanmeldedaten akzeptiert wurde. Daraus geht **nicht** hervor, welche Art
-Sie erstellen müssen. Verwenden Sie die obige Tabelle: Inferenzschlüssel benötigen
-den Geltungsbereich `manage`; die Remote-CLI benötigt `oma_live_…`; das Dashboard
-verwendet das Sitzungscookie.
+„Ungültiges Management-Token“ bedeutet, dass der Inhaber es war** nicht** als Führungszeugnis anerkannt. Das tut es** nicht** Sag dir, welche Familie du prägen sollst. Verwenden Sie die obige Tabelle: Inferenzschlüssel benötigen `manage` Bereich. Remote- CLI benötigt `oma_live_…`; Das Dashboard verwendet das Sitzungscookie.
 
 ---
 

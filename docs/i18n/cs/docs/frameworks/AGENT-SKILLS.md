@@ -85,23 +85,25 @@ Generátor při opětovném generování zachovává obsah mezi `<!-- skill:cust
 
 ---
 
-## Zjišťování REST API
+## REST API Discovery
 
-| Koncový bod                  | Metoda | Popis                                                               | Autorizace |
-| :--------------------------- | :----- | :------------------------------------------------------------------ | :--------- |
-| `/api/agent-skills`          | GET    | Výpis katalogu (volitelně `?category=api\|cli\|config&area=<area>`) | žádná      |
-| `/api/agent-skills/{id}`     | GET    | Získání metadat jedné dovednosti                                    | žádná      |
-| `/api/agent-skills/{id}/raw` | GET    | Načtení SKILL.md jako `text/markdown`                               | žádná      |
-| `/api/agent-skills/coverage` | GET    | Statistiky pokrytí (kolik souborů SKILL.md existuje)                | žádná      |
-| `/api/agent-skills/generate` | POST   | Spuštění generátoru (dryRun/prune/onlyIds)                          | správa     |
+| Koncový bod                  | Metoda | Popis                                                                | Auth   |
+| :--------------------------- | :----- | :------------------------------------------------------------------- | :----- |
+| `/api/agent-skills`          | GET    | Katalog seznamu (volitelné `?category=api\|cli\|config&area=<area>`) | řízení |
+| `/api/agent-skills/{id}`     | GET    | Získejte metadata jedné dovednosti                                   | řízení |
+| `/api/agent-skills/{id}/raw` | GET    | Načíst SKILL.md jako `text/markdown`                                 | řízení |
+| `/api/agent-skills/coverage` | GET    | Statistiky pokrytí (kolik existuje souborů SKILL.md )                | řízení |
+| `/api/agent-skills/generate` | POST   | Spouštěcí generátor (dryRun/prune/onlyIds)                           | řízení |
 
-Příklad — výpis všech dovedností API:
+Když je přihlášení k dashboardu vypnuto, čtyři cesty GET jsou otevřené a `generate` stále vyžaduje ověření. Když je přihlášení zapnuté, přidejte `-H "Authorization: Bearer YOUR_KEY"` k příkladům `GET /api/agent-skills` v této příručce pomocí klíče API, který má rozsah `manage`. Příklad GitHub nepotřebuje žádný klíč. Odešlete klíč do jiného stroje pouze přes HTTPS.
+
+Příklad — seznam všech dovedností API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Příklad — načtení jednoho souboru SKILL.md:
+Příklad — načte jeden SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,34 +149,34 @@ Podrobnosti o protokolu najdete v souboru [A2A-SERVER.md](./A2A-SERVER.md).
 
 ### dovednosti API (23)
 
-| ID                     | Plocha               | Vstupní bod                             |
-| :--------------------- | :------------------- | :-------------------------------------- |
-| `omni-auth`            | auth                 | Správa relace auth +                    |
-| `omni-providers`       | poskytovatelé        | Správa připojení poskytovatele          |
-| `omni-models`          | modely               | Katalog modelu a schopnosti             |
-| `omni-combos-routing`  | komba-směrování      | Kombinované směrovací strategie         |
-| `omni-api-keys`        | api-keys             | správa klíčů API                        |
-| `omni-usage-logs`      | protokoly použití    | Záznamy o použití a nákladech           |
-| `omni-budget`          | rozpočet             | Strážci rozpočtu                        |
-| `omni-settings`        | nastavení            | Globální nastavení                      |
-| `omni-proxies`         | proxy                | Správa proxy bazénu                     |
-| `omni-cache`           | cache                | Sémantická mezipaměť výzvy +            |
-| `omni-compression`     | komprese             | Kontextové kompresní motory             |
-| `omni-context-rtk`     | kontext-rtk          | RTK komprese                            |
-| `omni-resilience`      | odolnost             | Jističe + cooldowny                     |
-| `omni-cli-tools`       | cli-tools            | nástroje CLI REST proxy                 |
-| `omni-tunnels`         | tunely               | Správa tunelů                           |
-| `omni-sync-cloud`      | synchronizační cloud | Cloudová synchronizace                  |
-| `omni-db-backups`      | db-backups           | Zálohy databáze                         |
-| `omni-webhooks`        | webhooky             | Dispečer událostí webhooku              |
-| `omni-mcp`             | mcp                  | MCP server (110 nástrojů, 3 transporty) |
-| `omni-agents-a2a`      | agents-a2a           | protokol agenta A2A                     |
-| `omni-version-manager` | správce verzí        | Správa verzí a aktualizací              |
-| `omni-inference`       | odvození             | Přímé vyvození / dokončení              |
+| ID                     | Plocha               | Vstupní bod                          |
+| :--------------------- | :------------------- | :----------------------------------- |
+| `omni-auth`            | auth                 | Správa relace auth +                 |
+| `omni-providers`       | poskytovatelé        | Správa připojení poskytovatele       |
+| `omni-models`          | modely               | Katalog modelu a schopnosti          |
+| `omni-combos-routing`  | komba-směrování      | Kombinované směrovací strategie      |
+| `omni-api-keys`        | api-keys             | správa klíčů API                     |
+| `omni-usage-logs`      | protokoly použití    | Záznamy o použití a nákladech        |
+| `omni-budget`          | rozpočet             | Strážci rozpočtu                     |
+| `omni-settings`        | nastavení            | Globální nastavení                   |
+| `omni-proxies`         | proxy                | Správa proxy bazénu                  |
+| `omni-cache`           | cache                | Sémantická mezipaměť výzvy +         |
+| `omni-compression`     | komprese             | Kontextové kompresní motory          |
+| `omni-context-rtk`     | kontext-rtk          | RTK komprese                         |
+| `omni-resilience`      | odolnost             | Jističe + cooldowny                  |
+| `omni-cli-tools`       | cli-tools            | nástroje CLI REST proxy              |
+| `omni-tunnels`         | tunely               | Správa tunelů                        |
+| `omni-sync-cloud`      | synchronizační cloud | Cloudová synchronizace               |
+| `omni-db-backups`      | db-backups           | Zálohy databáze                      |
+| `omni-webhooks`        | webhooky             | Dispečer událostí webhooku           |
+| `omni-mcp`             | mcp                  | MCP server (stdio, SSE, HTTP stream) |
+| `omni-agents-a2a`      | agents-a2a           | protokol agenta A2A                  |
+| `omni-version-manager` | správce verzí        | Správa verzí a aktualizací           |
+| `omni-inference`       | odvození             | Přímé vyvození / dokončení           |
 
 ### dovednosti CLI (21)
 
-| ID                    | Plocha             | Kořen příkazu CLI       |
+| ID                    | Plocha             | CLI příkazový kořen     |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-server         | `omniroute serve`       |
 | `cli-health`          | cli-zdraví         | `omniroute health`      |
@@ -212,10 +214,10 @@ Podrobnosti o protokolu najdete v souboru [A2A-SERVER.md](./A2A-SERVER.md).
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Discovery přes MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

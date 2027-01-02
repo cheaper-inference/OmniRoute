@@ -43,11 +43,11 @@ A na-achịkwa A2A site na mgba ọkụ **Endpoints → A2A**, ma agbanyụrụ 
 
 ---
 
-## Usoro JSON-RPC 2.0
+## Ụzọ JSON-RPC 2.0
 
-### `message/send` — Mmezu Mekọrịta Ozugbo
+### `message/send` — Mmegbu
 
-Na-eziga ozi na nka ma chere maka nzaghachi zuru ezu.
+Na-eziga ozi na nka ma chere nzaghachi zuru oke.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Maka `smart-routing`, `metadata.combo` bụ mgbanwe doro anya nke na-akagbu
-`metadata.model` maka arịrịọ gateway ahụ; a na-eziga ya dịka ezigbo `model`,
-ọ bụghị dịka oghere JSON `x-combo` nke a na-eleghara anya. Igodo API nkịtị nke gateway na
-ikike nnweta maka ebe ọ bụla ka na-emetụta. A na-ajụ combo na-adịghị irè ma ọ bụ nke tọgbọ chakoo.
+Maka `smart-routing`, `metadata.combo` bụ mkpochapụ doro anya nke `metadata.model` maka arịrịọ ọnụ ụzọ ámá; ezipu ya dika ezi `model`, obughi dika ubi `x-combo` JSON eleghara anya. Igodo API-ụzọ nkịtị yana ikike nke ebumnuche ọ bụla ka na-emetụta. Ajụjụ ngwakọta na-adịghị mma ma ọ bụ nke efu.
 
-Nsonaazụ ahụ na-egosi `requested_combo` (ebumnuche onye kpọrọ ya), `dispatched_model`
-(ezigbo arịrịọ gateway), `response_model` (nzaghachi gateway) na
-`confirmed_combo`. Oghere ikpeazụ ahụ ga-abụ `null` ma ọ bụrụ na gateway akọwaghị
-combo kpọmkwem. Ndekọ mkpebi A2A na-ejikọta mmezu naanị na
-combo akwadoro, ma na-edobe arịrịọ a na-akwadoghị dịka `requestedCombo`.
+Nsonaazụ na-ekpughe `requested_combo` (ebumnobi onye na-akpọ oku), `dispatched_model` (arịrịọ ọnụ ụzọ ámá n'ezie), `response_model` (nzaghachi ọnụ ụzọ) na `confirmed_combo`. Ogige ikpeazụ bụ `null` belụsọ ma ọnụ ụzọ ámá ahụ achọpụtara ngwakọta nke ọma. mkpebi A2A na-edekọ mmezu njirimara naanị na ngwakọta akwadoro, na-ejigide arịrịọ ekwenyeghi dị ka `requestedCombo`.
 
-**Nzaghachi:**
+**Azịza ya:**
 
 ```json
 {
@@ -101,9 +94,43 @@ combo akwadoro, ma na-edobe arịrịọ a na-akwadoghị dịka `requestedCombo
 }
 ```
 
-### `message/stream` — Nkwanye SSE Na-aga n'Ihu
+#### Ụdị anaghị egbochi — `configuration.returnImmediately`
 
-Ọ bụ otu ihe ahụ dịka `message/send`, mana ọ na-eweghachi Server-Sent Events maka nkwanye ozugbo.
+`message/send` chere nka na ndabara. Site na `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; proto aha `return_immediately` na-anabatakwa), azịza ya na-abịaghachi ozugbo emepụtara ọrụ ahụ, ebe nka na-aga n'ihu. Soro ọrụ ahụ na `tasks/get` ruo mgbe ọnọdụ ya bụ `completed` (ihe ndị ahụ dị na ọrụ ahụ), `failed` (nkà na-adaba na-ahapụ otu `error` artifact na-ebu ozi ahụ; ọrụ nke na-agafe TTL ya nwere usoro `artifacts` efu na ntinye `events` ikpeazụ ya na-ebu ozi, `Task expired` ma ọ bụ `TTL expired`) ma ọ bụ `cancelled`. A naghị echekwa nsonaazụ nka `metadata` (maka `smart-routing`: nkọwa ntụgharị, envelopu ọnụ ahịa, mkpebi amụma) n'ọrụ a: `tasks/get` na-eweghachi ihe ndị ahụ, na naanị nzaghachi mgbochi ma ọ bụ iyi na-ebu metadata ahụ.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Azịza ya:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+A na-akpọ `SendMessage`, otu arịrịọ ahụ na-aza `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Onye ahịa A2A 1.0 wee soro ọrụ a na `GetTask` wee kwụsị ya na `CancelTask`.
+
+Otu ọrụ na-adị ndụ nkeji 5: onye ka na-agba ọsọ mgbe TTL gwụchara bụ akara `failed`. Nkà `smart-routing` na-ejikọtakwa oku elu ya, 30 s na ndabara; tọọ `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` maka arịrịọ ogologo oge.
+
+### `message/stream` — SSE Streaming
+
+Otu dị ka `message/send` mana ọ na-eweghachi ihe omume ezitere nke sava maka mgbasa ozi ozugbo.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Ihe Omume SSE:**
+**SSE omume:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Nyochaa Ọnọdụ Ọrụ
+### `tasks/get` — Ọnọdụ ọrụ ajụjụ
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Kagbuo Ọrụ
+Aha A2A 1.0 bụ `GetTask`, ya na ọrụ dị na `params.id`. Ihe si na ya pụta bụ ọrụ ahụ n'onwe ya, na-enweghị ihe mkpuchi `task` : steeti dị na `status.state` (`"TASK_STATE_COMPLETED"`), ederede nke ọrụ arụchara na `artifacts` na `status.message`, na ọrụ dara ada na-ekwu ihe kpatara na `status.message`.
+
+### `tasks/cancel` — Kagbuo ọrụ
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Aha A2A 1.0 bụ `CancelTask`. Ọ na-eweghachi ọrụ ahụ ka `GetTask` si eme, yana steeti `"TASK_STATE_CANCELED"`.
 
 ---
 

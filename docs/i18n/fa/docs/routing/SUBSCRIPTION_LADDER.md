@@ -54,13 +54,13 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 پنج پله بهترتیب ارتقا وجود دارد. تفاوت آنها صرفاً در قیمت نیست — هرکدام سیگنال **اتمام**
 مختص به خود را دارد؛ به همین دلیل، این سازوکار صرفاً یک مرتبسازی نیست.
 
-| #   | پله            | عضویت                                                         | زمان اتمام                             |
-| --- | -------------- | ------------------------------------------------------------- | -------------------------------------- |
-| 0   | `subscription` | `billing: "subscription"` گزینششده                            | رسیدن پنجرهٔ سهمیه به cutoff یا کمتر   |
+| #   | پله            | عضویت                                                        | زمان اتمام                             |
+| --- | -------------- | ------------------------------------------------------------ | -------------------------------------- |
+| 0   | `subscription` | `billing: "subscription"` گزینششده                           | رسیدن پنجرهٔ سهمیه به cutoff یا کمتر    |
 | 1   | `keyless`      | مسیر مصنوعیِ بدون احراز هویت                                  | cooldown / breaker مربوط به connection |
-| 2   | `free`         | connection دارای محاسبهٔ مصرف، `classifyTier() === "free"`    | اتمام سهمیهٔ رایگان                    |
-| 3   | `cheap`        | connection دارای محاسبهٔ مصرف، `classifyTier() === "cheap"`   | مصرفشدن بودجهٔ هر پله                  |
-| 4   | `premium`      | connection دارای محاسبهٔ مصرف، `classifyTier() === "premium"` | مصرفشدن بودجهٔ هر پله                  |
+| 2   | `free`         | connection دارای محاسبهٔ مصرف، `classifyTier() === "free"`    | اتمام سهمیهٔ رایگان                     |
+| 3   | `cheap`        | connection دارای محاسبهٔ مصرف، `classifyTier() === "cheap"`   | مصرفشدن بودجهٔ هر پله                   |
+| 4   | `premium`      | connection دارای محاسبهٔ مصرف، `classifyTier() === "premium"` | مصرفشدن بودجهٔ هر پله                   |
 
 پلههای 0 تا 2 بر اثر اتمام **سهمیه** تمام میشوند؛ چیزی که قابل مشاهده است و از قبل ردیابی میشود. پلههای 3 تا 4
 سهمیهای ندارند — یک connection پولی میتواند برای همیشه سرویس ارائه کند — بنابراین تنها سیگنال معقول برای اتمام آنها،
@@ -122,12 +122,9 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 
 ## ترکیب
 
-`subscription` و `thrifty` مقادیر `AutoTier` هستند، بنابراین با هر دستهای ترکیب میشوند:
-`auto/coding:thrifty`، `auto/reasoning:subscription` و به همین ترتیب. دو شناسه تخت
-(`auto/subscription` و `auto/thrifty`) در `/v1/models` و داشبورد معرفی میشوند.
+`subscription` و `thrifty` مقادیر `AutoTier` هستند، بنابراین با هر دسته و هر [خانواده مدلی](./AUTO-COMBO.md#model-families-and-tiers) ترکیب میکنند: `auto/coding:thrifty`، `auto/reasoning:subscription`، `auto/gpt-sol:subscription` و غیره. دو شناسه مسطح (`auto/subscription`, `auto/thrifty`) در `/v1/models` و داشبورد تبلیغ می شوند.
 
-هیچیک از این شناسهها متعلق به رده پولی نیستند، بنابراین `isPaidTierAutoId()` برای هر دو
-مقدار `false` را برمیگرداند و `auto/subscription` پس از اعمال `hidePaidModels` باقی میماند.
+هیچکدام از id سطح پرداختی ندارند، بنابراین `isPaidTierAutoId()` `false` را برای هر دو برمیگرداند و `auto/subscription` `hidePaidModels` زنده میماند.
 
 ## محل کد
 

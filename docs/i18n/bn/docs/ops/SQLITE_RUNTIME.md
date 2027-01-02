@@ -37,7 +37,7 @@ OmniRoute স্টার্টআপের সময় একটি ৫-ধা
 রানটাইমে ইনস্টল করা কোনো `.node` ফাইল লোড করার আগে, OmniRoute প্রথম ৮টি
 বাইট পড়ে এবং পরিচিত প্ল্যাটফর্ম ম্যাজিকের সঙ্গে মেলায়:
 
-| প্ল্যাটফর্ম           | বাইট (hex)    | লেবেল       |
+| প্ল্যাটফর্ম              | বাইট (hex)    | লেবেল       |
 | --------------------- | ------------- | ----------- |
 | Linux                 | `7F 45 4C 46` | `elf`       |
 | macOS 64-bit BE       | `FE ED FA CF` | `macho`     |
@@ -47,7 +47,7 @@ OmniRoute স্টার্টআপের সময় একটি ৫-ধা
 
 ম্যাজিক না মিললে → ফাইলটি উপেক্ষা করা হয় এবং ফলব্যাক পরবর্তী ধাপে এগিয়ে যায়।
 
-## সক্রিয় ড্রাইভার পরীক্ষা করা
+## সক্রিয় ড্রাইভার পরীক্ষা করা হচ্ছে
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ slow-operation সতর্কতা এবং host/storage metric-এর সঙ
 - `scripts/postinstall.mjs` — npm post-install hook (ব্যর্থ হলেও মারাত্মক নয় এমন warm-up)
 - `src/lib/db/core.ts` — `ensureDbInitialized()` / `getDriverInfo()` export
 
-## একক-writer টপোলজি (HA সমর্থিত নয়)
+## একক-লেখক টপোলজি (HA অসমর্থিত)
 
-উপরের ড্রাইভার ফলব্যাক চেইনটি এখনও **একটি প্রসেসে** চলে। ডিফল্ট SQLite
-OmniRoute হলো একটি **একক writer**:
+উপরের ড্রাইভারের ফলব্যাক চেইনটি এখনও চলছে৷** একটি প্রক্রিয়া** . ডিফল্ট SQLite OmniRoute হল a** একক লেখক** :
 
-- একই `storage.sqlite` ফাইলের সঙ্গে দুটি OmniRoute replica যুক্ত করবেন না।
-- container restart, Recreate deploy, OOM kill বা HEALTHCHECK restart হলে
-  চলমান প্রতিটি SSE session বিচ্ছিন্ন হয়ে যায়। স্টক পাথে কোনো session drain নেই।
-- ধীর `/healthz`-কে মৃত হিসেবে বিবেচনা করা orchestrator liveness একমাত্র
-  replica-টিকে বন্ধ করে দেবে। TCP liveness + HTTP `/healthz` readiness-কে অগ্রাধিকার দিন। দেখুন
-  [Docker নির্দেশিকা — প্রাপ্যতা](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  এবং [Kubernetes probe-এর সুপারিশ](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)।
+- একই `storage.sqlite` ফাইলে দুটি OmniRoute প্রতিলিপি সংযুক্ত করবেন না।
+- একটি নতুন ইনস্টলে এবং একটি আপগ্রেড করার পরে, প্রথম প্রক্রিয়া যা ডাটাবেসটি খোলে সেটি তৈরি বা স্থানান্তরিত করে। একই মেশিনে অন্য যেকোন OmniRoute প্রক্রিয়া যা ইতিমধ্যে এটিকে খোলে, উদাহরণস্বরূপ `omniroute --mcp` চালানোর একজন সম্পাদক, লগ করে যে এটি অপেক্ষা করছে এবং প্রথমটি শেষ হলে চলতে থাকে। যদি প্রথম প্রক্রিয়াটি মারা যায় তবে পরবর্তীটি একবারে গ্রহণ করে। যদি এটি জীবিত থাকে কিন্তু 10 মিনিটের মধ্যে শেষ না হয়, অপেক্ষার প্রক্রিয়াটি একটি ত্রুটির সাথে বন্ধ হয়ে যায়। অপেক্ষা ডাটাবেসের পাশে একটি খালি ফাইল ব্যবহার করে, `storage.sqlite.migration-lock`। সেই ফাইলটি জায়গায় রেখে দিন।
+- একটি কন্টেইনার রিস্টার্ট, রিক্রিয়েট ডিপ্লয়, OOM কিল, বা HEALTHCHECK রিস্টার্ট প্রতিটি ইন-ফ্লাইট SSE সেশনে নেমে যায়। স্টক পথে কোন সেশন ড্রেন নেই।
+- অর্কেস্ট্রেটর সজীবতা যা একটি ধীর `/healthz` মৃত হিসাবে বিবেচনা করে একমাত্র প্রতিরূপকে হত্যা করবে। TCP liveness + HTTP `/healthz` প্রস্তুতি পছন্দ করুন। [Docker গাইড — উপলব্ধতা](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) এবং [Kubernetes প্রোবের সুপারিশ](./MONITORING_GUIDE.md#kubernetes-probe-recommendations) দেখুন।

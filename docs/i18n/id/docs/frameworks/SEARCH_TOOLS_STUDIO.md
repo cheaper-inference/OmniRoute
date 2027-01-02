@@ -55,7 +55,7 @@ Tab baru untuk mengekstraksi konten dari URL melalui `POST /v1/web/fetch` (dibua
 - Kirimkan → ambil → render `ScrapeResult.tsx`.
 - `ScrapeResult` merender pratinjau penurunan harga + beralih mentah.
 - Cap: jika badan respons >** 256 KB** , UI menampilkan `(truncated, view raw)` dan dibuka mentah dalam modal Monaco (D21).
-- Panel metadata: penyedia (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latensi, biaya, ukuran respons, jumlah tautan.
+- Panel metadata: penyedia (salah satu `WEB_FETCH_PROVIDERS` di `open-sse/config/webFetchProviders.ts`), latensi, biaya, ukuran respons, jumlah tautan.
 - Menggunakan kait `useScrapeFetch.ts`.
 
 ### Bandingkan Tab
@@ -100,7 +100,36 @@ Menjalankan query/URL yang sama hingga** 4 penyedia secara paralel** (H22):
 
 ## Katalog Penyedia
 
-<a id="deepseek-search-and-fetch"></a>
+### Pencarian dan Pengikisan Context.dev
+
+Pilih `contextdev-search` untuk mencari referensi dan membaca halaman publik melalui [Context.dev](https://docs.context.dev/keyless). Kedua rute memanggil Context.dev secara langsung. Mereka berjalan hanya ketika dipilih secara eksplisit dan tidak menggunakan koneksi AI/ML API Toolbox. Hanya gunakan kueri publik dan URLs. Hulu menerima istilah pencarian dan filter atau halaman URL dan opsi rendering.
+
+Dengan OmniRoute berjalan secara lokal, coba permintaan ini. Jika gateway Anda memerlukan autentikasi, tambahkan header otorisasi klien seperti biasa ke kedua perintah.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Tanggapan pertama mencantumkan sumber di bawah `results`. Untuk membaca salah satunya, ganti URL pada contoh kedua dengan `url` dan periksa `content` dan `metadata`.
+
+| Operasi                                                                | Tanpa kunci Context.dev                                                   | Dengan kunci Context.dev                  |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| [Mencari](https://docs.context.dev/api-reference/web-scraping/search)  | Pencarian web dengan tarif terbatas, hingga 10 hasil                      | Web atau berita, hingga 100 hasil         |
+| [Mengikis](https://docs.context.dev/api-reference/web-scraping/scrape) | Penurunan harga, HTML atau tautan yang diekstraksi secara lokal dari HTML | Juga tangkapan layar dan pemilih menunggu |
+
+Untuk menggunakan kunci, tambahkan koneksi Context.dev di bawah** Penyedia Pencarian** di `/dashboard/providers`. [Dapatkan kunci](https://www.context.dev/dashboard/api-keys) dan simpan di gerbang. Validasi menjalankan pencarian satu hasil. Permintaan yang dikunci dapat menggunakan kredit, termasuk validasi. Untuk pencarian dengan kunci, gateway mencatat kredit yang dilaporkan Context.dev dengan harga bayar sesuai pemakaian sebesar $2 per 1.000, perkiraan untuk paket lainnya. Pembacaan halaman dicatat tanpa harga.
+
+Tanpa kunci, pencarian dan pembacaan halaman berbagi satu kuota harian, yang dimaksudkan untuk mencoba layanan tersebut. Jika habis, OmniRoute menjawab permintaan tanpa kunci dengan HTTP 429 dan tidak memanggil Context.dev lagi hingga pukul 00:00 UTC. Permintaan dengan kunci tidak ditahan.
+
+Pencarian juga menerima alias `contextdev`. Gunakan kueri hingga 500 karakter, `language`, `time_range`, dan `filters.include_domains` atau `filters.exclude_domains`. Berita hanya menerima satu dari maksimal 3 domain yang disertakan, `country` atau `language`, dan menjawab HTTP 400 untuk kombinasi. Ini memfilter host yang dikecualikan secara lokal. Offset numerik tidak didukung. Untuk membaca seluruh halaman, gunakan rute pengambilan dengan kedalaman 0. Ini membatasi teks hingga 100.000 karakter dan respons upstream pada 4 MiB. Format `links` mengembalikan URLs yang dihapus duplikatnya di `links`. Tangkapan layar adalah data URL di `screenshot_url`.
+
+**Sebelum memutar kembali ke versi tanpa Context.dev** , tinjau penelusuran tersimpan dan ambil kombo yang menggunakan `contextdev-search` atau alias `contextdev`-nya. Versi yang lebih lama dapat melewati target tersebut secara diam-diam dan mengirimkan permintaan ke penyedia lain dalam kombinasi. Jika tidak ada target kompatibel yang tersisa, permintaan dapat gagal dengan HTTP 400. Sebelum menurunkan versi, alihkan penelepon yang terpengaruh ke kombo dengan penyedia yang disetujui atau jeda mereka. Setelah rollback, uji setiap kombo dengan kueri non-sensitif atau URL publik dan verifikasi penyedia mana yang menanganinya sebelum melanjutkan lalu lintas. Periksa kembali kombo yang disimpan saat pemutakhiran karena target Context.dev yang tidak diubah dapat aktif kembali.
 
 ### DeepSeek Cari dan Ambil
 
@@ -112,13 +141,13 @@ Gunakan `provider: "deepseek-search"` dengan `POST /v1/search` atau `POST /v1/we
 
 Negara, offset penomoran halaman, rentang per jam, dan `content_options.max_characters` ditolak, bukan diabaikan secara diam-diam. Ambil menerima HTTP(S) URLs tanpa kredensial tertanam, hanya mengembalikan Markdown, membatasi konten yang dikembalikan sebanyak 100.000 karakter, dan tidak mendukung kedalaman perayapan atau menunggu penyeleksi. Kedua titik akhir upstream telah diperbaiki dan pengalihan dinonaktifkan untuk melindungi kunci API.
 
-Setiap permintaan hulu yang tidak kosong akan dikenakan biaya** $0,00075** , tidak bergantung pada jumlah hasil. Hasil pencarian yang kosong dan kegagalan tidak memerlukan biaya; tanggapan pencarian yang di-cache tidak membuat panggilan upstream lainnya. Ini adalah harga API yang berdiri sendiri: penelusuran yang dijalankan model melalui alat sisi server DeepSeek tidak ditagih per permintaan (hanya token model yang dikenakan). Lihat [panduan resmi Pencarian & Ambil](https://api-docs.deepseek.com/guides/search/).
+Setiap permintaan hulu yang tidak kosong akan dikenakan biaya** $0,00075** , tidak bergantung pada jumlah hasil. Hasil pencarian yang kosong dan kegagalan tidak memerlukan biaya; tanggapan pencarian yang di-cache tidak membuat panggilan upstream lainnya. Ini adalah harga API mandiri: penelusuran yang dijalankan model melalui alat sisi server DeepSeek tidak ditagih per permintaan (hanya token model yang dikenakan). Lihat [panduan resmi Pencarian & Ambil](https://api-docs.deepseek.com/guides/search/).
 
 ### Tanggapan katalog
 
 `ProviderCatalog.tsx` memperlihatkan daftar penyedia lengkap dari `GET /api/search/providers` (diperluas di F4 untuk menyertakan penyedia pengambilan):
 
-| `kind` | `"search"` (24 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` dalam `open-sse/config/searchRegistry.ts`) atau `"fetch"` (`WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`) |
 
 Statusnya adalah** diperoleh pada waktu permintaan** dengan memeriksa apakah kredensial ada dan apakah semua kunci sedang dalam masa cooldown.
 
@@ -142,7 +171,7 @@ Hanya diperlukan satu perubahan backend untuk fitur ini:
 
 `src/app/api/search/providers/route.ts` diperluas ke:
 
-- Sertakan setiap penyedia pengambilan (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) dalam array.
+- Sertakan setiap penyedia pengambilan (`WEB_FETCH_PROVIDERS` di `open-sse/config/webFetchProviders.ts`) dalam array.
 - Tambahkan `kind: "search" | "fetch"` ke setiap item.
 - Tambahkan `status: "configured" | "missing" | "rate_limited"` yang berasal dari status kredensial aktif.
 - Pertahankan kompatibilitas mundur — bidang yang ada (`id`, `name`, dll.) tidak berubah.

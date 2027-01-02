@@ -17,20 +17,20 @@
 
 ---
 
-## パス 1 — CLI ジェネレーター（npm install 不要）
+## パス 1 — CLIジェネレーター ( npm installなし)
 
-エンドユーザーに推奨。OmniRoute に同梱されています。`opencode.json` をその場で書き込みます。
+エンドユーザーに推奨されます。 OmniRouteで発送されます。 `opencode.json`所定の位置に書き込みます。
 
 ```bash
-# OmniRoute のインストール後（npm i -g omniroute またはローカルクローン）
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-内部では CLI が `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) を呼び出すため、既存の `opencode.json` にある他のプロバイダーやコメントは保持されます。OmniRoute のエントリはアトミックに追加または置換されます。
+CLI舞台裏で`mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) を呼び出すため、既存の`opencode.json`他のプロバイダーとコメントを保持します。 OmniRouteエントリはアトミックにはadded/replacedです。
 
-生成されるファイル（デフォルトのモデルカタログ）:
+結果のファイル (デフォルトのモデル カタログ):
 
 ```jsonc
 {

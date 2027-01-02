@@ -407,22 +407,24 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP சேவையகம்
 
-`open-sse/mcp-server/` ஆனது **Model Context Protocol** சேவையகத்தைச் செயல்படுத்துகிறது:
+`open-sse/mcp-server/` செயல்படுத்துகிறது** மாதிரி சூழல் நெறிமுறை** சர்வர்:
 
-- **110 கருவிகள்** (வழங்குநர் மேலாண்மை, சேர்க்கைகள், நினைவகம், தற்காலிகச் சேமிப்பு, சுருக்கம், ப்ராக்ஸி, திறன்கள், விளையாட்டுமயமாக்கல், செருகுநிரல்கள், Notion, Obsidian, உள்ளகத் தரவுத்தொகுப்பு)
-- **3 பரிமாற்ற முறைகள்**: stdio, SSE, Streamable HTTP
-- நுணுக்கமான அங்கீகாரத்திற்கான **33 வரம்புகள்**
+- **கருவிகள்** (வழங்குபவர் மேலாண்மை, சேர்க்கைகள், நினைவகம், கேச், சுருக்க, ப்ராக்ஸி, திறன்கள், கேமிஃபிகேஷன், செருகுநிரல்கள், Notion, Obsidian, உள்ளூர் கார்பஸ்)
+- **3 போக்குவரத்து** : stdio, SSE, Streamable HTTP
+- **நோக்கங்கள்** நுணுக்கமான அங்கீகாரத்திற்காக
 
-### கருவிப் பதிவு
+[MCP-SERVER.md](MCP-SERVER.md) தற்போதைய கருவி எண்ணிக்கையைக் கொண்டுள்ளது.
 
-கருவிகள் `open-sse/mcp-server/tools/` இல் தனித்தனி கோப்புகளாகப் பதிவு செய்யப்படுகின்றன; ஒவ்வொன்றும் ஒரு பெயர், திட்டவமைப்பு, கையாளுநர் மற்றும் வரம்பை ஏற்றுமதி செய்கிறது:
+### கருவி பதிவு
+
+கருவிகள் `open-sse/mcp-server/tools/` இல் தனித்தனி கோப்புகளாக பதிவு செய்யப்பட்டுள்ளன, ஒவ்வொன்றும் ஒரு பெயர், திட்டம், கையாளுதல் மற்றும் நோக்கம் ஆகியவற்றை ஏற்றுமதி செய்கின்றன:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "கணினி நலநிலையின் உடனடிப் படத்தைப் பெறுக",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### பரிமாற்ற முறைகள்
+### போக்குவரத்து
 
 ```ts
-// stdio (CLI பயன்பாடு)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-அடிப்படையிலான தொடர் பரிமாற்றம்)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (நவீன MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### அங்கீகாரம்
 
-ஒவ்வொரு கருவி அழைப்பும் வரம்புச் சரிபார்ப்புகளுக்கு உட்படுகிறது (`open-sse/mcp-server/auth/`):
+ஒவ்வொரு கருவி அழைப்பும் ஸ்கோப் காசோலைகள் (`open-sse/mcp-server/auth/`) மூலம் செல்கிறது:
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("போதுமான வரம்பு இல்லை");
+  throw new Error("Insufficient scope");
 }
 ```
 

@@ -407,15 +407,17 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP সার্ভার
 
-`open-sse/mcp-server/` **Model Context Protocol** সার্ভার বাস্তবায়ন করে:
+`open-sse/mcp-server/` প্রয়োগ করে** মডেল প্রসঙ্গ প্রোটোকল** সার্ভার:
 
-- **110টি টুল** (প্রোভাইডার ব্যবস্থাপনা, কম্বো, মেমরি, ক্যাশ, কম্প্রেশন, প্রক্সি, স্কিল, গেমিফিকেশন, প্লাগইন, Notion, Obsidian, লোকাল কর্পাস)
-- **3টি ট্রান্সপোর্ট**: stdio, SSE, Streamable HTTP
-- সূক্ষ্মভাবে নিয়ন্ত্রিত অনুমোদনের জন্য **33টি স্কোপ**
+- **টুলস** (প্রদানকারী ব্যবস্থাপনা, কম্বোস, মেমরি, ক্যাশে, কম্প্রেশন, প্রক্সি, দক্ষতা, গ্যামিফিকেশন, প্লাগইন, Notion, Obsidian, স্থানীয় কর্পাস)
+- **3টি পরিবহন** : stdio, SSE, স্ট্রিমযোগ্য HTTP
+- **স্কোপ** সূক্ষ্ম দানাদার অনুমোদনের জন্য
 
-### টুল নিবন্ধন
+[MCP-SERVER.md](MCP-SERVER.md) বর্তমান টুল গণনা রয়েছে।
 
-টুলগুলো `open-sse/mcp-server/tools/`-এ স্বতন্ত্র ফাইল হিসেবে নিবন্ধিত হয়, যার প্রতিটি একটি নাম, স্কিমা, হ্যান্ডলার এবং স্কোপ এক্সপোর্ট করে:
+### টুল রেজিস্ট্রেশন
+
+সরঞ্জামগুলি `open-sse/mcp-server/tools/` এ স্বতন্ত্র ফাইল হিসাবে নিবন্ধিত হয়, প্রতিটি একটি নাম, স্কিমা, হ্যান্ডলার এবং সুযোগ রপ্তানি করে:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### ট্রান্সপোর্টসমূহ
+### পরিবহন
 
 ```ts
-// stdio (CLI ব্যবহার)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-ভিত্তিক স্ট্রিমিং)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (আধুনিক MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### অনুমোদন
 
-প্রতিটি টুল কল স্কোপ যাচাইয়ের মধ্য দিয়ে যায় (`open-sse/mcp-server/auth/`):
+প্রতিটি টুল কল স্কোপ চেক (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

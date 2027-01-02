@@ -10,38 +10,38 @@ Ntuziaka anya maka ngalaba ọ bụla dị na dashboard OmniRoute.
 
 ---
 
-## ✨ Isi Ihe Pụtara Ìhè na v3.8.0
+## ✨ v3.8.0 Isi ihe
 
-Usoro v3.7.x → v3.8.0 tinyere ntụgharị akpaaka na-enweghị nhazi, ndị na-eweta ọhụrụ, usoro OAuth, nkwụsi ike miri emi, na ahụmịhe CLI bara ụba nke ukwuu. Njirimara ndị kacha mkpa dị n'okpuru — nkọwa zuru ezu dị n'ihu n'akwụkwọ a nakwa na nkọwapụta ndị e jikọtara.
+Usoro v3.7.x → v3.8.0 gbakwunyere ntụgharị efu-config auto routing, ndị na-eweta ọhụrụ, OAuth na-asọba, nkwụsi ike miri emi, na ahụmahụ CLI bara ụba karị. Atụmatụ isiokwu dị n'okpuru — nkọwa zuru ezu n'ihu na akwụkwọ ahụ yana na nkọwapụta jikọtara ya.
 
-- 🤖 **Ngwakọta Akpaaka / Ntugharị akpaaka na-enweghị nhazi** — jiri prefix `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Igwe ntule nwere ihe 16 na **ngwugwu ọnọdụ** 6 ahọpụtara nke ọma (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode) na-akwado ya
-- 🆕 **Onye na-eweta Command Code** (#2199) — ndebanye ọkwa mbụ nwere katalọgụ model na nsuso oke ojiji
-- 🆕 **Onye na-eweta Z.AI** — onye na-eweta ọkwa efu ọhụrụ nwere akara oke ojiji
-- 🎬 **Mgbasawanye mgbasa ozi KIE** — katalọgụ gbasawanyere gụnyere model ndị na-emepụta vidiyo
-- 🔐 **Nyocha njirimara Devin** — Desktop na-ebubata Devin API key dị adị; CLI na-eji nzere `devin auth login` mpaghara
-- 🆓 **Ndị na-eweta efu ọhụrụ 8** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Ntugharị ọkwa W1–W4 na-amata manifest** — manifest ndị na-eweta na-achịkwa nhọrọ ọkwa e nyere ibu
-- 🎨 **Nkwekọrịta OpenAI zuru ezu nke Cursor** — oku ngwaọrụ, streaming, na njikwa nnọkọ site na mmalite ruo na njedebe
-- 📊 **Ojiji atụmatụ Cursor Pro** — a na-egosipụta data oke ojiji na okirikiri na dashboard oke ndị na-eweta
-- ⚡ **Nkọwa ojiji dịka ọkwa ọrụ / nyocha data ọkwa ngwa ngwa Codex** — nghọta ojiji nke ọkwa ọ bụla
-- 📌 **Ntugharị na-adịgide n'otu akaụntụ maka nnọkọ ọ bụla** — nnọkọ Codex na-anọgide n'otu akaụntụ n'etiti ntụgharị mkparịta ụka
-- 🔊 **Nkwalite Inworld TTS** — katalọgụ olu, streaming, na nkwalite oge nzaghachi
-- 🔑 **Nyocha njirimara Kiro na-enweghị interface eserese** — jiri ebe nchekwa SQLite mpaghara nke `kiro-cli` banye, achọghị ihe nchọgharị
-- 📉 **Nlekota oke ojiji na mmachi DeepSeek** — a na-egosipụta ojiji kwa ụbọchị/kwa ọnwa site na dashboard
-- 🔄 **Atụmatụ ntugharị na-amata nrụgharị** — ngwakọta na-ahọrọzi akaụntụ nke windo oke ojiji ha ga-amaliteghachi ngwa ngwa
-- ⏱️ **`fallbackDelayMs`** na **nchọpụta oke ngwaọrụ na-agbanwe agbanwe** — nhazi oge fallback ka mma + oke ọnụọgụ ngwaọrụ maka onye na-eweta ọ bụla
-- 🔧 **Mbelata ọnọdụ ndabere (Responses API)** — ọ na-alaghachi n'ọnọdụ synchronous ma nye ịdọ aka ná ntị ahaziri ahazi mgbe upstream enweghị polling ndabere
-- 🚦 **Nhazi 429 maka onye na-eweta ọ bụla** + ngbanwe `useUpstream429BreakerHints` — omume breaker ka mma site n'iji ntụnye oke ọnụego upstream
-- 🩺 **Dashboard oge nkwụsị model** — lelee mkpọchi nke model ọ bụla ma jiri aka mee ka ha rụọ ọrụ ọzọ site na UI
-- 🔒 **Nchọpụta cert Linux na-agbanwe agbanwe nke MITM** — na-arụ ọrụ na Debian/Ubuntu, Fedora/RHEL, Arch, na distro ndị ọzọ
-- 💻 **Ngwugwu nkwalite CLI** — iwu 20+ gụnyere `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Nchọpụta model embedding Qdrant** — nyocha model ebe nchekwa vector na-akpaghị aka
-- 🔑 **API Keys / Bearer keys nwere scope `manage`** — jiri API rụọ ọrụ nchịkwa n'usoro mmemme
-- 🏥 **Nyocha data ahụike ebumnuche ngwakọta** + **onye nrụpụta ngwakọta ahaziri ahazi** — ahụike nke ebumnuche ọ bụla na onye nrụpụta UI maka ijikọ usoro `(provider, model, connection)`
-- 🤝 **Onye na-eweta GitLab Duo OAuth** — jiri nzere GitLab banye
-- 🧠 **Reasoning Replay Cache** — nchekwa ngwakọ dị na ebe nchekwa kọmputa + nchekwa SQLite maka akara usoro echiche
+- 🤖** Nchekwa onwe combo / Zero-config auto-routing** — jiri prefixes `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Akwadoro site na injin nrịba ihe 16 yana 6 curated** ngwugwu mode** (ụgbọ mmiri na-ebu ngwa ngwa, onye na-echekwa ọnụ ahịa, ịdịmma-mbụ, enyi na-anọghị n'ịntanetị, ntụkwasị obi-mbụ, ọnọdụ ọgba aghara)
+- 🆕** Onye na-eweta Koodu iwu** (#2199) — ndebanye aha klaasị mbụ nwere katalọgụ ụdị na nsochi oke
+- 🆕** Onye na-eweta Z.AI** — ọhụrụ ọkwa efu nwere akara oke
+- 🎬** mgbasa mgbasa ozi KIE** — agbatịkwuru katalọgụ gụnyere ụdị ọgbọ vidiyo
+- 🔐** nyocha Devin** Desktop — na-ebubata igodo Devin API dị adị; CLI na-eji nzere `devin auth login` mpaghara
+- 🆓** Ndị na-eweta 8 ọhụrụ n'efu** — LLM7, Lepton, UncloseAI, BazaarLink, Mmecha, N'ikpeazụ, FreeTheAi, Koodu iwu
+- 🎯** Ntugharị ọkwa ọkwa nke pụtara ìhè nke ọma W1–W4** onye na-eweta — na-egosipụta nhọrọ ọkwa dị arọ
+- 🎨**Cursor zuru oke OpenAI** oku ngwá ọrụ —, nkwanye, njikwa nnọkọ njedebe ruo na njedebe
+- 📊**Cursor Pro atụmatụ ojiji** oke — & data okirikiri pụtara na dashboard oke-eweta
+- ⚡** ndakpọ ọkwa ọrụ / Codex nyocha ọkwa ngwa ngwa** — kwa ọkwa oriri visibiliti
+- 📌** Ntugharị nnyapade n'otu oge** — Codex sessions pinye n'otu akaụntụ n'etiti ntụgharị
+- 🔊** Nkwalite TTS n'ime ụwa** — katalọgụ olu, mgbasa ozi na mmelite latency
+- 🔑**Kiro auth enweghị isi** nbanye — site na ụlọ ahịa `kiro-cli` SQLite mpaghara, ọ nweghị ihe nchọgharị achọrọ
+- 📉** oke DeepSeek na nlekota oke** ekpughere ojiji — daily/monthly site na dashboard
+- 🔄** Tụgharịa-maara atụmatụ ụzọ ụzọ** — combos ugbu a na-ahọrọ akaụntụ ndị mpio oke ha na-amaliteghachi ngwa ngwa
+- ⏱️**`fallbackDelayMs`** na** nchọpụta njedebe ngwá ọrụ ike** — kacha mma ndaghachi azụ oge + oke-agụta ngwa ọrụ onye ọ bụla
+- 🔧** Mmebi ọnọdụ ndabere (Responses API)** — tufuru `background: true` wee zaa ọnụ mgbe arịrịọ ahụ gafere Nkata Chat, wee denye ịdọ aka ná ntị.
+- 🚦** Nhazi nke onye na-eweta 429** + `useUpstream429BreakerHints` na-atụgharị — kacha mma na-emebi omume site na iji ntụnye oke ọnụego elu
+- 🩺** dashboard cooldowns ụdị** — na-edebe mkpọchi ụdị ọ bụla wee jiri aka tinyegharịa site na UI
+- 🔒** nchọpụta Linux ike MITM** — na-arụ ọrụ n'ofe Debian/Ubuntu, Fedora/RHEL, Arch, na ndị ọzọ distros
+- 💻**CLI nkwalite suite** — 20 + iwu gụnyere `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant agbakwunyere ihe nchọta** — akpaka vector-store nyocha
+- 🔑** Igodo API / Igodo ndị na-ebu nwere oke `manage`** — na-arụ ọrụ nchịkwa na mmemme site na API
+- 🏥** Combo lekwasịrị anya nyocha ahụike** +** ahaziri combo wuru** — kwa ebumnuche ahụike & onye na-ewu UI maka ịchịkọta nzọụkwụ `(provider, model, connection)`
+- 🤝**GitLab Duo OAuth onye na-eweta** — jiri nzere GitLab banye
+- 🧠** Reasoning Replay Cache** — ngwakọ na-ncheta + SQLite nnọgidesi ike nke nchọta echiche
 
-📚 **Akwụkwọ ndị metụtara ya:** [Usoro Skills](../frameworks/SKILLS.md) · [Sistemụ Ebe Nchekwa](../frameworks/MEMORY.md) · [Ndị Ọrụ Cloud](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Akwụkwọ ndị emetụtara:** [Usoro nka](../frameworks/SKILLS.md) · [Sistemụ ebe nchekwa](../frameworks/MEMORY.md) · [Ndị nnọchi anya igwe ojii](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Nlekota ozugbo: uptime, memory, version, percentile latency (p50/p95/p99), ọn�
 
 ---
 
-## 🎮 Ebe Nnwale Model _(v2.0.9+)_
+## 🎮 Model ebe egwuregwu _(v2.0.9 +)_
 
-Nwalee model ọ bụla ozugbo site na dashboard. Họrọ provider, model, na endpoint, jiri Monaco Editor dee prompts, nata nzaghachi n'iyi ozugbo, kwụsị ya mgbe ọ ka na-aga, ma lelee metrik oge.
+Nwalee ụdị ọ bụla ozugbo site na dashboard. Họrọ onye na-eweta, ihe nlere, na njedebe njedebe, dee mkpali na onye nchịkọta akụkọ Monaco, na-ekesa nzaghachi ozugbo, kwubie etiti iyi, wee lelee metrik oge.
+
+### Hụchalụ faịlụ mpaghara
+
+Mepee** Faịlụ nlele → egwuregwu** na ntọhapụ dashboard nwere onye na-ekiri ya. Ihe nchọgharị ahụ na-agụ naanị faịlụ ahọpụtara. Ilele ya anya anaghị ezigara ya onye na-eweta ya ma ọ bụ tinye ya na arịrịọ. Enweghị ọrụ mgbakwunye ma ọ bụ ịnweta ndekọ mpaghara achọrọ.
+
+- Mepee folda ZIP wee họrọ otu onye ka ịlele ya. Onye na-ekiri ya na-anabata ihe ruru 8 MiB n'otu ebe nchekwa, ndenye 256, 2 MiB maka onye otu, 16 MiB mkpokọta ekwuputara mgbasa yana oke mkpakọ 100-fold kacha. Enwere ike imepe otu ebe nchekwa akwụkwụ. ezoro ezo, kewaa, ZIP64, rụrụ arụ ma ọ bụ nchekwa nchekwa anaghị akwado.
+- Gbanwee n'etiti** Tebụl** na** Isi mmalite** maka faịlụ CSV na TSV. Echiche abụọ a bụ naanị ọgụgụ. Faịlụ ederede ga-ejirịrị UTF-8 ma ọ bụ UTF-16 nwere akara nrụnye byte maka UTF-16.
+- Maka Markdown, jiri** Dezie** , mgbe ahụ** Chekwa otu oyiri** . Mpempe akwụkwọ ahụ na-edobe nzuzo izizi, akara ngwungwu byte na ngwụcha ahịrị dị adị. Ahịrị ọhụrụ na-eji ahịrị mbụ na-agwụ na faịlụ ahụ. Ihe nhụchalụ na-enyocha nnomi ahụ tupu ịhọrọ ebe ị ga-aga. Oke bụ nkeji koodu UTF-16 262,144, na-agụta CRLF ka abụọ. Ọ bụrụ na ihe nchọgharị ahụ amalitere nbudata, lelee otu ebudatara tupu ị tụfuo ya. Nchekwa a kagburu ma ọ bụ nke dara na-ahapụ nke mbụ na ndezi gị adịghị. Naanị mmasị ikiri Markdown ka dị. Hichapụ igodo nchekwa mpaghara `omniroute.playground.markdown-view` saịtị iji tọgharịa mmasị ahụ.
+- PDF na HTML na-egosi ederede enwere ike ịchọta, họrọ. Onye na-ekiri ya na-amapụ ọdịnaya na-arụ ọrụ yana mgbasa ozi agbakwunyere. Ihe nlebanya PDF nwere oke na ibe 80 na mkpụrụedemede 500,000. Nyocha naanị onyonyo chọrọ ihe nlele mpụga. Mechie nhụchalụ ka ịhapụ faịlụ ahụ.
+
+### Lelee ntụnyere onyonyo webụ
+
+N'ime** Ebe egwuregwu → API** , họrọ** Azịza ya** , ihe nlereanya gị na njikọ ikike. Jiri naanị ọchụchọ onyonyo mgbe ụzọ ahọpụtara na-akwado ya. Onye ndezi anaghị eme ọchụchọ na-akpaghị aka. Onye na-eweta ya nwere ike ịkwụ ụgwọ maka ọchụchọ. Maka arịrịọ akwadoro, chekwaa ihe nlere na ntinye gị dị ugbu a wee jiri [mpaghara edekọtara](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Njikọ onyonyo, isiokwu dịnụ na ibe isi mmalite pụtara n'elu nzaghachi adịghị mma. Mepee njikọ kọntaktị na saịtị ahụ. Ụzọ naanị ederede enweghị ike iweghachi onyonyo ọ bụla. Wepu nhọrọ onyonyo yana nsonaazụ gụnyere ịkwụsị ịrịọ ha. Maka ntinye onyonyo nwere nkọwa `original` nke achọrọ n'ụzọ doro anya, dashboard ahụ na-akọ nkọwa dị iche mgbe onye na-eweta ya gosipụtara otu ntinye wee kọọ mgbanwe. Enweghị ihe akaebe ahụ, a ka amabeghị nkọwa ya n'ezie. Ọ nweghị njirimara na-egosipụta ihe otu ndenye aha na-akwado.
 
 ---
 

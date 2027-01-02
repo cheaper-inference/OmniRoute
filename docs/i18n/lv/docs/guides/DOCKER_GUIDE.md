@@ -15,6 +15,7 @@
 - [Konteinera sacietēšana](#container-hardening)
 - [Resursdatora CLI rīku konfigurēšana, kad OmniRoute darbojas Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis blakusvāģis](#redis-sidecar)
+- [Qdrant blakusvāģis](#qdrant-sidecar)
 - [Ražošana Sastādīt](#production-compose)
 - [Dockerfile posmi](#dockerfile-stages)
 - [Kritiskie vides mainīgie](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Esošais `/app/data` stiprinājums paliek rakstāms. Pirms šīs ignorēšanas izmantošanas ražošanā pārbaudiet savu darba slodzi, jo tai var būt nepieciešams rakstīt uz citiem ceļiem.
 
-## Resursdatora CLI rīku konfigurēšana, kad OmniRoute darbojas Docker vidē
+## Resursdatora CLI rīku konfigurēšana, kad OmniRoute darbojas Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` un informācijas paneļa
-poga **Saglabāt konfigurāciju** raksta failus, piemēram, `~/.codex/*.config.toml`. Šiem ceļiem
-ir nozīme tikai datorā, kurā faktiski darbojas CLI. Ja šīs komandas izpilda
-konteinerā, rakstīšana notiek paša konteinera mājas direktorijā (`/home/node` —
-attēls darbojas ar `USER node`), kuru neviens resursdatora CLI nekad nelasīs un kuras saturs tiek
-atmests brīdī, kad konteiners tiek izveidots no jauna.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` un informācijas panelis** Saglabāt konfigurāciju** poga visi rakstiet failus, piemēram `~/.codex/*.config.toml`. Šie ceļi nozīmē tikai kaut ko uz mašīnas, kur CLI faktiski darbojas. Palaidiet tos konteinerā, un ieraksts nonāk konteinera mājā (`/home/node` — attēls tiek palaists `USER node`), kur neviens saimniekdators CLI to nekad nelasīs un kur tas tiek izmests konteinera atjaunošanas brīdī.
 
-OmniRoute to nosaka un atsakās veikt rakstīšanu, tā vietā sniedzot norādījumus,
-nevis ziņojot par panākumiem, kurus nevar izmantot: CLI beidz darbu ar kodu `2`, un API atbild ar `422`
-un `containerEphemeralTarget: true`.
+OmniRoute to nosaka un atsakās no rakstīšanas ar instrukcijām, tā vietā, lai ziņotu par panākumiem, ko nevarat izmantot: CLI iziet no `2`, un API atbild `422` ar `containerEphemeralTarget: true`.
 
-### Ieteicams: palaidiet CLI resursdatorā, bet OmniRoute — Docker vidē
+### Ieteicams: palaidiet CLI resursdatorā, OmniRoute Docker
 
-Konteiners nodrošina API; CLI konfigurē jūsu resursdatora rīkus.
+Konteiners kalpo API; CLI konfigurē jūsu resursdatora rīkus.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # norādiet CLI izmantot konteineru
-omniroute setup-codex                      # raksta īstajā ~/.codex direktorijā jūsu resursdatorā
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Šī ir pareizā izvēle, ja Codex, Claude Code, Cursor vai līdzīgi rīki darbojas jūsu
-klēpjdatorā — un tas ir ierastais uzstādījums.
+Šī ir pareizā izvēle, ja Codex, Claude Code, Cursor vai līdzīgi darbojas jūsu klēpjdatorā — kas ir parasta iestatīšana.
 
-### Alternatīva: piesaistiet resursdatora konfigurācijas direktorijus (`host` profils)
+### Alternatīva: savienojiet un pievienojiet saimniekdatora konfigurācijas direktorijus (`host` profils)
 
-Ja vēlaties, lai pats konteiners rakstītu jūsu resursdatora konfigurācijā, piemontējiet
-direktorijus un norādiet `CLI_CONFIG_HOME` uz montējuma saknes direktoriju. `host` profilā
-tas jau ir izdarīts:
+Ja vēlaties, lai konteiners pats rakstītu jūsu resursdatora konfigurāciju, pievienojiet direktorijus un norādiet `CLI_CONFIG_HOME` pie montāžas saknes. `host` profils jau dara to:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Piesaistes montējums padara ceļu uzticamu: OmniRoute nolasa
-`/proc/self/mountinfo` un atļauj rakstīšanu montētos ceļos (kā arī direktorijos,
-kuru apakšdirektoriji ir montējumi, kas precīzi atbilst iepriekš redzamajai `/host-home` struktūrai), vienlaikus
-joprojām atsakot rakstīšanu nemontētos ceļos.
+Saistīšanas stiprinājums ir tas, kas padara ceļu uzticamu: OmniRoute nolasa `/proc/self/mountinfo` un ļauj rakstīt uz pievienotajiem ceļiem (un direktorijiem, kuru atvases ir stiprinājumi, kas ir tieši `/host-home` forma iepriekš), vienlaikus atsakoties no nemontētiem ceļiem.
 
-### Avārijas risinājums: konfigurējiet paša konteinera CLI (izmantojiet apdomīgi)
+### Escape lūka: konfigurējiet paša konteinera CLIs (izmantojiet taupīgi)
 
-Ja CLI patiešām atrodas konteinerā (`cli` profilā), rakstīšana
-ir apzināta. Nododiet `--allow-container-write` jebkurai `setup-*` komandai vai iestatiet
-serverim `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Rakstīšana tiek veikta
-ar brīdinājumu, ka izmaiņas pēc konteinera darbības beigām netiks saglabātas.
+Ja CLIs patiešām atrodas konteinerā ( `cli` profilā), rakstīšana ir tīša. Nododiet `--allow-container-write` jebkurai `setup-*` komandai vai iestatiet serverim `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Rakstīšana turpinās ar brīdinājumu, ka tas neizdzīvos konteinerā.
 
-> **Drošības brīdinājums — `cli` profils + `docker.sock` montējums.**
-> `cli` profils piesaistes veidā montē `/var/run/docker.sock`, lai konteinerā esošais
-> automātiskais atjauninātājs varētu no jauna izveidot steku, izmantojot resursdatora dēmonu
-> (`src/lib/system/autoUpdate.ts` pārbauda šīs ligzdas esamību un izlaiž
-> Docker ceļu, ja tās nav). Šī ligzda ir **resursdatora root līmeņa uzticamības
-> robeža**: jebkas, kas tai var piekļūt, vada resursdatora Docker dēmonu kā
-> root — tas var izveidot, pārbaudīt, apturēt un noņemt jebkuru konteineru resursdatorā.
-> Sekas:
+> **Drošības brīdinājums — `cli` profils + `docker.sock` stiprinājums.** `cli` profils piesaista `/var/run/docker.sock`, lai konteinerā iebūvētais automātiskais atjauninātājs varētu atkārtoti izveidot steku no saimniekdēmona (`src/lib/system/autoUpdate.ts` meklē šo ligzdu un izlaiž Docker ceļu, ja tā nav). Tā ligzda ir** saimniekdatora saknes uzticības robeža** : viss, kas to var sasniegt, vada resursdatora Docker dēmonu kā root — tas var izveidot, pārbaudīt, apturēt un noņemt jebkuru resursdatora konteineru. Sekas:
 >
-> 1. **Nekad nepadariet `cli` profila portu pieejamu tīklā.** Publicējiet
->    to adresē `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — lokālajā tīklā sasniedzams `cli` profils jebkuru informācijas paneļa līmeņa RCE pārvērš
->    par pilnīgu resursdatora kompromitēšanu.
-> 2. **Nepiesaistiet `cli` profilam nekādus papildu resursdatora direktorijus.**
->    Docker ligzda kopā ar jebkuru papildu montējumu piešķir konteineram pilnas
->    lasīšanas/rakstīšanas tiesības jūsu failu sistēmā un resursdatora konfigurācijā. Ja rīkam nepieciešams
->    redzēt projektu, palaidiet to lokāli ar CLI bināro failu — nemontējiet projektu
->    `cli` konteinerā.
+> 1. **Nekad nepakļaujiet `cli` profila portu tīklam.** Publicējiet to vietnē `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — LAN sasniedzams `cli` profils pārvērš jebkuru informācijas paneļa līmeņa RCE par pilnu resursdatora kompromisu. 2.** Neiesaistiet `cli` profilā nekādus papildu resursdatora direktorijus.** Docker ligzda un jebkurš cits stiprinājums nodrošina konteinera pilnu read/write failu sistēmai un resursdatora konfigurācijai. Ja jums ir nepieciešams rīks, lai skatītu projektu, palaidiet to lokāli ar CLI bināro — nemontējiet to `cli` konteinerā.
 >
-> Ja konteinerā esoša automātiskā atjaunināšana nav nepieciešama, neieslēdziet `cli` profilu
-> (`COMPOSE_PROFILES=core,redis` vai īsāku variantu). Pārējie profili
-> nemontē Docker ligzdu.
+> Ja jums nav nepieciešama automātiskā atjaunināšana konteinerā, atstājiet `cli` profilu izslēgtu (`COMPOSE_PROFILES=core,redis` vai īsāku). Pārējie profili nemontē Docker ligzdu.
 >
-> Saistīto MITM apdraudējumu modeli skatiet failā `docs/security/MITM-TPROXY-DECRYPT.md` (git; nav kompilēts direktorijā `/docs`),
-> savukārt `codex`/`claude-code`/`droid`/`openclaw` bināro failu izcelsmes ķēdi skatiet
-> failā `docs/security/SUPPLY_CHAIN.md`.
+> Skatiet `docs/security/MITM-TPROXY-DECRYPT.md` (git; nav apkopots `/docs`), lai uzzinātu par saistīto draudu modeli ap MITM, un `docs/security/SUPPLY_CHAIN.md` par `codex`/`claude-code`/`droid`/`openclaw` bināro izcelsmes ķēdi.
 
 ## Redis blakusprocesa konteiners
 
@@ -229,6 +195,49 @@ Saistītie vides mainīgie:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant blakusvāģis
+
+`memory` profils palaiž Qdrant kā izvēles vektoru krātuvi. Skatiet [Atmiņas sistēma](../frameworks/MEMORY.md), lai uzzinātu, kad to izmantot.
+
+Jaunai instalācijai nav jāveic papildu darbība: `docker compose --profile memory up -d` izveido tukšu sējumu.
+
+### Esoša Qdrant apjoma jaunināšana
+
+Qdrant neatbalsta mazāko versiju izlaišanu vienā mezglā: katrs starts migrē krātuvi no iepriekšējās mazās versijas. Pašreizējā attēla palaišana vecākā sējumā var beigties, startējot ar `Failed to read segment state`. Pirms jaunā rakstīšanas faila palaišanas pārejiet uz `omniroute-qdrant-data` sējumu, izmantojot katras minoritātes jaunāko ielāpu.
+
+1. Apturiet blakusvāģi un saglabājiet sējuma kopiju pašreizējā direktorijā:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Sāciet katru versiju vienu reizi, secībā. Cilpa apstājas pie pirmās versijas, kas nesākas vai nav gatava:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Iedarbiniet blakusvāģi vēlreiz: `docker compose --profile memory up -d`.
+
+Izlaidiet versijas, kurās jūsu sējums jau ir palaists. OmniRoute v3.8.55 un agrāk piegādātas Qdrant v1.12.4 un v3.8.56 piegādātas v1.17.1; cilpa sākas ar v1.17.1, jo tiek atvērta v1.12.4 rakstītā krātuve.
+
+Ja darbība neizdodas, pirms mēģināt vēlreiz, izņemiet `qdrant-upgrade` konteineru un atjaunojiet `qdrant-storage.tgz` sējumā. Pa to laiku OmniRoute turpina darboties: izguve atgriežas vietējā veikalā, kad Qdrant nav sasniedzams.
+
 ## Ražošana Sastādīt
 
 Izolētam ražošanas momentuzņēmumam, kas darbojas kopā ar izstrādātāju, izmantojiet `docker-compose.prod.yml`.
@@ -239,7 +248,7 @@ Izolētam ražošanas momentuzņēmumam, kas darbojas kopā ar izstrādātāju, 
 | Noklusējuma informācijas paneļa ports | `PROD_DASHBOARD_PORT=20130` (kartēts ar iekšējo `${DASHBOARD_PORT:-20128}`)          |
 | Noklusējuma API ports                 | `PROD_API_PORT=20131`                                                                |
 | Attēls                                | `omniroute:prod` (būvēts no `runner-cli` mērķa)                                      |
-| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.8.5`, īpašs `redis-prod-data` apjoms)               |
+| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.8.6`, īpašs `redis-prod-data` apjoms)               |
 | Datu apjoms                           | `omniroute-prod-data` (nosaukts, pastāvēja pārbūvēšanas laikā)                       |
 | Veselības pārbaudes                   | `node healthcheck.mjs` + `redis-cli ping`, ar `depends_on` ierobežotu Redis veselību |
 
@@ -277,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Rūdīts (DHI) variants
+
+`Dockerfile.hardened` ir izvēles attēls tikai starpniekservera izvietošanai. Tā kopē OmniRoute lietojumprogrammu no `runner-base` attēla īssavilkuma piespraustos Docker rūdītajos attēlos (DHI) mezgla izpildlaikā un darbojas kā UID/GID `1000:1000`. Variantam vēl nav publicēta atzīme. Izveidojiet to lokāli pēc pieteikšanās `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Izpildlaiks tiek piegādāts bez čaulas, npm, libsecret vai komplektētā nodrošinātāja CLIs. Funkcijas, kas palaiž šos CLIs, instalē iegultos pakalpojumus, izmantojot npm, nolasa Linux atslēgu ķēdi, izmantojot libsecret, vai izpilda komandas, izmantojot `sh` nav pieejamas. Pārbūvējiet un atkārtoti izvietojiet no saimniekdatora, lai atjauninātu attēlu. Informācijas panelis nevar to atjaunināt vietā. Attēlā tiek izlaists `check-permissions.sh`, tāpēc tas nebrīdina par neierakstāmu datu apjomu un neveic izpildlaika bāzes ceļa izmaiņas.
+
 ### Veidošanas laika resursi
 
 Trīs būves args kontrolē `builder` skatuves izmaksas. Tie ir tikai izveides laikā, — `OMNIROUTE_MEMORY_MB` (zemāk) ir atsevišķa izpildlaika poga.
@@ -287,7 +309,7 @@ Trīs būves args kontrolē `builder` skatuves izmaksas. Tie ir tikai izveides l
 | `OMNIROUTE_BUILD_MEMORY_MB` | `6144`      | V8 kaudzes griesti (`--max-old-space-size`) radītajam `next build`.                   |
 | `OMNIROUTE_BUILD_WORKERS`   | `2`         | Baro `CIRCLE_NODE_TOTAL`; Tālāk tiek iegūts `workers = N - 1` lapas datu apkopošanai. |
 
-`OMNIROUTE_BUILD_WORKERS` ir tas, kurš jāaudzina par lielu celtnieku, un tas, kuram ir aizdomas, kad ierobežota konstrukcija nomirst** pēc** `✓ Compiled successfully`. Katrs lapas datu darbinieks ir savs process, tāpat kā pats vecākais `next build` ; dzīvā VPS reprodukcija (izdevums #7518) mērīja katra procesa maksimumu RSS pie ~ 4,5 GB neatkarīgi no `NODE_OPTIONS` kaudzes karoga (Turbopack apkopo native/Rust atmiņā ārpus V8 kaudzes). Noklusējuma `2` (→ 1 darbinieks, kopā 2 procesi) izmērs ir paredzēts 16 GB /4 vCPU GitHub mitinātajiem skrējējiem, ko izmanto publicēšanas konveijers. Pie `8` (→ 7 darbinieki) šim skrējējam pietrūka atmiņas, un buildkit neizdevās soli ar `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 darbinieki) joprojām neatbilst, kad katra procesa RSS tika mērīts tieši, nevis secināts. `tests/unit/docker-build-memory-budget.test.ts` veic aritmētiku pret izmērīto skaitli un neizdodas, ja kāda no pogām pārspēj skrējēju.
+`OMNIROUTE_BUILD_WORKERS` ir tas, kurš jāaudzina par lielu celtnieku, un tas, kuram ir aizdomas, kad ierobežota konstrukcija nomirst** pēc** `✓ Compiled successfully`. Katrs lapas datu darbinieks ir savs process, tāpat arī pats vecākais `next build` ; dzīvā VPS reprodukcija (izdevums #7518) mērīja katra procesa maksimumu RSS pie ~ 4,5 GB neatkarīgi no `NODE_OPTIONS` kaudzes karoga (Turbopack apkopo native/Rust atmiņā ārpus V8 kaudzes). Noklusējuma `2` (→ 1 darbinieks, kopā 2 procesi) izmērs ir paredzēts 16 GB /4 vCPU GitHub mitinātajiem skrējējiem, ko izmanto publicēšanas konveijers. Pie `8` (→ 7 darbinieki) šim skrējējam pietrūka atmiņas, un buildkit neizdevās soli ar `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 darbinieki) joprojām neatbilst, kad katra procesa RSS tika mērīts tieši, nevis secināts. `tests/unit/docker-build-memory-budget.test.ts` veic aritmētiku pret izmērīto skaitli un neizdodas, ja kāda no pogām pārspēj skrējēju.
 
 Turbopack apkopo dzimtajā Rust atmiņā, kas dzīvo** ārpusē** V8 kaudze, tāpēc `OMNIROUTE_BUILD_MEMORY_MB` to nesaista. Uz resursdatora ar atmiņas griestiem OOM slepkava pēc tam SIGKILLed bez kļūdas teksta. — tas vienkārši apstājas `Creating an optimized production build` vidū, kas drīzāk skan kā pakārts, nevis atmiņas trūkums. Tāpēc `Dockerfile` noklusējuma iestatījums ir tīmekļa pakotne (`OMNIROUTE_USE_TURBOPACK=0`), atšķirībā no `npm run dev` / `npm run build`, kur Turbopack ir noklusētais kods: tukšs `docker build .` bez build arg (ko palaiž Railway un citi viena klikšķa saimnieki) nedrīkst klusi nomirt veidotājā ar ierobežotu atmiņu. Publicētie attēli jau skaidri iziet `OMNIROUTE_USE_TURBOPACK=0` `docker-publish.yml`. Veidotājam ar lielu RAM izvēli izvēlieties Turbopack, lai ātrāk veidotu:
 
@@ -620,11 +642,11 @@ Pakalpojums pirms attēla lejupielādes dzēš pieprasījumu, lai neveiksmīga i
 
 Stock Docker / Kubernetes OmniRoute ir** viens mezgls process + viens SQLite rakstītājs** . Augsta pieejamība ir** nav atbalstīts** par šo topoloģiju.
 
-| Ierobežojums                                      | Sekas                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vientuļš rakstnieks                               | Dariet** nē** palaist vairākas kopijas pret vienu un to pašu SQLite failu. Tas sabojā DB.                                                                                                                                                                                                                                               |
-| Atkārtoti izveidot / restartēt / HEALTHCHECK kill | **Pilns pārtraukums** SSE lidojuma laikā, informācijas paneļa sesijām un atmiņas stāvokli. Katrs savienotais klients pazūd. Jauni pieprasījumi tukšā beigu punkta logā saņem apgriezto starpniekserveri**`502 Bad Gateway: Unknown error`** , nevis OmniRoute JSON — klienti to nevar atšķirt no pakalpojumu sniedzēja kļūmes (#11015). |
-| Tāda pati notikumu cilpa kā `/healthz`            | Aizņemts katalogs vai saspiešanas ķeksītis var aizkavēt zondes; īss taimauts, pēc tam restartējas** tikai** replika.                                                                                                                                                                                                                    |
+| Ierobežojums                           | Sekas                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Viena kopija                           | Dariet** nē** mērogojiet krājumu izvietošanu, norādot replikas uz vienu SQLite failu. SQLite serializē rakstīšanu, bet OmniRoute procesa lokālie ierobežojumi un kešatmiņas nav saskaņoti, un datu bāzes atjaunošana var atstāt citu procesu rakstīšanu vecajā failā. Tīkla apjomos, piemēram, NFS vai CIFS, fails joprojām var būt bojāts. |
+| Atkārtoti izveidot / restartēt         | **Pilns pārtraukums** SSE lidojuma laikā, informācijas paneļa sesijām un atmiņas stāvokli. Katrs savienotais klients pazūd. Jauni pieprasījumi tukšā beigu punkta logā saņem reverso starpniekserveri**`502 Bad Gateway: Unknown error`** , nevis OmniRoute JSON — klienti nevar to atšķirt no pakalpojumu sniedzēja kļūmes (#11015).       |
+| Tāda pati notikumu cilpa kā `/healthz` | Aizņemts katalogs vai saspiešanas atzīme var aizkavēt zondes. Programmā Kubernetes īss dzīvības noildze var izraisīt kubelet restartēšanu** tikai** replika.                                                                                                                                                                                |
 
 **Zondes matrica** (skatiet arī [Kubernetes zondes ieteikumus](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Stock Docker / Kubernetes OmniRoute ir** viens mezgls process + viens SQLite rak
 | Gatavība        | HTTP `GET /healthz`                                              | Īsi noildzes, kas uzskata, ka notikumu cikls aizņemts kā miris |
 | Dziļi / cilvēki | `/api/monitoring/health`                                         | Automatizēts kubelet dzīvīgums                                 |
 
-**Jauninājumi:** sagaidiet, ka katra sesija samazināsies. Ja iespējams, iztukšojiet klientus; noklusējuma SQLite nav mainīga atjauninājuma. Rakstīšana `restart: unless-stopped` plus Docker `HEALTHCHECK` aizstās arī vienīgo procesu, ja konteiners ir Neveselīgs — tāds pats sprādziena rādiuss.
+**Jauninājumi:** sagaidiet, ka katra sesija samazināsies. Ja iespējams, iztukšojiet klientus; noklusējuma SQLite nav mainīga atjauninājuma. Docker restart politikas restartējiet konteineru, kas iziet. `HEALTHCHECK` atskaites `unhealthy` pati par sevi nerestartē darbojošos konteineru.
 
 Gatavus manifestus un Helm diagrammu tiešraidē `deploy/kubernetes/` un `deploy/helm/omniroute/` — skatiet [Kubernetes izvietošanas rokasgrāmatā](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

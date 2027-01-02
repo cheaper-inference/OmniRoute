@@ -4,182 +4,182 @@
 
 ---
 
-Ligeann soláthraithe Fianán Gréasáin do OmniRoute seirbhís IS a úsáid trí do sheisiún brabhsálaí reatha in ionad eochair API. Bíonn siad úsáideach nuair atá rochtain agat cheana féin ar sheirbhís trína suíomh gréasáin agus nuair is mian leat go n-úsáidfeadh OmniRoute an seisiún fíordheimhnithe céanna.
+Ligeann soláthraithe Fianán Gréasáin OmniRoute seirbhís AI a úsáid trí do sheisiún brabhsálaí atá ann cheana féin in ionad eochair API. Tá siad úsáideach nuair a bhíonn rochtain agat cheana féin ar sheirbhís trína shuíomh Gréasáin agus gur mian leat OmniRoute an seisiún fíordheimhnithe céanna a úsáid.
 
-Murab ionann agus soláthraithe eochrach API, déanann soláthraithe Fianán Gréasáin fíordheimhniú trí úsáid a bhaint as na dintiúir a sheolann do bhrabhsálaí chuig an suíomh gréasáin.
+Murab ionann agus soláthraithe eochair-API, déanann soláthraithe Fianán Gréasáin fíordheimhniú ag baint úsáide as na dintiúir a sheolann do bhrabhsálaí chuig an suíomh Gréasáin.
 
 ---
 
-# Sula dTosaíonn Tú
+## Sula dTosaíonn Tú
 
-> **Tábhachtach:** Cóipeáil dintiúir ó **iarratas líonra beo** i gcónaí, agus **ná cóipeáil** iad ó stóras fianán do bhrabhsálaí.
+> **Tábhachtach:** Cóipeáil dintiúir ó a** iarratas líonra beo** ,** nach bhfuil** ó stór fianán do bhrabhsálaí.
 
-Is minic a tharlaíonn fadhbanna fíordheimhnithe de bharr fianáin a chóipeáil ón áit mhícheart.
+Is iomaí ceist fíordheimhnithe is cúis le fianáin a chóipeáil ón áit mícheart.
 
-## NÁ cóipeáil ó Stóras Fianán
+### Déan cóip NOT ó Cookie Storage
 
-Taispeánann formhór na mbrabhsálaithe fianáin stóráilte trí:
+Nochtann formhór na mbrabhsálaithe fianáin stóráilte trí:
 
 ```
-Uirlisí Forbróra
-→ Feidhmchlár (nó Stóras)
-→ Fianáin
+DevTools
+→ Application (or Storage)
+→ Cookies
 ```
 
-Cé go bhféadfadh cuma cheart a bheith ar na fianáin seo, d’fhéadfadh siad a bheith:
+Cé go bhfuil cuma ceart ar na fianáin seo, d’fhéadfadh siad a bheith:
 
-- as dáta
+- sean
 - neamhiomlán
-- in easnamh fianán nach seoltar ach le hiarratais fhíordheimhnithe
+- fianáin in easnamh a sheoltar ar iarratais fhíordheimhnithe amháin
 
-Má úsáidtear na luachanna seo, d’fhéadfadh teipeanna fíordheimhnithe tarlú fiú má dhealraíonn siad a bheith bailí.
+D'fhéadfadh teipeanna fíordheimhnithe a bheith mar thoradh ar úsáid na luachanna seo fiú má dhealraíonn sé go bhfuil siad bailí.
 
-## Cóipeáil ó Iarratas Beo
+### Cóipeáil ó Iarratas Beo
 
-Ina ionad sin, bain úsáid as na fianáin ó iarratas rathúil:
+Ina áit sin, úsáid na fianáin ó iarratas rathúil:
 
 ```
-Uirlisí Forbróra
-→ Líonra
-→ Athnuaigh an leathanach
-→ Oscail iarratas comhrá
-→ Ceanntásca Iarratais
-→ Fianán
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
+→ Cookie
 ```
 
-Tá an fhaisnéis fíordheimhnithe bheacht a d’úsáid do bhrabhsálaí go rathúil sa cheanntásc iarratais `Cookie`.
+Tá an fhaisnéis fíordheimhnithe beacht a d'éirigh le do bhrabhsálaí in úsáid sa cheanntásc iarratais `Cookie`.
 
-I gcás fhormhór na soláthraithe Fianán Gréasáin, is é seo an luach ba cheart a ghreamú in OmniRoute.
+I gcás fhormhór na soláthróirí Fianán Gréasáin, is é seo an luach ba cheart a ghreamú isteach i OmniRoute.
 
 ---
 
-# Socrú Ginearálta
+## Socrú Ginearálta
 
-Tá an próiseas socraithe mar an gcéanna i gcás fhormhór na soláthraithe Fianán Gréasáin.
+Tá an próiseas socraithe mar an gcéanna don chuid is mó de na soláthraithe Fianáin Gréasáin.
 
-1. Sínigh isteach ar shuíomh gréasáin an tsoláthraí.
+1. Sínigh isteach ar shuíomh Gréasáin an tsoláthraí.
 2. Oscail Uirlisí Forbróra an bhrabhsálaí.
-3. Oscail an cluaisín **Líonra**.
+3. Oscail an** Líonra** cluaisín.
 4. Athnuaigh an leathanach.
-5. Oscail iarratas fíordheimhnithe comhrá.
+5. Oscail comhrá nó iarratas comhrá fíordheimhnithe.
 6. Cóipeáil na dintiúir fíordheimhnithe riachtanacha.
 7. Oscail OmniRoute.
-8. Téigh chuig **Soláthraithe → Cuir Soláthraí Leis**.
+8. Téigh go dtí** Soláthraithe → Cuir Soláthraí** .
 9. Roghnaigh do sholáthraí Fianán Gréasáin.
 10. Greamaigh na dintiúir.
-11. Cliceáil **Tástáil an Ceangal**.
+11. Cliceáil** Ceangal Tástála** .
 12. Sábháil an soláthraí.
 
-Braitheann na dintiúir bheachta atá riachtanach ar an soláthraí.
+Braitheann na dintiúir bheachta a theastaíonn ar an soláthraí.
 
 ---
 
-# Formáidí Dintiúr Soláthraithe
+## Formáidí Dintiúir Soláthraí
 
-Stórálann suíomhanna gréasáin éagsúla faisnéis fíordheimhnithe ar bhealaí éagsúla. Ní theastaíonn ach fianáin ó chuid acu, agus d’fhéadfadh ceanntásca nó comharthaí breise a bheith ag teastáil ó chuid eile.
+Stórálann láithreáin ghréasáin éagsúla fíordheimhniú ar bhealach difriúil. Ní theastaíonn ach fianáin ó chuid acu, agus d’fhéadfadh ceanntásca nó comharthaí breise a bheith ag teastáil ó chuid eile.
 
-| Soláthraí                       | Formáid Dintiúr                   | Treoir don Soláthraí             |
+| Soláthraí                       | Formáid Dintiúir                  | Treoir Soláthraí                 |
 | ------------------------------- | --------------------------------- | -------------------------------- |
-| Claude Web                      | Ceanntásc iomlán iarratais Cookie | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Ceanntásc iomlán Cookie           | `docs/providers/CHATGPT_WEB.md`  |
+| Claude Web                      | Ceanntásc iomlán iarratais fianán | `docs/providers/CLAUDE_WEB.md`   |
+| gréasán ChatGPT (Codex)         | Ceanntásc Iomlán Cookie           | `docs/providers/CHATGPT_WEB.md`  |
 | Gemini Web                      | _(fíoraigh)_                      |                                  |
-| Copilot Web                     | _(fíoraigh)_                      | `docs/providers/COPILOT-M365.md` |
+| Copilot                         | _(fíoraigh)_                      | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath     | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(fíoraigh)_                      |                                  |
+| Grok                            | _(fíoraigh)_                      |                                  |
 | ...                             | ...                               | ...                              |
 
-> Nuashonraigh an tábla seo de réir mar a chuirtear soláthraithe nua Fianán Gréasáin leis nó de réir mar a athraíonn soláthraithe reatha a gcuid riachtanas fíordheimhnithe.
+> Nuashonraigh an tábla seo de réir mar a chuirtear soláthraithe nua Fianán Gréasáin leis nó de réir mar a athraíonn soláthraithe atá ann cheana a gcuid riachtanas fíordheimhnithe.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-Is ardán comhrá saor in aisce do thomhaltóirí é NoTrack ([notrack.ai](https://notrack.ai)) nach gá clárú dó — cruthaítear an seisiún gan ainm ar an gcéad chuairt agus coinnítear é trí fhianán: `uid`, `si_usr_id`, agus `si_ses_id`. Déanann OmniRoute seachfhreastalaíocht ar an gcríochphointe céanna `/api/dispatch` trí aitheantas samhla amháin (`notrack-c`, ailias `ntw`).
+Is ardán comhrá saor in aisce do thomhaltóirí é NoTrack ( [notrack.ai](https://notrack.ai) ) gan aon chlárú ag teastáil — cruthaítear an seisiún gan ainm ar an gcéad chuairt agus leanann sé trí fhianán: `uid`, `si_usr_id`, agus `si_ses_id`. seachvótálann OmniRoute an críochphointe `/api/dispatch` céanna trí id samhail amháin (`notrack-c`, alias `ntw`).
 
-### Céimeanna chun nascadh
+#### Céimeanna chun ceangal
 
-1. Oscail [notrack.ai](https://notrack.ai) i do bhrabhsálaí agus lig don fhianán seisiúin gan ainm a bheith socraithe.
-2. Oscail **Uirlisí Forbróra → Líonra**, athnuaigh an leathanach, agus cliceáil ar aon iarratas `/api`.
-3. Faoi **Ceanntásca Iarratais**, cóipeáil luach iomlán an cheanntáisc `Cookie`.
-4. In OmniRoute, téigh chuig **Soláthraithe → Cuir Soláthraí Leis → NoTrack Web (Saor in Aisce)**.
-5. Greamaigh teaghrán an fhianáin sa réimse `apiKey` agus roghnaigh **Sábháil**.
+1. Oscail [notrack.ai](https://notrack.ai) i do bhrabhsálaí agus lig an fianán seisiúin gan ainm a shocrú.
+2. Oscail**DevTools →** , athnuachan an leathanach, agus cliceáil ar aon iarratas `/api`.
+3. I** Ceanntásca Iarratas** , cóipeáil an luach ceanntásc iomlán `Cookie`.
+4. I OmniRoute, téigh go dtí** Soláthraithe → Cuir Soláthraí → NoTrack Web (Saor in Aisce)** .
+5. Greamaigh an teaghrán fianán isteach sa réimse `apiKey` agus** Sábháil** .
 
-Baineann OmniRoute `uid`, `si_usr_id`, agus `si_ses_id` as an teaghrán greamaithe agus atógann sé ceanntásc glan `Cookie` nach bhfuil ann ach na péirí sin — chomh maith le `nt_session` (an comhartha `ntk_…` a shocraítear do chuntais atá logáilte isteach) nuair atá sé i láthair. Má tá aon cheann den triúr ar iarraidh, cuirtear an teaghrán amh greamaithe ar aghaidh gan athrú ionas gur féidir le hoibreoirí triail a bhaint as formáidí malartacha.
+Baineann OmniRoute sleachta `uid`, `si_usr_id`, agus `si_ses_id` as an teaghrán greamaithe agus aththógann sé ceanntásc glan `Cookie` leis na péirí sin amháin — plus `nt_session` (an comhartha `ntk_…` socraithe do chuntais logáilte isteach) nuair atá sé i láthair. Má tá aon cheann de na trí cinn in easnamh, cuirfear an teaghrán greamaithe ar aghaidh gan athrú. Tugann an tseiceáil nasc foláireamh ansin cé na cinn atá ar iarraidh, agus mar sin déanann an earráid nuair a dhiúltaíonn NoTrack iarratas. Ní sheoltar téacs nach bhfuil aon cheann de na ceithre fhianán ann.
 
-### Aitheantais samhla
+#### ID samhail
 
-| Aitheantas samhla | Ainm taispeána | Nótaí                                                  |
-| ----------------- | -------------- | ------------------------------------------------------ |
-| `notrack-c`       | NoTrack C      | Réamhshocrú — an tsamhail seolta réamhtheachtach `C`.  |
-| `C`               | NoTrack C      | Ailias do `notrack-c` (amhlód seolta réamhtheachtach). |
-| `notrack`         | NoTrack C      | Ailias do `notrack-c`.                                 |
-| `ntw`             | NoTrack C      | Ailias gairid do `notrack-c`.                          |
+| ID samhail  | Ainm taispeána | Nótaí                                                              |
+| ----------- | -------------- | ------------------------------------------------------------------ |
+| `notrack-c` | NoTrack C      | Réamhshocrú — an tsamhail seolta in aghaidh an tsrutha `C`.        |
+| `C`         | NoTrack C      | Ailias le haghaidh `notrack-c` (cód seolta amh in aghaidh srutha). |
+| `notrack`   | NoTrack C      | Ailias le haghaidh `notrack-c`.                                    |
+| `ntw`       | NoTrack C      | Ailias gairid le haghaidh `notrack-c`.                             |
 
-Mapáiltear na ceithre aitheantas samhla ar fad chuig an tsamhail seolta réamhtheachtach chéanna (`C`).
+Léarscáilíonn na ceithre samhail aitheantais go dtí an tsamhail seolta in aghaidh srutha céanna (`C`).
 
-### Roghanna iarratais
+#### Roghanna iarratais
 
-Glacann an feidhmitheoir leis na réimsí roghnacha seo i gcorp na hiarrata:
+Glacann an seiceadóir leis na réimsí roghnacha seo ar an gcomhlacht iarratais:
 
-| Réimse coirp          | Réamhshocrú | Cuspóir                                                                                              |
-| --------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`     | Mód seolta (teaghrán saorfhoirme; glacann an córas réamhtheachtach le `usual`, …)                    |
-| `notrack_max_turns`   | `6`         | Líon na sealanna inmheánacha a fhéadfaidh an córas réamhtheachtach a ghlacadh sula bhfreagraíonn sé. |
-| `notrack_chat_id`     | `null`      | Atosaigh comhrá réamhtheachtach atá ann cheana (fág ar lár é le haghaidh comhrá nua).                |
-| `notrack_attachments` | `[]`        | Eagar pas-trí de thuairisceoirí ceangaltán réamhtheachtach.                                          |
-| `notrack_regenerate`  | `false`     | Socraigh mar `true` é chun freagra athghinte a iarraidh don seal roimhe seo.                         |
+| Réimse comhlacht      | Réamhshocrú | Cuspóir                                                                                            |
+| --------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`     | Modh seolta (teaghrán saorfhoirme; glacann an réamhtheacht `usual`, …)                             |
+| `notrack_max_turns`   | `6`         | Líon na gcasadh inmheánach is féidir leis an in aghaidh an tsrutha a ghlacadh roimh fhreagra.      |
+| `notrack_chat_id`     | `null`      | Lean ar aghaidh ar chomhrá réamhtheachtacha atá ann cheana féin (fág amach le haghaidh comhrá úr). |
+| `notrack_attachments` | `[]`        | Sraith de thuairisceoirí ceangaltáin réamhtheachtacha a théann tríd.                               |
+| `notrack_regenerate`  | `false`     | Socraigh `true` chun freagra athghinte a iarraidh don chasadh roimhe seo.                          |
 
-### Cumais
+#### Cumais
 
-- Comhlánuithe comhrá **sruthaithe agus neamhshruthaithe**.
-- **Glaonna uirlisí** — socraigh `tools: [...]` san iarratas; srathaíonn an feidhmitheoir iad i gconradh clúdaigh glao uirlise agus parsálann sé freagraí na samhla ar ais ina `tool_calls` OpenAI.
-- **`response_format`** — tacaítear le `json_object` agus `json_schema`. Baineann an feidhmitheoir an chéad oibiacht JSON as freagra na samhla agus tiontaíonn sé ina teaghrán í sula gcuireann sé ar ais í.
-- **Leid réasúnaithe** — astaíonn an feidhmitheoir deilt `reasoning` nuair a sheolann an córas réamhtheachtach teagmhas `thinking`.
+- **Sruthú agus neamhshruthú** críochnuithe comhrá.
+- **Glaonna uirlise** — leagtha `tools: [...]` ar an iarraidh; déanann an seiceadóir iad a shraithiú isteach i gconradh clúdach litreach glao-uirlis agus parsálann sé freagraí na samhla ar ais go OpenAI `tool_calls`.
+- **`response_format`** tacaítear le — `json_object` agus `json_schema`. Baineann an seiceadóir an chéad oibiacht JSON amach as freagra an mhúnla agus déanann sé é a shíneadh sula bhfilleann sé.
+- **Leid réasúnaíochta** — astaíonn an seiceadóir deilt `reasoning` nuair a sheolann an t-uas-sruth imeacht `thinking`.
 
-### Teorainneacha
+#### Teorainneacha
 
-- Cuireann an córas réamhtheachtach cuótaí úsáide gan ainm i bhfeidhm — nuair a sháraítear iad, tugann an feidhmitheoir earráid 429 le teachtaireacht chairdiúil.
-- Réitítear gach aitheantas samhla chuig an tsamhail seolta réamhtheachtach chéanna; níl aon roghnú ar leith de réir samhla ann.
-- Ní ghlaonn an feidhmitheoir críochphointe `/api/chats` an chórais réamhtheachtaigh, mar sin ní bhainistítear stair chomhrá ná seisiúin go huathoibríoch. Úsáid `notrack_chat_id` chun comhrá réamhtheachtach atá ann cheana a atosú.
+- Forfheidhmíonn an in aghaidh an tsrutha cuótaí úsáide gan ainm — nuair a thuislítear é, cuireann an seiceadóir dromchla ar 429 le teachtaireacht chairdiúil.
+- Réitíonn gach samhail aitheantais leis an tsamhail seolta in aghaidh an tsrutha céanna; níl aon lasc in aghaidh an mhúnla.
+- Ní ghlaonn an seiceadóir críochphointe `/api/chats` an tsrutha in aghaidh an tsrutha, mar sin ní dhéantar stair / seisiúin chomhrá a bhainistiú go huathoibríoch. Úsáid `notrack_chat_id` chun comhrá réamhtheachtacha reatha a atosú.
 
 ---
 
-# Cad is Féidir agus nach Féidir le Soláthraithe Fianán Gréasáin a Dhéanamh
+## Cad is Féidir agus Ní Féidir le Soláthraithe Fianán Gréasáin a Dhéanamh
 
-Athúsáideann soláthraithe Fianán Gréasáin comhéadan comhrá suíomh gréasáin. **Ní** sholáthraíonn siad na cumais chéanna le APIanna oifigiúla.
+Athúsáideann soláthraithe Fianán Gréasáin comhéadan comhrá an tsuímh Ghréasáin. Déanann siad** nach bhfuil** na cumais chéanna a chur ar fáil agus APIs oifigiúil .
 
-## Tacaithe
+### Tacaithe
 
-- Fíordheimhnigh trí úsáid a bhaint as do sheisiún brabhsálaí reatha
-- Faigh rochtain ar na samhlacha atá ar fáil trí do chuntas
-- Sruthaigh freagraí comhrá
+- Fíordheimhnigh leis an seisiún brabhsálaí atá agat cheana féin
+- Rochtain a fháil ar mhúnlaí atá ar fáil trí do chuntas
+- Sruth freagraí comhrá
 - Níl eochair API ag teastáil
 
-## Gan Tacaíocht
+### Gan Tacaíocht
 
-- Glaoch ar fheidhmeanna
-- Glaoch ar uirlisí
+- Feidhm ag glaoch
+- Glaonna uirlise
 - Eagarthóireacht uathoibríoch comhad
-- Sreafaí oibre IDE bunaithe ar ghníomhairí
-- Gnéithe atá ar fáil trí API amháin
+- Sreafaí oibre gníomhaireach IDE
+- Gnéithe API-amháin
 
-Is é seo an t-iompar a bhfuiltear ag súil leis agus **ní** fabht é.
+Is é seo an iompar a bhfuiltear ag súil leis agus tá** nach bhfuil** fabht.
 
-Má theastaíonn forghníomhú uirlisí, eagarthóireacht uathoibríoch comhad, nó sreafaí oibre gníomhairí eile uait, úsáid **soláthraí eochrach API** in ionad soláthraí Fianán Gréasáin.
-
----
-
-# Forchoimeádas Bailíochtaithe
-
-Ní dheimhníonn **Tástáil Naisc** rathúil ná bailíochtú rathúil fianáin ach go ndealraíonn sé go bhfuil na dintiúir a soláthraíodh san fhormáid a bhfuiltear ag súil léi.
-
-Go dtí go réiteofar Fadhb #7857, **ní ráthaíonn** bailíochtú rathúil go n-éireoidh le fíordheimhniú an tsoláthraí.
-
-Má theipeann ar an bhfíordheimhniú fós, deimhnigh gur chóipeáil tú na dintiúir ó iarratas líonra beo seachas ó stóras fianán an bhrabhsálaí.
+Más gá duit forghníomhú uirlisí, eagarthóireacht uathoibríoch comhad, nó sreafaí oibre gníomhairí eile, bain úsáid as an** API-eochair soláthraí** in ionad soláthraí Fianán Gréasáin.
 
 ---
 
-# Fabhtcheartú
+## Caveat Bailíochtú
 
-## Teipeann ar an bhFíordheimhniú
+A rathúil** Ceangal Tástála** nó ní fíoraíonn bailíochtú fianán ach go ndealraíonn sé go bhfuil na dintiúir a soláthraíodh san fhormáid a bhfuiltear ag súil leis.
+
+Go dtí go réitítear Eisiúint #7857, bailíochtú rathúil** ní ráthaíocht** go ndéanfaidh an soláthraí fíordheimhniú go rathúil.
+
+Má theipeann ar an bhfíordheimhniú go fóill, deimhnigh gur chóipeáil tú na dintiúir ó iarratas beo líonra seachas stóráil fianán brabhsálaí.
+
+---
+
+## Fabhtcheartú
+
+### Teipeann ar Fhíordheimhniú
 
 Deimhnigh gur cóipeáladh na dintiúir ó:
 
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-agus **ní** ó:
+agus** nach bhfuil** ó:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Oibríonn an Fianán sa Bhrabhsálaí ach Ní Oibríonn sé in OmniRoute
+### Oibríonn Fianán sa Bhrabhsálaí ach ní oibríonn sé i OmniRoute
 
-Cuireann roinnt soláthraithe fianáin san áireamh nach seoltar ach le linn iarratais fhíordheimhnithe.
+Áiríonn roinnt soláthraithe fianáin nach seoltar ach le linn iarratais fhíordheimhnithe.
 
-Athchóipeáil na dintiúir ó iarratas líonra úr tar éis duit comhrá a oscailt go rathúil.
-
----
-
-## Seisiún Imithe in Éag
-
-Úsáideann soláthraithe Fianán Gréasáin do sheisiún brabhsálaí reatha.
-
-Má théann do sheisiún brabhsálaí in éag nó má logálann tú amach, ní mór duit tacar nua dintiúr a chóipeáil. Chun athnuachan fianán a uathoibriú do sholáthraithe gréasáin a dtacaítear leo, féach ar an uirlis chomhlántach [Síneadh Sioncronaithe Seisiúin Brabhsálaí](../guides/SESSION-SYNC-EXTENSION.md).
+Déan na dintiúirí a aisghabháil ó iarratas líonra úr tar éis duit comhrá a oscailt go rathúil.
 
 ---
 
-## Éiríonn leis an Tástáil Naisc ach Teipeann ar Iarratais
+### Seisiún in éag
 
-Go dtí go réiteofar Fadhb #7857, ní ráthaíonn bailíochtú rathúil go n-éireoidh leis an iarratas fíordheimhnithe.
+Úsáideann soláthraithe Fianán Gréasáin an seisiún brabhsálaí atá agat cheana féin.
 
-Athchóipeáil do dhintiúir ó iarratas fíordheimhnithe úr sula leanann tú den fhabhtcheartú.
+Má théann do sheisiún brabhsálaí in éag nó má shíníonn tú amach, ní mór duit sraith nua dintiúir a chóipeáil. Chun athnuachan fianán a uathoibriú do sholáthraithe gréasáin a dtacaítear leo, féach ar an uirlis chompánach [Síneadh Seisiún Brabhsálaí Sync](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## Teipeann ar ChatGPT Web Le "Unsupported ChatGPT integrity dependency"
+### Pasanna Ceangail Thástáil ach Teipeann ar Iarratais
+
+Go dtí go réitítear Eisiúint #7857, ní ráthaíonn bailíochtú a rith go n-éireoidh leis an iarratas fíordheimhnithe.
+
+Cóipeáil do dhintiúir ó iarratas úr fíordheimhnithe sula ndéantar tuilleadh fabhtcheartaithe.
+
+---
+
+### ChatGPT Theipeann ar an nGréasán Le "Cleithiúnaí sláine ChatGPT gan tacaíocht"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Tá na dintiúir ceart go leor — tagann an earráid sin ón droichead, ní ón seisiún. Sannann chatgpt.com a
-aitheantais modúil de réir gach imscartha, agus roimhe seo phionnáil an droichead aitheantas an chúntóra Sentinel a thionscnaíonn sé, mar sin
-bhris atógáil chatgpt.com a d'athainmnigh an cúntóir gach seal cé gur fhan an fianán bailí. Ní féidir
-leis an nasc a athúdarú é seo a réiteach.
+Is é an dintiúir breá — gur ón droichead a thagann an earráid, ní ón seisiún. Sannann chatgpt.com a chuid aitheantais modúil in aghaidh an imscartha, agus sannann an droichead a úsáidtear chun aitheantas an chúntóra Sentinel a ghreamaíonn sé ar an toirt, agus mar sin bhris atógáil chatgpt.com a d’athainmnigh an cúntóir gach seal agus d’fhan an fianán bailí. Ní féidir an nasc a athúdarú.
 
-Ní phionnálann leaganacha a réitíonn an modúl trí am rite na leathanach féin aon aitheantas agus ní thagann siad ar an bhfadhb seo. Má fheiceann tú an
-earráid, uasghrádaigh OmniRoute agus rith seiceáil an naisc arís.
+Tógann a réitíonn an modúl trí bioráin ama rite an leathanaigh féin gan aitheantas agus nach mbuaileann é seo. Má fheiceann tú an earráid, uasghrádaigh OmniRoute agus athdhéan an seiceáil nasc.
 
 ---
 
-# Sampla Soláthraí
+## Sampla Soláthraí
 
-Le haghaidh treoir iomlán céim ar chéim a bhaineann go sonrach le soláthraí, féach:
+Le haghaidh siúlóid iomlán a bhaineann go sonrach leis an soláthraí, féach:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Léiríonn treoir Claude Web an próiseas socraithe iomlán do sholáthraí Fianán Gréasáin agus feidhmíonn sí mar an cur chun feidhme tagartha.
+Léiríonn an treoir Claude Web an próiseas socraithe iomlán do sholáthraí Fianán Gréasáin agus feidhmíonn sé mar chur i bhfeidhm tagartha.
 
 ---
 
-# Dea-Chleachtais
+## Cleachtais is Fearr
 
-- Cóipeáil dintiúir ó iarratas fíordheimhnithe úr.
+- Cóipeáil dintiúir ó iarratas úr fíordheimhnithe.
 - Seachain seanfhianáin a athúsáid.
-- Coinnigh do sheisiún brabhsálaí gníomhach agus soláthraithe Fianán Gréasáin á n-úsáid agat.
-- Caith le fianáin chóipeáilte mar dhintiúir íogaire.
-- Úsáid soláthraithe eochrach API nuair a bhíonn glaoch ar fheidhmeanna nó sreafaí oibre gníomhairí ag teastáil uait.
+- Coinnigh do sheisiún brabhsálaí gníomhach agus tú ag úsáid soláthraithe fianáin Gréasáin.
+- Déileáil le fianáin cóipeáilte mar dhintiúir íogaire.
+- Bain úsáid as soláthraithe eochair-API nuair a bhíonn glaonna feidhme nó sreabhadh oibre gníomhaire uait.

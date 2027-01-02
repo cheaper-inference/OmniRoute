@@ -10,23 +10,49 @@
 
 ## Hakbang 1: I-install OmniRoute
 
-Piliin ang iyong gustong paraan:
+Piliin ang opsyon na akma sa iyong device. Para sa isang telepono, tingnan ang [Sa isang telepono](#on-a-phone).
 
 ### Pagpipilian A: npm (Inirerekomenda)
 
+Suriin muna ang iyong bersyon Node.js :
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+Kailangan ng OmniRoute Node.js 22.22.2 o mas bago sa 22.x na linya, o 24.x, 25.x o 26.x. Kung ang command ay nawawala o nagpapakita ng isa pang bersyon, [i-install ang Node.js](https://nodejs.org/en/download) at magbukas ng bagong terminal. Pagkatapos ay tumakbo:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Ang unang pag-install ay nagda-download ng maraming mga pakete at maaaring tumagal ng ilang minuto. Ginagawa ito kapag ang npm ay nag-print `added <N> packages`.
+
+Nilaktawan ng mga flag ang mga script ng pag-install ng package at pinapanatili ang mga paunang binuo na native na file. Ang npm ay maaaring mag-print ng mga babala `ERESOLVE` at `deprecated`, na [hindi nakakapinsala](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Kung huminto ang pag-install o hindi tatakbo ang command:
+
+- **Windows, "ang mga tumatakbong script ay hindi pinagana sa sistemang ito":** hinaharangan ng PowerShell ang npm. [Gamitin ang Command Prompt](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) sa halip.
+- **Windows, "hindi nakikilala ang omniroute":** sundin [ang mga hakbang na ito](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS o Linux, `EACCES`:** hindi makakasulat ang iyong user sa global folder ng npm. Ipinapaliwanag ng npm [kung paano ayusin ito](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Pagpipilian B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+Pinapanatili ng opsyong `-v` ang iyong data sa dami ng Docker. Kung wala ito, mawawala ang data kapag ginawa mong muli ang container. Sa `127.0.0.1`, ang computer na ito lamang ang makakapagbukas nito nang direkta. Upang gumamit ng isa pang device, tingnan ang [Sa isang telepono](#on-a-phone).
 
 ang `:latest` ang pinakamataas** inilathala** matatag SemVer. ginagawa nito** hindi** subaybayan ang git `main`. I-pin `cheaperinference/omniroute:X.Y.Z` para sa GitOps. Tingnan [ang Mga Tag ng Larawan / Mga Channel ng Paglabas](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Pagpipilian C: Mula sa Pinagmulan
+### Opsyon C: Desktop App
+
+I-download ang installer mula sa [pinakabagong release](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` para sa Windows, `.dmg` para sa macOS, o `.AppImage` o `.deb` para sa Linux. Ang app ay nagpapatakbo ng sarili nitong server, kaya hindi nito kailangan Node.js.
+
+Ang Windows installer ay hindi code-signed, kaya Windows o ang iyong antivirus ay maaaring magbabala tungkol dito. Tingnan [ang Antivirus False Positives](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Pagpipilian D: Mula sa Pinagmulan
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Sa isang telepono
+
+OmniRoute ay walang hiwalay na app ng telepono. Ang magagawa mo ay depende sa telepono:
+
+- **Android:** patakbuhin ang server sa mismong telepono gamit ang Termux. Sundin ang [gabay ng Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone o iPad:** patakbuhin ang server sa isa pang makina, tulad ng isang computer o isang VPS. Buksan ang HTTPS address nito sa Safari at piliin** Ibahagi** →** Idagdag sa Home Screen** . Ang [PWA guide](../guides/PWA_GUIDE.md) ay may mga hakbang para sa iOS at para sa Android.
+
+Kung nasa iyong computer ang server, binibigyan ito ng [tunnel](../ops/TUNNELS_GUIDE.md) ng HTTPS address na maaaring buksan ng telepono. Bago ka magbukas ng isa, magtakda ng password sa dashboard at [humiling ng mga API key](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Ang address ng isang Cloudflare Quick Tunnel ay nagbabago sa bawat pag-restart, kaya huminto sa paggana ang isang shortcut sa home screen dito.
+
 ---
 
-## Hakbang 2: Simulan ang OmniRoute
+## Hakbang 2: Simulan OmniRoute
+
+Kung nag-install ka gamit ang npm, patakbuhin ang:
 
 ```bash
 omniroute
 ```
 
-Magsisimula ang OmniRoute sa `http://localhost:20128`. Awtomatikong bubukas ang dashboard.
+OmniRoute ay nagsisimula sa `http://localhost:20128`. Awtomatikong bubukas ang dashboard.
+
+Sinisimulan ng desktop app ang server kapag binuksan mo ito. Sa Docker o mula sa pinagmulan, tumatakbo na ang server, kaya buksan `http://localhost:20128` sa iyong browser.
+
+Sa Docker, humihiling ang setup wizard ng isang beses** Bootstrap token** pagkatapos mong pumili ng password. Ipakita ang container log at kopyahin ang token mula sa dulo ng huling linya `[BOOTSTRAP]`. Nagbabago ang token kapag nag-restart ang container, kaya hindi na gumagana ang mga lumang linya:
+
+```bash
+docker logs omniroute
+```
+
+Sa macOS at Linux, ipinapakita lang ng `docker logs omniroute | grep BOOTSTRAP` ang mga linyang iyon.
 
 ---
 
@@ -140,23 +187,27 @@ Maaari mong makita ang mga detalye ng kahilingan sa pamamagitan ng pag-click [Mo
 
 ### "Kailangan ko ba ng API key?"
 
-Pinatutunayan ng OmniRoute API key ang pagkakakilanlan ng iyong mga tool. Nakadepende sa provider ang mga upstream credential: nangangailangan ang ilan ng API key o pag-login sa account. Hindi garantisado ang libreng access.
+Ang OmniRoute API key ay nagpapatotoo sa iyong mga tool. Ang mga upstream na kredensyal ay nakadepende sa provider: ang ilan ay nangangailangan ng API key o account login. Ang libreng pag-access ay hindi ginagarantiyahan.
 
 ### "Ano ang `auto`?"
 
-Sinasabi ng `auto` sa OmniRoute na awtomatikong piliin ang pinakamahusay na provider para sa bawat request. Isinasaalang-alang nito ang bilis, gastos, kalidad, at availability. Tingnan ang [Gabay sa Auto-Combo](./AUTO-COMBO-GUIDE.md) para sa mga detalye.
+Sinasabi ng `auto` OmniRoute na awtomatikong piliin ang pinakamahusay na provider para sa bawat kahilingan. Isinasaalang-alang nito ang bilis, gastos, kalidad, at availability. Tingnan ang [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md) para sa mga detalye.
 
-### "Magkano ito?"
+### "Magkano ang halaga?"
 
-Ang OmniRoute mismo ay **libre at open-source**. Babayaran mo lamang ang mga provider na ginagamit mo. Maraming provider ang may mga libreng tier — tingnan ang [Gabay sa Mga Libreng Tier](./FREE-TIERS-GUIDE.md).
+OmniRoute mismo ay** libre at open-source** . Magbabayad ka lang para sa mga provider na ginagamit mo. Maraming provider ang may libreng tier — tingnan ang [Free Tiers Guide](./FREE-TIERS-GUIDE.md).
 
-### "Magagamit ko ba ito sa Claude Code / Cursor / Copilot?"
+### "Maaari ko bang gamitin ito sa Claude Code / Cursor / Copilot?"
 
-**Oo!** Gumagana ang OmniRoute sa anumang tool na sumusuporta sa format ng OpenAI. Itakda lamang ang base URL sa `http://localhost:20128/v1`. Tingnan ang [Gabay sa Mga CLI Tool](../reference/CLI-TOOLS.md) para sa mga partikular na tagubilin sa pag-set up.
+**Oo!** Gumagana OmniRoute sa anumang tool na sumusuporta sa OpenAI format. Itakda lamang ang base URL sa `http://localhost:20128/v1`. Tingnan ang [CLI Tools Guide](../reference/CLI-TOOLS.md) para sa mga partikular na tagubilin sa pag-setup.
 
-### "Paano kung hindi gumana ang isang provider?"
+### "Nakalimutan ko ang password ng dashboard. Ano ngayon?"
 
-Awtomatikong nilalaktawan ng OmniRoute ang mga provider na hindi gumana at sinusubukan ang susunod. Wala kang kailangang gawin. Tingnan ang [Gabay sa Auto-Combo](./AUTO-COMBO-GUIDE.md) para sa mga detalye.
+Magtakda ng bago mula sa terminal. Ang mga hakbang para sa npm, Docker at ang desktop app ay nasa [Nakalimutan ang Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Paano kung bumaba ang isang provider?"
+
+Awtomatikong nilalaktawan OmniRoute ang mga nabigong provider at sinusubukan ang susunod. Wala kang kailangang gawin. Tingnan ang [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md) para sa mga detalye.
 
 ---
 

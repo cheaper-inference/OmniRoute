@@ -64,7 +64,7 @@ Come gli altri elenchi in questa pagina, cambia solo la pubblicità: ogni ID nas
 
 ## Fornitore nei nomi dei modelli (`catalogProviderInName`)
 
-Un valore booleano di attivazione, `false` per impostazione predefinita, per i client che mostrano solo `name` di un modello e quindi non possono indicare a quale provider viene indirizzata una riga (#20369, #4516). Quando è `true`, `name` di ogni riga del provider nell'elenco pubblico termina con ` · <Provider>`, ad esempio `Claude Haiku 5.5 · OpenRouter`. Questa etichetta necessita che il flag `MODEL_CATALOG_INCLUDE_NAMES` sia abilitato, che è l'impostazione predefinita. Quando il flag è disabilitato, l'elenco rimuove `name` da ogni riga, quindi il suffisso non appare anche quando `catalogProviderInName` è vero.
+Un valore booleano di attivazione, `false` per impostazione predefinita, per i client che mostrano solo `name` di un modello e quindi non possono indicare a quale provider viene indirizzata una riga (#20369, #4516). Quando è `true`, `name` di ogni riga del provider nell'elenco pubblico termina con uno spazio seguito da `· <Provider>`, ad esempio `Claude Haiku 5.5 · OpenRouter`. Questa etichetta necessita che il flag `MODEL_CATALOG_INCLUDE_NAMES` sia abilitato, che è l'impostazione predefinita. Quando il flag è disabilitato, l'elenco rimuove `name` da ogni riga, quindi il suffisso non appare anche quando `catalogProviderInName` è vero.
 
 Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"catalogProviderInName": true}`.
 

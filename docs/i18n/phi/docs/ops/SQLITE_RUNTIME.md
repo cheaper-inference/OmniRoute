@@ -47,7 +47,7 @@ byte at itinutugma ang mga ito sa mga kilalang magic ng platform:
 
 Kapag hindi tumugma ang magic → binabalewala ang file, at nagpapatuloy ang fallback sa susunod na hakbang.
 
-## Pagsuri sa aktibong driver
+## Sinusuri ang aktibong driver
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Implementasyon:
 - `scripts/postinstall.mjs` — npm post-install hook (hindi fatal na warm-up)
 - `src/lib/db/core.ts` — mga export na `ensureDbInitialized()` / `getDriverInfo()`
 
-## Single-writer na topology (hindi suportado ang HA)
+## Topology ng solong manunulat ( hindi sinusuportahan HA )
 
-Gumagana pa rin ang driver fallback chain sa itaas sa **iisang proseso**. Ang default na SQLite
-OmniRoute ay may **iisang writer**:
+Ang driver fallback chain sa itaas ay tumatakbo pa rin** isang proseso** . Ang default SQLite OmniRoute ay a** nag-iisang manunulat** :
 
-- Huwag ikonekta ang dalawang OmniRoute replica sa iisang `storage.sqlite` file.
-- Kapag nag-restart ang container, may Recreate deploy, OOM kill, o HEALTHCHECK restart, mapuputol
-  ang bawat kasalukuyang SSE session. Walang session drain sa karaniwang path.
-- Papatayin ng orchestrator liveness na itinuturing na dead ang mabagal na `/healthz` ang nag-iisang
-  replica. Mas piliin ang TCP liveness + HTTP `/healthz` readiness. Tingnan ang
-  [Gabay sa Docker — availability](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  at [mga rekomendasyon sa Kubernetes probe](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Huwag mag-attach ng dalawang OmniRoute replika sa parehong `storage.sqlite` file.
+- Sa isang bagong pag-install at pagkatapos ng isang pag-upgrade, ang unang proseso na nagbubukas ng database ay lumilikha o naglilipat nito. Anumang iba pang proseso OmniRoute sa parehong makina na nagbubukas nito samantala, halimbawa ang isang editor na nagpapatakbo `omniroute --mcp`, ay nagla-log na ito ay naghihintay at nagpapatuloy kapag natapos ang una. Kung ang unang proseso ay namatay, ang susunod na isa ay pumapalit nang sabay-sabay. Kung ito ay buhay ngunit hindi matatapos sa loob ng 10 minuto, ang proseso ng paghihintay ay hihinto nang may error. Ang paghihintay ay gumagamit ng isang walang laman na file sa tabi ng database, `storage.sqlite.migration-lock`. Iwanan ang file na iyon sa lugar.
+- Ang isang container restart, Recreate deploy, OOM kill, o HEALTHCHECK restart ay bumaba sa bawat in-flight SSE session. Walang session drain sa stock path.
+- Ang liveness ng orkestra na itinuturing ang isang mabagal `/healthz` bilang patay ay papatayin ang nag-iisang replika. Mas gusto ang TCP liveness + HTTP `/healthz` kahandaan. Tingnan ang [Docker Guide — availability](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) at [mga rekomendasyon ng Kubernetes probe](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

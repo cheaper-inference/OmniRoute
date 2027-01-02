@@ -12,18 +12,18 @@
 
 ---
 
-## পাথ 1 — CLI জেনারেটর (কোন এনপিএম ইনস্টল নেই)
+## পাথ 1 — CLI জেনারেটর (কোনও npm install নেই)
 
 শেষ ব্যবহারকারীদের জন্য প্রস্তাবিত. OmniRoute সহ জাহাজ। জায়গায় `opencode.json` লেখে।
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-পর্দার আড়ালে CLI `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), তাই একটি বিদ্যমান `opencode.json` তার অন্যান্য প্রদানকারী এবং মন্তব্য রাখে। OmniRoute এন্ট্রি added/replaced পারমাণবিকভাবে।
+পর্দার আড়ালে CLI `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) কল করে, তাই একটি বিদ্যমান `opencode.json` তার অন্যান্য প্রদানকারী এবং মন্তব্য রাখে। OmniRoute এন্ট্রি added/replaced পারমাণবিকভাবে।
 
 ফলাফল ফাইল (ডিফল্ট মডেল ক্যাটালগ):
 
@@ -121,7 +121,7 @@ export const OMNIROUTE_DEFAULT_OPENCODE_MODELS = [
 
 সহায়কটি উভয় রূপ গ্রহণ করে এবং ঠিক একটি `/v1` নির্গত করে:
 
-| ইনপুট                          | আউটপুট (`options.baseURL`)  |
+| ইনপুট                           | আউটপুট (`options.baseURL`)   |
 | ------------------------------ | --------------------------- |
 | `http://localhost:20128`       | `http://localhost:20128/v1` |
 | `http://localhost:20128/`      | `http://localhost:20128/v1` |
@@ -134,10 +134,10 @@ export const OMNIROUTE_DEFAULT_OPENCODE_MODELS = [
 
 ## প্রমাণীকরণ মোড
 
-| OmniRoute সেটিং                               | প্রস্তাবিত `apiKey` মান                                   |
-| --------------------------------------------- | --------------------------------------------------------- |
-| `REQUIRE_API_KEY=false` (লোকালের জন্য ডিফল্ট) | `sk_omniroute` (আক্ষরিক প্লেসহোল্ডার)                     |
-| `REQUIRE_API_KEY=true`                        | Dashboard → API Keys থেকে প্রকৃত ব্যবহারকারী-পিছু API কী। |
+| OmniRoute সেটিং                             | প্রস্তাবিত `apiKey` মান                                 |
+| ------------------------------------------- | ----------------------------------------------------- |
+| `REQUIRE_API_KEY=false` (লোকালের জন্য ডিফল্ট) | `sk_omniroute` (আক্ষরিক প্লেসহোল্ডার)                    |
+| `REQUIRE_API_KEY=true`                      | Dashboard → API Keys থেকে প্রকৃত ব্যবহারকারী-পিছু API কী। |
 
 `x-api-key` + `anthropic-version` পাঠানো Anthropic-ধাঁচের ক্লায়েন্টগুলোর ক্ষেত্রে OmniRoute-এর `extractApiKey`, `x-api-key` থেকেও কী গ্রহণ করে। OpenCode, OpenAI সারফেস ব্যবহার করে, তাই এটি সর্বদা `Authorization: Bearer ${apiKey}` পাঠাবে — এখানে Anthropic-এর জন্য কোনো বিশেষ ব্যবস্থা প্রযোজ্য নয়।
 
@@ -145,12 +145,12 @@ export const OMNIROUTE_DEFAULT_OPENCODE_MODELS = [
 
 ## সমস্যা সমাধান
 
-| উপসর্গ                                          | কারণ                                                                | সমাধান                                                                                                     |
-| ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `/v1/v1/`-যুক্ত URL-এর প্রতিটি অনুরোধে `404`    | v3.8-এর আগের প্লাগইনের পুরোনো কনফিগারেশন, যা `/v1` দুবার যোগ করেছে। | Path 1 বা 2-এর মাধ্যমে পুনরায় তৈরি করুন।                                                                  |
-| `401 Invalid API key`                           | OmniRoute-এ `REQUIRE_API_KEY=true` এবং কীটি অজানা।                  | ড্যাশবোর্ডে কীটি তৈরি করুন, অথবা `REQUIRE_API_KEY=false` (শুধু লোকাল) সেট করে `sk_omniroute` ব্যবহার করুন। |
-| OpenCode UI-তে মডেল তালিকা খালি                 | OmniRoute-এর প্রোভাইডার দৃশ্যমানতায় ৪টি ডিফল্ট মডেলই লুকানো আছে।   | সক্রিয় করা মডেলগুলো দেখাতে `models: ["auto", ...]` পাস করুন।                                              |
-| `cannot read property 'models'` সহ OpenCode 500 | পুরোনো OpenCode (< 0.1.x) ইনলাইন `models` গ্রহণ করত না।             | v1 স্কিমা (`opencode.ai/config.json`) অনুসরণ করে এমন OpenCode সংস্করণে আপগ্রেড করুন।                       |
+| উপসর্গ                                           | কারণ                                                             | সমাধান                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `/v1/v1/`-যুক্ত URL-এর প্রতিটি অনুরোধে `404`        | v3.8-এর আগের প্লাগইনের পুরোনো কনফিগারেশন, যা `/v1` দুবার যোগ করেছে। | Path 1 বা 2-এর মাধ্যমে পুনরায় তৈরি করুন।                                                               |
+| `401 Invalid API key`                           | OmniRoute-এ `REQUIRE_API_KEY=true` এবং কীটি অজানা।               | ড্যাশবোর্ডে কীটি তৈরি করুন, অথবা `REQUIRE_API_KEY=false` (শুধু লোকাল) সেট করে `sk_omniroute` ব্যবহার করুন। |
+| OpenCode UI-তে মডেল তালিকা খালি                 | OmniRoute-এর প্রোভাইডার দৃশ্যমানতায় ৪টি ডিফল্ট মডেলই লুকানো আছে।      | সক্রিয় করা মডেলগুলো দেখাতে `models: ["auto", ...]` পাস করুন।                                           |
+| `cannot read property 'models'` সহ OpenCode 500 | পুরোনো OpenCode (< 0.1.x) ইনলাইন `models` গ্রহণ করত না।            | v1 স্কিমা (`opencode.ai/config.json`) অনুসরণ করে এমন OpenCode সংস্করণে আপগ্রেড করুন।                     |
 
 ---
 

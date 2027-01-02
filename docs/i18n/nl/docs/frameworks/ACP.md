@@ -15,94 +15,63 @@ openbare API voor het starten van processen of indienen van prompts. De interne
 
 ## Geregistreerde contracten
 
-`config/cli-tools-manifest.json` is de gezaghebbende bron voor ingebouwde uitvoerbare
-bestanden, argumenten en backendmodi. Het register leidt zijn definities af
-uit dat manifest. Detectie wordt 60 seconden gecachet.
+`config/cli-tools-manifest.json` is de bron van waarheid voor ingebouwde binaire bestanden, argumenten en backend-modi. De registratie ontleent haar definities aan dat manifest. Detectie wordt gedurende 60 seconden in de cache opgeslagen.
 
-- `acp`: het Gemini-contract start `gemini --experimental-acp` en communiceert
-  via door nieuwe regels gescheiden ACP JSON-RPC met behulp van de officiële TypeScript-SDK.
-- `stdio-adapter`: andere geregistreerde contracten behouden de verouderde adapter met invoer
-  per regel en uitvoer via stdout. Een inactiviteitsperiode van twee seconden voor de uitvoer beëindigt de respons.
-  Deze adapter bevestigt **geen** native ACP-ondersteuning voor die CLI's.
+- `acp`: het Gemini contract lanceert `gemini --acp`. De afzonderlijke Antigravity CLI entry (`agy`) onderzoekt `agy --version` en lanceert `agy acp`. Beide gebruiken door nieuwe regels gescheiden ACP JSON-RPC via de officiële TypeScript SDK.
+- `stdio-adapter`: andere geregistreerde contracten behouden de oude newline-input, stdout-output-adapter. Een inactieve periode van twee seconden beëindigt de reactie ervan. Deze adapter wel** niet** certificeer native ACP ondersteuning voor die CLIs.
 
-Gemini documenteert de startvlag in de [CLI-referentie](https://geminicli.com/docs/cli/cli-reference/).
-De client gebruikt de [officiële ACP-SDK](https://github.com/agentclientprotocol/typescript-sdk)
-voor initialisatie, het aanmaken van sessies, promptaanvragen, meldingen en annulering.
+Zie de officiële lanceringsdocumentatie voor [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) en [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). De client gebruikt de [officiële ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) voor initialisatie, het maken van sessies, promptverzoeken, meldingen en annulering.
 
-Definities van aangepaste agents blijven door de beheerder gecontroleerde startcontracten.
-Het registreren van een binair bestand en argumenten geeft dat proces de lokale
-uitvoeringsrechten van de servergebruiker; registratie vormt geen sandbox. Versiecontroles accepteren
-alleen het geregistreerde uitvoerbare bestand en een herkende versievlag.
+Aangepaste agentdefinities blijven door de beheerder gecontroleerde lanceringscontracten. Het registreren van een binair bestand en argumenten die de lokale uitvoeringsrechten van de servergebruiker verwerken; registratie is geen sandbox. Versietests accepteren alleen het geregistreerde uitvoerbare bestand en een herkende versievlag.
 
-## Interne start-API
+## Interne lancering API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Geef alleen de providervariabelen door die bewust aan deze agent zijn toegewezen.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Leg dit project uit", 120_000);
-  // Verwerk de respons in de aanroepende toepassing.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` bepaalt het uitvoerbare bestand en de argumenten aan de hand van de
-geregistreerde definitie. De enige opties voor de aanroeper zijn `cwd` en `env`; de oude
-signatuur `spawn(agentId, binary, args, env)` en overschrijvingen van het uitvoerbare bestand worden
-geweigerd. HTTP-startcontracten worden niet door deze manager ondersteund.
+`spawn(agentId, options)` lost het uitvoerbare bestand en de argumenten uit de geregistreerde definitie op en accepteert `cwd` en `env` als startopties. Vertrouwde applicatiecode kan een afzonderlijk derde argument doorgeven met `httpMcpServers` en een callback voor tool-updates voor een native sessie. De standaardtoekenning is leeg. De agent moet HTTP MCP ondersteuning adverteren voordat hij serverdescriptors in `session/new` ontvangt. De manager legt de subsidie vast bij de lancering en gebruikt dezelfde waarden voor het maken van sessies. Bij de lancering van Antigravity wordt `--process-per-session` gebruikt voor een dergelijke subsidie.
 
-Het childproces erft dezelfde toestemmingslijst voor het besturingssysteem, de terminal, de landinstelling en certificaten
-als de CLI-launchers. Server-/providergeheimen worden niet vanuit de
-bovenliggende omgeving gekopieerd. Referenties die de gekozen CLI nodig heeft, moeten
-expliciet worden doorgegeven of via de eigen lokale authenticatie van die CLI worden verstrekt. Het childproces
-behoudt de bestandssysteemrechten van de lokale gebruiker en kan zijn eigen configuratie lezen.
+Het kind erft hetzelfde besturingssysteem, terminal, landinstelling en toelatingslijst voor certificaten als de CLI opstartprogramma's. Server/provider geheimen worden niet gekopieerd uit de bovenliggende omgeving. De inloggegevens die de gekozen CLI nodig heeft, moeten expliciet worden doorgegeven of worden verstrekt via de eigen lokale authenticatie van die CLI. Het kind heeft nog steeds de machtigingen voor het bestandssysteem van de lokale gebruiker en kan zijn eigen configuratie lezen.
 
 ## Native levenscyclus en limieten
 
-1. Start het geregistreerde uitvoerbare bestand, initialiseer ACP en maak een sessie aan met
-   de geselecteerde werkmap als hoofdmap. Initialisatie heeft een limiet van tien seconden.
-2. Dien een prompt in en verzamel uitsluitend tekstmeldingen voor die sessie.
-   Voltooiing wordt bepaald door de RPC-respons op de prompt, niet door een periode zonder stdout-uitvoer.
-3. Gebruik één deadline voor de prompt, inclusief eventuele onvoltooide initialisatie; de standaardwaarde
-   is 120 seconden. Gelijktijdige prompts binnen hetzelfde proces worden geweigerd.
-4. Probeer bij een native time-out `session/cancel` uit te voeren en beëindig het proces. Een
-   begrensd venster van 100 ms laat de melding leegstromen voordat het proces wordt beëindigd.
-5. Sluit de transportstatus en verwijder de sessie wanneer initialisatie mislukt, de
-   verbinding wordt gesloten, het proces stopt of de aanroeper het beëindigt.
+1. Breng het geregistreerde binaire bestand voort, initialiseer ACP en creëer een sessie die is geworteld in de geselecteerde werkmap. Initialisatie heeft een limiet van tien seconden.
+2. Dien alleen voor die sessie een prompt in en verzamel sms-meldingen. `sendPromptResult` retourneert de vastgelegde tekst en de reden die wordt gerapporteerd in het oorspronkelijke RPC promptantwoord. `sendPrompt` retourneert tekst voor beide backend.
+3. Gebruik één snelle deadline, inclusief eventuele onvoltooide initialisatie; de standaardwaarde is 120 seconden. Gelijktijdige aanwijzingen in hetzelfde proces worden afgewezen.
+4. Probeer bij een native time-out `session/cancel` en beëindig het proces. Een begrensd venster van 100 ms laat de melding leeglopen voordat deze wordt beëindigd.
+5. Sluit de transportstatus en verwijder de sessie wanneer de initialisatie mislukt, de verbinding wordt gesloten, het proces wordt afgesloten of de beller het beëindigt.
 
-Aanvragen voor toolrechten worden geweigerd. Er worden geen clientmogelijkheden voor het
-bestandssysteem of de terminal geadverteerd. Deze beperkingen plaatsen het binaire childproces
-zelf niet in een sandbox en vervangen evenmin de eigen autorisatie-instellingen van een CLI.
+Verzoeken om gereedschapstoestemming worden afgewezen. Er worden geen bestandssysteem- of terminalclientmogelijkheden geadverteerd. Deze beperkingen sandboxen het onderliggende binaire bestand zelf niet en vervangen ook niet de eigen autorisatie-instellingen van een CLI.
 
-Zowel native tekst als verouderde stdout/stderr behouden maximaal 1 MiB aan tekens,
-waarbij de nieuwste uitvoer samen met een afkappingsmelding wordt bewaard. Een afzonderlijk native
-wireframe is vóór verwerking door de SDK beperkt tot 2 MiB aan bytes. Buffers worden per prompt opnieuw ingesteld.
+Zowel de oorspronkelijke tekst als de oudere stdout/stderr behouden maximaal 1 MiB aan tekens, waarbij de nieuwste uitvoer behouden blijft met een afkappingsmelding. Een individueel native wireframe is beperkt tot 2 MiB aan bytes voordat SDK wordt geparseerd. Buffers worden gereset per prompt.
 
-`kill(sessionId)` verzendt SIGTERM en vervolgens na vijf seconden SIGKILL als het proces
-nog niet is gestopt. Time-outs van verouderde prompts geven listeners en timers vrij, maar laten
-de sessie beschikbaar voor een volgende prompt; aanroepers blijven verantwoordelijk voor
-`kill()` of `killAll()` wanneer ze klaar zijn.
+`kill(sessionId)` verzendt SIGTERM en vervolgens SIGKILL na vijf seconden als het proces niet is afgesloten. Verouderde time-outs voor prompts geven luisteraars en timers vrij, maar laten de sessie beschikbaar voor een nieuwe prompt; bellers blijven verantwoordelijk voor `kill()` of `killAll()` als ze klaar zijn.
 
-## Gebeurtenissen en inspectie
+## Evenementen en inspectie
 
-De manager emitteert `stdout`, `stderr` en `exit`, elk met `sessionId`.
-`sessionError` rapporteert een opgeschoonde transportfout. De compatibiliteitsgebeurtenis `error`
-wordt alleen geëmitteerd wanneer deze een abonnee heeft, zodat een ontbrekend binair bestand
-geen onverwerkte EventEmitter-fout kan veroorzaken.
+De manager zendt `stdout`, `stderr` en `exit` uit, elk met `sessionId`. `sessionError` meldt een opgeschoonde transportfout. De compatibiliteit `error`-gebeurtenis wordt alleen verzonden als deze een abonnee heeft, dus een ontbrekend binair bestand kan geen onverwerkte EventEmitter fout veroorzaken.
+
+De optionele tool-update callback observeert `tool_call` en `tool_call_update`-meldingen voor de huidige beurt van de oorspronkelijke sessie. Elke update draagt de tooloproep ID en kan resultaat- of foutgegevens bevatten. De arbeider voert de gereedschapsoproep uit en ontvangt direct het resultaat ervan. Behandel alle waargenomen payloads als niet-vertrouwde gegevens.
 
 - `getSession(sessionId)` retourneert een beheerde sessie of `undefined`.
-- `getActiveSessions()` sluit gestopte of stoppende sessies uit.
-- `sendInput(sessionId, input)` is alleen beschikbaar voor een actieve verouderde adapter;
-  native ACP weigert onbewerkte invoer om de JSON-RPC-stream te beschermen.
+- `getActiveSessions()` sluit gestopte of stopgezette sessies uit.
+- `sendInput(sessionId, input)` is alleen beschikbaar voor een live legacy-adapter; native ACP wijst onbewerkte invoer af om de JSON-RPC-stream te beschermen.
 - `killAll()` beëindigt elke sessie die door die instantie wordt beheerd.
 
 ## Validatiegrenzen

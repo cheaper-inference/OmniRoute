@@ -19,7 +19,7 @@ So sánh tính năng khách quan với các bộ định tuyến AI nguồn mở
 | **Dự phòng cấp 1/2/3 (đăng ký → giá rẻ → miễn phí)** |                     ✅ + UI                     |        thủ công         |        n/a        |    thủ công    |
 | **Nén mã thông báo**                                 | Ngăn xếp 12 động cơ (RTK + Caveman + LLMLingua) |        không có         |     không có      |    không có    |
 | **Thế hệ đa phương thức (speech/music/video)**       |                       ✅                        |           ❌            |     sự đi qua     |       ❌       |
-| **Máy chủ MCP tích hợp**                             |           công cụ ✅ 110, 33 phạm vi            |           ❌            |        ❌         |       ❌       |
+| **Máy chủ MCP tích hợp**                             |             ✅ với phạm vi mỗi phím             |           ❌            |        ❌         |       ❌       |
 | **giao thức A2A**                                    |                  kỹ năng ✅ 6                   |           ❌            |        ❌         |       ❌       |
 | **Bộ nhớ (vectơ FTS5 + )**                           |                       ✅                        |           ❌            |        ❌         |       ❌       |
 | **Lan can (PII, tiêm, tầm nhìn)**                    |                       ✅                        |        một phần         |        ❌         | ✅ đã trả tiền |

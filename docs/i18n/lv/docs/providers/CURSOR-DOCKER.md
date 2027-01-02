@@ -114,8 +114,8 @@ Ja nevarat pabeigt pieteikšanos pārlūkprogrammā:
 Importēšana tikai ar piekļuves marķieri joprojām darbojas, taču bez atsvaidzināšanas marķiera tā derīguma termiņš beigsies —
 importējiet to atkārtoti, kad tērzēšana sāk atgriezt autentifikācijas kļūdas.
 
-## Saistītā informācija
+## Saistīts
 
 - Zed Docker norādījumi: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
 - OpenCodex Cursor pieteikšanās atsauce (ārēja):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

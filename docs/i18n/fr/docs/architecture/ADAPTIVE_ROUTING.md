@@ -241,19 +241,15 @@ exportés en tant qu’attributs de span GenAI/OmniRoute par le récepteur OTel.
 
 Fichiers : `open-sse/services/routing/otel.ts`
 
-- Exportateur OTLP/HTTP JSON sans dépendance (utilise la fonction globale `fetch`, sans
-  SDK `@opentelemetry/*`).
-- Les spans suivent les conventions sémantiques GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`), ainsi que les attributs de routage
-  OmniRoute (résultat, statut, TTFT, nouvelles tentatives, repli).
-- `record()` se contente d’ajouter les éléments à une mémoire tampon bornée (O(1)) ; un minuteur en arrière-plan
-  les envoie de manière asynchrone via `POST {endpoint}/v1/traces`. En cas de surcharge, les
-  événements les plus anciens sont supprimés (compteur `dropped`) — aucune contre-pression n’est
-  jamais appliquée au plan de données.
-- **Désactivé sauf en cas de configuration.** `OMNIROUTE_OTEL_ENDPOINT` (ou
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) doit être défini ; sinon, le récepteur n’est pas
-  enregistré et aucun code OTel n’est exécuté.
+- Exportateur OTLP/HTTP JSON sans dépendance (utilise global `fetch`, pas `@opentelemetry/*` SDK).
+- Les étendues suivent les conventions sémantiques GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ainsi que les attributs de routage OmniRoute (résultat, statut, ttft, tentatives, repli).
+- `gen_ai.usage.cache_read.input_tokens` et `gen_ai.usage.cache_creation.input_tokens` font partie de `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` fait partie de `gen_ai.usage.output_tokens`. Un span ne les possède que lorsque le fournisseur les signale.
+- `gen_ai.request.model` est le nom du modèle envoyé par le client, par exemple un nom de combo. `gen_ai.response.model` est le modèle appelé par OmniRoute. `omniroute.combo.name` est le combo qui a acheminé la requête. Ces noms sont les mêmes que dans l'exportation OTLP du journal des appels (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Une requête avec un en-tête W3C `traceparent` valide rejoint la trace de l'appelant : le span utilise cet identifiant de trace et a le span de l'appelant comme parent. D'autres requêtes démarrent une nouvelle trace.
+- `omniroute.attempt_id` identifie une tentative. `omniroute.correlation_id` est la valeur `X-Correlation-Id` que le client a reçue et que `call_logs.correlation_id` stocke. Toutes les tentatives de repli d’une requête la partagent.
+- `record()` est uniquement mis en file d'attente dans un tampon délimité (O(1)) ; une minuterie d'arrière-plan se vide via `POST {endpoint}/v1/traces` de manière asynchrone. En cas de surcharge, les événements les plus anciens sont supprimés (compteur `dropped` ), — ne contre-pression jamais le plan de données.
+- `omniroute.client` est l'outil client, par exemple `claude-code`, `codex` ou `opencode`. Pour une requête d'une session `omniroute launch`, c'est l'outil lancé, quoi qu'en dise l'en-tête `User-Agent`. Pour les autres requêtes, la valeur provient de cet en-tête, en minuscules : `claude-code` si l'en-tête commence par `claude-cli/` ou contient `claude-code` n'importe où (également dans un commentaire), `codex` ou `opencode` si l'en-tête commence par ce nom, sinon le premier nom du produit, au maximum 40 caractères. La valeur est une étiquette de regroupement et non une preuve du client. Seule cette valeur est exportée, jamais l'en-tête complet.
+- **Désactivé sauf configuration.** `OMNIROUTE_OTEL_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_ENDPOINT`) doit être défini ; sinon, le récepteur n'est pas enregistré et aucun code OTel ne s'exécute.
 
 ## 5. Explicabilité
 

@@ -64,7 +64,7 @@ Kao i druge liste na ovoj stranici, samo mijenja reklamu: svaki skriveni id i da
 
 ## Provajder u nazivima modela (`catalogProviderInName`)
 
-Opt-in boolean, `false` po defaultu, za klijente koji pokazuju samo `name` modela i tako ne mogu reći kojem provajderu red usmjerava (#20369, #4516). Kada je `true`, `name` svakog reda dobavljača u javnom popisu završava sa ` · <Provider>`, na primjer `Claude Haiku 5.5 · OpenRouter`. Za ovu oznaku je potrebno omogućiti `MODEL_CATALOG_INCLUDE_NAMES` zastavicu, što je njena zadana vrijednost. Kada je ta zastavica onemogućena, lista uklanja `name` iz svakog reda, tako da se sufiks ne pojavljuje čak ni kada je `catalogProviderInName` istinit.
+Opt-in boolean, `false` po defaultu, za klijente koji pokazuju samo `name` modela i tako ne mogu reći kojem provajderu red usmjerava (#20369, #4516). Kada je `true`, `name` svakog reda dobavljača u javnom popisu završava se razmakom iza kojeg slijedi `· <Provider>`, na primjer `Claude Haiku 5.5 · OpenRouter`. Za ovu oznaku je potrebno omogućiti `MODEL_CATALOG_INCLUDE_NAMES` zastavicu, što je njena zadana vrijednost. Kada je ta zastavica onemogućena, lista uklanja `name` iz svakog reda, tako da se sufiks ne pojavljuje čak ni kada je `catalogProviderInName` istinit.
 
 Uključite ga** Postavke → Routing → Modeli API listing** , ili sa `PATCH /api/settings {"catalogProviderInName": true}`.
 

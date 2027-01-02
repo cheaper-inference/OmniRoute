@@ -58,24 +58,24 @@ Alle verfolgten Dateien im Repository-Stamm (`git ls-files | grep -v /`), gruppi
 
 ### Projektdokumentation
 
-| Datei                    | Zweck                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `README.md`              | Landingpage: Funktionsübersicht, Schnellstart, Installationsmethoden                 |
-| `CHANGELOG.md`           | Änderungsprotokoll pro Release (Fragmente von `changelog.d/` sind hier eingefügt)    |
-| `ROADMAP.md`             | Öffentliche Roadmap                                                                  |
-| `LICENSE`                | MIT -Lizenz                                                                          |
-| `THIRD_PARTY_NOTICES.md` | Hinweise für gebündelten Code von Drittanbietern (z. B. die wreq-js-Bindungen)       |
-| `CONTRIBUTING.md`        | Leitfaden für Mitwirkende: Einrichtung, herkömmliche Commits, Testmatrix, PR -Ablauf |
-| `SECURITY.md`            | Richtlinie zur Meldung von Sicherheitslücken                                         |
-| `CODE_OF_CONDUCT.md`     | Erwartungen an das Gemeinschaftsverhalten                                            |
-| `llm.txt`                | Klartext-Projektzusammenfassung für LLM Crawler und -Assistenten                     |
+| Datei                    | Zweck                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `README.md`              | Landingpage: Funktionsübersicht, Schnellstart, Installationsmethoden                |
+| `CHANGELOG.md`           | Änderungsprotokoll pro Release (Fragmente von `changelog.d/` sind hier eingefügt)   |
+| `ROADMAP.md`             | Öffentliche Roadmap                                                                 |
+| `LICENSE`                | MIT-Lizenz                                                                          |
+| `THIRD_PARTY_NOTICES.md` | Hinweise für gebündelten Code von Drittanbietern (z. B. die wreq-js-Bindungen)      |
+| `CONTRIBUTING.md`        | Leitfaden für Mitwirkende: Einrichtung, herkömmliche Commits, Testmatrix, PR-Ablauf |
+| `SECURITY.md`            | Richtlinie zur Meldung von Sicherheitslücken                                        |
+| `CODE_OF_CONDUCT.md`     | Erwartungen an das Gemeinschaftsverhalten                                           |
+| `llm.txt`                | Klartext-Projektzusammenfassung für LLM Crawler und -Assistenten                    |
 
 ### Anweisungen des KI-Assistenten
 
 | Datei       | Zweck                                                                                                |
 | ----------- | ---------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Eine einzige Quelle der Wahrheit für jeden AI Assistenten: Konventionen, Quality Gates, harte Regeln |
-| `CLAUDE.md` | Claude-Code-spezifische Deltas; importiert `AGENTS.md`                                               |
+| `CLAUDE.md` | Claude Code– spezifische Deltas; importiert `AGENTS.md`                                              |
 | `GEMINI.md` | Zwillingsspezifische Deltas; zeigt zurück auf `AGENTS.md`                                            |
 
 Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `open-sse/services/AGENTS.md` und `src/lib/db/AGENTS.md`.
@@ -94,18 +94,18 @@ Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `o
 
 ### TypeScript, Next.js und docs build
 
-| Datei                                     | Zweck                                                                                         |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `tsconfig.json`                           | Basis- TypeScript -Konfiguration und Pfad-Aliase (`@/*`, `@omniroute/open-sse`)               |
-| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` Scheibe                                                              |
-| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (strenges `noImplicitAny`) Slice                          |
-| `tsconfig.typecheck-api.json`             | API-Route-Typecheck-Slice (`scripts/check/check-api-typecheck.mjs`)                           |
-| `tsconfig.typecheck-dashboard.json`       | Dashboard-Typprüfungsabschnitt (`npm run check:dashboard-typecheck`)                          |
-| `tsconfig.build.json`                     | Produktionstypprüfung (`npm run typecheck:build`, `check:build-typecheck`)                    |
-| `tsconfig.mitm.json`                      | MITM Build-Konfiguration, die von `scripts/build/buildMitm.mjs` verwendet wird                |
-| `next.config.mjs`                         | Next.js 16-Konfiguration (eigenständige Ausgabe, Build-Profil-Aliase)                         |
-| `source.config.ts`                        | Fumadocs `defineDocs` -Konfiguration: Welche `docs/` Abschnitte werden in `/docs` kompiliert? |
-| `postcss.config.mjs`                      | PostCSS / Tailwind -Pipeline                                                                  |
+| Datei                                     | Zweck                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `tsconfig.json`                           | Basis- TypeScript-Konfiguration und Pfad-Aliase (`@/*`, `@omniroute/open-sse`)               |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` Scheibe                                                             |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (strenges `noImplicitAny`) Slice                         |
+| `tsconfig.typecheck-api.json`             | API-Route-Typecheck-Slice (`scripts/check/check-api-typecheck.mjs`)                          |
+| `tsconfig.typecheck-dashboard.json`       | Dashboard-Typprüfungsabschnitt (`npm run check:dashboard-typecheck`)                         |
+| `tsconfig.build.json`                     | Produktionstypprüfung (`npm run typecheck:build`, `check:build-typecheck`)                   |
+| `tsconfig.mitm.json`                      | MITM Build-Konfiguration, die von `scripts/build/buildMitm.mjs` verwendet wird               |
+| `next.config.mjs`                         | Next.js 16-Konfiguration (eigenständige Ausgabe, Build-Profil-Aliase)                        |
+| `source.config.ts`                        | Fumadocs `defineDocs`-Konfiguration: Welche `docs/` Abschnitte werden in `/docs` kompiliert? |
+| `postcss.config.mjs`                      | PostCSS / Tailwind-Pipeline                                                                  |
 
 ### Flusen und Formatierung
 
@@ -114,16 +114,16 @@ Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `o
 | `eslint.config.mjs`                       | Haupt ESLint Flat-Konfiguration (`npm run lint`, mit `config/quality/eslint-suppressions.json`)                                      |
 | `eslint.complexity-ratchets.config.mjs`   | Eigenständige Konfiguration, die von den Ratschen für Komplexität und kognitive Komplexität in einem ESLint Durchgang verwendet wird |
 | `eslint.complexity.config.mjs`            | Eigenständige Konfiguration mit nur Kern `complexity` + `max-lines-per-function` (wird von Tests verwendet)                          |
-| `prettier.config.mjs` / `.prettierignore` | Prettier -Regeln und Ausschlüsse                                                                                                     |
+| `prettier.config.mjs` / `.prettierignore` | Prettier-Regeln und Ausschlüsse                                                                                                      |
 | `.editorconfig`                           | Editor-Standardeinstellungen (Einrückung um zwei Leerzeichen)                                                                        |
-| `.markdownlint.json`                      | Beratender Markdown-Lint (`npm run lint:md`)                                                                                         |
+| `.markdownlint.json`                      | Hinweis: Markdown-Lint (`npm run lint:md`), Dateien werden in `.markdownlint-cli2.jsonc` übersprungen                                |
 | `.vale.ini`                               | Beratender Prosa-Lint (`npm run lint:prose`), Vokabular in `.vale/`                                                                  |
 
 ### Tests, Bewertung und Abdeckung
 
 | Datei                         | Zweck                                                                                            |
 | ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| `vitest.config.ts`            | jsdom Vitest suite: `npm run test:vitest:ui` (Dashboard `.tsx`, Hooks, memory/skills -Tests)     |
+| `vitest.config.ts`            | jsdom Vitest suite: `npm run test:vitest:ui` (Dashboard `.tsx`, Hooks, memory/skills-Tests)      |
 | `vitest.mcp.config.ts`        | Knoten- Vitest Suite: `npm run test:vitest` (MCP Server, autoCombo, Combo, API `.spec.ts`)       |
 | `vitest.quarantine.config.ts` | Führt die in `config/quality/vitest-exclusions.json` aufgeführten Quarantänedateien aus          |
 | `vitest.e2e-live.config.ts`   | Live-Server- Vitest Suiten (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
@@ -138,29 +138,29 @@ Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `o
 | Datei                             | Zweck                                                                                    |
 | --------------------------------- | ---------------------------------------------------------------------------------------- |
 | `Dockerfile`                      | Mehrstufiges Bild (`builder` → `runner-base` → `runner-web` / `runner-cli*`)             |
-| `Dockerfile.bun`                  | Alternatives Image auf der Bun -Laufzeit (erstellt von `docker-publish.yml`)             |
+| `Dockerfile.bun`                  | Alternatives Image auf der Bun-Laufzeit (erstellt von `docker-publish.yml`)              |
 | `docker-compose.yml`              | Standardmäßiges Verfassen mit Profilen (Basis, Web, CLI, Host, Speicher, Cliproxyapi, …) |
 | `docker-compose.prod.yml`         | Separate Production-Snapshot-Instanz auf Port 20130                                      |
 | `docker-compose.selfhost.yml`     | Ein-Befehl-Loopback-Selbsthost (gepaart mit `.env.selfhost.example`)                     |
 | `docker-compose.ollama-local.yml` | Docker OmniRoute spricht mit einem Host-nativen Ollama                                   |
-| `.dockerignore`                   | Docker -Build-Kontext-Ausschlüsse                                                        |
+| `.dockerignore`                   | Docker-Build-Kontext-Ausschlüsse                                                         |
 | `fly.toml`                        | Fly.io-App-Konfiguration (Port 20128, `/data` Volume)                                    |
 
 ### Sicherheits-, Lieferketten- und Repository-Bots
 
-| Datei                                        | Zweck                                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `.gitleaks.toml`                             | Gitleaks-Secret-Scan-Regeln und Zulassungslisten                                             |
-| `.trivyignore`                               | Akzeptierte Risikounterdrückung für den Container-Image-Scan                                 |
-| `.zizmor.yml`                                | zizmor GitHub Actions security-audit config                                                  |
-| `socket.yml`                                 | Socket.dev-App-Konfiguration (Pfad wird ignoriert; kein CI Gate)                             |
-| `sonar-project.properties`                   | SonarQube/SonarCloud -Projektkonfiguration                                                   |
-| `knip.json`                                  | Nicht verwendete files/exports/deps -Konfiguration knipsen (Feeds `npm run check:dead-code`) |
-| `.size-limit.json`                           | Budgets in Bundle-Größe                                                                      |
-| `.mergify.yml`                               | Merge-Queue-Konfiguration zusammenführen                                                     |
-| `.coderabbit.yaml`                           | CodeRabbit -Überprüfungskonfiguration                                                        |
-| `.cbmignore`                                 | Ignorierliste für den Codeindex codebase-memory-mcp                                          |
-| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorieren Sie Regeln, LF -Zeilenenden für Skripte und kanonische Autorenidentitäten         |
+| Datei                                        | Zweck                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | Gitleaks-Secret-Scan-Regeln und Zulassungslisten                                            |
+| `.trivyignore`                               | Akzeptierte Risikounterdrückung für den Container-Image-Scan                                |
+| `.zizmor.yml`                                | zizmor GitHub Actions security-audit config                                                 |
+| `socket.yml`                                 | Socket.dev-App-Konfiguration (Pfad wird ignoriert; kein CI Gate)                            |
+| `sonar-project.properties`                   | SonarQube/SonarCloud-Projektkonfiguration                                                   |
+| `knip.json`                                  | Nicht verwendete files/exports/deps-Konfiguration knipsen (Feeds `npm run check:dead-code`) |
+| `.size-limit.json`                           | Budgets in Bundle-Größe                                                                     |
+| `.mergify.yml`                               | Merge-Queue-Konfiguration zusammenführen                                                    |
+| `.coderabbit.yaml`                           | CodeRabbit-Überprüfungskonfiguration                                                        |
+| `.cbmignore`                                 | Ignorierliste für den Codeindex codebase-memory-mcp                                         |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorieren Sie Regeln, LF-Zeilenenden für Skripte und kanonische Autorenidentitäten         |
 
 ### Umgebungsvorlagen, Status und Feeds
 
@@ -169,7 +169,7 @@ Neben dem Code, den sie beschreiben, gibt es auch verschachtelte Anleitungen: `o
 | `.env.example`              | Vorlage bei der ersten Installation nach `.env` kopiert; Referenzliste der Umgebungsvariablen |
 | `.env.selfhost.example`     | Vorlage für `docker-compose.selfhost.yml`                                                     |
 | `.env.homolog.example`      | Vorlage für den Homologationsläufer (`npm run homolog`)                                       |
-| `.env.devin-bridge.example` | Beispiel-Env-Datei für das Devin -Bridge-Setup                                                |
+| `.env.devin-bridge.example` | Beispiel-Env-Datei für das Devin-Bridge-Setup                                                 |
 | `.i18n-state.json`          | Inkrementeller Übersetzungsstatus (Quell-Hashes pro Dokument und Gebietsschema)               |
 | `news.json`                 | Lokalisierter Ankündigungs-Feed (Schema v2), der vom Dashboard gelesen wird                   |
 
@@ -220,14 +220,14 @@ src/
 | `app/(dashboard)/dashboard/`                                        | Ein Ordner pro Dashboard-Abschnitt (Anbieter, Kombinationen, Protokolle, Nutzung, Kosten, Cache, Komprimierung, Speicher, Spielplatz, Suchtools, Einstellungen, Tools, …)                              |
 | `app/(dashboard)/home/`                                             | Startbildschirm und seine Widgets                                                                                                                                                                      |
 | `app/docs/`                                                         | Docs Viewer, der die in `source.config.ts` aufgeführten Fumadocs-Abschnitte darstellt                                                                                                                  |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Root-Layout, Root-Eintrag (Weiterleitungen), PWA -Manifest, globales CSS                                                                                                                               |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Root-Layout, Root-Eintrag (Weiterleitungen), PWA-Manifest, globales CSS                                                                                                                                |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Fehlergrenzen und Fallbacks                                                                                                                                                                            |
 
 API Routen folgen `Route → CORS → Zod validation → optional auth → policy → handler`; siehe [ARCHITECTURE.md](ARCHITECTURE.md) und [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
 Die Radarbildschirme sind standardmäßig sichtbar. Die Feed-Synchronisierung beginnt nach der Zustimmung über den Radar- oder Free-Tiers-Bildschirm. Siehe [Radaraktivierung](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/` — -Serverbibliotheken
+### `src/lib/` —-Serverbibliotheken
 
 Ungefähr 90 Unterordner plus ungefähr 90 Module der obersten Ebene. Hauptgruppen:
 
@@ -250,26 +250,26 @@ Ungefähr 90 Unterordner plus ungefähr 90 Module der obersten Ebene. Hauptgrupp
 
 Wissenswerte Top-Level-Module:
 
-| Datei                                                          | Zweck                                                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Antwort-Caching und Idempotenz                                                 |
-| `webhookDispatcher.ts`                                         | HMAC-signierte Webhook-Zustellung                                              |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelmanager                                                                  |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hintergrundüberprüfungen der Anmeldeinformationen und Aktualisierungsschaltung |
-| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Desinfektionsmittel für Streaming-Antworten                                    |
-| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prozesslebenszyklus                                                            |
-| `*.stub.ts`                                                    | Build-Profil-Stubs, die von Aliasen in `next.config.mjs` eingefügt wurden      |
+| Datei                                                          | Zweck                                                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Antwort-Caching und Idempotenz                                                            |
+| `webhookDispatcher.ts`                                         | HMAC-signierte Webhook-Zustellung                                                         |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelmanager                                                                             |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Integritätsprüfungen der Anmeldeinformationen im Hintergrund und Aktualisierungsschaltung |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Desinfektionsmittel für Streaming-Antworten                                               |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prozesslebenszyklus                                                                       |
+| `*.stub.ts`                                                    | Build-Profil-Stubs, die von Aliasen in `next.config.mjs` eingefügt wurden                 |
 
 ### `src/lib/db/` — Datenbank
 
-| Weg                   | Zweck                                                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` Singleton (WAL Journaling)                                                                                                 |
-| `db/migrations/`      | Nummerierte, idempotente `.sql` Migrationen (291 Dateien zum Zeitpunkt des Schreibens; `check-migration-numbering.mjs` -Guards-Nummerierung) |
-| `db/migrationRunner/` | Migrationsläufer                                                                                                                             |
-| `db/adapters/`        | SQLite -Treiberadapter (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                     |
-| `db/repositories/`    | SQLite -Repository-Implementierungen (Combos, Playground-Voreinstellungen, Routing-Konfiguration)                                            |
-| `db/<domain>.ts`      | Etwa 231 Domänenmodule (Anbieter, Combos, apiKeys, Einstellungen, Nutzung, …) — importiert diese immer direkt                                |
+| Weg                   | Zweck                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` Singleton (WAL Journaling)                                                                                                |
+| `db/migrations/`      | Nummerierte, idempotente `.sql` Migrationen (291 Dateien zum Zeitpunkt des Schreibens; `check-migration-numbering.mjs`-Guards-Nummerierung) |
+| `db/migrationRunner/` | Migrationsläufer                                                                                                                            |
+| `db/adapters/`        | SQLite-Treiberadapter (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                     |
+| `db/repositories/`    | SQLite-Repository-Implementierungen (Combos, Playground-Voreinstellungen, Routing-Konfiguration)                                            |
+| `db/<domain>.ts`      | Etwa 231 Domänenmodule (Anbieter, Combos, apiKeys, Einstellungen, Nutzung, …) — importiert diese immer direkt                               |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -284,7 +284,7 @@ Wissenswerte Top-Level-Module:
 | `server/ws/`                                                   | Live-Dashboard WebSocket Server                                                                                                                             |
 | `shared/components/`                                           | Dashboard-Komponenten und Adapter über `packages/ui-kit` — siehe [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                       |
 | `shared/constants/`                                            | Anbieterkatalog (`providers.ts`), Routing-Strategien, CLI Tools, Icon Map, Upstream-Header-Denylist, …                                                      |
-| `shared/validation/`                                           | Zod -Schemas und Validierungshelfer                                                                                                                         |
+| `shared/validation/`                                           | Zod-Schemas und Validierungshelfer                                                                                                                          |
 | `shared/utils/`                                                | Leistungsschalter, API-Schlüsselauthentifizierung, Abruf-Timeouts, Feature-Flags, …                                                                         |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chat-Zugangs-Middleware, Netzwerk-Helfer, Client-Services, React Hooks                                                                                      |
 
@@ -560,8 +560,9 @@ Vollständige Matrix: `CONTRIBUTING.md` → „Running Tests“ und [COVERAGE_PL
 | Weg                                                | Zweck                                                                                                              |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Helm-Diagramm (`Chart.yaml`, `values.yaml`, Vorlagen für Bereitstellung, Service, Ingress, PVC, Secret, Configmap) |
-| `deploy/kubernetes/base/`                          | Kustomize-Basis (Namespace, Bereitstellung, Dienst, PVC, configmap, `secret.example.yaml`)                         |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Clusterspezifische Overlays (Eingang, Speicherklasse, Ressourcen, Sonden)                                          |
+| `deploy/kubernetes/base/`                          | Kustomize-Basis (Namespace, Bereitstellung, Dienst, PVC, configmap, Netzwerkrichtlinie, `secret.example.yaml`)     |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Clusterspezifische Overlays (Speicherklasse, Ressourcen, Sonden)                                                   |
+| `deploy/kubernetes/components/`                    | Opt-in-Ingress für ingress-nginx oder Traefik, jeweils mit seiner NetworkPolicy Zulassungsregel                    |
 
 Siehe [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

@@ -64,7 +64,7 @@ Kao i ostali popisi na ovoj stranici, mijenja samo oglas: svaki skriveni ID i da
 
 ## Dobavljač u nazivima modela (`catalogProviderInName`)
 
-Opt-in boolean, `false` prema zadanim postavkama, za klijente koji prikazuju samo `name` modela i stoga ne mogu reći na kojeg pružatelja red usmjerava (#20369, #4516). Kada je `true`, `name` svakog reda pružatelja u javnom popisu završava sa ` · <Provider>`, na primjer `Claude Haiku 5.5 · OpenRouter`. Za ovu oznaku treba biti omogućena zastavica `MODEL_CATALOG_INCLUDE_NAMES`, koja je zadana. Kada je ta zastavica onemogućena, popis uklanja `name` iz svakog retka, tako da se sufiks ne pojavljuje čak ni kada je `catalogProviderInName` istinit.
+Opt-in boolean, `false` prema zadanim postavkama, za klijente koji prikazuju samo `name` modela i stoga ne mogu reći na kojeg pružatelja red usmjerava (#20369, #4516). Kada je `true`, `name` svakog reda pružatelja u javnom popisu završava razmakom nakon kojeg slijedi `· <Provider>`, na primjer `Claude Haiku 5.5 · OpenRouter`. Za ovu oznaku treba biti omogućena zastavica `MODEL_CATALOG_INCLUDE_NAMES`, koja je zadana. Kada je ta zastavica onemogućena, popis uklanja `name` iz svakog retka, tako da se sufiks ne pojavljuje čak ni kada je `catalogProviderInName` istinit.
 
 Uključite ga** Postavke → Usmjeravanje → Modeli API popis** , ili sa `PATCH /api/settings {"catalogProviderInName": true}`.
 

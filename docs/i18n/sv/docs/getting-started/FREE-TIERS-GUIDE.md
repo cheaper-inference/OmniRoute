@@ -29,13 +29,13 @@ Dessa leverantörer har en återkommande, nyckelfri eller obegränsad sökväg f
 | ----------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 och andra                                     | Reviderad katalog uppskattar en delad månatlig pool på 25 000 token                                            | OAuth/account flöde; ToS flaggade `avoid` i katalogen              |
 | **Pollinering**   | Aktuell nyckelfri modelluppsättning; vissa tidigare modeller har utgått eller nyckelkrävs | Nyckellös; ingen publicerad token cap                                                                          | Inga leverantörsuppgifter för de nyckellösa modellerna             |
-| **Cloudflare AI** | Arbetare AI katalog                                                                       | Reviderad pool uppskattar ~ 23M tokens/month från publicerade användningsenheter (katalog granskad 2026-11-23) | Cloudflare konto och API -uppgifter                                |
-| **Gemini**        | Gemini Flash-familjen                                                                     | Variabla project/model hastighetsgränser; inget fast månatligt symboliskt bidrag ingår i rubriken              | Google AI Studio API nyckel; kontrollera projektets aktiva gränser |
+| **Cloudflare AI** | Arbetare AI katalog                                                                       | Reviderad pool uppskattar ~ 23M tokens/month från publicerade användningsenheter (katalog granskad 2026-11-23) | Cloudflare konto och API-uppgifter                                 |
+| **Gemini**        | Gemini Flash familj                                                                       | Variabla project/model hastighetsgränser; inget fast månatligt symboliskt bidrag ingår i rubriken              | Google AI Studio API nyckel; kontrollera projektets aktiva gränser |
 | **Groq**          | modellerna Llama, GPT-OSS och Qwen                                                        | Reviderad pool uppskattar ~ 24M tokens/month (4 per modell caps, katalog granskad 2026-11-23)                  | Groq API nyckel; taxegränser gäller                                |
 
 ### Registreringsbidrag och leverantörsspecifika krediter
 
-Dessa leverantörer erbjuder registreringsbidrag eller kampanjkrediter, med förbehåll för deras behörighetsregler. Som verifierad 2026-10-08 kräver [Cerebras prissättning](https://www.cerebras.ai/pricing) en betalningsmetod för en engångskredit på 5 USD som löper ut efter 30 dagar; det är inte en återkommande tokenkvot. [Prisgränserna Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) varierar beroende på projekt, modell och nivå, så de omvandlas inte till ett garanterat månatligt tokenbidrag.
+Dessa leverantörer erbjuder registreringsbidrag eller kampanjkrediter, med förbehåll för deras behörighetsregler. Som verifierats 2026-10-08 kräver [Cerebras prissättning](https://www.cerebras.ai/pricing) en betalningsmetod för en engångskredit på 5 USD som upphör efter 30 dagar; det är inte en återkommande tokenkvot. [Prisgränserna Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) varierar beroende på projekt, modell och nivå, så de omvandlas inte till ett garanterat månatligt tokenbidrag.
 
 | Leverantör    | Gratis krediter                                                           | Modeller                    | Hur man får                                                  |
 | ------------- | ------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------ |
@@ -48,8 +48,8 @@ Dessa leverantörer erbjuder registreringsbidrag eller kampanjkrediter, med för
 
 Dessa leverantörer har** gratis nivåer** med specifika gränser:
 
-| Leverantör                     | Gratis gräns                                                                                  | Modeller                                | Bäst för |
-| ------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------- | -------- |
+| Leverantör                     | Gratis gräns                                                                                  | Bäst för                                |
+| ------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------- |
 | **GitHub modeller**            | Reviderad delad pool uppskattar ~ 18M tokens/month                                            | Bred modellutvärdering                  |
 | **Kramar ansikte**             | Liten återkommande månadspool                                                                 | Experiment och modellvariation          |
 | **OpenRouter gratis modeller** | Delad pool med begränsad begäran; valfri engångspåfyllning ökar den återkommande ersättningen | Bred reservkatalog                      |

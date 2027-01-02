@@ -4,67 +4,44 @@
 
 ---
 
-# Socket.dev / supply-chain pronalaženje potvrde (attestation)
+> **Napomena o obimu:** `socket.yml` konfigurira Socket.dev skeniranje npm artefakta nakon objavljivanja na strani registra (ignorirajte putanje za sadržaj koji se ne otprema kao što su `tests/`, `docs/` i izvještaji o izgradnji). Ne povezuje CI/PR kapiju spajanja — nema toka rada u `.github/workflows`, nema `package.json` skripte i ne poziva `Makefile` cilj Socket.dev.
 
-Ovaj dokument je potvrda koju je napisao održavatelj za šest
-pronalaženja `AI-detected potential malware` (potencijalni zlonamjerni softver detektovan AI-jem) podnesenih protiv `omniroute@3.8.5` i
-mjera ublažavanja primijenjenih u `omniroute@3.8.6`. On postoji kako bi:
+Ovaj dokument je potvrda koju je autor održavao za šest `AI-detected potential malware` nalaza podignutih protiv `omniroute@3.8.5` i ublažavanja primijenjena u `omniroute@3.8.6`. Postoji tako:
 
-1. Operateri sigurnosnih cjevovoda (security-pipeline) imali jedinstvenu referencu koju mogu citirati kada trebaju
-   evaluirati pronalaženja u odnosu na stvarni izvorni kod.
-2. Budući AI skeneri mogli prepoznati tvrdnju potpisanu od strane održavatelja da je svaka
-   označena putanja namjerna, opcionalna i dokumentovana.
-3. Imali pisani zapis o tome _zašto_ je svako mjesto poziva oblikovano na taj način —
-   kako budući refaktoring slučajno ne bi ponovo uveo otisak (fingerprint) koji
-   je namjerno uklonjen.
+1. Operateri sigurnosnog cevovoda imaju jednu referencu koju treba da citiraju kada treba da procene nalaze u odnosu na stvarni izvor.
+2. Budući AI skeneri mogu pokupiti tvrdnju potpisanu od strane održavatelja da je svaka označena putanja namjerna, uključena i dokumentirana.
+3. Imamo pisani zapis o tome _zašto_ je svako mjesto poziva oblikovano na način na koji je — tako da budući refaktor ne bi slučajno ponovo uveo otisak prsta koji je namjerno uklonjen.
 
-Ako upravljate skenerom koji ponovo označi bilo koje od mjesta poziva navedenih ispod nakon što su
-v3.8.6 mjere ublažavanja puštene, molimo otvorite issue sa tragom skeniranja i
-mi ćemo proširiti potvrdu ovdje.
+Ako koristite skener koji ponovo označava bilo koju od dolje navedenih lokacija za pozive nakon što su isporučene ublažavanja v3.8.6, otvorite problem sa praćenjem skeniranja i mi ćemo ovdje proširiti atest.
 
 ---
 
 ## §1 — MITM root-CA instalacija (`77484.js`)
 
-**Izvorni fajlovi**:
+**Izvorni fajlovi** :
 
-- `src/mitm/cert/install.ts` — javne funkcije `installCert()` / `uninstallCert()`,
-  po-platformi `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — zajednički `execFile` / `spawn` / PowerShell
-  pomoćne funkcije koje koriste putanje instalacije.
+- `src/mitm/cert/install.ts` — javni `installCert()` / `uninstallCert()`, `installCertWindows/Mac/Linux` po platformi.
+- `src/mitm/systemCommands.ts` — dijeljeni `execFile` / `spawn` / PowerShell pomoćnici koje koriste instalacijske staze.
 
-**Okidač**: korisnik klikne "Enable MITM proxy" u lokalnoj kontrolnoj ploči na
-`/dashboard/cli-tools/mitm`. Ruta je isključivo loopback — pogledajte tvrdo pravilo #17 u
-`CLAUDE.md` i `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Curenje
-JWT-a izloženog putem tunela **ne može** aktivirati ovu putanju koda.
+**Trigger** : korisnik pokreće MITM server na lokalnoj kontrolnoj tabli, na `/dashboard/tools/agent-bridge` ili na Antigravity kartici `/dashboard/cli-code/antigravity`, ili klikne** Trust Cert** na prvoj stranici. Rute su samo lokalne — vidi tvrdo pravilo #17 u `CLAUDE.md` i `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT koji je procurio izložen kroz tunel** ne mogu** pokrenuti ovu putanju koda.
 
-**Izvršene privilegovane operacije (po platformi)**:
+**Izvršene privilegovane operacije (po platformi)** :
 
-| OS                     | Komanda(e)                                                                                                        |
+| OS                     | naredba(e)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` putem UAC-a                                                                      |
+| Windows                | `certutil -addstore Root <cert>` preko UAC                                                                        |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | ažuriranje NSS DB-a po profilu putem `certutil -d sql:<profile>`                                                  |
+| Linux+Firefox/Chromium | po profilu NSS DB ažuriranje putem `certutil -d sql:<profile>`                                                    |
 
-Ovo su iste komande koje koriste `mitmproxy`, Charles Proxy, Fiddler i
-Caddy. Činjenica da one postoje u OmniRoute-u je dokumentovana u
-`docs/security/STEALTH_GUIDE.md`.
+Ovo su iste komande koje koriste `mitmproxy`, Charles Proxy, Fiddler i Caddy. Činjenica da postoje u OmniRoute dokumentovana je na `docs/security/STEALTH_GUIDE.md`.
 
-**v3.8.6 ublažavanje**:
+**v3.8.6 ublažavanje** :
 
-- `runElevatedPowerShell()` više ne koristi `-EncodedCommand <base64utf16le>`.
-  Povisao payload se zapisuje u privremeni `.ps1` fajl po pozivu (mode 0o600,
-  unutar privatnog `mkdtempSync` direktorija) i referencira se putem `-File`.
-  Fajl se uklanja u `finally` bloku. Ovo uklanja tipičan
-  base64-elevation-via-PowerShell otisak koji je označio AI
-  klasifikator Socket.dev-a.
-- `installCertWindows` sadrži inline `SECURITY-AUDITOR-NOTE:` blok
-  koji upućuje ovdje.
+- `runElevatedPowerShell()` više ne koristi `-EncodedCommand <base64utf16le>`. Povišeni korisni teret se upisuje u privremenu `.ps1` datoteku po pozivu (režim 0o600, unutar privatnog `mkdtempSync` direktorija) i referencira preko `-File`. Datoteka je prekinuta u `finally`. Ovo uklanja base64-elevation-via-PowerShell otisak prsta iz udžbenika označen sa Socket.dev-ovim AI klasifikatorom.
+- `installCertWindows` nosi inline `SECURITY-AUDITOR-NOTE:` blok koji pokazuje ovdje.
 
-**Zašto to zadržavamo**: MITM proxy je dokumentovana funkcija koju koriste
-`docs/security/STEALTH_GUIDE.md` i `docs/frameworks/MITM-PROXY.md`. Uklanjanje
-njege bi pokvarilo set funkcija agent-bridge-a.
+**Zašto ga čuvamo** : MITM proxy je dokumentirana karakteristika koju koriste `docs/security/STEALTH_GUIDE.md` i `docs/frameworks/AGENTBRIDGE.md`. Uklanjanjem bi se prekinuo skup karakteristika agent-bridge.
 
 ---
 

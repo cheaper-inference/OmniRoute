@@ -230,12 +230,12 @@ Nainštalujte 9Router z npm. Vytvorí `DATA_DIR/services/9router/` s vlastným `
 
 **Odpovede:**
 
-| Stav  | Popis                                                         |
-| ----- | ------------------------------------------------------------- |
-| `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }`        |
-| `400` | Neplatné telo žiadosti (zlyhanie overenia Zod )               |
-| `409` | Už sa inštaluje (uzamknutý)                                   |
-| `500` | Inštalácia npm zlyhala — pozri `message` pre priateľskú chybu |
+| Stav  | Popis                                                      |
+| ----- | ---------------------------------------------------------- |
+| `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }`     |
+| `400` | Neplatné telo žiadosti (zlyhanie overenia Zod )            |
+| `409` | Už sa inštaluje (uzamknutý)                                |
+| `500` | npm install zlyhala — pozri `message` pre priateľskú chybu |
 
 **Poznámky:** Používa `execFile('npm', [...])` — bez shellu, bez interpolácie (tvrdé pravidlo #13). chyby EACCES sa zobrazujú ako priateľské správy.
 
@@ -298,7 +298,7 @@ Ekvivalent `stop()` potom `start()` pod zámkom operácie.
 
 #### `POST /api/services/9router/update`
 
-Aktualizuje 9Router na novšiu verziu npm. Ak je služba spustená, najskôr sa zastaví, spustí sa inštalácia npm (inštalácia novšej verzie na mieste) a potom sa služba reštartuje.
+Aktualizuje 9Router na novšiu verziu npm. Ak je služba spustená, najskôr sa zastaví, spustí sa npm install (inštalácia novšej verzie na mieste) a potom sa služba reštartuje.
 
 **Telo žiadosti** (všetky voliteľné):
 
@@ -470,6 +470,16 @@ Bifrost je backend prenosovej brány Go AI (`@maximhq/bifrost`). Používa rovna
 | `GET`  | `/api/services/bifrost/logs`       | SSE log tail (prostredníctvom zdieľanej dynamickej trasy `[name]/logs` ) |
 
 **Smerovanie kabeláže:** Keď `BIFROST_BASE_URL` nie je nastavené a je spustená kontrolovaná inštancia Bifrost, `getBifrostRoutingConfig()` (v `routingBackend.ts`) automaticky použije `http://127.0.0.1:{port}` ako základ prenosu URL. Explicitné `BIFROST_BASE_URL` env má vždy prednosť.
+
+**Požiadavky, ktoré zostávajú v natívnom kanáli:** Bifrost si vyberie svoj vlastný účet poskytovateľa. Žiadosti, ktoré vyžadujú účet alebo záznamy OmniRoute obsluhuje samotný OmniRoute. Na `/v1/chat/completions` a `/v1/messages` nesú hlavičku `X-Routing-Fallback: bifrost-ineligible`, aj keď `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- je zapnutý prepínač redakcie (požiadavka PII, odpoveď PII alebo poverenia);
+- je aktívny globálny hák predbežnej žiadosti alebo doplnok;
+- kľúč má odhlásenie alebo požiadavka nesie `x-omniroute-no-log`;
+- model je kombinácia alebo trasa `auto`, alebo kľúč alebo požiadavka opravuje iný model;
+- kľúč API má povolené alebo preferované účty, outbound proxy, kvóty, limit na simultánne relácie, rozpočet (vlastný, jeho skupiny alebo jeho tímu), limit tokenov alebo minútovú alebo mesačnú kvótu kľúča.
+
+Takáto žiadosť vyžaduje účet poskytovateľa v OmniRoute; účet, ktorý existuje len v konfigurácii Bifrost, ho neobsluhuje. Pred privolaním postranného vozíka sa skontrolujú modely, koncové body, plán a limity požiadaviek kľúča.
 
 ---
 

@@ -43,19 +43,20 @@ Protože jde o odhad:
 Náklady pocházejí ze sloučené cenové tabulky v [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts) v tomto pořadí priority (** nejvyšší první** ):
 
 1. **Uživatelské přepisy** ceny — nastavené na řídicím panelu nebo prostřednictvím `PATCH /api/pricing` (jmenný prostor `pricing` ).
-2. **synchronizace modelů.dev** — ceny načtené z `https://models.dev/api.json` (jmenný prostor `models_dev_pricing` ).
-3. **synchronizace LiteLLM** ceny — získané z veřejného `model_prices_and_context_window.json` LiteLLM(jmenný prostor `pricing_synced` ).
-4. **Pevně zakódované výchozí hodnoty** sazby — dodávané v [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+2. **Katalog poskytovatele** — cena, kterou poskytovatel zveřejňuje pro svůj vlastní model v `/v1/models`, uloženou se seznamem modelů při importu nebo synchronizaci. Pouze pro poskytovatele, jejichž záznam v registru nastavuje `catalogPricing`, protože katalogy se neshodují na jednotce. Dnes je to FreeTheAi. Když účty vidí různé ceny pro model, použije se nejvyšší sazba každého druhu.
+3. **synchronizace modelů.dev** — ceny načtené z `https://models.dev/api.json` (jmenný prostor `models_dev_pricing` ).
+4. **synchronizace LiteLLM** ceny — získané z veřejného `model_prices_and_context_window.json` LiteLLM(jmenný prostor `pricing_synced` ).
+5. **Pevně zakódované výchozí hodnoty** sazby — dodávané v [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-Pro stejné provider/model hodnoty z vrstev s vyšší prioritou přepisují odpovídající pole v nižších vrstvách; pole nepřítomná v horní vrstvě mohou stále pocházet z nižší vrstvy. Pořadí je pevné, i když jsou obě nezávislé synchronizační úlohy spuštěny současně. `GET /api/pricing?includeSources=1` vrátí `pricing` a `sourceMap`, jejichž popisky pro model (`user`, `modelsDev`, `litellm`, `default`) označují vrstvu s nejvyšší prioritou obsahující daný model.
+Pro stejné provider/model hodnoty z vrstev s vyšší prioritou přepisují odpovídající pole v nižších vrstvách; pole nepřítomná v horní vrstvě mohou stále pocházet z nižší vrstvy. Pořadí je pevné, i když jsou obě nezávislé synchronizační úlohy spuštěny současně. `GET /api/pricing?includeSources=1` vrátí `pricing` a `sourceMap`, jejichž popisky podle modelu (`user`, `catalog`, `modelsDev`, `litellm`, `default`) identifikují vrstvu s nejvyšší prioritou obsahující daný model.
 
 **synchronizace LiteLLM** je přihlášení, ve výchozím nastavení zakázáno. Jeho proměnné prostředí (viz [`.env.example`](../../.env.example) ) jsou:
 
-| Env var                 | Výchozí   | Účel                                                                                |
-| ----------------------- | --------- | ----------------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Povolit synchronizaci cen LiteLLM na pozadí.                                        |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Interval synchronizace v sekundách (denně).                                         |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Výběr zdroje pouze pro tuto synchronizaci; aktuálně je podporována pouze `litellm`. |
+| Env var                 | Výchozí   | Účel                                                                                 |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------ |
+| `PRICING_SYNC_ENABLED`  | `false`   | Povolit synchronizaci cen LiteLLM na pozadí.                                         |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Interval synchronizace v sekundách (denně).                                          |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Výběr zdroje pouze pro tuto synchronizaci; `litellm` a `freetheai` jsou podporovány. |
 
 **synchronizace modelů.dev** je oddělená od synchronizace LiteLLM a je také ve výchozím nastavení zakázána. Povolte ji v Nastavení (synchronizace modelů.dev) nebo použijte tyto proměnné:
 
@@ -94,12 +95,12 @@ Náklady upřednostňují přesný poplatek nahlášený poskytovatelem (`provid
 
 ### OCR a vložení
 
-- Úspěšné požadavky `/v1/ocr` používají upstream `usage_info.pages_processed`, nikoli požadovaný rozsah stránek nebo počet vrácených objektů stránky. Odhad je stran × `ocr_cost_per_page` (absolutní USD/page,** ne** USD/million).
+- Úspěšné požadavky `/v1/ocr` používají upstream `usage_info.pages_processed`, nikoli požadovaný rozsah stránek nebo počet vrácených objektů stránky. Odhad je × `ocr_cost_per_page` (absolutní USD/page,** ne** USD/million).
 - Požadavky s anotací dokumentu nebo ohraničovacího rámečku vyžadují samostatný tarif `ocr_cost_per_annotated_page`. Bez toho zůstávají náklady neznámé; běžný tarif OCR není tiše nahrazen.
 - LiteLLM sync mapuje své pole `annotation_cost_per_page` proti proudu na `ocr_cost_per_annotated_page`, přičemž zachovává absolutní hodnotu USD/page a záznamy pouze pro anotaci, včetně explicitní nuly. Dodané kanonické pole má přednost; neplatné hodnoty aliasů jsou ignorovány. Přepisy uživatelských cen si zachovávají svou běžnou prioritu. Viz [cenové klíče OCR společnosti LiteLLM](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
 - Použití OCR ukládá počet stránek, jednotkovou cenu, vypočítanou cenu USD, klíč API a vybrané připojení. Stránky nejsou nikdy reprezentovány jako tokeny. Protokoly hovorů obsahují fakturační metadata, nikoli dokument URLs, PDF bajty nebo extrahovaný text.
 - Úspěšné požadavky `/v1/embeddings` zaznamenají jeden řádek využití na fyzickou dávku, včetně samostatných dávek dokončených za stejnou milisekundu. Poplatky nahlášené poskytovatelem mají přednost před tokenovými odhady; kombinované obaly neúčtují žádný poplatek.
-- Tyto poplatky zahrnují historii využití, analýzu nákladů, okna provider/account, limity výdajů na klíč API, knihu nákladů na požadavky a denní souhrny využití. Klíče bez protokolu zachovávají numerické účtování bez zachování zdrojového textu.
+- Tyto poplatky zahrnují historii využití, analýzu nákladů, okna provider/account, limity výdajů na klíč API, knihu nákladů na požadavky a denní souhrny využití. Klíče bez protokolu zachovávají číselné účtování bez zachování zdrojového textu.
 - Chybí využití nebo tarify** neznámý** , není zdarma: hlavička response-cost je vynechána a stávající zásada používání bez ceny platí pro omezené klíče API. Explicitně nakonfigurované nulové sazby zůstávají v platnosti s nulovými náklady.
 
 Toto je pouze dopředné účetnictví. Stará volání OCR/embedding, která nikdy nezapsala historii použití, nelze z této migrace rekonstruovat. Katalogové odhady jsou odhady USD, nikoli faktury, a nezahrnují převod měn, daně ani slevy.
@@ -107,7 +108,7 @@ Toto je pouze dopředné účetnictví. Stará volání OCR/embedding, která ni
 ### Řeč a obrazy
 
 - Úspěšné pokusy `/v1/audio/transcriptions`, `/v1/audio/speech` a generování obrázků sdílejí numerické účetnictví. Přímé a kombinované hovory nesou klíč API volajícího a vybrané spojení; kombinovaný obal nikdy nepřidá druhý debet.
-- Poskytovatelem hlášená USD vítězí nad katalogovým odhadem, včetně explicitního nulového poplatku. OpenRouterJSON `usage.cost` je normalizováno na `cost_usd`. Jinak měřené tokeny používají ceny tokenů, sekundy přepisu používají ceny za sekundu, hlasový vstup používá počty znaků Unicode a obrázky s pevnou cenou používají skutečně vrácené číslo, nikoli požadované `n`.
+- Poskytovatelem hlášená USD vítězí nad katalogovým odhadem, včetně explicitního nulového poplatku. OpenRouter JSON `usage.cost` je normalizováno na `cost_usd`. Jinak měřené tokeny používají ceny tokenů, sekundy přepisu používají ceny za sekundu, hlasový vstup používá počty znaků Unicode a obrázky s pevnou cenou používají skutečně vrácené číslo, nikoli požadované `n`.
 - Binární OpenRouter TTS nemá tělo použití JSON. Po dokončení zvuku nebo zrušení volajícího se OmniRoute zeptá na své generování ID na** stejný** nakonfigurovaný původ OpenRouter. Požadavek EU se nikdy nevrací zpět ke globálnímu původu. Toto je omezené vyhledávání pouze pro čtení; syntéza se pro účetnictví znovu nezkouší. Fakturační záznamy se mohou objevit po dokončení zvuku: opakování vyhledávání běží na pozadí po dobu až 52 sekund, včetně síťových uzávěrek.
 - Během tohoto vyhledávání má zvuková odpověď `X-OmniRoute-Cost-Status: pending` a žádnou hlavičku nákladů na odpověď. Jeho konečný poplatek se po odsouhlasení objeví v historii používání, analýze a hlavní knize. Pokud metadata nejsou k dispozici, použije se konfigurovaný snímek tarifu; jinak cena zůstává neznámá.
 - Počty sekund, znaků a obrázků mají samostatná pole fakturačních jednotek, nikdy ne falešné počty tokenů. Účetnictví zachovává pouze numerické použití, nikoli text řeči, přepisy nebo bajty obrázků. Stávající výjimky týkající se neplacených obrázků se nemění: skutečně chybějící tarif pro obrázky nově nezamyká omezený klíč a odpověď vynechává hlavičku nákladů místo toho, aby prohlásila hovor za bezplatný. Selhání obchodu s cenami stále uchovává důkazy o použití pro vynucení, které bylo ukončeno selháním.
@@ -118,48 +119,29 @@ Toto je pouze dopředné účetnictví. Stará volání OCR/embedding, která ni
 
 ## Dashboard: stránka Náklady
 
-Stránka **Náklady** se nachází na adrese `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Jejím hlavním zobrazením je karta **Přehled nákladů**
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-která načítá veškerá data z `GET /api/usage/analytics`.
+The** Náklady** stránka žije na `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Jeho hlavním pohledem je** Přehled nákladů** tab (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), který načte vše ze `GET /api/usage/analytics`.
 
-Co zobrazuje:
+Co ukazuje:
 
-- **Dlaždice výdajů** — odhadované výdaje za _dnešek (1d)_, _7d_, _30d_ a vybrané
-  období. Volba rozsahu: `7d`, `30d`, `90d`, `all`.
-- **Hlavní metriky** — požadavky v daném období, aktivní poskytovatelé, aktivní modely,
-  průměrné náklady na požadavek.
-- **Průzkumník nákladů** — řaditelná a filtrovatelná tabulka seskupená podle
-  **poskytovatele**, **modelu**, **API klíče**, **účtu** nebo **úrovně služby**,
-  s náklady, požadavky, tokeny, průměrnými náklady na požadavek a procentuálním
-  podílem na celku.
-- **Využití tokenů** — celkový počet / vstupní / výstupní tokeny a poměr vstupů
-  k výstupům.
-- **Efektivita směrování** — počet přepnutí na záložní variantu, míra těchto přepnutí
-  a pokrytí požadovaných modelů.
-- **Měsíční prognóza** — odhaduje výdaje na konci měsíce podle nedávného denního
-  průměru.
-- **Porovnání období** — procentuální změna mezi první a druhou polovinou období.
-- **Grafy** — denní vývoj nákladů, podíl poskytovatelů (výsečový graf), nejvýznamnější
-  poskytovatelé, nejpoužívanější modely, náklady podle API klíče, náklady podle účtu,
-  týdenní vzorec využití a teplotní mapa aktivity.
-- **Export** — stažení aktuálního období ve formátu **CSV** nebo **JSON** (tlačítka se
-  zobrazí, jakmile jsou k dispozici údaje s nenulovými náklady).
+- **Strávit dlaždice** — odhadovaná útrata za _Today (1d)_, _7d_, _30d_ a vybrané okno. Volič rozsahu: `7d`, `30d`, `90d`, `all`.
+- **Metriky titulků** — požadavky v okně, aktivní poskytovatelé, aktivní modely, průměrná cena za požadavek.
+- **Průzkumník nákladů** — a sortable/filterable tabulka seskupená podle** poskytovatel** ,** model** ,**API klíč** ,** účet** nebo** úroveň služeb** , s náklady, požadavky, tokeny, prům cost/request a podílem na celkovém %.
+- **Použití tokenu** — celkové / vstupní / výstupní tokeny a poměr vstup:výstup.
+- **Efektivita směrování** — nouzový počet, nouzová četnost a pokrytí požadovaného modelu.
+- **Měsíční předpověď** — dosavadní útrata za tento měsíc plus nedávný denní průměr za každý zbývající den v měsíci.
+- **Srovnání období** — % změny mezi první a druhou polovinou okna.
+- **Grafy** Trend denních nákladů —, podíl poskytovatele (koláč), nejlepší poskytovatelé, nejlepší modely, náklady podle klíče API, náklady podle účtu, týdenní vzor používání a teplotní mapa aktivity.
+- **Vývozní** — stáhnout aktuální okno jako**CSV** nebo**JSON** (tlačítka se objeví, jakmile jsou k dispozici nenulové údaje o nákladech).
 
-Pokud neexistuje žádný provoz s přiřazenou cenou, řádky se místo `$0` zobrazí se
-štítkem „Starší / zdarma“, což odpovídá modelu sledování úspor.
+Pokud neexistuje žádný placený provoz, řádky se vykreslí jako štítek „Starší / Zdarma“ namísto `$0`, což odráží model sledování úspor.
 
-### Související podstránky Nákladů
+### Podstránky souvisejících nákladů
 
-Oblast Náklady také obsahuje následující stránky (všechny pod `/dashboard/costs/`):
+Oblast Náklady také hostí (vše pod `/dashboard/costs/`):
 
-- **Ceny** (`/dashboard/costs/pricing`) — zobrazení a přepsání cen jednotlivých modelů
-  (vykresluje sdílenou kartu Ceny).
-- **Rozpočet** (`/dashboard/costs/budget`) — nastavení limitů výdajů pro jednotlivé
-  rozsahy (vykresluje sdílenou kartu Rozpočet).
-- **Sdílení kvót** (`/dashboard/costs/quota-share`) — fondy sdílených kvót a zobrazení
-  rychlosti čerpání.
+- **Ceny** (`/dashboard/costs/pricing`) — zobrazení a přepsání cen za model (vykreslí sdílenou kartu Ceny).
+- **Rozpočet** (`/dashboard/costs/budget`) — nastaví limity výdajů na rozsah (vykreslí sdílenou kartu Rozpočet).
+- **Sdílení kvóty** (`/dashboard/costs/quota-share`) — fondy sdílených kvót a zobrazení s rychlostí vypalování.
 
 ---
 
@@ -169,14 +151,16 @@ Všechny tyto vyžadují oprávnění pro správu (loopback/JWT, via `requireMan
 
 ### Analýza využití a nákladů
 
-| Metoda | Koncový bod              | Účel                                                                                                                                                       |
-| ------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/usage/analytics`   | Úplná analýza cost/usage : souhrn, denní trend, podle provider/model/API key/account/tier. Dotaz: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`  | `/api/usage/utilization` | Využití kvót na poskytovatele v průběhu času. Dotaz: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                          |
-| `GET`  | `/api/usage/history`     | Nezpracované řádky historie využití.                                                                                                                       |
-| `GET`  | `/api/usage/call-logs`   | Protokoly hovorů podle požadavku (model, tokeny, cena, latence, stav).                                                                                     |
-| `GET`  | `/api/usage/quota`       | Stav kvóty poskytovatele.                                                                                                                                  |
-| `GET`  | `/api/usage/proxy-logs`  | Protokoly požadavků proxy.                                                                                                                                 |
+| Metoda | Koncový bod              | Účel                                                                                                                                                                      |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/usage/analytics`   | Úplná analýza cost/usage : souhrn, denní trend, podle provider/model/API key/account/tier. Dotaz: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`  | `/api/usage/utilization` | Využití kvót na poskytovatele v průběhu času. Dotaz: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                         |
+| `GET`  | `/api/usage/history`     | Nezpracované řádky historie využití.                                                                                                                                      |
+| `GET`  | `/api/usage/call-logs`   | Protokoly hovorů podle požadavku (model, tokeny, cena, latence, stav).                                                                                                    |
+| `GET`  | `/api/usage/quota`       | Stav kvóty poskytovatele.                                                                                                                                                 |
+| `GET`  | `/api/usage/proxy-logs`  | Protokoly požadavků proxy.                                                                                                                                                |
+
+`billingType` je `all` (výchozí), `api` nebo `subscription` a stránka Analytics má stejnou volbu. `subscription` pokrývá paušální plány, webové relace, přihlášení OAuth a ClinePass. `api` pokrývá vše ostatní, včetně Cline a Kilo Code, které utrácejí předplacené kredity i poté, co se přihlásíte. Archivované dny nemají žádné spojení, takže je klasifikuje sám poskytovatel: provoz z klíče API na Codex se počítá jako `api`, dokud není jeho den archivován, a poté jako `subscription`.
 
 ### Rozpočty
 
@@ -192,7 +176,7 @@ Všechny tyto vyžadují oprávnění pro správu (loopback/JWT, via `requireMan
 
 | Metoda   | Koncový bod             | Účel                                                                                                                                                              |
 | -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | Sloučené čtyřvrstvé ceny (uživatel, models.dev, LiteLLM, výchozí nastavení). `?includeSources=1` vrátí `pricing` + `sourceMap`.                                   |
+| `GET`    | `/api/pricing`          | Sloučené pětivrstvé ceny (uživatel, katalog poskytovatelů, models.dev, LiteLLM, výchozí hodnoty). `?includeSources=1` vrátí `pricing` + `sourceMap`.              |
 | `PATCH`  | `/api/pricing`          | Přepsat cenu pro `{ provider: { model: { input, output, cached, … } } }`.                                                                                         |
 | `DELETE` | `/api/pricing`          | Odebrat přepsání uživatelských cen (volitelně s rozsahem podle `?provider=&model=`); synchronizované sazby nebo vestavěné výchozí hodnoty zůstávají jako záložní. |
 | `GET`    | `/api/pricing/defaults` | Zobrazit výchozí per-1M záložní sazby.                                                                                                                            |
@@ -212,7 +196,7 @@ Všechny tyto vyžadují oprávnění pro správu (loopback/JWT, via `requireMan
 
 ## CLI
 
-OmniRouteCLI odhaluje náklady, použití a cenové příkazy (registrované v [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
+OmniRoute CLI odhaluje náklady, použití a cenové příkazy (registrované v [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
@@ -223,27 +207,31 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` a `--until` mají datum nebo časové razítko UTC jako je `2026-06-13T12:00:00Z`. Samotné datum v `--until` zahrnuje celý den, v UTC: `--until 2026-06-13` trvá do konce 13. června. Parametr `endDate` `/api/usage/analytics` a `/api/usage/requests-by-provider-date` funguje stejným způsobem.
+
 Sloupce: skupina, požadavky, tokeny in/out, cena (USD) a % z celku. Na konci je vytištěn řádek celkového součtu (potlačen pomocí `--quiet` nebo `--output json`).
+
+`--group-by combo` čte protokol hovorů, takže pokrývá pouze požadavky, které prošly kombinací a jsou stále v uchovávání protokolu hovorů.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
 Spusťte `omniroute usage agy` na počítači, kde se přihlašujete do Antigravity CLI. Přepošle [zprávu o nativní kvótě](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ze `agy usage`. `--json` i `--output json` vrátí nativní odezvu JSON. Přehled patří k účtu přihlášenému k tomuto místnímu CLI. Pro nakoupené kreditní zůstatky otevřete nativní [panel `/credits`](https://antigravity.google/docs/cli/commands/credits/). Použití kreditu je opt-in. Povolte [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) v nastavení Antigravity CLI pro způsobilý osobní účet, aby mohl utrácet kredity po vyčerpání kvóty vašeho plánu.
@@ -256,9 +244,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` odpovídá `--provider` podle id nebo aliasu a `--model` podle části id modelu. `pricing diff` vytiskne pouze ceny, které jste změnili, vedle upstream ceny.
+>
 > `pricing defaults show` čte `GET /api/pricing/defaults`. Chcete-li místo toho upravit ceny jednotlivých modelů, použijte** Ceny** stránku řídicího panelu nebo `PATCH /api/pricing`.
 
 ---
@@ -277,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Informace o tom, kam tato funkce zapadá v širším kontextu řídicího panelu, najdete v [uživatelské příručce](./USER_GUIDE.md) a
 v [galerii funkcí](./FEATURES.md).
+
+## Levnější Inference PAYG zůstatek
+
+Limity poskytovatele mohou zobrazovat dostupné a rezervované částky USD účtu Cheaper Inference.
+
+1. Otevřete [Levnější inferenční klíče API](https://api.cheaperinference.com/dashboard/keys) a upravte stávající klíč používaný OmniRoute.
+2. Umožnit** Číst údaje účtu** (`account:read`) a uložte. Nechat** Spusťte závěr** povoleno, pokud tento klíč slouží také pro požadavky modelu.
+3. V OmniRoute otevřete** Kvóta poskytovatele → Limity poskytovatele** a osvěžit** Levnější závěr** . Pokud poskytovatel vydal náhradní hodnotu klíče, aktualizujte uložené připojení poskytovatele před obnovením.
+
+Karta používá utratitelnou `available_usd` pro** K dispozici** a zobrazuje všechna vydržení za letu pod** Rezervováno** .

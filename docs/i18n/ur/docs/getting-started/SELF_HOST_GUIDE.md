@@ -4,13 +4,15 @@
 
 ---
 
-> **TLDR** — تین کمانڈز، ایک مقامی اختتامی نقطہ، صفر ماہانہ فیس۔ کوئی SaaS بلنگ نہیں، کوئی کثیر کرایہ دار تنہائی نہیں، کوئی میزبان پرامپٹ پروسیسنگ ہاپ نہیں۔ آپ کے اشارے سیدھے فراہم کنندہ کے پاس جاتے ہیں جسے آپ چنتے ہیں۔
+> **TL DR** — تین کمانڈز، ایک مقامی اختتامی نقطہ، صفر ماہانہ فیس۔ کوئی SaaS بلنگ نہیں، کوئی کثیر کرایہ دار تنہائی نہیں، کوئی میزبان پرامپٹ پروسیسنگ ہاپ نہیں۔ آپ کے اشارے سیدھے فراہم کنندہ کے پاس جاتے ہیں جسے آپ چنتے ہیں۔
+
+<!-- -->
 
 > **ورژن نوٹ:** یہ بہاؤ سے لاگو ہوتا ہے** v3.8.51** پر یہ جو دو فائلیں استعمال کرتا ہے (`docker-compose.selfhost.yml` اور `.env.selfhost.example`) وہ v3.8.50 یا اس سے پہلے کے ٹیگ میں نہیں ہیں۔ v3.8.50 پر، اس کے بجائے [Docker گائیڈ میں سنگل کنٹینر `docker run` فلو](../guides/DOCKER_GUIDE.md#quick-run) استعمال کریں۔
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute پروفائلز کے ساتھ ایک نفیس `docker-compose.yml` ب
 - ~ 2 GB RAM مفت ( [سائزنگ](#sizing-the-container) دیکھیں)۔
 - کسی بھی معاون فراہم کنندہ کی طرف سے فراہم کنندہ API کلید (OpenAI, Anthropic, Google, یا [مفت رسائی کے ساتھ 79 فراہم کنندگان](./FREE-TIERS-GUIDE.md) میں سے ایک )۔
 
-کوئی بلڈ ٹول چین، کوئی نوڈ، کوئی گٹ کلون کی ضرورت نہیں: آپ دو فائلیں ڈاؤن لوڈ کرتے ہیں (کمپوز فائل اور این وی ٹیمپلیٹ، مرحلہ 1) اور تصویر کھینچ لی جاتی ہے۔
+کوئی بلڈ ٹول چین، کوئی نوڈ، کوئی git clone کی ضرورت نہیں: آپ دو فائلیں ڈاؤن لوڈ کرتے ہیں (کمپوز فائل اور env ٹیمپلیٹ، مرحلہ 1) اور تصویر کھینچ لی جاتی ہے۔
 
 ---
 
 ## مرحلہ 1 — ترتیب دیں (1 منٹ)
 
-دو سیلف ہوسٹ فائلوں کو ایک خالی ڈائرکٹری میں ڈاؤن لوڈ کریں، ریلیز ٹیگ پر پن کیا گیا، اور ٹیمپلیٹ سے اپنا `.env` بنائیں:
+دو خود میزبان فائلوں کو ایک خالی ڈائرکٹری میں ڈاؤن لوڈ کریں اور ٹیمپلیٹ سے اپنا `.env` بنائیں۔ `main` برانچ میں تازہ ترین ریلیز ہے:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(v3.8.51 یا بعد کے گٹ کلون سے کام کر رہے ہیں؟ دونوں فائلیں ریپو روٹ پر ہیں؛ صرف `cp` چلائیں۔)
+(v3.8.51 یا بعد کے git clone سے کام کر رہے ہیں؟ دونوں فائلیں ریپو روٹ پر ہیں؛ صرف `cp` چلائیں۔)
 
 کمپوز فائل پڑھتی ہے۔**`./.env` `docker-compose.selfhost.yml` کے آگے** (`env_file: .env`) یہ کرتا ہے** نہیں** `~/.omniroute/.env` پڑھیں : وہ فائل npm CLI install سے تعلق رکھتی ہے (`omniroute` کمانڈ، دیکھیں [Local binary build](#local-binary-build-optional) ) اور اس کا Docker بہاؤ پر کوئی اثر نہیں ہے۔
 
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (ملٹی آرک AMD64 + ARM64، ~ 530 MB کمپریسڈ) اور `redis:8.8.5-alpine` کو کھینچتا ہے، دونوں کو شروع کرتا ہے، اور ایپ کے بوٹ ہونے سے پہلے Redis صحت مند ہونے کا انتظار کرتا ہے۔
+`cheaperinference/omniroute:latest` (ملٹی آرک AMD64 + ARM64، ~ 530 MB کمپریسڈ) اور `redis:8.8.6-alpine` کو کھینچتا ہے، دونوں کو شروع کرتا ہے، اور ایپ کے بوٹ ہونے سے پہلے Redis صحت مند ہونے کا انتظار کرتا ہے۔
 
 ### مرحلہ 3 — تصدیق کریں (30 سیکنڈ)
 
@@ -128,7 +130,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-فراہم کنندہ کے انتخاب کے لیے، دیکھیں [مفت ٹائر گائیڈ](./FREE-TIERS-GUIDE.md) — OmniRoute 79 فراہم کنندگان کو ایک اختتامی نقطہ کے پیچھے مفت رسائی کے ساتھ رکھتا ہے، تاکہ آپ فی درخواست بہترین مفت آپشن چننے کے لیے `model: "auto"` چلا سکتے ہیں۔
+فراہم کنندہ کے انتخاب کے لیے، [مفت ٹائر گائیڈ](./FREE-TIERS-GUIDE.md) دیکھیں — OmniRoute 79 فراہم کنندگان کو مفت رسائی کے ساتھ ایک اختتامی نقطہ کے پیچھے رکھتا ہے، تاکہ آپ فی درخواست بہترین مفت اختیار منتخب کرنے کے لیے `model: "auto"` چلا سکتے ہیں۔
 
 ---
 
@@ -151,11 +153,11 @@ OMNIROUTE_MEMORY_MB=4096
 Docker پر بائنری کو ترجیح دیں؟ npm پیکیج ایک ہی کوڈ ہے:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-یہ Next.js اسٹینڈ تنہا سرور کو براہ راست آپ کے میزبان پر، اسی بندرگاہوں پر چلاتا ہے۔ یہ اپنے ڈیٹا اور اس کے `.env` بطور ڈیفالٹ `~/.omniroute` میں رکھتا ہے (جب `~/.omniroute` موجود نہیں ہے: `%APPDATA%\omniroute` پر Windows، یا `$XDG_CONFIG_HOME/omniroute` جب وہ متغیر سیٹ ہو؛ `$DATA_DIR` ان سب کو اوور رائیڈ کرتا ہے)، `./data` ڈائرکٹری میں نہیں Docker فلو ماؤنٹ ہوتا ہے۔ جب آپ Docker نہیں چلا سکتے تو اسے استعمال کریں (مثلاً ایک لاک ڈاؤن VM)۔ اوپر دیا گیا کنٹینر کا راستہ تجویز کردہ ڈیفالٹ ہے کیونکہ یہ تصویر کے عین مطابق رن ٹائم کو بنڈل کرتا ہے۔
+یہ Next.js اسٹینڈ تنہا سرور کو براہ راست آپ کے میزبان پر، اسی بندرگاہوں پر چلاتا ہے۔ یہ اپنے ڈیٹا اور اس کے `.env` بطور ڈیفالٹ `~/.omniroute` میں رکھتا ہے (جب `~/.omniroute` موجود نہیں ہے: `%APPDATA%\omniroute` پر Windows، یا `$XDG_CONFIG_HOME/omniroute` جب وہ متغیر سیٹ ہو؛ `$DATA_DIR` ان سب کو اوور رائیڈ کرتا ہے)، `./data` ڈائرکٹری میں نہیں Docker فلو ماؤنٹ ہوتا ہے۔ جب آپ Docker نہیں چلا سکتے تو اسے استعمال کریں (مثال کے طور پر ایک لاک ڈاؤن VM)۔ اوپر دیا گیا کنٹینر کا راستہ تجویز کردہ ڈیفالٹ ہے کیونکہ یہ تصویر کے عین مطابق رن ٹائم کو بنڈل کرتا ہے۔
 
 ماخذ سے (صرف ترقی — تعیناتی کا راستہ نہیں):
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **مت کرو** `APP_BIND_HOST=0.0.0.0` پلٹائیں جبکہ `REQUIRE_API_KEY=false` یہ ہر LAN/WAN انٹرفیس پر ایک کھلا `/v1` پراکسی شائع کرتا ہے — نیٹ ورک پر کوئی بھی آپ کے فراہم کنندہ کوٹہ کو جلا سکتا ہے۔ ترتیب طے ہے:
 
-1. `REQUIRE_API_KEY=true` `.env` میں سیٹ کریں۔
+1. `REQUIRE_API_KEY=true` `.env` میں سیٹ کریں، پھر OmniRoute دوبارہ شروع کریں: یہ اس فائل کو صرف اس وقت پڑھتا ہے جب یہ شروع ہوتا ہے۔ Docker کمپوز کے ساتھ، `docker compose -f docker-compose.selfhost.yml up -d` دوبارہ چلائیں، کیونکہ `docker restart` پرانی قدر کو برقرار رکھتا ہے۔
 2. آن بورڈنگ وزرڈ میں لاگ ان پاس ورڈ بنائیں (اوپر دیکھیں) اور لاگ ان کریں۔
 3. _صرف اس کے بعد_ `APP_BIND_HOST=0.0.0.0` سیٹ کریں (یا ایک تصدیق نافذ کرنے والی ریورس پراکسی سامنے رکھیں اور لوپ بیک رکھیں)۔
 
@@ -183,19 +185,43 @@ TLS /a ڈومین کے لیے، سامنے Caddy یا Traefik چلائیں او�
 ## ڈیٹا، بیک اپ، اور ری سیٹس
 
 - **ڈیٹا ڈائریکٹر** : `./data` ( `/app/data` پر باندھا ہوا)۔ تمام SQLite DBs، ہجرت، آڈٹ ٹریل، اور مرموز فراہم کنندہ کیز یہاں رہتی ہیں۔
-- **بیک اپس** : SQLite آٹو بیک اپ بطور ڈیفالٹ آن ہے (`DISABLE_SQLITE_AUTO_BACKUP` غیر سیٹ → فعال ہے)۔ دستی اسنیپ شاٹ کے لیے:
+- **بیک اپس** : SQLite آٹو بیک اپ بطور ڈیفالٹ آن ہے (`DISABLE_SQLITE_AUTO_BACKUP` غیر سیٹ → فعال ہے)۔ دستی بیک اپ کے لیے، کھولیں۔** ترتیبات** →** جنرل** →** ذخیرہ** ڈیش بورڈ میں اور کلک کریں۔** ابھی بیک اپ کریں۔** .** بیک اپ دیکھیں** ایک ہی کارڈ پر ایک کو بحال کرتا ہے، اور** ڈیٹا بیس برآمد کریں۔** دوسری مشین پر رکھنے کے لیے ایک کاپی ڈاؤن لوڈ کرتا ہے۔** ڈیٹا بیس درآمد کریں۔** لوڈ کرتا ہے جو کاپی واپس کرتا ہے۔
+
+  اکیلے کاپی آپ کے فراہم کنندہ کی اسناد کو بازیافت نہیں کرتی ہے۔ وہ خفیہ کردہ ہیں، اور کلید `./data/server.env` میں ہے، جسے OmniRoute پہلی شروعات میں تخلیق کرتا ہے۔ اس فائل کو کاپی کے ساتھ، کسی نجی جگہ پر رکھیں، کیونکہ یہ اسناد کو کھول دیتی ہے۔ اگر آپ `.env` میں `STORAGE_ENCRYPTION_KEY` سیٹ کرتے ہیں تو اس کی بجائے اس قدر کو رکھیں۔
+
+  اگر آپ کمپوز کو ریپوزٹری کے کلون سے چلاتے ہیں، تو دو اسکرپٹس بیک اپ اور میزبان سے بحال ہوجاتی ہیں۔ کسی ایک کو چلانے سے پہلے OmniRoute روکیں:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  `./bin/restore-data.sh` کے ساتھ بحال کریں۔
-- **ڈیش بورڈ پاس ورڈ ری سیٹ کریں۔** :
+
+  بیک اپ لینے کے لیے:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  بحال کرنے کے لیے:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  پھر OmniRoute دوبارہ شروع کریں:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  اگر آپ کو اسکرپٹ کے لیے `sudo` کی ضرورت ہے، تو `sudo chown -R 1000:1000 ./data` شروع کرنے سے پہلے اسے چلائیں ( [عام مسائل](#common-issues) میں `EACCES` اندراج دیکھیں)۔
+
+- **ڈیش بورڈ پاس ورڈ ری سیٹ کریں۔** (v3.8.57 یا بعد میں):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **پالیسیاں دوبارہ ترتیب دیں۔** (فیکٹری ڈیفالٹس کے لیے routing/failover/quota ):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  چند سیکنڈ بعد آپ نئے پاس ورڈ کے ساتھ سائن ان کر سکتے ہیں۔ پرانی تصاویر، npm اور ڈیسک ٹاپ ایپ کے لیے، [ڈیش بورڈ پاس ورڈ بھول گئے](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password) دیکھیں۔
 
 ---
 
@@ -204,7 +230,7 @@ TLS /a ڈومین کے لیے، سامنے Caddy یا Traefik چلائیں او�
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-خود میزبان فائلیں آپ کی موجودہ ڈائریکٹری میں نہیں ہیں۔ انہیں پہلے ڈاؤن لوڈ کریں ( [مرحلہ 1](#step-1--configure-1-min) دیکھیں)؛ وہ v3.8.51 سے بھیجے جاتے ہیں، لہذا ٹیگ پن والا URLs v3.8.50 یا اس سے پہلے کے لیے موجود نہیں ہے۔ v3.8.50 پر [`docker run` بہاؤ](../guides/DOCKER_GUIDE.md#quick-run) استعمال کریں۔
+خود میزبان فائلیں آپ کی موجودہ ڈائریکٹری میں نہیں ہیں۔ پہلے انہیں ڈاؤن لوڈ کریں ( [مرحلہ 1](#step-1--configure-1-min) دیکھیں)۔ وہ v3.8.51 اور بعد کے لیے ہیں۔ v3.8.50 پر [`docker run` فلو](../guides/DOCKER_GUIDE.md#quick-run) استعمال کریں۔
 </details>
 
 <details>
@@ -230,7 +256,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 - چیک کریں Redis ہے: `docker inspect --format '{{.State.Health.Status}}' omniroute-redis`
 - ایپ لاگز چیک کریں: `docker logs omniroute`
-- ہیلتھ چیک `/healthz` کی تحقیقات کرتا ہے اور پہلے سے طے شدہ طور پر 180 s آغاز کی اجازت دیتا ہے۔ کمپوز فائل میں `start_period` میں اضافہ کریں اگر ایپ لاگز یہ ظاہر کرتے ہیں کہ پہلے بوٹ پر ڈیٹا بیس کی منتقلی آپ کے میزبان پر 180 سیکنڈ سے زیادہ وقت لیتی ہے۔
+- ہیلتھ چیک `/healthz` کی جانچ پڑتال کرتا ہے اور پہلے سے طے شدہ طور پر 180 s آغاز کی اجازت دیتا ہے۔ کمپوز فائل میں `start_period` بڑھائیں اگر ایپ لاگز یہ ظاہر کرتے ہیں کہ پہلے بوٹ پر ڈیٹا بیس کی منتقلی میں آپ کے میزبان پر 180 سیکنڈ سے زیادہ وقت لگتا ہے۔
 
 </details>
 
@@ -249,8 +275,8 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 - **`chown` میزبان ڈائریکٹر** کنٹینر کے صارف کو تاکہ بائنڈ ماؤنٹ قابل تحریر ہو۔ تصویر `node` صارف کے طور پر چلتی ہے (UID/GID 1000): `sudo chown -R 1000:1000 ./data`۔
 - **ڈوکر کے زیر انتظام نام والی والیوم میں آپٹ کریں۔** بائنڈ ماؤنٹ کے بجائے: `docker-compose.selfhost.yml` میں، `- ./data:/app/data` لائن پر تبصرہ کریں اور اس کے دائیں نیچے `- omniroute-data:/app/data` متبادل کو غیر تبصرہ کریں، نیز ٹاپ لیول `volumes:` کے نیچے `omniroute-data:` اندراج۔ نوٹ کریں کہ آپ کا ڈیٹا کہاں رہتا ہے اس میں تبدیلی آتی ہے:
-  - ایک نیا نام والی والیوم شروع ہوتا ہے۔** خالی** موجودہ انسٹال پر — ، پہلے اس میں `./data` کاپی کریں، یا OmniRoute ایک تازہ مثال کے طور پر بوٹ ہو جائے گا۔
-  - براہ راست میزبان پر `bin/snapshot-data.sh` اور `bin/restore-data.sh` read/write `./data` ، لہذا وہ کسی نامزد والیوم کے مواد کو نہیں دیکھیں گے جب تک کہ آپ اسے الگ سے بیک اپ نہیں کرتے، مثال کے طور پر:
+  - ایک نیا نام والی والیوم شروع ہوتا ہے۔** خالی** موجودہ انسٹال پر —، پہلے اس میں `./data` کاپی کریں، یا OmniRoute ایک تازہ مثال کے طور پر بوٹ ہو جائے گا۔
+  - `bin/snapshot-data.sh` اور `bin/restore-data.sh` میزبان کی ڈائرکٹری پر کام کرتے ہیں، اس لیے انہیں کوئی نامزد والیوم نظر نہیں آتا۔ اس کا الگ سے بیک اپ لیں، مثال کے طور پر:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -260,7 +286,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 </details>
 
 <details>
-<summary>ویب کوکی فراہم کرنے والے (Gemini Web, Claude Turnstile) کے ساتھ ناکام ہو جاتے ہیں۔
+<summary>ویب کوکی فراہم کرنے والے (Gemini Web، Claude Turnstile) کے ساتھ ناکام ہو جاتے ہیں۔
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
 `base` تصویر کرومیم کے بغیر بھیجی جاتی ہے۔ خود میزبان کمپوز شائع شدہ `base` امیج کا استعمال کرتا ہے۔ ویب کوکی فراہم کرنے والوں کے لیے، `web` پروفائل کے ساتھ مکمل کمپوز پر سوئچ کریں (جو Playwright/Chromium کو بنڈل کرتا ہے):
@@ -300,12 +326,12 @@ docker compose --profile web up -d
 - [ ] `REQUIRE_API_KEY=true` میں `.env`
 - [ ] ڈیش بورڈ لاگ ان پاس ورڈ آن بورڈنگ وزرڈ میں ایک مضبوط، منفرد قدر پر سیٹ کیا گیا ہے۔
 - [ ] `APP_BIND_HOST` `127.0.0.1` پر چھوڑ دیا گیا _unless_ ایک تصدیق نافذ کرنے والی پراکسی کے پیچھے
-- [ ] TLS سامنے Caddy/Traefik/Cloudflare کے ذریعے ختم کیا گیا ( WAN پر کبھی بھی سادہ HTTP نہیں)
+- [ ] TLS سامنے Caddy/Traefik/Cloudflare کے ذریعہ ختم کیا گیا ( WAN پر کبھی بھی سادہ HTTP نہیں)
 - [ ] Redis میزبان کو شائع نہیں کیا گیا (خود میزبان کمپوز پہلے ہی اس کو نافذ کرتا ہے)
-- [ ] `./data` والیوم کا باقاعدگی سے بیک اپ لیا جاتا ہے (`bin/snapshot-data.sh`)
+- [ ] `./data` باقاعدگی سے بیک اپ لیا جاتا ہے، اس کی خفیہ کاری کلید کے ساتھ (دیکھیں [ڈیٹا، بیک اپ، اور ری سیٹ](#data-backups-and-resets) )
 - [ ] فراہم کنندہ کی چابیاں فراہم کنندہ کی اپنی پالیسی کے مطابق گھمائی جاتی ہیں۔
 
-مکمل سپلائی چین / امیج / انحصار آڈٹ کے طول و عرض کے لیے، [SECURITY.md](../../SECURITY.md) اور [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md) دیکھیں۔
+مکمل سپلائی چین / امیج / انحصار آڈٹ کے طول و عرض کے لئے، [SECURITY.md](../../SECURITY.md) اور [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md) دیکھیں۔
 
 ---
 

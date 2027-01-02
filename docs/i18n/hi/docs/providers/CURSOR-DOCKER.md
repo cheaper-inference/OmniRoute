@@ -115,4 +115,4 @@ Bearer API (`GetCurrentPeriodUsage` → उपयोग सारांश → a
 
 - Zed Docker मार्गदर्शन: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
 - OpenCodex Cursor लॉगिन संदर्भ (बाहरी):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

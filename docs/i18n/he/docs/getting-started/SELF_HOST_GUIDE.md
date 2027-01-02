@@ -6,11 +6,13 @@
 
 > **TL;DR** — שלוש פקודות, נקודת קצה מקומית אחת, אפס עמלות חודשיות. ללא חיוב SaaS, ללא בידוד ריבוי דיירים, ללא הופ לעיבוד הודעות מתארח. ההנחיות שלך עוברות ישירות לספק שתבחר.
 
+<!-- -->
+
 > **הערת גרסה:** זרימה זו חלה מ** v3.8.51** עַל. שני הקבצים שבהם הוא משתמש (`docker-compose.selfhost.yml` ו- `.env.selfhost.example`) אינם בגרסה 3.8.50 או בתג קודם. בגרסה 3.8.50, השתמש במקום זאת [בזרימת `docker run` של מיכל יחיד במדריך Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute שולחת `docker-compose.yml` מתוחכם עם פרופילים (`b
 - ~ 2 GB RAM חינם (ראה [גודל](#sizing-the-container) ).
 - מפתח API של ספק מכל ספק נתמך (OpenAI, Anthropic, Google, או אחד מ [-79 הספקים עם גישה חופשית](./FREE-TIERS-GUIDE.md) ).
 
-אין רשת כלים לבנות, אין Node, אין צורך בשיבוט git: אתה מוריד שני קבצים (קובץ החיבור ותבנית ה-env, שלב 1) והתמונה נמשכת.
+אין רשת כלים לבנות, אין צומת, אין צורך git clone : אתה מוריד שני קבצים (קובץ החיבור ותבנית ה-env, שלב 1) והתמונה נמשכת.
 
 ---
 
 ## שלב 1 — הגדרה (דקה אחת)
 
-הורד את שני קבצי המארח העצמי לספרייה ריקה, מוצמד לתגית השחרור, וצור `.env` שלך מהתבנית:
+הורד את שני קבצי המארח העצמי לספרייה ריקה וצור `.env` שלך מהתבנית. סניף `main` מחזיק במהדורה האחרונה:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(עובד משכפול git של v3.8.51 ואילך? שני הקבצים נמצאים בשורש הריפו; פשוט הפעל את ה- `cp`.)
+(עובד מ- git clone של v3.8.51 ואילך? שני הקבצים נמצאים בשורש הריפו; פשוט הפעל את `cp`.)
 
 קובץ החיבור קורא**`./.env` ליד `docker-compose.selfhost.yml`** (`env_file: .env`). זה כן** לֹא** קרא את `~/.omniroute/.env`: הקובץ הזה שייך להתקנה של npm CLI (פקודה `omniroute`, ראה [בנייה בינארי מקומית](#local-binary-build-optional) ) ואין לו השפעה על זרימת Docker.
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` גורם לבקשות `/v1` לדרוש מפתח API (הפעלה של לוח מחוונים מחוברת עובדת גם כן), ולוח המחוונים דורש התחברות ברגע שקיימת סיסמה. בביקור ראשון אתה יוצר את סיסמת הכניסה באשף ההצטרפות של לוח המחוונים; דילוג על השלב הזה מכבה את הכניסה ללוח המחוונים, אפילו עם `REQUIRE_API_KEY=true`. Docker port-forwarding גורם לדפדפן שלך להיראות לא מקומי לקונטיינר, אז לאחר שליחת הסיסמה האשף מבקש אסימון bootstrap חד פעמי, שהמכולה מדפיס ליומן שלו באותו רגע:
+`REQUIRE_API_KEY=true` גורם לבקשות `/v1` לדרוש מפתח API (הפעלה של לוח מחוונים מחוברת עובדת גם היא), ולוח המחוונים דורש כניסה ברגע שקיימת סיסמה. בביקור הראשון אתה יוצר את סיסמת הכניסה באשף ההצטרפות של לוח המחוונים; דילוג על השלב הזה מכבה את הכניסה ללוח המחוונים, אפילו עם `REQUIRE_API_KEY=true`. Docker port-forwarding גורם לדפדפן שלך להיראות לא מקומי לקונטיינר, אז לאחר שליחת הסיסמה האשף מבקש אסימון bootstrap חד פעמי, שהמכולה מדפיס ליומן שלו באותו רגע:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-מושך `cheaperinference/omniroute:latest` (רב-קשת AMD64 + ARM64, ~ 530 MB דחוס) ו- `redis:8.8.5-alpine`, מפעיל את שניהם ומחכה ש- Redis יהיה בריא לפני שהאפליקציה תחל.
+מושך `cheaperinference/omniroute:latest` (רב-קשת AMD64 + ARM64, ~ 530 MB דחוס) ו- `redis:8.8.6-alpine`, מפעיל את שניהם ומחכה ש- Redis יהיה בריא לפני שהאפליקציה תחל.
 
 ### שלב 3 — אימות (30 שניות)
 
@@ -151,11 +153,11 @@ OMNIROUTE_MEMORY_MB=4096
 מעדיף בינארי על פני Docker? חבילת npm היא אותו קוד:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-זה מריץ את השרת העצמאי Next.js ישירות על המארח שלך, באותן יציאות. הוא שומר את הנתונים שלו ואת `.env` שלו ב- `~/.omniroute` כברירת מחדל (כאשר `~/.omniroute` לא קיים: `%APPDATA%\omniroute` on Windows, או `$XDG_CONFIG_HOME/omniroute` כאשר המשתנה הזה מוגדר; `$DATA_DIR` עוקף את כל אלה), לא בספריית `./data` זרימת Docker עולה. השתמש בו כאשר אינך יכול להפעיל Docker (למשל VM נעול). נתיב המכולה שלמעלה הוא ברירת המחדל המומלצת מכיוון שהוא מאגד את זמן הריצה המדויק שאיתו נבדקה התמונה.
+זה מריץ את השרת העצמאי Next.js ישירות על המארח שלך, באותן יציאות. הוא שומר את הנתונים שלו ואת `.env` שלו ב- `~/.omniroute` כברירת מחדל (כאשר `~/.omniroute` לא קיים: `%APPDATA%\omniroute` on Windows, או `$XDG_CONFIG_HOME/omniroute` כאשר המשתנה הזה מוגדר; `$DATA_DIR` עוקף את כל אלה), לא בספריית `./data` זרימת Docker עולה. השתמש בו כאשר אתה לא יכול להפעיל Docker (למשל VM נעול). נתיב המכולה שלמעלה הוא ברירת המחדל המומלצת מכיוון שהוא מאגד את זמן הריצה המדויק שאיתו נבדקה התמונה.
 
 ממקור (פיתוח רק — לא נתיב פריסה):
 
@@ -172,9 +174,9 @@ npm run build && npm start
 
 **אל תעשה** הפוך `APP_BIND_HOST=0.0.0.0` בעוד `REQUIRE_API_KEY=false`. זה מפרסם פרוקסי `/v1` פתוח בכל ממשק LAN/WAN — כל אחד ברשת יכול לצרוב את מכסות הספקים שלך. הסדר קבוע:
 
-1. הגדר `REQUIRE_API_KEY=true` ב- `.env`.
+1. הגדר `REQUIRE_API_KEY=true` ב- `.env`, ואז הפעל מחדש OmniRoute: הוא קורא את הקובץ רק כשהוא מתחיל. עם Docker Compose, הפעל `docker compose -f docker-compose.selfhost.yml up -d` שוב, כי `docker restart` שומר על הערך הישן.
 2. צור את סיסמת הכניסה באשף הכניסה (ראה למעלה) והיכנס.
-3. _רק אז_ הגדר `APP_BIND_HOST=0.0.0.0` (או שים פרוקסי הפוך אוכפי אישור מלפנים ושמור על לולאה אחורה).
+3. _רק אז_ הגדר `APP_BIND_HOST=0.0.0.0` (או שים פרוקסי הפוך אוכף אישור מקדימה ושמור על loopback).
 
 עבור TLS / a domain, הפעל את Caddy או Traefik מלפנים והשאיר `APP_BIND_HOST` ב- `127.0.0.1`. ראה את הקטעים [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) ו- [Cloudflare המנהרה המהירה](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) להגדרות העתקה והדבקה הפוכה של פרוקסי.
 
@@ -183,19 +185,43 @@ npm run build && npm start
 ## נתונים, גיבויים ואיפוסים
 
 - **במאי נתונים** : `./data` (מוצמד ל- `/app/data`). כל SQLite DBs, ההגירות, מסלול הביקורת ומפתחות הספקים המוצפנים נמצאים כאן.
-- **גיבויים** : הגיבוי האוטומטי SQLite מופעל כברירת מחדל (`DISABLE_SQLITE_AUTO_BACKUP` אינו מוגדר → מופעל). לתמונה ידנית:
+- **גיבויים** : הגיבוי האוטומטי SQLite מופעל כברירת מחדל (`DISABLE_SQLITE_AUTO_BACKUP` אינו מוגדר → מופעל). לגיבוי ידני, פתח** הגדרות** →** כְּלָלִי** →** אִחסוּן** בלוח המחוונים ולחץ** גיבוי עכשיו** .** הצג גיבויים** על אותו כרטיס משחזר אחד, ו** ייצוא מסד נתונים** מוריד עותק כדי לשמור על מחשב אחר.** ייבוא מסד נתונים** טוען את ההעתקה חזרה.
+
+  העותק לבדו אינו משחזר את אישורי הספק שלך. הם מוצפנים, והמפתח נמצא ב- `./data/server.env`, ש- OmniRoute יוצר בהתחלה הראשונה. שמור את הקובץ הזה עם העותק, במקום פרטי, כי זה פותח את האישורים. אם אתה מגדיר `STORAGE_ENCRYPTION_KEY` ב- `.env`, שמור את הערך הזה במקום.
+
+  אם אתה מפעיל את Compose משיבוט של המאגר, שני סקריפטים מגבים ומשחזרים מהמארח. עצור OmniRoute לפני שאתה מפעיל אחד מהם:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  שחזר עם `./bin/restore-data.sh`.
-- **אפס את סיסמת לוח המחוונים** :
+
+  כדי לגבות:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  כדי לשחזר:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  ואז התחל OmniRoute שוב:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  אם היית צריך `sudo` עבור הסקריפטים, הרץ `sudo chown -R 1000:1000 ./data` לפני שתתחיל אותו (ראה את הערך `EACCES` [בבעיות נפוצות](#common-issues) ).
+
+- **אפס את סיסמת לוח המחוונים** (גרסה 3.8.57 ואילך):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **אפס מדיניות** (routing/failover/quota לברירות המחדל של היצרן):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  כמה שניות לאחר מכן תוכל להיכנס עם הסיסמה החדשה. לתמונות ישנות יותר, npm ואפליקציית שולחן העבודה, ראה [שכחת את סיסמת לוח המחוונים](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-הקבצים המארח העצמי אינם נמצאים בספרייה הנוכחית שלך. הורד אותם תחילה (ראה [שלב 1](#step-1--configure-1-min) ); הם נשלחים מגרסה 3.8.51 ואילך, כך שה- URLs המוצמד לתג אינו קיים עבור v3.8.50 או קודמים יותר. בגרסה 3.8.50 השתמש [בזרימת `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+הקבצים המארח העצמי אינם נמצאים בספרייה הנוכחית שלך. הורד אותם תחילה (ראה [שלב 1](#step-1--configure-1-min) ). הם עבור v3.8.51 ואילך. בגרסה 3.8.50 השתמש [בזרימת `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 - **`chown` המארח dir** למשתמש של הקונטיינר, כך שה-bind mount ניתן לכתיבה. התמונה פועלת כמשתמש `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **הצטרף לאמצעי אחסון בשם בניהול Docker** במקום ה-bind mount: ב- `docker-compose.selfhost.yml`, הערה את קו `- ./data:/app/data` ובטל את ההערה לחלופה `- omniroute-data:/app/data` ממש מתחתיה, בתוספת הערך `omniroute-data:` מתחת ל- `volumes:` ברמה העליונה. שים לב שזה משנה את המקום שבו הנתונים שלך חיים:
   - כרך חדש בשם מתחיל** רֵיק** — בהתקנה קיימת, העתיקו `./data` אליו תחילה, או OmniRoute יאתחל כמופע חדש;
-  - `bin/snapshot-data.sh` ו- `bin/restore-data.sh` read/write `./data` ישירות על המארח, כך שהם לא יראו תוכן של אמצעי אחסון בעל שם אלא אם כן תגבו אותו בנפרד, לדוגמה:
+  - `bin/snapshot-data.sh` ו- `bin/restore-data.sh` עובדים על ספרייה של המארח, כך שהם לא רואים אמצעי אחסון עם שם. גבה אותו בנפרד, לדוגמה:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -263,7 +289,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 <summary>ספקי עוגיות אינטרנט (Gemini Web, Claude Turnstile) נכשלים עם
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-תמונת `base` נשלחת ללא Chromium. החיבור המארח העצמי משתמש בתמונת `base` שפורסמה. עבור ספקי עוגיות אינטרנט, עבור לחיבור המלא עם פרופיל `web` (המצרף את Playwright/Chromium):
+תמונת `base` נשלחת ללא Chromium. החיבור המארח העצמי משתמש בתמונת `base` שפורסמה. עבור ספקי עוגיות אינטרנט, עבור לכתיבה המלאה עם פרופיל `web` (אשר מאגד Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
@@ -302,7 +328,7 @@ docker compose --profile web up -d
 - [ ] `APP_BIND_HOST` נשאר ב- `127.0.0.1` _אלא אם_ מאחורי פרוקסי אוכף אישור
 - [ ] TLS מסתיים על ידי Caddy/Traefik/Cloudflare מלפנים (לעולם אל HTTP רגיל על WAN)
 - [ ] Redis לא פורסם למארח (החיבור של המארח העצמי כבר אוכף את זה)
-- [ ] עוצמת הקול `./data` מגובה באופן קבוע (`bin/snapshot-data.sh`)
+- [ ] `./data` מגובה באופן קבוע, עם מפתח ההצפנה שלו (ראה [נתונים, גיבויים ואיפוסים](#data-backups-and-resets) )
 - [ ] מפתחות ספק מסובבים בהתאם למדיניות של הספק עצמו
 
 לממד הביקורת המלא של שרשרת האספקה/תמונה/תלות, ראה [SECURITY.md](../../SECURITY.md) ו- [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

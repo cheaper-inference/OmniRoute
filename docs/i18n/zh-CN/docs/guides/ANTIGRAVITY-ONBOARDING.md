@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth 重定向 URI
+## OAuth重定向URI
 
 ### 问题
 
-Google OAuth 要求使用有效的重定向 URI。OmniRoute 默认使用 `http://127.0.0.1:20128/callback`（环回地址）。这适用于本地构建，但在**远程部署**中会失败（例如，通过局域网 IP 访问的服务器）。
+Google OAuth需要有效的重定向URI。 OmniRoute的默认使用`http://127.0.0.1:20128/callback` （环回）。这适用于本地构建，但是**远程部署失败**（例如，通过LAN IP访问的服务器）。
 
-Google 会拒绝以下重定向 URI：
+Google拒绝重定向URIs ：
 
-- 使用 IP 地址（必须是以 `.com`、`.org` 等结尾的域名）
-- 与 OAuth 客户端配置中注册的重定向 URI 不匹配
+- 使用IP地址（必须是以`.com`、 `.org`等结尾的域）
+- 与OAuth客户端配置中注册的重定向URIs不匹配
 
 ### 解决方案
 
-**选项 A：使用内置 OAuth 流程（默认）**
+**选项 A：使用内置OAuth流程（默认）**
 
-- 当您通过 `localhost` 或 `127.0.0.1` 访问 OmniRoute 时有效
+- 当您从`localhost`或`127.0.0.1`访问OmniRoute时有效
 - 无需配置
 
-**选项 B：自定义 OAuth 凭据**
+**选项 B：自定义OAuth凭证**
 
-- 在您的环境中设置 `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
-- 提供您自己的 Google OAuth 凭据：
+- 在您的环境中设置`ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
+- 提供您自己的Google OAuth凭据：
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- 在 Google Cloud Console 中将 `https://your-domain.com/callback` 注册为已获授权的重定向 URI
 
-**选项 C：使用 agy CLI 进行初始登录**
+- 在Google Cloud Console 中将`https://your-domain.com/callback`注册为授权重定向URI
 
-- 在将访问 OmniRoute 的计算机上运行 `agy login`
-- OAuth 流程将在本地完成，并存储令牌
-- 通过仪表板将连接导入 OmniRoute
+**选项 C：使用 agy CLI进行初始登录**
 
-### 限制
+- 在将访问OmniRoute的计算机上运行`agy login`
+- OAuth流程在本地完成，令牌被存储
+- 通过 Dashboard 将连接导入OmniRoute
 
-- 自定义 OAuth 凭据需要域名（Google 不接受将 IP 地址用作重定向 URI）
-- 如果您没有域名，请改用选项 A 或 C
+### 局限性
+
+- 自定义OAuth凭证需要域名（Google不接受IP地址作为重定向URIs）
+- 如果您没有域，请使用选项 A 或 C
 
 ---
 

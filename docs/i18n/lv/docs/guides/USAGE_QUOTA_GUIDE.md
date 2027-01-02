@@ -261,7 +261,7 @@ SenseNova Token Plan atlikumu atklāj tikai SenseNova konsole, kas noraida secin
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -277,7 +277,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter plāna kvota
 
-OpenAdapter savienojumi parāda viņu plāna kvotu** Lietošanas → nodrošinātāja ierobežojumi** , lasīt no `https://api.openadapter.in/v1/usage` ar to pašu API taustiņu kā tērzēšana (`open-sse/services/usage/openadapter.ts`). OpenAdapter ziņo par procentiem, nevis pieprasījumu skaitu, četriem logiem: 5 stundu, dienas, nedēļas un mēneša. Ikdienas logs tiek rādīts tikai un nekad netiek ņemts vērā no maršrutēšanas. Savienojums ar pielāgotu bāzi URL citā resursdatorā nerāda kvotu, jo tā atslēga nekad netiek nosūtīta uz OpenAdapter.
+OpenAdapter savienojumi parāda viņu plāna kvotu** Lietošanas → nodrošinātāja ierobežojumi** , lasīt no `https://api.openadapter.in/v1/usage` ar to pašu API taustiņu kā tērzēšana (`open-sse/services/usage/openadapter.ts`). OpenAdapter ziņo procentus, nevis pieprasījumu skaitu, četriem logiem: 5 stundu, dienas, nedēļas un mēneša. Ikdienas logs tiek rādīts tikai un nekad netiek ņemts vērā no maršrutēšanas. Savienojums ar pielāgotu bāzi URL citā resursdatorā nerāda kvotu, jo tā atslēga nekad netiek nosūtīta uz OpenAdapter.
 
 ---
 
@@ -383,7 +383,7 @@ Lietošanas vēstures saglabāšana tiek konfigurēta, izmantojot datu bāzes ie
 
 Pēc noklusējuma lietošanas vēsture tiek saglabāta** 90 dienas** .
 
-Pakalpojumu sniedzēja kvotu momentuzņēmumi tiek tīrīti atsevišķi ar iebūvētu 90 dienu ierobežojumu. Saglabātā vērtība to aizstāj:** Kvotas momentuzņēmumi (dienas)** Datu bāzes iestatījumos akceptē vērtību no 1 līdz 365, un `retention.quotaSnapshots` API akceptē no 1 līdz 3650. Jebkurš saglabājums šajā informācijas paneļa lapā saglabā arī laukā parādīto vērtību.
+Pakalpojumu sniedzēja kvotu momentuzņēmumi tiek tīrīti atsevišķi ar iebūvētu 90 dienu ierobežojumu. Saglabātā vērtība to aizstāj:** Kvotas momentuzņēmumi (dienas)** Datu bāzes iestatījumos akceptē vērtību no 1 līdz 365, un `retention.quotaSnapshots` API akceptē no 1 līdz 3650. Saglabājot datu bāzes iestatījumus informācijas panelī, tiek saglabāta arī šajā laukā parādītā vērtība.
 
 ### Tīrīšana
 

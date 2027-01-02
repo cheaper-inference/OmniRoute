@@ -12,7 +12,7 @@
 | **Namesti (odpri VSX)**   | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — zahteva združljivega ponudnika jezikovnega modela in chat APIs |
 | **Vir / težave**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
 | **Zahteva**               | koda VS 1.104 + (1.122 + za uporabo brez prijave GitHub ali načrta Copilot )                                                         |
-| **Trenutna izdaja**       | OmniCopilot v1.5.5 v obeh trgovinah (izdano 2026-12-13)                                                                              |
+| **Trenutna izdaja**       | OmniCopilot v1.5.6 v obeh trgovinah (izdano 29.12.2026)                                                                              |
 
 Shrani posnetek na** 2026-12-02 (13:25 UTC)** , trenutna izdaja:** 54.469 namestitev Marketplace** in** 23.856 odprtih prenosov VSX** . To so različne meritve trgovine, ne skupno število uporabnikov. Viri: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) in [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Odprta razpoložljivost VSX sama po sebi ne zagotavlja združljivosti z vsakim u
 
 ## Nastavitev
 
-1. **Zaženite OmniRoute** — `npm install -g omniroute && omniroute` (nadzorna plošča na `http://localhost:20128`).
+1. **Zaženite OmniRoute** : namestite ga z `npm install -g --ignore-scripts --include=optional omniroute`, nato zaženite `omniroute` (nadzorna plošča na `http://localhost:20128`).
 2. **Namestite razširitev** — poiščite »OmniRoute« v pogledu razširitev.
 3. **Povežite se** — obdržite privzeti `http://localhost:20128` ali nastavite ključ URL in API vašega strežnika**OmniRoute: Upravljanje povezave** .
 4. **Izberite model** — Copilot Klepet → izbirnik modela →** Upravljanje modelov …** →**OmniRoute** , nato označite, kar želite.
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Kako ste namestili         | Ali lahko omogočite vdelavo?                                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Iz vira                    | Nastavite spremenljivko v ukazu build, kot zgoraj                                                                                               |
-| `npm install -g omniroute` | Objavljeni paket namesto tega pošilja vnaprej zgrajen paket — build iz vira                                                                     |
-| slika Docker               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — vnaprej pripravljena slika na Docker Hub ni omogočena za vdelavo |
+| Kako ste namestili      | Ali lahko omogočite vdelavo?                                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Iz vira                 | Nastavite spremenljivko v ukazu build, kot zgoraj                                                                                               |
+| npm globalna namestitev | Objavljeni paket namesto tega pošilja vnaprej zgrajen paket — build iz vira                                                                     |
+| slika Docker            | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — vnaprej pripravljena slika na Docker Hub ni omogočena za vdelavo |
 
 Brez gradnje, ki omogoča vdelavo, stran noče uokviriti, razširitev to zazna iz glav odgovorov in se vrne v zunanji brskalnik — nič se ne pokvari, in to pove enkrat. Glejte [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) in izdajte [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

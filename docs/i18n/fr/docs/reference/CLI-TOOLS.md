@@ -8,7 +8,7 @@ OmniRoute s'intègre à trois catégories d'outils CLI répartis sur trois pages
 
 | Page           | Itinéraire              | Concept                                                                                | Compter          |
 | -------------- | ----------------------- | -------------------------------------------------------------------------------------- | ---------------- |
-| **Codes CLI**  | `/dashboard/cli-code`   | Outils de codage que vous pointez vers OmniRoute (Client → CLI → OmniRoute → Provider) | 26               |
+| **Codes CLI**  | `/dashboard/cli-code`   | Outils de codage que vous pointez vers OmniRoute (client → CLI → OmniRoute → Provider) | 25               |
 | **Agents CLI** | `/dashboard/cli-agents` | Agents autonomes que vous pointez vers OmniRoute (même flux, portée plus large)        | 11               |
 | **Agents ACP** | `/dashboard/acp-agents` | CLIs que OmniRoute apparaît en tant que backend via stdio/ACP (flux inverse)           | voir le registre |
 
@@ -98,13 +98,13 @@ Tous les outils catalogués ne sont pas nécessairement détectables, configurab
 
 ---
 
-## 1. Catalogue de CLI Code (28 outils)
+## 1. Catalogue de CLI Code (30 outils)
 
 Tous les outils qui apparaissent dans `/dashboard/cli-code`. Ceux avec `baseUrlSupport: none` sont câblés via MITM ou un guide manuel au lieu d'une base personnalisée URL:
 
 | identifiant            | nom                         | fournisseur             | baseUrlSupport | configType              | acpSpawnable |
 | ---------------------- | --------------------------- | ----------------------- | -------------- | ----------------------- | ------------ |
-| Claude                 | Code Claude                 | Anthropic               | complet        | env                     | vrai         |
+| Claude                 | Claude Code                 | Anthropic               | complet        | env                     | vrai         |
 | manuscrit              | OpenAI Codex CLI            | OpenAI                  | complet        | coutume                 | vrai         |
 | code z                 | ZCode (plan de codage GLM ) | Z.ai                    | aucun          | coutume                 | FAUX         |
 | cline                  | Cline                       | OSS (ex-Claude Dev)     | complet        | coutume                 | vrai         |
@@ -117,23 +117,26 @@ Tous les outils qui apparaissent dans `/dashboard/cli-code`. Ceux avec `baseUrlS
 | recherche profonde-tui | DeepSeek TUI                | Chasseur Bown (OSS)     | complet        | coutume                 | FAUX         |
 | baleine code           | CodeWhale                   | Hmbown (OSS)            | complet        | coutume                 | FAUX         |
 | code ouvert            | OpenCode                    | Anomalie (ex-SST)       | complet        | guide                   | vrai         |
-| droïde                 | Droïde d'usine              | Usine AI                | partiel        | guide                   | FAUX         |
+| droïde                 | Factory Droid               | Usine AI                | partiel        | guide                   | FAUX         |
 | copilote               | GitHub Copilot CLI          | GitHub/MS               | complet        | coutume                 | FAUX         |
 | curseur-cli            | Cursor CLI                  | N'importe quelle sphère | partiel        | guide                   | vrai         |
 | éperlan                | Éperlan                     | Leonard Cser (OSS)      | complet        | coutume                 | FAUX         |
 | pi                     | Pi (agent de codage pi)     | M. Zechner (OSS)        | complet        | coutume                 | FAUX         |
 | grok-construire        | Grok Construire             | xAI                     | complet        | coutume                 | FAUX         |
-| écraser                | Écraser                     | OSS (Charme)            | complet        | coutume                 | FAUX         |
+| écraser                | Crush                       | OSS (Charme)            | complet        | coutume                 | FAUX         |
 | qwen                   | Code Qwen                   | Alibaba                 | complet        | guide                   | vrai         |
 | openclaude             | OpenClaude                  | Gitlawb (OSS)           | complet        | guide                   | FAUX         |
+| code atomique          | AtomCode                    | AtomGit (OSS)           | complet        | guide                   | FAUX         |
+| ambiance mistral       | Mistral Vibe CLI            | Mistral AI              | complet        | coutume                 | vrai         |
 | zéd                    | Zed                         | Zed Industries          | complet        | guide                   | FAUX         |
 | curseur                | Cursor                      | N'importe quelle sphère | aucun          | guide                   | FAUX         |
 | antigravité            | Antigravity                 | Google                  | aucun          | mitm                    | FAUX         |
-| Hermès                 | Hermès                      | Nous Recherche          | aucun          | guide                   | FAUX         |
+| Hermès                 | Hermes                      | Nous Recherche          | aucun          | guide                   | FAUX         |
 | Kiro                   | Kiro AI                     | Amazon                  | aucun          | mitm                    | FAUX         |
 | coutume                | CLI personnalisé            | —                       | complet        | constructeur sur mesure | FAUX         |
 
 Les outils avec `baseUrlSupport: "partial"` affichent un badge "⚠ Base URL parcial " dans la fiche du tableau de bord.
+
 ---
 
 ## 2. Catalogue d'agents CLI (11 outils)
@@ -717,7 +720,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` est d'abord API et fonctionne donc dans le contexte local ou distant actif. La saisie des informations d'identification doit utiliser `--credential-stdin` ou `--credential-env`; `--dry-run --json` rapporte uniquement presence/shape. expurgé `providers available` lit le catalogue OmniRoute ; `providers list/test/test-all/validate` conserve son comportement SQLite local et ne nécessite pas que le serveur soit en cours d'exécution.
+`providers add/import/auth/edit/remove` est d'abord API et fonctionne donc dans le contexte local ou distant actif. La saisie des informations d'identification doit utiliser `--credential-stdin` ou `--credential-env`; `--dry-run --json` rapporte uniquement presence/shape. expurgé `providers available` lit le catalogue OmniRoute ; `providers list/test/test-all/validate` lit la base de données de cette machine et ne nécessite pas que le serveur soit en cours d'exécution. Pour un serveur distant, consultez [Commandes qui restent sur votre ordinateur](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Pour un nœud personnalisé compatible OpenAI ou Anthropic, attachez les informations d'identification au nœud ID renvoyé par `omniroute nodes add`, à l'aide de `omniroute keys add "$NODE_ID" --stdin`. Cela nécessite un serveur en cours d’exécution et une authentification de gestion pour le contexte actif. Le CLI utilise `POST /api/providers`, qui valide le nœud et copie ses paramètres de point de terminaison dans la connexion. Un nœud manquant, un échec d'autorisation ou un serveur indisponible renvoie une erreur sans créer d'informations d'identification de secours locales.
 
@@ -741,7 +744,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` est** local uniquement** (lecture directe SQLite, pas de route HTTP ) et intentionnellement prints/writes** texte en clair** `apiKey`/`accessToken`/`refreshToken`/`idToken` valorise — qui est la fonctionnalité, pas un bug. Rien n'est lu dans la base de données, et rien n'est déchiffré, sans `--force`. Une bannière d'avertissement stderr s'imprime toujours avant l'émission d'un texte en clair. Nécessite que `STORAGE_ENCRYPTION_KEY` soit défini. Un champ qui ne parvient pas à déchiffrer (clé périmée, texte chiffré corrompu) est signalé comme `<field>DecryptFailed: true` au lieu d'abandonner l'intégralité de l'exportation ou de divulguer l'erreur sous-jacente.
+`auth export` est** local uniquement** (lecture directe SQLite, pas de route HTTP ) et intentionnellement prints/writes** texte en clair** `apiKey`/`accessToken`/`refreshToken`/`idToken` valorise — qui est la fonctionnalité, pas un bug. Rien n'est lu dans la base de données et rien n'est déchiffré sans `--force`. Une bannière d'avertissement stderr s'imprime toujours avant l'émission d'un texte en clair. Nécessite que `STORAGE_ENCRYPTION_KEY` soit défini. Un champ qui ne parvient pas à déchiffrer (clé périmée, texte chiffré corrompu) est signalé comme `<field>DecryptFailed: true` au lieu d'abandonner l'intégralité de l'exportation ou de divulguer l'erreur sous-jacente.
 
 ### Autres sous-commandes
 

@@ -10,23 +10,49 @@
 
 ## Mataki 1: Sanya OmniRoute
 
-Zaɓi hanyar da kuka fi so:
+Zaɓi zaɓin da ya dace da na'urarka. Don waya, duba [A waya](#on-a-phone).
 
-### Zaɓin A: npm (An shawarta)
+### Zabin A: npm (An shawarta)
+
+Duba sigar Node.js ta farko:
 
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute tana buƙatar Node.js 22.22.2 ko kuma daga baya a cikin layin 22.x, ko 24.x, 25.x ko 26.x. Idan umarnin ya ɓace ko ya nuna wani sigar, [shigar da Node.js](https://nodejs.org/en/download) kuma buɗe sabon tasha. Sannan gudu:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Shigarwa na farko yana saukar da fakiti da yawa kuma yana iya ɗaukar mintuna da yawa. Ana yin sa lokacin da npm ya buga `added <N> packages`.
+
+Tutocin sun tsallake fakitin shigar da rubutun kuma suna adana fayilolin asali da aka riga aka gina. npm na iya buga faɗakarwar `ERESOLVE` da `deprecated`, waɗanda [ba su da lahani](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Idan shigarwa ya tsaya ko umarnin bai gudana:
+
+- **Windows, "An kashe rubutun da ke gudana akan wannan tsarin":** PowerShell yana toshe npm. [Yi amfani da Umurnin Umurni](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) maimakon.
+- **Windows, "Ba a gane komiroute":** bi [wadannan matakai](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS or Linux, `EACCES`:** mai amfani da ku ba zai iya rubutawa zuwa babban fayil na npm na duniya ba. npm yayi bayanin [yadda ake gyara shi](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Zabin B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+Zaɓin `-v` yana adana bayanan ku a cikin ƙarar Docker. Ba tare da shi ba, kuna rasa bayanan lokacin da kuka sake ƙirƙirar akwati. Tare da `127.0.0.1`, wannan kwamfuta ce kawai za ta iya buɗe ta kai tsaye. Don amfani da wata na'ura, duba [A waya](#on-a-phone).
 
 `:latest` shine mafi girma** aka buga** tsayayye SemVer. Yana yi** ba** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` don GitOps. Duba [Tags Hoto / Tashoshi na Saki](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Zabin C: Daga Tushen
+### Zabin C: Desktop App
+
+Zazzage mai sakawa daga [sabon saki](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` don Windows, `.dmg` don macOS, ko `.AppImage` ko `.deb` don Linux. App ɗin yana gudanar da sabar sa, don haka baya buƙatar Node.js.
+
+Mai sakawa Windows ba mai lamba ba ne, don haka Windows ko riga-kafi na iya yin gargaɗi game da shi. Duba [Maganganun Ƙarya na Antivirus](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Zabin D: Daga Tushen
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### A waya
+
+OmniRoute bashi da app na waya daban. Abin da za ku iya yi ya dogara da wayar:
+
+- **Android:** gudanar da uwar garken akan wayar kanta tare da Termux. Bi [jagorar Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone or iPad:** gudanar da uwar garken akan wata na'ura, kamar kwamfuta ko VPS. Bude adireshin HTTPS a cikin Safari kuma zaɓi** Raba** →** Ƙara zuwa Fuskar allo** . [Jagorar PWA](../guides/PWA_GUIDE.md) yana da matakai don iOS da Android.
+
+Idan uwar garken yana kan kwamfutarka, [rami](../ops/TUNNELS_GUIDE.md) yana ba ta adireshin HTTPS wanda wayar za ta iya buɗewa. Kafin ka buɗe ɗaya, saita kalmar wucewar dashboard kuma [ka buƙaci maɓallan API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Adireshin ramin gaggawa na Cloudflare yana canzawa akan kowane sake farawa, don haka gajeriyar hanyar allo zuwa gareshi ta daina aiki.
+
 ---
 
-## Mataki na 2: Fara OmniRoute
+## Mataki 2: Fara OmniRoute
+
+Idan kun shigar da npm, gudu:
 
 ```bash
 omniroute
 ```
 
-OmniRoute yana farawa a `http://localhost:20128`. Dashboard zai buɗe ta atomatik.
+OmniRoute ta fara a `http://localhost:20128`. Dashboard yana buɗewa ta atomatik.
+
+Aikace-aikacen tebur yana farawa uwar garken lokacin da ka buɗe shi. Tare da Docker ko daga tushe, uwar garken yana gudana, don haka buɗe `http://localhost:20128` a cikin burauzar ku.
+
+Tare da Docker, saitin maye yana neman lokaci ɗaya** Bootstrap token** bayan ka zabi kalmar sirri. Nuna log ɗin akwati kuma kwafi alamar daga ƙarshen layin `[BOOTSTRAP]` na ƙarshe. Alamar tana canzawa lokacin da kwantena ya sake farawa, don haka tsofaffin layin baya aiki:
+
+```bash
+docker logs omniroute
+```
+
+A kan macOS da Linux, `docker logs omniroute | grep BOOTSTRAP` yana nuna waɗancan layukan.
 
 ---
 
@@ -136,27 +183,31 @@ Kuna iya ganin cikakkun bayanai game da buƙatar ta danna [Monitoring/Logs](http
 
 ---
 
-## Tambayoyin da Aka Fi Yawan Yi
+## Tambayoyi gama gari
 
-### "Ina buƙatar maɓallin API?"
+### "Ina bukatan makullin API ?"
 
-Maɓallin API na OmniRoute yana tabbatar da sahihancin kayan aikinka. Bayanan shiga na sabis na sama sun dogara da mai samarwa: wasu suna buƙatar maɓallin API ko shiga asusu. Ba a tabbatar da samun dama kyauta ba.
+Maɓallin OmniRoute API yana tabbatar da kayan aikin ku. Takaddun shaida na sama sun dogara da mai bayarwa: wasu suna buƙatar maɓallin API ko shiga asusu. Ba a da garantin shiga kyauta.
 
 ### "Mene ne `auto`?"
 
-`auto` yana umartar OmniRoute ya zaɓi mafi kyawun mai samarwa ta atomatik ga kowace buƙata. Yana la'akari da sauri, farashi, inganci, da samuwa. Duba [Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md) don ƙarin bayani.
+`auto` ya gaya wa OmniRoute ya zaɓi mafi kyawun mai bayarwa ta atomatik ga kowace buƙata. Yana la'akari da sauri, farashi, inganci, da samuwa. Duba [Jagorar Haɗin Kai](./AUTO-COMBO-GUIDE.md) don cikakkun bayanai.
 
-### "Nawa ne farashinsa?"
+### "Nawa ne kudin?"
 
-OmniRoute kansa **kyauta ne kuma buɗaɗɗen tushe ne**. Kana biyan kuɗin masu samarwar da kake amfani da su ne kawai. Masu samarwa da yawa suna da matakan amfani kyauta — duba [Jagorar Matakan Amfani Kyauta](./FREE-TIERS-GUIDE.md).
+OmniRoute kanta** kyauta kuma bude-source** . Kuna biyan kuɗin masu samar da ku kawai. Yawancin masu samarwa suna da matakan kyauta — duba [Jagoran Tiers Kyauta](./FREE-TIERS-GUIDE.md).
 
 ### "Zan iya amfani da shi tare da Claude Code / Cursor / Copilot?"
 
-**I, za ka iya!** OmniRoute yana aiki da duk wani kayan aiki da ke goyon bayan tsarin OpenAI. Kawai saita URL na tushe zuwa `http://localhost:20128/v1`. Duba [Jagorar Kayan Aikin CLI](../reference/CLI-TOOLS.md) don takamaiman umarnin saitawa.
+**Ee!** OmniRoute yana aiki tare da kowane kayan aiki da ke goyan bayan tsarin OpenAI. Kawai saita tushen URL zuwa `http://localhost:20128/v1`. Duba [Jagorar Kayan aikin CLI](../reference/CLI-TOOLS.md) don takamaiman umarnin saitin.
 
-### "Me zai faru idan sabis na wani mai samarwa ya daina aiki?"
+### "Na manta kalmar sirrin dashboard. Yanzu me?"
 
-OmniRoute yana tsallake masu samarwar da suka gaza ta atomatik sannan ya gwada na gaba. Ba ka buƙatar yin komai. Duba [Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md) don ƙarin bayani.
+Saita sabo daga tashar tashar. Matakan npm, Docker da aikace-aikacen tebur suna cikin [Manta Kalmar wucewa ta Dashboard](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Idan mai bada sabis ya sauka fa?"
+
+OmniRoute ta tsallake rijiya da baya ta atomatik kuma tana gwada na gaba. Ba kwa buƙatar yin komai. Duba [Jagorar Haɗin Kai](./AUTO-COMBO-GUIDE.md) don cikakkun bayanai.
 
 ---
 

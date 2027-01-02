@@ -166,7 +166,7 @@ refactor(db): consolidar tabelas de limites de taxa
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Notas de cobertura:
 
 Antes de abrir um PR, utilize o [Caminho Dourado de Contribuição](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para executar o ciclo focado para o que alterou. O conjunto completo de unidades (fragmentado em CI, ver [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, o piso de cobertura e a catraca (ver "Notas de cobertura" acima) e a construção de produção são da responsabilidade do CI— executá-los localmente não acrescenta qualquer sinal que as verificações PR ainda não fornecerão, e em máquinas mais pequenas pode saturar o host (#8084):
 
-- Execute os ficheiros de teste que cobrem a sua alteração: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Execute os ficheiros de teste que cobrem a sua alteração: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Execute `npm run lint`
 - Incluir ou atualizar testes automatizados no mesmo PR sempre que o código de produção for alterado
 - Nos ficheiros `node:test`, coloque cada `await` de nível superior (como `await import(...)`) antes do primeiro `test()` / `describe()`: em `--test-force-exit`, os testes registados depois dele nunca poderão ser executados silenciosamente (#18045; aplicado por `npm run check:test-tla-order`)
@@ -235,8 +235,8 @@ Estado atual do teste:** 122 ficheiros de teste de unidade** cobertura:
 
 - Fornecedores de tradutores e conversão de formatos
 - Limitação de taxa, disjuntor e resiliência
-- Cache semântico, idempotência, seguimento do progresso
-- Operações e esquema de base de dados (21 módulos DB )
+- Cache semântica, idempotência, rastreio de progresso
+- Operações e esquema de base de dados
 - fluxos e autenticação OAuth
 - Validação de endpoint API (Zod v4)
 - ferramentas de servidor MCP e aplicação de âmbito
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -403,7 +403,7 @@ Escreva testes unitários em `tests/unit/` que abranjam, no mínimo:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Abra o PR e adicione `Closes #<issue>` à sua descrição.

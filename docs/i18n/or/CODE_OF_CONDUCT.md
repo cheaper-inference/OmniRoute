@@ -63,7 +63,7 @@
 
 ଅପବ୍ୟବହାର, ନିର୍ଯ୍ୟାତନା କିମ୍ବା ଅନ୍ୟଥା ଗ୍ରହଣୀୟ ନୁହେଁ, ଏକ ଘରୋଇ ସୁରକ୍ଷା ପରାମର୍ଶଦାତା ଖୋଲିବା ଦ୍ enforcement ାରା କାର୍ଯ୍ୟାନୁଷ୍ଠାନ ପାଇଁ ଦାୟୀ ସମ୍ପ୍ରଦାୟର ନେତାମାନଙ୍କୁ ରିପୋର୍ଟ କରାଯାଇପାରେ।
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-କିମ୍ବା diegosouza.pw@outlook.com ରେ ରକ୍ଷକଙ୍କୁ ଇମେଲ କରି। ସୁରକ୍ଷା ସମ୍ବେଦନଶୀଳ ଘଟଣା ପାଇଁ, [`SECURITY.md`](SECURITY.md) ଦେଖନ୍ତୁ। ସମସ୍ତ ଅଭିଯୋଗର ତୁରନ୍ତ ଏବଂ ନିରପେକ୍ଷ ଭାବରେ ସମୀକ୍ଷା ଏବଂ ଅନୁସନ୍ଧାନ କରାଯିବ।
+କିମ୍ବା <diegosouza.pw@outlook.com> ରେ ରକ୍ଷକଙ୍କୁ ଇମେଲ କରି। ସୁରକ୍ଷା ସମ୍ବେଦନଶୀଳ ଘଟଣା ପାଇଁ, [`SECURITY.md`](SECURITY.md) ଦେଖନ୍ତୁ। ସମସ୍ତ ଅଭିଯୋଗର ତୁରନ୍ତ ଏବଂ ନିରପେକ୍ଷ ଭାବରେ ସମୀକ୍ଷା ଏବଂ ଅନୁସନ୍ଧାନ କରାଯିବ।
 
 ସମସ୍ତ ସମ୍ପ୍ରଦାୟର ନେତାମାନେ ଯେକ any ଣସି ଘଟଣାର ସାମ୍ବାଦିକଙ୍କ ଗୋପନୀୟତା ଏବଂ ସୁରକ୍ଷାକୁ ସମ୍ମାନ କରିବାକୁ ବାଧ୍ୟ ଅଟନ୍ତି।
 
@@ -113,17 +113,15 @@
 **ପରିଣାମ**: ସମୁଦାୟ ମଧ୍ୟରେ ଯେକୌଣସି ପ୍ରକାରର ସାର୍ବଜନୀନ ପାରସ୍ପରିକ
 ଯୋଗାଯୋଗ ଉପରେ ସ୍ଥାୟୀ ନିଷେଧାଜ୍ଞା।
 
-## ଶ୍ରେୟସ୍ୱୀକାର
+## ଗୁଣ
 
-ଏହି ଆଚରଣ ସଂହିତା [Contributor Covenant][homepage],
-version 2.1 ରୁ ଅନୁକୂଳିତ, ଯାହା ଏଠାରେ ଉପଲବ୍ଧ:
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+ଏହି ଆଚରଣ ସଂହିତା [Contributor Covenant][homepage], ସଂସ୍କରଣ 2.1, ରେ ଉପଲବ୍ଧ।
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-ସମୁଦାୟ ପ୍ରଭାବ ନିର୍ଦ୍ଦେଶାବଳୀ [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity) ଦ୍ୱାରା ଅନୁପ୍ରାଣିତ।
+କମ୍ୟୁନିଟି ଇମ୍ପାକ୍ଟ ଗାଇଡଲାଇନଗୁଡିକ [ମୋଜିଲ୍ଲାର ଆଚରଣ ବିଧି ସିଡ଼ି](https://github.com/mozilla/diversity) ଦ୍ୱାରା ଅନୁପ୍ରାଣିତ ହୋଇଥିଲା।
 
-[homepage]: https://www.contributor-covenant.org
+[ମୂଳପୃଷ୍ଠା]: https://www.contributor-covenant.org
 
-ଏହି ଆଚରଣ ସଂହିତା ସମ୍ପର୍କିତ ସାଧାରଣ ପ୍ରଶ୍ନର ଉତ୍ତର ପାଇଁ, ଏଠାରେ FAQ ଦେଖନ୍ତୁ:
-https://www.contributor-covenant.org/faq. ଅନୁବାଦଗୁଡ଼ିକ ଏଠାରେ ଉପଲବ୍ଧ:
-https://www.contributor-covenant.org/translations.
+ଏହି ଆଚରଣ ସଂହିତା ବିଷୟରେ ସାଧାରଣ ପ୍ରଶ୍ନର ଉତ୍ତର ପାଇଁ, FAQ କୁ ଦେଖନ୍ତୁ।
+<https://www.contributor-covenant.org/faq> ଅନୁବାଦଗୁଡ଼ିକ ଉପଲବ୍ଧ।
+<https://www.contributor-covenant.org/translations>.

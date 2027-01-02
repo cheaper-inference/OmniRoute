@@ -6,21 +6,20 @@
 
 ଅଂଶୀଦାର ଏକଜେକ୍ୟୁଟେବଲ୍ ମନିଫେଷ୍ଟ, ସୀମିତ ଶିଶୁ ପରିବେଶ ଏବଂ ସ୍ଥାୟୀ Gemini ସେଟଅପ୍ ପାଇଁ, [CLI ଲଞ୍ଚ ଚୁକ୍ତିନାମା](./CLI-LAUNCH-CONTRACTS.md) ଦେଖନ୍ତୁ।
 
-OmniRoute `setup-*` CLI CodexClaude OpenCodeClineOmniRoute —** ଗୋଟିଏ।** ଅଟୋ-ଫଲବ୍ୟାକ୍ ସହିତ ସଠିକ୍ ପ୍ରଦାନକାରୀଙ୍କୁ endpoint ଏବଂ OmniRoute ରୁଟ୍। ସେଟଅପ୍ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ଆପଣଙ୍କର ସକ୍ରିୟ ସ୍ଥାନୀୟ କିମ୍ବା ସୁଦୂର OmniRoute ପ୍ରସଙ୍ଗ ବ୍ୟବହାର କରନ୍ତୁ ଏବଂ ଉପକରଣକୁ ବିନ୍ୟାସ କରନ୍ତୁ।** ତୁମର** ଯନ୍ତ୍ର କାଟାଲଗ୍-ଆଧାରିତ ରେସିପିଗୁଡ଼ିକ ସର୍ଭରରୁ ମଡେଲଗୁଡିକ ଆଣେ; ଏକକ-ମଡେଲ ରେସିପିଗୁଡ଼ିକ `--model` କିମ୍ବା ଏକ ମଡେଲ ID ପାଇଁ ପ୍ରମ୍ପ୍ଟ ଗ୍ରହଣ କରେ। ଯେଉଁଠାରେ ଟୁଲ୍ ଏହାକୁ ସମର୍ଥନ କରେ API କି ଏକ ପରିବେଶ ଭେରିଏବଲ୍ ଦ୍ୱାରା ସୂଚିତ। ଏକ ଟୁଲ୍-ଲୋକାଲ୍ ପରିବେଶ ଫାଇଲ୍ ସ୍ଥିର କରୁଥିବା ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ନିମ୍ନରେ ଉଲ୍ଲେଖ କରାଯାଇଛି।
+OmniRoute `setup-*` କମାଣ୍ଡର ଏକ ପରିବାରକୁ ପଠାଇଥାଏ ଯାହାକି OmniRoute ଏହାର ବ୍ୟାକେଣ୍ଡ — ଭାବରେ ବ୍ୟବହାର କରିବା ପାଇଁ ଏକ କୋଡିଂ CLI (Codex, Claude Code, OpenCode, Cline,…) କୁ ବିନ୍ୟାସ କରିଥାଏ।** ଗୋଟିଏ।** ଅଟୋ-ଫଲବ୍ୟାକ୍ ସହିତ ସଠିକ୍ ପ୍ରଦାନକାରୀଙ୍କୁ endpoint ଏବଂ OmniRoute ରୁଟ୍। ସେଟଅପ୍ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ଆପଣଙ୍କର ସକ୍ରିୟ ସ୍ଥାନୀୟ କିମ୍ବା ସୁଦୂର OmniRoute ପ୍ରସଙ୍ଗ ବ୍ୟବହାର କରନ୍ତୁ ଏବଂ ଉପକରଣକୁ ବିନ୍ୟାସ କରନ୍ତୁ।** ତୁମର** ଯନ୍ତ୍ର କାଟାଲଗ୍-ଆଧାରିତ ରେସିପିଗୁଡ଼ିକ ସର୍ଭରରୁ ମଡେଲଗୁଡିକ ଆଣେ; ଏକକ-ମଡେଲ ରେସିପିଗୁଡ଼ିକ `--model` କିମ୍ବା ଏକ ମଡେଲ ID ପାଇଁ ପ୍ରମ୍ପ୍ଟ ଗ୍ରହଣ କରେ। ଯେଉଁଠାରେ ଟୁଲ୍ ଏହାକୁ ସମର୍ଥନ କରେ API କି ଏକ ପରିବେଶ ଭେରିଏବଲ୍ ଦ୍ୱାରା ସୂଚିତ। ଏକ ଟୁଲ୍-ଲୋକାଲ୍ ପରିବେଶ ଫାଇଲ୍ ସ୍ଥିର କରୁଥିବା ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ନିମ୍ନରେ ଉଲ୍ଲେଖ କରାଯାଇଛି।
 
 କାଟାଲଗ୍ ଏବଂ ସ୍ୱୟଂଚାଳିତ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ବିଭିନ୍ନ ଉପକରଣର ସେଟ୍ କୁ ଆବୃତ କରେ:
 
-| ପୃଷ୍ଠଭୂମି                      | ଗଣନା କର।           | ଏହାର ଅର୍ଥ                                                                                                                                |
-| ------------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| ଉପକରଣ ତାଲିକା                   | 39                 | ମାନୁଆଲ୍ ଏବଂ IDE ଏକୀକରଣ ସହିତ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଥିବା କୋଡିଂ ଉପକରଣ ଏବଂ ଏଜେଣ୍ଟଗୁଡିକ।                                                             |
-| `omniroute setup-omp`          | ଓ My ମୋ ପି (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, env-var NAME ମାଧ୍ୟମରେ କି) + ଇଚ୍ଛାଧୀନ `modelRoles` `~/.omp/agent/config.yml` ରେ ମିଶ୍ରଣ। | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | ଉଭୟ |
-| `omniroute run <target>`       | 8                  | ଟାର୍ଗେଟର ଶେଷ ପଏଣ୍ଟ, ପରିଚୟପତ୍ର ଏବଂ ମଡେଲ ଯୋଗାଉଥିବା ଆଡାପ୍ଟରଗୁଡିକ ଲଞ୍ଚ କରନ୍ତୁ।                                                               |
-| `omniroute configure <target>` | 12                 | `setup-*` ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ଦ୍ୱାରା ସମର୍ଥିତ ଇଣ୍ଟରାକ୍ଟିଭ୍ ବିନ୍ୟାସକରଣ ରେସିପିଗୁଡ଼ିକ।                                                           |
-| `setup-*` ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ।     | 16                 | guided/manual ସମ୍ପାଦକ ସେଟଅପ୍ ସହିତ ପଞ୍ଜିକୃତ ସେଟଅପ୍ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ।                                                                       |
+| ପୃଷ୍ଠଭୂମି                          | ଗଣନା କର। | ଏହାର ଅର୍ଥ                                                         |
+| ------------------------------ | -------- | ---------------------------------------------------------------- |
+| ଉପକରଣ ତାଲିକା                    | 39       | ମାନୁଆଲ୍ ଏବଂ IDE ଏକୀକରଣ ସହିତ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଥିବା କୋଡିଂ ଉପକରଣ ଏବଂ ଏଜେଣ୍ଟଗୁଡିକ। |
+| `omniroute run <target>`       | 8        | ଟାର୍ଗେଟର ଶେଷ ପଏଣ୍ଟ, ପରିଚୟପତ୍ର ଏବଂ ମଡେଲ ଯୋଗାଉଥିବା ଆଡାପ୍ଟରଗୁଡିକ ଲଞ୍ଚ କରନ୍ତୁ।  |
+| `omniroute configure <target>` | 12       | `setup-*` ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ଦ୍ୱାରା ସମର୍ଥିତ ଇଣ୍ଟରାକ୍ଟିଭ୍ ବିନ୍ୟାସକରଣ ରେସିପିଗୁଡ଼ିକ।       |
+| `setup-*` ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ।           | 16       | guided/manual ସମ୍ପାଦକ ସେଟଅପ୍ ସହିତ ପଞ୍ଜିକୃତ ସେଟଅପ୍ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ।            |
 
 କାଉଣ୍ଟ୍ 2026-11-17 ରେ [ଟୁଲ୍ ମନିଫେଷ୍ଟ୍](../../config/cli-tools-manifest.json) ଏବଂ [କମାଣ୍ଡ ରେଜିଷ୍ଟ୍ରି](../../bin/cli/commands/registry.mjs) ପ୍ରତିଫଳିତ କରେ। ଏକ କାଟାଲଗ୍ ଏଣ୍ଟ୍ରି ଏକ ଲଞ୍ଚ ଆଡାପ୍ଟରକୁ ସୂଚିତ କରେ ନାହିଁ। ପୂର୍ଣ୍ଣ ଭଣ୍ଡାର ପାଇଁ [CLI ଟୁଲ୍ କାଟାଲଗ୍](../reference/CLI-TOOLS.md) ଦେଖନ୍ତୁ।
 
-ଏକ ଜେନେରିକ୍ ଲଞ୍ଚର୍ — `omniroute run <target>` — ମଧ୍ୟ ଅଛି ଯାହାକି `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` କିମ୍ବା `omp` ସଠିକ୍ env ଇଞ୍ଜେକ୍ସନ ସହିତ, କ config ଣସି ବିନ୍ୟାସ ଲେଖିବା ବିନା। ଟାର୍ଗେଟ୍ ଏବଂ ସେମାନଙ୍କର ଛଦ୍ମନାମ କାନୋନିକାଲ୍ ମନିଫେଷ୍ଟ୍ `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`) ରୁ ଆସିଥାଏ, ଏବଂ `omniroute completion` ସମାନ ମନିଫେଷ୍ଟ୍-ଟାର୍ଗେଟ୍ ଶବ୍ଦ ପ୍ରଦାନ କରିଥାଏ। `omniroute launch <tool>` ପ୍ରତି ଲଞ୍ଚ ଅଧିବେଶନ ଟୋକେନ୍ ଏବଂ ଆପଣ ସଂଯୋଗ କରିଥିବା ପ୍ରଦାନକାରୀଙ୍କ ଠାରୁ ନିର୍ମିତ ଏକ ମଡେଲ୍ ତାଲିକା ସହିତ ଏକ ସମର୍ଥିତ କୋଡିଂ ଉପକରଣ ଆରମ୍ଭ କରେ, ଏବଂ ଯେତେବେଳେ କେହି ଚାଲୁ ନଥାଏ ସେତେବେଳେ ଏକ ସ୍ଥାନୀୟ ଗେଟୱେକୁ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଆରମ୍ଭ କରିଥାଏ ( [LAUNCH.md](./LAUNCH.md) ଦେଖନ୍ତୁ)। ଟୁଲ୍ ନାମ (Claude କୋଡ୍) ଏବଂ `omniroute launch-codex` (Codex) — ବିନା ଟୁଲ୍ ଟୁଲ୍ ଲଞ୍ଚର୍ — `omniroute launch` ଉପଲବ୍ଧ।
+ଏକ ଜେନେରିକ୍ ଲଞ୍ଚର୍ — `omniroute run <target>` — ମଧ୍ୟ ଅଛି ଯାହାକି `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` କିମ୍ବା `omp` ସଠିକ୍ env ଇଞ୍ଜେକ୍ସନ ସହିତ, କ config ଣସି ବିନ୍ୟାସ ଲେଖିବା ବିନା। ଟାର୍ଗେଟ୍ ଏବଂ ସେମାନଙ୍କର ଛଦ୍ମନାମ କାନୋନିକାଲ୍ ମନିଫେଷ୍ଟ୍ `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`) ରୁ ଆସିଥାଏ, ଏବଂ `omniroute completion` ସମାନ ମନିଫେଷ୍ଟ୍-ଟାର୍ଗେଟ୍ ଶବ୍ଦ ପ୍ରଦାନ କରିଥାଏ। `omniroute launch <tool>` ପ୍ରତି ଲଞ୍ଚ ଅଧିବେଶନ ଟୋକେନ୍ ଏବଂ ଆପଣ ସଂଯୋଗ କରିଥିବା ପ୍ରଦାନକାରୀଙ୍କ ଠାରୁ ନିର୍ମିତ ଏକ ମଡେଲ୍ ତାଲିକା ସହିତ ଏକ ସମର୍ଥିତ କୋଡିଂ ଉପକରଣ ଆରମ୍ଭ କରେ, ଏବଂ ଯେତେବେଳେ କେହି ଚାଲୁ ନଥାଏ ସେତେବେଳେ ଏକ ସ୍ଥାନୀୟ ଗେଟୱେକୁ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଆରମ୍ଭ କରିଥାଏ ( [LAUNCH.md](./LAUNCH.md) ଦେଖନ୍ତୁ)। ଟୁଲ୍ ନାମ (Claude Code) ଏବଂ `omniroute launch-codex` (Codex) — ବିନା ଟୁଲ୍ ଟୁଲ୍ ଲଞ୍ଚର୍ — `omniroute launch` ଉପଲବ୍ଧ।
 
 ସମାନ local/remote ପ୍ରସଙ୍ଗରୁ ପ୍ରଦାନକାରୀ ଅନବୋର୍ଡିଂ ଉପଲବ୍ଧ। ନିମ୍ନରେ ଥିବା API- ପ୍ରଥମ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ପରିଚାଳନା ପ୍ରାମାଣିକିକରଣକୁ ପ୍ରଦାନକାରୀ ପ୍ରମାଣପତ୍ରଠାରୁ ପୃଥକ ରଖେ ଏବଂ ସଂରଚନା ଆଉଟପୁଟରେ କ cred ଣସି ପ୍ରମାଣପତ୍ର ପ୍ରିଣ୍ଟ କରେ ନାହିଁ:
 
@@ -38,7 +37,7 @@ omniroute providers remove <connection-id> --yes
 
 ଦୁଇଟି ଧନୀ ଏକୀକରଣର ଏକ ଥର, ହାତ-ଲିଖିତ ଆଧାର ସେଟଅପ୍ ପାଇଁ, ପ୍ରତି ଉପକରଣର ଗଭୀର ଡାଇଭ୍ ଦେଖନ୍ତୁ:
 
-- [Claude କୋଡ୍ ବିନ୍ୟାସ](./CLAUDE-CODE-CONFIGURATION.md)
+- [Claude Code ବିନ୍ୟାସ](./CLAUDE-CODE-CONFIGURATION.md)
 - [Codex CLI ବିନ୍ୟାସ](./CODEX-CLI-CONFIGURATION.md)
 - [ରିମୋଟ ମୋଡ୍](./REMOTE-MODE.md) — ଆପଣଙ୍କ ଲାପଟପରୁ ଏକ ସୁଦୂର OmniRoute (VPS / Tailnet) ଡ୍ରାଇଭ୍ କରିଥାଏ।
 - [VS କୋଡ୍ Copilot ଚାଟ୍](./VSCODE-COPILOT.md) — OmniCopilot ବିସ୍ତାର; ଏହା ମଧ୍ୟ ଏଡିଟର୍ ଭିତରୁ ଆପଣଙ୍କ ପାଇଁ ଏହି `setup-*` କମାଣ୍ଡ୍ ଚଲାଇପାରେ।
@@ -49,28 +48,29 @@ omniroute providers remove <connection-id> --yes
 
 ପ୍ରତ୍ୟେକ କମାଣ୍ଡ୍** ସକ୍ରିୟ ପ୍ରସଙ୍ଗ।** ( `omniroute connect` ସହିତ ସେଟ୍ କରନ୍ତୁ, [ରିମୋଟ ମୋଡ୍](./REMOTE-MODE.md) ଦେଖନ୍ତୁ) କିମ୍ବା ସ୍ପଷ୍ଟ `--remote <url> --api-key <key>` ଫ୍ଲାଗ୍ସ। ନିମ୍ନରେ "ଲୋକାଲ୍ ବନାମ ରିମୋଟ୍" ର ଅର୍ଥ: କ flag ଣସି ପତାକା ବିନା ଏହା `http://localhost:20128` କୁ ଟାର୍ଗେଟ୍ କରେ। `--remote` (କିମ୍ବା ଏକ ସକ୍ରିୟ ସୁଦୂର ପ୍ରସଙ୍ଗ) ସହିତ ଏହା ସେହି ସର୍ଭରକୁ ବ୍ୟାକଏଣ୍ଡ ଭାବରେ ବିନ୍ୟାସ କରେ ଏବଂ ସ୍ଥାନୀୟ ଭାବରେ ବିନ୍ୟାସ ଲେଖେ। କାଟାଲଗ୍-ଆଧାରିତ ରେସିପିଗୁଡ଼ିକ ମଧ୍ୟ ସେହି ସର୍ଭରରୁ ମଡେଲ୍ ଆଣିଥାଏ।
 
-| ନିର୍ଦ୍ଦେଶ।                 | ସାଧନ                          | ଏହା କ’ଣ ଲେଖେ।                                                                                                                                                              | ମୁଖ୍ୟ ପତାକା।                                                                                                                               | ସ୍ଥାନୀୟ ବନାମ ସୁଦୂର। |
-| -------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI              | `~/.codex/<name>.config.toml` — ସୁସଙ୍ଗତ ପାଠ୍ୟ ମଡେଲ ପ୍ରତି ଗୋଟିଏ ପ୍ରୋଫାଇଲ୍ (`codex --profile <name>`)                                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | ଉଭୟ                 |
-| `omniroute setup-claude`   | Claude କୋଡ୍                   | `~/.claude/profiles/<name>/settings.json` — ମେଳ ହୋଇଥିବା ମଡେଲ ପ୍ରତି ଗୋଟିଏ ପ୍ରୋଫାଇଲ୍ (`CLAUDE_CONFIG_DIR`)                                                                   | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | ଉଭୟ                 |
-| `omniroute setup-opencode` | OpenCode (openai- ସୁସଙ୍ଗତ)    | `~/.config/opencode/opencode.json` — `omniroute` ପ୍ରଦାନକାରୀ ପ୍ରତ୍ୟେକ କାଟାଲଗ୍ ମଡେଲ୍ (`opencode -m omniroute/<model>`) ସହିତ।                                                 | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | ଉଭୟ                 |
-| `omniroute setup-cline`    | Cline                         | `~/.cline/data/{globalState,secrets}.json` (CLI ମୋଡ୍) + VS ଏକ୍ସଟେନ୍ସନ୍ ସେଟିଙ୍ଗ୍ ପ୍ରିଣ୍ଟ୍ କରେ।                                                                              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | ଉଭୟ                 |
-| `omniroute setup-kilo`     | କିଲୋ କୋଡ୍।                    | `~/.local/share/kilo/auth.json` (CLI) + ଉପସ୍ଥିତ ଥିଲେ `kilocode.*` VS କୋଡ୍ `settings.json` ରେ ମିଶ୍ରଣ କରେ।                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | ଉଭୟ                 |
-| `omniroute setup-continue` | ଜାରି / `cn` CLI               | `~/.continue/config.yaml` — `provider: openai` ମଡେଲ, `${{ secrets.OMNIROUTE_API_KEY }}` ମାଧ୍ୟମରେ କି।                                                                       | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ଉଭୟ                 |
-| `omniroute setup-cursor`   | Cursor                        | — କିଛି ଇନ୍-ଆପ୍ ଷ୍ଟେପ୍ ପ୍ରିଣ୍ଟ୍ କରେ ନାହିଁ (Cursor ବିନ୍ୟାସ ଅସ୍ପଷ୍ଟ SQLite)                                                                                                   | `--remote` `--api-key` `--only` `--port`                                                                                                   | ଉଭୟ                 |
-| `omniroute setup-roo`      | ରୁ କୋଡ୍।                      | `~/.omniroute/roo-settings.json` (ଆମଦାନୀ ଡକ) `roo-cline.autoImportSettingsPath` ଯଦି VS କୋଡ୍ `settings.json` ବିଦ୍ୟମାନ ଥାଏ ତେବେ + ସେଟ୍ କରେ।                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | ଉଭୟ                 |
-| `omniroute setup-crush`    | ଚୂର୍ଣ୍ଣ କରନ୍ତୁ।               | `~/.config/crush/crush.json` — `openai-compat` ପ୍ରଦାନକାରୀ, `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ କି।                                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ଉଭୟ                 |
-| `omniroute setup-zed`      | Zed                           | `~/.config/zed/settings.json` — `openai_compatible.omniroute` ପ୍ରଦାନକାରୀ (≤ 25 ସାଧନ-ସକ୍ଷମ ମଡେଲ), `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ ଚାବି।                                       | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | ଉଭୟ                 |
-| `omniroute setup-goose`    | ଗୋଆ                           | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + ରେସିପି ପ୍ରିଣ୍ଟ କରେ।                                                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ଉଭୟ                 |
-| `omniroute setup-aider`    | ସାହାଯ୍ୟକାରୀ।                  | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + ପ୍ରିଣ୍ଟ୍ env ରେସିପି।                                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ଉଭୟ                 |
-| `omniroute setup-qwen`     | Qwen କୋଡ୍                     | `~/.qwen/.env` `~/.qwen/settings.json` — V4 `modelProviders.openai` ଆରେ + `OMNIROUTE_API_KEY`।                                                                             | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | ଉଭୟ                 |
-| `omniroute setup-gemini`   | Gemini CLI (ଦେଶୀ Gemini API)  | `~/.gemini/settings.json` — auth ଚୟନ ଏବଂ ମଡେଲ୍; `~/.gemini/.env` — କି, ସର୍ଭର ମୂଳ ଏବଂ Gemini ପରିବେଶ।                                                                        | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | ଉଭୟ                 |
-| `omniroute setup-5dive`    | 5dive (ଏଜେଣ୍ଟ ଜାହାଜ)          | `$HOME` — ଅଧୀନରେ କିଛି 5dive ଲେଖେ ନାହିଁ।** auth ପ୍ରୋଫାଇଲ୍।** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` ମାଧ୍ୟମରେ; କେବଳ ମୂଳ, ଜାହାଜ ହୋଷ୍ଟରେ ଚାଲିଥାଏ।     | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | ଉଭୟ                 |
-| `omniroute setup-whycodes` | WhyCodes                      | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); ପଥ ହେଉଛି `$WHYCODES_HOME/config.toml` କିମ୍ବା `~/.whycodes/config.toml`                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ଉଭୟ                 |
-| `omniroute run <target>`   | ରନ୍ଟାଇମ୍ ଲଞ୍ଚ (ଜେନେରିକ୍)      | ସଠିକ୍ env ଏବଂ args ସହିତ — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` କିଛି ନାହିଁ। Qwen ଏବଂ Gemini ଏକ ଅସ୍ଥାୟୀ ବିଚ୍ଛିନ୍ନ ଘର ବ୍ୟବହାର କରନ୍ତି। | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | ଉଭୟ                 |
-| `omniroute launch`         | Claude କୋଡ୍                   | `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ଇ ject ୍ଜେକ୍ସନ୍ ସହିତ — spawns କିଛି ନାହିଁ `claude`                                                                              | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | ଉଭୟ                 |
-| `omniroute launch <tool>`  | ଯେକ Any ଣସି ଲଞ୍ଚ ଯୋଗ୍ୟ ଉପକରଣ। | ଆପଣଙ୍କର ନିଜ ବିନ୍ୟାସନରେ କିଛି ନାହିଁ: ଏକ ବ୍ୟକ୍ତିଗତ ଟେମ୍ପ ନିର୍ଦ୍ଦେଶରେ ପ୍ରତି-ଲଞ୍ଚ ବିନ୍ୟାସ, ଏକ ଅଧିବେଶନ ଟୋକେନ୍।                                                                   | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | ଉଭୟ                 |
-| `omniroute launch-codex`   | OpenAI Codex CLI              | `-c` ଫ୍ଲାଗ ମାଧ୍ୟମରେ ଇଞ୍ଜେକ୍ସନ ଦିଆଯାଇଥିବା `omniroute` ପ୍ରଦାନକାରୀ ସହିତ — କିଛି ନୁହେଁ `codex`                                                                                  | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | ଉଭୟ                 |
+| ନିର୍ଦ୍ଦେଶ।                    | ସାଧନ                         | ଏହା କ’ଣ ଲେଖେ।                                                                                                                                                | ମୁଖ୍ୟ ପତାକା।                                                                                                                                 | ସ୍ଥାନୀୟ ବନାମ ସୁଦୂର। |
+| -------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI             | `~/.codex/<name>.config.toml` — ସୁସଙ୍ଗତ ପାଠ୍ୟ ମଡେଲ ପ୍ରତି ଗୋଟିଏ ପ୍ରୋଫାଇଲ୍ (`codex --profile <name>`)                                                                  | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | ଉଭୟ              |
+| `omniroute setup-claude`   | Claude Code                  | `~/.claude/profiles/<name>/settings.json` — ମେଳ ହୋଇଥିବା ମଡେଲ ପ୍ରତି ଗୋଟିଏ ପ୍ରୋଫାଇଲ୍ (`CLAUDE_CONFIG_DIR`)                                                           | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | ଉଭୟ              |
+| `omniroute setup-opencode` | OpenCode (openai- ସୁସଙ୍ଗତ)     | `~/.config/opencode/opencode.json` — `omniroute` ପ୍ରଦାନକାରୀ ପ୍ରତ୍ୟେକ କାଟାଲଗ୍ ମଡେଲ୍ (`opencode -m omniroute/<model>`) ସହିତ।                                         | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | ଉଭୟ              |
+| `omniroute setup-cline`    | Cline                        | `~/.cline/data/{globalState,secrets}.json` (CLI ମୋଡ୍) + VS ଏକ୍ସଟେନ୍ସନ୍ ସେଟିଙ୍ଗ୍ ପ୍ରିଣ୍ଟ୍ କରେ।                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | ଉଭୟ              |
+| `omniroute setup-kilo`     | କିଲୋ କୋଡ୍।                     | `~/.local/share/kilo/auth.json` (CLI) + ଉପସ୍ଥିତ ଥିଲେ `kilocode.*` VS କୋଡ୍ `settings.json` ରେ ମିଶ୍ରଣ କରେ।                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | ଉଭୟ              |
+| `omniroute setup-continue` | ଜାରି / `cn` CLI               | `~/.continue/config.yaml` — `provider: openai` ମଡେଲ, `${{ secrets.OMNIROUTE_API_KEY }}` ମାଧ୍ୟମରେ କି।                                                           | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ଉଭୟ              |
+| `omniroute setup-cursor`   | Cursor                       | — କିଛି ଇନ୍-ଆପ୍ ଷ୍ଟେପ୍ ପ୍ରିଣ୍ଟ୍ କରେ ନାହିଁ (Cursor ବିନ୍ୟାସ ଅସ୍ପଷ୍ଟ SQLite)                                                                                                     | `--remote` `--api-key` `--only` `--port`                                                                                                   | ଉଭୟ              |
+| `omniroute setup-roo`      | ରୁ କୋଡ୍।                       | `~/.omniroute/roo-settings.json` (ଆମଦାନୀ ଡକ) + `roo-cline.autoImportSettingsPath` ସେଟ୍ କରେ ଯଦି ଏକ VS କୋଡ୍ `settings.json` ବିଦ୍ୟମାନ ଥାଏ।                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | ଉଭୟ              |
+| `omniroute setup-crush`    | Crush                        | `~/.config/crush/crush.json` — `openai-compat` ପ୍ରଦାନକାରୀ, `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ କି।                                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ଉଭୟ              |
+| `omniroute setup-zed`      | Zed                          | `~/.config/zed/settings.json` — `openai_compatible.omniroute` ପ୍ରଦାନକାରୀ (≤ 25 ସାଧନ-ସକ୍ଷମ ମଡେଲ), `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ ଚାବି।                             | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | ଉଭୟ              |
+| `omniroute setup-goose`    | ଗୋଆ                          | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + ରେସିପି ପ୍ରିଣ୍ଟ କରେ।                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ଉଭୟ              |
+| `omniroute setup-aider`    | ସାହାଯ୍ୟକାରୀ।                  | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + ପ୍ରିଣ୍ଟ୍ env ରେସିପି।                                                                              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ଉଭୟ              |
+| `omniroute setup-qwen`     | Qwen କୋଡ୍                     | `~/.qwen/.env` `~/.qwen/settings.json` — V4 `modelProviders.openai` ଆରେ + `OMNIROUTE_API_KEY`।                                                               | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | ଉଭୟ              |
+| `omniroute setup-gemini`   | Gemini CLI (ଦେଶୀ Gemini API) | `~/.gemini/settings.json` — auth ଚୟନ ଏବଂ ମଡେଲ୍; `~/.gemini/.env` — କି, ସର୍ଭର ମୂଳ ଏବଂ Gemini ପରିବେଶ।                                                               | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | ଉଭୟ              |
+| `omniroute setup-5dive`    | 5dive (ଏଜେଣ୍ଟ ଜାହାଜ)          | `$HOME` — ଅଧୀନରେ କିଛି 5dive ଲେଖେ ନାହିଁ।** auth ପ୍ରୋଫାଇଲ୍।** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` ମାଧ୍ୟମରେ; କେବଳ ମୂଳ, ଜାହାଜ ହୋଷ୍ଟରେ ଚାଲିଥାଏ। | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | ଉଭୟ              |
+| `omniroute setup-whycodes` | WhyCodes                     | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); ପଥ ହେଉଛି `$WHYCODES_HOME/config.toml` କିମ୍ବା `~/.whycodes/config.toml`                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ଉଭୟ              |
+| `omniroute setup-omp`      | ଓ My ମୋ ପି (`omp`)            | `~/.omp/agent/models.yml` (`providers.omniroute`, env-var NAME ମାଧ୍ୟମରେ କି) + ଇଚ୍ଛାଧୀନ `modelRoles` `~/.omp/agent/config.yml` ରେ ମିଶ୍ରଣ।                          | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | ଉଭୟ              |
+| `omniroute run <target>`   | ରନ୍ଟାଇମ୍ ଲଞ୍ଚ (ଜେନେରିକ୍)          | ସଠିକ୍ env ଏବଂ args ସହିତ — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` କିଛି ନାହିଁ। Qwen ଏବଂ Gemini ଏକ ଅସ୍ଥାୟୀ ବିଚ୍ଛିନ୍ନ ଘର ବ୍ୟବହାର କରନ୍ତି।  | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | ଉଭୟ              |
+| `omniroute launch`         | Claude Code                  | `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ଇ ject ୍ଜେକ୍ସନ୍ ସହିତ — spawns କିଛି ନାହିଁ `claude`                                                                        | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | ଉଭୟ              |
+| `omniroute launch <tool>`  | ଯେକ Any ଣସି ଲଞ୍ଚ ଯୋଗ୍ୟ ଉପକରଣ।   | ଆପଣଙ୍କର ନିଜ ବିନ୍ୟାସନରେ କିଛି ନାହିଁ: ଏକ ବ୍ୟକ୍ତିଗତ ଟେମ୍ପ ନିର୍ଦ୍ଦେଶରେ ପ୍ରତି-ଲଞ୍ଚ ବିନ୍ୟାସ, ଏକ ଅଧିବେଶନ ଟୋକେନ୍।                                                                           | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | ଉଭୟ              |
+| `omniroute launch-codex`   | OpenAI Codex CLI             | `-c` ଫ୍ଲାଗ ମାଧ୍ୟମରେ ଇଞ୍ଜେକ୍ସନ ଦିଆଯାଇଥିବା `omniroute` ପ୍ରଦାନକାରୀ ସହିତ — କିଛି ନୁହେଁ `codex`                                                                                | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | ଉଭୟ              |
 
 ପତାକା ଉପରେ ଟିପ୍ପଣୀ (ନିର୍ଦ୍ଦେଶ ଉତ୍ସରେ ଯାଞ୍ଚ କରାଯାଇଛି):
 
@@ -78,7 +78,7 @@ omniroute providers remove <connection-id> --yes
 - `--only <patterns>` — କମା ଦ୍ୱାରା ପୃଥକ ସବଷ୍ଟ୍ରିଙ୍ଗ୍; କେବଳ ମେଳ ଖାଉଥିବା ମଡେଲ IDs ରଖନ୍ତୁ (ଯଥା `--only glm,kimi`)। `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` ରେ ଉପଲବ୍ଧ।
 - `--dry-run` — ଫାଇଲତନ୍ତ୍ରକୁ ସ୍ପର୍ଶ ନକରି କ’ଣ ଲେଖାଯିବ ଠିକ୍ ତାହା ପ୍ରିଣ୍ଟ୍ କରନ୍ତୁ। ପ୍ରତ୍ୟେକ `setup-*` କମାଣ୍ଡରେ ଉପଲବ୍ଧ।** ଏହା ବ୍ୟତୀତ** `setup-cursor` (ଯାହା କ never ଣସି ଫାଇଲ୍ ଲେଖେ ନାହିଁ)।
 - ସାଧନଗୁଡ଼ିକ ପାଇଁ`--model <id>` — ଆବଶ୍ୟକ (କିମ୍ବା ପାରସ୍ପରିକ ଭାବରେ ବାଛିଛି) ଯାହାର କ model ଣସି ମଡେଲ ଅଟୋ-ଆବିଷ୍କାର ନାହିଁ: Cline, କିଲୋ, ରୁଓ, ଗୋସ୍, Qwen, Gemini, Aider, 5dive, WhyCodes। ସେହି ଉପକରଣଗୁଡ଼ିକ ମଧ୍ୟ ଅଣ-ଇଣ୍ଟରାକ୍ଟିଭ୍ ରନ୍ ପାଇଁ `--yes` ଗ୍ରହଣ କରନ୍ତି (ଯାହା ପରେ `--model` ଆବଶ୍ୟକ କରେ)। ଡିଫଲ୍ଟ ଟପ୍-ଲେଭଲ୍ ମଡେଲ୍ ସେଟ୍ କରିବାକୁ `setup-opencode` `--model` ନିଏ। `setup-omp` ର ମଡେଲ ଅଟୋ-ଆବିଷ୍କାର ଅଛି, ତେଣୁ କ flag ଣସି ପତାକା ଆବଶ୍ୟକ ନାହିଁ: `--model` `default` ଭୂମିକା ଏବଂ `--role <name>=<id[:thinking]>` (ପୁନରାବୃତ୍ତି, କିମ୍ବା `--roles-all`) ପ୍ରତି ଭୂମିକା ପିନକୁ `modelRoles` ରେ ମିଶ୍ରଣ କରେ। `@alias` ମୂଲ୍ୟଗୁଡ଼ିକ ଲିଖିତ YAML ରେ ଉଦ୍ଧୃତ ହୋଇଛି।
-- `omniroute run` ଉପରେ`--model <id>` ମନିଫେଷ୍ଟର ପ୍ରତି-ଟାର୍ଗେଟ୍ ତାର (`bin/cli/cli-manifest.mjs`) କୁ ଅନୁସରଣ କରେ:** ସାହାଯ୍ୟକାରୀ** `--model openai/<id>` ଗ୍ରହଣ କରେ, ଏବଂ** ଓପନ୍ କୋଡ୍** ଏବଂ** omp** `--model omniroute/<id>` ଗ୍ରହଣ କରନ୍ତୁ (ଉପସର୍ଗଟି ଯେତେବେଳେ ଯୋଗ କରାଯାଇଥାଏ ଯେତେବେଳେ id ଏହାକୁ ବହନ କରେ ନାହିଁ);** qwen** ଏବଂ** ମିଥୁନ** id verbatim ଗ୍ରହଣ କରନ୍ତୁ;** କ୍ଲାଉଡ୍।** ଏହାକୁ `ANTHROPIC_MODEL` ମାଧ୍ୟମରେ ପାଇଥାଏ,** ଗୁଣ୍ଡ** `GOOSE_MODEL` ମାଧ୍ୟମରେ,** କାହିଁକିକୋଡ୍** `-P omniroute -m <id>` ମାଧ୍ୟମରେ, ଏବଂ** କୋଡେକ୍ସ** `-c model_providers.omniroute.*` args ମାଧ୍ୟମରେ।**Qwen ହେଉଛି ଏକମାତ୍ର ଚାଲିବା ଲକ୍ଷ୍ୟ ଯାହାକି `--model` ଆବଶ୍ୟକ କରେ।** — `omniroute run qwen` ଏହା ବିନା ଏକ ସ୍ପଷ୍ଟ ତ୍ରୁଟି ସହିତ `2` ବାହାରିଥାଏ।
+- `omniroute run` ଉପରେ`--model <id>` ମନିଫେଷ୍ଟର ପ୍ରତି-ଟାର୍ଗେଟ୍ ତାର (`bin/cli/cli-manifest.mjs`) କୁ ଅନୁସରଣ କରେ:** ସାହାଯ୍ୟକାରୀ** `--model openai/<id>` ଗ୍ରହଣ କରେ, ଏବଂ** ଓପନ୍ କୋଡ୍** ଏବଂ** omp** `--model omniroute/<id>` ଗ୍ରହଣ କରନ୍ତୁ (ଉପସର୍ଗଟି କେବଳ ଯୋଗ କରାଯାଇଥାଏ ଯେତେବେଳେ id ଏହାକୁ ବହନ କରେ ନାହିଁ);** qwen** ଏବଂ** ମିଥୁନ** id verbatim ଗ୍ରହଣ କରନ୍ତୁ;** କ୍ଲାଉଡ୍।** ଏହାକୁ `ANTHROPIC_MODEL` ମାଧ୍ୟମରେ ପାଇଥାଏ,** ଗୁଣ୍ଡ** `GOOSE_MODEL` ମାଧ୍ୟମରେ,** କାହିଁକିକୋଡ୍** `-P omniroute -m <id>` ମାଧ୍ୟମରେ, ଏବଂ** କୋଡେକ୍ସ** `-c model_providers.omniroute.*` args ମାଧ୍ୟମରେ।**Qwen ହେଉଛି ଏକମାତ୍ର ଚାଲିବା ଲକ୍ଷ୍ୟ ଯାହାକି `--model` ଆବଶ୍ୟକ କରେ।** ଏହା ବିନା — `omniroute run qwen` ଏକ ସ୍ପଷ୍ଟ ତ୍ରୁଟି ସହିତ `2` ବାହାରିଥାଏ।
 - `--port <port>` — ସ୍ଥାନୀୟ OmniRoute ପୋର୍ଟ (ଡିଫଲ୍ଟ `20128`, `--remote` ସେଟ୍ ହେବାବେଳେ ଅଣଦେଖା)। ସମସ୍ତ `setup-*` ଏବଂ ଉଭୟ ଲଞ୍ଚର୍ ଉପରେ ଉପସ୍ଥାପନ କରନ୍ତୁ।
 - `omniroute run` ପ୍ରସ୍ଥାନ କୋଡ୍: ପିଲା CLI ର ନିଜସ୍ୱ ପ୍ରସ୍ଥାନ କୋଡ୍ ଭର୍ବାଟିମ୍ ପ୍ରଚାରିତ ହୁଏ; `2` = ଅବ alid ଧ ଆର୍ଗୁମେଣ୍ଟସ୍ (ଅସମର୍ଥିତ ଲକ୍ଷ୍ୟ, ଆବଶ୍ୟକ `--model`, କଣ୍ଟେନର ଗାର୍ଡ); `127` = ଲକ୍ଷ୍ୟ ବାଇନାରୀ `PATH` ରେ ନାହିଁ; `130`/`143`/`129` ଯେତେବେଳେ ଉନ୍ମୋଚନ `SIGINT`/`SIGTERM`/`SIGHUP` ଦ୍ୱାରା ସମାପ୍ତ ହୁଏ; `1` = ଅନ୍ୟ ଚାଲିବା ସମୟ ଲଞ୍ଚ ବିଫଳତା।
 - ଦୁଇଟି ଲଞ୍ଚର୍ (`launch`, `launch-codex`) `setup-claude` / `setup-codex` ଦ୍ୱାରା ଲିଖିତ ଏକ ପ୍ରୋଫାଇଲ୍ ବାଛିବା ପାଇଁ `--profile <name>` ଗ୍ରହଣ କରେ, ଏବଂ ଅନ୍ତର୍ନିହିତ `claude` / `codex` ବାଇନାରୀ ପାଇଁ ପାସ୍-ପାସ୍ ଆର୍ଗସ୍।
@@ -95,11 +95,11 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` ବର୍ତ୍ତମାନ `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes`, ଏବଂ `omp` ପାଇଁ ପରୀକ୍ଷିତ ରେସିପିଗୁଡ଼ିକରେ ପ୍ରତିନିଧୀ। କେବଳ IDE, MITM, ଏବଂ ଗାଇଡ୍-କେବଳ କାଟାଲଗ୍ ଏଣ୍ଟ୍ରିଗୁଡିକ ସ୍ପଷ୍ଟ `setup-*`/ ମାନୁଆଲ୍ ପ୍ରବାହ ରହିଥାଏ ଏବଂ ଲଞ୍ଚ ଯୋଗ୍ୟ ଲକ୍ଷ୍ୟ ଭାବରେ ଉପସ୍ଥାପିତ ହୁଏ ନାହିଁ।
+`configure` ବର୍ତ୍ତମାନ `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes`, ଏବଂ `omp` ପାଇଁ ପରୀକ୍ଷିତ ରେସିପିଗୁଡ଼ିକରେ ପ୍ରତିନିଧୀ। କେବଳ IDE, MITM, ଏବଂ ଗାଇଡ୍-କେବଳ କାଟାଲଗ୍ ଏଣ୍ଟ୍ରିଗୁଡିକ ସ୍ପଷ୍ଟ `setup-*` /manual ପ୍ରବାହ ରହିଥାଏ ଏବଂ ଲଞ୍ଚ ଯୋଗ୍ୟ ଲକ୍ଷ୍ୟ ଭାବରେ ଉପସ୍ଥାପିତ ହୁଏ ନାହିଁ।
 
-> `setup-opencode` ହେଉଛି** ହାଲୁକା ଓପନାଇ-ସୁସଙ୍ଗତ।** OpenCode ଏକୀକରଣ ସେଠାରେ ଏକ ଧନୀ ପ୍ଲଗଇନ୍ ଇଣ୍ଟିଗ୍ରେସନ୍ — `omniroute setup opencode` — ମଧ୍ୟ ଅଛି ଯାହାକି `@omniroute/opencode-plugin` ସଂସ୍ଥାପନ କରେ। ସେଗୁଡ଼ିକ ଭିନ୍ନ ଆଦେଶ; `setup-opencode` ଡକ୍ୟୁମେଣ୍ଟ୍ ଉପରେ ଥିବା ଟେବୁଲ୍।
+> `setup-opencode` ହେଉଛି** ହାଲୁକା ଓପନାଇ-ସୁସଙ୍ଗତ।** OpenCode ଏକୀକରଣ ସେଠାରେ ଏକ ଧନୀ ପ୍ଲଗଇନ୍ ଇଣ୍ଟିଗ୍ରେସନ୍ — `omniroute setup opencode` — ମଧ୍ୟ ଅଛି ଯାହାକି `@omniroute/opencode-plugin` ସଂସ୍ଥାପନ କରେ। ସେଗୁଡ଼ିକ ଭିନ୍ନ ଆଦେଶ; `setup-opencode` ଉପରେ ଡକ୍ୟୁମେଣ୍ଟ୍ ଉପରେ ଥିବା ଟେବୁଲ୍।
 >
-> ପ୍ଲଗଇନ୍ ଦୁଇଟି ପ୍ୟାକେଜରେ ଆସେ, ଗୋଟିଏ OpenCode ମେଜର୍ ପ୍ରତି, କାରଣ ଦୁଇଟି ଲୋଡର୍ ଭିନ୍ନ ଭିନ୍ନ ପ୍ରବେଶ ପଏଣ୍ଟ ଆଶା କରନ୍ତି: OpenCode v1 ପାଇଁ `@omniroute/opencode-plugin` ଏବଂ OpenCode v2 ପାଇଁ `@omniroute/opencode-plugin-v2`। V2 ପ୍ୟାକେଜ୍ ନୂତନ (`0.1.0`) ଅଟେ ଏବଂ ଏକ ହୋଷ୍ଟ ଚୁକ୍ତିନାମା ଅନୁସରଣ କରେ ଯାହାକି ଏପର୍ଯ୍ୟନ୍ତ ଗତି କରୁଛି, ତେଣୁ ଏହା OpenCode ମଞ୍ଜି ଆକୃତି କାଟାଲଗ୍ ଡ୍ରାଫ୍ଟରେ ପ read ଼ିଥାଏ। `opencode.json` ରେ `plugins` ଏଣ୍ଟ୍ରି ଯୋଗ କରି ଏହାକୁ ସଂସ୍ଥାପନ କରନ୍ତୁ; `omniroute setup opencode` ତଥାପି v1 ପ୍ୟାକେଜ୍ ସଂସ୍ଥାପନ କରେ। README ପ୍ୟାକେଜରେ ବିକଳ୍ପ ଏବଂ ପ୍ରମାଣପତ୍ର ସନ୍ଧାନ କ୍ରମ ଅଛି।
+> ପ୍ଲଗଇନ୍ ଦୁଇଟି ପ୍ୟାକେଜ୍ ରେ ଆସେ, ଗୋଟିଏ OpenCode ମେଜର୍ ପ୍ରତି, କାରଣ ଦୁଇଟି ଲୋଡର୍ ଭିନ୍ନ ଭିନ୍ନ ଏଣ୍ଟ୍ରି ପଏଣ୍ଟ ଆଶା କରନ୍ତି: OpenCode v1 ପାଇଁ `@omniroute/opencode-plugin` ଏବଂ OpenCode v2 ପାଇଁ `@omniroute/opencode-plugin-v2`। V2 ପ୍ୟାକେଜ୍ ନୂତନ (`0.1.0`) ଅଟେ ଏବଂ ଏକ ହୋଷ୍ଟ ଚୁକ୍ତି ଅନୁସରଣ କରେ ଯାହାକି ଏପର୍ଯ୍ୟନ୍ତ ଗତି କରୁଛି, ତେଣୁ ଏହା OpenCode ମଞ୍ଜି ଆକୃତି କାଟାଲଗ୍ ଡ୍ରାଫ୍ଟରେ ପ read ଼ିଥାଏ। `opencode.json` ରେ `plugins` ଏଣ୍ଟ୍ରି ଯୋଗ କରି ଏହାକୁ ସଂସ୍ଥାପନ କରନ୍ତୁ; `omniroute setup opencode` ତଥାପି v1 ପ୍ୟାକେଜ୍ ସଂସ୍ଥାପନ କରେ। README ପ୍ୟାକେଜରେ ବିକଳ୍ପ ଏବଂ ପ୍ରମାଣପତ୍ର ସନ୍ଧାନ କ୍ରମ ଅଛି।
 
 ---
 
@@ -107,12 +107,12 @@ omniroute configure omp          # per-role model picker, then delegates to setu
 
 OpenCode 2.x (2.4.5 ରେ ଯାଞ୍ଚ କରାଯାଇଛି) ପ୍ରତ୍ୟେକ ମଡେଲରେ ଏକ ଇଚ୍ଛାଧୀନ `compatibility` ବ୍ଲକ ପ read େ। ଏହା ସେହି ମଡେଲ୍ ପଛରେ API ର କ୍ୱିକ୍ସ ବିଷୟରେ OpenCode କହିଥାଏ। `setup-opencode` କିଛି ଲେଖନ୍ତି ନାହିଁ। ବ୍ଲକଟି କେବଳ 2.x `providers` ମାନଚିତ୍ରରେ ଅବସ୍ଥିତ। `setup-opencode` ଲେଖୁଥିବା `provider` ଏଣ୍ଟ୍ରି ଏହାର ମଡେଲଗୁଡିକରେ କ `compatibility` ଫିଲ୍ଡ ନାହିଁ, ତେଣୁ `omniroute-compat` ପରି ଏକ ନୂତନ id ଅଧୀନରେ ଦ୍ୱିତୀୟ ପ୍ରଦାନକାରୀ ଯୋଗକର।
 
-| ସେଟିଂ                                 | ଏହାକୁ ସେଟ୍ କରନ୍ତୁ।                                                         | OmniRoute ଏହା ସହିତ କଣ କରେ।                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reasoningField: "reasoning_content"` | ଚିନ୍ତା କରୁଥିବା ମଡେଲ ଯାହା ସେମାନଙ୍କର ଯୁକ୍ତି ଆବଶ୍ୟକ କରେ, ଯେପରି DeepSeek, Kimi | OpenCode ପ୍ରତ୍ୟେକ ପୂର୍ବ ସହାୟକ ବାର୍ତ୍ତା ଉପରେ ଯୁକ୍ତି କ୍ଷେତ୍ର ପଠାଏ। ଏହା ମଧ୍ୟ `requireReasoning` ଟର୍ନ୍ ଅନ୍ କରେ, ଯାହାକି OpenCode ପୂର୍ବରୁ DeepSeek ମଡେଲ୍ id ପାଇଁ ଟର୍ନ୍ ଅନ୍ କରିଥାଏ। OmniRoute ଆବଶ୍ୟକ କରୁଥିବା ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ ପୂର୍ବ ଟୁଲ୍-କଲ୍ ଟର୍ନରେ `reasoning_content` ରଖେ।                                                                                                     |
-| `supportsPromptCacheKey: true`        | ମଡେଲଗୁଡିକ ଯାହାର ଅପଷ୍ଟ୍ରିମ୍ `prompt_cache_key` ଗ୍ରହଣ କରେ।                   | OpenCode ତାପରେ ଏକ ସ୍ଥିର `prompt_cache_key` ପଠାଏ। OmniRoute କ୍ଲାଏଣ୍ଟକୁ ନିଜର କରିବା ପରିବର୍ତ୍ତେ ପଠାଯାଇଥିବା ଏକ ଚାବିକୁ ରଖେ, ଏହାକୁ ଏକ ଆଫିନିଟି ଚାବି ଭାବରେ ବ୍ୟବହାର କରେ ଯେତେବେଳେ ଏକ କମ୍ବୋ କ୍ୟାଚ୍ ହିଟ୍ ପାଇଁ ଟାର୍ଗେଟ୍ ଅର୍ଡର କରେ, ଏବଂ ଏହାକୁ OpenAI- ଫର୍ମାଟ୍ ଶରୀରରେ ରଖେ। ଏହା NVIDIA NIM ପାଇଁ ଚାବି ପକାଇଥାଏ। ଅପଷ୍ଟ୍ରିମ୍ ଅଜ୍ଞାତ ଶରୀର କ୍ଷେତ୍ରକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କଲାବେଳେ ଏହାକୁ ଅସନ୍ତୁଷ୍ଟ ଛାଡିଦିଅ। |
+| ସେଟିଂ                                  | ଏହାକୁ ସେଟ୍ କରନ୍ତୁ।                                                   | OmniRoute ଏହା ସହିତ କଣ କରେ।                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | ଚିନ୍ତା କରୁଥିବା ମଡେଲ ଯାହା ସେମାନଙ୍କର ଯୁକ୍ତି ଆବଶ୍ୟକ କରେ, ଯେପରି DeepSeek, Kimi | OpenCode ପ୍ରତ୍ୟେକ ପୂର୍ବ ସହାୟକ ବାର୍ତ୍ତା ଉପରେ ଯୁକ୍ତି କ୍ଷେତ୍ର ପଠାଏ। ଏହା ମଧ୍ୟ `requireReasoning` ଟର୍ନ୍ ଅନ୍ କରେ, ଯାହାକି OpenCode ପୂର୍ବରୁ DeepSeek ମଡେଲ୍ id ପାଇଁ ଟର୍ନ୍ ଅନ୍ କରିଥାଏ। OmniRoute ଆବଶ୍ୟକ କରୁଥିବା ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ ପୂର୍ବ ଟୁଲ୍-କଲ୍ ଟର୍ନରେ `reasoning_content` ରଖେ।                                                                                        |
+| `supportsPromptCacheKey: true`        | ମଡେଲଗୁଡିକ ଯାହାର ଅପଷ୍ଟ୍ରିମ୍ `prompt_cache_key` ଗ୍ରହଣ କରେ।                | OpenCode ତାପରେ ଏକ ସ୍ଥିର `prompt_cache_key` ପଠାଏ। OmniRoute କ୍ଲାଏଣ୍ଟକୁ ନିଜର କରିବା ପରିବର୍ତ୍ତେ ପଠାଯାଇଥିବା ଏକ ଚାବିକୁ ରଖେ, ଏହାକୁ ଏକ ଆଫିନିଟି ଚାବି ଭାବରେ ବ୍ୟବହାର କରେ ଯେତେବେଳେ ଏକ କମ୍ବୋ କ୍ୟାଚ୍ ହିଟ୍ ପାଇଁ ଟାର୍ଗେଟ୍ ଅର୍ଡର କରେ, ଏବଂ ଏହାକୁ OpenAI- ଫର୍ମାଟ୍ ଶରୀରରେ ରଖେ। ଏହା NVIDIA NIM ପାଇଁ ଚାବି ପକାଇଥାଏ। ଅପଷ୍ଟ୍ରିମ୍ ଅଜ୍ଞାତ ଶରୀର କ୍ଷେତ୍ରକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କଲାବେଳେ ଏହାକୁ ଅସନ୍ତୁଷ୍ଟ ଛାଡିଦିଅ। |
 
-ଡିଫଲ୍ଟ ମୋଡରେ OmniRoute ଦ୍ୱାରା ପରିବେଷିତ Claude ମଡେଲଗୁଡ଼ିକ ପାଇଁ`cacheFormat` effect ଣସି ପ୍ରଭାବ ନାହିଁ। OmniRoute ଏହାର ନିଜସ୍ୱ କ୍ୟାଚ୍ ବ୍ରେକପଏଣ୍ଟଗୁଡ଼ିକୁ Claude ଅନୁରୋଧ ଉପରେ ରଖିଥାଏ ଏବଂ `cache_control` ମାର୍କର୍ଗୁଡ଼ିକୁ OpenCode ଯୋଗ କରିଥାଏ, କାରଣ ଏହା କେବଳ Claude କୋଡ୍ ପାଇଁ (ଏବଂ DigitalOcean ଲକ୍ଷ୍ୟରେ ସ୍ପଷ୍ଟ ମାର୍କର ପାଇଁ) କ୍ଲାଏଣ୍ଟ ମାର୍କର୍ ରଖେ। `Always Preserve Client Cache` ସେଟିଂ ପରିବର୍ତ୍ତନ କରେ ଯାହା ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ ଯାହା OpenAI- ଫର୍ମାଟ୍ ମାର୍କର୍ ଗ୍ରହଣ କରେ।
+ଡିଫଲ୍ଟ ମୋଡରେ OmniRoute ଦ୍ୱାରା ପରିବେଷିତ Claude ମଡେଲଗୁଡ଼ିକ ପାଇଁ`cacheFormat` effect ଣସି ପ୍ରଭାବ ନାହିଁ। OmniRoute ଏହାର ନିଜସ୍ୱ କ୍ୟାଚ୍ ବ୍ରେକପଏଣ୍ଟ Claude ଅନୁରୋଧ ଉପରେ ରଖିଥାଏ ଏବଂ `cache_control` ମାର୍କରଗୁଡ଼ିକୁ OpenCode ଯୋଗ କରିଥାଏ, କାରଣ କ୍ଲାଉଡ୍-ଫର୍ମାଟ୍ ଟାର୍ଗେଟରେ ଏହା କେବଳ Claude Code ପାଇଁ କ୍ଲାଏଣ୍ଟ ମାର୍କର୍ ରଖେ (ଏବଂ DigitalOcean ଟାର୍ଗେଟରେ ସ୍ପଷ୍ଟ ମାର୍କର ପାଇଁ)। ଟାର୍ଗେଟ୍ ଯାହା OpenAI- ଫର୍ମାଟ୍ ମାର୍କର୍ ଗ୍ରହଣ କରେ, ଯେପରିକି ବେଡ୍ରକ୍ ଏବଂ OpenRouter `anthropic/*` ମଡେଲ, ପ୍ରତ୍ୟେକ ଗ୍ରାହକଙ୍କ ମାର୍କ ରଖେ।
 
 ```json
 {
@@ -138,6 +138,16 @@ OpenCode 2.x (2.4.5 ରେ ଯାଞ୍ଚ କରାଯାଇଛି) ପ୍ର�
 ```
 
 `/v1/models` ରୁ ମଡେଲ୍ id ବ୍ୟବହାର କରନ୍ତୁ। `opencode -m omniroute-compat/<model id>` ସହିତ ଗୋଟିଏ ଚୟନ କରନ୍ତୁ। କ୍ଲାଏଣ୍ଟ ଡ୍ରପ୍ ହେବାର କାରଣ କିପରି OmniRoute ପୁନ rest ସ୍ଥାପିତ କରେ ସେଥିପାଇଁ [ରିସିଙ୍ଗ୍ ରିପ୍ଲେ କ୍ୟାଚ୍](../routing/REASONING_REPLAY.md) ଦେଖନ୍ତୁ।
+
+---
+
+## OpenCode 2.x: Gemini ମଡେଲ ଏବଂ `google` ପ୍ରଦାନକାରୀ।
+
+OmniRoute `/v1beta/models/<model>:generateContent` ଏବଂ `:streamGenerateContent` ଅଧୀନରେ API ଉତ୍ପାଦନ Gemini ସେବା କରେ। ଏହାର କ `/v1beta/interactions` ମାର୍ଗ ନାହିଁ: ସେଠାରେ ଏକ ଅନୁରୋଧ `unknown_route` କୋଡ୍ ସହିତ `404` ଉତ୍ତର ଦେଇଥାଏ।
+
+OpenCode 2.x ରେ, `google` ପ୍ରଦାନକାରୀ ଏହି ଦୁଇଟି APIs ମଧ୍ୟରୁ ଗୋଟିଏ ବ୍ୟବହାର କରିପାରିବେ। OpenCode ଏହାର ମଡେଲ୍ କାଟାଲଗ୍ ରୁ ଗୋଟିଏ ବାଛିଥାଏ, ଏବଂ ଆପଣ ସେଟ୍ କରିଥିବା ଏକ `baseURL` ସେହି ପସନ୍ଦକୁ ପରିବର୍ତ୍ତନ କରେ ନାହିଁ। ଇଣ୍ଟରାକେସନ୍ API ପାଇଁ କାଟାଲଗ୍ ଚିହ୍ନିତ ଏକ ମଡେଲ୍ ପାଇଁ, OmniRoute ସହିତ `settings.baseURL` ସେଟ୍ ସହିତ `google` ପ୍ରଦାନକାରୀ ନିଖୋଜ ମାର୍ଗକୁ ଡାକନ୍ତି ଏବଂ `404` ସହିତ ବିଫଳ ହୁଅନ୍ତି।
+
+ଏହିପରି ଏକ ମଡେଲ୍ ବ୍ୟବହାର କରିବାକୁ, `google` ପ୍ରଦାନକାରୀଙ୍କ `baseURL` ସେଟ୍ କରନ୍ତୁ ନାହିଁ। ଉପରୋକ୍ତ ବିଭାଗରେ `omniroute-compat` ସହିତ ସମାନ ଆକାରରେ ଏହା ପରିବର୍ତ୍ତେ ଏକ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯୋଡନ୍ତୁ: ପ୍ୟାକେଜ୍ `@opencode/ai/providers/openai-compatible` ଏବଂ `baseURL` `http://localhost:20128/v1`। `/v1/models` ରୁ ଏକ ମଡେଲ୍ id ବ୍ୟବହାର କରନ୍ତୁ ଏବଂ ଏହାକୁ `opencode -m omniroute-compat/<model id>` ସହିତ ବାଛନ୍ତୁ। `omniroute setup-opencode` ପୂର୍ବରୁ ଏକ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଲେଖେ, ତେଣୁ ଏହାର ଏହି ସମସ୍ୟା ନାହିଁ।
 
 ---
 
@@ -173,7 +183,7 @@ omniroute setup-qwen --model qwen/qwen3.8-max-preview
 omniroute setup-continue --dry-run
 ```
 
-କ any ଣସି ବିନ୍ୟାସ ଲେଖିବା ବିନା ଆରମ୍ଭ କରନ୍ତୁ (କେବଳ env- ଇଞ୍ଜେକ୍ସନ୍):
+କ config ଣସି ବିନ୍ୟାସ ଲେଖିବା ବିନା ଲ unch ୍ଚ କରନ୍ତୁ (କେବଳ env-injection):
 
 ```bash
 omniroute launch                 # Claude Code → local OmniRoute
@@ -194,25 +204,25 @@ omniroute run claude -- --print-system-prompt "review this diff"
 
 ---
 
-## ଦୂରବର୍ତ୍ତୀ ବ୍ୟବହାର
+## ସୁଦୂର ବ୍ୟବହାର
 
-`--remote` + `--api-key` ସହିତ ଯେକୌଣସି ସେଟଅପ୍ କମାଣ୍ଡକୁ ଏକ ଦୂରବର୍ତ୍ତୀ OmniRoute ଆଡ଼କୁ ନିର୍ଦ୍ଦେଶ କରନ୍ତୁ। କ୍ୟାଟାଲଗ୍ ଦୂରବର୍ତ୍ତୀ ସ୍ଥାନରୁ ଆଣାଯାଏ; କନଫିଗରେସନ୍ ଆପଣଙ୍କ ସ୍ଥାନୀୟ ମେସିନ୍ ରେ ଲେଖାଯାଏ।
+`--remote` + `--api-key` ସହିତ ସୁଦୂର OmniRoute ରେ ଯେକ any ଣସି ସେଟଅପ୍ ନିର୍ଦ୍ଦେଶକୁ ସୂଚିତ କରନ୍ତୁ। କାଟାଲଗ୍ ରିମୋଟରୁ ଅଣାଯାଇଛି; ବିନ୍ୟାସଟି ଆପଣଙ୍କର ସ୍ଥାନୀୟ ଯନ୍ତ୍ରରେ ଲେଖାଯାଇଛି।
 
 ```bash
 # OpenCode against a remote VPS, keep only glm/kimi models
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
 opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
 # Codex profiles from a remote catalog
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
 # Launch a CLI straight against the remote
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
-ପ୍ରତ୍ୟେକ ଥର `--remote`/`--api-key` ପାସ୍ କରିବା ପରିବର୍ତ୍ତେ, ଏକଥର ଲଗ୍ ଇନ୍ କରନ୍ତୁ ଏବଂ **ସକ୍ରିୟ ପ୍ରସଙ୍ଗ**କୁ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ସେଗୁଡିକ ଯୋଗାଇବାକୁ ଦିଅନ୍ତୁ:
+ପ୍ରତ୍ୟେକ ଥର `--remote`/`--api-key` ପାସ୍ କରିବା ପରିବର୍ତ୍ତେ, ଥରେ ଲଗ୍ ଇନ୍ କରନ୍ତୁ ଏବଂ ଦିଅନ୍ତୁ।** ସକ୍ରିୟ ପ୍ରସଙ୍ଗ।** ସେମାନଙ୍କୁ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଯୋଗାନ୍ତୁ:
 
 ```bash
 omniroute connect 192.168.0.15        # mints a scoped token, stores the context
@@ -221,7 +231,7 @@ omniroute setup-opencode              # ← same
 omniroute launch                      # ← Claude Code against the remote
 ```
 
-ପ୍ରସଙ୍ଗ, ସ୍କୋପ୍ ଏବଂ ଟୋକେନ୍ ପରିଚାଳନା ପାଇଁ [ଦୂରବର୍ତ୍ତୀ ମୋଡ୍](./REMOTE-MODE.md) ଦେଖନ୍ତୁ।
+ପ୍ରସଙ୍ଗ, ପରିସର, ଏବଂ ଟୋକନ୍ ପରିଚାଳନା ପାଇଁ [ରିମୋଟ ମୋଡ୍](./REMOTE-MODE.md) ଦେଖନ୍ତୁ।
 
 ---
 
@@ -286,20 +296,20 @@ qodercli -m omniroute/<OmniRoute model id> -p "Reply with exactly OK"
 
 OmniRoute `/v1` ରେ OpenAI ପୃଷ୍ଠକୁ, ମୂଳରେ Anthropic ପୃଷ୍ଠକୁ ଏବଂ `/v1beta` ରେ ଏକ ଦେଶୀ Gemini ପୃଷ୍ଠକୁ ପ୍ରକାଶ କରେ। ପ୍ରତ୍ୟେକ ଏକୀକରଣ ଏହାର ଉପକରଣ ଆଶା କରୁଥିବା ଫର୍ମରେ ତାରଯୁକ୍ତ (ନିର୍ଦ୍ଦେଶ ଉତ୍ସରେ ଯାଞ୍ଚ କରାଯାଇଥାଏ):
 
-| ଏକୀକରଣ                                                                     | ଆଧାର URL ଲେଖା ହୋଇଛି। | `/v1`?                                       |
-| -------------------------------------------------------------------------- | -------------------- | -------------------------------------------- |
+| ଏକୀକରଣ                                                                     | ଆଧାର URL ଲେଖା ହୋଇଛି। | `/v1`?                                     |
+| -------------------------------------------------------------------------- | ------------------- | ------------------------------------------ |
 | `setup-cline` (`openAiBaseUrl`)                                            | ମୂଳ                  | — Cline `/v1/chat/completions` ଯୋଡେ ନାହିଁ।   |
-| `setup-goose` (`OPENAI_HOST`)                                              | ମୂଳ                  | — ଗୋସ୍ ପଥ ଯୋଡେ ନାହିଁ।                        |
+| `setup-goose` (`OPENAI_HOST`)                                              | ମୂଳ                  | — ଗୋସ୍ ପଥ ଯୋଡେ ନାହିଁ।                         |
 | `setup-aider` (`OPENAI_API_BASE`)                                          | ମୂଳ                  | — LiteLLM `/v1/chat/completions` ଯୋଡେ ନାହିଁ। |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` ସହିତ           | ହଁ                                           |
-| କ୍ରସ୍, ହାତରେ ନିର୍ମିତ `anthropic` ପ୍ରଦାନକାରୀ (`base_url`)                   | ମୂଳ                  | — କ୍ରସ୍ `/v1/messages` ଯୋଡେ ନାହିଁ।           |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` ସହିତ           | ହଁ                                           |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | ମୂଳ                  | — Claude କୋଡ୍ `/v1/messages` ଯୋଡେ ନାହିଁ।     |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` ସହିତ           | ହଁ                                           |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` ସହିତ           | ହଁ                                           |
-| `setup-omp` (`providers.omniroute.baseUrl` ରେ `~/.omp/agent/models.yml`)   | `/v1` ସହିତ           | ହଁ                                           |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` ସହିତ           | ହଁ                                          |
+| କ୍ରସ୍, ହାତରେ ନିର୍ମିତ `anthropic` ପ୍ରଦାନକାରୀ (`base_url`)                         | ମୂଳ                  | — କ୍ରସ୍ `/v1/messages` ଯୋଡେ ନାହିଁ।             |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` ସହିତ           | ହଁ                                          |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | ମୂଳ                  | — Claude କୋଡ୍ `/v1/messages` ଯୋଡେ ନାହିଁ।      |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` ସହିତ           | ହଁ                                          |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` ସହିତ           | ହଁ                                          |
+| `setup-omp` (`providers.omniroute.baseUrl` ରେ `~/.omp/agent/models.yml`)   | `/v1` ସହିତ           | ହଁ                                          |
 | `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | ମୂଳ                  | — SDK `/v1beta/models/…` ଯୋଗ କରେ ନାହିଁ।      |
-| `setup-5dive` (auth ପ୍ରୋଫାଇଲରେ`ANTHROPIC_BASE_URL` )                       | ମୂଳ                  | — Claude କୋଡ୍ `/v1/messages` ଯୋଡେ ନାହିଁ।     |
+| `setup-5dive` (auth ପ୍ରୋଫାଇଲରେ`ANTHROPIC_BASE_URL` )                        | ମୂଳ                  | — Claude କୋଡ୍ `/v1/messages` ଯୋଡେ ନାହିଁ।      |
 | `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` ସହିତ           | ହଁ — WhyCodes ପୋଷ୍ଟ `/chat/completions`      |
 
 କ୍ରସ୍ ନୋଟ୍: `anthropic` ପ୍ରକାରର ଏକ କ୍ରସ୍ ପ୍ରଦାନକାରୀ (କିମ୍ବା `messages`) ଏହାର `base_url` ରୁ `/v1` ଛଡ଼ାଇ ନଥାଏ, ତେଣୁ ଏକ ଆଧାର URL ଯାହା `/v1` ରେ ଶେଷ ହୁଏ କ୍ରସ୍ ପୋଷ୍ଟ `/v1/v1/messages` କରିଥାଏ। OmniRoute ସେହି ଦ୍ୱିଗୁଣିତ ପଥକୁ ମଧ୍ୟ ସେବା କରେ (ଏହା `/v1/messages` ରେ ପୁନ r ଲିଖିତ), କିନ୍ତୁ ମୂଳ URL ହେଉଛି ପରିଷ୍କାର ରୂପ। `openai-compat` ପ୍ରଦାନକାରୀ ଯାହାକି `setup-crush` ଲେଖେ ତାହା ଏକ ଭିନ୍ନ ପ୍ରକାର ଏବଂ `/v1` ରଖେ।
@@ -313,11 +323,11 @@ Cline, jcode ଏବଂ OpenCode ମଧ୍ୟ OmniRoute ସହିତ Anthropic �
 - **ଆଧାର URL ନିଶ୍ଚିତ ଭାବରେ `/v1` ରେ ଶେଷ ହେବ।** ଏହି ଗ୍ରାହକମାନେ `/messages` ଆଧାର URL ରେ ଯୋଡନ୍ତି, ଏବଂ OmniRoute କେବଳ `/v1/messages` ସେବା କରେ। ଏହାର କ bare ଣସି ଖାଲି `/messages` ମାର୍ଗ କିମ୍ବା ପୁନ r ଲିଖନ ନାହିଁ, ତେଣୁ `http://localhost:20128` ବିନା `/v1` କାମ କରେ ନାହିଁ।
 - **OmniRoute କି କୁ `x-api-key` ଭାବରେ ପଠାନ୍ତୁ।** `anthropic-version` ହେଡର୍ ସହିତ ଏକତ୍ର। ସମସ୍ତ ତିନୋଟି ଗ୍ରାହକ ଉଭୟ ପଠାନ୍ତି। `Authorization: Bearer` ମଧ୍ୟ ଗ୍ରହଣ କରାଯାଇଛି।
 
-| ଗ୍ରାହକ           | ଏହାକୁ କେଉଁଠାରେ ସେଟ୍ କରିବେ।                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
-| Cline CLI 3.0.76 | `settings/providers.json`: `anthropic` ପ୍ରଦାନକାରୀଙ୍କ `baseUrl` (ନିମ୍ନରେ ଦେଖନ୍ତୁ)               |
+| ଗ୍ରାହକ            | ଏହାକୁ କେଉଁଠାରେ ସେଟ୍ କରିବେ।                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| Cline CLI 3.0.76 | `settings/providers.json`: `anthropic` ପ୍ରଦାନକାରୀଙ୍କ `baseUrl` (ନିମ୍ନରେ ଦେଖନ୍ତୁ)                 |
 | jcode            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, API- କି ମୋଡ୍ (ଏକ OAuth ଲଗଇନ୍ ଏହାକୁ ଅଣଦେଖା କରେ) |
-| OpenCode 2.4.5   | `@ai-sdk/anthropic` ବ୍ୟବହାର କରୁଥିବା ଏକ ପ୍ରଦାନକାରୀଙ୍କ `options.baseURL` (ନିମ୍ନରେ ଦେଖନ୍ତୁ)       |
+| OpenCode 2.4.5   | `@ai-sdk/anthropic` ବ୍ୟବହାର କରୁଥିବା ଏକ ପ୍ରଦାନକାରୀଙ୍କ `options.baseURL` (ନିମ୍ନରେ ଦେଖନ୍ତୁ)            |
 
 **Cline** `cline auth` `anthropic` ପ୍ରଦାନକାରୀ ପାଇଁ `--baseurl` ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ, ତେଣୁ Cline ଡାଟା ଡିରେକ୍ଟୋରୀରେ `settings/providers.json` ଫାଇଲରେ ଆଧାର URL ଲେଖ। ଅନ୍ୟ କ prov ଣସି ପ୍ରଦାନକାରୀଙ୍କୁ ପୂର୍ବରୁ ଫାଇଲରେ ରଖନ୍ତୁ:
 
@@ -370,14 +380,14 @@ OpenCode ବେସ୍ URL ରୁ ଏକ ଟ୍ରେଲିଂ `/` ଷ୍ଟ୍�
 ଯେତେବେଳେ ଆପଣ `omniroute update` ସହିତ ଅପଡେଟ୍ କରନ୍ତି (ନିଶ୍ଚିତ କରିବା ପରେ, କିମ୍ବା `--apply` ସହିତ), OmniRoute ଇନଷ୍ଟଲ୍ କୁ `--include=optional` ରେ ବେକ୍ ସହିତ ଚଲାଇଥାଏ:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 ଏହା ହେଉଛି** ନୁହେଁ** ଆପଣ `omniroute update` — କୁ ପଠାଉଥିବା ଏକ ପତାକା ଏହା ସର୍ବଦା ଅପଡେଟର୍ ଦ୍ୱାରା ପ୍ରୟୋଗ ହୋଇଥାଏ। ଏହା ନିଶ୍ଚିତ କରେ ଯେ `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM ଷ୍ଟାକ) ଅଦ୍ୟତନରୁ ବଞ୍ଚିବ ଯଦିଓ ଆପଣଙ୍କର npm ବିନ୍ୟାସରେ `omit=optional` ସେଟ୍ ଅଛି, ଯାହା ଅନ୍ୟଥା ଚୁପଚାପ୍ ଦେଶୀ SQLite ଡ୍ରାଇଭର ଏବଂ OS- କିରିଙ୍ଗ ବନ୍ଧନକୁ ଛାଡିଦେବ। ପ୍ରୟୋଗ ନକରି ସଠିକ୍ ନିର୍ଦ୍ଦେଶକୁ ପୂର୍ବାବଲୋକନ କରିବାକୁ:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 ଅନ୍ୟାନ୍ୟ `omniroute update` ପତାକା (ଉତ୍ସରେ ଯାଞ୍ଚ ହୋଇଛି): `--check` (ପୁରୁଣା 1 ଯଦି ପ୍ରସ୍ଥାନ କରନ୍ତୁ), `--apply` (ବିନା ପ୍ରୋମ୍ପ୍ଟରେ ସଂସ୍ଥାପନ କରନ୍ତୁ), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (ତଳେ ଦେଖନ୍ତୁ)।
@@ -386,7 +396,7 @@ omniroute update --dry-run
 
 `omniroute update --rollback-on-failure` (ଡିଫଲ୍ଟ ଭାବରେ ବନ୍ଦ) ସଠିକ୍ ନୂତନ ସଂସ୍କରଣ ସଂସ୍ଥାପନ କରେ ଏବଂ ଯଦି ଏହା ସୁସ୍ଥ ପ୍ରମାଣିତ ହୋଇପାରିବ ନାହିଁ, ତେବେ ପୂର୍ବ ସଂସ୍କରଣ ଏବଂ ଏହାର ତଥ୍ୟକୁ ଫେରାଇଦିଏ। ବ feature ଶିଷ୍ଟ୍ୟ ଫ୍ଲାଗ୍ `MANAGED_UPDATE_ROLLBACK_ENABLED` ଅନ୍ ଥିବାବେଳେ ଡ୍ୟାସବୋର୍ଡ ଅପଡେଟ୍ ବଟନ୍ ସମାନ କରିଥାଏ ( [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ଦେଖନ୍ତୁ)। ଅପ୍ସନ୍ କିମ୍ବା ଫ୍ଲାଗ୍ ଅଫ୍ ସହିତ, `omniroute update` ଏବଂ ଡ୍ୟାସବୋର୍ଡ ପୂର୍ବ ପରି ଆଚରଣ କରେ।
 
-**ସମର୍ଥିତ:** Linux ଉପରେ ଏକ ବିଶ୍ୱସ୍ତରୀୟ npm ସଂସ୍ଥାପନ, CLI- ପରିଚାଳିତ ସେବା (`omniroute serve --daemon`, `DATA_DIR/server/` ଅନ୍ତର୍ଗତ pid ଫାଇଲ୍) ଭାବରେ ଚାଲୁଛି।** ସମର୍ଥିତ ନୁହେଁ।** (ଅପଡେଟ୍ ଆଜିର ପ୍ରବାହକୁ ରଖେ, ଏକ ସନ୍ଦେଶ ସହିତ କାହିଁକି): Docker, Electron, Windows, ଉତ୍ସରୁ ସଂସ୍ଥାପନ, ଅଗ୍ରଭାଗ ସୁପରଭାଇଜର (`omniroute serve` ବିନା `--daemon`), ଏବଂ systemd କିମ୍ବା pm2 ଦ୍ୱାରା ପରିଚାଳିତ ସେବାଗୁଡିକ। ଅନ୍ୟ ଏକ ପରିଚାଳିତ ଅଦ୍ୟତନ ଚାଲୁଥିବାବେଳେ କିମ୍ବା ଯେତେବେଳେ ଡିସ୍କ ସ୍ନାପସଟ୍ ଧରିପାରିବ ନାହିଁ, କିଛି ପରିବର୍ତ୍ତନ ହେବା ପୂର୍ବରୁ ଏକ ସମର୍ଥିତ ହୋଷ୍ଟକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।
+**ସମର୍ଥିତ:** Linux ଉପରେ ଏକ ବିଶ୍ୱସ୍ତରୀୟ npm install, CLI- ପରିଚାଳିତ ସେବା ଭାବରେ ଚାଲୁଛି (`omniroute serve --daemon`, `DATA_DIR/server/` ଅନ୍ତର୍ଗତ pid ଫାଇଲ୍)।** ସମର୍ଥିତ ନୁହେଁ।** (ଅପଡେଟ୍ ଆଜିର ପ୍ରବାହକୁ ରଖେ, ଏକ ସନ୍ଦେଶ ସହିତ କାହିଁକି): Docker, Electron, Windows, ଉତ୍ସରୁ ସଂସ୍ଥାପନ, ଅଗ୍ରଭାଗ ସୁପରଭାଇଜର (`omniroute serve` ବିନା `--daemon`), ଏବଂ systemd କିମ୍ବା pm2 ଦ୍ୱାରା ପରିଚାଳିତ ସେବାଗୁଡିକ। ଅନ୍ୟ ଏକ ପରିଚାଳିତ ଅଦ୍ୟତନ ଚାଲୁଥିବାବେଳେ କିମ୍ବା ଯେତେବେଳେ ଡିସ୍କ ସ୍ନାପସଟ୍ ଧରିପାରିବ ନାହିଁ, କିଛି ପରିବର୍ତ୍ତନ ହେବା ପୂର୍ବରୁ ଏକ ସମର୍ଥିତ ହୋଷ୍ଟକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।
 
 ଏହା କ’ଣ କରେ, କ୍ରମରେ:
 
@@ -394,7 +404,7 @@ omniroute update --dry-run
 2. ଏକ ପୃଥକ ସଂଯୋଜକ ଆରମ୍ଭ କରେ ଯାହା ପ୍ୟାକେଜ୍ ଗଛ ବାହାରେ ଥିବା ଏକ କପିରୁ ଚାଲିଥାଏ, କାରଣ `npm install -g` ସେହି ଗଛକୁ ବଦଳାଇଥାଏ। ଏହା ଏକ ଏକ୍ସକ୍ଲୁସିଭ୍ ଲକ୍ ନେଇଥାଏ ଏବଂ ଏହାର ଅବସ୍ଥା `DATA_DIR/managed-update/<operation id>/state.json` ରେ ରେକର୍ଡ କରେ।
 3. ସେବା ବନ୍ଦ କରେ, ତାପରେ `DATA_DIR` ( `managed-update/` ବିନା) ଏବଂ ସଂସ୍ଥାପିତ ପ୍ୟାକେଜକୁ ସେହି ଅପରେସନ୍ ଡିରେକ୍ଟୋରୀରେ କପି କରେ।
 4. `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps` ଚଲାଇଥାଏ, ପୁନର୍ବାର ସେବା ଆରମ୍ଭ କରେ ଏବଂ ପ୍ରସ୍ତୁତି ପାଇଁ 3 ମିନିଟ୍ ପର୍ଯ୍ୟନ୍ତ ଅପେକ୍ଷା କରେ।
-5. ପ୍ରସ୍ତୁତିର ଅର୍ଥ ହେଉଛି ଏକ ପ୍ରକ୍ରିୟା ଯାହା ବନ୍ଦ ହୋଇଥିବା ମଧ୍ୟରୁ ଗୋଟିଏ ନୁହେଁ, ଡିସ୍କରେ ଲକ୍ଷ୍ୟ ସଂସ୍କରଣ, ଏବଂ `/api/health/ping` 200 ଉତ୍ତର ଦେଉଛି (ଏହା SQLite ଯାଞ୍ଚ କରେ)। ଏକ ପୁରାତନ ପ୍ରକ୍ରିୟାର 200 କଦାପି ଗଣନା କରେ ନାହିଁ।
+5. ପ୍ରସ୍ତୁତିର ଅର୍ଥ ହେଉଛି ଏକ ପ୍ରକ୍ରିୟା ଯାହା ବନ୍ଦ ହୋଇଥିବା ମଧ୍ୟରୁ ଗୋଟିଏ ନୁହେଁ, ଡିସ୍କରେ ଲକ୍ଷ୍ୟ ସଂସ୍କରଣ, ଏବଂ `/api/health/ping` 200 ଉତ୍ତର ଦେଉଛି (ଏହା SQLite ଯାଞ୍ଚ କରେ)। ଏକ ପୁରାତନ ପ୍ରକ୍ରିୟାର 200 କଦାପି ଗଣନା କରାଯାଏ ନାହିଁ।
 6. ଯଦି ତାହା ବିଫଳ ହୁଏ, ଏହା ପ୍ରାର୍ଥୀକୁ ଅଟକାଇଥାଏ, ପ୍ରାର୍ଥୀଙ୍କ ତଥ୍ୟ ଏବଂ ବିଫଳ ପ୍ୟାକେଜ୍ ବୃକ୍ଷକୁ (`candidate-data/` ଏବଂ `<package>.failed-<id>`; ସେଗୁଡିକ ନିରାକରଣ ପାଇଁ ରଖାଯାଇଥାଏ, କଦାପି ବିଲୋପ ହୋଇନଥାଏ), ସ୍ନାପସଟ୍ ଥରେ ପୁନ ores ସ୍ଥାପନ କରେ, ପୂର୍ବ ସଂସ୍କରଣ ଆରମ୍ଭ କରେ ଏବଂ ସମାନ ଭାବରେ ପ୍ରସ୍ତୁତ ବୋଲି ପ୍ରମାଣ କରେ।
 
 ଫଳାଫଳ ହେଉଛି `updated`, `rolled-back` (ପ୍ରସ୍ଥାନ 1, ପୂର୍ବ ସଂସ୍କରଣ ପୁନର୍ବାର ଚାଲୁଛି), `manual-recovery` (ପ୍ରସ୍ଥାନ 1) କିମ୍ବା `unsupported`। `manual-recovery` ପରେ ସ୍ନାପସଟ୍ ସଂରକ୍ଷିତ ହୋଇଛି ଏବଂ କମାଣ୍ଡ୍ ଷ୍ଟେପ୍ ପ୍ରିଣ୍ଟ୍ କରେ। ସଂକ୍ଷେପରେ: `omniroute stop` ଚଲାନ୍ତୁ, ସାମ୍ପ୍ରତିକ `DATA_DIR` ବିଷୟବସ୍ତୁକୁ ଏକତ୍ର ଘୁଞ୍ଚାନ୍ତୁ (ସେଗୁଡ଼ିକୁ ବିଲୋପ କରନ୍ତୁ ନାହିଁ), `DATA_DIR/managed-update/<operation id>/data-snapshot/` କପି କରନ୍ତୁ, ଆବଶ୍ୟକ ହେଲେ ପୂର୍ବ ସଂସ୍କରଣକୁ ପୁନ rein ସଂସ୍ଥାପନ କରନ୍ତୁ (`npm install -g omniroute@<previous>`), ତାପରେ `omniroute serve --daemon`। ପୂର୍ବ ପ୍ୟାକେଜ୍ ର ଏକ କପି ଡାଟା ସ୍ନାପସଟ୍ (`previous-package/`) ପାଖରେ ଅଛି। ସଫଳତା ଉପରେ ଏବଂ ଏକ କ୍ଲିନ୍ ରୋଲବ୍ୟାକ୍ ଉପରେ ସ୍ନାପସଟ୍ କପି ଅପସାରିତ ହୁଏ; ରାଜ୍ୟ ଫାଇଲ୍, ଲଗ୍ ଏବଂ ରଖାଯାଇଥିବା ବିଫଳତା କଳାକୃତିଗୁଡ଼ିକ ରହିଥାଏ।

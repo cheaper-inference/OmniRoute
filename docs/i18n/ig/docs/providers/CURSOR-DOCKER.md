@@ -113,8 +113,8 @@ Jiri `CURSOR_AGENT_CLI_VERSION` dochie ya mgbe ọ dị mkpa.
 Mbubata nwere naanị access token ka na-arụ ọrụ, mana ọ ga-ekubi ume ma ọ bụrụ na enweghị refresh token —
 bubata ya ọzọ mgbe chat malitere iweghachi njehie nkwado njirimara.
 
-## Ihe Ndị Metụtara Ya
+## Ejikọtara ya
 
-- Nduzi Zed Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Ntụaka nbanye OpenCodex Cursor (mpụga):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker ndu: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- ntụaka nbanye OpenCodex Cursor (mpụta):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

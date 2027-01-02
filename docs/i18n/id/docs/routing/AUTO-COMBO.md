@@ -4,9 +4,11 @@
 
 ---
 
-> **Untuk Pengguna**: Mencari panduan memulai dengan cepat? Lihat [Panduan Pengguna Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) untuk penjelasan dan contoh sederhana.
+> **Untuk Pengguna** : Mencari permulaan yang cepat? Lihat [Panduan Pengguna Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) untuk penjelasan dan contoh sederhana.
 
-> Rantai model yang mengelola dirinya sendiri dengan penilaian adaptif + perutean otomatis tanpa konfigurasi
+<!-- -->
+
+> Rantai model yang dikelola sendiri dengan penilaian adaptif + zero-config auto-routing
 
 ## Perutean Otomatis Zero-Config ( awalan `auto/` )
 
@@ -14,20 +16,22 @@ Tidak diperlukan pembuatan kombo. Gunakan `auto` atau varian `auto/` langsung di
 
 ### Contoh Singkat
 
-| Model ID            | Perilaku                                                                                                                                                   |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | Model penyedia yang memenuhi syarat, strategi LKGP, dan bobot seimbang                                                                                     |
-| `auto/coding`       | Bobot yang mengutamakan kualitas untuk tugas pengkodean                                                                                                    |
-| `auto/fast`         | Mendukung latensi yang lebih rendah dan penyedia yang sehat                                                                                                |
-| `auto/cheap`        | Bobot yang lebih hemat biaya: lebih menyukai harga katalog yang lebih rendah; menjaga LKGP lengket, bukan jenis yang paling murah                          |
-| `auto/subscription` | Hanya kuota yang termasuk dalam paket, diverifikasi langsung; kumpulan kosong mengembalikan HTTP 503, tidak pernah merupakan fallback yang ditagih         |
-| `auto/thrifty`      | berlangganan → tanpa kunci → gratis → murah → premium, satu anak tangga dalam satu waktu; bisa menagih                                                     |
-| `auto/offline`      | Mengutamakan ketersediaan kuota dan kesehatan penyedia (`offline-friendly` pack); bukan inferensi offline, permintaan — masih masuk ke penyedia jarak jauh |
-| `auto/smart`        | Anak timbang yang mengutamakan kualitas dengan tingkat eksplorasi 10%.                                                                                     |
-| `auto/lkgp`         | LKGP eksplisit, dengan bobot yang sama dengan `auto` default                                                                                               |
-| `auto/chaos`        | Panel paralel dengan satu model per penyedia, hingga lima model secara default, menghasilkan satu jawaban                                                  |
+| Model ID            | Perilaku                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Model penyedia yang memenuhi syarat, strategi LKGP, dan bobot seimbang                                                                                        |
+| `auto/coding`       | Bobot yang mengutamakan kualitas untuk tugas coding                                                                                                           |
+| `auto/fast`         | Mendukung latensi yang lebih rendah dan penyedia yang sehat                                                                                                   |
+| `auto/cheap`        | Bobot yang menghemat biaya: memberi skor pada model penyedia barang yang terakhir diketahui; harga paling membebani, tetapi ini bukan jenis yang paling murah |
+| `auto/subscription` | Hanya kuota yang termasuk dalam paket, diverifikasi langsung; kumpulan kosong mengembalikan HTTP 503, tidak pernah merupakan fallback yang ditagih            |
+| `auto/thrifty`      | berlangganan → tanpa kunci → gratis → murah → premium, satu anak tangga dalam satu waktu; bisa menagih                                                        |
+| `auto/offline`      | Mendukung ketersediaan kuota dan kesehatan penyedia ( paket `offline-friendly` ); bukan inferensi offline, permintaan — masih masuk ke penyedia jarak jauh    |
+| `auto/smart`        | Anak timbang yang mengutamakan kualitas dengan tingkat eksplorasi 10%.                                                                                        |
+| `auto/lkgp`         | LKGP eksplisit, dengan bobot yang sama dengan `auto` default                                                                                                  |
+| `auto/chaos`        | Panel paralel dengan satu model per penyedia, maksimal lima model secara default, menghasilkan satu jawaban                                                   |
 
-Varian bobot mempertahankan kekakuan LKGP, sehingga `fast` dan `cheap` mengekspresikan preferensi daripada menjamin latensi atau harga terendah pada setiap permintaan. `auto/chaos` membuat beberapa panggilan upstream. `auto/thrifty` dapat menggunakan kapasitas berbayar; kembalinya kuota paket bergantung pada kelayakan yang diperbarui dan waktu tunggu koneksi, bukan hanya waktu penyetelan ulang. Lihat [Perutean langganan pertama](./SUBSCRIPTION_LADDER.md).
+Varian bobot mempertahankan kekakuan LKGP, sehingga `fast` dan `cheap` mengekspresikan preferensi daripada menjamin latensi atau harga terendah pada setiap permintaan. Dalam penyedia barang terakhir yang diketahui, hanya rute yang mempertimbangkan harga yang paling memberi nilai pada model; yang lain menggunakan yang pertama di kolam. `auto/chaos` membuat beberapa panggilan upstream. `auto/thrifty` dapat menggunakan kapasitas berbayar; kembalinya kuota paket bergantung pada kelayakan yang diperbarui dan waktu tunggu koneksi, bukan hanya waktu penyetelan ulang. Lihat [Perutean langganan pertama](./SUBSCRIPTION_LADDER.md).
+
+Claude Code memiliki urutannya sendiri `auto`: Claude Sonnet melakukan hingga dua kali percobaan, yang kedua di akun lain jika ada, dan kemudian permintaan dilanjutkan dalam urutan biasa, dimulai dengan penyedia lain jika ada yang sesuai dengan permintaan. Model Sonnet yang terlalu kecil untuk permintaan, atau tidak diketahui membaca gambarnya, tidak akan didahulukan. Percakapan mempertahankan model Sonnet yang sama saat ia menjawab. Memilih a** Varian Otomatis Default** selain "Penyedia Baik yang Terakhir Diketahui" (Pengaturan Perutean → ) menonaktifkan ini, tetapi default tersebut berlaku untuk `auto` biasa dari setiap klien. Klien lain dan rute `auto/…` menjaga pesanan mereka. Saat Vision Bridge memindahkan permintaan gambar ke model vision, hal itu tetap diutamakan.
 
 ### Kategori × Tier Komposisi (`auto/<category>:<tier>`)
 
@@ -44,9 +48,32 @@ Sufiks gaya OpenRouter terpisah** rute seperti apa** (kategori) dari** bagaimana
 | `auto/vision`          | model berkemampuan penglihatan dengan bobot kualitas pertama                 |
 | `auto/multimodal:free` | model berkemampuan multimoda, hanya tingkat gratis                           |
 
-Setiap `auto/<category>[:<tier>]` yang valid diselesaikan berdasarkan permintaan; subset yang dikurasi diiklankan di `/v1/models` dan dasbor (`AUTO_SUFFIX_VARIANTS` di `open-sse/services/autoCombo/builtinCatalog.ts`). penyaringan Category/tier adalah** gagal-ditutup secara default** : jika tidak ada model yang memenuhi syarat yang cocok, kombo virtual memiliki kumpulan kosong dan pemecah obrolan mengembalikan HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Filternya adalah `narrowPoolByCategoryTier` di `open-sse/services/autoCombo/virtualFactory.ts`.
+Setiap `auto/<category>[:<tier>]` yang valid diselesaikan berdasarkan permintaan; subset yang dikurasi diiklankan di `/v1/models` dan dasbor (`AUTO_SUFFIX_VARIANTS` di `open-sse/services/autoCombo/builtinCatalog.ts`). penyaringan Category/tier adalah** gagal-ditutup secara default** : jika tidak ada model yang memenuhi syarat yang cocok, rute [ditolak dengan HTTP 503](#when-an-auto-route-is-refused-http-503). Filternya adalah `narrowPoolByCategoryTier` di `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` mengembalikan fallback category/tier lama ke kumpulan penuh ketika filter tidak cocok dengan apa pun; ini dapat menghilangkan tingkat atau batasan kemampuan yang diminta. Filter kelompok model tidak pernah menggunakan fallback tersebut, dan perutean khusus langganan masih memerlukan kapasitas terverifikasi yang disertakan dalam paket.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` mengembalikan fallback category/tier lama ke kumpulan penuh ketika filter tidak cocok dengan apa pun; ini dapat menghilangkan tingkat atau batasan kemampuan yang diminta. Filter kelompok model tidak pernah menggunakan fallback tersebut, perutean khusus langganan masih memerlukan kapasitas terverifikasi yang disertakan dalam paket, dan rute yang ditutup oleh pengaturan operator atau dengan pengecualian akun kunci API tetap ditutup.
+
+### Keluarga Model dan Tingkatan
+
+`auto/<family>` hanya menyimpan model satu keluarga, dari penyedia mana pun yang terhubung. Pengecualiannya adalah `auto/zai`, yang mempertahankan model penyedia z.ai. Keluarganya adalah `MODEL_FAMILIES` di `open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` dan dasbor mencantumkan setiap keluarga yang dapat dilayani oleh akun yang terhubung.
+
+Beberapa keluarga merupakan salah satu garis keluarga yang lebih luas:
+
+| Keluarga yang lebih luas | Menyimpan           | Satu baris saja                                                  |
+| ------------------------ | ------------------- | ---------------------------------------------------------------- |
+| `auto/gpt`               | setiap model GPT    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini`            | setiap model Gemini | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Keluarga Claude (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` dan `auto/claude-fable`) tidak berbagi model.
+
+Sebuah keluarga mengambil tingkatan yang sama dengan sebuah kategori. Rute kemudian menyimpan model yang cocok dengan kedua bagian:
+
+| Contoh                      | Memutuskan untuk                                         |
+| --------------------------- | -------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | model GPT Sol, hanya pada akun yang paketnya mencakupnya |
+| `auto/claude-opus:cheap`    | model Claude Opus, bobot hemat biaya                     |
+| `auto/gpt:free`             | model GPT, hanya tingkat gratis                          |
+
+`auto/<family>:<tier>` valid apa pun diselesaikan berdasarkan permintaan, tetapi hanya keluarga kosong yang dicantumkan. Tanpa tingkatan, sebuah keluarga menggunakan bobot default. Jika tidak ada model terhubung yang cocok, rute [ditolak dengan HTTP 503](#when-an-auto-route-is-refused-http-503).
 
 > **Kecerdasan model langsung:** kebugaran perutean otomatis diinformasikan melalui siaran langsung** Arena ELO** peringkat +** model.dev** data tingkat ketika tanda `ARENA_ELO_SYNC_ENABLED` aktif (jika tidak, kembali ke peta kebugaran statis).
 
@@ -73,6 +100,8 @@ model: "auto/cheap"           # favor lower catalog cost
 5. Membangun a** kombo maya** dalam memori (tidak disimpan di DB)
 6. Rute menggunakan strategi profil bobot + LKGP varian yang dipilih
 
+Model khusus panggilan alat yang diketahui (ScaleDown Toolcall dan Toolcall Fast di OpenRouter, ScaleDown Toolcall di Kode Kilo) dikecualikan dari kandidat yang ditemukan secara otomatis, termasuk penggantian katalog: model tersebut tidak dapat menghasilkan jawaban teks akhir. Permintaan model langsung dan target kombo yang dikonfigurasi secara eksplisit tetap tersedia.
+
 **Properti utama:**
 
 - ✅** Selalu aktif:** Tidak perlu beralih, tidak perlu membuat kombo, tidak perlu konfigurasi
@@ -81,15 +110,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Sadar multi-akun:** Kandidat provider/model yang logis mempertahankan daftar akun yang memenuhi syarat
 - ✅** Tidak diperlukan kombo yang disimpan:** Konfigurasi virtual tetap berada di memori; metrik perutean normal dan status waktu proses masih dapat bertahan
 
+### Ketika rute `auto` ditolak (HTTP 503)
+
+Beberapa rute `auto` adalah** tertutup** : ketika tidak ada yang bisa melayani mereka, OmniRoute menjawab HTTP 503 alih-alih mengisi rute dari katalog aktif lainnya. Permintaan tersebut tidak sampai ke penyedia, dan model fallback global juga tidak menjawabnya. Rute kosong ditutup ketika:
+
+- itu memfilter berdasarkan keluarga model (`auto/glm`), berdasarkan kemampuan (`auto/vision`) atau berdasarkan tingkat `free`/`pro` (`auto/coding:free`), atau `auto/subscription`;
+- pengaturan operator memutuskan siapa yang dapat melayani: `freeAccessPolicy: "strict"` selalu melakukan itu, dan `hidePaidModels`, daftar visibilitas model dan `excludeTosAvoid` melakukannya ketika mereka melewati model akun yang terhubung, bahkan yang dijeda atau yang `auto` tinggalkan;
+- kunci API mengecualikan akun di saluran itu (lihat bagian selanjutnya).
+
+Rute kosong lainnya masih diperluas ke koneksi aktif.
+
+Ketika hanya pembacaan kuota yang hilang yang membuat rute tertutup tetap kosong, permintaan akan meminta kuota terlebih dahulu, dan memperbarui masa masuk akun yang sudah habis masa berlakunya jika perlu. Ia menunggu hingga 2,5 detik, lalu memeriksa kembali rutenya sebelum ditolak.
+
+Rute yang ditutup hanya dengan pengaturan atau kunci, tanpa filternya sendiri, juga menunggu model terkunci kembali, hingga 90 detik secara default, tetapi hanya untuk kunci [yang ditunggu oleh kombo](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Kunci yang ditinggalkan oleh 429 dari penyedia tanpa batasan per model di OmniRoute (OpenAI atau Mistral, misalnya) bukan salah satunya. Untuk pemblokiran seperti itu, dan untuk akun yang dijeda, penolakannya langsung terjadi dan memakan waktu tersisa.
+
+Pesan tersebut memberikan alasannya tanpa menyebutkan nama akun. Alasannya hanya terlihat pada akun yang dapat digunakan kuncinya:
+
+| Alasan                                                                    | Apa yang membantu                                                                                                        |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Sisa kuota belum diketahui                                                | Coba lagi sebentar lagi; jika terus, masuk lagi ke akun                                                                  |
+| Akun yang cocok dijeda                                                    | Coba lagi saat jeda berakhir                                                                                             |
+| Akun yang cocok tidak memiliki sisa kuota                                 | Coba lagi setelah reset                                                                                                  |
+| Akun yang terhubung milik penyedia bertanda ToS "hindari"                 | Aktifkan "Sertakan penyedia bertanda ToS: hindari secara otomatis" di halaman Kombo, atau minta modelnya secara langsung |
+| Pengaturan perutean saat ini, atau kuncinya, tidak meninggalkan siapa pun | Ubah, atau sambungkan akun lain                                                                                          |
+| Tidak ada penyedia terhubung yang cocok                                   | Hubungkan satu, atau gunakan rute lain                                                                                   |
+
+Ketika penantian diketahui, jawabannya membawa `Retry-After`. `x-should-retry: false` memberitahu klien untuk tidak mengulangi permintaan tersebut, karena waktu tunggunya tidak diketahui atau lebih dari 60 detik. Permintaan streaming yang menunggu mungkin koneksinya sudah terbuka: permintaan tersebut menerima alasan yang sama seperti peristiwa kesalahan, tanpa header ini.
+
+Model alias rute `auto` mendapat penolakan yang sama, kuota tunggu yang sama, dan akun yang dikecualikan sama. Ini mungkin ditolak sekaligus jika rute itu sendiri akan menunggu model yang terkunci.
+
+Sebuah langkah dari kombo yang disimpan tidak ditolak: ketika rutenya kosong, langkah berikutnya akan menjawab, dan jika tidak ada langkah yang bisa, model fallback global masih dapat menolaknya. Langkah `auto` biasa menunggu kuota terlebih dahulu; langkah `auto/…` tidak. Akun-akun yang kuncinya dikecualikan dari suatu rute juga tidak ikut serta sebagai sebuah langkah, dan sebagai model fallback global.
+
 ### Kontrol kandidat per kunci (#7819, Level 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = akhiran setelah `auto/`, atau `auto` literal untuk saluran dasar) adalah a** hanya baca** titik akhir yang mencantumkan kumpulan kandidat saluran `auto/*` saat ini yang dihiasi dengan kemampuan jangkauan langsung, menggunakan kembali bacaan ketahanan yang ada (tidak pernah menjadi pemecah mentah `state`):
 
 - penyedia pemutus arus — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- cooldown koneksi — `rateLimitedUntil` / `testStatus` pada baris `provider_connections` yang terselesaikan
-- penguncian model — `isModelLocked(provider, connectionId, model)`
+- cooldown koneksi — `rateLimitedUntil` / `testStatus` pada baris `provider_connections` yang terselesaikan (status `unavailable` dapat bertahan lebih lama dari jeda sekitar satu menit, sementara rute sudah menggunakan akun)
+- model penguncian — `isModelLocked(provider, connectionId, model)`
 
-Setiap kandidat juga membawa bendera `excluded` kunci API ini. Pengecualian disimpan per kunci API ( tabel `auto_candidate_overrides`, migrasi `128`) — OmniRoute adalah penyewa tunggal tanpa tabel `users`, jadi `apiKeyId` adalah identitas per pemanggil terdekat — dan diterapkan pada titik tersedak kumpulan kandidat di `open-sse/services/autoCombo/virtualFactory.ts` melalui `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) yang murni dan telah diuji unit. Filternya adalah** gagal-terbuka** : kegagalan pencarian apiKeyId/channel atau DB yang tidak disetel membuat kumpulan tidak terfilter, sehingga operator tanpa konfigurasi override akan melihat perutean byte-identik dengan sebelum fitur ini.
+Setiap kandidat juga membawa bendera `excluded` kunci API ini. Pengecualian disimpan per kunci API ( tabel `auto_candidate_overrides`, migrasi `128`) — OmniRoute adalah penyewa tunggal tanpa tabel `users`, jadi `apiKeyId` adalah identitas per pemanggil terdekat — dan diterapkan pada titik tersedak kumpulan kandidat di `open-sse/services/autoCombo/virtualFactory.ts` melalui `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) yang murni dan telah diuji unit. Filternya adalah** gagal-terbuka** : kegagalan pencarian apiKeyId/channel atau DB yang tidak disetel membuat kumpulan tidak terfilter, sehingga operator tanpa konfigurasi override akan melihat perutean byte-identik dengan sebelum fitur ini. Setelah kunci mengecualikan akun di saluran, kumpulan kosong tetap kosong di sana: permintaan [ditolak](#when-an-auto-route-is-refused-http-503) alih-alih mencapai akun yang dikecualikan.
 
 **Ditunda untuk masalah tindak lanjut:** bobot per kandidat + pengurutan eksplisit ( — Level 3 dimasukkan ke jalur strategi weighted/priority yang ada) dan menyematkan strategi `combo.ts` tertentu per saluran `auto/*` (Level 4). Lihat rencana #7819 untuk pertanyaan terbuka tentang apakah penggantian harus tetap per kunci API atau menjadi global dengan model penyewa tunggal.
 
@@ -171,6 +231,34 @@ Dua kesalahan umum:
 - **`openrouter/auto` adalah produk OpenRouter berbayar nyata** ("Tersedia Otomatis Terbaik"), bukan alias OmniRoute. Ini adalah entri model statis tunggal dari registri OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) dan ditagih secara terpisah. Gunakan Pengaturan → Perutean → Sembunyikan model berbayar untuk mengecualikannya dari kumpulan `auto`.
 
 Lihat [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) dan [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) untuk mengetahui kebingungan asli dokumen ini.
+
+### Penggantian kelebihan beban yang dikonfirmasi untuk kombo obrolan prioritas
+
+Setel `config.fallbackOnlyOnConfirmedOverload` ke `true` pada kombo prioritas dengan tepat dua langkah `kind: "model"` eksplisit. Pengaturannya dinonaktifkan secara default dan tidak mengubah apa pun pada kombo lainnya. Ini berlaku saat memanggil kombo obrolan tingkat atas secara langsung, bukan untuk memperluas referensi kombo bertingkat, rute titik akhir lainnya, atau default kombo global.
+
+Langkah kedua hanya memenuhi syarat setelah penolakan `provider_overloaded` terstruktur dari JSON yang kompatibel dengan OpenAI atau kesalahan SSE sebelum keluaran. status HTTP saja, kredensial hilang, kesalahan kebijakan dan anggaran, dan kesalahan setelah konten, alasan, atau panggilan alat tidak memenuhi syarat. Probe berbatas pendek menganggap format yang tidak diketahui tidak memenuhi syarat. Kombo ini tidak memiliki cadangan global atau pengiriman spekulatif. Kedua bagian masih menjalankan otorisasi normal, pemilihan koneksi, dan pemeriksaan kebijakan permintaan, sehingga akun dengan tarif terbatas akan diserahkan ke akun berikutnya dengan model yang sama. Kelebihan beban yang dikonfirmasi mengakhiri langkahnya sekaligus, tanpa mencoba akun lainnya. Model kedua mendapatkan pesan asli, tanpa catatan serah terima atau ringkasan universal.
+
+### Pilih kombo dari perintah
+
+Dengan `PROMPT_TAG_ROUTING_ENABLED` aktif (tidak aktif secara default), `[tag]` di awal pesan pengguna memberi nama kombo yang menjawab. Klien tetap memilih satu model, dan orang tersebut mengganti kombo saat mengetik:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+Permintaan ini masuk ke kombo `audit-pro`, dan penyedia menerima `review the patch`.
+
+- Tagnya adalah nama kombo, dengan atau tanpa `combo/`. Huruf besar dan kecil hanya dihitung jika dua kombo memiliki nama yang sama.
+- Tag terbaru berlaku hingga tag lainnya diketik. Klien harus mengirimkan seluruh percakapan, seperti yang dilakukan klien agen.
+- Tag yang tidak menyebutkan nama kombo adalah teks biasa: `[see the docs]` tetap berada di prompt. Begitu juga dengan nama kombo yang tidak aktif, kombo tanpa model obrolan, atau nama kombo yang tidak boleh digunakan oleh tombol API.
+- Permintaannya harus meminta kombo atau rute `auto`. Model konkret selalu menang, juga ketika pemetaan kombo model → mengirimkannya ke kombo.
+- Kunci API yang disematkan, `X-Route-Model`, pengait pra-permintaan, perutean tugas atau penelusuran web, dan aturan penalaran mempertahankan pilihan mereka.
+- Pesan yang hanya berupa tag tetap memilih kombo, namun tetap mempertahankan teksnya, karena beberapa penyedia menolak pesan kosong.
+
+Siapa pun yang dapat menulis prompt dapat memilih kombo apa pun yang dapat digunakan oleh kunci API. Batasi kombo kunci ketika orang lain menulis perintahnya.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -270,34 +358,36 @@ Untuk anggaran terbatas, rangkaian model yang memenuhi syarat yang sama digunaka
 
 mesin kombo OmniRoute mendukung** 22 strategi perutean** (dideklarasikan dalam `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Mesin Auto Combo sendiri diekspos di bawah strategi `auto` ; yang lain tersedia untuk kombo yang bertahan.
 
-| Strategi            | Keterangan                                                                                                                                                                                                                                                                                                                                                                                                     |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Daftar urutan target pertama dengan prioritas eksplisit                                                                                                                                                                                                                                                                                                                                                        |
-| `weighted`          | Pengundian acak proporsional per permintaan berdasarkan berat target; target lainnya menjadi cadangan (lihat di bawah)                                                                                                                                                                                                                                                                                         |
-| `round-robin`       | Telusuri target secara berurutan, dalam kelompok yang melekat (3 keberhasilan per target secara default; lihat di bawah)                                                                                                                                                                                                                                                                                       |
-| `context-relay`     | Urutan prioritas ditambah ringkasan penyerahan saat percakapan berpindah ke akun lain                                                                                                                                                                                                                                                                                                                          |
-| `fill-first`        | Isi kuota setiap target sebelum melanjutkan ke berikutnya                                                                                                                                                                                                                                                                                                                                                      |
-| `p2c`               | Cicipi dua target dan pilih yang lebih sehat dan lebih cepat                                                                                                                                                                                                                                                                                                                                                   |
-| `random`            | Acak Fisher-Yates segar per permintaan; permintaan berturut-turut dapat dimulai pada target yang sama                                                                                                                                                                                                                                                                                                          |
-| `least-used`        | Pilih target dengan permintaan tercatat paling sedikit dalam kombo ini (per model akun + )                                                                                                                                                                                                                                                                                                                     |
-| `cost-optimized`    | Coba harga token masukan katalog terendah terlebih dahulu; harga yang tidak diketahui menjadi yang terakhir (bukan biaya permintaan akhir)                                                                                                                                                                                                                                                                     |
-| `reset-aware` ⭐    | Skor sisa sesi dan kuota mingguan ditambah urgensi reset; ikatan dekat berputar                                                                                                                                                                                                                                                                                                                                |
-| `reset-window`      | Lebih memilih target yang jendela kuotanya paling cepat direset                                                                                                                                                                                                                                                                                                                                                |
-| `expiry-first`      | Habiskan akun yang kuotanya akan habis tidak terpakai terlebih dahulu — sisa tertinggi dengan batas waktu reset terdekat didahulukan                                                                                                                                                                                                                                                                           |
-| `headroom`          | Pilih target dengan sisa kuota paling banyak                                                                                                                                                                                                                                                                                                                                                                   |
-| `quota-weighted`    | Mendistribusikan permintaan berdasarkan ketersediaan kuota dan muatan dalam penerbangan; mempertahankan afinitas sesi                                                                                                                                                                                                                                                                                          |
-| `strict-random`     | Dek yang diacak per kombo: setiap target digunakan satu kali sebelum diacak ulang; yang terakhir dari satu siklus tidak pernah memulai siklus berikutnya                                                                                                                                                                                                                                                       |
-| `auto`              | Gunakan penilaian Kombo Otomatis (16 faktor) —** direkomendasikan**                                                                                                                                                                                                                                                                                                                                            |
-| `lkgp`              | Jalur Baik yang Terakhir Diketahui (disematkan ke penyedia terakhir yang berhasil, lalu kembali ke aturan)                                                                                                                                                                                                                                                                                                     |
-| `context-optimized` | Coba jendela konteks terbesar yang diketahui terlebih dahulu (batas kemampuan model terselesaikan)                                                                                                                                                                                                                                                                                                             |
-| `cache-optimized`   | Lebih memilih koneksi yang memenuhi syarat yang cenderung menyimpan awalan prompt di cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                           |
-| `fusion` 🧬         | Sebarkan ke panel model secara paralel, lalu sintesiskan satu jawaban melalui juri (lihat di bawah)                                                                                                                                                                                                                                                                                                            |
-| `pipeline`          | Jalankan target secara berurutan, masukkan keluaran setiap langkah ke masukan langkah berikutnya; hanya jawaban akhir yang dikembalikan (#6396)                                                                                                                                                                                                                                                                |
-| `jev`               | Daftar preferensi peringkat pengguna; TypeSafe Jev mengakui entri mana yang dijalankan untuk permintaan ini. Pemenang pertama, target lain yang diterima menjaga pesanan Anda. Ikut serta dan berbayar: dipanggil hanya ketika `COMBO_JEV_STRATEGY_ENABLED` aktif (default nonaktif); setiap panggilan mengirimkan kutipan terbatas ke api.typesafe.ai. Kembali ke pesanan Anda ketika tidak tersedia (#15276) |
+| Strategi            | Keterangan                                                                                                                                                                                                                                                                                                                                                                                                         |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Daftar urutan target pertama dengan prioritas eksplisit                                                                                                                                                                                                                                                                                                                                                            |
+| `weighted`          | Pengundian acak proporsional per permintaan berdasarkan berat target; target lainnya menjadi cadangan (lihat di bawah)                                                                                                                                                                                                                                                                                             |
+| `round-robin`       | Telusuri target secara berurutan, dalam kelompok yang melekat (3 keberhasilan per target secara default; lihat di bawah)                                                                                                                                                                                                                                                                                           |
+| `context-relay`     | Urutan prioritas ditambah ringkasan penyerahan saat percakapan berpindah ke akun lain                                                                                                                                                                                                                                                                                                                              |
+| `fill-first`        | Isi kuota setiap target sebelum melanjutkan ke berikutnya                                                                                                                                                                                                                                                                                                                                                          |
+| `p2c`               | Cicipi dua target dan pilih yang lebih sehat dan lebih cepat                                                                                                                                                                                                                                                                                                                                                       |
+| `random`            | Acak Fisher-Yates segar per permintaan; permintaan berturut-turut dapat dimulai pada target yang sama                                                                                                                                                                                                                                                                                                              |
+| `least-used`        | Pilih target dengan permintaan tercatat paling sedikit dalam kombo ini (per model akun + )                                                                                                                                                                                                                                                                                                                         |
+| `cost-optimized`    | Coba harga token masukan katalog terendah terlebih dahulu; harga yang tidak diketahui menjadi yang terakhir (bukan biaya permintaan akhir)                                                                                                                                                                                                                                                                         |
+| `reset-aware` ⭐    | Skor sisa sesi dan kuota mingguan ditambah urgensi reset; ikatan dekat berputar                                                                                                                                                                                                                                                                                                                                    |
+| `reset-window`      | Lebih memilih target yang jendela kuotanya paling cepat direset                                                                                                                                                                                                                                                                                                                                                    |
+| `expiry-first`      | Habiskan akun yang kuotanya akan habis tidak terpakai terlebih dahulu — sisa tertinggi dengan batas waktu reset terdekat didahulukan                                                                                                                                                                                                                                                                               |
+| `headroom`          | Pilih target dengan sisa kuota paling banyak                                                                                                                                                                                                                                                                                                                                                                       |
+| `quota-weighted`    | Mendistribusikan permintaan berdasarkan ketersediaan kuota dan muatan dalam penerbangan; mempertahankan afinitas sesi                                                                                                                                                                                                                                                                                              |
+| `strict-random`     | Dek yang diacak per kombo: setiap target digunakan satu kali sebelum diacak ulang; yang terakhir dari satu siklus tidak pernah memulai siklus berikutnya                                                                                                                                                                                                                                                           |
+| `auto`              | Gunakan penilaian Kombo Otomatis (16 faktor) —** direkomendasikan**                                                                                                                                                                                                                                                                                                                                                |
+| `lkgp`              | Jalur Baik yang Terakhir Diketahui (disematkan ke penyedia terakhir yang berhasil, lalu kembali ke aturan)                                                                                                                                                                                                                                                                                                         |
+| `context-optimized` | Coba jendela konteks terbesar yang diketahui terlebih dahulu (batas kemampuan model terselesaikan)                                                                                                                                                                                                                                                                                                                 |
+| `cache-optimized`   | Lebih memilih koneksi yang memenuhi syarat yang cenderung menyimpan awalan prompt di cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                               |
+| `fusion` 🧬         | Sebarkan ke panel model secara paralel, lalu sintesiskan satu jawaban melalui juri (lihat di bawah)                                                                                                                                                                                                                                                                                                                |
+| `pipeline`          | Jalankan target secara berurutan, masukkan keluaran setiap langkah ke masukan langkah berikutnya; hanya jawaban akhir yang dikembalikan (#6396)                                                                                                                                                                                                                                                                    |
+| `jev`               | Daftar preferensi peringkat pengguna; Jev mengakui entri mana yang dijalankan untuk permintaan ini. Pemenang pertama, sisanya simpan pesanan Anda. Berbayar: dipanggil hanya ketika `COMBO_JEV_STRATEGY_ENABLED` aktif (default nonaktif); setiap panggilan mengirimkan kutipan yang dibatasi, atau kueri penelusuran atau halaman URL, ke api.typesafe.ai. Kembali ke pesanan Anda ketika tidak tersedia (#15276) |
 
 ⭐ = Baru di v3.8.0 · 🧬 = Baru di v3.8.36
 
-Strategi `jev` membuat panggilan TypeSafe berbayar hanya ketika `COMBO_JEV_STRATEGY_ENABLED` diaktifkan. Kunci TypeSafe yang disimpan saja tidak mengaktifkannya. Dengan dimatikannya bendera, kombo akan menjaga perintah operator tanpa melakukan panggilan tersebut (`open-sse/services/combo/jevAsk.ts`).
+Strategi `jev` membuat panggilan TypeSafe berbayar hanya ketika `COMBO_JEV_STRATEGY_ENABLED` diaktifkan. Kunci TypeSafe yang disimpan saja tidak mengaktifkannya. Dengan dimatikannya bendera, kombo akan menjaga perintah operator tanpa melakukan panggilan tersebut (`open-sse/services/combo/jevAsk.ts`). Ketika OmniRoute tidak menemukan teks pengguna untuk dikirim, kombo juga menyimpan pesanan tersebut tanpa panggilan. Itu hanya membaca `messages`, `input` dan `prompt`, jadi ini mencakup pemeringkatan ulang, permintaan penyematan yang `input` adalah daftar, gambar dalam percakapan tanpa teks, dan pencarian atau pengambilan halaman dalam kombo yang memilih `jev` hanya untuk obrolan.
+
+Sebuah kombo juga dapat memilih `jev` untuk rute `search` atau `web-fetch`. Rute itu mengirimkan permintaan pencarian atau halaman URL ke api.typesafe.ai, bukan hasil atau teks halaman. URL berjalan tanpa info pengguna, fragmennya, dan parameter kueri yang tidak ada dalam daftar yang diizinkan di `open-sse/services/combo/jevWebCapabilities.ts`; jalurnya dikirim apa adanya. Penyedia yang dipilih Jev berjalan terlebih dahulu, dan setiap target lainnya tetap berada dalam pesanan Anda sebagai cadangan.
 
 ### Urutan prioritas dan kompatibilitas permintaan
 
@@ -312,14 +402,15 @@ Opsi ini hanya mengubah urutan. Itu tidak pernah menaikkan `max_tokens` klien, j
 - Permintaan format OpenAI ditujukan ke target format Claude dengan anggaran pemikiran numerik. Penerjemah menambahkan anggaran tersebut ke `max_tokens`, hingga batas atas target (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` diatur di atas nilai yang diminta. OmniRoute kemudian menaikkan `max_tokens` ke lantai itu, hingga ke langit-langit target.
 
-Empat hal membatasi perubahan:
+Lima hal membatasi perubahan:
 
 - Target yang ditetapkan untuk maju hanya jika kuota sudah habis akan tetap bertahan, dan tidak ada target berikutnya yang bergerak lebih maju darinya.
 - Dalam kombo `weighted`, target yang langkahnya berbobot `0` tidak pernah bergerak maju. Itu tetap merupakan cadangan.
 - Target dengan jendela konteks yang tidak diketahui tidak pernah melewati jendela yang diketahui cocok.
+- Tidak ada target yang berpindah dari satu kelompok konteks ke kelompok konteks lainnya. Ketika permintaan diperkirakan melampaui batas konteks target yang diketahui, target yang sesuai dengan penggantian konteks tersimpan akan membentuk grup yang berada di depan grup yang hanya ada di katalog, bahkan tanpa ruang keluaran tersisa. `priority` dan `auto` membagi grup hanya ketika perkiraan berada di atas penggantian konteks manual tetapi tidak lebih dari lima kali lipatnya (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` menyimpan pesanan yang disimpan.
 
-Opsi ini tidak berpengaruh pada kombo `round-robin`, `jev`, `fusion` dan `pipeline`. Itu juga tidak menyusun ulang entri kombo yang menjalankan kombo bersarang dengan `nestedComboMode: "execute"`; kombo bersarang mengikuti pengaturannya sendiri. Dalam strategi seperti `cost-optimized`, `least-used` dan `random`, afinitas prompt-cache dijalankan kemudian dan dapat menyusun ulang target lagi.
+Opsi ini tidak berpengaruh pada kombo `round-robin`, `jev`, `fusion` dan `pipeline`. Itu juga tidak menyusun ulang entri kombo yang menjalankan kombo bersarang dengan `nestedComboMode: "execute"`; kombo bersarang mengikuti pengaturannya sendiri. Dalam strategi seperti `cost-optimized`, `least-used` dan `random`, afinitas prompt-cache dijalankan kemudian dan dapat menyusun ulang target lagi. Di `context-relay` itu terjadi hanya ketika klien mengirim `prompt_cache_key`, di tingkat atas atau di `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Secara terpisah, jika `evalRouting` diaktifkan, hasil evaluasi terkini yang memenuhi syarat dapat menyusun ulang target sebelum filter kompatibilitas dijalankan.
 
@@ -520,7 +611,9 @@ Pembuat kandidat menggunakan kembali baris katalog khusus dan tersinkronisasi ya
 
 ## Eksplorasi Bandit
 
-5% permintaan (dapat dikonfigurasi) dirutekan ke provider acak untuk eksplorasi. Dinonaktifkan dalam mode insiden.
+5% permintaan (dapat dikonfigurasi) dialihkan ke penyedia acak untuk eksplorasi. Dinonaktifkan dalam mode insiden.
+
+Percakapan yang telah memiliki akun yang dapat digunakan tidak mengambil bagian dalam pengundian acak: baik eksplorasi maupun rotasi di antara skor yang hampir sama tidak akan memindahkannya, karena perpindahan memerlukan cache prompt upstream. Model tersebut tetap menggunakan model yang dibukanya meskipun tersedia model yang lebih murah: keunggulan harga model lain tidak diperhitungkan dalam perpindahannya, dan harga yang lebih tinggi tetap diperhitungkan dalam model tersebut. Ini mengubah model ketika skor kandidat lain setidaknya 0,1 lebih tinggi tanpa keunggulan tersebut (misalnya, keduanya diukur dan yang lainnya jauh lebih cepat), ketika modelnya berada di atas anggaran permintaan, atau ketika akunnya dijeda, di luar kuota, atau di luar daftar kunci API. Model tanpa latensi terukur diberi skor dengan model asumsi; ketika salah satu sisi perbandingan tersebut diasumsikan, model lainnya dihitung tidak lebih cepat dari model yang digunakan. Percakapan baru masih berlangsung, begitu pula setiap permintaan saat `disableSessionStickiness` aktif. Ini berlaku untuk router `rules` dan `score`.
 
 ## API
 
@@ -552,7 +645,7 @@ curl -X POST http://localhost:20128/api/combos \
 Kombo `strategy: "auto"` yang bertahan dapat menyetel `config.routerStrategy` (atau `config.auto.routerStrategy` lama) ke salah satu dari:
 
 - `rules` — penilaian tertimbang default
-- `score` — memilih skor tertimbang terkonfigurasi tertinggi. Ikatan yang tepat mempertahankan urutan kandidat yang terkonfigurasi; sampel `explorationRate` yang ada dari kumpulan peringkat penuh.
+- `score` — memilih skor tertimbang terkonfigurasi tertinggi. Ikatan yang tepat mempertahankan urutan kandidat yang terkonfigurasi; sampel `explorationRate` yang ada dari kumpulan peringkat penuh. Percakapan yang sedang berlangsung akan tetap mengikuti modelnya kecuali percakapan lain mendapat skor setidaknya 0,1 lebih tinggi tanpa memperhitungkan harga yang lebih rendah.
 - `cost` / `eco` — penyedia kesehatan termurah
 - `latency` / `fast` — latensi p95 terendah dengan penalti keandalan
 - `sla-aware` / `sla` — lebih memilih kandidat yang memenuhi latensi p95, tingkat kesalahan, dan biaya opsional SLOs
@@ -691,6 +784,8 @@ class SLAStrategyImpl implements RouterStrategy {
 
 Mencoba** penyedia baik yang terakhir diketahui** (jika disetel) terlebih dahulu, lalu kembali ke strategi `rules`. Berguna untuk kelekatan sesi — penyedia yang sama menangani permintaan tindak lanjut dalam percakapan.
 
+Ketika harga memiliki bobot terbesar (paket `cost-saver`, atau bobot khusus yang melakukan hal yang sama), harga akan menilai model penyedia tersebut dan memilih yang terbaik. Kecepatan hanya dihitung setelah setiap model tersebut memiliki latensi terukur. Percakapan tetap menggunakan model saat ini kecuali percakapan lain jelas-jelas menang. Dengan bobot lainnya, ia memilih model pertama di kolam.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -706,6 +801,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -800,7 +906,7 @@ Bidang (divalidasi oleh skema ketat saat menyimpan dan lagi pada waktu permintaa
 
 Pembuat kombo menampilkan bidang ini ketika strategi router adalah `decision`, dengan deskripsi yang dihasilkan sebagai placeholder dan a** Keputusan tes** tombol yang memanggil `POST /api/combos/decision-preview` satu kali dengan pengaturan yang belum disimpan (bendera yang sama).
 
-**Kapan harus digunakan** : lalu lintas dengan tingkat kesulitan campuran yang Anda inginkan agar tingkatannya dipilih per permintaan oleh pengklasifikasi yang Anda pilih, bukan oleh Nadir secara spesifik.
+**Kapan harus digunakan** : lalu lintas dengan tingkat kesulitan campuran yang Anda inginkan agar tingkatannya dipilih per permintaan oleh pengklasifikasi yang Anda pilih, bukan oleh Nadir secara khusus.
 
 **Alias** : `decision` (tanpa alias)
 
@@ -886,7 +992,7 @@ Lebih dari 30 model dinilai pada 6 jenis tugas (`coding`, `review`, `planning`, 
 
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Selain itu, komposisi `auto/<category>[:<tier>]`, keluarga model IDs (misalnya `auto/claude-opus`) dan alias `auto/best-*` / `auto/pro-*` di `builtinCatalog.ts` juga terselesaikan.
+Selain itu, komposisi `auto/<category>[:<tier>]` dan [`auto/<family>[:<tier>]`](#model-families-and-tiers) serta alias `auto/best-*` / `auto/pro-*` di `builtinCatalog.ts` juga terselesaikan.
 
 ## Bagaimana tier digunakan dalam Auto-Combo
 

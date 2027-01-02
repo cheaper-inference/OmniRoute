@@ -85,23 +85,25 @@ Oluşturucu, yeniden oluşturma sırasında `<!-- skill:custom-start -->` ile `<
 
 ---
 
-## REST API Keşfi
+## REST API Keşif
 
-| Uç Nokta                     | Yöntem | Açıklama                                                                 | Kimlik Doğrulama |
-| :--------------------------- | :----- | :----------------------------------------------------------------------- | :--------------- |
-| `/api/agent-skills`          | GET    | Kataloğu listele (isteğe bağlı `?category=api\|cli\|config&area=<area>`) | yok              |
-| `/api/agent-skills/{id}`     | GET    | Tek bir yeteneğin meta verilerini al                                     | yok              |
-| `/api/agent-skills/{id}/raw` | GET    | SKILL.md dosyasını `text/markdown` olarak getir                          | yok              |
-| `/api/agent-skills/coverage` | GET    | Kapsam istatistikleri (kaç adet SKILL.md dosyasının bulunduğu)           | yok              |
-| `/api/agent-skills/generate` | POST   | Oluşturucuyu tetikle (dryRun/prune/onlyIds)                              | yönetim          |
+| Uç nokta                     | Yöntem | Tanım                                                                    | Yetki    |
+| :--------------------------- | :----- | :----------------------------------------------------------------------- | :------- |
+| `/api/agent-skills`          | GET    | Kataloğu listele (isteğe bağlı `?category=api\|cli\|config&area=<area>`) | yönetmek |
+| `/api/agent-skills/{id}`     | GET    | Tek beceri meta verilerini alın                                          | yönetmek |
+| `/api/agent-skills/{id}/raw` | GET    | SKILL.md `text/markdown` olarak getir                                    | yönetmek |
+| `/api/agent-skills/coverage` | GET    | Kapsam istatistikleri (kaç tane SKILL.md dosyası mevcut)                 | yönetmek |
+| `/api/agent-skills/generate` | POST   | Tetikleyici jeneratör (dryRun/prune/onlyIds)                             | yönetmek |
 
-Örnek — tüm API yeteneklerini listeleme:
+Kontrol panelinde oturum açma kapalıyken dört GET yolu açıktır ve `generate` hâlâ kimlik doğrulama gerektirir. Oturum açma açıkken `manage` kapsamına sahip bir API anahtarıyla bu kılavuzdaki `GET /api/agent-skills` örneklerine `-H "Authorization: Bearer YOUR_KEY"` ekleyin. GitHub örneğinin anahtara ihtiyacı yoktur. Anahtarı başka bir makineye yalnızca HTTPS üzerinden gönderin.
+
+Örnek — tüm API becerilerini listeler:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Örnek — tek bir SKILL.md dosyasını getirme:
+Örnek — tek bir SKILL.md getirir:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Protokol ayrıntıları için [A2A-SERVER.md](./A2A-SERVER.md) belgesine bakın.
 
 ### API Becerileri (23)
 
-| ID                     | Alan                    | Giriş Noktası                      |
-| :--------------------- | :---------------------- | :--------------------------------- |
-| `omni-auth`            | yetki                   | Auth + oturum yönetimi             |
-| `omni-providers`       | sağlayıcılar            | Sağlayıcı bağlantı yönetimi        |
-| `omni-models`          | modeller                | Model kataloğu ve yetenekleri      |
-| `omni-combos-routing`  | kombinasyon yönlendirme | Birleşik yönlendirme stratejileri  |
-| `omni-api-keys`        | API anahtarları         | API anahtar yönetimi               |
-| `omni-usage-logs`      | kullanım günlükleri     | Kullanım ve maliyet günlükleri     |
-| `omni-budget`          | bütçe                   | Bütçe muhafızları                  |
-| `omni-settings`        | ayarlar                 | Genel ayarlar                      |
-| `omni-proxies`         | vekiller                | Proxy havuzu yönetimi              |
-| `omni-cache`           | önbellek                | Anlamsal + bilgi istemi önbelleği  |
-| `omni-compression`     | sıkıştırma              | Bağlam sıkıştırma motorları        |
-| `omni-context-rtk`     | bağlam-rtk              | RTK sıkıştırma                     |
-| `omni-resilience`      | dayanıklılık            | Devre kesiciler + bekleme süreleri |
-| `omni-cli-tools`       | klima araçları          | CLI araçları REST proxy            |
-| `omni-tunnels`         | tüneller                | Tünel yönetimi                     |
-| `omni-sync-cloud`      | senkronizasyon bulutu   | Bulut senkronizasyonu              |
-| `omni-db-backups`      | db yedeklemeleri        | Veritabanı yedeklemeleri           |
-| `omni-webhooks`        | web kancaları           | Webhook olay dağıtıcısı            |
-| `omni-mcp`             | mcp                     | MCP sunucusu (110 araç, 3 aktarım) |
-| `omni-agents-a2a`      | agents-a2a              | A2A aracı protokolü                |
-| `omni-version-manager` | sürüm yöneticisi        | Sürüm ve güncelleme yönetimi       |
-| `omni-inference`       | çıkarım                 | Doğrudan çıkarım / tamamlamalar    |
+| ID                     | Alan                    | Giriş Noktası                         |
+| :--------------------- | :---------------------- | :------------------------------------ |
+| `omni-auth`            | yetki                   | Auth + oturum yönetimi                |
+| `omni-providers`       | sağlayıcılar            | Sağlayıcı bağlantı yönetimi           |
+| `omni-models`          | modeller                | Model kataloğu ve yetenekleri         |
+| `omni-combos-routing`  | kombinasyon yönlendirme | Birleşik yönlendirme stratejileri     |
+| `omni-api-keys`        | API anahtarları         | API anahtar yönetimi                  |
+| `omni-usage-logs`      | kullanım günlükleri     | Kullanım ve maliyet günlükleri        |
+| `omni-budget`          | bütçe                   | Bütçe muhafızları                     |
+| `omni-settings`        | ayarlar                 | Genel ayarlar                         |
+| `omni-proxies`         | vekiller                | Proxy havuzu yönetimi                 |
+| `omni-cache`           | önbellek                | Anlamsal + bilgi istemi önbelleği     |
+| `omni-compression`     | sıkıştırma              | Bağlam sıkıştırma motorları           |
+| `omni-context-rtk`     | bağlam-rtk              | RTK sıkıştırma                        |
+| `omni-resilience`      | dayanıklılık            | Devre kesiciler + bekleme süreleri    |
+| `omni-cli-tools`       | klima araçları          | CLI araçları REST proxy               |
+| `omni-tunnels`         | tüneller                | Tünel yönetimi                        |
+| `omni-sync-cloud`      | senkronizasyon bulutu   | Bulut senkronizasyonu                 |
+| `omni-db-backups`      | db yedeklemeleri        | Veritabanı yedeklemeleri              |
+| `omni-webhooks`        | web kancaları           | Webhook olay dağıtıcısı               |
+| `omni-mcp`             | mcp                     | MCP sunucusu (stdio, SSE, HTTP akışı) |
+| `omni-agents-a2a`      | agents-a2a              | A2A aracı protokolü                   |
+| `omni-version-manager` | sürüm yöneticisi        | Sürüm ve güncelleme yönetimi          |
+| `omni-inference`       | çıkarım                 | Doğrudan çıkarım / tamamlamalar       |
 
 ### CLI Becerileri (21)
 
@@ -212,10 +214,10 @@ Protokol ayrıntıları için [A2A-SERVER.md](./A2A-SERVER.md) belgesine bakın.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP aracılığıyla keşif
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

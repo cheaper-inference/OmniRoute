@@ -12,12 +12,12 @@ Denne side dokumenterer de to statiske konfigurationsstier nedenfor; begge gener
 
 ---
 
-## Sti 1 — CLI generator (ingen npm installation)
+## Sti 1 — CLI generator (ingen npm install)
 
-Anbefales til slutbrugere. Sender med OmniRoute. Skriver `opencode.json` på plads.
+Anbefales til slutbrugere. Sendes med OmniRoute. Skriver `opencode.json` på plads.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

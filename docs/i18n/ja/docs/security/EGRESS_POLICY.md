@@ -4,13 +4,15 @@
 
 ---
 
-> **プロキシごとにアウトバウンドトラフィックを単一のIPファミリー（`auto`、`ipv4`、`ipv6`）に固定し、IPv6専用のエグレスが暗黙的にIPv4へフォールバックして漏洩しないようにします。**
+> **アウトバウンドトラフィックをプロキシごとに単一のIPファミリ— `auto`、 `ipv4`、または`ipv6` —に固定することで、 IPv6-only出力がサイレントにIPv4にリークバックすることがなくなります。**
 
-> **信頼できる唯一の情報源:** `open-sse/utils/proxyFamily.ts`、`open-sse/utils/proxyDispatcher.ts`、`open-sse/utils/proxyFetch.ts`、`open-sse/utils/socksConnectorWithFamily.ts`、`open-sse/utils/proxyFamilyResolve.ts`、`src/shared/validation/schemas.ts`、`src/lib/db/proxies.ts`、`src/lib/db/upstreamProxy.ts`、`src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRouteでは、各プロキシに**アドレスファミリーのエグレス指定**を設定できます。デフォルトでは、OSがIPv4またはIPv6を選択します（デュアルスタック、「Happy Eyeballs」）。この指定を`ipv4`または`ipv6`に設定すると、OmniRouteはそのプロキシを経由するすべての接続を選択したファミリーに固定し、別のファミリーへフォールバックすることなく**フェイルクローズ**します。
+> **真実の情報源:** `open-sse/utils/proxyFamily.ts`、 `open-sse/utils/proxyDispatcher.ts`、 `open-sse/utils/proxyFetch.ts`、 `open-sse/utils/socksConnectorWithFamily.ts`、 `open-sse/utils/proxyFamilyResolve.ts`、 `src/shared/validation/schemas.ts`、 `src/lib/db/proxies.ts`、 `src/lib/db/upstreamProxy.ts`、 `src/lib/db/migrations/099_proxy_family.sql`
 
-このページでは、この指定の概要、存在する理由、設定する場所、およびランタイムでの解決方法について説明します。
+OmniRouteは各プロキシに**アドレスファミリー出力ディレクティブ**。デフォルトでは、 OS IPv4またはIPv6 (デュアルスタック、「Happy Eyeballs」) を選択します。ディレクティブを`ipv4`または`ipv6`に設定すると、 OmniRouteそのプロキシを介したすべての接続を選択したファミリーに固定し、**失敗して閉じられる**他の家族に頼るのではなく。
+
+このページでは、ディレクティブとは何か、ディレクティブが存在する理由、ディレクティブを構成する場所、ランタイムがディレクティブを解決する方法について説明します。
 
 ---
 

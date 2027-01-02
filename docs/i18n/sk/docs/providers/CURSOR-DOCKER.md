@@ -118,8 +118,8 @@ Importy obsahujúce iba prístupový token budú naďalej fungovať, ale bez
 obnovovacieho tokenu ich platnosť vyprší — keď chat začne vracať chyby overenia,
 vykonajte import znova.
 
-## Súvisiace informácie
+## Súvisiace
 
-- Pokyny pre Zed v Dockeri: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referencia prihlásenia Cursoru v OpenCodex (externá):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker vedenie: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor referencia prihlásenia (externá):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

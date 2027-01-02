@@ -4,9 +4,11 @@
 
 ---
 
-> **Pre používateľov**: Hľadáte rýchly začiatok? Jednoduché vysvetlenia a príklady nájdete v [Používateľskej príručke Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md).
+> **Pre používateľov** : Hľadáte rýchly štart? Jednoduché vysvetlenia a príklady nájdete [v používateľskej príručke Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md).
 
-> Samostatne sa spravujúce reťazce modelov s adaptívnym hodnotením + automatickým smerovaním bez konfigurácie
+<!-- -->
+
+> Samoriadiace modelové reťazce s adaptívnym skórovaním + s nulovou konfiguráciou automatického smerovania
 
 ## Zero-Config automatické smerovanie (predpona `auto/` )
 
@@ -19,7 +21,7 @@ Nevyžaduje sa vytváranie komba. Použite `auto` alebo variant `auto/` priamo v
 | `auto`              | Modely vhodných poskytovateľov, stratégia LKGP a vyvážené váhy                                                                                                           |
 | `auto/coding`       | Závažia kvality pre úlohy kódovania                                                                                                                                      |
 | `auto/fast`         | Uprednostňuje nižšiu latenciu a zdravých poskytovateľov                                                                                                                  |
-| `auto/cheap`        | Úsporné váhy: uprednostňuje nižšie katalógové ceny; zachováva priľnavosť LKGP, nie striktne najlacnejšie triedenie                                                       |
+| `auto/cheap`        | Váhy šetriča nákladov: skóre modelov posledného známeho dobrého poskytovateľa; cena zaváži najviac, ale nie je to striktne najlacnejšia trieda                           |
 | `auto/subscription` | Iba kvóta zahrnutá v pláne, overená naživo; prázdny fond vráti HTTP 503, nikdy sa neúčtuje záložný účet                                                                  |
 | `auto/thrifty`      | predplatné → bezkľúčové → zadarmo → lacné → prémiové, po jednej priečke; môže účtovať                                                                                    |
 | `auto/offline`      | Uprednostňuje dostupnosť kvót a zdravie poskytovateľa (balíček `offline-friendly` ); Žiadosti — ktoré nie sú v režime offline, stále smerujú k vzdialeným poskytovateľom |
@@ -27,7 +29,9 @@ Nevyžaduje sa vytváranie komba. Použite `auto` alebo variant `auto/` priamo v
 | `auto/lkgp`         | Explicitné LKGP s rovnakými váhami ako predvolené `auto`                                                                                                                 |
 | `auto/chaos`        | Paralelný panel s jedným modelom na poskytovateľa, v predvolenom nastavení až piatimi, pričom vráti jednu odpoveď                                                        |
 
-Varianty hmotnosti si zachovávajú priľnavosť LKGP, takže `fast` a `cheap` vyjadrujú preferencie a nie zaručujú najnižšiu latenciu alebo cenu pri každej požiadavke. `auto/chaos` uskutočňuje viacero upstream hovorov. `auto/thrifty` môže využívať platenú kapacitu; návrat k kvóte plánu závisí od obnovenej spôsobilosti a ochladenia pripojenia, nielen od času resetovania. Pozrite si [Smerovanie prvého predplatného](./SUBSCRIPTION_LADDER.md).
+Varianty hmotnosti si zachovávajú priľnavosť LKGP, takže `fast` a `cheap` vyjadrujú preferencie a nie zaručujú najnižšiu latenciu alebo cenu pri každej požiadavke. V rámci posledného známeho dobrého poskytovateľa hodnotia modely iba trasy, ktoré majú najväčšiu cenu; ostatní používajú prvého v bazéne. `auto/chaos` uskutočňuje viacero upstream hovorov. `auto/thrifty` môže využívať platenú kapacitu; návrat k kvóte plánu závisí od obnovenej spôsobilosti a ochladenia pripojenia, nielen od času resetovania. Pozrite si [Smerovanie prvého predplatného](./SUBSCRIPTION_LADDER.md).
+
+Claude Code má svoju vlastnú objednávku na obyčajnom `auto`: Claude Sonnet dostane až dva pokusy, druhý na inom účte, ak existuje jeden, a potom požiadavka pokračuje v obvyklom poradí, počnúc iným poskytovateľom, ak jeden vyhovuje požiadavke. Model Sonnet, ktorý je pre požiadavku príliš malý alebo o ktorom nie je známe, že dokáže čítať jeho obrázky, nie je na prvom mieste. Konverzácia si počas odpovedí zachováva rovnaký model Sonnet. Výber a** Predvolená automatická varianta** iný ako "Posledný známy dobrý poskytovateľ" (Nastavenia → Routing) to vypne, ale toto predvolené nastavenie platí pre obyčajný `auto` od každého klienta. Ostatní klienti a trasy `auto/…` si zachovávajú svoj poriadok. Keď Vision Bridge presunie požiadavku na obrázok do modelu videnia, je to stále na prvom mieste.
 
 ### Kategória × Zloženie úrovne (`auto/<category>:<tier>`)
 
@@ -44,9 +48,32 @@ Prípony v štýle OpenRouter sú oddelené** akú trasu** (kategória) od** ako
 | `auto/vision`          | modely schopné videnia so závažiami na prvom mieste                |
 | `auto/multimodal:free` | multimodálne modely, iba bezplatná úroveň                          |
 
-Akékoľvek platné `auto/<category>[:<tier>]` sa rieši na požiadanie; vybraná podmnožina je inzerovaná v `/v1/models` a na prístrojovej doske (`AUTO_SUFFIX_VARIANTS` v `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtrovanie je** predvolene zatvorené pri poruche** : ak sa nezhodujú žiadne vhodné modely, virtuálne kombo má prázdnu oblasť a nástroj na riešenie rozhovoru vráti HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Filter je `narrowPoolByCategoryTier` v `open-sse/services/autoCombo/virtualFactory.ts`.
+Akékoľvek platné `auto/<category>[:<tier>]` sa rieši na požiadanie; vybraná podmnožina je inzerovaná v `/v1/models` a na prístrojovej doske (`AUTO_SUFFIX_VARIANTS` v `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtrovanie je** predvolene zatvorené pri poruche** : ak sa nezhodujú žiadne vhodné modely, trasa sa [odmietne so HTTP 503](#when-an-auto-route-is-refused-http-503). Filter je `narrowPoolByCategoryTier` v `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` obnoví starú rezervu category/tier na celý fond, keď sa filter nič nezhoduje; toto môže zrušiť požadovanú úroveň alebo obmedzenie schopností. Filtre modelovej rodiny túto rezervu nikdy nepoužívajú a smerovanie iba na predplatné si stále vyžaduje overenú kapacitu zahrnutú v pláne.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` obnoví starú rezervu category/tier na celý fond, keď sa filter nič nezhoduje; toto môže zrušiť požadovanú úroveň alebo obmedzenie schopností. Filtre modelovej rodiny túto rezervu nikdy nepoužívajú, smerovanie len na predplatné stále vyžaduje overenú kapacitu zahrnutú v pláne a trasa uzavretá nastavením operátora alebo vylúčením účtu kľúča API zostáva uzavretá.
+
+### Modelové rodiny a úrovne
+
+`auto/<family>` uchováva iba modely jednej rodiny od akéhokoľvek pripojeného poskytovateľa. Výnimkou je `auto/zai`, ktorý uchováva modely poskytovateľa z.ai. Rodiny sú `MODEL_FAMILIES` v `open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` a dashboard uvádzajú každú rodinu, ktorej môže pripojený účet slúžiť.
+
+Niektoré rodiny sú jednou líniou širšej rodiny:
+
+| Širšia rodina | Udržuje            | Jeden riadok z toho                                              |
+| ------------- | ------------------ | ---------------------------------------------------------------- |
+| `auto/gpt`    | každý model GPT    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini` | každý model Gemini | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Rodiny Claude (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` a `auto/claude-fable`) nezdieľajú modely.
+
+Rodina má rovnaké úrovne ako kategória. Trasa potom zachováva modely, ktoré zodpovedajú obom častiam:
+
+| Príklad                     | Rozhodne sa k                                  |
+| --------------------------- | ---------------------------------------------- |
+| `auto/gpt-sol:subscription` | GPT Sol len na účty, ktorých plán ich pokrýva  |
+| `auto/claude-opus:cheap`    | modely Claude Opus, hmotnosti šetriace náklady |
+| `auto/gpt:free`             | modely GPT, iba bezplatná úroveň               |
+
+Akékoľvek platné `auto/<family>:<tier>` sa riešia na požiadanie, ale uvedené sú len holé rodiny. Bez úrovne rodina používa predvolené váhy. Keď nevyhovuje žiadny pripojený model, trasa sa [odmietne pomocou HTTP 503](#when-an-auto-route-is-refused-http-503).
 
 > **Inteligencia živého modelu:** automatické smerovanie kondície je informované naživo** Aréna ELO** rebríček +** modely.dev** údaje úrovne, keď je zapnutý príznak `ARENA_ELO_SYNC_ENABLED` (v opačnom prípade sa vráti späť na statickú mapu fitness).
 
@@ -73,6 +100,8 @@ model: "auto/cheap"           # favor lower catalog cost
 5. Stavia a** virtuálne kombo** v pamäti (nie je uložené v DB)
 6. Trasy využívajúce stratégiu váhového profilu + LKGP zvoleného variantu
 
+Známe modely iba na volanie nástroja (ScaleDown Toolcall a Toolcall Fast na OpenRouter, ScaleDown Toolcall na Kilo Code) sú vylúčené z automaticky objavených kandidátov, vrátane záložného katalógu: nedokážu vytvoriť konečnú textovú odpoveď. Priame požiadavky na model a explicitne nakonfigurované kombinované ciele zostávajú dostupné.
+
 **Kľúčové vlastnosti:**
 
 - ✅** Vždy zapnuté:** Bez prepínania, bez vytvárania komb, nie je potrebná žiadna konfigurácia
@@ -81,15 +110,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Viacnásobné účty:** Logickí kandidáti provider/model si ponechávajú zoznamy povolených účtov
 - ✅** Nevyžaduje sa žiadna uložená kombinácia:** Virtuálna konfigurácia zostáva v pamäti; normálne metriky smerovania a stav behu môžu stále pretrvávať
 
+### Keď je trasa `auto` odmietnutá (HTTP 503)
+
+Niektoré `auto` cesty sú** ZATVORENÉ** : keď ich nikto nemôže obslúžiť, OmniRoute odpovie HTTP 503 namiesto vyplnenia trasy zo zvyšku aktívneho katalógu. Žiadosť sa nedostane k žiadnemu poskytovateľovi a neodpovedá na ňu ani globálny záložný model. Prázdna trasa je uzavretá, keď:
+
+- filtruje sa podľa rodiny modelov (`auto/glm`), podľa schopnosti (`auto/vision`) alebo podľa úrovne `free`/`pro` (`auto/coding:free`), alebo je to `auto/subscription`;
+- nastavenie operátora rozhoduje o tom, kto môže slúžiť: `freeAccessPolicy: "strict"` vždy robí a `hidePaidModels`, zoznam viditeľnosti modelu a `excludeTosAvoid` robia, keď preskočia model pripojeného účtu, dokonca aj ten, ktorý je pozastavený alebo ktorý `auto` vynechá;
+- kľúč API vylučuje účet na tomto kanáli (pozri nasledujúcu časť).
+
+Akákoľvek iná prázdna trasa sa stále rozširuje na aktívne spojenia.
+
+Keď iba chýbajúce načítanie kvóty ponecháva uzavretú trasu prázdnu, žiadosť najskôr požiada o kvótu a v prípade potreby obnoví prihlásenie do účtu, ktorého platnosť vypršala. Čaká až 2,5 sekundy, potom znova skontroluje trasu a potom ju odmietne.
+
+Trasa uzavretá iba nastavením alebo kľúčom bez vlastného filtra tiež čaká na návrat zamknutého modelu, štandardne až 90 sekúnd, ale iba na zámky [, na ktoré combo čaká](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Zámok zanechaný 429 od poskytovateľa bez obmedzení na model v OmniRoute (napríklad OpenAI alebo Mistral) nie je jedným z nich. Pre takéto uzamknutie a pre pozastavený účet je odmietnutie okamžité a nesie so sebou zostávajúci čas.
+
+Správa uvádza dôvod bez pomenovania účtov. Dôvod sa týka iba účtov, ktoré môže kľúč použiť:
+
+| Dôvod                                                          | Čo pomáha                                                                                                                               |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Zvyšná kvóta zatiaľ nie je známa                               | Skúste to znova o chvíľu; ak to bude pokračovať, znova sa prihláste do účtu                                                             |
+| Zodpovedajúce účty sú pozastavené                              | Skúste to znova po skončení pauzy                                                                                                       |
+| Zodpovedajúce účty nemajú už žiadnu kvótu                      | Skúste to znova po resetovaní                                                                                                           |
+| Prepojené účty patria poskytovateľom označeným ToS „vyhnúť sa“ | Zapnite „Zahrnúť poskytovateľov označených ToS: vyhnúť sa v automatickom režime“ na stránke Kombinácie alebo si priamo vyžiadajte model |
+| Aktuálne nastavenia smerovania alebo kľúč nenechajú nikoho     | Zmeňte ich alebo pripojte iný účet                                                                                                      |
+| Žiadny pripojený poskytovateľ sa nezhoduje                     | Pripojte jednu alebo použite inú trasu                                                                                                  |
+
+Keď je známe čakanie, odpoveď nesie `Retry-After`. `x-should-retry: false` hovorí klientovi, aby neopakoval požiadavku, pretože čakanie je neznáme alebo dlhšie ako 60 sekúnd. Požiadavka na streamovanie, ktorá čakala, už môže mať otvorené pripojenie: dostane rovnaký dôvod ako chybová udalosť, bez týchto hlavičiek.
+
+Modelový alias trasy `auto` dostane rovnaké odmietnutie, rovnaké čakanie na kvótu a rovnaké vylúčené účty. Okamžite môže byť odmietnuté tam, kde by samotná trasa čakala na zamknutý model.
+
+Krok uloženého komba nie je odmietnutý: keď je jeho trasa prázdna, odpovie ďalší krok, a ak žiadny krok nemôže, globálny záložný model stále môže. Na kvótu najskôr čaká obyčajný krok `auto` ; krok `auto/…` nie. Účty, ktoré sú kľúčom vylúčené z trasy, zostávajú mimo nej aj ako krok a ako globálny záložný model.
+
 ### Kontrola kandidáta na kľúč (#7819, Úroveň 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = prípona za `auto/` alebo doslovné `auto` pre základný kanál) je** len na čítanie** koncový bod, ktorý uvádza zoznam aktuálnych kandidátskych skupín kanála `auto/*` zdobený živou dostupnosťou, pričom sa opätovne používajú existujúce hodnoty odolnosti (nikdy nie surové prerušovače `state`):
 
 - istič poskytovateľa — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- cooldown pripojenia — `rateLimitedUntil` / `testStatus` na vyriešený riadok `provider_connections`
+- cooldown pripojenia — `rateLimitedUntil` / `testStatus` na vyriešenom riadku `provider_connections` (stav `unavailable` môže trvať pauzu asi o minútu, zatiaľ čo trasy už používajú účet)
 - uzamknutie modelu — `isModelLocked(provider, connectionId, model)`
 
-Každý kandidát tiež nesie vlajku `excluded` tohto kľúča API. Vylúčenia sa ukladajú pre každý kľúč API ( tabuľka `auto_candidate_overrides`, migrácia `128`) — OmniRoute je s jedným nájomníkom bez tabuľky `users`, takže `apiKeyId` je najbližšia skutočná identita volajúceho — a je vynútená v tlmivom bode skupiny kandidátov v `open-sse/services/autoCombo/virtualFactory.ts` prostredníctvom čistého `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) testovaného na jednotku. Filter je** pri poruche otvorené** : Nenastavené apiKeyId/channel alebo zlyhanie vyhľadávania DB ponechajú fond nefiltrovaný, takže operátor bez nakonfigurovaných prepísaní vidí bajt smerovania identický s pred touto funkciou.
+Každý kandidát tiež nesie vlajku `excluded` tohto kľúča API. Vylúčenia sa ukladajú pre každý kľúč API ( tabuľka `auto_candidate_overrides`, migrácia `128`) — OmniRoute je s jedným nájomníkom bez tabuľky `users`, takže `apiKeyId` je najbližšia skutočná identita volajúceho — a je vynútená v tlmivom bode skupiny kandidátov v `open-sse/services/autoCombo/virtualFactory.ts` prostredníctvom čistého `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) testovaného na jednotku. Filter je** pri poruche otvorené** : Nenastavené apiKeyId/channel alebo zlyhanie vyhľadávania DB ponechajú fond nefiltrovaný, takže operátor bez nakonfigurovaných prepísaní vidí bajt smerovania identický s pred touto funkciou. Keď kľúč vylúči účet na kanáli, prázdny fond tam zostane prázdny: žiadosť sa [odmietne](#when-an-auto-route-is-refused-http-503) namiesto toho, aby sa dostala na vylúčený účet.
 
 **Odložené na následný problém:** na každého kandidáta má váhu + explicitné poradie (úroveň 3 — vstupy do existujúcich ciest stratégie weighted/priority ) a pripnutie špecifickej stratégie `combo.ts` na kanál `auto/*` (úroveň 4). Pozrite si plán #7819 pre otvorenú otázku, či by prepisy mali zostať na kľúč API alebo by sa mali stať globálnymi vzhľadom na model jedného nájomníka.
 
@@ -171,6 +231,34 @@ Dve bežné úskalia:
 - **`openrouter/auto` je skutočný platený produkt OpenRouter** ("Auto Best Available"), nie alias OmniRoute. Je to jediná položka statického modelu registra OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) a účtuje sa samostatne. Použite Nastavenia → Smerovanie → Skryť platené modely, aby ste ich vylúčili z fondov `auto`.
 
 Pôvodný zmätok v týchto dokumentoch nájdete [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) a [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111).
+
+### Potvrdené núdzové preťaženie pre prioritné chatové kombinácie
+
+Nastavte `config.fallbackOnlyOnConfirmedOverload` na `true` na prioritnú kombináciu s presne dvoma explicitnými krokmi `kind: "model"`. Toto nastavenie je predvolene vypnuté a na iných kombináciách nič nemení. Platí to pri priamom volaní tohto komba chatu najvyššej úrovne, nie na rozšírené vnorené kombo referencie, iné trasy koncových bodov alebo globálne predvolené nastavenia komba.
+
+Druhý krok je vhodný len po odmietnutí štruktúrovaného `provider_overloaded` z JSON kompatibilného s OpenAI alebo po chybe SSE pred výstupom. Samotný stav HTTP, chýbajúce poverenia, chyby v politike a rozpočte a chyby po obsahu, odôvodnení alebo volaní nástroja nespĺňajú podmienky. Skrátka ohraničená sonda považuje neznáme formáty za nevhodné. Toto kombo nemá žiadnu globálnu rezervu alebo špekulatívne odoslanie. Obe vetvy stále vykonávajú normálnu kontrolu autorizácie, výberu pripojenia a požiadaviek, takže účet s obmedzenou sadzbou prechádza na ďalší účet rovnakého modelu. Potvrdené preťaženie okamžite ukončí nohu bez skúšania ostatných účtov. Druhý model dostane pôvodné správy bez univerzálnej poznámky alebo zhrnutia.
+
+### Vyberte si kombináciu z výzvy
+
+Keď je `PROMPT_TAG_ROUTING_ENABLED` zapnuté (štandardne je vypnuté), `[tag]` na začiatku používateľskej správy pomenúva kombináciu, ktorá odpovedá. Klient si ponechá vybratý jeden model a osoba pri písaní prepína kombinácie:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+Táto požiadavka smeruje do `audit-pro` combo a poskytovateľ dostane `review the patch`.
+
+- Značka je názov kombinácie, s alebo bez `combo/`. Veľké a malé písmená sa počítajú iba vtedy, keď majú dve kombá inak rovnaký názov.
+- Najnovšia značka platí, kým nezadáte ďalšiu. Klient musí poslať celú konverzáciu, ako to robia agenti.
+- Značka, ktorá nepomenúva žiadnu kombináciu, je obyčajný text: `[see the docs]` zostáva v riadku. Rovnako aj názov neaktívneho komba, komba bez modelov chatu alebo komba, ktoré kľúč API nemusí používať.
+- Žiadosť musí vyžadovať kombináciu alebo trasu `auto`. Konkrétny model vždy vyhrá, aj keď ho mapovanie komba modelu → pošle do komba.
+- Pripnutý kľúč API, `X-Route-Model`, háčik pred požiadavkou, smerovanie úlohy alebo webového vyhľadávania a pravidlo zdôvodnenia si môžu vybrať.
+- Správa, ktorá je iba značkou, si stále vyberie kombináciu, ale ponechá si svoj text, pretože niektorí poskytovatelia odmietajú prázdnu správu.
+
+Každý, kto môže napísať výzvu, si môže vybrať akúkoľvek kombináciu, ktorú môže použiť kľúč API. Obmedzte kombinácie kláves, keď iní ľudia píšu výzvy.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -270,34 +358,36 @@ V prípade nízkeho rozpočtu sa na počiatočný výber a opakovanie používa 
 
 OmniRoute's combo engine podporuje** 22 stratégií smerovania** (deklarované v `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Samotný motor Auto Combo je vystavený v rámci stratégie `auto` ; ostatné sú dostupné pre trvalé kombá.
 
-| Stratégia           | Popis                                                                                                                                                                                                                                                                                                                                                                                                                |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Prvý cieľový zoradený zoznam s explicitnou prioritou                                                                                                                                                                                                                                                                                                                                                                 |
-| `weighted`          | Proporcionálne náhodné žrebovanie na žiadosť podľa cieľovej hmotnosti; ostatné ciele sa stanú záložnými (pozri nižšie)                                                                                                                                                                                                                                                                                               |
-| `round-robin`       | Prechádzajte cieľmi v poradí, v lepkavých dávkach (štandardne 3 úspechy na cieľ; pozri nižšie)                                                                                                                                                                                                                                                                                                                       |
-| `context-relay`     | Prioritné poradie plus súhrn odovzdania, keď sa konverzácia presunie do iného účtu                                                                                                                                                                                                                                                                                                                                   |
-| `fill-first`        | Pred prechodom na ďalší vyplňte kvótu každého cieľa                                                                                                                                                                                                                                                                                                                                                                  |
-| `p2c`               | Otestujte dva ciele a uprednostnite ten zdravší, rýchlejší                                                                                                                                                                                                                                                                                                                                                           |
-| `random`            | Fresh Fisher-Yates shuffle na požiadanie; po sebe idúce požiadavky môžu začať na rovnakom cieli                                                                                                                                                                                                                                                                                                                      |
-| `least-used`        | Vyberte cieľ s najmenším počtom zaznamenaných žiadostí v tejto kombinácii (na modelový účet + )                                                                                                                                                                                                                                                                                                                      |
-| `cost-optimized`    | Najprv vyskúšajte najnižšiu vstupnú cenu tokenu v katalógu; neznáme ceny sú posledné (nie sú konečné náklady na požiadavku)                                                                                                                                                                                                                                                                                          |
-| `reset-aware` ⭐    | Skóre zostávajúcej relácie a týždennej kvóty plus naliehavosť resetovania; blízke väzby sa otáčajú                                                                                                                                                                                                                                                                                                                   |
-| `reset-window`      | Uprednostniť ciele, ktorých okno kvóty sa resetuje čo najskôr                                                                                                                                                                                                                                                                                                                                                        |
-| `expiry-first`      | Utraťte účet, ktorého kvóta by inak vypršala, nevyužitá ako prvá — najvyšší zostatok s najbližším termínom vynulovania ide ako prvý                                                                                                                                                                                                                                                                                  |
-| `headroom`          | Vyberte cieľ s najväčšou zostávajúcou rezervou kvóty                                                                                                                                                                                                                                                                                                                                                                 |
-| `quota-weighted`    | Rozdeľte požiadavky podľa dostupnosti kvóty a zaťaženia počas letu; zachovať afinitu relácie                                                                                                                                                                                                                                                                                                                         |
-| `strict-random`     | Zamiešaný balíček na kombináciu: každý cieľ sa použije raz pred premiešaním; posledný z jedného cyklu nikdy nezačína ďalší                                                                                                                                                                                                                                                                                           |
-| `auto`              | Použite automatické kombo skórovanie (16-faktorové) —** odporúčané**                                                                                                                                                                                                                                                                                                                                                 |
-| `lkgp`              | Posledná známa dobrá cesta (pripne posledného úspešného poskytovateľa, potom sa vráti k pravidlám)                                                                                                                                                                                                                                                                                                                   |
-| `context-optimized` | Najprv vyskúšajte najväčšie známe kontextové okno (vyriešené limity schopností modelu)                                                                                                                                                                                                                                                                                                                               |
-| `cache-optimized`   | Uprednostniť vhodné pripojenie, ktoré pravdepodobne obsahuje predponu výzvy vo vyrovnávacej pamäti (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                         |
-| `fusion` 🧬         | Rozšírte sa na panel modelov paralelne a potom pomocou porotcu syntetizujte jednu odpoveď (pozri nižšie)                                                                                                                                                                                                                                                                                                             |
-| `pipeline`          | Spustite ciele postupne, pričom výstup každého kroku sa zloží do vstupu nasledujúceho kroku; vráti sa iba konečná odpoveď (#6396)                                                                                                                                                                                                                                                                                    |
-| `jev`               | zoznam preferencií zoradených používateľmi; TypeSafe Jev pripúšťa, ktoré položky sa spúšťajú pre túto požiadavku. Prvý víťaz, ostatné pripustené ciele si ponechajú vaše poradie. Prihlásené a platené: volané iba vtedy, keď je `COMBO_JEV_STRATEGY_ENABLED` zapnuté (predvolene vypnuté); každé volanie odošle ohraničený úryvok do api.typesafe.ai. Vráti sa k vašej objednávke, keď nie je k dispozícii (#15276) |
+| Stratégia           | Popis                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Prvý cieľový zoradený zoznam s explicitnou prioritou                                                                                                                                                                                                                                                                                                                                                                   |
+| `weighted`          | Proporcionálne náhodné žrebovanie na žiadosť podľa cieľovej hmotnosti; ostatné ciele sa stanú záložnými (pozri nižšie)                                                                                                                                                                                                                                                                                                 |
+| `round-robin`       | Prechádzajte cieľmi v poradí, v lepkavých dávkach (štandardne 3 úspechy na cieľ; pozri nižšie)                                                                                                                                                                                                                                                                                                                         |
+| `context-relay`     | Prioritné poradie plus súhrn odovzdania, keď sa konverzácia presunie do iného účtu                                                                                                                                                                                                                                                                                                                                     |
+| `fill-first`        | Pred prechodom na ďalší vyplňte kvótu každého cieľa                                                                                                                                                                                                                                                                                                                                                                    |
+| `p2c`               | Otestujte dva ciele a uprednostnite ten zdravší, rýchlejší                                                                                                                                                                                                                                                                                                                                                             |
+| `random`            | Fresh Fisher-Yates shuffle na požiadanie; po sebe idúce požiadavky môžu začať na rovnakom cieli                                                                                                                                                                                                                                                                                                                        |
+| `least-used`        | Vyberte cieľ s najmenším počtom zaznamenaných žiadostí v tejto kombinácii (na modelový účet + )                                                                                                                                                                                                                                                                                                                        |
+| `cost-optimized`    | Najprv vyskúšajte najnižšiu vstupnú cenu tokenu v katalógu; neznáme ceny sú posledné (nie sú konečné náklady na požiadavku)                                                                                                                                                                                                                                                                                            |
+| `reset-aware` ⭐    | Skóre zostávajúcej relácie a týždennej kvóty plus naliehavosť resetovania; blízke väzby sa otáčajú                                                                                                                                                                                                                                                                                                                     |
+| `reset-window`      | Uprednostniť ciele, ktorých okno kvóty sa resetuje čo najskôr                                                                                                                                                                                                                                                                                                                                                          |
+| `expiry-first`      | Utraťte účet, ktorého kvóta by inak vypršala, nevyužitá ako prvá — najvyšší zostatok s najbližším termínom vynulovania ide ako prvý                                                                                                                                                                                                                                                                                    |
+| `headroom`          | Vyberte cieľ s najväčšou zostávajúcou rezervou kvóty                                                                                                                                                                                                                                                                                                                                                                   |
+| `quota-weighted`    | Rozdeľte požiadavky podľa dostupnosti kvóty a zaťaženia počas letu; zachovať afinitu relácie                                                                                                                                                                                                                                                                                                                           |
+| `strict-random`     | Zamiešaný balíček na kombináciu: každý cieľ sa použije raz pred premiešaním; posledný z jedného cyklu nikdy nezačína ďalší                                                                                                                                                                                                                                                                                             |
+| `auto`              | Použite automatické kombo skórovanie (16-faktorové) —** odporúčané**                                                                                                                                                                                                                                                                                                                                                   |
+| `lkgp`              | Posledná známa dobrá cesta (pripne posledného úspešného poskytovateľa, potom sa vráti k pravidlám)                                                                                                                                                                                                                                                                                                                     |
+| `context-optimized` | Najprv vyskúšajte najväčšie známe kontextové okno (vyriešené limity schopností modelu)                                                                                                                                                                                                                                                                                                                                 |
+| `cache-optimized`   | Uprednostniť vhodné pripojenie, ktoré pravdepodobne obsahuje predponu výzvy vo vyrovnávacej pamäti (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                           |
+| `fusion` 🧬         | Rozšírte sa na panel modelov paralelne a potom pomocou porotcu syntetizujte jednu odpoveď (pozri nižšie)                                                                                                                                                                                                                                                                                                               |
+| `pipeline`          | Spustite ciele postupne, pričom výstup každého kroku sa zloží do vstupu nasledujúceho kroku; vráti sa iba konečná odpoveď (#6396)                                                                                                                                                                                                                                                                                      |
+| `jev`               | zoznam preferencií zoradených používateľmi; Jev pripúšťa, ktoré položky sú pre túto požiadavku spustené. Prvý víťaz, ostatní si nechajú vašu objednávku. Platené: volané iba vtedy, keď je `COMBO_JEV_STRATEGY_ENABLED` zapnuté (predvolene vypnuté); každý hovor odošle ohraničený úryvok alebo vyhľadávací dopyt alebo stránku URL na api.typesafe.ai. Vráti sa k vašej objednávke, keď nie je k dispozícii (#15276) |
 
 ⭐ = Novinka vo verzii 3.8.0 · 🧬 = Novinka vo verzii 3.8.36
 
-Stratégia `jev` uskutočňuje platené volania TypeSafe iba vtedy, keď je `COMBO_JEV_STRATEGY_ENABLED` povolené. Samotný uložený kľúč TypeSafe to neumožňuje. Keď je príznak vypnutý, kombo zachováva príkaz operátora bez toho, aby uskutočnilo toto volanie (`open-sse/services/combo/jevAsk.ts`).
+Stratégia `jev` uskutočňuje platené volania TypeSafe iba vtedy, keď je `COMBO_JEV_STRATEGY_ENABLED` povolené. Samotný uložený kľúč TypeSafe to neumožňuje. Keď je príznak vypnutý, kombo zachováva príkaz operátora bez toho, aby uskutočnilo toto volanie (`open-sse/services/combo/jevAsk.ts`). Keď OmniRoute nenájde žiadny užívateľský text na odoslanie, combo tiež zachová toto poradie bez volania. Číta iba `messages`, `input` a `prompt`, takže to zahŕňa zmenu poradia, žiadosť o vloženie, ktorej `input` je zoznam, obrázok v konverzácii bez textu a vyhľadávanie alebo načítanie stránky v kombinácii, ktorá zvolila `jev` iba pre rozhovor.
+
+Kombinácia môže tiež zvoliť `jev` pre svoju `search` alebo `web-fetch` trasu. Táto trasa odošle vyhľadávací dopyt alebo stránku URL na api.typesafe.ai, nikdy nie výsledky alebo text stránky. URL nemá svoje informácie o používateľovi, svoj fragment a parametre dotazu, ktoré nie sú na zozname povolených v `open-sse/services/combo/jevWebCapabilities.ts`; jeho cesta je odoslaná tak, ako je. Poskytovateľ, ktorého si Jev vyberie, beží ako prvý a každý ďalší cieľ zostane vo vašej objednávke ako záložný.
 
 ### Prioritná objednávka a požiadavka na kompatibilitu
 
@@ -312,14 +402,15 @@ Voľba mení iba poradie. Nikdy nezvyšuje klientovu `max_tokens`, takže sama o
 - Požiadavka vo formáte OpenAI smeruje k cieľu vo formáte Claude s rozpočtom na numerické myslenie. Prekladateľ pridá tento rozpočet do `max_tokens`, až po strop cieľa (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` je nastavená nad požadovanú hodnotu. OmniRoute potom zdvihne `max_tokens` na toto poschodie až po strop cieľa.
 
-Zmenu obmedzujú štyri veci:
+Zmenu obmedzuje päť vecí:
 
 - Cieľ nastavený na postup až po vyčerpaní kvóty si udrží svoje miesto a žiadny neskorší cieľ sa pred ním nepohne.
 - V kombinácii `weighted` sa cieľ, ktorého krok má váhu `0` nikdy nepohne dopredu. Zostáva záložným prvkom.
 - Cieľ s neznámym kontextovým oknom nikdy neprejde cez okno, o ktorom je známe, že sa hodí.
+- Žiadny cieľ sa nepresúva z jednej kontextovej skupiny do druhej. Keď sa odhadne, že požiadavka prekročí známy kontextový limit cieľa, prispôsobené ciele s uloženým kontextovým prepísaním vytvoria skupinu, ktorá zostane pred tými, ktoré sú len v katalógu, aj keď nezostane žiadny výstupný priestor. `priority` a `auto` rozdeľujú skupiny iba vtedy, keď je odhad nad manuálnym prepísaním kontextu, ale nie viac ako päťkrát (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` uchováva uloženú objednávku.
 
-Táto možnosť nemá žiadny vplyv na kombinácie `round-robin`, `jev`, `fusion` a `pipeline`. Taktiež nezmení poradie položiek komba, ktoré spúšťa vnorené kombo so `nestedComboMode: "execute"`; vnorené kombo má svoje vlastné nastavenie. V stratégiách ako `cost-optimized`, `least-used` a `random` sa afinita rýchlej vyrovnávacej pamäte spustí neskôr a môže znova zmeniť poradie cieľov.
+Táto možnosť nemá žiadny vplyv na kombinácie `round-robin`, `jev`, `fusion` a `pipeline`. Taktiež nezmení poradie položiek komba, ktoré spúšťa vnorené kombo so `nestedComboMode: "execute"`; vnorené kombo má svoje vlastné nastavenie. V stratégiách ako `cost-optimized`, `least-used` a `random` sa afinita rýchlej vyrovnávacej pamäte spustí neskôr a môže znova zmeniť poradie cieľov. V `context-relay` sa to stane iba vtedy, keď klient pošle `prompt_cache_key`, na najvyššej úrovni alebo v `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Samostatne, ak je povolené `evalRouting`, vhodné výsledky nedávneho hodnotenia môžu zmeniť poradie cieľov pred spustením filtra kompatibility.
 
@@ -330,7 +421,7 @@ Pri skúmaní zmeny v poradí porovnajte ciele, o ktoré sa pokúšate pre aktu�
 `weighted` je a** proporcionálne náhodné žrebovanie na žiadosť** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), nie ekvalizér:
 
 - Každá žiadosť sa žrebuje** jeden** krok s pravdepodobnosťou `weight / totalWeight`; zostávajúce kroky sú zoradené podľa zostupnej váhy ako záložný reťazec pre danú požiadavku.
-- Krok, ktorého hmotnosť je `0` (alebo chýba), je** nikdy nekreslené** zatiaľ čo akýkoľvek iný krok má váhu > 0 — môže slúžiť len ako záložný krok, keď nakreslený krok zlyhá. Len keď** všetky** váhy sú 0, výber bude jednotný.
+- Krok, ktorého hmotnosť je `0` (alebo chýba), je** nikdy nekreslené** zatiaľ čo ktorýkoľvek iný krok má váhu > 0 — môže slúžiť len ako záložný krok, keď nakreslený krok zlyhá. Len keď** všetky** váhy sú 0, výber bude jednotný.
 - Kroky, ktorých ciele sú nedostupné — poskytovateľ obvodu `OPEN`, ochladzovanie pripojenia, blokovanie modelu — sú odstránené zo žrebovania skôr, ako sa tak stane (`open-sse/services/combo/targetResolution.ts`), takže každú požiadavku môže dočasne vyhrať jeden zdravý krok.
 - `stickyWeightedLimit` (kombinovaná konfigurácia, predvolené `1` = vypnuté) pripne nakreslený krok pre toľko po sebe nasledujúcich úspechov pred opätovným vykreslením.
 
@@ -368,7 +459,7 @@ Pri pokračovaní výsledkov nástroja OmniRoute tiež zastaví vykonávanie, ke
 }
 ```
 
-Vykonávateľ môže vyslať viacero nezávislých volaní v jednej odpovedi. Závislé hovory sa vybavujú v neskorších turnusoch klientskych nástrojov a výsledkov, pričom plánovač kontroluje každý výsledok. `maxToolRounds` je predvolene `8` a akceptuje `1`–`32`; po dosiahnutí musí plánovač vytvoriť najlepšiu dostupnú konečnú odpoveď. Rozhodnutia interného plánovača sa ukladajú do vyrovnávacej pamäte, zatiaľ čo vybratá odpoveď pre klienta zachováva pôvodné preferencie streamovania.
+Vykonávateľ môže vyslať viacero nezávislých volaní v jednej odpovedi. Závislé hovory sa spracúvajú v neskorších turnusoch klientskych nástrojov a výsledkov, pričom plánovač kontroluje každý výsledok. `maxToolRounds` je predvolene `8` a akceptuje `1`–`32`; po dosiahnutí musí plánovač vytvoriť najlepšiu dostupnú konečnú odpoveď. Rozhodnutia interného plánovača sa ukladajú do vyrovnávacej pamäte, zatiaľ čo vybratá odpoveď pre klienta zachováva pôvodné preferencie streamovania.
 
 ### `round-robin` lepkavá dávka a rozšírenie účtu
 
@@ -386,7 +477,7 @@ V predvolenom nastavení combo potvrdí cieľ streamovania v momente, keď jeho 
 
 - Vyžaduje to príznak funkcie `COMBO_REASONING_HOLDBACK_ENABLED` (predvolené** vypnuté** ) a `retainReasoningBeforeAnswer: true` v kombináciách** vlastné** config. Predvolené nastavenia → Combo to nikdy neposkytnú.
 - Rozsah: streaming, žiadosť o dokončenie chatu s jedným výberom s históriou čistého textu (žiadne nástroje, výsledky nástrojov alebo médií), žiadna viazaná relácia alebo pripnutý model a sekvenčné odosielanie (žiadne hedging, žiadny chránený prioritný cieľ). Čokoľvek iné zachováva dnešné správanie. Beží vo vnútri brány prvého výstupu na cieľ, takže potrebuje aj časový limit pre cieľ nad `0`: so zakázaným časovým limitom sa zadržanie nepoužije (uvažovanie prúdi ako zvyčajne) a bežec zaznamená varovanie, ktoré pomenuje cieľ.
-- Zatiaľ čo cieľ posiela iba zdôvodnenie, udalosti roly alebo komentáre, stream je pozastavený. Token prvej odpovede, volanie nástroja, odmietnutie, dôvod ukončenia alebo nerozpoznaný rámec to potvrdí a každý zadržaný bajt sa raz dostane ku klientovi v poradí. Nanajvýš** 64 KiB** sa zadrží a zostávajúci rozpočet prvého výstupu cieľa stále platí.
+- Zatiaľ čo cieľ posiela iba zdôvodnenie, udalosti roly alebo komentáre, stream je pozastavený. Token prvej odpovede, volanie nástroja, odmietnutie, dôvod ukončenia alebo nerozpoznaný rámec to potvrdí a každý zadržaný bajt sa raz dostane ku klientovi v poradí. Nanajvýš** 64 KiB** a zostávajúci rozpočet prvého výstupu cieľa stále platí.
 - Ak je cieľ počas uvažovania prerušený, časový limit uplynie alebo prekročí limit, kombo sa presunie na ďalší cieľ. To isté sa stane, keď sa kolo uzavrie na výstupnom limite (`finish_reason` `length` alebo surový `max_tokens`) len po zdôvodnení: nič z tohto cieľa sa nedostane ku klientovi a keď žiadny neskorší cieľ neodpovie, kombo vráti svoju agregovanú chybu `502`. Iba strih alebo časový limit zanechá prievan; pretečeniu a výstupný limit nikdy dopredu jeden. Koncept sa prepošle iba cieľu, ktorého poskytovateľ je uvedený v `reasoningCheckpointProviders` komba, citovaný ako nedôveryhodné údaje JSON v hlavnej systémovej správe s redukovanými reťazcami v tvare poverení. Cieľ, ktorý nie je uvedený, alebo požiadavka, ktorá by mohla volať nástroje, získa pôvodné telo. Podpísané, zašifrované alebo skryté zdôvodnenie nikdy nie je súčasťou konceptu.
 - Koncept je uložený v pamäti iba pre požiadavku. Nikdy sa nezaprotokoluje a odoslanie, ktoré ho prepošle, sa spracuje ako požiadavka bez protokolu: žiadny protokol hovorov, zachytenie kanála alebo uchovaná užitočná časť požiadavky uchováva telo, ktoré ho prenáša (počítadlá použitia a výsledky sa stále zaznamenávajú).
 
@@ -497,9 +588,11 @@ Kandidátsky zostavovateľ opätovne používa dekódované synchronizované ria
 - **Režim incidentu**: >50 % OPEN → vypnutie prieskumu, maximalizácia stability
 - **Obnovenie po prestávke**: Po skončení vylúčenia je prvá požiadavka „skúšobná“ so skráteným časovým limitom
 
-## Prieskum pomocou banditového algoritmu
+## Prieskum banditov
 
-5 % požiadaviek (konfigurovateľné) sa na účely prieskumu smeruje k náhodným poskytovateľom. V režime incidentu je táto funkcia vypnutá.
+5 % žiadostí (konfigurovateľných) je smerovaných k náhodným poskytovateľom na preskúmanie. Vypnuté v režime incidentov.
+
+Konverzácia, ktorá už má použiteľný účet, sa nezúčastňuje náhodných žrebovaní: neposúva ju ani prieskum, ani rotácia medzi blízkymi skóre, pretože presun stojí upstream prompt cache. Zostáva na modeli, na ktorom sa otvoril, aj keď je k dispozícii lacnejší: cenová výhoda iného modelu sa nepočíta do presunu a vyššia cena sa stále počíta proti tomuto modelu. Zmení model, keď je skóre iného kandidáta aspoň o 0,1 vyššie bez tejto výhody (napríklad boli merané obaja a druhý je oveľa rýchlejší), keď je jeho model nad rozpočtom požiadavky, alebo keď je jeho účet pozastavený, mimo kvóty alebo mimo zoznamu kľúča API. Model bez meranej latencie je hodnotený ako predpokladaná; ak sa predpokladá jedna strana tohto porovnania, druhý model sa nepočíta ako rýchlejší ako ten, ktorý sa používa. Stále sa zúčastňujú nové konverzácie, rovnako ako každá požiadavka, keď je zapnuté `disableSessionStickiness`. To platí pre smerovače `rules` a `score`.
 
 ## API
 
@@ -531,7 +624,7 @@ curl -X POST http://localhost:20128/api/combos \
 Pretrvávajúce kombá `strategy: "auto"` môžu nastaviť `config.routerStrategy` (alebo staršie `config.auto.routerStrategy`) na jednu z:
 
 - `rules` — predvolené vážené bodovanie
-- `score` — vyberie najvyššie nakonfigurované vážené skóre. Presné väzby zachovávajú konfigurované poradie kandidátov; existujúce vzorky `explorationRate` z celého radu.
+- `score` — vyberie najvyššie nakonfigurované vážené skóre. Presné väzby zachovávajú konfigurované poradie kandidátov; existujúce vzorky `explorationRate` z celého radu. Prebiehajúca konverzácia zostáva na svojom modeli, pokiaľ iný nezíska aspoň 0,1 vyššie skóre bez započítania nižšej ceny.
 - `cost` / `eco` — najlacnejší zdravý poskytovateľ
 - `latency` / `fast` — najnižšia latencia p95 s penalizáciou za spoľahlivosť
 - `sla-aware` / `sla` — uprednostňujú kandidátov, ktorí spĺňajú latenciu p95, chybovosť a voliteľné náklady SLOs
@@ -670,6 +763,8 @@ class SLAStrategyImpl implements RouterStrategy {
 
 Skúša** posledný známy dobrý poskytovateľ** (ak je nastavené), potom sa vráti späť k stratégii `rules`. Užitočné pre priľnavosť relácie — rovnaký poskytovateľ spracováva následné požiadavky v konverzácii.
 
+Keď má cena najväčšiu váhu (balenie `cost-saver` alebo vlastné váhy, ktoré robia to isté), hodnotí modely tohto poskytovateľa a vyberie ten najlepší. Rýchlosť sa počíta iba raz, keď každý z týchto modelov má nameranú latenciu. Konverzácia zostáva na svojom aktuálnom modeli, pokiaľ iný jednoznačne nevyhrá. S akýmikoľvek inými závažiami vyberie prvý model v bazéne.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -685,6 +780,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -775,7 +881,7 @@ Polia (overené prísnou schémou pri ukladaní a znova v čase vyžiadania):
 
 **Čo opustí krabicu.** Iba text poslednej správy používateľa (do 8000 znakov; chat/Claude `messages` alebo Responses `input`) a ponuka ID modelov s ich popismi. Nikdy nie systémová výzva, odpovede `instructions`, nástroje, história, hlavičky alebo údaje o účte. Sieťové hovory prechádzajú cez odchádzajúce stráže poskytovateľa bez opakovania, bez presmerovaní a s limitom odozvy 64 KB. Volanie `combo-model` nie je streamované, bez nástrojov, `temperature: 0` s rozpočtom 256 tokenov; rozhodnutie začaté v rámci výzvy na rozhodnutie je odmietnuté.
 
-**Zlyhanie** je otvorené pri zlyhaní: akékoľvek zlyhanie sa rieši podľa rozhodnutia `rules` a dôvod znie `decision(<decider>): fallback (<reason>)`, pričom `<reason>` je jedno z `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` alebo `no_user_text`. Po uplynutí časového limitu, chybe HTTP alebo chybe siete sa koncový bod na 30 s preskočí. Úspešný výber číta `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Žiadny URL, kľúč, výzva alebo upstream telo nedosiahne protokol.
+**Zlyhanie** je otvorené pri zlyhaní: akékoľvek zlyhanie sa vyrieši podľa rozhodnutia `rules` a dôvod znie `decision(<decider>): fallback (<reason>)`, pričom `<reason>` je jedno z `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` alebo `no_user_text`. Po uplynutí časového limitu, chybe HTTP alebo chybe siete sa koncový bod na 30 s preskočí. Úspešný výber číta `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Žiadny URL, kľúč, výzva alebo upstream telo nedosiahne protokol.
 
 Zostavovač kombo zobrazuje tieto polia, keď je stratégia smerovača `decision`, s vygenerovanými popismi ako zástupnými symbolmi a** Rozhodnutie o teste** tlačidlo, ktoré raz zavolá `POST /api/combos/decision-preview` s neuloženými nastaveniami (rovnaký príznak).
 
@@ -865,7 +971,7 @@ Viac ako 30 modelov bolo ohodnotených v rámci 6 typov úloh (`coding`, `review
 
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Okrem toho sa rozlišujú aj kompozície `auto/<category>[:<tier>]`, modelová rodina IDs (napríklad `auto/claude-opus`) a aliasy `auto/best-*` / `auto/pro-*` v `builtinCatalog.ts`.
+Okrem toho sa rozlišujú aj kompozície `auto/<category>[:<tier>]` a [`auto/<family>[:<tier>]`](#model-families-and-tiers) a aliasy `auto/best-*` / `auto/pro-*` v `builtinCatalog.ts`.
 
 ## Ako úrovne zapadajú do Auto-Combo
 

@@ -33,35 +33,27 @@ Is fillteán tanaí, treisithe é an comhtháthú timpeall ar an Notion REST API
 
 ## Socrú
 
-Níl **aon athróg timpeallachta** ann don chomhartha Notion — stóráiltear é sa tábla
-SQLite `key_value` (ainmspás `notion`, eochair `integration_token`) trí
-`src/lib/db/notion.ts`. Cumraigh é ón gcluaisín **Foinsí Comhthéacs** ar dheais an Chríochphointe
-(`NotionSourceCard`, siblín `ObsidianSourceCard`), nó trí API REST na socruithe.
+Tá** aon athróg timpeallachta** le haghaidh an comhartha Notion — tá sé stóráilte sa tábla SQLite `key_value` ( ainmspás `notion`, eochair `integration_token`) trí `src/lib/db/notion.ts`. Cumraigh é ó na** Foinsí Comhthéacs** cluaisín an Deais Críochphointe ( deartháir nó deirfiúr `ObsidianSourceCard` `NotionSourceCard`), nó trí na socruithe REST API.
 
 > [!NOTE]
-> Is **comhartha comhtháthaithe inmheánach Notion** é an comhartha. Cruthaigh comhtháthú ag
-> <https://www.notion.com/my-integrations>, ansin comhroinn na leathanaigh/bunachair sonraí ar mian
-> leat go mbeadh rochtain ag OmniRoute orthu leis an gcomhtháthú sin (tá samhail ceadanna Notion
-> bunaithe ar chomhroinnt, ní ar an spás oibre ina iomláine).
+> Is é an comhartha a**Notion comhartha comhtháthú inmheánach** . Cruthaigh comhtháthú ag <https://www.notion.com/my-integrations>, ansin roinn an pages/databases a theastaíonn uait go bhfaighidh OmniRoute rochtain air leis an gcomhtháthú sin (tá múnla cead Notion bunaithe ar roinntear, ní ar fud an spáis oibre).
 
-### Cumrú trí REST
+### Cumraigh trí REST
 
 ```bash
-# Sábháil + bailíochtaigh an comhartha comhtháthaithe (déanann POST bailíochtú trí chuardach tástála a eisiúint)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Seiceáil stádas an naisc
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Dícheangail (glanann sé an comhartha stóráilte)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Éilíonn na trí mhodh fíordheimhniú deaise (`isAuthenticated`). Ar `POST`,
-sábhálann OmniRoute an comhartha agus ritheann sé cuardach tástála 1 toradh láithreach; má
-fhilleann Notion oibiacht earráide, glantar an comhartha agus teipeann ar an nglao le `400`.
+Teastaíonn fíordheimhniú painéal na dtrí mhodh (`isAuthenticated`). Ar `POST`, ritheann OmniRoute cuardach tástála 1-toradh ar dtús leis an comhartha nua. Má dhiúltaíonn Notion é, nó mura féidir é a bhaint amach, teipeann ar an nglao le `400` agus fanann an comhartha atá sábháilte cheana féin i bhfeidhm. Ansin cuirtear comhartha bailí in ionad an chomhartha shábháil; mura féidir é a stóráil, teipeann an glao le `500`.
 
 ## uirlisí MCP (6)
 

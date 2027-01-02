@@ -10,20 +10,21 @@
 
 ## Cad is Soláthraí ann?
 
-Samhlaigh soláthraí mar **oibreoir fón póca**. Díreach mar a theastaíonn oibreoir fón póca uait chun glaonna a dhéanamh, teastaíonn soláthraí IS uait chun samhlacha IS a úsáid. Tá OmniRoute cosúil le fón a oibríonn le **gach oibreoir** — is féidir leat aistriú eatarthu go huathoibríoch.
+Smaoinigh ar sholáthraí mar a** iompróir fón** . Díreach mar a theastaíonn uait iompróir teileafóin chun glaonna a dhéanamh, tá soláthraí AI ag teastáil chun samhlacha AI a úsáid. Tá OmniRoute cosúil le fón a oibríonn leis** gach iompróir** — is féidir leat aistriú eatarthu go huathoibríoch.
 
 ### Cineálacha Soláthraithe
 
-| Cineál              | Cad atá ann                         | Samplaí                         | Costas                       |
-| ------------------- | ----------------------------------- | ------------------------------- | ---------------------------- |
-| **Saor in Aisce**   | Níl aon íocaíocht ag teastáil       | Kiro, Pollinations              | $0                           |
-| **Eochair API**     | Teastaíonn eochair API uait         | OpenAI, Anthropic, Google       | Íoc de réir úsáide           |
-| **OAuth**           | Logáil isteach le do chuntas        | Claude Code, GitHub Copilot     | Síntiús                      |
-| **Fianán Gréasáin** | Úsáideann sé do sheisiún brabhsálaí | ChatGPT Web (Codex), Gemini Web | $0 (úsáideann sé do chuntas) |
+| Cineál              | Cad É                            | Samplaí                              | Costas                       |
+| ------------------- | -------------------------------- | ------------------------------------ | ---------------------------- |
+| **Saor**            | Níl aon íocaíocht ag teastáil    | Kiro, Polinations                    | $0                           |
+| **API eochair**     | Teastaíonn eochair API           | OpenAI, Anthropic, Google            | Íoc in aghaidh na húsáide    |
+| **OAuth**           | Logáil isteach le do chuntas     | Claude Code, GitHub Copilot          | Síntiús                      |
+| **Fianán Gréasáin** | Úsáideann seisiún do bhrabhsálaí | ChatGPT Gréasáin (Codex), Gemini Web | $0 (úsáideann sé do chuntas) |
 
 ### Soláthraithe Fianán Gréasáin
 
-Féach **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** le haghaidh treoracha ginearálta cumraíochta, teorainneacha, fabhtcheartaithe agus treorach fíordheimhnithe a bhaineann go sonrach le gach soláthraí.
+Féach** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** le haghaidh treoracha socraithe ginearálta, teorainneacha, fabhtcheartú, agus treoir fíordheimhnithe a bhaineann go sonrach leis an soláthraí.
+
 ---
 
 ## Comhoiriúnacht Kimi API
@@ -45,122 +46,117 @@ Ar uasghrádú, caomhnaíonn imirce `20261115232030_canonical_kimi_provider` nas
 
 ## Tús Tapa: Ceangail Do Chéad Soláthraí
 
-### Socrú roghnach soláthraithe saor in aisce ar an gcéad rith
+### Socrú roghnach soláthraí saor in aisce den chéad rith
 
-Cuireann an draoi céadrite cárta follasach **Socraigh soláthraithe saor in aisce** ar fáil. Díorthaíonn sé an liosta
-incháilithe reatha ó chlárlann soláthraithe OmniRoute nach dteastaíonn fíordheimhniú uathu, agus ansin ligeann sé duit gach
-soláthraí a athbhreithniú agus a dhíroghnú sula ndeimhníonn tú. Taispeánann OmniRoute fógra rabhaidh an tsoláthraí agus nasc chuig a shuíomh
-ionas gur féidir leat téarmaí, príobháideachas, infhaighteacht agus teorainneacha ráta an tríú páirtí a athbhreithniú ar dtús.
+Tugann an draoi céad-reáchtáil sainráite** Socraigh soláthraithe saor in aisce** cárta. Díorthaíonn sé an liosta incháilithe reatha ó chlár soláthraithe neamhúdar OmniRoute, ansin ligeann duit gach soláthraí a athbhreithniú agus a dhíroghnú sula ndeimhnítear é. Taispeánann OmniRoute fógra rabhaidh an tsoláthraí agus nasc chuig a shuíomh ionas gur féidir leat athbhreithniú a dhéanamh ar théarmaí tríú páirtí, príobháideacht, infhaighteacht agus teorainneacha rátaí ar dtús.
 
-Tá an gníomh seo roghnach: ní chruthaítear naisc le soláthraithe saor in aisce go ciúin riamh nuair a chríochnaítear an draoi.
-Ní chruthaíonn sé ach soláthraithe atá fós in easnamh, fágtar naisc shaincheaptha atá ann cheana
-gan athrú, agus tuairiscítear soláthraithe cruthaithe, soláthraithe atá cumraithe cheana agus soláthraithe ar theip orthu ina gceann agus ina gceann. Is féidir leat
-triail eile a bhaint go sábháilte as na cinn ar theip orthu amháin tar éis toradh páirteach.
+Tá an gníomh seo roghnach: ní chruthaítear naisc saorsholáthraí go ciúin le críochnú an draoi. Ní chruthaíonn sé ach soláthraithe atá fós ar iarraidh, fágtar naisc shaincheaptha atá ann cheana féin gan teagmháil, agus tuarascálacha cruthaithe, cumraithe cheana féin, agus soláthraithe ar theip orthu ina n-aonar. Ní féidir leat triail a bhaint as go sábháilte ach na teipeanna tar éis toradh páirteach.
 
-### Rogha A: Soláthraí Saor in Aisce (Gan Cárta Creidmheasa)
+### Rogha A: Soláthraí In Aisce (Gan Cárta Creidmheasa)
 
 1. Oscail an painéal ag `http://localhost:20128`
-2. Téigh chuig **Soláthraithe** → **Cuir Soláthraí Leis**
-3. Roghnaigh ceann de na soláthraithe saor in aisce seo:
-   - **Kiro AI** — Samhlacha Claude saor in aisce (níl fíordheimhniú ag teastáil)
-   - **Pollinations** — GPT-5, Claude, Gemini saor in aisce (níl eochair ag teastáil)
-   - **LongCat** — 10M comhartha saor in aisce (deontas aonuaire, cuntas + KYC ag teastáil)
-   - **Cloudflare AI** — 50+ samhail, 10K néarón/lá
-   - **MLX Gemma 26B** — Samhail áitiúil Apple Silicon (~38.5 comhartha/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Samhail áitiúil Apple Silicon (~9.1 comhartha/s, ~13.1GB RAM)
-4. Cliceáil **Ceangail**
-5. Sin é! Tá rochtain saor in aisce ar AI agat anois.
+2. Téigh go dtí** Soláthraithe** →** Cuir Soláthraí leis**
+3. Roghnaigh ceann amháin de na soláthraithe saor in aisce seo:
+   - **Kiro AI** samhlacha — Claude saor in aisce (níl gá le húdar)
+   - **Pailniú** — GPT-5 saor in aisce , Claude, Gemini (níl eochair ag teastáil)
+   - **LongCat** — 10M comharthaí saor in aisce (deontas aonuaire, tá cuntas ag teastáil + KYC)
+   - **Cloudflare AI** samhlacha — 50 +, 10K neurons/day
+   - **MLX Gemma 26B** múnla — Áitiúil Apple Silicon (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** múnla — Áitiúil Apple Silicon (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Cliceáil** Ceangail**
+5. Déanta! Tá rochtain AI saor in aisce agat anois.
 
-### Rogha B: Soláthraí Eochrach API (Íoctha)
+### Rogha B: Soláthraí Eochracha API (Íoctha)
 
-1. Faigh eochair API ó shuíomh gréasáin an tsoláthraí:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
+1. Faigh eochair API ó shuíomh Gréasáin an tsoláthraí:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
 2. Oscail an painéal ag `http://localhost:20128`
-3. Téigh chuig **Soláthraithe** → **Cuir Soláthraí Leis**
+3. Téigh go dtí** Soláthraithe** →** Cuir Soláthraí leis**
 4. Roghnaigh do sholáthraí
 5. Greamaigh d'eochair API
-6. Cliceáil **Ceangail**
-7. Sin é! Tá rochtain agat anois ar shamhlacha an tsoláthraí sin.
+6. Cliceáil** Ceangail**
+7. Déanta! Tá rochtain agat anois ar mhúnlaí an tsoláthraí sin.
 
 ### Rogha C: Soláthraí OAuth (Síntiús)
 
 1. Oscail an painéal ag `http://localhost:20128`
-2. Téigh chuig **Soláthraithe** → **Cuir Soláthraí Leis**
-3. Roghnaigh do sholáthraí (m.sh., Claude Code, GitHub Copilot)
-4. Cliceáil **Ceangail le OAuth**
+2. Téigh go dtí** Soláthraithe** →** Cuir Soláthraí leis**
+3. Roghnaigh do sholáthraí (m.sh. , Claude Code, GitHub Copilot)
+4. Cliceáil** Ceangail le OAuth**
 5. Logáil isteach le do chuntas
-6. Sin é! Tá rochtain agat anois ar do shamhlacha síntiúis.
+6. Déanta! Tá rochtain agat anois ar do mhúnlaí síntiúis.
 
-### Rogha D: Samhlacha Áitiúla MLX (Apple Silicon)
+### Rogha D: Múnlaí MLX áitiúla (Apple Silicon)
 
-I gcás Macanna Apple Silicon a bhfuil cuimhne aontaithe acu, tacaíonn OmniRoute le ceangal le samhlacha áitiúla MLX atá ag rith trí `mlx-lm.server` mar ghnáthsholáthraithe áitiúla atá comhoiriúnach le OpenAI.
+I gcás Apple Silicon Macs le cuimhne aontaithe, tacaíonn OmniRoute le nascadh le samhlacha MLX áitiúla a ritheann trí `mlx-lm.server` mar sholáthraithe rialta áitiúla OpenAI-comhoiriúnach.
 
 #### Réamhriachtanais
 
-- **Mac Apple Silicon** (M1/M2/M3/M4) le 24GB+ de chuimhne aontaithe molta
-- Bainisteoir pacáistí **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) le cuimhne aontaithe 24GB + molta
+- **uv** bainisteoir pacáiste: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Tús Tapa
 
-1. **Suiteáil na spleáchais**:
+1. **Suiteáil spleáchais** :
 
    ```bash
-   # Suiteáil uv mura bhfuil sé suiteáilte cheana
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Suiteáil mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Tosaigh freastalaithe MLX de láimh** (i dteirminéil ar leith):
+2. **Tosaigh freastalaithe MLX de láimh** (i gcríochfoirt ar leith):
 
    ```bash
-   # Teirminéal 1: Gemma 4 26B A4B IT-QAT (port 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Teirminéal 2: Qwen 3.8 27B MLX Mixed (port 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Ceangail i bPainéal OmniRoute**:
-   - Téigh chuig **Soláthraithe** → **Cuir Soláthraí Leis**
-   - Roghnaigh **MLX Gemma 26B** nó **MLX Qwen 3.8 27B**
-   - Cliceáil **Ceangail** (níl eochair API ag teastáil)
+3. **Ceangail i OmniRoute Painéal na nIonstraimí** :
+   - Téigh go dtí** Soláthraithe** →** Cuir Soláthraí leis**
+   - Roghnaigh**MLX Gemma 26B** nó**MLX Qwen 3.8 27B**
+   - Cliceáil** Ceangail** (níl eochair API ag teastáil)
 
-4. **Úsáid le OpenCode**:
+4. **Bain úsáid as OpenCode** :
+
    ```bash
-   # Cumraigh OpenCode chun OmniRoute a úsáid
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
-   opencode config set api.key <d'eochair-api-omniroute>
+   opencode config set api.key <your-omniroute-api-key>
 
-   # Úsáid samhlacha MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Bainistiú Cuimhne
+#### Bainistíocht Cuimhne
 
-**Tábhachtach**: Le 24GB de chuimhne aontaithe, ní féidir ach **samhail mhór MLX amháin a rith ag an am**.
+**Tábhachtach** : Le cuimhne aontaithe 24GB, amháin** is féidir le múnla mór MLX amháin rith ag an am** .
 
-- Gemma 26B: ~15.9GB de bhuaicchuimhne
-- Qwen 3.8 27B: ~13.1GB de bhuaicchuimhne
+- Gemma 26B: cuimhne buaic 15.9GB ~
+- Qwen 3.8 27B: cuimhne buaic ~ 13.1GB
 
 Ní mór duit é seo a bhainistiú de láimh:
 
-- Ná rith ach freastalaí MLX amháin ag an am, nó
+- Rith ach freastalaí MLX amháin ag an am, nó
 - Rith an dá cheann ar mheaisíní ar leith, nó
-- Stop ceann amháin sula dtosaíonn tú an ceann eile
+- Stop ceann amháin roimh thosú ar an gceann eile
 
-Ní bhainistíonn OmniRoute próisis freastalaí MLX go huathoibríoch — ní dhéanann sé ach iarratais a ródú chuig na críochphointí atá comhoiriúnach le OpenAI a chumraíonn tú.
+Ní bhainistíonn OmniRoute próisis freastalaí MLX go huathoibríoch — ní sheolann sé ach iarratais chuig na críochphointí atá comhoiriúnach le OpenAI a chumraíonn tú.
 
-#### Tacaíocht do Ghlaonna Uirlisí
+#### Tacaíocht Glaonna Uirlis
 
-Tacaíonn an dá shamhail le glaonna uirlisí atá comhoiriúnach le OpenAI. Déan tástáil le:
+Tacaíonn an dá mhúnla le glaoch uirlisí atá comhoiriúnach le OpenAI. Tástáil le:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -168,20 +164,20 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "mlx-gemma/gemma-4-26b",
-    "messages": [{"role": "user", "content": "Cad é 2+2? Úsáid uirlis an áireamháin."}],
-    "tools": [{"type": "function", "function": {"name": "calculator", "description": "Ríomh", "parameters": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}}]
+    "messages": [{"role": "user", "content": "What is 2+2? Use the calculator tool."}],
+    "tools": [{"type": "function", "function": {"name": "calculator", "description": "Calculate", "parameters": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}}]
   }'
 ```
 
 #### Fabhtcheartú
 
-| Fadhb                       | Réiteach                                                                                                   |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Ní thosaíonn an freastalaí  | Seiceáil `uv run mlx_lm.server --help` agus deimhnigh aitheantais na samhlacha                             |
-| Cuimhne ídithe              | Cinntigh nach bhfuil ach samhail amháin ag rith; dún aipeanna eile; seiceáil Activity Monitor              |
-| Diúltaíodh don cheangal     | Deimhnigh go bhfuil an freastalaí ag rith ar an bport ceart (11435/11436)                                  |
-| Freagraí malla              | Lódálann an chéad iarratas an tsamhail isteach sa chuimhne (~30-60s); bíonn iarratais ina dhiaidh sin tapa |
-| Teipeann ar ghlaoch uirlisí | Cinntigh go dtacaíonn an tsamhail le huirlisí; seiceáil logaí OmniRoute le haghaidh earráidí aistriúcháin  |
+| Eisiúint                    | Réiteach                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Ní thosóidh an freastalaí   | Seiceáil `uv run mlx_lm.server --help` agus fíoraigh IDs samhail                                               |
+| As cuimhne                  | Cinntigh nach ritheann ach múnla amháin; apps eile a dhúnadh; seiceáil Gníomhaíocht Monatóireacht a dhéanamh   |
+| Ceangal diúltaíodh          | Deimhnigh go bhfuil an freastalaí ag rith ar an bport ceart (11435/11436)                                      |
+| Freagraí malla              | Luchtaíonn an tsamhail don chéad iarratas isteach sa chuimhne (~ 30-60s); tá iarratais ina dhiaidh sin go tapa |
+| Teipeann ar ghlaoch uirlisí | A chinntiú go dtacaíonn uirlisí múnla; seiceáil logaí OmniRoute le haghaidh earráidí aistriúcháin              |
 
 ---
 
@@ -272,77 +268,56 @@ Ansin úsáid `model: "auto"` agus roghnóidh OmniRoute an soláthraí is fearr 
 
 ---
 
-## Socrú Sonrach do Sholáthraithe
+## Socrú Soláthraí Sonrach
 
 ### OpenAI
 
-1. Faigh eochair API: https://platform.openai.com/api-keys
-2. In OmniRoute: Soláthraithe → Cuir Soláthraí Leis → OpenAI
-3. Greamaigh an eochair API → Ceangail
+1. Faigh eochair API : <https://platform.openai.com/api-keys>
+2. In OmniRoute: Soláthraithe → Cuir Soláthraí → OpenAI
+3. Greamaigh eochair API → Connect
 
 ### Anthropic
 
-1. Faigh eochair API: https://console.anthropic.com/
-2. In OmniRoute: Soláthraithe → Cuir Soláthraí Leis → Anthropic
-3. Greamaigh an eochair API → Ceangail
+1. Faigh eochair API : <https://console.anthropic.com/>
+2. In OmniRoute: Soláthraithe → Cuir Soláthraí → Anthropic
+3. Greamaigh eochair API → Connect
 
 ### Google (Gemini)
 
-1. Faigh eochair API: https://aistudio.google.com/apikey
-2. In OmniRoute: Soláthraithe → Cuir Soláthraí Leis → Gemini
-3. Greamaigh an eochair API → Ceangail
+1. Faigh eochair API : <https://aistudio.google.com/apikey>
+2. In OmniRoute: Soláthraithe → Cuir Soláthraí → Gemini
+3. Greamaigh eochair API → Connect
 
 ### DeepSeek
 
-1. Faigh eochair API: https://platform.deepseek.com/
-2. In OmniRoute: Soláthraithe → Cuir Soláthraí Leis → DeepSeek
-3. Greamaigh an eochair API → Ceangail
+1. Faigh eochair API : <https://platform.deepseek.com/>
+2. In OmniRoute: Soláthraithe → Cuir Soláthraí → DeepSeek
+3. Greamaigh eochair API → Connect
 
-### Qoder: roghnaigh iompar na ndintiúr
+### Qoder: roghnaigh an t-iompar dintiúir
 
-Éilíonn Qoder dintiúir. Tá cumais éagsúla ag an dá iompar atá aige; ní leor ainm samhla
-leis féin chun a aithint cad is féidir le ceangal ar leith a dhéanamh.
+Éilíonn Qoder dintiúir. Tá cumais éagsúla ag a dhá iompar; ní shainaithníonn samhailainm amháin cad is féidir le nasc ar leith a dhéanamh.
 
-| Dintiúr                                      | Iompar OmniRoute                                         | Glaoch uirlisí ag an nglaoiteoir                                       | Sruthú                                                                          |
-| -------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| PAT a thosaíonn le `pt-`                     | Próiseas áitiúil `qodercli` ar óstach OmniRoute          | Ní thacaítear leis                                                     | Maolánaithe: ní astaítear SSE go dtí go dtugann an CLI an freagra iomlán ar ais |
-| Comhartha rochtana nach PAT é nó eochair API | Críochphointe HTTP DashScope atá comhoiriúnach le OpenAI | Cuirtear ar aghaidh é, faoi réir na samhla/na heochrach réamhtheachtaí | Conair réamhtheachtach HTTP/SSE                                                 |
+| Dintiúir                                    | iompair OmniRoute                                 | Glaoiteoir uirlis ag glaoch                             | Sruthú                                                                                   |
+| ------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| PAT ag tosú le `pt-`                        | Próiseas `qodercli` áitiúil ar an ósta OmniRoute  | Gan tacaíocht                                           | Maolán: ní astaítear SSE ach amháin tar éis don CLI an freagra iomlán a thabhairt ar ais |
+| Comhartha rochtana neamh-PAT nó eochair API | DashScope críochphointe HTTP OpenAI-comhoiriúnach | Rith tríd, faoi réir an model/key in aghaidh an tsrutha | cosán in aghaidh srutha HTTP/SSE                                                         |
 
-I gcás PAT, suiteáil Qoder CLI ar an óstach nó sa choimeádán céanna le OmniRoute. Ní mór an comhad inrite
-a bheith in-aimsithe mar `qodercli`, nó socraigh `CLI_QODER_BIN` chuig conair an chomhaid inrite. Ní bhíonn CLI
-atá suiteáilte ar óstach Docker amháin i láthair go huathoibríoch sa choimeádán. Cruthaíonn
-comhaid dhénártha atá ar iarraidh earráid shainráite a threoraíonn tú chuig an tsuiteáil nó chuig socrú na conaire.
+Le haghaidh PAT, suiteáil an Qoder CLI ar an ósta nó ar an gcoimeádán céanna le OmniRoute. Caithfidh an inrite a bheith in-aimsithe mar `qodercli`, nó `CLI_QODER_BIN` a shocrú dá chonair inrite. Níl CLI suiteáilte ach ar an ósta Docker i láthair go huathoibríoch sa choimeádán. Cruthaíonn dénártha ar iarraidh earráid fhollasach a threoraíonn tú chuig an tsuiteáil nó socrú an chosáin.
 
-Tá teorainn ama próisis 45 soicind ag conair chomhrá PAT. Leathnaíonn sí an comhrá ina
-leid agus agraíonn sí an CLI i mód priontála neamhshruthaithe. Má iarrtar `stream: true`, athraítear
-clúdach an fhreagra go SSE; ní sholáthraíonn sé seachadadh incriminteach comharthaí ón réamhtheachtaí.
-Úsáideann bailíochtú CLI/liostú samhlacha teorainn ama ar leith de 20 soicind. Is réamhshocruithe reatha
-cóid iad seo, ní socruithe inchumraithe deais.
+Tá teorainn ama próiseas 45 soicind ag cosán comhrá PAT. Leathnaíonn sé an comhrá ina leid agus agairt an CLI i mód priontála neamhshruthaithe. Nuair a iarrtar `stream: true` athraíonn sé an clúdach freagartha go SSE; ní sholáthraíonn sé seachadadh comharthaí incriminteach in aghaidh an tsrutha. Úsáideann liostú CLI validation/model teorainn ama ar leith 20 soicind. Is réamhshocruithe cód reatha iad seo, ní socruithe deais inchumraithe.
 
-Úsáid ceangail PAT le haghaidh gnáthchomhrá. Eisiann iarratais gníomhaire a iompraíonn `tools` nó `functions`
-oidhreachta cuntais PAT le linn roghnú dintiúr, lena n-áirítear spriocanna teaglama pionnáilte. Is féidir le comhthiomsú
-measctha Qoder a chuntas HTTP a roghnú fós. Teipeann glaonna díreacha chuig seiceadóir PAT
-go sainráite freisin sula seoltar an CLI, seachas sainmhínithe uirlisí a ligean ar lár go ciúin. Baineann an
-srian seo le huirlisí a sholáthraíonn glaoiteoir an API, ní le haon uirlisí inmheánacha a d'fhéadfadh Qoder
-CLI féin a úsáid. Ní ráthaíonn eochair HTTP go dtacaíonn gach samhail le huirlisí; tá gnáthsheiceálacha
-cumais samhla fós i bhfeidhm.
+Úsáid naisc PAT le haghaidh gnáthchomhrá. Eisíonn iarratais ó ghníomhairí a iompraíonn `tools` nó `functions` oidhreachta cuntais PAT le linn roghnú na dintiúir, lena n-áirítear spriocanna teaglama pinn. Is féidir le linn measctha Qoder fós a chuntas HTTP a roghnú. Teipeann ar ghlaonna díreacha chuig an seiceadóir PAT freisin go sainráite sula seolfar an CLI in ionad sainmhínithe uirlisí a scaoileadh go ciúin. Baineann an srian seo le huirlisí a sholáthraíonn an glaoiteoir API, ní le haon uirlisí inmheánacha a d’fhéadfadh an Qoder CLI é féin a úsáid. Ní ráthaíonn eochair HTTP go dtacaíonn gach múnla le huirlisí; tá feidhm fós ag gnáthsheiceálacha cumais mhúnla.
 
-Níl OAuth brabhsálaí ar fáil ach amháin nuair a chumraíonn an riarthóir na cúig shocrú ar fad:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID`, agus `QODER_OAUTH_CLIENT_SECRET`. Bíonn siad folamh de réir réamhshocraithe; ba cheart do
-shuiteáil neamhchumraithe iompórtáil dintiúr a dtacaítear léi a úsáid seachas glacadh leis
-go bhfuil sreabhadh sínithe isteach an bhrabhsálaí réidh.
+Níl brabhsálaí OAuth ar fáil ach amháin nuair a chumraíonn an riarthóir na cúig shocrú go léir: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID`, agus `QODER_OAUTH_CLIENT_SECRET`. réamhshocraithe siad a fholmhú; ba cheart go n-úsáidfeadh suiteáil neamhchumraithe iompórtáil dintiúir tacaithe in ionad glacadh leis go bhfuil sreabhadh sínithe isteach an bhrabhsálaí réidh.
 
-Tagairtí cur chun feidhme: [Seiceadóir Qoder](../../open-sse/executors/qoder.ts),
-[am rite CLI](../../open-sse/services/qoderCli.ts), agus
-[cumraíocht OAuth](../../src/lib/oauth/constants/oauth.ts). Is feabhsuithe ar leith iad sruthú incriminteach PAT
-agus teorainn ama inchumraithe; ní ghealltar iad leis an iompar seo.
+Tagairtí cur chun feidhme: [seiceadóir Qoder](../../open-sse/executors/qoder.ts), [am rite CLI](../../open-sse/services/qoderCli.ts), agus [cumraíocht OAuth](../../src/lib/oauth/constants/oauth.ts). Feabhsuithe ar leith iad sruthú incriminteach PAT agus teorainn ama inchumraithe; ní gheallann an iompar seo dóibh.
 
 ### Groq
 
-1. Faigh eochair API: https://console.groq.com/
-2. In OmniRoute: Soláthraithe → Cuir Soláthraí Leis → Groq
-3. Greamaigh an eochair API → Ceangail
+1. Faigh eochair API : <https://console.groq.com/>
+2. In OmniRoute: Soláthraithe → Cuir Soláthraí → Groq
+3. Greamaigh eochair API → Connect
 
 ---
 

@@ -116,5 +116,5 @@ Cursor کے لیے **استعمال → فراہم کنندہ کی حدود**، 
 ## متعلقہ
 
 - Zed Docker رہنمائی: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor لاگ اِن حوالہ (بیرونی):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- OpenCodex Cursor لاگ ان حوالہ (بیرونی):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

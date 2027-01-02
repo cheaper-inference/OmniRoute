@@ -13,36 +13,25 @@ dan pendaftaran agen khusus. Ini adalah rute manajemen khusus lokal, bukan
 API publik untuk menjalankan proses atau mengirimkan prompt. `AcpManager`
 internal tidak secara otomatis menjadi fallback penyedia HTTP.
 
-## Kontrak yang terdaftar
+## Kontrak terdaftar
 
-`config/cli-tools-manifest.json` adalah sumber kebenaran untuk biner peluncuran
-bawaan, argumen, dan mode backend. Registri memperoleh definisinya dari
-manifes tersebut. Deteksi disimpan dalam cache selama 60 detik.
+`config/cli-tools-manifest.json` adalah sumber kebenaran untuk biner peluncuran bawaan, argumen, dan mode backend. Registri memperoleh definisinya dari manifes tersebut. Deteksi di-cache selama 60 detik.
 
-- `acp`: kontrak Gemini menjalankan `gemini --experimental-acp` dan berkomunikasi
-  menggunakan ACP JSON-RPC yang dipisahkan oleh baris baru melalui SDK TypeScript resmi.
-- `stdio-adapter`: kontrak terdaftar lainnya mempertahankan adaptor lama dengan input
-  berbasis baris baru dan output melalui stdout. Periode idle output selama dua detik
-  mengakhiri responsnya. Adaptor ini **tidak** menyatakan bahwa CLI tersebut
-  mendukung ACP native.
+- `acp`: kontrak Gemini diluncurkan `gemini --acp`. Entri Antigravity CLI (`agy`) yang terpisah menyelidiki `agy --version` dan meluncurkan `agy acp`. Keduanya menggunakan ACP JSON-RPC yang dibatasi baris baru melalui TypeScript SDK.
+- `stdio-adapter`: kontrak terdaftar lainnya mempertahankan adaptor input baris baru dan output stdout yang lama. Periode idle output selama dua detik mengakhiri responsnya. Adaptor ini bisa** bukan** sertifikasi dukungan ACP asli untuk CLIs tersebut.
 
-Gemini mendokumentasikan flag peluncuran tersebut dalam [referensi CLI](https://geminicli.com/docs/cli/cli-reference/).
-Klien menggunakan [SDK ACP resmi](https://github.com/agentclientprotocol/typescript-sdk)
-untuk inisialisasi, pembuatan sesi, permintaan prompt, notifikasi, dan pembatalan.
+Lihat dokumentasi peluncuran resmi untuk [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) dan [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Klien menggunakan [ACP SDK resmi](https://github.com/agentclientprotocol/typescript-sdk) untuk inisialisasi, pembuatan sesi, permintaan cepat, pemberitahuan, dan pembatalan.
 
-Definisi agen khusus tetap merupakan kontrak peluncuran yang dikendalikan administrator.
-Mendaftarkan biner dan argumen memberi proses tersebut hak eksekusi lokal milik
-pengguna server; pendaftaran bukanlah sandbox. Probe versi hanya menerima
-executable yang terdaftar dan flag versi yang dikenali.
+Definisi agen khusus tetap menjadi kontrak peluncuran yang dikontrol administrator. Mendaftarkan biner dan argumen memberikan hak eksekusi lokal pengguna server; pendaftaran bukanlah kotak pasir. Pemeriksaan versi hanya menerima tanda versi yang dapat dieksekusi dan dikenali.
 
-## API peluncuran internal
+## Peluncuran internal API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Hanya teruskan variabel penyedia yang secara sengaja ditetapkan untuk agen ini.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -50,62 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Gunakan respons dalam aplikasi pemanggil.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` menentukan executable dan argumen dari definisi yang
-terdaftar. Satu-satunya opsi pemanggil adalah `cwd` dan `env`; signature lama
-`spawn(agentId, binary, args, env)` dan override executable ditolak.
-Kontrak peluncuran HTTP tidak didukung oleh pengelola ini.
+`spawn(agentId, options)` menyelesaikan executable dan argumen dari definisi terdaftar dan menerima `cwd` dan `env` sebagai opsi peluncurannya. Kode aplikasi tepercaya dapat meneruskan argumen ketiga yang terpisah dengan `httpMcpServers` dan panggilan balik pembaruan alat untuk sesi asli. Hibah default kosong. Agen harus mengiklankan dukungan HTTP MCP sebelum menerima deskriptor server apa pun di `session/new`. Manajer mengambil hibah saat peluncuran dan menggunakan nilai yang sama untuk pembuatan sesi. Peluncuran Antigravity menggunakan `--process-per-session` untuk hibah semacam itu.
 
-Proses anak mewarisi allowlist sistem operasi, terminal, locale, dan sertifikat
-yang sama seperti peluncur CLI. Rahasia server/penyedia tidak disalin dari
-environment induk. Kredensial yang dibutuhkan oleh CLI terpilih harus diteruskan
-secara eksplisit atau disediakan melalui autentikasi lokal milik CLI tersebut.
-Proses anak tetap memiliki izin sistem berkas pengguna lokal dan dapat membaca
-konfigurasinya sendiri.
+Anak tersebut mewarisi sistem operasi, terminal, lokal, dan daftar izin sertifikat yang sama dengan peluncur CLI. rahasia Server/provider tidak disalin dari lingkungan induk. Kredensial yang diperlukan oleh CLI yang dipilih harus diteruskan secara eksplisit atau diberikan melalui otentikasi lokal CLI itu sendiri. Anak tersebut masih memiliki izin sistem file pengguna lokal dan dapat membaca konfigurasinya sendiri.
 
-## Siklus hidup dan batas native
+## Siklus hidup dan batasan aslinya
 
-1. Jalankan biner yang terdaftar, inisialisasi ACP, dan buat sesi yang berakar
-   pada direktori kerja yang dipilih. Inisialisasi memiliki batas sepuluh detik.
-2. Kirimkan prompt dan kumpulkan notifikasi teks hanya untuk sesi tersebut.
-   Penyelesaian ditentukan oleh respons RPC prompt, bukan periode tanpa keluaran stdout.
-3. Gunakan satu tenggat waktu prompt, termasuk inisialisasi yang belum selesai;
-   nilai default-nya adalah 120 detik. Prompt bersamaan dalam proses yang sama ditolak.
-4. Saat timeout native terjadi, coba `session/cancel` dan hentikan proses.
-   Jendela terbatas selama 100 ms memungkinkan notifikasi di-flush sebelum penghentian.
-5. Tutup status transport dan hapus sesi ketika inisialisasi gagal, koneksi
-   ditutup, proses berhenti, atau pemanggil menghentikannya.
+1. Memunculkan biner terdaftar, inisialisasi ACP, dan membuat sesi yang di-root pada direktori kerja yang dipilih. Inisialisasi memiliki batas sepuluh detik.
+2. Kirimkan perintah dan kumpulkan pemberitahuan teks untuk sesi itu saja. `sendPromptResult` mengembalikan teks yang diambil dan alasannya dilaporkan dalam respons RPC prompt asli. `sendPrompt` mengembalikan teks untuk salah satu backend.
+3. Gunakan satu tenggat waktu yang cepat, termasuk inisialisasi yang belum selesai; defaultnya adalah 120 detik. Permintaan serentak dalam proses yang sama ditolak.
+4. Pada batas waktu asli, coba `session/cancel` dan hentikan prosesnya. Jendela berbatas 100 ms memungkinkan notifikasi dihapus sebelum penghentian.
+5. Tutup status transport dan hapus sesi ketika inisialisasi gagal, koneksi ditutup, proses keluar, atau pemanggil mematikannya.
 
-Permintaan izin alat ditolak. Tidak ada kapabilitas klien sistem berkas atau
-terminal yang diiklankan. Pembatasan ini tidak mengisolasi biner anak dalam sandbox
-atau menggantikan pengaturan otorisasi milik CLI.
+Permintaan izin alat ditolak. Tidak ada sistem file atau kemampuan klien terminal yang diiklankan. Pembatasan ini tidak melakukan sandbox pada biner anak itu sendiri atau menggantikan pengaturan otorisasi CLI sendiri.
 
-Baik teks native maupun stdout/stderr lama mempertahankan paling banyak 1 MiB karakter,
-dengan menyimpan output terbaru disertai pemberitahuan pemotongan. Setiap frame wire
-native dibatasi hingga 2 MiB byte sebelum parsing SDK. Buffer direset untuk setiap prompt.
+Teks asli dan stdout/stderr lama mempertahankan maksimal 1 MiB karakter, mempertahankan keluaran terbaru dengan pemberitahuan pemotongan. Bingkai kabel asli individual dibatasi hingga 2 MiB byte sebelum penguraian SDK. Buffer direset per prompt.
 
-`kill(sessionId)` mengirim SIGTERM, lalu SIGKILL setelah lima detik jika proses
-belum berhenti. Timeout prompt lama melepaskan listener dan timer, tetapi membiarkan
-sesi tetap tersedia untuk prompt lain; pemanggil tetap bertanggung jawab untuk
-memanggil `kill()` atau `killAll()` setelah selesai.
+`kill(sessionId)` mengirimkan SIGTERM, lalu SIGKILL setelah lima detik jika proses belum keluar. Batas waktu perintah lama akan melepaskan pendengar dan pengatur waktu, namun tetap membiarkan sesi tersedia untuk perintah lain; penelepon tetap bertanggung jawab atas `kill()` atau `killAll()` setelah selesai.
 
-## Peristiwa dan inspeksi
+## Acara dan inspeksi
 
-Pengelola memancarkan `stdout`, `stderr`, dan `exit`, masing-masing dengan `sessionId`.
-`sessionError` melaporkan kesalahan transport yang telah disanitasi. Peristiwa
-kompatibilitas `error` hanya dipancarkan ketika memiliki subscriber, sehingga biner
-yang tidak ditemukan tidak dapat menyebabkan kesalahan EventEmitter yang tidak tertangani.
+Manajer mengeluarkan `stdout`, `stderr`, dan `exit`, masing-masing dengan `sessionId`. `sessionError` melaporkan kesalahan transportasi yang disanitasi. Peristiwa kompatibilitas `error` dikeluarkan hanya ketika ia memiliki pelanggan, sehingga biner yang hilang tidak dapat menyebabkan kesalahan EventEmitter yang tidak tertangani.
+
+Callback pembaruan alat opsional mengamati notifikasi `tool_call` dan `tool_call_update` untuk giliran sesi asal saat ini. Setiap pembaruan membawa panggilan alat ID dan mungkin menyertakan data hasil atau kesalahan. Pekerja melakukan pemanggilan alat dan menerima hasilnya secara langsung. Perlakukan semua muatan yang diamati sebagai data yang tidak tepercaya.
 
 - `getSession(sessionId)` mengembalikan sesi terkelola atau `undefined`.
-- `getActiveSessions()` mengecualikan sesi yang telah berhenti atau sedang dihentikan.
-- `sendInput(sessionId, input)` hanya tersedia untuk adaptor lama yang aktif;
-  ACP native menolak input mentah untuk melindungi stream JSON-RPC-nya.
-- `killAll()` menghentikan setiap sesi yang dikelola oleh instance tersebut.
+- `getActiveSessions()` mengecualikan sesi yang dihentikan atau dihentikan.
+- `sendInput(sessionId, input)` hanya tersedia untuk adaptor lama yang aktif; ACP asli menolak masukan mentah untuk melindungi aliran JSON-RPC-nya.
+- `killAll()` mengakhiri setiap sesi yang dikelola oleh instance tersebut.
 
 ## Batas validasi
 

@@ -113,8 +113,8 @@ Ikiwa huwezi kukamilisha kuingia kupitia kivinjari:
 Uletaji wa tokeni ya ufikiaji pekee bado hufanya kazi lakini muda wake utaisha bila tokeni ya uonyeshaji upya —
 leta tena wakati gumzo linaporudisha hitilafu za uthibitishaji.
 
-## Yanayohusiana
+## Kuhusiana
 
-- Mwongozo wa Zed kwenye Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Marejeleo ya kuingia kwa Cursor ya OpenCodex (ya nje):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- mwongozo wa Zed Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor rejeleo la kuingia (nje):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

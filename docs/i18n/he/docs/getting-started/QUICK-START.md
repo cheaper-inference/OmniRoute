@@ -10,23 +10,49 @@
 
 ## שלב 1: התקן OmniRoute
 
-בחר את השיטה המועדפת עליך:
+בחר את האפשרות המתאימה למכשיר שלך. לטלפון, ראה [בטלפון](#on-a-phone).
 
 ### אפשרות א': npm (מומלץ)
 
+בדוק תחילה את גרסת Node.js שלך:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute צריך Node.js 22.22.2 ואילך בקו 22.x, או 24.x, 25.x או 26.x. אם הפקודה חסרה או מציגה גרסה אחרת, [התקן Node.js](https://nodejs.org/en/download) ופתח מסוף חדש. לאחר מכן הרץ:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+ההתקנה הראשונה מורידה חבילות רבות ויכולה להימשך מספר דקות. זה נעשה כאשר npm מדפיס `added <N> packages`.
+
+הדגלים מדלגים על סקריפטים של התקנת חבילות ושומרים על הקבצים המקוריים שנבנו מראש. npm עשויה להדפיס אזהרות `ERESOLVE` ו- `deprecated`, שאינן [מזיקות](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+אם ההתקנה נעצרת או שהפקודה לא פועלת:
+
+- **Windows, "הפעלת סקריפטים מושבתת במערכת זו":** PowerShell חוסם npm. [השתמש בשורת הפקודה](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) במקום זאת.
+- **Windows, "מסלול omniroute אינו מזוהה":** בצע [את השלבים הבאים](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS או Linux, `EACCES`:** המשתמש שלך לא יכול לכתוב לתיקיה הגלובלית של npm. npm מסביר [כיצד לתקן את זה](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### אפשרות ב': Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+אפשרות `-v` שומרת את הנתונים שלך בנפח Docker. בלעדיו, אתה מאבד את הנתונים כשאתה יוצר מחדש את המיכל. עם `127.0.0.1`, רק המחשב הזה יכול לפתוח אותו ישירות. כדי להשתמש במכשיר אחר, ראה [בטלפון](#on-a-phone).
 
 `:latest` הוא הגבוה ביותר** פורסם** יציב SemVer. זה כן** לֹא** עקוב אחר git `main`. Pin `cheaperinference/omniroute:X.Y.Z` עבור GitOps. ראה [תגיות תמונה / ערוצי שחרור](../guides/DOCKER_GUIDE.md#release-channels).
 
-### אפשרות ג': ממקור
+### אפשרות ג': אפליקציית שולחן עבודה
+
+הורד את תוכנית ההתקנה [מהגרסה האחרונה](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` עבור Windows, `.dmg` עבור macOS, או `.AppImage` או `.deb` עבור Linux. האפליקציה מפעילה שרת משלה, כך שהיא לא צריכה Node.js.
+
+מתקין Windows אינו חתום בקוד, כך Windows או האנטי וירוס שלך עשויים להזהיר על כך. ראה [נקודות חיוביות כוזבות של אנטי וירוס](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### אפשרות ד': ממקור
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### בטלפון
+
+OmniRoute אין אפליקציית טלפון נפרדת. מה שאתה יכול לעשות תלוי בטלפון:
+
+- **דְמוּי אָדָם:** להפעיל את השרת בטלפון עצמו עם Termux. עקוב אחר [מדריך Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone או iPad:** הפעל את השרת על מחשב אחר, כגון מחשב או VPS. פתח את כתובת HTTPS שלו בספארי ובחר** לַחֲלוֹק** →** הוסף למסך הבית** . [במדריך PWA](../guides/PWA_GUIDE.md) יש את השלבים עבור iOS ועבור אנדרואיד.
+
+אם השרת נמצא במחשב שלך, [מנהרה](../ops/TUNNELS_GUIDE.md) נותנת לו כתובת HTTPS שהטלפון יכול לפתוח. לפני שאתה פותח אחד, הגדר סיסמת לוח המחוונים ודרוש [מפתחות API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). הכתובת של Cloudflare Quick Tunnel משתנה בכל הפעלה מחדש, כך שקיצור דרך מסך הבית אליו מפסיק לעבוד.
+
 ---
 
-## שלב 2: הפעלת OmniRoute
+## שלב 2: התחל OmniRoute
+
+אם התקנת עם npm, הרץ:
 
 ```bash
 omniroute
 ```
 
-OmniRoute מופעל בכתובת `http://localhost:20128`. לוח הבקרה נפתח באופן אוטומטי.
+OmniRoute מתחיל ב- `http://localhost:20128`. לוח המחוונים נפתח אוטומטית.
+
+אפליקציית שולחן העבודה מפעילה את השרת כשאתה פותח אותו. עם Docker או ממקור, השרת כבר פועל, אז פתח `http://localhost:20128` בדפדפן שלך.
+
+עם Docker, אשף ההגדרה מבקש חד פעמי** אסימון Bootstrap** לאחר שתבחר סיסמה. הצג את יומן המיכל והעתק את האסימון מסוף שורת `[BOOTSTRAP]` האחרונה. האסימון משתנה כאשר המיכל מופעל מחדש, כך ששורות ישנות יותר אינן פועלות עוד:
+
+```bash
+docker logs omniroute
+```
+
+ב- macOS ו- Linux, `docker logs omniroute | grep BOOTSTRAP` מציג רק את הקווים האלה.
 
 ---
 
@@ -138,25 +185,29 @@ omniroute launch-codex --model auto
 
 ## שאלות נפוצות
 
-### "האם אני צריך מפתח API?"
+### "אני צריך מפתח API ?"
 
-מפתח ה-API של OmniRoute מאמת את הכלים שלך. פרטי ההזדהות מול ספקים חיצוניים תלויים בספק: חלקם דורשים מפתח API או התחברות לחשבון. גישה חינמית אינה מובטחת.
+מפתח OmniRoute API מאמת את הכלים שלך. האישורים במעלה הזרם תלויים בספק: חלקם דורשים מפתח API או כניסה לחשבון. גישה חופשית אינה מובטחת.
 
-### "מהו `auto`?"
+### "מה זה `auto`?"
 
-`auto` מורה ל-OmniRoute לבחור אוטומטית את הספק הטוב ביותר עבור כל בקשה. הוא מביא בחשבון מהירות, עלות, איכות וזמינות. לפרטים, עיינו ב[מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md).
+`auto` אומר ל- OmniRoute לבחור אוטומטית את הספק הטוב ביותר עבור כל בקשה. זה לוקח בחשבון מהירות, עלות, איכות וזמינות. עיין [במדריך המשולב האוטומטי](./AUTO-COMBO-GUIDE.md) לפרטים.
 
 ### "כמה זה עולה?"
 
-OmniRoute עצמו הוא **חינמי ובקוד פתוח**. משלמים רק עבור הספקים שבהם משתמשים. ספקים רבים מציעים מסלולים חינמיים — עיינו ב[מדריך למסלולים חינמיים](./FREE-TIERS-GUIDE.md).
+OmniRoute עצמו הוא** חינם וקוד פתוח** . אתה משלם רק עבור הספקים שבהם אתה משתמש. לספקים רבים יש שכבות חינמיות — ראה [מדריך שכבות חינם](./FREE-TIERS-GUIDE.md).
 
-### "האם אפשר להשתמש בו עם Claude Code / Cursor / Copilot?"
+### "האם אני יכול להשתמש בו עם Claude Code / Cursor / Copilot?"
 
-**כן!** OmniRoute עובד עם כל כלי שתומך בפורמט OpenAI. פשוט הגדירו את כתובת הבסיס כ-`http://localhost:20128/v1`. להוראות הגדרה ספציפיות, עיינו ב[מדריך לכלי CLI](../reference/CLI-TOOLS.md).
+**כֵּן!** OmniRoute עובד עם כל כלי שתומך בפורמט OpenAI. פשוט הגדר את הבסיס URL ל- `http://localhost:20128/v1`. עיין [במדריך הכלים CLI](../reference/CLI-TOOLS.md) להוראות הגדרה ספציפיות.
 
-### "מה קורה אם ספק מפסיק לפעול?"
+### "שכחתי את סיסמת לוח המחוונים. מה עכשיו?"
 
-OmniRoute מדלג אוטומטית על ספקים שכשלו ומנסה את הספק הבא. אין צורך לעשות דבר. לפרטים, עיינו ב[מדריך Auto-Combo](./AUTO-COMBO-GUIDE.md).
+הגדר אחד חדש מהמסוף. השלבים עבור npm, Docker ואפליקציית שולחן העבודה נמצאים ב- [Forgot the Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "מה אם ספק יירד?"
+
+OmniRoute מדלג אוטומטית על ספקים שנכשלו ומנסה את הספק הבא. אתה לא צריך לעשות כלום. עיין [במדריך המשולב האוטומטי](./AUTO-COMBO-GUIDE.md) לפרטים.
 
 ---
 

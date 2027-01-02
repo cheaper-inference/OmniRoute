@@ -12,12 +12,12 @@
 
 يجيب OmniRoute بالفعل عن سؤالين متعلقين بالتكلفة، لكن أياً منهما ليس السؤال الذي يطرحه معظم المشغّلين.
 
-| الآلية القائمة                                           | السؤال الذي تجيب عنه                                  |
-| -------------------------------------------------------- | ----------------------------------------------------- |
-| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "هل هذا النموذج مصنّف على أنه مجاني؟"                 |
+| الآلية القائمة                                           | السؤال الذي تجيب عنه                                |
+| -------------------------------------------------------- | --------------------------------------------------- |
+| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "هل هذا النموذج مصنّف على أنه مجاني؟"                |
 | `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "هل يمكن لهذا الاتصال أن يفرض عليّ رسوماً في أي وقت؟" |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "هل اقترب هذا الاتصال من حده الأقصى؟"                 |
-| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ضع حداً للإنفاق، ثم انتقل إلى الأرخص"                |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "هل اقترب هذا الاتصال من حده الأقصى؟"               |
+| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ضع حداً للإنفاق، ثم انتقل إلى الأرخص"               |
 
 كل آلية تقتصر على المجاني **تفشل بحالة مغلقة** — فمجموعة الخيارات المجانية المستنفدة تصبح مجموعة فارغة، ولا
 تؤدي أبداً إلى التصعيد نحو خيار مدفوع — وكل آلية خاصة بالخيارات المدفوعة لا تميّز بين المستويات. ولا يجيب أي منهما عن:
@@ -54,13 +54,13 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 خمس درجات مرتبة بحسب التصعيد. ولا تختلف في السعر فقط — بل لكل منها إشارة **خاصة بها**
 تدل على الاستنفاد، ولهذا لا يقتصر الأمر على مجرد فرز.
 
-| #   | الدرجة         | العضوية                                                            | تُعد مستنفدة عندما                    |
-| --- | -------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| #   | الدرجة         | العضوية                                                           | تُعد مستنفدة عندما                     |
+| --- | -------------- | ----------------------------------------------------------------- | ------------------------------------- |
 | 0   | `subscription` | قيمة `billing: "subscription"` مُنتقاة في الكتالوج                 | تكون نافذة الحصة عند حد القطع أو دونه |
-| 1   | `keyless`      | مسار عدم المصادقة الاصطناعي                                        | فترة تهدئة الاتصال / قاطع الدارة      |
-| 2   | `free`         | اتصال تُحاسب تكلفته حسب الاستخدام، و`classifyTier() === "free"`    | يُستنفد الحد المجاني                  |
-| 3   | `cheap`        | اتصال تُحاسب تكلفته حسب الاستخدام، و`classifyTier() === "cheap"`   | تُستهلك ميزانية الدرجة                |
-| 4   | `premium`      | اتصال تُحاسب تكلفته حسب الاستخدام، و`classifyTier() === "premium"` | تُستهلك ميزانية الدرجة                |
+| 1   | `keyless`      | مسار عدم المصادقة الاصطناعي                                       | فترة تهدئة الاتصال / قاطع الدارة      |
+| 2   | `free`         | اتصال تُحاسب تكلفته حسب الاستخدام، و`classifyTier() === "free"`    | يُستنفد الحد المجاني                   |
+| 3   | `cheap`        | اتصال تُحاسب تكلفته حسب الاستخدام، و`classifyTier() === "cheap"`   | تُستهلك ميزانية الدرجة                 |
+| 4   | `premium`      | اتصال تُحاسب تكلفته حسب الاستخدام، و`classifyTier() === "premium"` | تُستهلك ميزانية الدرجة                 |
 
 تُستنفد الدرجات 0-2 بناءً على **الحصة**، وهي قابلة للرصد ويجري تتبعها بالفعل. أما الدرجتان 3-4 فلا تملكان
 حصة — إذ يواصل الاتصال المدفوع تقديم الخدمة بلا نهاية — ولذلك فإن إشارة الاستنفاد المنطقية الوحيدة لهما هي
@@ -120,24 +120,21 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 لكن لا يتم فرضه بعد — لذا تعامل معه على أنه تهيئة محجوزة، وليس حدًا نشطًا للإنفاق. يعمل ترتيب الدرجات، والاستنفاد المستند إلى الحصة، وإعادة الدخول بعد إعادة التعيين
 جميعها من دونه.
 
-## التركيب
+## تعبير
 
-`subscription` و`thrifty` هما قيمتان من `AutoTier`، لذا يمكن تركيبهما مع كل فئة:
-`auto/coding:thrifty` و`auto/reasoning:subscription`، وهكذا. ويُعلَن عن المعرّفين المباشرين
-(`auto/subscription` و`auto/thrifty`) في `/v1/models` ولوحة المعلومات.
+`subscription` و `thrifty` هما قيمتان `AutoTier`، لذا يتم دمجهما مع كل فئة وكل [عائلة نموذجية](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty` و `auto/reasoning:subscription` و `auto/gpt-sol:subscription` وما إلى ذلك. يتم الإعلان عن المعرفين المسطحين (`auto/subscription`، `auto/thrifty`) في `/v1/models` ولوحة القيادة.
 
-لا ينتمي أيٌّ من المعرّفين إلى الفئة المدفوعة، لذا تُرجع `isPaidTierAutoId()` القيمة `false` لكليهما،
-ويظل `auto/subscription` ظاهرًا عند تفعيل `hidePaidModels`.
+لا يكون أي من المعرفين من الطبقة المدفوعة، لذلك تقوم `isPaidTierAutoId()` بإرجاع `false` لكليهما، وينجو `auto/subscription` `hidePaidModels`.
 
 ## مواضع الشيفرة
 
 | الجانب                                            | الملف                                               |
 | ------------------------------------------------- | --------------------------------------------------- |
-| حقائق الفوترة المنسّقة                            | `open-sse/config/connectionBillingCatalog.ts`       |
-| المصنِّف                                          | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| حقائق الفوترة المنسّقة                             | `open-sse/config/connectionBillingCatalog.ts`       |
+| المصنِّف                                            | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | الدرجات، وكلا التجميعين، وإعادة الدخول            | `open-sse/services/autoCombo/subscriptionLadder.ts` |
 | التوصيل بمجموعة المرشحين                          | `open-sse/services/autoCombo/virtualFactory.ts`     |
 | تقادم ذاكرة التخزين المؤقت المراعي لإعادة التعيين | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
 | واجهة الفئات                                      | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| المعرّفات المُعلَن عنها                           | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| المعرّفات المُعلَن عنها                              | `open-sse/services/autoCombo/builtinCatalog.ts`     |
 | الاختبارات                                        | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

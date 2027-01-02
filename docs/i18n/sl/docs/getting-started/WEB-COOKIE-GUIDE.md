@@ -4,182 +4,182 @@
 
 ---
 
-Ponudniki spletnih piškotkov omogočajo storitvi OmniRoute uporabo storitve umetne inteligence prek vaše obstoječe seje brskalnika namesto ključa API. Uporabni so, kadar že imate dostop do storitve prek njenega spletnega mesta in želite, da OmniRoute uporablja isto overjeno sejo.
+Ponudniki spletnih piškotkov dovoljujejo OmniRoute uporabo storitve AI prek vaše obstoječe seje brskalnika namesto ključa API. Uporabni so, ko že imate dostop do storitve prek njenega spletnega mesta in želite, OmniRoute uporablja isto overjeno sejo.
 
-Za razliko od ponudnikov s ključi API se ponudniki spletnih piškotkov overjajo s poverilnicami, ki jih vaš brskalnik pošlje spletnemu mestu.
+Za razliko od ponudnikov ključev API ponudniki spletnih piškotkov preverjajo pristnost s pomočjo poverilnic, ki jih vaš brskalnik pošlje spletnemu mestu.
 
 ---
 
-# Preden začnete
+## Preden začnete
 
-> **Pomembno:** Poverilnice vedno kopirajte iz **aktivnega omrežnega zahtevka** in **ne** iz shrambe piškotkov v brskalniku.
+> **Pomembno:** Vedno kopirajte poverilnice iz a** omrežna zahteva v živo** ,** ne** iz shrambe piškotkov vašega brskalnika.
 
-Številne težave z overjanjem nastanejo zaradi kopiranja piškotkov z napačnega mesta.
+Številne težave pri preverjanju pristnosti nastanejo zaradi kopiranja piškotkov z napačnega mesta.
 
-## Ne kopirajte iz shrambe piškotkov
+### Izvedite kopijo NOT iz shrambe piškotkov
 
-Večina brskalnikov prikaže shranjene piškotke prek:
+Večina brskalnikov razkrije shranjene piškotke prek:
 
 ```
-Orodja za razvijalce
-→ Aplikacija (ali Shramba)
-→ Piškotki
+DevTools
+→ Application (or Storage)
+→ Cookies
 ```
 
 Čeprav so ti piškotki videti pravilni, so lahko:
 
-- zastareli
-- nepopolni
-- brez piškotkov, ki se pošljejo samo pri overjenih zahtevkih
+- zastarel
+- nepopolna
+- manjkajoči piškotki, poslani samo na overjene zahteve
 
-Uporaba teh vrednosti lahko povzroči neuspešno overjanje, tudi če so videti veljavne.
+Uporaba teh vrednosti lahko povzroči napake pri preverjanju pristnosti, tudi če so videti veljavne.
 
-## Kopirajte iz aktivnega zahtevka
+### Kopiraj iz zahteve v živo
 
-Namesto tega uporabite piškotke iz uspešnega zahtevka:
+Namesto tega uporabite piškotke iz uspešne zahteve:
 
 ```
-Orodja za razvijalce
-→ Omrežje
-→ Osvežite stran
-→ Odprite zahtevek za klepet ali pogovor
-→ Glave zahtevka
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-Glava zahtevka `Cookie` vsebuje točne podatke za overjanje, ki jih je vaš brskalnik uspešno uporabil.
+Glava zahteve `Cookie` vsebuje natančne informacije o preverjanju pristnosti, ki jih je vaš brskalnik uspešno uporabil.
 
-Pri večini ponudnikov spletnih piškotkov je to vrednost, ki jo morate prilepiti v OmniRoute.
+Za večino ponudnikov spletnih piškotkov je to vrednost, ki jo je treba prilepiti v OmniRoute.
 
 ---
 
-# Splošna nastavitev
+## Splošna nastavitev
 
 Postopek nastavitve je enak za večino ponudnikov spletnih piškotkov.
 
 1. Prijavite se na spletno mesto ponudnika.
-2. Odprite orodja za razvijalce v brskalniku.
-3. Odprite zavihek **Omrežje**.
+2. V brskalniku odprite orodja za razvijalce.
+3. Odprite** Omrežje** zavihek.
 4. Osvežite stran.
-5. Odprite overjen zahtevek za klepet ali pogovor.
-6. Kopirajte zahtevane poverilnice za overjanje.
+5. Odprite overjen klepet ali zahtevo za pogovor.
+6. Kopirajte zahtevane poverilnice za preverjanje pristnosti.
 7. Odprite OmniRoute.
-8. Pojdite na **Ponudniki → Dodaj ponudnika**.
+8. Pojdi na** Ponudniki → Dodaj ponudnika** .
 9. Izberite svojega ponudnika spletnih piškotkov.
 10. Prilepite poverilnice.
-11. Kliknite **Preizkusi povezavo**.
+11. Kliknite** Testna povezava** .
 12. Shranite ponudnika.
 
-Točne zahtevane poverilnice so odvisne od ponudnika.
+Natančne zahtevane poverilnice so odvisne od ponudnika.
 
 ---
 
-# Oblike poverilnic ponudnikov
+## Formati poverilnic ponudnika
 
-Različna spletna mesta podatke za overjanje shranjujejo na različne načine. Nekatera zahtevajo samo piškotke, druga pa lahko zahtevajo dodatne glave ali žetone.
+Različna spletna mesta različno shranjujejo avtentikacijo. Nekateri zahtevajo le piškotke, drugi pa morda dodatne glave ali žetone.
 
-| Ponudnik                        | Oblika poverilnic             | Vodnik za ponudnika              |
-| ------------------------------- | ----------------------------- | -------------------------------- |
-| Claude Web                      | Celotna glava zahtevka Cookie | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Celotna glava Cookie          | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(preveriti)_                 |                                  |
-| Copilot Web                     | _(preveriti)_                 | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(preveriti)_                 |                                  |
-| ...                             | ...                           | ...                              |
+| Ponudnik                        | Oblika poverilnice                | Vodnik za ponudnike              |
+| ------------------------------- | --------------------------------- | -------------------------------- |
+| Claude Web                      | Celotna glava zahteve za piškotke | `docs/providers/CLAUDE_WEB.md`   |
+| splet ChatGPT (Codex)           | Celotna glava piškotka            | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(preveri)_                       |                                  |
+| Copilot                         | _(preveri)_                       | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath     | `docs/providers/COPILOT-M365.md` |
+| Grok                            | _(preveri)_                       |                                  |
+| ...                             | ...                               | ...                              |
 
-> To tabelo posodobite, ko so dodani novi ponudniki spletnih piškotkov ali ko obstoječi ponudniki spremenijo svoje zahteve za overjanje.
+> Posodobite to tabelo, ko so dodani novi ponudniki spletnih piškotkov ali ko obstoječi ponudniki spremenijo svoje zahteve za preverjanje pristnosti.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) je brezplačna platforma za klepet za uporabnike, ki ne zahteva registracije — seja se ob prvem obisku ustvari anonimno in se ohranja s tremi piškotki: `uid`, `si_usr_id` in `si_ses_id`. OmniRoute posreduje isti končni naslov `/api/dispatch` prek enega identifikatorja modela (`notrack-c`, vzdevek `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) je brezplačna platforma za klepet potrošnikov, za katero ni potrebna prijava — seja se ustvari anonimno ob prvem obisku in traja prek treh piškotkov: `uid`, `si_usr_id` in `si_ses_id`. OmniRoute posreduje isto končno točko `/api/dispatch` prek enega samega ID-ja modela (`notrack-c`, alias `ntw`).
 
-### Koraki za povezavo
+#### Koraki za povezavo
 
-1. V brskalniku odprite [notrack.ai](https://notrack.ai) in počakajte, da se nastavi piškotek anonimne seje.
-2. Odprite **Orodja za razvijalce → Omrežje**, osvežite stran in kliknite katero koli zahtevo `/api`.
-3. V razdelku **Glave zahteve** kopirajte celotno vrednost glave `Cookie`.
-4. V OmniRoute pojdite na **Ponudniki → Dodaj ponudnika → NoTrack Web (brezplačno)**.
-5. Prilepite niz piškotkov v polje `apiKey` in kliknite **Shrani**.
+1. V brskalniku odprite [notrack.ai](https://notrack.ai) in pustite, da se nastavi piškotek anonimne seje.
+2. Odpri**DevTools → omrežje** , osvežite stran in kliknite katero koli zahtevo `/api`.
+3. notri** Glave zahtev** , kopirajte celotno vrednost glave `Cookie`.
+4. V OmniRoute pojdite na** Ponudniki → Dodaj ponudnika → NoTrack splet (brezplačno)** .
+5. Prilepite niz piškotka v polje `apiKey` in** Shrani** .
 
-OmniRoute iz prilepljenega niza izlušči `uid`, `si_usr_id` in `si_ses_id` ter znova sestavi čisto glavo `Cookie`, ki vsebuje samo te pare — in tudi `nt_session` (žeton `ntk_…`, nastavljen za prijavljene račune), kadar je prisoten. Če kateri koli od teh treh podatkov manjka, se neobdelani prilepljeni niz posreduje nespremenjen, da lahko skrbniki preizkušajo druge oblike.
+OmniRoute izvleče `uid`, `si_usr_id` in `si_ses_id` iz prilepljenega niza in znova zgradi čisto glavo `Cookie` s samo tistimi pari — plus `nt_session` (žeton `ntk_…` nastavljen za prijavljene račune), ko je prisoten. Če kateri od treh manjka, se prilepljeni niz posreduje nespremenjen. Preverjanje povezave nato opozori, kateri manjkajo, in tudi napaka, ko NoTrack zavrne zahtevo. Besedilo z nobenim od štirih piškotkov ni poslano.
 
-### Identifikatorji modelov
+#### ID-ji modelov
 
-| Identifikator modela | Prikazno ime | Opombe                                                   |
-| -------------------- | ------------ | -------------------------------------------------------- |
-| `notrack-c`          | NoTrack C    | Privzeto — zaledni model za posredovanje `C`.            |
-| `C`                  | NoTrack C    | Vzdevek za `notrack-c` (neobdelana zaledna koda modela). |
-| `notrack`            | NoTrack C    | Vzdevek za `notrack-c`.                                  |
-| `ntw`                | NoTrack C    | Kratek vzdevek za `notrack-c`.                           |
+| ID modela   | Prikazno ime | Opombe                                             |
+| ----------- | ------------ | -------------------------------------------------- |
+| `notrack-c` | NoTrack C    | Privzeti — model odpreme navzgor `C`.              |
+| `C`         | NoTrack C    | Vzdevek za `notrack-c` (neobdelana odpremna koda). |
+| `notrack`   | NoTrack C    | Vzdevek za `notrack-c`.                            |
+| `ntw`       | NoTrack C    | Kratek vzdevek za `notrack-c`.                     |
 
-Vsi štirje identifikatorji modelov se preslikajo v isti zaledni model za posredovanje (`C`).
+Vsi štirje ID-ji modela se preslikajo v isti odpremni model navzgor (`C`).
 
-### Možnosti zahteve
+#### Možnosti zahteve
 
-Izvajalnik v telesu zahteve sprejema naslednja izbirna polja:
+Izvajalec sprejme ta neobvezna polja v telesu zahteve:
 
-| Polje telesa          | Privzeto | Namen                                                                          |
-| --------------------- | -------- | ------------------------------------------------------------------------------ |
-| `notrack_mode`        | `usual`  | Način posredovanja (poljuben niz; zaledni sistem sprejema `usual`, …)          |
-| `notrack_max_turns`   | `6`      | Število notranjih korakov, ki jih lahko zaledni sistem izvede pred odgovorom.  |
-| `notrack_chat_id`     | `null`   | Nadaljuje obstoječi zaledni klepet (izpustite za nov klepet).                  |
-| `notrack_attachments` | `[]`     | Prepustno polje z opisniki zalednih prilog.                                    |
-| `notrack_regenerate`  | `false`  | Nastavite na `true`, da zahtevate ponovno ustvarjen odgovor za prejšnji korak. |
+| Polje telesa          | Privzeto | Namen                                                                    |
+| --------------------- | -------- | ------------------------------------------------------------------------ |
+| `notrack_mode`        | `usual`  | Način pošiljanja (niz v prosti obliki; navzgor sprejema `usual`, …)      |
+| `notrack_max_turns`   | `6`      | Število notranjih obratov, ki jih lahko opravi navzgor, preden odgovori. |
+| `notrack_chat_id`     | `null`   | Nadaljujte z obstoječim klepetom navzgor (izpustite za nov klepet).      |
+| `notrack_attachments` | `[]`     | Prehodni niz deskriptorjev prilog navzgor.                               |
+| `notrack_regenerate`  | `false`  | Nastavite `true`, da zahteva ponovni odgovor za prejšnji korak.          |
 
-### Zmogljivosti
+#### Zmogljivosti
 
-- **Pretočni in nepretočni** odgovori klepeta.
-- **Klicanje orodij** — v zahtevi nastavite `tools: [...]`; izvajalnik jih serializira v pogodbeno ovojnico za klice orodij in odgovore modela razčleni nazaj v OpenAI `tool_calls`.
-- **`response_format`** — podprta sta `json_object` in `json_schema`. Izvajalnik iz odgovora modela izlušči prvi objekt JSON in ga pred vrnitvijo pretvori v niz.
-- **Namig o sklepanju** — izvajalnik odda delto `reasoning`, ko zaledni sistem pošlje dogodek `thinking`.
+- **Pretočno in nepretočno** zaključki klepeta.
+- **Klicanje orodja** — nastavi `tools: [...]` na zahtevo; izvajalec jih serializira v pogodbo o ovojnici klica orodja in razčleni odgovore modela nazaj v OpenAI `tool_calls`.
+- **`response_format`** — `json_object` in `json_schema` sta podprta. Izvajalec izvleče prvi objekt JSON iz odgovora modela in ga stringificira, preden se vrne.
+- **Namig za sklepanje** — izvajalec odda delto `reasoning`, ko navzgor pošlje dogodek `thinking`.
 
-### Omejitve
+#### Omejitve
 
-- Zaledni sistem uveljavlja omejitve anonimne uporabe — ko so presežene, izvajalnik vrne napako 429 s prijaznim sporočilom.
-- Vsi identifikatorji modelov se razrešijo v isti zaledni model za posredovanje; preklapljanje med posameznimi modeli ni mogoče.
-- Izvajalnik ne kliče zalednega končnega naslova `/api/chats`, zato se zgodovina klepetov oziroma seje ne upravljajo samodejno. Za nadaljevanje obstoječega zalednega klepeta uporabite `notrack_chat_id`.
+- Navzgor uveljavlja anonimne kvote uporabe — ko se sproži, izvršitelj prikaže 429 s prijaznim sporočilom.
+- Vsi ID-ji modela se razrešijo v isti model pošiljanja navzgor; ni stikala za posamezen model.
+- Izvajalec ne pokliče zgornje končne točke `/api/chats`, zato se zgodovina klepeta/seje ne upravljajo samodejno. Uporabite `notrack_chat_id` za nadaljevanje obstoječega klepeta navzgor.
 
 ---
 
-# Kaj ponudniki spletnih piškotkov zmorejo in česa ne
+## Kaj lahko in česa ne morejo storiti ponudniki spletnih piškotkov
 
-Ponudniki spletnih piškotkov ponovno uporabijo spletni vmesnik za klepet. **Ne** zagotavljajo enakih zmogljivosti kot uradni API-ji.
+Ponudniki spletnih piškotkov ponovno uporabijo vmesnik za klepet spletnega mesta. To počnejo** ne** zagotavlja enake zmogljivosti kot uradni APIs.
 
-## Podprto
+### Podprto
 
-- Preverjanje pristnosti z obstoječo sejo brskalnika
-- Dostop do modelov, ki so na voljo prek vašega računa
-- Pretočno posredovanje odgovorov klepeta
+- Preverjanje pristnosti z uporabo obstoječe seje brskalnika
+- Dostopajte do modelov, ki so na voljo prek vašega računa
+- Pretočni odgovori na klepet
 - Ključ API ni potreben
 
-## Ni podprto
+### Ni podprto
 
-- Klicanje funkcij
-- Klicanje orodij
+- Klicanje funkcije
+- Klicanje orodja
 - Samodejno urejanje datotek
-- Agentski delovni tokovi IDE
-- Funkcije, ki so na voljo samo prek API-ja
+- Poteki dela Agentic IDE
+- Funkcije samo za API
 
-To je pričakovano vedenje in **ni** napaka.
+To je pričakovano vedenje in je** ne** hrošč.
 
-Če potrebujete izvajanje orodij, samodejno urejanje datotek ali druge agentske delovne tokove, namesto ponudnika Web Cookie uporabite **ponudnika s ključem API**.
-
----
-
-# Opozorilo glede preverjanja veljavnosti
-
-Uspešen **preizkus povezave** ali preverjanje veljavnosti piškotkov potrdi le, da so navedene poverilnice videti, kot da so v pričakovani obliki.
-
-Dokler težava #7857 ni odpravljena, uspešno preverjanje veljavnosti **ne zagotavlja**, da bo ponudnik uspešno izvedel preverjanje pristnosti.
-
-Če preverjanje pristnosti še vedno ne uspe, preverite, ali ste poverilnice kopirali iz aktivne omrežne zahteve in ne iz shrambe piškotkov brskalnika.
+Če potrebujete izvajanje orodja, samodejno urejanje datotek ali druge poteke dela posrednika, uporabite** Ponudnik ključev API** namesto ponudnika spletnih piškotkov.
 
 ---
 
-# Odpravljanje težav
+## Opozorilo pri preverjanju
 
-## Preverjanje pristnosti ne uspe
+Uspešen** Testna povezava** ali preverjanje piškotkov samo preveri, ali so poslane poverilnice videti v pričakovani obliki.
+
+Dokler težava #7857 ni razrešena, uspešno preverjanje** ne jamči** da bo ponudnik uspešno overil.
+
+Če preverjanje pristnosti še vedno ne uspe, preverite, ali ste poverilnice kopirali iz omrežne zahteve v živo in ne iz pomnilnika piškotkov brskalnika.
+
+---
+
+## Odpravljanje težav
+
+### Preverjanje pristnosti ne uspe
 
 Preverite, ali so bile poverilnice kopirane iz:
 
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-in **ne** iz:
+in** ne** od:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Piškotek deluje v brskalniku, vendar ne v OmniRoute
+### Piškotek deluje v brskalniku, ne pa v OmniRoute
 
 Nekateri ponudniki vključujejo piškotke, ki se pošljejo samo med overjenimi zahtevami.
 
-Po uspešnem odprtju pogovora znova kopirajte poverilnice iz sveže omrežne zahteve.
+Znova kopirajte poverilnice iz nove omrežne zahteve po uspešnem odprtju pogovora.
 
 ---
 
-## Seja je potekla
+### Seja je potekla
 
-Ponudniki Web Cookie uporabljajo vašo obstoječo sejo brskalnika.
+Ponudniki spletnih piškotkov uporabljajo vašo obstoječo sejo brskalnika.
 
-Če seja brskalnika poteče ali se odjavite, morate kopirati nov nabor poverilnic. Če želite avtomatizirati obnavljanje piškotkov za podprte spletne ponudnike, si oglejte spremljevalno orodje [Razširitev za sinhronizacijo sej brskalnika](../guides/SESSION-SYNC-EXTENSION.md).
-
----
-
-## Preizkus povezave uspe, zahteve pa ne
-
-Dokler težava #7857 ni odpravljena, uspešno preverjanje veljavnosti ne zagotavlja, da bo zahteva za preverjanje pristnosti uspela.
-
-Pred nadaljnjim odpravljanjem težav znova kopirajte poverilnice iz sveže overjene zahteve.
+Če seja vašega brskalnika poteče ali se odjavite, morate kopirati nov niz poverilnic. Če želite avtomatizirati obnovo piškotkov za podprte spletne ponudnike, glejte spremljevalno orodje [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web ne uspe z napako "Unsupported ChatGPT integrity dependency"
+### Preskusna povezava uspe, vendar zahteve ne uspejo
+
+Dokler težava #7857 ni razrešena, posredovanje preverjanja ne zagotavlja, da bo zahteva za preverjanje pristnosti uspela.
+
+Pred nadaljnjim odpravljanjem težav znova kopirajte svoje poverilnice iz nove overjene zahteve.
+
+---
+
+### splet ChatGPT ne uspe z "nepodprto odvisnostjo od integritete ChatGPT "
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Poverilnica je ustrezna — ta napaka izvira iz mostu in ne iz seje. chatgpt.com svojim
-modulom ob vsaki uvedbi dodeli identifikatorje, most pa je prej fiksno določal identifikator pomožnega modula Sentinel, ki ga ustvari, zato je
-nova gradnja chatgpt.com, ki je preimenovala pomožni modul, onemogočila vsak obrat, čeprav je piškotek ostal veljaven. Ponovna odobritev
-povezave tega ne more odpraviti.
+Poverilnica je v redu — ta napaka prihaja iz mosta, ne iz seje. chatgpt.com dodeli svoje ID-je modulov na uvedbo in most, ki se uporablja za pripenjanje ID-ja pomočnika Sentinel, ki ga ustvari, tako da je vnovična izgradnja chatgpt.com, ki je preimenovala pomočnika, vsakokrat pokvarila, medtem ko je piškotek ostal veljaven. Ponovna odobritev povezave ne more popraviti.
 
-Gradnje, ki modul razrešijo prek lastnega izvajalnega okolja strani, ne določajo fiksnega identifikatorja in nimajo te težave. Če opazite to
-napako, nadgradite OmniRoute in znova zaženite preverjanje povezave.
+Zgradbe, ki razrešijo modul prek lastnega izvajalnega zatiča strani brez ID-ja in tega ne zadenejo. Če vidite napako, nadgradite OmniRoute in znova zaženite preverjanje povezave.
 
 ---
 
-# Primer ponudnika
+## Primer ponudnika
 
-Za celoten vodnik, specifičen za ponudnika, glejte:
+Za celoten potek, specifičen za ponudnika, glejte:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Vodnik za Claude Web prikazuje celoten postopek nastavitve ponudnika Web Cookie in služi kot referenčna izvedba.
+Priročnik Claude Web prikazuje celoten postopek namestitve za ponudnika spletnih piškotkov in služi kot referenčna izvedba.
 
 ---
 
-# Najboljše prakse
+## Najboljše prakse
 
-- Poverilnice kopirajte iz sveže overjene zahteve.
+- Kopirajte poverilnice iz sveže overjene zahteve.
 - Izogibajte se ponovni uporabi starih piškotkov.
-- Med uporabo ponudnikov Web Cookie ohranjajte sejo brskalnika aktivno.
+- Med uporabo ponudnikov spletnih piškotkov naj bo vaša seja brskalnika aktivna.
 - Kopirane piškotke obravnavajte kot občutljive poverilnice.
-- Ko potrebujete klicanje funkcij ali agentske delovne tokove, uporabite ponudnike s ključi API.
+- Uporabite ponudnike ključev API, ko potrebujete klicanje funkcij ali delovne tokove agentov.

@@ -10,38 +10,38 @@ Visuaalinen opas OmniRoute-hallintapaneelin jokaiseen osioon.
 
 ---
 
-## ✨ v3.8.0:n kohokohdat
+## ✨ v3.8.0 kohokohdat
 
-v3.7.x → v3.8.0 -julkaisukierros toi käyttöön ilman määrityksiä toimivan automaattisen reitityksen, uusia palveluntarjoajia, OAuth-työnkulkuja, paremman häiriönsietokyvyn ja huomattavasti monipuolisemman komentorivikäyttökokemuksen. Tärkeimmät ominaisuudet on esitelty alla — täydelliset tiedot löytyvät myöhemmin tästä asiakirjasta ja linkitetyistä määrityksistä.
+V3.7.x → v3.8.0 -sykli lisäsi nollakonfiguraatioiden automaattista reititystä, uusia palveluntarjoajia, OAuth-virtoja, syvempää joustavuutta ja paljon rikkaamman CLI kokemuksen. Otsikon ominaisuudet alla — täydelliset tiedot tarkemmin asiakirjassa ja linkitetyissä teknisissä tiedoissa.
 
-- 🤖 **Auto Combo / automaattinen reititys ilman määrityksiä** — käytä etuliitteitä `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Taustalla toimii 16 tekijän pisteytysmoottori ja 6 kuratoitua **tilapakettia** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code -palveluntarjoaja** (#2199) — ensiluokkainen rekisteröinti malliluettelolla ja kiintiöiden seurannalla
-- 🆕 **Z.AI-palveluntarjoaja** — uusi ilmaisen tason palveluntarjoaja kiintiötunnisteilla
-- 🎬 **KIE-median laajennus** — laajennettu luettelo, joka sisältää myös videoiden generointimalleja
-- 🔐 **Devin-todennus** — Desktop tuo olemassa olevan Devin API -avaimen; CLI käyttää paikallisia `devin auth login` -tunnistetietoja
-- 🆓 **8 uutta ilmaista palveluntarjoajaa** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifestit huomioiva tasoreititys W1–W4** — palveluntarjoajien manifestit ohjaavat painotettua tasovalintaa
-- 🎨 **Cursorin täysi OpenAI-yhteensopivuus** — työkalukutsut, suoratoisto ja istunnonhallinta alusta loppuun
-- 📊 **Cursor Pro -tilauksen käyttö** — kiintiö- ja jaksotiedot näkyvät palveluntarjoajien rajoitusten koontinäytössä
-- ⚡ **Palvelutasokohtainen erittely / Codexin nopean tason analytiikka** — kulutuksen näkyvyys tasokohtaisesti
-- 📌 **Istuntokohtainen pysyvä reititys** — Codex-istunnot kiinnitetään samaan tiliin vuorojen välillä
-- 🔊 **Inworld TTS -parannukset** — ääniluettelot, suoratoisto ja viiveparannukset
-- 🔑 **Kiro-todennus ilman käyttöliittymää** — kirjautuminen paikallisen `kiro-cli`-SQLite-tietovaraston kautta ilman selainta
-- 📉 **DeepSeek-kiintiöiden ja -rajojen seuranta** — päivittäinen ja kuukausittainen käyttö näkyy koontinäytössä
-- 🔄 **Nollauksen huomioiva reititysstrategia** — yhdistelmät suosivat nyt tilejä, joiden kiintiöikkuna nollautuu pian
-- ⏱️ **`fallbackDelayMs`** ja **dynaaminen työkalurajojen tunnistus** — tarkempi varamenettelyn ajoitus ja palveluntarjoajakohtaiset työkalumäärien rajat
-- 🔧 **Taustatilan hallittu heikennys (Responses API)** — siirtyy synkroniseen tilaan ja antaa rakenteisen varoituksen, kun ylävirran palvelu ei tue taustakyselyä
-- 🚦 **Palveluntarjoajakohtainen 429-luokittelu** + `useUpstream429BreakerHints`-valitsin — tarkempi katkaisijan toiminta ylävirran nopeusrajoitusvihjeiden avulla
-- 🩺 **Mallien jäähdytysjaksojen koontinäyttö** — tarkastele mallikohtaisia lukituksia ja ota mallit manuaalisesti uudelleen käyttöön käyttöliittymästä
-- 🔒 **MITM:n dynaaminen Linux-varmenteiden tunnistus** — toimii Debianissa/Ubuntussa, Fedorassa/RHEL:ssä, Archissa ja muissa jakeluissa
-- 💻 **CLI-parannuskokonaisuus** — yli 20 komentoa, kuten `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Qdrant-upotusmallien tunnistus** — vektorivaraston mallin automaattinen tunnistus
-- 🔑 **API-avaimet / Bearer-avaimet `manage`-käyttöoikeudella** — suorita ylläpitotoimintoja ohjelmallisesti API:n kautta
-- 🏥 **Yhdistelmäkohteiden kuntoanalytiikka** + **rakenteinen yhdistelmien muodostustyökalu** — kohdekohtaiset kuntotiedot ja käyttöliittymätyökalu `(provider, model, connection)`-vaiheiden kokoamiseen
-- 🤝 **GitLab Duo OAuth -palveluntarjoaja** — kirjaudu GitLab-tunnuksilla
-- 🧠 **Reasoning Replay Cache** — päättelyjälkien yhdistetty muisti- ja SQLite-pysyvyys
+- 🤖** Auto Combo / Zero-config automaattinen reititys** — käytä etuliitteitä `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Tukee 16-tekijän pisteytysmoottori ja 6 kuratoitu** tilapaketit** (nopea toimitus, kustannussäästö, laatu etusijalla, offline-ystävällinen, luotettavuus ensin, kaaostila)
+- 🆕** Komentokoodin tarjoaja** (#2199) — ensiluokkainen rekisteröinti malliluettelolla ja kiintiöiden seurannalla
+- 🆕** Z.AI-palveluntarjoaja** — uusi free-tier-palveluntarjoaja kiintiötunnisteilla
+- 🎬**KIE medialaajennus** — laajennettu luettelo, joka sisältää videosukupolven mallit
+- 🔐**Devin-todennus** — Desktop tuo olemassa olevan Devin API-avaimen; CLI käyttää paikallisia `devin auth login` tunnistetietoja
+- 🆓** 8 uutta ilmaista palveluntarjoajaa** — LLM7, Lepton, UncloseAI, BazaarLink, Täydennykset, Enally, FreeTheAi, Komentokoodi
+- 🎯** Manifest-aware-tason reititys W1–W4** — palveluntarjoaja ilmoittaa aseman painotetun tason valinnan
+- 🎨**Cursor täysi OpenAI pariteetti** —-työkalukutsut, suoratoisto, istunnon hallinta päästä päähän
+- 📊**Cursor Pro -suunnitelman käyttö** — kiintiö- ja syklitiedot ilmestyivät tarjoajan rajoitusten hallintapaneeliin
+- ⚡** Palvelutasojen erittely / Codex nopean tason analytiikka** — tasokohtainen kulutuksen näkyvyys
+- 📌** Istuntokohtainen takertuva reititys** — Codex-istunnot kiinnitetään samalle tilille kierrosten välillä
+- 🔊** Inworld TTS parannuksia** —-puheluettelot, suoratoisto ja latenssiparannukset
+- 🔑**Kiro päätön auth** — kirjautuminen paikallisen `kiro-cli` SQLite-kaupan kautta, selainta ei tarvita
+- 📉**DeepSeek-kiintiön ja rajan valvonta** — daily/monthly käyttö paljastettiin kojelaudan kautta
+- 🔄** Reset-tietoinen reititysstrategia** —-kombot suosivat nyt tilejä, joiden kiintiöikkuna nollautuu pian
+- ⏱️**`fallbackDelayMs`** ja** dynaaminen työkalurajan tunnistus** — tarkempi varaajoitus + toimittajakohtaiset työkalumäärärajat
+- 🔧** Taustatilan heikkeneminen (Responses API)** — pudottaa `background: true` ja vastaa synkronisesti, kun pyyntö kulkee Chat Completions -toiminnon läpi, ja kirjaa varoituksen
+- 🚦** Palveluntarjoajakohtainen 429 luokitus** + `useUpstream429BreakerHints` vaihtaa — hienompaa katkaisijan toimintaa käyttämällä ylävirran nopeusrajoitusvinkkejä
+- 🩺** Mallin jäähtymisen kojelauta** — tarkkaile mallikohtaisia lukituksia ja ota uudelleen käyttöön manuaalisesti UI stä
+- 🔒**MITM dynaaminen Linux varmenteen tunnistus** — toimii Debian/Ubuntu ssä, Fedora/RHEL, Archissa ja muissa distroissa
+- 💻**CLI-parannuspaketti** — 20 +-komentoa, mukaan lukien `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant upotusmallin etsintä** — automaattinen vektorivarastomallin anturi
+- 🔑**API Keys / Bearer avaimet `manage`-kiikaritähtäimellä** — suorittaa järjestelmänvalvojan toiminnot ohjelmallisesti API kautta
+- 🏥** Yhdistelmäkohde terveysanalytiikka** +** rakenteellinen yhdistelmärakentaja** — kohdekohtainen terveys- ja UI-rakennustyökalu `(provider, model, connection)` askelmien kokoamiseen
+- 🤝**GitLab Duo OAuth-palveluntarjoaja** —-kirjautuminen GitLab-tunnuksilla
+- 🧠** Päättelyn toistovälimuisti** — hybridi muistissa + SQLite päättelyjälkien pysyvyys
 
-📚 **Aiheeseen liittyvät ohjeet:** [Taitokehys](../frameworks/SKILLS.md) · [Muistijärjestelmä](../frameworks/MEMORY.md) · [Pilviagentit](../frameworks/CLOUD_AGENT.md) · [Webhookit](../frameworks/WEBHOOKS.md) · [Päättelyn toistovälimuisti](../routing/REASONING_REPLAY.md)
+📚** Aiheeseen liittyvät asiakirjat:** [Taitokehys](../frameworks/SKILLS.md) · [Muistijärjestelmä](../frameworks/MEMORY.md) · [Pilviagentit](../frameworks/CLOUD_AGENT.md) · [Webhookit](../frameworks/WEBHOOKS.md) · [Päättelyn toistovälimuisti](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Neljä tilaa API-käännösten virheenkorjaukseen: **Playground** (muotomuunnin)
 
 ---
 
-## 🎮 Mallien testialusta _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Testaa mitä tahansa mallia suoraan hallintapaneelista. Valitse palveluntarjoaja, malli ja päätepiste, kirjoita kehotteita Monaco Editorilla, suoratoista vastaukset reaaliajassa, keskeytä suoratoisto ja tarkastele ajoitusmittareita.
+Testaa mitä tahansa mallia suoraan kojelaudalta. Valitse palveluntarjoaja, malli ja päätepiste, kirjoita kehotteita Monaco Editorilla, suoratoista vastaukset reaaliajassa, keskeytä kesken stream ja tarkastele ajoitusmittauksia.
+
+### Esikatsele paikallista tiedostoa
+
+Avata** Playground → Esikatselutiedosto** kojelautajulkaisussa, joka sisältää katsojan. Selain lukee vain valitsemasi tiedoston. Sen esikatselu ei koskaan lähetä sitä palveluntarjoajalle tai liitä sitä pyyntöön. Lisäpalvelua tai paikallista hakemistoa ei tarvita.
+
+- Avaa ZIP-kansio ja valitse jäsen tarkistaaksesi sen. Katsoja hyväksyy enintään 8 MiB arkistoa kohden, 256 merkintää, 2 MiB tä jäsentä kohden, 16 MiB ilmoitettua laajennusta yhteensä ja enintään 100-kertaisen pakkaussuhteen. Yksi sisäkkäinen arkisto voidaan avata. Salattuja, split-, ZIP64, korruptoituneita tai vaarallisia arkistoja ei tueta.
+- Vaihda välillä** Taulukko** ja** Lähde** CSV ja TSV tiedostoille. Molemmat näkymät ovat vain luku -tilassa. Tekstitiedostoissa on käytettävä UTF-8 tai UTF-16 tavujärjestysmerkinnällä UTF-16.
+- Käytä Markdownia varten** Muokata** , sitten** Tallenna kopio** . Kopiossa säilytetään alkuperäinen koodaus, tavujärjestysmerkki ja olemassa olevat rivinpäätteet. Uudet rivit käyttävät tiedoston ensimmäistä riviä. Esikatselu tarkistaa kopion ennen kuin valitset kohteen. Raja on 262 144 UTF-16-koodiyksikköä, jolloin CRLF lasketaan kahdeksi. Jos selain aloittaa latauksen, tarkista ladattu kopio ennen luonnoksen hylkäämistä. Peruutettu tai epäonnistunut tallennus jättää alkuperäisen ja muokkauksen ennalleen. Vain Markdown-katseluasetus säilyy. Tyhjennä sivuston paikallinen tallennusavain `omniroute.playground.markdown-view` palauttaaksesi asetuksen.
+- PDF ja HTML näyttävät haettavan, valittavissa olevan tekstin. Katsoja ohittaa aktiivisen sisällön ja upotetun median. PDF-esikatselut on rajoitettu 80 sivuun ja 500 000 merkkiin. Vain kuvaskannaukset tarvitsevat ulkoisen katseluohjelman. Sulje esikatselu vapauttaaksesi tiedoston.
+
+### Katso verkkokuvaviitteet
+
+sisään** Leikkikenttä → API** , valitse** Vastaukset** , mallisi ja valtuutettu yhteys. Käytä kuvahakua vain, kun valittu reitti tukee sitä. Editori ei ota hakua käyttöön automaattisesti. Palveluntarjoaja voi veloittaa hauista. Jos kyseessä on tuettu pyyntö, säilytä olemassa oleva malli ja syöte ja käytä näitä [dokumentoituja kenttiä](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Kuvalinkit, saatavilla olevat kuvatekstit ja lähdesivut näkyvät raakavastauksen yläpuolella. Linkin avaaminen ottaa yhteyttä kyseiseen sivustoon. Vain tekstiä sisältävä reitti ei välttämättä palauta kuvia. Poista kuvavaihtoehdot ja tulosten sisältö lopettaaksesi niiden pyytämisen. Kuvasyötteissä, joissa on nimenomaisesti pyydetty `original` yksityiskohta, kojelauta ilmoittaa erilaisen yksityiskohdan, kun toimittaja tunnistaa saman syötteen ja raportoi muutoksen. Ilman näitä todisteita todelliset yksityiskohdat jäävät tuntemattomiksi. Kumpikaan ominaisuus ei määritä, mitä tietty tilaus tukee.
 
 ---
 

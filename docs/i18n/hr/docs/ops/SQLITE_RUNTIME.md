@@ -103,13 +103,9 @@ Implementacija:
 
 ## Topologija s jednim pisačem (HA nije podržan)
 
-Prethodno opisani lanac zamjenskih upravljačkih programa i dalje se izvršava u **jednom procesu**. Zadani SQLite
-u OmniRouteu ima **jednog pisača**:
+Zamjenski lanac vozača iznad još uvijek radi** jedan proces** . Zadani SQLite OmniRoute je a** jedan pisac** :
 
-- Nemojte povezivati dvije replike OmniRoutea s istom datotekom `storage.sqlite`.
-- Ponovno pokretanje spremnika, implementacija Recreate, prekid zbog OOM-a ili ponovno pokretanje putem HEALTHCHECK-a prekida
-  svaku aktivnu SSE sesiju. Na standardnoj putanji nema postupnog završavanja sesija.
-- Provjera živosti orkestratora koja spor odgovor `/healthz` smatra prekidom rada ugasit će jedinu
-  repliku. Za provjeru živosti upotrebljavajte TCP, a za provjeru spremnosti HTTP `/healthz`. Pogledajte
-  [Vodič za Docker — dostupnost](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  i [preporuke za Kubernetes provjere](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Nemojte prilagati dvije OmniRoute replike istoj `storage.sqlite` datoteci.
+- Prilikom nove instalacije i nakon nadogradnje, prvi proces koji otvori bazu podataka stvara je ili migrira. Svaki drugi OmniRoute proces na istom stroju koji ga otvori u međuvremenu, na primjer editor koji pokreće `omniroute --mcp`, bilježi da čeka i nastavlja kada prvi završi. Ako prvi proces umre, sljedeći odmah preuzima. Ako je živ, ali ne završi za 10 minuta, proces čekanja se zaustavlja s pogreškom. Čekanje koristi praznu datoteku pored baze podataka, `storage.sqlite.migration-lock`. Ostavite tu datoteku na mjestu.
+- Ponovno pokretanje spremnika, ponovna implementacija, OOM kill ili HEALTHCHECK ponovno pokretanje prekidaju svaku SSE sesiju u tijeku. Nema pražnjenja sesije na stazi zaliha.
+- Živahnost orkestra koja spori `/healthz` smatra mrtvim ubit će jedinu repliku. Radije TCP živahnost + HTTP `/healthz` spremnost. Pogledajte [vodič Docker dostupnost —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) i [preporuke Kubernetes sonde](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

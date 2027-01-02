@@ -171,7 +171,7 @@ Scóip (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -219,7 +219,7 @@ Nótaí clúdaigh:
 - Forfheidhmíonn a bhratacha `--check-coverage` 60% statements/lines/functions/branches. Is é sin an t-urlár iomlán de Riail Crua 9 i [`AGENTS.md`](../../../AGENTS.md), ní an barra a chinneann iarratas tarraingt.
 - Is é an barra blocála an ratchet clúdaigh: an mhéadracht `coverage.*` i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), arna mheas ag an CI** Clúdach** seiceáil. Léigh na luachanna reatha ón gcomhad sin, ní ó dhoiciméad: teannann an scaoileadh iad le `npm run quality:ratchet -- --update`. Is féidir go dteipeann ar rith a théann thar an urlár 60% an ratchet fós.
 - Ar mheaisín forbartha tipiciúil ní fhéadfaidh an `npm run test:coverage` monolithic críochnú. Scríobhann an tsraith iomlán na deich ghigibheart de chlúdach amh V8, agus fillteann `c8` é go léir ag deireadh an rith. ní ritheann CI ar an mbealach sin é. Filleann gach aonad shard a chlúdach féin, agus comhcheanglaíonn an post Clúdach na torthaí shard isteach i dtuarascáil amháin ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ailt "Clúdach an aonaid: chumasc in aghaidh an shard" agus "Ritheann an ratchet clúdach i `test-coverage`").
-- Chun an toradh a chinneann iarratas tarraingt a léamh, oscail a chuid** Clúdach** seiceáil. Tá an tuairisc chlúdaigh agus an toradh ratchet ag gabháil leis an achoimre poist, agus tá `coverage-summary.json` agus `coverage-report.md` ag an déantúsán `coverage-report`. Ní ritheann an post ach amháin nuair a rith agus a rith gach aonad shard. Ar dhréachtiarratas tarraingte, ar iarratas tarraingte rangaítear an CI mar nach bhfuil aon athrú ar an gcód, nó tar éis shard dearg,** Clúdach** seónna mar a rinneadh scipeáil, gan aon achoimre nó déantán. Ar iarratas tarraingthe neamhdhréachta a athraíonn an cód agus a osclaíodh ó bhrainse den stór seo, tá an**PR Trácht Clúdach** poist poist an tuarascáil mar thuairim. Nuair nach raibh Clúdach ar siúl, deir an trácht sin nach raibh an déantán clúdaigh ar fáil.
+- Chun an toradh a chinneann iarratas tarraingt a léamh, oscail a chuid** Clúdach** seiceáil. Tá an tuairisc chlúdaigh agus an toradh ratchet ag gabháil leis an achoimre poist, agus tá `coverage-summary.json` agus `coverage-report.md` ag an déantúsán `coverage-report`. Ní ritheann an post ach amháin nuair a rith agus a rith gach aonad shard. Ar dhréachtiarratas tarraingte, ar iarratas tarraingte rangaítear an CI mar nach bhfuil aon athrú ar an gcód, nó tar éis shard dearg,** Clúdach** seónna mar a rinneadh scipeáil, gan aon achoimre nó déantán. Ar iarratas tarraingte neamhdhréachta a athraíonn an cód agus a osclaíodh ó bhrainse den stór seo, tá an**PR Trácht Clúdach** poist poist an tuarascáil mar thuairim. Nuair nach raibh Clúdach ar siúl, deir an trácht sin nach raibh an déantán clúdaigh ar fáil.
 - Má athraíonn PR cód táirgthe i `src/`, `open-sse/`, `electron/`, nó `bin/`, caithfidh sé tástálacha uathoibrithe a shuimiú nó a nuashonrú sa PR céanna
 - priontaí `npm run coverage:report` an tuairisc mhionsonraithe comhad-ar-chomhad ón rith clúdaigh is déanaí
 - caomhnaíonn `npm run test:coverage:legacy` an mhéadracht níos sine chun comparáid stairiúil a dhéanamh
@@ -229,7 +229,7 @@ Nótaí clúdaigh:
 
 Sula n-osclaíonn tú PR, bain úsáid as [Conair Órga na Ranníocaíochta](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) chun an lúb dírithe a rith don rud a d'athraigh tú. Cuireann an tsraith aonad iomlán (sharded i CI, féach [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, an t-urlár clúdach agus an ratchet (féach "Nótaí clúdaigh" thuas), agus an tógáil táirgeachta freagracht CI— iad a rith go háitiúil ní chuireann sé aon chomhartha nach dtabharfaidh na seiceálacha PR duit cheana féin, agus ar mheaisíní níos lú is féidir leis an ósta a sháithiú (#8084):
 
-- Rith na comhaid tástála a chlúdaíonn d'athrú: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Rith na comhaid tástála a chlúdaíonn d'athrú: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Rith `npm run lint`
 - Cuir san áireamh nó nuashonraigh tástálacha uathoibrithe sa PR céanna aon uair a athraíonn an cód táirgthe
 - I gcomhaid `node:test`, cuir gach `await` barrleibhéil (mar shampla `await import(...)`) roimh an gcéad `test()` / `describe()`: faoi `--test-force-exit`, ní féidir tástálacha a cláraíodh tar éis dó a rith go ciúin (#18045; forfheidhmithe ag `npm run check:test-tla-order`)
@@ -241,7 +241,7 @@ Stádas tástála reatha:** Comhaid tástála 122 aonad** ag clúdach:
 - Aistritheoirí Soláthraí agus comhshó formáide
 - Teorainn rátaí, scoradán ciorcaid, agus athléimneacht
 - Taisce shéimeantach, díspeagadh, rianú dul chun cinn
-- Oibríochtaí bunachar sonraí agus scéimre (21 modúil DB )
+- Oibríochtaí bunachar sonraí agus scéimre
 - sreafaí OAuth agus fíordheimhniú
 - bailíochtú críochphointe API (Zod v4)
 - uirlisí freastalaí MCP agus forfheidhmiú scóip
@@ -298,7 +298,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -316,7 +316,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -408,7 +408,7 @@ Scríobh tástálacha aonaid in `tests/unit/` a chlúdaíonn, ar a laghad:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Oscail an PR agus cuir `Closes #<issue>` lena chur síos.

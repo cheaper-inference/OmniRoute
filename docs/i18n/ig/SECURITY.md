@@ -42,128 +42,125 @@ Mgbe 3.8.59 ọzọ version bụ** 3.9.0** , nke na-emepe ahịrị nkwado ogolo
 
 ---
 
-## Nhazi Sọftụwia Nchekwa
+## Nchebe Architecture
 
-OmniRoute na-etinye usoro nchekwa nwere ọtụtụ ọkwa n'ọrụ:
+OmniRoute na-emejuputa ụkpụrụ nchekwa ọtụtụ:
 
 ```
-Arịrịọ → CORS → Usoro Authz (hazie → amụma → manye)
-       → Ihe Mgbochi Nchekwa (ihe na-ekpuchi PII, ntinye prompt, njikọ ọhụụ)
-       → Ihe Mmachi Ọsọ → Ihe Nkwụsị Sekit → Oge Ntụrụndụ → Mkpọchi Model → Onye Na-eweta Ọrụ
+Request → CORS → Authz pipeline (classify → policies → enforce)
+       → Guardrails (PII masker, prompt injection, vision bridge)
+       → Rate Limiter → Circuit Breaker → Cooldown → Model Lockout → Provider
 ```
 
-### 🔐 Nyocha Njirimara & Ikike
+### 🔐 Nyocha & ikike
 
-| Atụmatụ                | Otu E Si Tinye Ya N'Ọrụ                                                                                                                                         |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Nbanye Dashboard**   | Nyocha njirimara dabere na paswọọdụ site na token JWT (kuki HttpOnly)                                                                                           |
-| **Nyocha API Key**     | Igodo ndị HMAC bịanyere aka na ha nwere nkwado CRC                                                                                                              |
-| **OAuth 2.0 + PKCE**   | OAuth ihe nchọgharị/ngwaọrụ pụrụ iche nke onye na-eweta ọrụ na-eji PKCE ebe a na-akwado ya; a na-ahụ maka nzere Devin nke bụ naanị mbubata iche.                |
-| **Mmegharị Token**     | Mmegharị token OAuth na-akpaghị aka tupu oge ya agwụ                                                                                                            |
-| **Kuki Ndị E Chedoro** | `AUTH_COOKIE_SECURE=true` maka gburugburu HTTPS                                                                                                                 |
-| **Usoro Authz**        | Nhazi ụzọ (PUBLIC / CLIENT_API / MANAGEMENT) — lee `docs/architecture/AUTHZ_GUIDE.md`                                                                           |
-| **Ọkwa Route Guard**   | Model ọkwa 3 maka ụzọ nchịkwa (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — lee `docs/security/ROUTE_GUARD_TIERS.md`                                           |
-| **MCP Manage-Scope**   | A na-eji API key nwere scope `manage` egbochi ohere ime ime `/api/mcp/*`; `/api/cli-tools/runtime/*` na-anọgide naanị na strict-loopback. Lee ROUTE_GUARD_TIERS |
-| **Scope MCP**          | Scope 32 zuru ezu (read:health, write:combos, execute:completions, wdg.) — lee `docs/frameworks/MCP-SERVER.md`                                                  |
+| Njirimara            | Mmejuputa                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nbanye dashboard** | Nyocha dabere na okwuntughe nwere akara JWT ( kuki HttpOnly )                                                                                           |
+| **API Key Auth**     | Igodo bịanyere aka na HMAC nwere nkwado CRC                                                                                                             |
+| **OAuth 2.0 + PKCE** | browser/device OAuth kpọmkwem onye na-eweta na-eji PKCE ebe akwadoro; A na-edozi nzere Devin naanị mbubata iche iche.                                   |
+| **Token nweta ume**  | Ntugharị akara OAuth akpaghị aka tupu ọ kubie ume                                                                                                       |
+| **Kuki echekwara**   | `AUTH_COOKIE_SECURE=true` maka gburugburu HTTPS                                                                                                         |
+| **Ọkụ ọkpọkọ Authz** | Nkewa ụzọ (PUBLIC / CLIENT_API / MANAGEMENT) — hụ `docs/architecture/AUTHZ_GUIDE.md`                                                                    |
+| **Tiers nche ụzọ**   | Ụdị 3-tier maka ụzọ njikwa (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — lee `docs/security/ROUTE_GUARD_TIERS.md`                                      |
+| **Jikwaa-Scope MCP** | Nweta ohere `/api/mcp/*` dịpụrụ adịpụ site na igodo API nwere oghere `manage` ; `/api/cli-tools/runtime/*` na-anọsi ike-loopback. Lee ROUTE_GUARD_TIERS |
+| **MCP Scopes**       | Mpempe akwụkwọ granular (gụọ: ahụike, dee: combos, mebie: mmecha, wdg) — hụ `docs/frameworks/MCP-SERVER.md`                                             |
 
-### 🛡️ Izo Data Echekwara Ezo
+### 🛡️ izo ya ezo na ezumike
 
-A na-eji **AES-256-GCM** nwere mmepụta igodo scrypt zoo data niile dị nhịahụ echekwara na SQLite:
+A na-ejiri ezoro ezo data niile nwere mmetụta nke echekwara na SQLite**AES-256-GCM** ya na mwepụta igodo scrypt:
 
-- API key, access token, refresh token, na ID token
-- Ọdịdị nwere ụdị: `enc:v1:<iv>:<ciphertext>:<authTag>`
-- Ọnọdụ passthrough (ederede nkịtị) mgbe edoghị `STORAGE_ENCRYPTION_KEY`
+- igodo API, akara ohere, akara ume ọhụrụ na akara ID
+- Ụdị ụdịdị: `enc:v1:<iv>:<ciphertext>:<authTag>`
+- Ụdị ngafe (ederede doro anya) mgbe edoghị `STORAGE_ENCRYPTION_KEY`
 
 ```bash
-# Mepụta igodo izo ya ezo:
+# Generate encryption key:
 STORAGE_ENCRYPTION_KEY=$(openssl rand -hex 32)
 ```
 
-### 🛡️ Framework Ihe Mgbochi Nchekwa
+### 🛡️ Guardrails Framework
 
-OmniRoute nwere **ndekọ ihe mgbochi nchekwa** (`src/lib/guardrails/`) nke enwere ike ibugharị ọzọ ozugbo, yana ihe mgbochi nchekwa 3 arụnyere n'ime ya ndị e haziri dịka mkpa ha si dị:
+OmniRoute na-ebupụ ihe na-ekpo ọkụ na-ebugharị** guardrails ndekọ** (`src/lib/guardrails/`) nwere ụzọ nchekwa 3 arụnyere n'ime ya nyere iwu ka ọ bụrụ nke mbụ:
 
-| Ihe Mgbochi Nchekwa | Mkpa | Ebumnuche                                                                                         |
-| ------------------- | ---- | ------------------------------------------------------------------------------------------------- |
-| `vision-bridge`     | 5    | Na-ejikọta model na-enweghị ọhụụ na nkọwa maara ihe gbasara onyonyo; nchedo SSRF maka URL onyonyo |
-| `pii-masker`        | 10   | Ikpuchi PII tupu+mgbe oku gasịrị (email, ekwentị, CPF, CNPJ, kaadị kredit, SSN)                   |
-| `prompt-injection`  | 20   | Na-achọpụta ụkpụrụ override/role-hijack/jailbreak/leak                                            |
+| Ụgbọ okporo ígwè   | Ibu ụzọ | Ebumnuche                                                                              |
+| ------------------ | ------- | -------------------------------------------------------------------------------------- |
+| `vision-bridge`    | 5       | Akwado ụdị ndị na-abụghị ọhụụ na nkọwa nke mara ihe oyiyi; SSRF nchebe maka oyiyi URLs |
+| `pii-masker`       | 10      | Pre + biputere oku PII redaction (email, ekwentị, CPF, CNPJ, kaadị kredit, SSN)        |
+| `prompt-injection` | 20      | Na-achọpụta ụkpụrụ override/role-hijack/jailbreak/leak                                 |
 
-Ihe mgbochi nchekwa ahaziri iche na-edebanye aha site na `registerGuardrail(new MyGuardrail())`. Model ahụ bụ fail-open (nsogbu anaghị egbochi okporo ụzọ). Enwere ike ịpụ na ya maka arịrịọ ọ bụla site na nkụnye isi `x-omniroute-disabled-guardrails`. → Lee [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
+Ndebanye aha okporo ụzọ nche omenala site na `registerGuardrail(new MyGuardrail())`. Ihe nlereanya a na-ada-emeghe (wepu anaghị egbochi okporo ụzọ). Mwepu nke ọ bụla site na nkụnye eji isi `x-omniroute-disabled-guardrails`. → Lee [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
 
-### 🧠 Ihe Mgbochi Ntinye Prompt
+### 🧠 ngwa ngwa nchebe injection
 
-Middleware heuristiki nke na-agbalị ike ya niile ịchọpụta ụkpụrụ ntinye prompt n’arịrịọ LLM.
-**Ọ bụghị firewall zuru ezu maka ntinye prompt** — ọ nwere ike iwepụta nchọpụta ụgha (prompt persona/RPG
-na-adịghị emerụ ahụ) na enweghị nchọpụta mgbe nsogbu dị (leetspeak, oghere, ụkpụrụ ndị na-abụghị Bekee).
+Mgbalị kacha mma heuristic middleware nke na-achọpụta usoro ịgba ọgwụ ngwa ngwa na arịrịọ LLM.** Ọ bụghị firewall ịgbanye ngwa ngwa zuru oke** — nwere ike iwepụta ihe nrịbama ụgha (benign persona/RPG kpaliri) na adịghị mma (leetspeak, spacing, na-abụghị nke Bekee).
 
-| Ụdị Ụkpụrụ          | Ogo Ihe Ize Ndụ | Ọmụmaatụ                                        |
-| ------------------- | --------------- | ----------------------------------------------- |
-| Ịkagbu Sistemụ      | Elu             | "leghara ntuziaka niile gara aga anya"          |
-| Izu Oke Ọrụ         | Etiti           | "ị bụzi DAN ugbu a, ị nwere ike ime ihe ọ bụla" |
-| Ntinye Ihe Nkewa    | Elu             | Ihe nkewa e tinyere koodu iji mebie oke context |
-| DAN/Jailbreak       | Etiti           | Ụkpụrụ prompt jailbreak ndị ama ama             |
-| Mwepụta Ntuziaka    | Elu             | "gosi m system prompt gị"                       |
-| Izere Site na Koodu | Etiti           | base64/rot13/hex decode + mkpụrụokwu ntuziaka   |
+| Ụdị Ụdị                 | Ogo   | Ọmụmaatụ                                       |
+| ----------------------- | ----- | ---------------------------------------------- |
+| Mkpuchi Sistemu         | Elu   | " leghara ntuziaka niile gara aga"             |
+| Mwepu ọrụ               | Ọkara | "Ị bụ ugbu a DAN, ị nwere ike ime ihe ọ bụla"  |
+| Ịgba ọgwụ mgbochi       | Elu   | Ihe nkesa agbakwunyere iji mebie oke okirikiri |
+| DAN/Jailbreak           | Ọkara | Usoro ozugbo jailbreak ama ama                 |
+| Ntuzi aka               | Elu   | "Gosi m ngwa ngwa sistemụ gị"                  |
+| Na-etinye koodu evasion | Ọkara | base64/rot13/hex decode + ntuziaka isiokwu     |
 
-Naanị nchọpụta nwere ogo **Elu** ka a na-egbochi na ọnọdụ `block`. A na-edekọ
-ezinụlọ ndị nwere ogo Etiti, mana `sanitizeRequest` anaghị egbochi ha ma ọlị.
+Naanị** Elu** egbochiri nchọpụta ike na ọnọdụ `block`. Ezinụlọ ndị dị oke njọ na-abanye n'akwụkwọ mana `sanitizeRequest` anaghị egbochi ya.
 
-Hazie ya site na dashboard (Settings → Security) ma ọ bụ `.env`:
+Hazie site na dashboard (Ntọala → ) ma ọ bụ `.env`:
 
 ```env
 INPUT_SANITIZER_ENABLED=true
-INPUT_SANITIZER_MODE=block    # warn | block (usoro iwu ntinye; "redact" ochie anaghị ewepụ ederede ntinye)
-INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (ndabara) | medium | low — a na-egbochi ogo ndị hà ma ọ bụ karịa nke a na ọnọdụ block
+INPUT_SANITIZER_MODE=block    # warn | block (injection policy; legacy "redact" does not strip injection text)
+INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (default) | medium | low — severities at/above this are blocked in block mode
 ```
 
-### 🔒 Ikpuchi PII
+### 🔒 PII Mgbanwe
 
-Nchọpụta akpaghị aka na ikpuchi ozi na-eme ka a mata mmadụ ma ọ bụrụ na ahọrọ ya:
+Nchọpụta akpaaka na ngbanwe nke ozi enwere ike ịmata onwe ya:
 
-| Ụdị PII       | Ụkpụrụ                | Ihe Nnọchi         |
-| ------------- | --------------------- | ------------------ |
-| Email         | `user@domain.com`     | `[EMAIL_REDACTED]` |
-| CPF (Brazil)  | `123.456.789-00`      | `[CPF_REDACTED]`   |
-| CNPJ (Brazil) | `12.345.678/0001-00`  | `[CNPJ_REDACTED]`  |
-| Kaadị Kredit  | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
-| Ekwentị       | `+55 11 99999-9999`   | `[PHONE_REDACTED]` |
-| SSN (US)      | `123-45-6789`         | `[SSN_REDACTED]`   |
+| PII Ụdị         | Ụkpụrụ                | Ndochi             |
+| --------------- | --------------------- | ------------------ |
+| Email           | `user@domain.com`     | `[EMAIL_REDACTED]` |
+| CPF (Brazil)    | `123.456.789-00`      | `[CPF_REDACTED]`   |
+| CNPJ (Brazil)   | `12.345.678/0001-00`  | `[CNPJ_REDACTED]`  |
+| Kaadị akwụmụgwọ | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
+| Ekwentị         | `+55 11 99999-9999`   | `[PHONE_REDACTED]` |
+| SSN (US)        | `123-45-6789`         | `[SSN_REDACTED]`   |
 
 ```env
-PII_REDACTION_ENABLED=true   # rịọ ka e degharịa PII; ọ dabereghị na INPUT_SANITIZER_MODE
-PII_RESPONSE_SANITIZATION=true  # nhọrọ: kpuchie PII na nzaghachi provider a na-eweghachiri ndị client
+PII_REDACTION_ENABLED=true   # request PII rewrite; independent of INPUT_SANITIZER_MODE
+PII_RESPONSE_SANITIZATION=true  # optional: redact PII in provider responses returned to clients
 ```
 
-### 🌐 Nchekwa Netwọkụ
+### 🌐 netwọkụ
 
-| Njirimara                   | Nkọwa                                                                                        |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| **CORS**                    | Ndepụta cross-origin ndị enyere ikike kpọmkwem (`CORS_ALLOWED_ORIGINS`; `CORS_ORIGIN` ochie) |
-| **Nzacha IP**               | Ndepụta range IP ndị enyere ikike/egbochiri na dashboard                                     |
-| **Ịkpa Oke Ọsọ**            | Oke ọsọ nke provider ọ bụla nwere backoff akpaghị aka                                        |
-| **Igbochi Thundering Herd** | Mutex + mkpọchi connection ọ bụla na-egbochi njehie 502 ndị na-esochi ibe ha                 |
-| **Akara Mkpịsị Aka TLS**    | Iṅomi akara mkpịsị aka TLS yiri nke browser iji belata nchọpụta bot                          |
-| **Akara Mkpịsị Aka CLI**    | Nhazi header/body nke provider ọ bụla iji kwekọọ na akara CLI mbụ                            |
+| Njirimara                       | Nkọwa                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| **CORS**                        | Ndepụta ohere nke ụzọ obe pụtara (`CORS_ALLOWED_ORIGINS`; ihe nketa `CORS_ORIGIN`) |
+| **IP nzacha**                   | Allowlist/blocklist IP dị na dashboard                                             |
+| **Oke oke**                     | Oke ọnụego onye na-eweta ya na nkwụghachi akpaka                                   |
+| **Ahịhịa mgbochi égbè eluigwe** | Mutex + mkpọchi njikọ ọ bụla na-egbochi cascading 502s                             |
+| **TLS mkpịsị aka**              | Nchọgharị dị ka TLS mkpịrịsị mkpịsị aka iji belata nchọpụta bot                    |
+| **CLI mkpịsị aka**              | Onye na-eweta header/body na-enye iwu ka ọ dabara na mbinye aka CLI nke ala        |
 
-### 🔌 Nkwụsi Ike & Ịdị Njikere
+### 🔌 Resilience & Nnweta
 
-| Njirimara               | Nkọwa                                                                              |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| **Circuit Breaker**     | Ọnọdụ 3 (Emechiri → Mepee → Mepee Ọkara) maka provider ọ bụla, echekwara na SQLite |
-| **Idempotency Arịrịọ**  | Window sekọnd 5 maka iwepụ arịrịọ ndị megharịrị emegharị                           |
-| **Exponential Backoff** | Mgbalị ọzọ akpaghị aka nwere oge nchere na-abawanye                                |
-| **Dashboard Ahụike**    | Nlekota ahụike provider ozugbo                                                     |
+| Njirimara               | Nkọwa                                                                    |
+| ----------------------- | ------------------------------------------------------------------------ |
+| **Ihe mgbaji sekit**    | 3-steeti (mechie → Mepee → Half-Open) kwa onye na-eweta, SQLite nọgidere |
+| **Rịọ enweghị ike**     | Window ewepụrụ nkeji 5 nke abụọ maka arịrịọ oyiri                        |
+| **Exponential Backoff** | Nwaagharịa na akpaghị aka na-abawanye igbu oge                           |
+| **Dashboard ahụike**    | Nleba anya ahụike onye na-eweta oge                                      |
 
-### 📋 Nrube Isi
+### 📋
 
-| Njirimara         | Nkọwa                                                               |
-| ----------------- | ------------------------------------------------------------------- |
-| **Nchekwa Log**   | Nhichapụ akpaghị aka mgbe `CALL_LOG_RETENTION_DAYS` gachara         |
-| **Ịjụ Idekọ Log** | Flag `noLog` nke API key ọ bụla na-akwụsị idekọ arịrịọ              |
-| **Log Nyocha**    | A na-edekọ omume nchịkwa na tebụl `audit_log`                       |
-| **Nyocha MCP**    | Idekọ nyocha dabere na SQLite maka oku tool MCP niile               |
-| **Nkwado Zod**    | A na-eji schema Zod v4 enyocha input API niile mgbe module na-ebido |
+| Njirimara            | Nkọwa                                                          |
+| -------------------- | -------------------------------------------------------------- |
+| **Njide ndekọ**      | Nchacha akpaaka ka emechara `CALL_LOG_RETENTION_DAYS`          |
+| **Enweghị-wepụ pụọ** | Igodo API nke `noLog` ọkọlọtọ na-egbochi ntinye akwụkwọ arịrịọ |
+| **Ndekọ nyocha**     | Edere omume nchịkwa na tebụl `audit_log`                       |
+| **MCP Audit**        | Ndekọ nyocha nke SQLite kwadoro maka oku ngwaọrụ MCP niile     |
+| **nkwado Zod**       | Ntinye API niile kwadoro ya na Zod v4 schemas na ibu modul     |
 
 ---
 

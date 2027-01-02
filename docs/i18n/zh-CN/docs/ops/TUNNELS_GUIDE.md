@@ -148,41 +148,55 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` 负责协调系统中的 `tailscale` CLI，通过
-**Funnel**（Tailscale 为 serve 提供的公共互联网出口）公开本地 API 端口。
-它支持完整的生命周期：安装、登录、启动守护进程、启用和禁用。
+`src/lib/tailscaleTunnel.ts`协调系统`tailscale` CLI通过以下方式公开本地API端口**漏斗**（Tailscale的公共互联网出口）。它支持完整的生命周期：安装、登录、守护进程启动、启用、禁用。
 
-该实现会调用 `tailscale funnel --bg <port>`（后台模式）。
-公共 URL 的格式为 `https://<machine>.<tailnet>.ts.net/`。
+该实现调用`tailscale funnel --bg <port>` （后台模式）。公共URL形状为`https://<machine>.<tailnet>.ts.net/`。
 
-### 前置条件
+### 先决条件
 
-1. 安装 Tailscale（或让 OmniRoute 安装——请参阅下方的 `install` 端点）。
-2. 登录（使用 `tailscale login`，或通过 OmniRoute 的 `login` 端点）。
-3. 在 Tailscale 管理控制台中为您的 tailnet 启用 Funnel：
-   <https://login.tailscale.com/admin/settings/features>。
+1. 安装Tailscale （或者让OmniRoute执行—请参阅下面的`install`端点）。
+2. 登录（`tailscale login`或通过OmniRoute的`login`端点）。
+3. 在Tailscale管理控制台中为您的 tailnet 启用 Funnel：
+   <https://login.tailscale.com/admin/settings/features>.
 
-在 Linux 和 macOS 上，控制守护进程（`tailscaled`）需要使用 `sudo`。
-POST 端点接受可选的 `sudoPassword` 字段，该字段会在调用期间转发到
-OmniRoute 的 MITM 密码缓存（`getCachedPassword` / `setCachedPassword`）。
-Windows 使用位于 `C:\Program Files\Tailscale\tailscale.exe` 的默认服务安装。
+在Linux和macOS上，守护进程 (`tailscaled`) 需要`sudo`进行控制。 POST端点接受一个可选的`sudoPassword`字段，该字段在调用期间转发到OmniRoute的MITM密码缓存 (`getCachedPassword` / `setCachedPassword`)。 Windows使用`C:\Program Files\Tailscale\tailscale.exe`处的默认服务安装。
 
-### REST 端点
+### 启用和停止更改的内容
 
-Tailscale 提供的接口比其他后端更丰富，因为安装、登录、守护进程和隧道是相互独立的功能。
+OmniRoute在端口 443 上管理Tailscale: `/`中的一项，指向它自己的API端口。
 
-| 端点                                  | 方法   | 用途                                                     |
-| ------------------------------------- | ------ | -------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | 聚合的隧道状态（`phase`、`tunnelUrl`、`apiUrl` 等）      |
-| `/api/tunnels/tailscale/check`        | `GET`  | 底层检查：是否已安装？是否已登录？守护进程是否正在运行？ |
-| `/api/tunnels/tailscale/install`      | `POST` | 安装 Tailscale（通过 SSE 流式传输进度事件）— Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | 在 Linux/macOS 上启动 `tailscaled`                       |
-| `/api/tunnels/tailscale/login`        | `POST` | 开始登录流程；返回要在浏览器中打开的 `authUrl`           |
-| `/api/tunnels/tailscale/enable`       | `POST` | 为 API 端口启动 Funnel                                   |
-| `/api/tunnels/tailscale/disable`      | `POST` | 停止 Funnel                                              |
+**使能够**打开该条目。当端口 443 已被另一个Tailscale条目使用时，或者当前条目无法读取时，它会回答`409`并说明原因，并且不进行任何更改。
 
-所有 Tailscale 端点都需要管理身份验证（请参阅 `routeUtils.ts ::
-requireTailscaleAuth`）。
+**停止**关闭该条目，然后再次读取该条目以进行确认。如果无法确认，它会回答`500`，隧道保持标记为已启用，您可以使用`tailscale funnel status`检查状态。答案还有两个字段：
+
+| 场地     | 价值             | 意义                                                      |
+| -------- | ---------------- | --------------------------------------------------------- |
+| `funnel` | `closed`         | 漏斗已关闭                                                |
+| `funnel` | `closed_port`    | 漏斗已关闭，整个端口 443 的漏斗现已关闭                   |
+| `funnel` | `open_elsewhere` | OmniRoute的条目已关闭，但另一个条目保持端口 443 开放      |
+| `daemon` | `stopped`        | OmniRoute开始了`tailscaled`，又结束了                     |
+| `daemon` | `not_ours`       | OmniRoute没有启动`tailscaled`，因此它继续运行             |
+| `daemon` | `needs_password` | OmniRoute启动了`tailscaled`，但需要`sudoPassword`来停止它 |
+| `daemon` | `unverified`     | 不确定OmniRoute启动了`tailscaled`，还是结束了             |
+| `daemon` | `kept_in_use`    | OmniRoute启动了`tailscaled`，但通过它还可以提供其他服务   |
+
+在Windows上， Tailscale是整机的服务， OmniRoute永远不会停止它。
+
+### REST端点
+
+Tailscale比其他后端具有更丰富的表面，因为安装、登录、守护进程和隧道是单独的关注点。
+
+| 端点                                  | 方法   | 目的                                                 |
+| ------------------------------------- | ------ | ---------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | 聚合隧道状态（`phase`、 `tunnelUrl`、 `apiUrl`等）   |
+| `/api/tunnels/tailscale/check`        | `GET`  | 下级检查：安装了吗？已登录？守护进程正在运行？       |
+| `/api/tunnels/tailscale/install`      | `POST` | 安装Tailscale （SSE 流式传输进度事件） — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | 在Linux/macOS上启动`tailscaled`                      |
+| `/api/tunnels/tailscale/login`        | `POST` | 开始登录流程；返回`authUrl`以在浏览器中打开          |
+| `/api/tunnels/tailscale/enable`       | `POST` | 启动API端口的漏斗                                    |
+| `/api/tunnels/tailscale/disable`      | `POST` | 停止漏斗                                             |
+
+所有Tailscale端点都需要管理身份验证（请参阅`routeUtils.ts :: requireTailscaleAuth`）。
 
 启用示例：
 
@@ -193,14 +207,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-如果尚未在管理控制台中启用 Funnel，响应将包含
-`funnelNotEnabled: true`，以及一个可在浏览器中打开的 `enableUrl`。
+如果未在管理控制台中启用漏斗，响应将包含`funnelNotEnabled: true`和要在浏览器中打开的`enableUrl`。
 
-### 可选环境变量
+### 可选的环境变量
 
-| 变量            | 用途                            |
-| --------------- | ------------------------------- |
-| `TAILSCALE_BIN` | 覆盖 `tailscale` 二进制文件路径 |
+| 多变的          | 目的                      |
+| --------------- | ------------------------- |
+| `TAILSCALE_BIN` | 覆盖`tailscale`二进制路径 |
 
 ## 端点摘要
 
@@ -257,19 +270,23 @@ OmniRoute尝试在首次使用时自动安装。如果安装被阻止（网络�
 
 ### “ngrok：需要身份验证令牌”
 
-`phase: "needs_auth"`表示未找到 authtoken。在`.env`中设置`NGROK_AUTHTOKEN` ，通过仪表板进行配置，或者从本机或其本地网络，在启用POST主体中传递`authToken` 。
+`phase: "needs_auth"`表示未找到 authtoken。在`.env`中设置`NGROK_AUTHTOKEN`，通过仪表板进行配置，或者从本机或其本地网络，在启用POST主体中传递`authToken`。
 
 ### “tailscale：漏斗未启用”
 
 当启用响应包含`funnelNotEnabled: true`时，将为您的 tailnet 禁用 Funnel。打开返回的`enableUrl` （或管理控制台功能页面）并打开漏斗。
 
+### “端口 443 已被另一个Tailscale条目使用”
+
+运行`tailscale serve status`以查看使用端口 443 的内容。将该条目移至另一个端口或将其关闭，然后再次启用漏斗。
+
 ### 隧道URL更改打破OAuth
 
-使用带有保留域的ngrok或Tailscale漏斗（每个节点都是稳定的）。 Cloudflare快速隧道在设计上是短暂的，不建议用于长期的OAuth回调。
+使用带有保留域的ngrok或Tailscale Funnel （两者在每个节点上都是稳定的）。 Cloudflare快速隧道的设计是短暂的，不建议用于长期的OAuth回调。
 
 ### Tailscale的Linux/macOS权限被拒绝
 
-`tailscaled`需要root。向相关POST端点提供`sudoPassword` ，或自行运行守护进程 (`sudo systemctl start tailscaled`)。
+`tailscaled`需要root。向相关POST端点提供`sudoPassword`，或自行运行守护进程 (`sudo systemctl start tailscaled`)。
 
 ## 另请参阅
 

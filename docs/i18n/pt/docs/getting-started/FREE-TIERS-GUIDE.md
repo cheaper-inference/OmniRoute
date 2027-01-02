@@ -48,8 +48,8 @@ Estes fornecedores oferecem subsídios de inscrição ou créditos promocionais,
 
 Esses fornecedores têm** níveis gratuitos** com limites específicos:
 
-| Provedor                         | Limite Grátis                                                                                       | Modelos                             | Melhor para |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------- |
+| Provedor                         | Limite Grátis                                                                                       | Melhor para                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | **Modelos GitHub**               | Pool partilhado auditado estima ~ 18 milhões de tokens/month                                        | Avaliação ampla do modelo           |
 | **Abraçando o rosto**            | Pequeno pool mensal recorrente                                                                      | Experiências e variedade de modelos |
 | **modelos gratuitos OpenRouter** | Pool partilhado com solicitação limitada; carregamento único opcional aumenta o subsídio recorrente | Amplo catálogo de substitutos       |

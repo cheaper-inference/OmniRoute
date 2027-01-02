@@ -50,7 +50,7 @@ secara manual.
 ## 3. Hubungkan + masuk
 
 1. Di dasbor, tambahkan koneksi untuk**OpenAI Codex (Server Aplikasi)** . Tidak diperlukan kunci atau token API (ini adalah penyedia tanpa autentikasi — yang dimiliki oleh sespan).
-2. Jika Codex CLI sespan adalah** belum masuk** , pemeriksaan kesehatan koneksi melaporkan _"berjalan tetapi tidak masuk"_ (bukan kesalahan autentikasi berwarna merah). Menggunakan** Masuk dengan ChatGPT** : ini menjalankan perangkat Codex -OAuth standar di browser Anda dan kemudian menulis `~/.codex/auth.json` ke volume bersama melalui** Terapkan autentikasi** (login yang sama melayani penyedia `codex` dan `codex-app-server` ).
+2. Jika Codex CLI sespan adalah** belum masuk** , pemeriksaan kesehatan koneksi melaporkan _"berjalan tetapi tidak masuk"_ (bukan kesalahan autentikasi berwarna merah). Menggunakan** Masuk dengan ChatGPT** : ini menjalankan perangkat Codex-OAuth standar di browser Anda dan kemudian menulis `~/.codex/auth.json` ke volume bersama melalui** Terapkan autentikasi** (login yang sama melayani penyedia `codex` dan `codex-app-server` ).
 3. Jalankan tes koneksi setelah masuk. `/readyz` harus mengembalikan HTTP 200 dan OmniRoute transport WebSocket agar tersedia. Ini menyelidiki `account/read` dan melaporkan persyaratan masuk jika CLI diketahui telah logout. Pemeriksaan akun yang tidak meyakinkan masih dapat membuat pengujian tetap berwarna hijau.
 
 Dasbor tidak pernah merusak `~/.codex/auth.json` — yang sudah ada dan sehat, ia menulis hanya ketika file tidak ada atau tokennya sudah basi (cadangan selalu diambil).
@@ -61,11 +61,27 @@ Membuka** Batasan Penyedia → Penggunaan** untuk melihat jendela penggunaan aku
 
 Reset yang dikonfirmasi tidak menghapus cooldown kuota lokal OmniRoute untuk koneksi secara default: cooldown berjalan sampai akhir. Aktifkan tanda fitur `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` untuk menghapusnya, dan kunci model keluarga kuota Codex koneksi, segera setelah pembacaan baru dari daemon dan akun yang sama melaporkan bahwa penggunaan biasa diizinkan lagi.
 
+### Perintah dijalankan oleh Codex itu sendiri
+
+Secara default Codex tidak menjalankan perintah pada host server aplikasi: OmniRoute memulai setiap thread tanpa lingkungan eksekusi, sehingga Codex tidak dapat menjalankan perintahnya sendiri, mengedit file, atau membuka gambar di sana. Alat klien Anda berfungsi seperti biasa. Ini membutuhkan Codex CLI 0.125.0 atau lebih baru di server aplikasi. CLI yang lebih lama mengabaikan pengaturan dan tetap menyediakan alatnya sendiri. Pengaturan tidak mengontrol server MCP yang Anda tambahkan ke `config.toml` server aplikasi itu sendiri.
+
+Agar Codex menjalankan perintah di sana, setel `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, atau `codexAppServerAllowCommands: "true"` di `providerSpecificData` koneksi. Setiap klien yang dapat menggunakan penyedia ini kemudian dapat menjalankan perintah, jadi jalankan server aplikasi sebagai pengguna yang hanya dapat membaca apa yang diperlukan oleh perintah tersebut.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (atau `codexAppServerSandbox`) menetapkan batas perintah tersebut. Itu tidak menghidupkan atau mematikannya:
+
+| Nilai                         | Perintah apa yang bisa dilakukan                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `read-only`                   | Baca setiap file yang dapat dibaca oleh pengguna server aplikasi. Tidak menulis apa pun.                  |
+| `workspace-write` _(standar)_ | Bacaan yang sama, dan tulis di direktori kerja (`OMNIROUTE_CODEX_APPSERVER_CWD`) dan direktori sementara. |
+| `danger-full-access`          | Tidak ada kotak pasir.                                                                                    |
+
+Utas bersifat sementara: Codex tidak menyimpannya di disk server aplikasi, jadi `codex resume` tidak menemukannya. Utas yang disimpan oleh versi OmniRoute sebelumnya tetap ada di disk itu.
+
 ### Modus persisten
 
 Kirim `persistent_mode: true` (atau `reasoning.effort: "persistent"`) ke `POST /v1/responses` agar giliran berjalan hingga 24 jam. Server aplikasi harus menjalankan Codex CLI 0.178.0 atau yang lebih baru, masuk, dan mencantumkan `persistent` di antara upaya model yang didukung. Jika tidak, permintaan akan gagal dengan kode kesalahan `persistent_*` sebelum giliran dimulai.
 
-Pada permintaan non-streaming, tambahkan `background: true` untuk mendapatkan kembali id respons saat giliran terus berjalan. Gunakan id itu untuk membaca status, membatalkan belokan atau mengarahkannya. Lihat [Latar Belakang dan Tanggapan yang persisten](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Kirim permintaan dengan `stream: true`. Permintaan non-streaming dengan `background: true` gagal dengan 502 saat giliran terus berjalan, dan giliran yang berjalan belum dapat dibaca, dibatalkan, atau diarahkan oleh id. Lihat [Latar Belakang dan Tanggapan yang persisten](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Skenario penerapan
 

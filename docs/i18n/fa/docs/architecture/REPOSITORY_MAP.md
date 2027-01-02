@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-مسیرهای محلی، تولید شده یا خصوصی (همه نادیده گرفته شده اند، هرگز متعهد نشده اند، بیشتر توضیح داده نشده اند):
+مسیرهای محلی، تولید شده یا خصوصی (همه نادیده گرفته شده، هرگز متعهد نشده اند، بیشتر توضیح داده نشده اند):
 
 ```
 node_modules/            # npm dependencies
@@ -58,24 +58,24 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### مستندات پروژه
 
-| فایل                     | هدف                                                                  |
-| ------------------------ | -------------------------------------------------------------------- |
-| `README.md`              | صفحه فرود: نمای کلی ویژگی ها، شروع سریع، روش های نصب                 |
-| `CHANGELOG.md`           | تغییرات هر نسخه (قطعاتی از `changelog.d/` در اینجا تا می شود)        |
-| `ROADMAP.md`             | نقشه راه عمومی                                                       |
-| `LICENSE`                | مجوز MIT                                                             |
-| `THIRD_PARTY_NOTICES.md` | اطلاعیه هایی برای کد شخص ثالث همراه (به عنوان مثال پیوندهای wreq-js) |
-| `CONTRIBUTING.md`        | راهنمای مشارکتکننده: راهاندازی، تعهدات مرسوم، ماتریس تست، جریان PR   |
-| `SECURITY.md`            | سیاست گزارش آسیب پذیری                                               |
-| `CODE_OF_CONDUCT.md`     | انتظارات رفتار جامعه                                                 |
-| `llm.txt`                | خلاصه پروژه متن ساده برای خزنده ها و دستیاران LLM                    |
+| فایل                     | هدف                                                                    |
+| ------------------------ | ---------------------------------------------------------------------- |
+| `README.md`              | صفحه فرود: نمای کلی ویژگی ها، شروع سریع، روش های نصب                   |
+| `CHANGELOG.md`           | تغییرات هر نسخه (قطعاتی از `changelog.d/` در اینجا تا می شود)          |
+| `ROADMAP.md`             | نقشه راه عمومی                                                         |
+| `LICENSE`                | مجوز MIT                                                               |
+| `THIRD_PARTY_NOTICES.md` | اطلاعیه هایی برای کد شخص ثالث همراه (به عنوان مثال پیوندهای wreq-js)   |
+| `CONTRIBUTING.md`        | راهنمای مشارکتکننده: راهاندازی، تعهدات متداول، ماتریس آزمایش، جریان PR |
+| `SECURITY.md`            | خط مشی گزارش آسیب پذیری                                                |
+| `CODE_OF_CONDUCT.md`     | انتظارات رفتار جامعه                                                   |
+| `llm.txt`                | خلاصه پروژه متن ساده برای خزنده ها و دستیاران LLM                      |
 
 ### دستورالعمل های دستیار هوش مصنوعی
 
 | فایل        | هدف                                                                            |
 | ----------- | ------------------------------------------------------------------------------ |
 | `AGENTS.md` | تنها منبع حقیقت برای هر دستیار AI : قراردادها، دروازه های با کیفیت، قوانین سخت |
-| `CLAUDE.md` | دلتاهای خاص کد کلود. واردات `AGENTS.md`                                        |
+| `CLAUDE.md` | Claude Code– دلتاهای خاص؛ واردات `AGENTS.md`                                   |
 | `GEMINI.md` | دلتاهای خاص جوزا؛ به `AGENTS.md` برمی گردد                                     |
 
 راهنماهای تودرتو نیز در کنار کدی که توصیف میکنند وجود دارد: `open-sse/services/AGENTS.md` و `src/lib/db/AGENTS.md`.
@@ -87,12 +87,12 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `package.json`             | مانیفست npm: اسکریپت ها، وابستگی ها، `engines`، `workspaces`، `files` منتشر شده |
 | `package-lock.json`        | درخت وابستگی قفل شده                                                            |
 | `pnpm-workspace.yaml`      | لیست فضای کاری pnpm (`packages/*`، `open-sse`) و لیست مجاز ساخت بومی            |
-| `.npmrc` / `.npmignore`    | npm پیکربندی و انتشار استثنائات                                                 |
+| `.npmrc` / `.npmignore`    | npm پیکربندی و انتشار استثناها                                                  |
 | `.node-version` / `.nvmrc` | پین های نسخه Node برای مدیران نسخه                                              |
 | `flake.nix` / `flake.lock` | Nix dev shell و قفل آن                                                          |
 | `Makefile`                 | میانبرهای `make` که به اسکریپت های npm محول می شوند                             |
 
-### TypeScript، Next.js و docs build
+### ساخت TypeScript، Next.js و docs
 
 | فایل                                      | هدف                                                                            |
 | ----------------------------------------- | ------------------------------------------------------------------------------ |
@@ -109,22 +109,22 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### پرز و قالب بندی
 
-| فایل                                      | هدف                                                                                           |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | پیکربندی مسطح اصلی ESLint (`npm run lint`، با `config/quality/eslint-suppressions.json`)      |
-| `eslint.complexity-ratchets.config.mjs`   | پیکربندی مستقل مورد استفاده توسط جغجغه های پیچیدگی و شناختی-پیچیدگی در یک پاس ESLint          |
-| `eslint.complexity.config.mjs`            | پیکربندی مستقل تنها با هسته `complexity` + `max-lines-per-function` (استفاده شده توسط آزمایش) |
-| `prettier.config.mjs` / `.prettierignore` | قواعد و محرومیت های Prettier                                                                  |
-| `.editorconfig`                           | پیشفرضهای ویرایشگر (تورفتگی ۲ فضایی)                                                          |
-| `.markdownlint.json`                      | لینت علامت گذاری مشاوره ای (`npm run lint:md`)                                                |
-| `.vale.ini`                               | لینت نثر مشورتی (`npm run lint:prose`)، لغت در `.vale/`                                       |
+| فایل                                      | هدف                                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | پیکربندی مسطح اصلی ESLint (`npm run lint`، با `config/quality/eslint-suppressions.json`)           |
+| `eslint.complexity-ratchets.config.mjs`   | پیکربندی مستقل مورد استفاده توسط جغجغه های پیچیدگی و شناختی-پیچیدگی در یک پاس ESLint               |
+| `eslint.complexity.config.mjs`            | پیکربندی مستقل تنها با هسته `complexity` + `max-lines-per-function` (استفاده شده توسط آزمایش)      |
+| `prettier.config.mjs` / `.prettierignore` | قواعد و محرومیت های Prettier                                                                       |
+| `.editorconfig`                           | پیشفرضهای ویرایشگر (تورفتگی ۲ فضایی)                                                               |
+| `.markdownlint.json`                      | علامت گذاری مشاوره ای (`npm run lint:md`)، فایل های آن را در `.markdownlint-cli2.jsonc` پرش می کند |
+| `.vale.ini`                               | لینت نثر مشورتی (`npm run lint:prose`)، لغت در `.vale/`                                            |
 
 ### تست ها، ارزیابی و پوشش
 
 | فایل                          | هدف                                                                                                 |
 | ----------------------------- | --------------------------------------------------------------------------------------------------- |
 | `vitest.config.ts`            | مجموعه jsdom Vitest : `npm run test:vitest:ui` (داشبورد `.tsx`، قلابها، تستهای memory/skills )      |
-| `vitest.mcp.config.ts`        | مجموعه نود Vitest : `npm run test:vitest` (سرور MCP ، autoCombo، combo، API `.spec.ts`)             |
+| `vitest.mcp.config.ts`        | مجموعه نود Vitest : `npm run test:vitest` (سرور MCP، autoCombo، combo، API `.spec.ts`)              |
 | `vitest.quarantine.config.ts` | فایل های قرنطینه شده فهرست شده در `config/quality/vitest-exclusions.json` را اجرا می کند            |
 | `vitest.e2e-live.config.ts`   | مجموعههای Vitest با سرور زنده (`tests/e2e/ecosystem.test.ts`، `tests/e2e/protocol-clients.test.ts`) |
 | `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                       |
@@ -220,7 +220,7 @@ src/
 | `app/(dashboard)/dashboard/`                                        | یک پوشه در هر بخش داشبورد (ارائهدهندهها، ترکیبها، گزارشها، استفاده، هزینهها، حافظه پنهان، فشردهسازی، حافظه، زمین بازی، ابزارهای جستجو، تنظیمات، ابزارها، …)             |
 | `app/(dashboard)/home/`                                             | صفحه اصلی و ابزارک های آن                                                                                                                                               |
 | `app/docs/`                                                         | نمایشگر Docs که بخشهای Fumadocs فهرست شده در `source.config.ts` را ارائه میکند                                                                                          |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | طرحبندی ریشه، ورودی ریشه (تغییر مسیرها)، مانیفست PWA ، CSS جهانی                                                                                                        |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | طرحبندی ریشه، ورودی ریشه (تغییر مسیرها)، مانیفست PWA، CSS جهانی                                                                                                         |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | مرزهای خطا و بازگشت به عقب                                                                                                                                              |
 
 مسیرهای API دنبال `Route → CORS → Zod validation → optional auth → policy → handler`; [ARCHITECTURE.md](ARCHITECTURE.md) و [API_REFERENCE.md](../reference/API_REFERENCE.md) را ببینید.
@@ -233,7 +233,7 @@ src/
 
 | منطقه                     | پوشه ها / فایل ها                                                                                                   | شیرجه عمیق                                                                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| پایگاه داده               | ماژول های دامنه `db/` — ، `migrations/`، `adapters/`، `repositories/`، `migrationRunner/`                           | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| پایگاه داده               | ماژول های دامنه `db/` —، `migrations/`، `adapters/`، `repositories/`، `migrationRunner/`                            | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | استفاده، سهمیه و خرج کردن | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | ارائه دهندگان و مدل ها    | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
 | OAuth و اعتبارنامه        | `oauth/` (ارائه دهندگان/، خدمات/، utils/)، `zed-oauth/`، `copilot/`، `cursor/`، `credentialHealth/`                 | `resolvePublicCred()` (سند اپراتور، به صورت عمومی ارائه نشده است)                                                                              |
@@ -262,14 +262,14 @@ src/
 
 ### پایگاه داده `src/lib/db/` —
 
-| مسیر                  | هدف                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                             |
-| `db/migrations/`      | مهاجرتهای `.sql` شمارهدار و بیتوان (291 فایل در زمان نگارش، شمارهگذاری نگهبانان `check-migration-numbering.mjs` )        |
-| `db/migrationRunner/` | دونده مهاجرت                                                                                                             |
-| `db/adapters/`        | آداپتورهای درایور SQLite (better-sqlite3، node:sqlite، bun:sqlite، sql.js)                                               |
-| `db/repositories/`    | پیاده سازی مخزن SQLite (ترکیب ها، ایستگاه های پیش تنظیم زمین بازی، پیکربندی مسیریابی)                                    |
-| `db/<domain>.ts`      | حدود 231 ماژول دامنه (ارائه دهندگان، ترکیبها، apiKeys، تنظیمات، استفاده، ...) — همیشه این ماژولها را مستقیما وارد میکند. |
+| مسیر                  | هدف                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                            |
+| `db/migrations/`      | مهاجرتهای `.sql` شمارهدار و بیتوان (291 فایل در زمان نگارش، شمارهگذاری نگهبانان `check-migration-numbering.mjs` )       |
+| `db/migrationRunner/` | دونده مهاجرت                                                                                                            |
+| `db/adapters/`        | آداپتورهای درایور SQLite (better-sqlite3، node:sqlite، bun:sqlite، sql.js)                                              |
+| `db/repositories/`    | پیاده سازی مخزن SQLite (ترکیب ها، ایستگاه های پیش تنظیم زمین بازی، پیکربندی مسیریابی)                                   |
+| `db/<domain>.ts`      | حدود 231 ماژول دامنه (ارائهدهندگان، ترکیبها، apiKeys، تنظیمات، استفاده، ...) — همیشه این ماژولها را مستقیما وارد میکند. |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -283,7 +283,7 @@ src/
 | `server/origin/`, `server/cors/`                               | رزولوشن مبدا Public/MCP/WS و CORS — [CORS.md](../security/CORS.md) را ببینید                                                                        |
 | `server/ws/`                                                   | داشبورد زنده سرور WebSocket                                                                                                                         |
 | `shared/components/`                                           | اجزای داشبورد و آداپتورهای روی `packages/ui-kit` — به [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) مراجعه کنید                                              |
-| `shared/constants/`                                            | کاتالوگ ارائهدهنده (`providers.ts`)، استراتژیهای مسیریابی، ابزارهای CLI ، نقشه نمادها، فهرست هدر بالادست، …                                         |
+| `shared/constants/`                                            | کاتالوگ ارائهدهنده (`providers.ts`)، استراتژیهای مسیریابی، ابزارهای CLI، نقشه نمادها، فهرست هدر بالادست، …                                          |
 | `shared/validation/`                                           | طرحوارههای Zod و کمککنندگان اعتبارسنجی                                                                                                              |
 | `shared/utils/`                                                | مدار شکن، احراز هویت کلید API، زمانبندی واکشی، پرچمهای ویژگی، …                                                                                     |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | میان افزار پذیرش چت، کمک های شبکه، خدمات مشتری، قلاب های React                                                                                      |
@@ -557,11 +557,12 @@ scripts/
 
 ## `deploy/` — کوبرنتس
 
-| مسیر                                               | هدف                                                                                               |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | نمودار هلم (`Chart.yaml`، `values.yaml`، الگوهای استقرار، سرویس، ورودی، PVC، مخفی، نقشه پیکربندی) |
-| `deploy/kubernetes/base/`                          | شخصی سازی پایگاه (ناامی، استقرار، سرویس، PVC، configmap، `secret.example.yaml`)                   |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | همپوشانی های خاص خوشه (ورودی، کلاس ذخیره سازی، منابع، کاوشگر)                                     |
+| مسیر                                               | هدف                                                                                                         |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | نمودار هلم (`Chart.yaml`، `values.yaml`، الگوهای استقرار، سرویس، ورودی، PVC، مخفی، نقشه پیکربندی)           |
+| `deploy/kubernetes/base/`                          | شخصی سازی پایگاه (ناامی، استقرار، سرویس، PVC، configmap، خط مشی شبکه، `secret.example.yaml`)                |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | همپوشانی های خاص خوشه (کلاس ذخیره سازی، منابع، کاوشگر)                                                      |
+| `deploy/kubernetes/components/`                    | گزینه Ingress را برای ingress-nginx یا Traefik انتخاب کنید که هر کدام دارای قانون اجازه NetworkPolicy هستند |
 
 [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) را ببینید.
 

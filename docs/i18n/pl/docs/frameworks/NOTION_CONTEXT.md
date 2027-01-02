@@ -38,21 +38,14 @@ Integracja to cienka, utwardzona nakładka na oficjalne Notion REST API
 - **Sanityzację komunikatów**, która usuwa fragmenty przypominające stack trace przed
   ich ujawnieniem.
 
-## Konfiguracja
+## Organizować coś
 
-**Nie ma zmiennej środowiskowej** na token Notion — jest przechowywany w tabeli
-SQLite `key_value` (namespace `notion`, klucz `integration_token`) przez
-`src/lib/db/notion.ts`. Skonfiguruj go w zakładce **Context Sources** dashboardu
-Endpoint (`NotionSourceCard` — odpowiednik `ObsidianSourceCard`) albo przez REST API
-ustawień.
+Jest** brak zmiennej środowiskowej** dla tokena Notion — jest on przechowywany w tabeli SQLite `key_value` (przestrzeń nazw `notion`, klucz `integration_token`) poprzez `src/lib/db/notion.ts`. Skonfiguruj go z** Źródła kontekstowe** zakładka na pulpicie nawigacyjnym Endpoint (rodzeństwo `ObsidianSourceCard` `NotionSourceCard`) lub poprzez ustawienia REST API.
 
 > [!NOTE]
-> Token to **Notion internal integration token**. Utwórz integrację pod
-> <https://www.notion.com/my-integrations>, a następnie udostępnij tej integracji
-> strony/bazy, do których OmniRoute ma mieć dostęp (model uprawnień Notion opiera się
-> na udostępnianiu, a nie na dostępie do całego workspace'u).
+> Tokenem jest** token integracji wewnętrznej Notion** . Utwórz integrację w <https://www.notion.com/my-integrations>, a następnie udostępnij pages/databases do którego chcesz uzyskać dostęp OmniRoute za pomocą tej integracji (model uprawnień Notion jest oparty na udziałach, a nie na całym obszarze roboczym).
 
-### Konfiguracja przez REST
+### Skonfiguruj przez REST
 
 ```bash
 # Save + validate the integration token (POST validates by issuing a test search)
@@ -67,10 +60,7 @@ curl http://localhost:20128/api/settings/notion
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Wszystkie trzy metody wymagają uwierzytelnienia dashboardu (`isAuthenticated`). Przy
-`POST` OmniRoute zapisuje token i od razu wykonuje testowe wyszukiwanie z 1 wynikiem;
-jeśli Notion zwróci obiekt błędu, token jest czyszczony, a wywołanie kończy się
-`400`.
+Wszystkie trzy metody wymagają uwierzytelnienia pulpitu nawigacyjnego (`isAuthenticated`). Na `POST` OmniRoute najpierw uruchamia wyszukiwanie testowe z 1 wynikiem z nowym tokenem. Jeśli Notion odmówi lub nie można się z nim skontaktować, połączenie z `400` kończy się niepowodzeniem, a już zapisany token pozostaje na swoim miejscu. Ważny token zastępuje wówczas zapisany; jeśli nie można go zapisać, wywołanie kończy się niepowodzeniem z `500`.
 
 ## narzędzia MCP (6)
 

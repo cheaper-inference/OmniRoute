@@ -268,13 +268,13 @@ el peor momento.
 
 ## Fuentes (mejores prácticas de la industria)
 
-- Modelo de Madurez de DevSecOps de OWASP (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- «Clean as You Code» de SonarQube — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Trinquetes de calidad (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Mejora continua del código mediante trinquetes (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- Informe DORA 2024 sobre el estado de DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mejores prácticas de pruebas de mutación (Stryker) — https://stryker-mutator.io
-- La cobertura como antipatrón (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 para aplicaciones de LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Pruebas de contratos (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Modelo de madurez (DSOMM) — <https://dsomm.owasp.org/about>
+- Cuadro de mando OpenSSF / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Limpia mientras codificas" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Trinquetes de calidad (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Mejora continua del código mediante Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Estado de DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Mejores prácticas de pruebas de mutaciones (Stryker) — <https://stryker-mutator.io>
+- Cobertura como antipatrón (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 para aplicaciones LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Pruebas por contrato (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

@@ -12,7 +12,7 @@
 | **Instalovat (Otevřít VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — vyžaduje kompatibilního poskytovatele jazykového modelu a chat APIs |
 | **Zdroj / problémy**         | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                        |
 | **Vyžaduje**                 | VS Code 1.104 + (1.122 + pro použití bez přihlášení GitHub nebo plánu Copilot )                                                           |
-| **Aktuální vydání**          | OmniCopilot v1.5.5 v obou obchodech (vydáno 2026-12-13)                                                                                   |
+| **Aktuální vydání**          | OmniCopilot v1.5.6 v obou obchodech (vydáno 29. 12. 2026)                                                                                 |
 
 Uložit snímek na** 2026-12-02 (13:25 UTC)** , aktuální vydání:** 54 469 instalací z Marketplace** a** 23 856 otevřených stažení VSX** . Jedná se o různé metriky obchodu, nikoli o kombinovaný počet uživatelů. Zdroje: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) a [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Dostupnost Open VSX sama o sobě nezakládá kompatibilitu s každým editorem p
 
 ## Nastavení
 
-1. **Spustit OmniRoute** — `npm install -g omniroute && omniroute` (řídicí panel na `http://localhost:20128`).
+1. **Spustit OmniRoute** : nainstalujte jej pomocí `npm install -g --ignore-scripts --include=optional omniroute` a poté spusťte `omniroute` (řídicí panel na `http://localhost:20128`).
 2. **Nainstalujte rozšíření** — vyhledejte „OmniRoute“ v zobrazení Rozšíření.
 3. **Připojit** — ponechte výchozí `http://localhost:20128` nebo nastavte klíč URL a API serveru**OmniRoute: Správa připojení** .
 4. **Vyberte si model** — Copilot Chat → výběr modelů →** Spravovat modely…** →**OmniRoute** , pak zaškrtněte, co chcete.
@@ -32,7 +32,7 @@ Dostupnost Open VSX sama o sobě nezakládá kompatibilitu s každým editorem p
 Pro nastavení připojení otevřete** ikona OmniRoute na panelu aktivity** (nebo spusťte `OmniRoute: Manage Connection`) a nastavte:
 
 - **Server URL** — kořen serveru, např. `http://omniroute.example.com:20128`. Přípona `/v1` je připojena příponou; nezahrnujte to.
-- **API klíč** — je vyžadováno, když ho vyžaduje zásada autentizace odvozené od serveru. Uloženo přes VS Kód SecretStorage, nikdy v `settings.json`; K dispozici jsou klíče specifické pro pracovní prostor. Použijte klíč autorizovaný pro modely, které chcete vystavit.
+- **API klíč** — je vyžadováno, když ho vyžaduje zásada ověřování odvození serveru. Uloženo přes VS Kód SecretStorage, nikdy v `settings.json`; K dispozici jsou klíče specifické pro pracovní prostor. Použijte klíč autorizovaný pro modely, které chcete vystavit.
 
 Rozšíření také poskytuje indikátor připojení, aktualizaci modelu, kontext modelu a cenová metadata (včetně kombinací), streamované uvažování s** Úsilí o myšlení** menu na VS Code 1.120 +, indikátor denního limitu na stavovém řádku a panel využití (OmniRoute 3.8.50 +), konfigurace CLI a volitelná karta řídicího panelu. Vybraný model a zásady serveru určují možnosti, které můžete použít.
 
@@ -74,7 +74,7 @@ Viditelný katalog se řídí nakonfigurovanými připojeními vašeho serveru, 
 
 ## Řídicí panel na kartě Kód VS
 
-`omnicopilot.dashboardOpen: "editor"` vykresluje řídicí panel OmniRoute na kartě editoru prostřednictvím jednoduchého prohlížeče namísto externího prohlížeče. Vkládání je** přihlášení na serveru** přes `DASHBOARD_ALLOW_EMBED=vscode`, který slouží stránkám HTML s `frame-ancestors 'self' vscode-webview:` namísto výchozího `frame-ancestors 'none'` + `X-Frame-Options: DENY`. Povrch API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) zachovává přísná záhlaví v obou směrech.
+`omnicopilot.dashboardOpen: "editor"` vykreslí řídicí panel OmniRoute na kartě editoru prostřednictvím jednoduchého prohlížeče namísto externího prohlížeče. Vkládání je** přihlášení na serveru** přes `DASHBOARD_ALLOW_EMBED=vscode`, který slouží stránkám HTML s `frame-ancestors 'self' vscode-webview:` namísto výchozího `frame-ancestors 'none'` + `X-Frame-Options: DENY`. Povrch API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) zachovává přísná záhlaví v obou směrech.
 
 > **Vkládání vyžaduje příznak doby sestavení.** Next.js zkompiluje `headers()` do manifestu trasy, takže `next.config.mjs` čte proměnnou při sestavování balíčku (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Export před již vytvořený server nic nemění — hlavičky jsou upečené.
 
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Jak jste nainstalovali     | Můžete povolit vkládání?                                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ze zdroje                  | Nastavte proměnnou v příkazu build, jak je uvedeno výše                                                                                    |
-| `npm install -g omniroute` | Publikovaný balíček místo toho dodává předkompilovaný balíček — sestavení ze zdroje                                                        |
-| obrázek Docker             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — předem vytvořený obraz na Docker Hub nemá povoleno vkládání |
+| Jak jste nainstalovali | Můžete povolit vkládání?                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ze zdroje              | Nastavte proměnnou v příkazu build, jak je uvedeno výše                                                                                    |
+| globální instalace npm | Publikovaný balíček místo toho dodává předkompilovaný balíček — sestavení ze zdroje                                                        |
+| obrázek Docker         | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — předem vytvořený obraz na Docker Hub nemá povoleno vkládání |
 
 Bez sestavení s povoleným vkládáním se stránka odmítne zarámovat, rozšíření zjistí, že z hlaviček odpovědí a vrátí se zpět do externího prohlížeče — se nic nezlomí, a jednou to řekne. Viz [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) a vydání [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

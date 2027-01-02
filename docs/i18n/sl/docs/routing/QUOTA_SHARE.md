@@ -401,7 +401,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` je instant ISO 8601 v UTC. Zavrnitev nato nosi `Retry-After`: celotne sekunde do tega trenutka, plus ena. Odjemalec, ki čaka tako dolgo, poskusi znova največ eno sekundo po trenutku. Kadar trenutek ni znan, zavrnitev ne vsebuje niti stavka niti glave. Absolutna zavrnitev zgornje meje ne nosi ne enega ne drugega. Javna koda ostane `quota_share_blocked`.
 
-Zavrnitev skupne rabe ne vpliva na skupno povezavo. Ne nastavi ohlajanja, ne zaklene modela in ne odpove odklopnika ponudnika, drugi ključi skupine pa se še naprej strežejo. Ko vsaka tarča kombinacije zavrne ključ za svoj delež, kombinacija odgovori 429 brez čakanja. Njegov odgovor nosi namig kot `Retry-After`. Pot vdelave svojo zavrnitev konča z istim stavkom in ne pošlje `Retry-After`.
+Zavrnitev skupne rabe se ne dotakne skupne povezave. Ne nastavi ohlajanja, ne zaklene modela in ne odpove odklopnika ponudnika, drugi ključi skupine pa se še naprej strežejo. Ko vsaka tarča kombinacije zavrne ključ za svoj delež, kombinacija odgovori 429 brez čakanja. Njegov odgovor nosi namig kot `Retry-After`. Zavrnitev se ne šteje v `maxGlobalAttempts`, če pred njo ni bil poklican noben ponudnik. Kombinacija nato preskoči druge cilje, pripete na isto povezavo za preostali del zahteve, z dvema izjemama: pokrovček modela zavrne samo en model, cilj z `fallbackOnlyOnQuotaExhaustion` pa je še vedno vprašan, ker lahko njegova lastna zavrnitev ustavi kombinacijo. Pot vdelave konča svojo zavrnitev z istim stavkom in ne pošlje `Retry-After`.
 
 ### POST hook (rekordna poraba)
 
@@ -414,7 +414,7 @@ executor returns success
       → fail-open: errors logged as pino.warn, never propagated to client
 ```
 
-**Opomba za nanos** : če `consume` ne odgovori po odzivu, tekoči števec šteje premalo. Signal zasičenosti od ponudnika (npr. `anthropic-ratelimit-unified-5h-utilization`) popravi globalno oceno ob naslednji zahtevi.
+**Opomba za nanos** : če `consume` ne odgovori po odzivu, tekoči števec šteje premalo. Signal nasičenosti ponudnika (npr. `anthropic-ratelimit-unified-5h-utilization`) ob naslednji zahtevi popravi globalno oceno.
 
 ### Kombinirana mehka kazen (`open-sse/services/combo.ts`)
 
@@ -436,17 +436,16 @@ Kazen se uporabi po vseh drugih faktorjih točkovanja. Zmanjša verjetnost samod
 
 Komponente (vse v `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponenta             | Namen                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Uvodna kartica, ki razlaga delitev kvot novim uporabnikom                        |
-| `CreatePoolModal`      | Ustvari novo področje kvot (povezava + ime + začetne dodelitve)                  |
-| `PoolCard`             | Povzetek na področje: ime, povezava, število dodelitev                           |
-| `DimensionBar`         | Zložena vrstica na dimenzijo: globalna uporaba + vsakega ključa                  |
-| `AllocationTable`      | Tabela s porabljenim, poštenim deležem, deficit/surplus, zastavico izposoje      |
-| `BurnRateChart`        | črtni grafikon stopnje izgorevanja EMA (leni ponovni grafikoni prek `dynamic()`) |
-| `EditAllocationsModal` | Uredite uteži dodelitve, zgornje meje in pravilnike za skupino                   |
-| `BorrowModeField`      | Izbirnik načina izposoje (`saturation` ali `consent`) v čarovniku                |
-| `LendingBadge`         | Značka samo za branje na ključu, ki posoja, samo v bazenih `consent`             |
+| Komponenta         | Namen                                                                            |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Uvodna kartica, ki razlaga delitev kvot novim uporabnikom                        |
+| `PoolWizard`       | Ustvarite ali uredite skupino: račun, omejitve načrta, ključe in dodelitve       |
+| `PoolCard`         | Povzetek na področje: ime, povezava, število dodelitev                           |
+| `DimensionBar`     | Zložena vrstica na dimenzijo: globalna uporaba + vsakega ključa                  |
+| `AllocationTable`  | Tabela s porabljenim, poštenim deležem, deficit/surplus, zastavico izposoje      |
+| `BurnRateChart`    | črtni grafikon stopnje izgorevanja EMA (leni ponovni grafikoni prek `dynamic()`) |
+| `BorrowModeField`  | Izbirnik načina izposoje (`saturation` ali `consent`) v čarovniku                |
+| `LendingBadge`     | Značka samo za branje na ključu, ki posoja, samo v bazenih `consent`             |
 
 Značka posojanja prikazuje odstotek in, če je nastavljen, rok v UTC z imenovanim območjem. Rok presoja v trenutku posnetka uporabe. Potekel ali neberljiv rok je prikazan kot `lending expired`.
 
@@ -458,11 +457,11 @@ Kavlji strani:
 
 Korak ključev čarovnika za bazen ima polje `Show usage by member to key holders`. Nastavi možnost `memberBreakdown` bazena (glejte [Uporaba članov](#member-usage) ). Pod njim čarovnik opozori, da lahko nekdo, ki ve, kateri ključ je bil uporabljen, poveže vrstico s tem ključem. Ko je polje označeno, piše tako, ko so v koraku navedeni manj kot trije ali več kot 20 ključev, saj vrstice ostanejo skrite. Prešteje ključe v koraku in ne more ugotoviti, kateri od njih lahko zahteva.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguracija načrta ponudnika
+### Konfiguracija načrta ponudnika
 
-- `ProviderPlanConfigClient.tsx`: spustni meni za izbiro ponudnika, ogled razrešenega načrta (samodejno iz kataloga ali ročna preglasitev) in urejanje dimenzij.
+- Drugi korak čarovnika za bazen ureja dimenzije načrta prve povezave bazena.
 - Spremembe pišejo v `PUT /api/quota/plans/[connectionId]`.
-- Brisanje se vrne v katalog ali prazen načrt.
+- `DELETE` se na isti poti vrne v katalog ali v prazen načrt.
 
 ---
 
@@ -737,30 +736,21 @@ nastavitve DB (`quotaStore.*`) preglasijo env vars.
 
 ## Odpravljanje težav
 
-### Redis je konfiguriran, vendar se ne poveže
+### Redis konfiguriran, vendar se ne povezuje
 
-Preverite, ali je `ioredis` nameščen (`npm ls ioredis`) in ali je
-`QUOTA_STORE_REDIS_URL` dosegljiv. Ob neuspešni povezavi tovarna preklopi nazaj
-na SQLite (zabeleženo na ravni `warn`).
+Preverite, ali je `ioredis` nameščen (`npm ls ioredis`) in ali je `QUOTA_STORE_REDIS_URL` dosegljiv. Ob odpovedi povezave se tovarna vrne na SQLite (prijavljeno na `warn`).
 
-### `peek` vrača zastarele podatke / omogoči dostop ob napaki
+### `peek` vrne stale/fail-open
 
-Če `peek` sproži izjemo, `enforceQuotaShare` rezultat obravnava kot »dovoli«
-(omogočanje dostopa ob napaki). V dnevnikih `pino` preverite vnose
-`quota:enforce` in `quota:factory`, da ugotovite osnovni vzrok.
+Če `peek` vrže, `enforceQuotaShare` obravnava rezultat kot "dovoli" (neuspešno odpiranje). Preverite dnevnike `pino` za vnose `quota:enforce` in `quota:factory`, da ugotovite glavni vzrok.
 
-### Odstopanje števca porabe
+### Premik števca porabe
 
-Če se dejanska poraba ponudnika razlikuje od števcev, je to pričakovano —
-drsno okno z 2 segmentoma ima na mejah okna približno 1-% napako, `consume`
-pa se po odgovoru izvede brez čakanja na rezultat. Signal nasičenosti
-(`saturationSignals.ts`) bere dejansko izkoriščenost ponudnika s 30-sekundnim
-TTL-jem in temu ustrezno prilagodi `globalUsedPercent`.
+Če se dejanska uporaba ponudnika razlikuje od števcev, se pričakuje — ima drsno okno z 2 vedrima ~ 1 % napako na mejah okna, `consume` pa je post-odziv sproži in pozabi. Signal nasičenosti (`saturationSignals.ts`) odčita dejansko uporabo ponudnika z TTL 30 s in ustrezno prilagodi `globalUsedPercent`.
 
-### Skupina za stopnjo porabe prikazuje »ni podatkov«
+### Pool prikazuje "ni podatkov" za stopnjo gorenja
 
-`computeBurnRate` zahteva vsaj 2 zgodovinska vzorca. Nove skupine brez predhodnih
-klicev `consume` bodo prikazale `tokensPerSecond: 0` in `timeToExhaustionMs: null`.
+Hitrost izgorevanja je žetonska poraba drsnega okna, deljena z dolžino tega okna (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Potrebuje dimenzijo `tokens` v načrtu in klic `consume` v zadnjem oknu. Dokler bazen ni bil v uporabi eno polno okno, je stopnja nižja od dejanske.
 
 ---
 

@@ -260,7 +260,7 @@ SenseNovaトークン プランの残高は、推論APIキーを拒否するSens
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -268,7 +268,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 **次に何が起こるか**(`open-sse/services/sensenovaQuotaFetcher.ts`):
 
-- クォータ リーダーは、 `https://signin.sensecore.cn/oauth2/token`でリフレッシュ トークンをコンソール アクセス トークンと交換し (約 3 時間、またはコンソールが返す`expires_in` )、ローテーションされた`sensenovaRefreshToken`、 `sensenovaAccessToken` 、および`sensenovaAccessTokenExpiresAt`を接続に書き込みます。
+- クォータ リーダーは、 `https://signin.sensecore.cn/oauth2/token`でリフレッシュ トークンをコンソール アクセス トークンと交換し (約 3 時間、またはコンソールが返す`expires_in` )、ローテーションされた`sensenovaRefreshToken`、 `sensenovaAccessToken`、および`sensenovaAccessTokenExpiresAt`を接続に書き込みます。
 - コンソールは交換ごとにリフレッシュ トークンをローテーションし、前のトークンを無効にするため、2 つの接続または 2 つのOmniRouteインスタンスに同じトークンを保存しないでください。
 - 残高は`https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`から取得されます。アカウントのデフォルトのプールは、 `5h`と`7d`という 2 つのウィンドウとして報告されます。
 
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapterプランのクォータ
 
-OpenAdapter接続では、プラン クォータが表示されます**→プロバイダーの使用制限**、チャット (`open-sse/services/usage/openadapter.ts`) と同じAPIキーを使用して`https://api.openadapter.in/v1/usage`から読み取ります。 OpenAdapter 、5 時間、日次、週次、月次の 4 つのウィンドウについて、リクエスト数ではなくパーセンテージをレポートします。日次ウィンドウは表示のみであり、ルーティングからアカウントを取り出すことはありません。別のホスト上のカスタム ベースURLとの接続には、そのキーがOpenAdapterに送信されないため、クォータは表示されません。
+OpenAdapter接続では、プラン クォータが表示されます**→プロバイダーの使用制限**、チャット (`open-sse/services/usage/openadapter.ts`) と同じAPIキーを使用して`https://api.openadapter.in/v1/usage`から読み取ります。 OpenAdapter、5 時間、日次、週次、月次の 4 つのウィンドウについて、リクエスト数ではなくパーセンテージをレポートします。日次ウィンドウは表示のみであり、ルーティングからアカウントを取り出すことはありません。別のホスト上のカスタム ベースURLとの接続には、そのキーがOpenAdapterに送信されないため、クォータは表示されません。
 
 ---
 
@@ -382,7 +382,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 デフォルトでは、使用履歴は次のように保持されます。** 90日**。
 
-プロバイダー クォータのスナップショットは個別にスイープされ、90 日のカットオフが組み込まれています。保存された値がそれを置き換えます。**クォータのスナップショット (日)**データベース設定の は 1 ～ 365 を受け入れ、 APIの`retention.quotaSnapshots` 1 ～ 3650 を受け入れます。ダッシュボード ページで保存すると、フィールドに表示される値も保存されます。
+プロバイダー クォータのスナップショットは個別にスイープされ、90 日のカットオフが組み込まれています。保存された値がそれを置き換えます。**クォータのスナップショット (日)**データベース設定の は 1 ～ 365 を受け入れ、 APIの`retention.quotaSnapshots` 1 ～ 3650 を受け入れます。ダッシュボードにデータベース設定を保存すると、そのフィールドに表示される値も保存されます。
 
 ### 掃除
 

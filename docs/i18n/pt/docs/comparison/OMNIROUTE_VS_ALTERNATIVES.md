@@ -19,7 +19,7 @@ Comparação objetiva de características com routers AI de código aberto popul
 | **Nível 1/2/3 substituto (assinatura → barato → grátis)** |                     ✅ + UI                     |        manual         |        n/a        |     manual      |
 | **Compressão de tokens**                                  | Pilha de 12 motores (RTK + Caveman + LLMLingua) |        nenhum         |      nenhum       |     nenhum      |
 | **Geração multimodal (speech/music/video)**               |                       ✅                        |          ❌           |     passagem      |       ❌        |
-| **Servidor MCP integrado**                                |         ferramentas ✅ 110, 33 escopos          |          ❌           |        ❌         |       ❌        |
+| **Servidor MCP integrado**                                |             ✅ com miras por chave              |          ❌           |        ❌         |       ❌        |
 | **protocolo A2A**                                         |                ✅ 6 competências                |          ❌           |        ❌         |       ❌        |
 | **Memória (vetor FTS5 + )**                               |                       ✅                        |          ❌           |        ❌         |       ❌        |
 | **Guarda-corpos (PII, injecção, visão)**                  |                       ✅                        |        parcial        |        ❌         |     ✅ pago     |
@@ -39,7 +39,7 @@ Comparação objetiva de características com routers AI de código aberto popul
 ## Quando escolher OmniRoute
 
 - O utilizador auto-hospeda-se e quer** cobertura máxima do prestador** (590 prestadores, 79 com acesso gratuito)
-- Precisa de um** servidor MCP integrado** (ferramentas LLM, memória, habilidades expostas como ferramentas)
+- Precisa de um** servidor MCP integrado** (ferramentas LLM, memória, competências expostas como ferramentas)
 - O utilizador precisa** protocolo A2A** para fluxos de trabalho entre agentes
 - O utilizador quer** furtividade de impressão digital** (JA3/JA4) para evitar a detecção pelo CAPTCHAs a montante
 - O utilizador precisa** recursos empresariais** (guarda-corpos, avaliações, audit trail) sem uma conta SaaS

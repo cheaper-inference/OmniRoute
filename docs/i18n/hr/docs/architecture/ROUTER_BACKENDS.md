@@ -67,16 +67,16 @@ Sva tijela pogreške oblikovana su pomoću `createErrorResponse()` → `{ error:
 
 ## Pozadina za usmjeravanje releja osi B — (strana otpreme)
 
-Samo proxy staza releja `/api/v1/relay/chat/completions` odabire pozadinu slanja; glavna `/api/v1/chat/completions` površina nikada ne konzultira `routingBackend.ts`.
+Proxy staza releja `/api/v1/relay/chat/completions` odabire pozadinu slanja. `/v1/chat/completions` i `/v1/messages` čitaju istu postavku kroz `src/shared/services/bifrost/bifrostRouting.ts` i zadržavaju neke zahtjeve na izvornom cjevovodu: pogledajte [krajnje točke Bifrosta](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Izbor** (`resolveRelayRoutingBackend`): jedan globalni env prekidač — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ako nije postavljeno, `auto` kada je Bifrost konfiguriran + omogućen, inače `ts`.
 - **Ponašanje:**
-  - `bifrost` (prisilno): Bifrost neuspjeh → hard `502`, nema povratka.
+  - `bifrost` (prisilno): Bifrost neuspjeh → hard `502`, nema povratka. Zahtjev koji ostaje izvorni (prekidač za redigiranje je uključen ili bi agent čuvar odbio klijenta) opslužuje izvorni cjevovod.
   - `auto`: probaj Bifrost, na failure/cooldown tiho pada na native.
   - `ts` / post-fallback: izvorni `open-sse` translator/executor cjevovod.
 - **Hlađenje:** per-`baseUrl` neuspjeh hlađenje u `bifrostCooldown.ts`.
 
-Odabir je** sve ili ništa na razini štafete danas** — ne postoji zamjena motora po pružatelju ili zahtjevu na `release/v3.8.43`. Vrata po zahtjevu dodaju se radom manifesta sidecar-a ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), koji dopušta `auto` da usmjerava samo pružatelje koji ispunjavaju uvjete za manifest kroz Bifrost.
+Odabir je** sve ili ništa na razini štafete danas** — ne postoji zamjena motora po pružatelju ili zahtjevu na `release/v3.8.43`. Vrata po zahtjevu se dodaju radom manifesta sidecar-a ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), koji dopušta `auto` da usmjerava samo pružatelje koji ispunjavaju uvjete za manifest kroz Bifrost.
 
 ## Integracija nadzorne ploče
 

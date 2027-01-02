@@ -47,7 +47,7 @@ baitus ir palygina juos su žinomomis platformų signatūromis:
 
 Jei signatūra nesutampa → failas ignoruojamas, o atsarginio pasirinkimo grandinė pereina prie kito žingsnio.
 
-## Aktyvios tvarkyklės tikrinimas
+## Tikrinama aktyvi tvarkyklė
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Realizacija:
 - `scripts/postinstall.mjs` — npm podiegiminė gaudyklė (nekritinis parengimas)
 - `src/lib/db/core.ts` — `ensureDbInitialized()` / `getDriverInfo()` eksportai
 
-## Vieno rašytojo topologija (HA nepalaikomas)
+## Vieno rašytojo topologija (HA nepalaikoma)
 
-Anksčiau aprašyta atsarginio tvarkyklių pasirinkimo grandinė vis tiek veikia **viename procese**. Numatytoji SQLite
-naudojanti OmniRoute yra **vieno rašytojo** sistema:
+Aukščiau esanti vairuotojo atsarginė grandinė vis dar veikia** vienas procesas** . Numatytasis SQLite OmniRoute yra a** vienas rašytojas** :
 
-- Nejunkite dviejų OmniRoute replikų prie to paties `storage.sqlite` failo.
-- Konteinerio paleidimas iš naujo, Recreate diegimas, nutraukimas dėl OOM arba HEALTHCHECK inicijuotas paleidimas iš naujo nutraukia
-  kiekvieną tuo metu aktyvią SSE sesiją. Standartiniame veikimo režime nėra sesijų užbaigimo mechanizmo.
-- Orkestratoriaus gyvybingumo patikra, kuri lėtą `/healthz` atsaką vertina kaip neveikiančią paslaugą, nutrauks vienintelę
-  repliką. Gyvybingumui tikrinti rinkitės TCP, o parengčiai — HTTP `/healthz`. Žr.
-  [Docker vadovą — pasiekiamumas](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  ir [Kubernetes patikrų rekomendacijas](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Nepridėkite dviejų OmniRoute kopijų prie to paties `storage.sqlite` failo.
+- Naujai diegiant ir po atnaujinimo pirmasis procesas, kuris atidaro duomenų bazę, sukuria arba perkelia ją. Bet koks kitas OmniRoute procesas tame pačiame kompiuteryje, kuris tuo tarpu jį atidaro, pavyzdžiui, redaktorius, kuriame veikia `omniroute --mcp`, registruoja, kad laukia, ir tęsiasi, kai baigiasi pirmasis. Jei pirmasis procesas miršta, kitas perima iš karto. Jei jis gyvas, bet nesibaigia per 10 minučių, laukimo procesas sustabdomas su klaida. Laukiant naudojamas tuščias failas šalia duomenų bazės `storage.sqlite.migration-lock`. Palikite tą failą vietoje.
+- Konteinerio paleidimas iš naujo, diegimo iš naujo kūrimas, OOM kill arba HEALTHCHECK paleidimas iš naujo nukrenta kiekvieną SSE seansą skrydžio metu. Akcijos kelyje nėra seanso nutekėjimo.
+- Orkestoriaus gyvumas, lėtą `/healthz` traktuojantis kaip miręs, nužudys vienintelę kopiją. Pirmenybė teikiama TCP gyvumui + HTTP `/healthz` parengtumui. Žr. [Docker vadovą — prieinamumą](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) ir [Kubernetes zondo rekomendacijas](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

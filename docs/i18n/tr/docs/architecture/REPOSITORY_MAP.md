@@ -75,7 +75,7 @@ Depo kökünde (`git ls-files | grep -v /`) izlenen tüm dosyalar, işleve göre
 | Dosya       | Amaç                                                                                |
 | ----------- | ----------------------------------------------------------------------------------- |
 | `AGENTS.md` | Her AI asistanı için tek gerçek kaynak: sözleşmeler, kalite kapıları, Sert Kurallar |
-| `CLAUDE.md` | Claude Koduna özgü deltalar; `AGENTS.md` ithal ediyor                               |
+| `CLAUDE.md` | Claude Code özgü deltalar; `AGENTS.md` ithal ediyor                                 |
 | `GEMINI.md` | İkizler'e özgü deltalar; `AGENTS.md` geri dönüyor                                   |
 
 Açıkladıkları kodun yanında iç içe kılavuzlar da mevcuttur: `open-sse/services/AGENTS.md` ve `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Açıkladıkları kodun yanında iç içe kılavuzlar da mevcuttur: `open-sse/se
 | `eslint.complexity.config.mjs`            | Yalnızca çekirdek `complexity` + `max-lines-per-function` ile bağımsız yapılandırma (testler tarafından kullanılır) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier kuralları ve istisnalar                                                                                    |
 | `.editorconfig`                           | Düzenleyici varsayılanları (2 boşluklu girinti)                                                                     |
-| `.markdownlint.json`                      | Tavsiye niteliğindeki indirim tüyosu (`npm run lint:md`)                                                            |
+| `.markdownlint.json`                      | Tavsiye niteliğinde işaretleme tüyü (`npm run lint:md`), `.markdownlint-cli2.jsonc` atladığı dosyalar               |
 | `.vale.ini`                               | Tavsiye niteliğinde düzyazı tüyü (`npm run lint:prose`), `.vale/` kelime dağarcığı                                  |
 
 ### Testler, değerlendirme ve kapsam
@@ -159,7 +159,7 @@ Açıkladıkları kodun yanında iç içe kılavuzlar da mevcuttur: `open-sse/se
 | `.size-limit.json`                           | Paket boyutunda bütçeler                                                                      |
 | `.mergify.yml`                               | Birleştirme kuyruğu yapılandırmasını birleştirme                                              |
 | `.coderabbit.yaml`                           | CodeRabbit inceleme yapılandırması                                                            |
-| `.cbmignore`                                 | Codebase-memory-mcp kod dizini için yoksayma listesi                                          |
+| `.cbmignore`                                 | Codebase-memory-mcp kod dizini için listeyi yoksay                                            |
 | `.gitignore` / `.gitattributes` / `.mailmap` | Kuralları, komut dosyaları için LF satır sonlarını, standart yazar kimliklerini göz ardı edin |
 
 ### Ortam şablonları, durum ve yayınlar
@@ -233,14 +233,14 @@ Yaklaşık 90 alt klasör artı yaklaşık 90 üst düzey modül. Ana gruplar:
 
 | Alan                               | Klasörler / dosyalar                                                                                                | Derin dalış                                                                                                                                    |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Veritabanı                         | `db/` — alan modülleri, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                             | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| Veritabanı                         | `db/` — etki alanı modülleri, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                       | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Kullanım, kota ve harcama          | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Sağlayıcılar ve modeller           | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
 | OAuth ve kimlik bilgileri          | `oauth/` (sağlayıcılar/, hizmetler/, yardımcılar/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`        | `resolvePublicCred()` (operatör belgesi, kamuya açıklanmaz)                                                                                    |
 | Güvenlik ve yönetim                | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Temsilci özellikleri               | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
-| Eklentiler ve hizmetler            | `plugins/`, `services/` (yerleşik hizmet yükleyicileri ve denetleyici)                                              | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
-| Yönlendirme ve esneklik            | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Eklentiler ve hizmetler            | `plugins/`, `services/` (yerleşik hizmet yükleyicileri ve denetçisi)                                                | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| Yönlendirme ve dayanıklılık        | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
 | Proxy'ler ve ağ oluşturma          | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, tünel modülleri                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | İşler ve zamanlama                 | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Gözlemlenebilirlik ve dışa aktarma | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
@@ -252,10 +252,10 @@ Bilmeye değer üst düzey modüller:
 
 | Dosya                                                          | Amaç                                                                 |
 | -------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Yanıt önbelleğe alma ve geçicilik                                    |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Yanıt önbelleğe alma ve uyumsuzluk                                   |
 | `webhookDispatcher.ts`                                         | HMAC imzalı web kancası teslimi                                      |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tünel yöneticileri                                                   |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Arka plan kimlik bilgileri sağlık kontrolleri ve yenileme devresi    |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Arka plan kimlik bilgisi sağlık kontrolleri ve yenileme devresi      |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Akış yanıtı temizleyicileri                                          |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Süreç yaşam döngüsü                                                  |
 | `*.stub.ts`                                                    | `next.config.mjs` takma adlarla değiştirilen yapı profili taslakları |
@@ -276,7 +276,7 @@ Bilmeye değer üst düzey modüller:
 | Yol                                                            | Amaç                                                                                                                                                     |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Politika motoru                                                                                                                                          |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Geri dönüş kararları, kilitleme politikası, maliyet kuralları                                                                                            |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Geri çekilme kararları, kilitleme politikası, maliyet kuralları                                                                                          |
 | `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kota önbelleği ve anlık görüntü kalıcılığı                                                                                                               |
 | `domain/assessment/`                                           | Model değerlendirmesi (değerlendirici, kategorize edici, kendini iyileştirici)                                                                           |
 | `server/authz/`                                                | Yetkilendirme hattı ve rota koruması (`routeGuard.ts`) — bkz. [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
@@ -286,7 +286,7 @@ Bilmeye değer üst düzey modüller:
 | `shared/constants/`                                            | Sağlayıcı kataloğu (`providers.ts`), yönlendirme stratejileri, CLI araçları, simge haritası, yukarı akış başlığı reddetme listesi,…                      |
 | `shared/validation/`                                           | Zod şemaları ve doğrulama yardımcıları                                                                                                                   |
 | `shared/utils/`                                                | Devre kesici, API anahtarı kimlik doğrulaması, zaman aşımlarını getirme, özellik işaretleri,…                                                            |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Sohbete giriş ara yazılımı, ağ yardımcıları, müşteri hizmetleri, React kancaları                                                                         |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Sohbete giriş ara yazılımı, ağ yardımcıları, istemci hizmetleri, React kancaları                                                                         |
 
 ---
 
@@ -560,8 +560,9 @@ Tam matris: `CONTRIBUTING.md` → "Çalışan Testler" ve [COVERAGE_PLAN.md](../
 | Yol                                                | Amaç                                                                                                                 |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Dümen şeması (`Chart.yaml`, `values.yaml`, dağıtım, hizmet, giriş, PVC, gizli, yapılandırma haritası için şablonlar) |
-| `deploy/kubernetes/base/`                          | Tabanı özelleştirin (ad alanı, dağıtım, hizmet, PVC, configmap, `secret.example.yaml`)                               |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Kümeye özgü katmanlar (giriş, depolama sınıfı, kaynaklar, yoklamalar)                                                |
+| `deploy/kubernetes/base/`                          | Tabanı özelleştirin (ad alanı, dağıtım, hizmet, PVC, configmap, ağ politikası, `secret.example.yaml`)                |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Kümeye özgü katmanlar (depolama sınıfı, kaynaklar, araştırmalar)                                                     |
+| `deploy/kubernetes/components/`                    | Ingress-nginx veya Traefik için Giriş'i etkinleştirin; her biri kendi NetworkPolicy izin verme kuralına sahiptir     |
 
 [KUBERNETES_DEPLOYMENT_GUIDE.md'ye](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) bakın.
 

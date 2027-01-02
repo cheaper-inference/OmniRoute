@@ -160,43 +160,45 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI Pengalihan OAuth
+## 4. OAuth Pengalihan URI
 
-### Masalah
+### Masalahnya
 
-Google OAuth memerlukan URI pengalihan yang valid. Secara default, OmniRoute menggunakan `http://127.0.0.1:20128/callback` (loopback). Ini berfungsi untuk build lokal, tetapi **gagal pada deployment jarak jauh** (misalnya, server yang diakses melalui IP LAN).
+Google OAuth memerlukan pengalihan yang valid URI. default OmniRoute menggunakan `http://127.0.0.1:20128/callback` (loopback). Ini berfungsi untuk bangunan lokal tetapi** gagal untuk penerapan jarak jauh** (misalnya, server diakses melalui LAN IP).
 
-Google menolak URI pengalihan yang:
+Google menolak pengalihan URIs yang:
 
-- Menggunakan alamat IP (harus berupa domain yang berakhiran `.com`, `.org`, dan sebagainya)
-- Tidak cocok dengan URI pengalihan yang terdaftar dalam konfigurasi klien OAuth
+- Gunakan alamat IP (harus berupa domain yang diakhiri dengan `.com`, `.org`, dll.)
+- Tidak cocok dengan URIs pengalihan yang terdaftar di konfigurasi klien OAuth
 
-### Solusi
+### Solusinya
 
-**Opsi A: Gunakan alur OAuth bawaan (default)**
+**Opsi A: Gunakan aliran OAuth bawaan (default)**
 
 - Berfungsi saat Anda mengakses OmniRoute dari `localhost` atau `127.0.0.1`
-- Tidak memerlukan konfigurasi
+- Tidak diperlukan konfigurasi
 
-**Opsi B: Kredensial OAuth kustom**
+**Opsi B: Kredensial OAuth khusus**
 
-- Atur `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` di environment Anda
+- Atur `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` di lingkungan Anda
 - Berikan kredensial Google OAuth Anda sendiri:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Daftarkan `https://your-domain.com/callback` sebagai URI pengalihan resmi di Google Cloud Console
+
+- Daftarkan `https://your-domain.com/callback` sebagai pengalihan resmi URI di Google Cloud Console
 
 **Opsi C: Gunakan agy CLI untuk login awal**
 
 - Jalankan `agy login` pada mesin yang akan mengakses OmniRoute
-- Alur OAuth diselesaikan secara lokal dan token disimpan
+- Aliran OAuth selesai secara lokal, token disimpan
 - Impor koneksi ke OmniRoute melalui Dashboard
 
-### Batasan
+### Keterbatasan
 
-- Kredensial OAuth kustom memerlukan nama domain (Google tidak menerima alamat IP sebagai URI pengalihan)
+- Kredensial OAuth khusus memerlukan nama domain (Google tidak menerima alamat IP sebagai pengalihan URIs)
 - Jika Anda tidak memiliki domain, gunakan Opsi A atau C
 
 ---

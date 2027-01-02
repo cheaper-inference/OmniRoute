@@ -171,7 +171,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -215,10 +215,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 覆蓋範圍註記：
 
-- `npm run test:coverage`在運行`c8`之前清除`coverage/` 。它測量主要單元測試套件的來源覆蓋率，不包括`tests/**`，但包括`open-sse/**`。
+- `npm run test:coverage`在運行`c8`之前清除`coverage/`。它測量主要單元測試套件的來源覆蓋率，不包括`tests/**`，但包括`open-sse/**`。
 - 它的`--check-coverage`標誌強制執行 60% statements/lines/functions/branches.這是[`AGENTS.md`](../../../AGENTS.md)中硬規則 9 的絕對下限，而不是決定拉取請求的欄位。
 - 阻塞條是覆蓋棘輪： [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json)中的`coverage.*`指標，由CI判斷**覆蓋範圍**查看。從該文件而不是從文件中讀取當前值：該版本使用`npm run quality:ratchet -- --update`來收緊它們。通過 60% 下限的運轉仍可能導致棘輪失效。
-- 在典型的開發機器上，整體`npm run test:coverage`可能無法完成。整個套件寫入了數十 GB 的原始 V8 覆蓋範圍， `c8`在運行結束時折疊了所有這些內容。 CI不會那樣運作。每個單元分片都會折疊自己的覆蓋範圍，並且覆蓋作業將分片結果合併到一份報告中（ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ，「單元覆蓋範圍：每個分片合併」和「覆蓋範圍棘輪在`test-coverage`中運行」部分）。
+- 在典型的開發機器上，整體`npm run test:coverage`可能無法完成。整個套件寫入了數十 GB 的原始 V8 覆蓋範圍， `c8`在運行結束時折疊了所有這些內容。 CI不會那樣運作。每個單元分片都會折疊自己的覆蓋範圍，並且覆蓋作業將分片結果合併到一份報告中（ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md)，「單元覆蓋範圍：每個分片合併」和「覆蓋範圍棘輪在`test-coverage`中運行」部分）。
 - 若要讀取決定拉取請求的結果，請開啟其**覆蓋範圍**查看。工作摘要包含覆蓋率報告和棘輪結果， `coverage-report`工件包含`coverage-summary.json`和`coverage-report.md`。只有當每個單元分片運行並通過時，作業才會運行。在草稿拉取請求中，在拉取請求中， CI分類為沒有代碼更改，或者在紅色分片之後，**覆蓋範圍**顯示為已跳過，沒有摘要或工件。在更改程式碼並從此儲存庫的分支開啟的非草稿拉取請求中，**PR覆蓋評論**作業將報告作為評論發布。當 Coverage 未運作時，此評論表示覆蓋工件不可用。
 - 如果PR更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生產代碼，則它必須在同一PR中新增或更新自動化測試
 - `npm run coverage:report`從最新的覆蓋運行中列印詳細的逐個文件報告
@@ -229,7 +229,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 在打開PR之前，請使用[貢獻黃金路徑](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)針對您更改的內容執行聚焦循環。完整的單元套件（在CI中分片，請參閱[`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ）、 Vitest、覆蓋層和棘輪（請參閱上面的“覆蓋率註釋”）以及生產構建是CI的責任—在本地運行它們不會添加PR檢查不會給您的任何信號，並且在較小的機器上它可以使主機（#8084）：
 
-- 運行涵蓋您的更改的測試文件： `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- 運行涵蓋您的更改的測試文件： `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - 運行`npm run lint`
 - 每當生產程式碼發生變化時，在同一個PR中包含或更新自動化測試
 - 在`node:test`檔案中，將每個頂級`await` （例如`await import(...)`）放在第一個`test()` / `describe()`之前：在`--test-force-exit`下，在它之後註冊的測試永遠不會靜默運行（#18045；由`npm run check:test-tla-order`強制執行）
@@ -241,7 +241,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - 提供者翻譯器和格式轉換
 - 速率限制、斷路器和彈性
 - 語意快取、冪等性、進度追蹤
-- 資料庫操作與架構（21個DB模組）
+- 資料庫操作和架構
 - OAuth流程與身份驗證
 - API端點驗證（Zod v4）
 - MCP伺服器工具和範圍實施
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -389,7 +389,7 @@ docs/
 ## 10 分鐘內修復免費方案
 
 1. 開啟提供者的官方頁面。複製顯示更改的句子或JSON欄位。
-2. 尋找`open-sse/config/freeModelCatalog.data.ts`中的行。根據需要更新`monthlyTokens`、 `freeType`或IDs 。使用URL、日期和報價更新`// evidence:`註釋。將`FREE_CATALOG_CURATED_AT`設定為您檢查來源的日期。
+2. 尋找`open-sse/config/freeModelCatalog.data.ts`中的行。根據需要更新`monthlyTokens`、 `freeType`或IDs。使用URL、日期和報價更新`// evidence:`註釋。將`FREE_CATALOG_CURATED_AT`設定為您檢查來源的日期。
 3. 對於仍授予免費存取權限的行，請使用更新的提供者和模型IDs以及官方來源URL運行幫助程式。
 
    ```bash
@@ -398,12 +398,12 @@ docs/
 
    將JSON加入`config/quality/free-catalog-evidence.json`中的`evidence`數組，取代該行的任何條目。如果需要，請在每個`TODO`中填寫原始碼摘錄、摘要、限制以及您的姓名或GitHub句柄。從`debt`中刪除該行的舊金鑰（如果存在）。刪除已刪除、重新命名或標記為`discontinued`模型IDs的過時記錄。
 
-4. 在同一個PR中，更新`scripts/quality/catalog-drift/manifest.json`中提供者的探針。更新預期短語或JSON斷言、 `excerpt.sha256_16`和`backs`如果適用）。如果提供者沒有探測器，請新增探測器。使用公共GET存取提供者自己的網域上的頁面或API 。如果今天的來源與目錄相矛盾並且修復必須等待，請不要更改`backs`來隱藏它。在問題和PR描述中這麼說。如果在問題結束後偵測器仍然偵測到相同的更改，則偵測器會評論偵測器仍然看到舊的基線。
+4. 在同一個PR中，更新`scripts/quality/catalog-drift/manifest.json`中提供者的探針。更新預期短語或JSON斷言、 `excerpt.sha256_16`和`backs`如果適用）。如果提供者沒有探測器，請新增探測器。使用公共GET存取提供者自己的網域上的頁面或API。如果今天的來源與目錄相矛盾並且修復必須等待，請不要更改`backs`來隱藏它。在問題和PR描述中這麼說。如果在問題結束後偵測器仍然偵測到相同的更改，則偵測器會評論偵測器仍然看到舊的基線。
 5. 運行兩項檢查。
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. 打開PR並將`Closes #<issue>`添加到其描述中。

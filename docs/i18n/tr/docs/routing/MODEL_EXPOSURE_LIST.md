@@ -64,7 +64,7 @@ Bu sayfadaki diğer listeler gibi yalnızca reklamı değiştirir: her gizli kim
 
 ## Model adlarındaki sağlayıcı (`catalogProviderInName`)
 
-Yalnızca bir modelin `name` gösteren ve bu nedenle bir satırın hangi sağlayıcıya (#20369, #4516) yönlendirildiğini söyleyemeyen istemciler için varsayılan olarak `false` olan isteğe bağlı bir boole değeri. `true` olduğunda, genel listedeki her sağlayıcı satırının `name` ` · <Provider>` ile biter, örneğin `Claude Haiku 5.5 · OpenRouter`. Bu etiketin varsayılan olan `MODEL_CATALOG_INCLUDE_NAMES` bayrağının etkinleştirilmesi gerekir. Bu bayrak devre dışı bırakıldığında, listeleme `name` her satırdan kaldırır, böylece `catalogProviderInName` doğru olsa bile sonek görünmez.
+Yalnızca bir modelin `name` gösteren ve bu nedenle bir satırın hangi sağlayıcıya (#20369, #4516) yönlendirildiğini söyleyemeyen istemciler için varsayılan olarak `false` olan isteğe bağlı bir boole değeri. `true` olduğunda, genel listedeki her sağlayıcı satırının `name` bir boşlukla ve ardından `· <Provider>` ile biter, örneğin `Claude Haiku 5.5 · OpenRouter`. Bu etiketin varsayılan olan `MODEL_CATALOG_INCLUDE_NAMES` bayrağının etkinleştirilmesi gerekir. Bu bayrak devre dışı bırakıldığında, listeleme `name` her satırdan kaldırır, böylece `catalogProviderInName` doğru olsa bile sonek görünmez.
 
 Aç/kapat** Ayarlar → Yönlendirme → Modeller API listesi** veya `PATCH /api/settings {"catalogProviderInName": true}` ile.
 

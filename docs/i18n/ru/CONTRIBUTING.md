@@ -166,7 +166,7 @@ refactor(db): консолидировать таблицы ограничени
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -212,9 +212,9 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 - `npm run test:coverage` очищает `coverage/` перед запуском `c8`. Он измеряет покрытие источника для основного набора модульных тестов, исключает `tests/**` и включает `open-sse/**`.
 - Его флаги `--check-coverage` обеспечивают 60% statements/lines/functions/branches. Это абсолютный нижний предел жесткого правила 9 в [`AGENTS.md`](../../../AGENTS.md), а не полоса, которая определяет запрос на включение.
-- Полоса блокировки — это храповик покрытия: метрики `coverage.*` в [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), оцененные по CI** Покрытие** проверять. Считайте текущие значения из этого файла, а не из документа: в релизе они ужесточены с помощью `npm run quality:ratchet -- --update`. Пробег, преодолевший 60%-ный этаж, все равно может выйти из строя.
+- Полоса блокировки — это храповик покрытия: метрики `coverage.*` в [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), оцененные по CI** Покрытие** проверять. Считайте текущие значения из этого файла, а не из документа: в релизе они ужесточены с помощью `npm run quality:ratchet -- --update`. Пробег, преодолевший 60%-ный уровень, все равно может выйти из строя.
 - На типичной машине разработки монолитный `npm run test:coverage` может не завершиться. Весь пакет записывает десятки гигабайт необработанного покрытия V8, а `c8` сворачивает все это в конце выполнения. CI не запускает это таким образом. Каждый сегмент подразделения складывает свое собственное покрытие, а задание «Покрытие» объединяет результаты сегментов в один отчет ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), разделы «Покрытие единицы: объединено для каждого сегмента» и «Храповик покрытия выполняется в `test-coverage`»).
-- Чтобы прочитать результат, определяющий запрос на включение, откройте его** Покрытие** проверять. Сводка задания содержит отчет о покрытии и результат храповика, а артефакт `coverage-report` содержит `coverage-summary.json` и `coverage-report.md`. Задание запускается только тогда, когда каждый фрагмент модуля запущен и прошел. В черновом запросе на включение, в запросе на включение CI классифицируется как не имеющий изменений кода или после красного сегмента,** Покрытие** отображается как пропущенный, без сводки или артефакта. В запросе на извлечение без черновика, который изменяет код и был открыт из ветки этого репозитория,** Комментарий к покрытию PR** job публикует отчет в виде комментария. Когда покрытие не запускалось, в этом комментарии говорится, что артефакт покрытия недоступен.
+- Чтобы прочитать результат, который определяет запрос на включение, откройте его** Покрытие** проверять. Сводка задания содержит отчет о покрытии и результат храповика, а артефакт `coverage-report` содержит `coverage-summary.json` и `coverage-report.md`. Задание запускается только тогда, когда каждый фрагмент модуля запущен и пройден. В черновом запросе на включение, в запросе на включение CI классифицируется как не имеющий изменений кода или после красного сегмента,** Покрытие** отображается как пропущенный, без сводки или артефакта. В запросе на извлечение без черновика, который изменяет код и был открыт из ветки этого репозитория,** Комментарий к покрытию PR** job публикует отчет в виде комментария. Когда покрытие не запускалось, в этом комментарии говорится, что артефакт покрытия недоступен.
 - Если PR меняет производственный код в `src/`, `open-sse/`, `electron/` или `bin/`, он должен добавить или обновить автоматические тесты в том же PR
 - `npm run coverage:report` распечатывает подробный пофайловый отчет из последнего прогона покрытия.
 - `npm run test:coverage:legacy` сохраняет старую метрику для исторического сравнения
@@ -222,9 +222,9 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### Требования к запросу на включение
 
-Прежде чем открывать PR, используйте [«Золотой путь вклада»](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), чтобы запустить сфокусированный цикл для того, что вы изменили. Полный набор модулей (сегментированный в CI, см. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, минимальный уровень покрытия и храповик (см. «Примечания о покрытии» выше), а также производственная сборка являются ответственностью CI— запускающий их локально, не добавляет никакого сигнала, который проверки PR уже не дадут вам, а на небольших машинах это может перегрузить хост (#8084):
+Прежде чем открывать PR, используйте [Золотой путь вклада](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), чтобы запустить сфокусированный цикл для того, что вы изменили. Полный набор модулей (сегментированный в CI, см. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, минимальный уровень покрытия и храповик (см. «Примечания о покрытии» выше), а также производственная сборка являются ответственностью CI— запускающий их локально, не добавляет никакого сигнала, который проверки PR уже не дадут вам, а на небольших машинах это может перегрузить хост (#8084):
 
-- Запустите тестовые файлы, соответствующие вашим изменениям: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Запустите тестовые файлы, соответствующие вашим изменениям: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Запустить `npm run lint`
 - Включайте или обновляйте автоматические тесты в одном и том же PR при каждом изменении производственного кода.
 - В файлах `node:test` поместите каждый `await` верхнего уровня (например, `await import(...)`) перед первым `test()` / `describe()`: в `--test-force-exit` тесты, зарегистрированные после него, никогда не смогут выполняться автоматически (#18045; принудительно выполняется `npm run check:test-tla-order`).
@@ -236,7 +236,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - Переводчики провайдеров и конвертация форматов
 - Ограничение скорости, автоматический выключатель и устойчивость
 - Семантический кеш, идемпотентность, отслеживание прогресса
-- Операции и схема базы данных (21 модуль DB )
+- Операции и схема базы данных
 - потоки OAuth и аутентификация
 - Проверка конечной точки API (Zod v4)
 - Инструменты сервера MCP и обеспечение соблюдения границ
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -403,7 +403,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Откройте PR и добавьте `Closes #<issue>` в его описание.

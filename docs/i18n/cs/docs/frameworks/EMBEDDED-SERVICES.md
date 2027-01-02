@@ -230,12 +230,12 @@ Nainstalujte 9Router z npm. Vytvoří `DATA_DIR/services/9router/` s vlastním `
 
 **Odpovědi:**
 
-| Postavení | Popis                                                           |
-| --------- | --------------------------------------------------------------- |
-| `200`     | `{ ok: true, installedVersion: "x.y.z", path: "..." }`          |
-| `400`     | Neplatné tělo požadavku (selhání ověření Zod )                  |
-| `409`     | Již se instaluje (zámek držen)                                  |
-| `500`     | Instalace npm se nezdařila — viz `message` pro přátelskou chybu |
+| Postavení | Popis                                                    |
+| --------- | -------------------------------------------------------- |
+| `200`     | `{ ok: true, installedVersion: "x.y.z", path: "..." }`   |
+| `400`     | Neplatné tělo požadavku (selhání ověření Zod )           |
+| `409`     | Již se instaluje (zámek držen)                           |
+| `500`     | npm install selhalo — viz `message` pro přátelskou chybu |
 
 **Poznámky:** Používá `execFile('npm', [...])` — bez shellu, bez interpolace (tvrdé pravidlo #13). chyby EACCES se zobrazí jako přátelské zprávy.
 
@@ -243,7 +243,7 @@ Nainstalujte 9Router z npm. Vytvoří `DATA_DIR/services/9router/` s vlastním `
 
 #### `POST /api/services/9router/start`
 
-Spusťte 9 Router. Registruje supervizora, pokud ještě není zaregistrován, a poté zavolá `supervisor.start()`. Idempotentní, když už běží.
+Spusťte 9 Router. Zaregistruje supervizora, pokud ještě není zaregistrován, a zavolá `supervisor.start()`. Idempotentní, když už běží.
 
 **Tělo požadavku:** žádný
 
@@ -288,7 +288,7 @@ Pěkně zastavte 9Router. Odešle SIGTERM, počká 15 s, pak SIGKILL pokud je st
 
 #### `POST /api/services/9router/restart`
 
-Ekvivalent `stop()` a pak `start()` pod provozním zámkem.
+Ekvivalent `stop()` pak `start()` pod zámkem operace.
 
 **Tělo požadavku:** žádný
 
@@ -432,7 +432,7 @@ CLIProxyAPI má stejný tvar koncového bodu jako 9Router mínus `rotate-key` pl
 | `POST` | `/api/services/cliproxy/restart`    | Restartujte CLIProxyAPI             |
 | `POST` | `/api/services/cliproxy/update`     | Aktualizujte na novější verzi       |
 | `GET`  | `/api/services/cliproxy/status`     | Živý stav + DB (bez `apiKeyMasked`) |
-| `POST` | `/api/services/cliproxy/auto-start` | Přepnout automatické spuštění       |
+| `POST` | `/api/services/cliproxy/auto-start` | Přepnout automatické spouštění      |
 
 Sdílený koncový bod `GET /api/services/{name}/logs` (viz §4.1) funguje pro všechny čtyři služby pomocí dynamického segmentu `[name]`.
 
@@ -450,7 +450,7 @@ Mux má stejný tvar koncového bodu jako CLIProxyAPI — no `rotate-key` route 
 | `POST` | `/api/services/mux/restart`    | Restartujte Mux                      |
 | `POST` | `/api/services/mux/update`     | Aktualizujte na novější verzi npm    |
 | `GET`  | `/api/services/mux/status`     | Živý stav + DB                       |
-| `POST` | `/api/services/mux/auto-start` | Přepnout automatické spuštění        |
+| `POST` | `/api/services/mux/auto-start` | Přepnout automatické spouštění       |
 
 ---
 
@@ -466,10 +466,20 @@ Bifrost je backend relé Go AI brány (`@maximhq/bifrost`). Používá stejný t
 | `POST` | `/api/services/bifrost/restart`    | Restartujte Bifrost                                                   |
 | `POST` | `/api/services/bifrost/update`     | Aktualizujte na novější verzi                                         |
 | `GET`  | `/api/services/bifrost/status`     | Živý stav + DB                                                        |
-| `POST` | `/api/services/bifrost/auto-start` | Přepnout automatické spuštění                                         |
+| `POST` | `/api/services/bifrost/auto-start` | Přepnout automatické spouštění                                        |
 | `GET`  | `/api/services/bifrost/logs`       | SSE log tail (prostřednictvím sdílené dynamické trasy `[name]/logs` ) |
 
 **Vedení kabeláže:** Když není `BIFROST_BASE_URL` nastaveno a je spuštěna dozorovaná instance Bifrost, `getBifrostRoutingConfig()` (v `routingBackend.ts`) automaticky použije `http://127.0.0.1:{port}` jako základ přenosu URL. Explicitní `BIFROST_BASE_URL` env má vždy přednost.
+
+**Požadavky, které zůstávají v nativním kanálu:** Bifrost si vybere svůj vlastní účet poskytovatele. Požadavky, které potřebují účet nebo záznamy OmniRoute, obsluhuje OmniRoute sám. Na `/v1/chat/completions` a `/v1/messages` nesou záhlaví `X-Routing-Fallback: bifrost-ineligible`, také když `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- je zapnutý přepínač redakce (požadavek PII, odpověď PII nebo pověření);
+- je aktivní globální hák předběžného požadavku nebo plugin;
+- klíč má odhlášení nebo požadavek nese `x-omniroute-no-log`;
+- model je combo nebo `auto` route, nebo klíč nebo požadavek opravuje jiný model;
+- klíč API má povolené nebo preferované účty, odchozí proxy, fondy kvót, limit na simultánní relace, rozpočet (jeho vlastní, jeho skupiny nebo jeho týmu), limit tokenů nebo minutovou či měsíční kvótu klíčů.
+
+Takový požadavek vyžaduje účet poskytovatele v OmniRoute; účet, který existuje pouze v konfiguraci Bifrost, jej neobsluhuje. Před zavoláním postranního vozíku se kontrolují modely, koncové body, plán a limity požadavků klíče.
 
 ---
 
@@ -489,7 +499,7 @@ open-wa (`@open-wa/wa-automate`) řídí bezhlavou instanci Chromium (prostředn
 | `POST` | `/api/services/openwa/restart`    | Restartujte open-wa                                                   |
 | `POST` | `/api/services/openwa/update`     | Aktualizujte na novější verzi                                         |
 | `GET`  | `/api/services/openwa/status`     | Živý stav + DB                                                        |
-| `POST` | `/api/services/openwa/auto-start` | Přepnout automatické spuštění                                         |
+| `POST` | `/api/services/openwa/auto-start` | Přepnout automatické spouštění                                        |
 | `GET`  | `/api/services/openwa/logs`       | SSE log tail (prostřednictvím sdílené dynamické trasy `[name]/logs` ) |
 
 **klíč API :** vloženo jako `WA_KEY` — open-wa je generické přepsání `WA_*` -prefixed env mapuje na volbu `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, ověřeno proti nainstalovanému balíčku 4.76.0). Předpona `ow_` při generování pomocí `generateServiceApiKey()`. open-wa přečte klíč zpět z hlavičky `key`/`api_key` HTTP (nikoli `Authorization: Bearer`); `/api-docs*` je výslovně vyjmuto z kontroly (`setupAuthenticationLayer` v `dist/cli/server.js`), takže sonda stavu nepotřebuje žádnou hlavičku ověření.
@@ -510,7 +520,7 @@ LLMLingua je prompt-compression sidecar wrapping `@atjsh/llmlingua-2` (skutečn�
 | `POST` | `/api/services/llmlingua/restart`              | Restartujte postranní vozík                                              |
 | `POST` | `/api/services/llmlingua/update`               | Aktualizujte na novější verzi balíčku                                    |
 | `GET`  | `/api/services/llmlingua/status`               | Živý stav + DB                                                           |
-| `POST` | `/api/services/llmlingua/auto-start`           | Přepnout automatické spuštění                                            |
+| `POST` | `/api/services/llmlingua/auto-start`           | Přepnout automatické spouštění                                           |
 | `POST` | `/api/services/llmlingua/auto-restart-adopted` | Přepnout automatické restartování přijaté (již existující) instance      |
 | `GET`  | `/api/services/llmlingua/logs`                 | SSE log tail (prostřednictvím sdílené dynamické trasy `[name]/logs` )    |
 
@@ -532,7 +542,7 @@ sing-box má stejný tvar koncového bodu jako Mux — bez trasy `rotate-key`, b
 | `POST` | `/api/services/singbox/restart`              | Restartujte sing-box                                                  |
 | `POST` | `/api/services/singbox/update`               | Re-verify/reinstall připnuté uvolnění                                 |
 | `GET`  | `/api/services/singbox/status`               | Živý stav + DB                                                        |
-| `POST` | `/api/services/singbox/auto-start`           | Přepnout automatické spuštění                                         |
+| `POST` | `/api/services/singbox/auto-start`           | Přepnout automatické spouštění                                        |
 | `POST` | `/api/services/singbox/auto-restart-adopted` | Přepnout automatický restart pro přijatý (již existující) proces      |
 | `GET`  | `/api/services/singbox/logs`                 | SSE log tail (prostřednictvím sdílené dynamické trasy `[name]/logs` ) |
 
@@ -558,7 +568,7 @@ Tento proxy:
 
 Upgrady WebSocket pro embedded dashboard jsou řešeny doprovodným serverem na vyhrazeném portu (viz `src/lib/services/embedWsProxy.ts`). Každá aktualizace je autorizována před otevřením tunelu se stejnými pravidly jako HTTP embed route: peer musí mít zpětnou smyčku bez hlavičky pro předávání zpětného proxy, `Origin` prohlížeče musí být původem řídicího panelu (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` rozšiřují výchozí nastavení zpětné smyčky) a volající potřebuje relaci řídicího panelu nebo klíč API v rozsahu správy, pokud není zakázáno přihlášení k řídicímu panelu.
 
-**Zabezpečení:** Vložené proxy trasy jsou klasifikovány pod `LOCAL_ONLY_API_PREFIXES` a lze je získat pouze ze zpětné smyčky. Útočník, který získá JWT prostřednictvím tunelu Cloudflare/Ngrok nemůže proxy do embedded služeb.
+**Zabezpečení:** Vložené proxy trasy jsou klasifikovány pod `LOCAL_ONLY_API_PREFIXES` a lze se k nim dostat pouze ze zpětné smyčky. Útočník, který získá JWT prostřednictvím tunelu Cloudflare/Ngrok nemůže proxy do embedded služeb.
 
 ---
 

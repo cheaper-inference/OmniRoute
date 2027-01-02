@@ -4,13 +4,15 @@
 
 ---
 
-> **Ghim lưu lượng đi ra vào một họ IP duy nhất — `auto`, `ipv4` hoặc `ipv6` — theo từng proxy, để kết nối đầu ra chỉ hỗ trợ IPv6 không bao giờ âm thầm rò rỉ trở lại IPv4.**
+> **Ghim lưu lượng truy cập đi ra ngoài vào một họ IP duy nhất — `auto`, `ipv4` hoặc `ipv6` — trên mỗi proxy, do đó, một đầu ra IPv6-only không bao giờ âm thầm rò rỉ trở lại IPv4.**
 
-> **Nguồn chuẩn:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute cho phép mỗi proxy mang một **chỉ thị họ địa chỉ cho lưu lượng đi ra**. Theo mặc định, hệ điều hành chọn IPv4 hoặc IPv6 (ngăn xếp kép, "Happy Eyeballs"). Khi bạn đặt chỉ thị thành `ipv4` hoặc `ipv6`, OmniRoute sẽ ghim mọi kết nối qua proxy đó vào họ đã chọn và **đóng khi lỗi** thay vì chuyển sang họ còn lại.
+> **Nguồn của sự thật:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Trang này mô tả chỉ thị là gì, tại sao nó tồn tại, nơi bạn cấu hình nó và cách môi trường chạy phân giải nó.
+OmniRoute cho phép mỗi proxy mang một** chỉ thị đi ra địa chỉ gia đình** . Theo mặc định OS chọn IPv4 hoặc IPv6 (ngăn xếp kép, "Happy Eyeballs"). Khi bạn đặt lệnh thành `ipv4` hoặc `ipv6`, OmniRoute sẽ ghim mọi kết nối thông qua proxy đó tới họ đã chọn và** không đóng được** thay vì quay lại với gia đình khác.
+
+Trang này ghi lại chỉ thị là gì, tại sao nó tồn tại, nơi bạn định cấu hình nó và cách thời gian chạy giải quyết nó.
 
 ---
 

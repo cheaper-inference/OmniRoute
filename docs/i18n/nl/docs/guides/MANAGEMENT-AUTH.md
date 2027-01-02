@@ -31,32 +31,34 @@ Gerelateerd: [Remote Mode](./REMOTE-MODE.md) (hoe `oma_live_…` wordt aangemaak
 
 ## Scope-matrices
 
-API-sleutelbeheer-scopes en toegangstoken-scopes zijn verschillende vocabulaires.
-MCP-tool-scopes zijn een derde vocabulaire, gecontroleerd met `scopeMatches` in plaats van
-een van de functies in de onderstaande tabellen. Naast elkaar:
-[Drie scope-namespaces](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Bereiken voor API-sleutelbeheer en toegangstokenbereiken zijn verschillende vocabulaires. MCP toolscopes zijn een derde vocabulaire, gecontroleerd met `scopeMatches` in plaats van een van beide functies in de onderstaande tabellen. Naast elkaar: [drie bereiknaamruimten](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Toegangstoken-scopes (`oma_live_…`)
+### Toegangstokenbereiken (`oma_live_…`)
 
-| Scope   | Typische bewerkingen                                                             |
-| ------- | -------------------------------------------------------------------------------- |
-| `read`  | Lijst-/status-GETs die de token mag zien                                         |
-| `write` | Mutaties (aanmaken/bijwerken/verwijderen) onder admin                            |
-| `admin` | Volledige externe CLI / verbindingstoken (wachtwoord-bootstrap-standaarden hier) |
+| Domein  | Typische operaties                                                             |
+| ------- | ------------------------------------------------------------------------------ |
+| `read`  | List/status GETs dat het token mag zien                                        |
+| `write` | Mutaties (create/update/delete) hieronder admin                                |
+| `admin` | Volledige externe CLI / connect-token (wachtwoord-bootstrap is hier standaard) |
 
-Een token met `read` kan geen `write`-route aanroepen. Vorm van runtime-bericht:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Een token met `read` kan geen `write` route aanroepen. Runtime-berichtvorm: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API-sleutelbeheer-scopes
+Voor deze veranderingen is `admin` nodig (`src/server/authz/accessScopes.ts` heeft de volledige lijst):
 
-| Scope    | Betekenis                                                               |
-| -------- | ----------------------------------------------------------------------- |
-| (geen)   | Alleen inferentie. Beheerroutes retourneren 403.                        |
-| `manage` | Beheer-API (zelfde poort als `requireManagementAuth` API-sleutelbranch) |
-| `admin`  | Voldoet ook aan `hasManageScope` (behandeld als beheer-capabel)         |
+- providerverbindingen (`/api/providers`) en aangepaste providerknooppunten (`/api/provider-nodes`);
+- API sleutels (`/api/keys`);
+- CLI-configuratie geschreven op de serverhost (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` en `backups`);
+- een nieuw adres voor een proxy of een log-exportbestemming die de opgeslagen referenties behoudt. Met `write` verzendt u de referentie opnieuw in hetzelfde verzoek. Een relais behoudt altijd zijn token, dus een nieuw adres daarvoor heeft `admin` nodig.
 
-Schakel `manage` in op de sleutel in de API Keys / API Manager UI. Hergebruik geen
-chatclient-sleutel voor automatisering, tenzij u die scope opzettelijk hebt toegekend.
+### Bereik van API-sleutelbeheer
+
+| Domein   | Betekenis                                                              |
+| -------- | ---------------------------------------------------------------------- |
+| (geen)   | Alleen gevolgtrekking. Beheerroutes retourneren 403.                   |
+| `manage` | Beheer API (dezelfde poort als `requireManagementAuth` API-sleuteltak) |
+| `admin`  | Voldoet ook aan `hasManageScope` (beschouwd als managementbekwaam)     |
+
+Schakel `manage` in op de sleutel in API Keys / API Manager UI. Gebruik een chatclientsleutel niet opnieuw voor automatisering, tenzij u deze ruimte bewust hebt toegestaan.
 
 ---
 

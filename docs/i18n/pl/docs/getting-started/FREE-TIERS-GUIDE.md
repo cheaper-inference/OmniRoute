@@ -27,7 +27,7 @@ Dostawcy ci mają cykliczną, pozbawioną klucza lub nieograniczoną ścieżkę 
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 i inne                                                          | Audytowany katalog szacuje, że współdzielona miesięczna pula tokenów wynosi 25 000 tokenów                                 | przepływ OAuth/account ; ToS oznaczył `avoid` w katalogu                    |
 | **Zapylenia**     | Aktualny zestaw modeli bezkluczykowych; niektóre poprzednie modele zostały wycofane lub wymagany jest klucz | Bezkluczykowy; brak opublikowanego limitu tokenów                                                                          | Brak danych uwierzytelniających dostawcy w przypadku modeli bezkluczykowych |
 | **Cloudflare AI** | Katalog pracowników AI                                                                                      | Zbadane szacunki puli ~ 23M tokens/month na podstawie opublikowanych jednostek użytkowania (katalog zbadany 23.11.2026 r.) | konto Cloudflare i dane uwierzytelniające API                               |
-| **Gemini**        | Gemini Rodzina Flash                                                                                        | Zmienne limity stawek project/model ; w nagłówku nie jest zawarta żadna stała miesięczna dotacja na tokeny                 | Google AI Studio klucz API ; sprawdź aktywne limity projektu                |
+| **Gemini**        | rodzina Gemini Flash                                                                                        | Zmienne limity stawek project/model ; w nagłówku nie jest zawarta żadna stała miesięczna dotacja na tokeny                 | Google AI Studio klucz API ; sprawdź aktywne limity projektu                |
 | **Groq**          | modele Llama, GPT-OSS i Qwen                                                                                | Skontrolowane szacunki puli ~ 24M tokens/month (4 limity na model, katalog skontrolowany 23.11.2026 r.)                    | Groq API klucz; obowiązują limity stawek                                    |
 
 ### Dotacje rejestracyjne i kredyty specyficzne dla dostawcy
@@ -45,8 +45,8 @@ Dostawcy ci oferują dotacje rejestracyjne lub kredyty promocyjne, z zastrzeżen
 
 Ci dostawcy mają** darmowe poziomy** z określonymi limitami:
 
-| Dostawca                      | Bezpłatny limit                                                                                       | Modele                                   | Najlepsze dla |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------- |
+| Dostawca                      | Bezpłatny limit                                                                                       | Najlepsze dla                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | **modele GitHub**             | Zbadane szacunki wspólnej puli ~ 18M tokens/month                                                     | Szeroka ocena modelu                     |
 | **Przytulanie Twarzy**        | Mała, cykliczna miesięczna pula                                                                       | Eksperymenty i różnorodność modeli       |
 | **darmowe modele OpenRouter** | Wspólna pula ograniczona żądaniami; opcjonalne jednorazowe doładowanie zwiększa świadczenie cykliczne | Szeroki katalog zastępczy                |

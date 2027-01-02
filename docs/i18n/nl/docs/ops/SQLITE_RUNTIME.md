@@ -103,13 +103,9 @@ Implementatie:
 
 ## Topologie met één schrijver (HA niet ondersteund)
 
-De bovenstaande fallbackketen voor stuurprogramma's wordt nog steeds in **één proces** uitgevoerd. Standaard is SQLite
-in OmniRoute een systeem met **één schrijver**:
+De terugvalketen van de driver hierboven loopt nog steeds naar binnen** één proces** . Standaard SQLite OmniRoute is a** enkele schrijver** :
 
-- Koppel niet twee OmniRoute-replica's aan hetzelfde `storage.sqlite`-bestand.
-- Een herstart van een container, een Recreate-deployment, een OOM-kill of een HEALTHCHECK-herstart beëindigt
-  elke actieve SSE-sessie. Het standaardpad voert geen sessiedrain uit.
-- Livenesscontrole door een orchestrator die een trage `/healthz` als dood beschouwt, beëindigt de enige
-  replica. Geef de voorkeur aan TCP-liveness + HTTP `/healthz`-readiness. Zie de
-  [Docker-handleiding — beschikbaarheid](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  en [aanbevelingen voor Kubernetes-probes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Voeg geen twee OmniRoute replica's toe aan hetzelfde `storage.sqlite` bestand.
+- Bij een nieuwe installatie en na een upgrade wordt de database aangemaakt of gemigreerd door het eerste proces dat de database opent. Elk ander OmniRoute proces op dezelfde machine dat het ondertussen opent, bijvoorbeeld een editor met `omniroute --mcp`, registreert dat het wacht en gaat door wanneer het eerste eindigt. Als het eerste proces sterft, neemt het volgende het onmiddellijk over. Als het nog leeft maar niet binnen 10 minuten klaar is, stopt het wachtproces met een foutmelding. Het wachten gebruikt een leeg bestand naast de database, `storage.sqlite.migration-lock`. Laat dat bestand op zijn plaats.
+- Een containerherstart, Recreate-implementatie, OOM-kill of HEALTHCHECK herstart laat elke SSE-sessie tijdens de vlucht vallen. Er is geen sessiedrain op het voorraadpad.
+- De levendigheid van een orkestrator die een langzame `/healthz` als dood behandelt, zal de enige replica doden. Geef de voorkeur aan TCP levendigheid + HTTP `/healthz` gereedheid. Zie [Docker Guide — beschikbaarheid](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) en [aanbevelingen voor Kubernetes-sondes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

@@ -9,43 +9,33 @@ OmniRoute-komprimering er bygget op omkring engine-kontrakter. En tilstand kan k
 
 ## Tilstande
 
-| Tilstand     | Motorsti                                                                                               | Tilsigtet input                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `off`        | ingen                                                                                                  | Nøjagtig bevarelse af prompten                          |
-| `lite`       | Caveman lite-hjælpere                                                                                  | Lavrisikooprydning, der altid er aktiveret              |
-| `standard`   | Caveman                                                                                                | Komprimering af prompts i naturligt sprog               |
-| `aggressive` | Caveman + historik-/værktøjsopsummerere                                                                | Lange chatsessioner                                     |
-| `ultra`      | Caveman + beskæringshjælpere                                                                           | Genopretning ved kontekstgrænsen                        |
-| `rtk`        | RTK                                                                                                    | Output fra terminal, shell, build, test og git          |
-| `omniglyph`  | OmniGlyph                                                                                              | Kontekst som billede via udbyderens native kanal        |
-| `stacked`    | Pipeline. Standardrækkefølgen for anmodninger er `session-dedup -> lite`. `rtk -> caveman` er valgfri. | Blandede værktøjslogfiler og prosa, maksimal besparelse |
+| Mode         | Motorvej                                                                                   | Tilsigtet input                                         |
+| ------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `off`        | ingen                                                                                      | Præcis hurtig bevaring                                  |
+| `lite`       | Caveman lite hjælpere                                                                      | Altid oprydning med lav risiko                          |
+| `standard`   | Hulemand                                                                                   | Naturlig sprog prompt kondensering                      |
+| `aggressive` | Caveman + history/tool opsummerere                                                         | Lange chatsessioner                                     |
+| `ultra`      | Caveman + beskæringshjælpere                                                               | Gendannelse af kontekstgrænse                           |
+| `rtk`        | RTK                                                                                        | Terminal, shell, build, test og git output              |
+| `omniglyph`  | OmniGlyph                                                                                  | Kontekst-som-billede på den oprindelige udbyder-ledning |
+| `stacked`    | Konfigureret pipeline. Den seedede Standard Savings-profil bruger `session-dedup -> lite`. | Blandede værktøjslogs og prosa, max besparelser         |
 
-### OmniGlyph-komprimeringsprofiler
+### OmniGlyph kompressionsprofiler
 
-`omniglyph`-motoren (pakken `omniglyph`, 1.4.0+) accepterer en navngivet semantisk profil, der indstilles
-globalt via `omniglyph.profile` i komprimeringsindstillingerne eller pr. trin via
-trin-konfigurationen i den stablede pipeline:
+`omniglyph` motoren (pakke `omniglyph`, 1.4.0 +) accepterer en navngivet semantisk profil, indstillet globalt gennem `omniglyph.profile` i kompressionsindstillingerne eller pr. trin gennem den stablede pipelines trinkonfiguration:
 
-| Profil        | Grænse                                                                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Standard. Den politik, som de offentliggjorte målinger målte — gengiver system, værktøjsdokumentation og tæt historik som billeder |
-| `balanced`    | Bevarer aktiv tilstand i nativ form, beskytter de seneste 8 dialogrunder og sammenfatter ældre afsluttet historik                  |
-| `coding-safe` | Bevarer autoritet, værktøjsskemaer og aktivt værktøjsoutput i nativ form og beskytter de seneste 12 dialogrunder                   |
-| `passthrough` | Videresender uden transformation; motoren springes over                                                                            |
+| Profil        | Grænse                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Misligholdelse. Politikken de offentliggjorte kvitteringer målte —-billedsystem, værktøjsdokumenter og tæt historie |
+| `balanced`    | Holder live state native, beskytter de sidste 8 drejninger, kollapser ældre lukket historie                         |
+| `coding-safe` | Bevarer autoritet, værktøjsskemaer og live værktøjsoutput native, beskytter de sidste 12 drejninger                 |
+| `passthrough` | Ruter uden transformation; motoren springes over                                                                    |
 
-Profilen er et **loft, ikke et gulv**: `mergeCompressionProfileOptions` i pakken
-forhindrer en tilsidesættelse fra den kaldende part i at genåbne en tabsgivende kanal, som profilen har lukket, så en konfiguration pr. trin som
-`preserveSystemPrompt: false` ikke kan genaktivere systemkomprimering under `coding-safe`.
+Profilen er en** loft, ikke et gulv** : `mergeCompressionProfileOptions` i pakken nægter at lade en opkalds tilsidesætte genåbne en tabsgivende bane profilen lukket, så en per-trin `preserveSystemPrompt: false` kan ikke genaktivere systemkomprimering under `coding-safe`.
 
-Målt på denne kodebase hæver `coding-safe` og `balanced` `minCompressChars` til dens
-maksimumværdi og bevarer system, værktøjsskemaer og værktøjsresultater i nativ form, så en session, der endnu ikke har
-akkumuleret historik, stopper ved `below_min_chars`, og motoren transformerer intet. Derfor
-er standarden `aggressive` frem for den sikreste profil.
+Målt på denne kodebase: `coding-safe` og `balanced` hæver `minCompressChars` til sit maksimum og beholder system, værktøjsskemaer og værktøjsresultater native, så en session, der endnu ikke har akkumuleret historie, stopper ved `below_min_chars`, og motoren transformerer intet. Derfor er standarden `aggressive` i stedet for den sikreste profil.
 
-Pakken bestemmer selv sit modelomfang og sin profil ud fra sin miljøkonfiguration.
-OmniRoute uddelegerer aldrig beslutningen: adapteren fastlåser modelbegrænsningen til pakkens
-mest restriktive omfang, så værtsmiljøets indstillinger kun kan indsnævre listen over tilladte modeller og aldrig
-udvide den ud over OmniRoutes dokumenterede målinger.
+Pakken løser sit eget modelomfang og profil fra sin miljøkonfiguration. OmniRoute uddelegerer aldrig beslutningen: Adapteren fastgør modelporten til pakkens mest restriktive omfang, så værtsmiljøindstillinger kan kun indsnævre tilladelseslisten, aldrig udvide den forbi OmniRoute målte kvitteringer.
 
 ## Motorregister
 
@@ -53,7 +43,7 @@ Registret bor i `open-sse/services/compression/engines/registry.ts`. Motorer afs
 
 - `id`: stabilt motor-id såsom `caveman` eller `rtk`
 - `apply(text, config)`: ældre eksekveringssti brugt af stablede pipelines
-- `compress(input, config)`: primær udførelsessti, der returnerer tekst + -statistik
+- `compress(input, config)`: primær udførelsessti, der returnerer tekst +-statistik
 - `getConfigSchema()`: returnerer den JSON-skema-lignende form af gyldig konfiguration
 - `validateConfig(config)`: returnerer `{ valid, errors[] }`
 
@@ -63,7 +53,7 @@ Registrering bruger `registerCompressionEngine(engine)` (eller `registerEngine` 
 
 ### MCP beskrivelse komprimering (relateret)
 
-Et separat register komprimerer metadata MCP -værktøjsbeskrivelse på registreringsniveau — se `open-sse/mcp-server/descriptionCompressor.ts` og [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Det genbruger Caveman-regler, men opererer på værktøjsmetadata, ikke anmodningsnyttelast.
+Et separat register komprimerer metadata MCP-værktøjsbeskrivelse på registreringsniveau — se `open-sse/mcp-server/descriptionCompressor.ts` og [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Det genbruger Caveman-regler, men opererer på værktøjsmetadata, ikke anmodningsnyttelast.
 
 ### Ekstra indbyggede motorer
 
@@ -77,18 +67,19 @@ Ud over Caveman, RTK og LLMLingua-2 sender registreringsdatabasen adskillige spe
 | session-dedup   | `session-dedup`  | Indholdsadresseret cross-turn deduplication (TokenMizer-inspireret): fjerner tekst, der allerede er set i tidligere vendinger i samme session.                                                                     |
 | læse-livscyklus | `read-lifecycle` | Opt-in, standard fra. Skjuler et læseværktøjsresultat til en kort stub, når en strengt senere Read/Write rører den samme sti. Lossy og semantisk: den omskriver en besked en tidligere tur, der allerede er sendt. |
 
-**CCR retrieve-protokol instruktion (#8033):** første gang CCR erstatter ≥ 1 blok i en anmodning, sætter motoren en enkelt, idempotent `system` -meddelelse (førende med `[CCR protocol]` vagtposten), der lærer den, der ringer, markøren → værktøjskontrakten: hvad en `[CCR retrieve hash=<24hex> chars=N]` markør betyder, at hashen skal kopieres ordret (alle 24 hex-tegn — fejlkopier er sandsynligt årsagen til, at der ikke er fundet en fejl-kopi) `[dedup:ref sha=...]` markør betyder "se tilbage i historien", ikke "kald værktøjet". Sedlen er injiceret** kun når opkalderens annoncerede `tools[]` beviser, at den faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en almindelig OpenAI-kompatibel opkalder uden det værktøj modtager aldrig en instruktion om at kalde noget, den ikke kan nå. Idempotens håndhæves ved at scanne beskedhistorikken for vagtposten før indsprøjtning, så multi-turn-anmodninger (som afspiller tidligere beskeder) stables ikke sedlen én gang pr.
+**CCR retrieve-protokol instruktion (#8033):** når komprimering efterlader en markør i en anmodning, i en besked eller inde i en Claude `tool_result`, tilføjer pipelinen en enkelt, idempotent systemnote (førende med `[CCR protocol]` sentinel). Et Claude Messages legeme får det i slutningen af `system`-feltet på øverste niveau; andre organer får en ledende `system` besked. Den første markør i en samtale ændrer derfor starten på prompten og koster én prompt-cache miss. Noten lærer den, der ringer, markørens → værktøjskontrakt: hvad en `[CCR retrieve hash=<24hex> chars=N]` markør betyder, at hashen skal kopieres ordret (alle 24 hex-tegn — forkert kopierede hashes er den sandsynlige årsag til "blok ikke fundet"-misser), og at en `[dedup:ref sha=...]` markør betyder "se tilbage i historien", ikke "kald værktøjet". Sedlen er injiceret** kun når opkalderens annoncerede `tools[]` beviser, at den faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en almindelig OpenAI-kompatibel opkalder uden det værktøj modtager aldrig en instruktion om at kalde noget, den ikke kan nå. Idempotens håndhæves ved at scanne beskedhistorikken for vagtposten før indsprøjtning, så multi-turn-anmodninger (som afspiller tidligere beskeder) stables ikke sedlen én gang pr.
 
 ### Relevans
 
-Indstillingen `compressToolResults` step er som standard slået fra. Denne tabsgivende opt-in scorer kun tekst- OpenAI chat- og Anthropic værktøjsresultater på mindst 1.000 tegn mod den seneste brugertur med tekst. Det holder resultater markeret som fejl og output, der ligner kildekode, intakt. Tomme linjer, Markdown-overskrifter, inline-kode, indhegnede kodeblokke og linjer med tal, stier, URLs, fejlpræfikser, stakrammer eller `key=value` -par bevares uden for tegnbudgettet.
+Indstillingen `compressToolResults` step er som standard slået fra. Denne tabsgivende opt-in scorer kun tekst- OpenAI chat- og Anthropic værktøjsresultater på mindst 1.000 tegn mod den seneste brugertur med tekst. Det holder resultater markeret som fejl og output, der ligner kildekode, intakt. Tomme linjer, Markdown-overskrifter, inline-kode, indhegnede kodeblokke og linjer med tal, stier, URLs, fejlpræfikser, stakrammer eller `key=value`-par bevares uden for tegnbudgettet.
 
 ## Hulemand
 
 Caveman-tilstand fokuserer på semantisk kondensering af normal prosa:
 
 - bevarer indhegnede kodeblokke, URLs, JSON, stier og strukturerede data; uafskærmet flerlinjekode er kun beskyttet, når et stort flertal af dens linjer ligner kode (`caveman.ts:241`)
-- fjerner fyldstof, afdækning, gentagen kontekst og verbose bindende frasering
+- fjerner fyldstof, høflig indramning, gentagen kontekst og verbose bindende frasering
+- beholder tvivlsord ("sandsynligvis", "det tror jeg") og lader ordene lige efter en negation være i fred, bortset fra artikler og forkortelser
 - understøtter sprogbevidste filregelpakker i `open-sse/services/compression/rules/`
 - forbliver tilgængelig gennem de ældre tilstande `standard`, `aggressive` og `ultra`
 
@@ -119,7 +110,7 @@ RTK upstream rapporterer `60-90%` besparelser for kommando-output-komprimering. 
 
 ## LLMLingua-2 (semantisk beskæring)
 
-LLMLingua-2 tilstand udføres** semantisk token beskæring** om prosa ved hjælp af en lille ONNX token-klassificering, der komplementerer de regelbaserede Caveman- og RTK -motorer:
+LLMLingua-2 tilstand udføres** semantisk token beskæring** om prosa ved hjælp af en lille ONNX token-klassificering, der komplementerer de regelbaserede Caveman- og RTK-motorer:
 
 - komprimerer kun prosa i ikke-systemmeddelelser; indhegnede kodeblokke og andre bevarede konstruktioner ændres aldrig
 - kører `@atjsh/llmlingua-2` backend (ONNX via `@huggingface/transformers`) i en arbejdstråd, så modelinferens blokerer aldrig anmodningshændelsesløkken
@@ -130,24 +121,27 @@ Motorplacering: `open-sse/services/compression/engines/llmlingua/`. Instrumentbr
 
 ### Modeller
 
-Standardmodellen er**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, hurtig). En højere nøjagtighed** BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) er tilgængelig via motorkonfigurationsfeltet `model`. `@huggingface/transformers` downloader den valgte model dovent fra HuggingFace Hub til `${DATA_DIR}/models/llmlingua` ved det første opkald (`modelStore.ts`); en `modelPath` -konfigurationstilsidesættelse peger den på en lokal kopi i stedet for (offline/installationer uden luft).
+Standardmodellen er**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, hurtig). En højere nøjagtighed** BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) er tilgængelig via motorkonfigurationsfeltet `model`. `@huggingface/transformers` downloader den valgte model dovent fra HuggingFace Hub til `${DATA_DIR}/models/llmlingua` ved det første opkald (`modelStore.ts`); en `modelPath`-konfigurationstilsidesættelse peger den på en lokal kopi i stedet for (offline/installationer uden luft).
 
 ### Valgfri afhængigheder og on-demand installation
 
-Den beskærbare LLMLingua runtime peer-stack er** valgfri** . To pakker er erklæret som `optionalDependencies` i `package.json` og opbevares** ydre** af produktionsbygningen (`scripts/build/prepublish.ts` bundter dem ikke):
+LLMLingua runtime stakken er** valgfri** . Tre pakker erklæres som `optionalDependencies` i `package.json` og opbevares** ydre** af produktionsbygningen (`scripts/build/prepublish.ts` bundter dem ikke):
 
-| Pakke                | Version (pin) | Noter                                             |
-| -------------------- | ------------- | ------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Indgangspakke; erklærer de andre som jævnaldrende |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                         |
+| Pakke                       | Version   | Noter                                             |
+| --------------------------- | --------- | ------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Indgangspakke; erklærer de andre som jævnaldrende |
+| `@huggingface/transformers` | `^4.3.2`  | Indlæser og kører ONNX modellen                   |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                         |
 
-`@huggingface/transformers` er fastgjort til `^4.2.0` (delt med den lokale indlejringssti og spores også ind i det selvstændige bundt); `@atjsh/llmlingua-2@2.0.5` peer på det med `"^3.5.2 || ^4.0.0"`, så både Transformers.js v3 og v4 er understøttet. Siden 2.0.4 kræver `@atjsh/llmlingua-2` ikke længere `@tensorflow/tfjs`, hvilket fjernede den største enkeltbidragyder (TensorFlow.js) fra SLM stakken. Kun de to ovenstående pakker kan beskæres SLM peers. En standard `npm install` (dev) installerer den valgfri stak automatisk, medmindre valgfrie afhængigheder udelades.
+`@huggingface/transformers` deles med den lokale indlejringssti og spores også ind i det selvstændige bundt. `@atjsh/llmlingua-2@3.0.0` peer på det med `^4.2.0`, så det understøtter ikke længere Transformers.js v3. Siden 2.0.4 kræver `@atjsh/llmlingua-2` ikke længere `@tensorflow/tfjs`, hvilket fjernede den største enkeltbidragyder (TensorFlow.js) fra SLM stakken. En standard `npm install` (dev) installerer den valgfri stak automatisk, medmindre valgfrie afhængigheder udelades.
 
-**Hvorfor on-demand:** den npm-publicerede pakke, den selvstændige pakke og Docker -billedskibet** uden** disse deps for at forblive slanke. Når de er fraværende, svigter arbejderens afhængighedsport (en `@atjsh/llmlingua-2` resolve probe i `worker.ts`), og motoren** fejl-åbner lydløst** — at vælge LLMLingua bliver en no-op (tekst returneres uændret, ingen fejl logget). For at aktivere den i et beskåret miljø skal du installere den valgfri stak:
+**Hvor kommer de fra:** det offentliggjorte Docker billede inkluderer disse pakker. npm-pakken bærer dem ikke inde: npm installerer dem ved siden af OmniRoute, medmindre valgfrie afhængigheder er udeladt. En selvstændig build kopierer dem fra root `node_modules`, når de er installeret der.
+
+Når de er fraværende, svigter arbejderens afhængighedsport (en `@atjsh/llmlingua-2` resolve probe i `worker.ts`), og motoren** fejl-åbner lydløst** — at vælge LLMLingua bliver en no-op (tekst returneres uændret, ingen fejl logget). For at aktivere den i et beskåret miljø skal du installere den valgfri stak:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` fjernelsen (2.0.4 +) eliminerer den tidligere dominerende ~ 800 MB bidragyder — det resterende fodaftryk er transformers.js + onnxruntime-node runtimes, plus TinyBERT modellen (~ 57 MB) downloadet ved første brug (ikke via npm).
@@ -155,26 +149,26 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 Per miljø:
 
 - **Dev / `npm install`** — installeres automatisk, medmindre du har bestået `--omit=optional` (eller `--no-optional`). Ingen handling nødvendig.
-- **Global npm (`npm i -g omniroute`) / standalone** — kør installeringskommandoen ovenfor inde i den installerede pakkemappe, eller geninstaller uden at udelade valgfri deps.
-- **Docker** — tilføje installationskommandoen i et afledt billedlag; det offentliggjorte billede er slankt af designet.
-- **VPS (PM2)** — installer i appens `node_modules`, og genstart derefter processen, så arbejderen gen-proberer porten.
+- **Global npm install / standalone** — kør installeringskommandoen ovenfor inde i den installerede pakkemappe, eller geninstaller uden at udelade valgfri deps.
+- **Docker** — det offentliggjorte billede inkluderer pakkerne, så der er ikke noget at installere. Modellen downloades stadig fra HuggingFace Hub ved første brug, medmindre `modelPath` peger på en lokal kopi.
+- **VPS (PM2)** — installer i appens `node_modules`, og genstart derefter processen, så arbejderen undersøger porten igen.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Kommandoen kontrollerer native afhængigheder, bygger Next.js og kører derefter `scripts/build/colocate-standalone.mjs` efter at builden lykkes. Colocation-scriptet samler arbejderen med esbuild og kopierer dens valgfrie afhængigheder ind i det selvstændige træ, fordi Next.js sporet udelader dem. Colocation er idempotent, og motoren fejler åben, når dens afhængigheder er fraværende.
 
-**Bekræft, at den er aktiv:** med LLMLingua valgt krymper ægte prosa faktisk (motoren stopper med at åbne fejl), og den første anmodning udløser modeldownload til `${DATA_DIR}/models/llmlingua`. Porten sonderer med vilje kun `@atjsh/llmlingua-2` — de andre peers er ESM-only og `require.resolve` kaster på dem, selv når de er til stede — så arbejderen stadig fejl-åbner, hvis nogen peer virkelig mangler på `import()` tidspunktet.
+**Bekræft, at den er aktiv:** med LLMLingua valgt, krymper ægte prosa faktisk (motoren stopper med at åbne fejl), og den første anmodning udløser modeldownload til `${DATA_DIR}/models/llmlingua`. Porten sonderer med vilje kun `@atjsh/llmlingua-2` — de andre peers er ESM-only og `require.resolve` kaster på dem, selv når de er til stede — så arbejderen stadig fejl-åbner, hvis nogen peer virkelig mangler på `import()` tidspunktet.
 
-## Stablede pipelines
+## Stablede rørledninger
 
-Stablet tilstand kører pipeline-trinnene i rækkefølge. Standarden er:
+Stablet tilstand kører kvalificerede trin i pipelinerækkefølge. De frøede** Standard besparelser** profil bruger `session-dedup -> lite`. Tabsløse trin kræver enten en [anmodningstilsidesættelse eller betjeningspanelet](COMPRESSION_GUIDE.md#per-request-override). For støjende logfiler blandet med verbose prosa er et eksempel på en stak:
 
 ```txt
 rtk -> caveman
 ```
 
-Brug dette til sessioner med kodningsagenter, hvor en prompt kombinerer kommandooutput med tekst fra et menneske eller en assistent. RTK reducerer først støjende værktøjslogfiler, hvorefter Caveman komprimerer det resterende naturlige sprog.
+Brug dette til kodningsagentsessioner, hvor en prompt kombinerer kommandooutput med menneskelig eller assistentprosa. RTK reducerer først støjende værktøjslogfiler, derefter komprimerer Caveman det resterende naturlige sprog.
 
-Pipeline-trin konfigureres med `stackedPipeline` i komprimeringsindstillingerne eller via komprimeringskombinationer.
+Pipeline-trin konfigureres med `stackedPipeline` i kompressionsindstillinger eller gennem kompressionskombinationer.
 
-Når begge motorer reducerer den samme kvalificerede nyttelast, kombineres besparelserne:
+Når begge motorer reducerer den samme kvalificerede nyttelast, vil besparelserne være:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

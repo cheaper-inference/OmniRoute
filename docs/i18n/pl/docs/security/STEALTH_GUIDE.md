@@ -236,51 +236,51 @@ Przełączanie per provider przez env (patrz poniżej). Gdy wyłączone, nagłó
 
 ---
 
-## Proxy MITM (Antigravity, Linux/macOS/Windows)
+## MITM Proxy (Antigravity, Linux/macOS/Windows)
 
-Dla CLI, których binarów nie da się przekierować przez `OPENAI_BASE_URL`, OmniRoute uruchamia lokalny proxy z terminacją TLS. Endpointy są pod `src/app/api/cli-tools/antigravity-mitm/`.
+W przypadku CLIs, którego plików binarnych nie można przekierować przez `OPENAI_BASE_URL`, OmniRoute uruchamia lokalny serwer proxy kończący TLS. Punkty końcowe znajdują się pod `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Method | Endpoint                                | Purpose                                          |
-| ------ | --------------------------------------- | ------------------------------------------------ |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Status — running, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Start MITM (requires `apiKey` + `sudoPassword`)  |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Stop MITM                                        |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | List model aliases                               |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Save model aliases for a tool                    |
+| Metoda | Punkt końcowy                           | Zamiar                                          |
+| ------ | --------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Stan — działa, pid, dnsConfigured, certExists   |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Uruchom MITM (wymaga `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Zatrzymaj MITM                                  |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Lista aliasów modeli                            |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Zapisz aliasy modeli dla narzędzia              |
 
-Cel interceptowanego hosta: **`daily-cloudcode-pa.googleapis.com`** (upstream Antigravity).
+Cel przechwycony host:**`daily-cloudcode-pa.googleapis.com`** (Antigravity powyżej).
 
-### Sekwencja startu (`src/mitm/manager.ts::startMitm`)
+### Sekwencja startowa (`src/mitm/manager.ts::startMitm`)
 
-1. Wygeneruj self-signed cert przez `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. Zainstaluj cert w systemowym trust store — `cert/install.ts`
-3. Dodaj wpis hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Spawn `src/mitm/server.cjs` z `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (domyślnie `443`)
-5. Zapisz PID do `<DATA_DIR>/mitm/.mitm.pid`
+1. Wygeneruj certyfikat z podpisem własnym poprzez `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Zainstaluj certyfikat w magazynie zaufania systemu — `cert/install.ts`
+3. Dodaj wpis hostów `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawnuj `src/mitm/server.cjs` za pomocą `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (zawsze `443`)
+5. Utrzymuj PID do `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dynamiczna detekcja trust-store na Linux — `cert/install.ts`
+### Linux dynamiczne wykrywanie magazynu zaufanych certyfikatów — `cert/install.ts`
 
-`getLinuxCertConfig()` przechodzi listę priorytetów i wybiera pierwszy istniejący katalog:
+`getLinuxCertConfig()` przegląda listę priorytetów i wybiera pierwszy istniejący katalog:
 
-| Distro family            | Directory                                   | Update command           |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| Rodzina Distro          | Informator                                  | Polecenie aktualizacji   |
+| ----------------------- | ------------------------------------------- | ------------------------ |
+| Debiana/Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Łuk / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora/ RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Nazwa pliku cert: `omniroute-mitm.crt`. Dopasowanie fingerprintu przez `getCertFingerprint()` (SHA-1 z DER).
+Nazwa pliku certyfikatu: `omniroute-mitm.crt`. Dopasowanie odcisków palców przez `getCertFingerprint()` (SHA-1 z DER).
 
-Dodatkowo `updateNssDatabases()` instaluje do per-user NSS DB, gdy dostępne jest `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, wszystkie profile Firefox (w tym snap), pod nickiem **`OmniRoute MITM Root CA`**.
+Dodatkowo `updateNssDatabases()` instaluje się w NSS DBs dla poszczególnych użytkowników, gdy `certutil` jest dostępne: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, wszystkie profile Firefoksa (w tym snap), pod pseudonimem**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** elevated PowerShell → `certutil -addstore Root`
+- **Windows:** podwyższone PowerShell → `certutil -addstore Root`
 
-### Auth
+### Autoryt
 
-Wszystkie endpointy MITM wymagają management auth (`requireCliToolsAuth`). Hasło sudo jest cache'owane w module scope (nigdy `globalThis`) i czyszczone przy `stopMitm()`.
+Wszystkie punkty końcowe MITM wymagają autoryzacji zarządzania (`requireCliToolsAuth`). Hasło sudo jest buforowane w zakresie modułu (nigdy `globalThis`) i usuwane w `stopMitm()`.
 
 ---
 

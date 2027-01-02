@@ -122,12 +122,9 @@ gan é.
 
 ## Comhdhéanamh
 
-Is luachanna `AutoTier` iad `subscription` agus `thrifty`, mar sin is féidir iad a chomhdhéanamh le gach catagóir:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, agus mar sin de. Fógraítear an dá aitheantas comhréidh
-(`auto/subscription`, `auto/thrifty`) in `/v1/models` agus sa deais.
+Is luachanna `AutoTier` iad `subscription` agus `thrifty`, mar sin comhdhéanann siad le gach catagóir agus gach [teaghlach samhail](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, agus mar sin de. Fógraítear an dá aitheantas cothrom (`auto/subscription`, `auto/thrifty`) i `/v1/models` agus ar an deais.
 
-Ní bhaineann ceachtar aitheantas leis an tsraith íoctha, mar sin tugann `isPaidTierAutoId()` `false` ar ais don dá cheann agus
-maireann `auto/subscription` trí `hidePaidModels`.
+Níl an t-aitheantas íoctha ach an oiread, mar sin filleann `isPaidTierAutoId()` `false` don dá cheann agus maireann `auto/subscription` `hidePaidModels`.
 
 ## Cá bhfuil an cód
 

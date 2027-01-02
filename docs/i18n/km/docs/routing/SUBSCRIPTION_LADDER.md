@@ -10,11 +10,11 @@
 
 OmniRoute ឆ្លើយសំណួរអំពីថ្លៃដើមពីររួចហើយ ប៉ុន្តែគ្មានសំណួរណាមួយជាសំណួរដែលប្រតិបត្តិករភាគច្រើនសួរនោះទេ។
 
-| យន្តការដែលមានស្រាប់                                      | សំណួរដែលវាឆ្លើយ                                     |
-| -------------------------------------------------------- | --------------------------------------------------- |
+| យន្តការដែលមានស្រាប់                                         | សំណួរដែលវាឆ្លើយ                                |
+| -------------------------------------------------------- | ------------------------------------------- |
 | `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "តើ model នេះត្រូវបានដាក់ក្នុងកាតាឡុកថាឥតគិតថ្លៃឬ?" |
-| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "តើ connection នេះអាចគិតថ្លៃខ្ញុំបានដែរឬទេ?"        |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "តើ connection នេះជិតដល់ដែនកំណត់របស់វាឬ?"           |
+| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "តើ connection នេះអាចគិតថ្លៃខ្ញុំបានដែរឬទេ?"     |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "តើ connection នេះជិតដល់ដែនកំណត់របស់វាឬ?"        |
 | `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "កំណត់ពិដានចំណាយ ហើយបន្ថយទៅជម្រើសថោកបំផុត"          |
 
 យន្តការសម្រាប់តែការប្រើប្រាស់ឥតគិតថ្លៃទាំងអស់ **បរាជ័យដោយបិទ** — pool ឥតគិតថ្លៃដែលបានប្រើអស់ គឺជា pool ទទេ មិនមែនជាការឡើងទៅជម្រើសបង់ប្រាក់ទេ — ហើយយន្តការខាងបង់ប្រាក់ទាំងអស់មិនគិតពីកម្រិតថ្នាក់ទេ។ ទាំងពីរមិនឆ្លើយសំណួរនេះទេ៖
@@ -38,13 +38,13 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 
 មានប្រាំកាំតាមលំដាប់នៃការឡើងកម្រិត។ ភាពខុសគ្នារបស់វាមិនមែនមានតែតម្លៃទេ — កាំនីមួយៗមានសញ្ញានៃការអស់ **ផ្ទាល់ខ្លួន** ដែលជាមូលហេតុថាហេតុអ្វីវាមិនមែនគ្រាន់តែជាការតម្រៀបនោះទេ។
 
-| #   | កាំ            | សមាជិកភាព                                          | ចាត់ទុកថាអស់នៅពេល                  |
-| --- | -------------- | -------------------------------------------------- | ---------------------------------- |
-| 0   | `subscription` | `billing: "subscription"` ដែលបានរៀបចំក្នុងកាតាឡុក  | quota window ស្ថិតនៅ ឬក្រោម cutoff |
-| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker      |
-| 2   | `free`         | metered connection, `classifyTier() === "free"`    | free allowance ត្រូវបានប្រើអស់     |
-| 3   | `cheap`        | metered connection, `classifyTier() === "cheap"`   | per-rung budget ត្រូវបានប្រើអស់    |
-| 4   | `premium`      | metered connection, `classifyTier() === "premium"` | per-rung budget ត្រូវបានប្រើអស់    |
+| #   | កាំ             | សមាជិកភាព                                           | ចាត់ទុកថាអស់នៅពេល                  |
+| --- | -------------- | -------------------------------------------------- | ------------------------------- |
+| 0   | `subscription` | `billing: "subscription"` ដែលបានរៀបចំក្នុងកាតាឡុក      | quota window ស្ថិតនៅ ឬក្រោម cutoff |
+| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker   |
+| 2   | `free`         | metered connection, `classifyTier() === "free"`    | free allowance ត្រូវបានប្រើអស់      |
+| 3   | `cheap`        | metered connection, `classifyTier() === "cheap"`   | per-rung budget ត្រូវបានប្រើអស់     |
+| 4   | `premium`      | metered connection, `classifyTier() === "premium"` | per-rung budget ត្រូវបានប្រើអស់     |
 
 កាំ 0-2 អស់ដោយសារ **quota** ដែលអាចសង្កេតបាន និងត្រូវបានតាមដានរួចហើយ។ កាំ 3-4 មិនមាន quota ទេ — paid connection មួយអាចបម្រើជាបន្តបន្ទាប់ដោយគ្មានទីបញ្ចប់ — ដូច្នេះសញ្ញានៃការអស់តែមួយគត់ដែលសមហេតុផលគឺ **budget** សម្រាប់កាំនីមួយៗ។ បើគ្មានវាទេ "ឡើងកម្រិតនៅពេល cheap អស់" នឹងគ្មានកត្តាជំរុញឱ្យកើតឡើងទេ។
 
@@ -103,24 +103,21 @@ Pool = គ្រប់ថ្នាក់ទាំងអស់ ដោយតម្
 schema ប៉ុន្តែ **មិនទាន់** ត្រូវបានអនុវត្តទេ — ចាត់ទុកវាជាការកំណត់រចនាសម្ព័ន្ធដែលបានបម្រុងទុក មិនមែនជាដែនកំណត់ចំណាយដែលកំពុងដំណើរការទេ។ ការរៀបលំដាប់ rung ការអស់តាមកូតា និងការចូលឡើងវិញបន្ទាប់ពីការកំណត់ឡើងវិញ សុទ្ធតែ
 ដំណើរការដោយមិនត្រូវការវា។
 
-## ការផ្សំ
+## សមាសភាព
 
-`subscription` និង `thrifty` ជាតម្លៃ `AutoTier` ដូច្នេះពួកវាអាចផ្សំជាមួយគ្រប់ប្រភេទ៖
-`auto/coding:thrifty`, `auto/reasoning:subscription` និងផ្សេងៗទៀត។ id រាបស្មើទាំងពីរ
-(`auto/subscription`, `auto/thrifty`) ត្រូវបានបង្ហាញនៅក្នុង `/v1/models` និង dashboard។
+`subscription` និង `thrifty` គឺជាតម្លៃ `AutoTier` ដូច្នេះពួកវាតែងជាមួយគ្រប់ប្រភេទ និងគ្រប់ [គ្រួសារគំរូ](./AUTO-COMBO.md#model-families-and-tiers) ៖ `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` ជាដើម។ លេខសម្គាល់ផ្ទះល្វែងពីរ (`auto/subscription`, `auto/thrifty`) ត្រូវបានផ្សព្វផ្សាយនៅក្នុង `/v1/models` និងផ្ទាំងគ្រប់គ្រង។
 
-id ទាំងពីរមិនមែនជា paid-tier ទេ ដូច្នេះ `isPaidTierAutoId()` ត្រឡប់ `false` សម្រាប់ទាំងពីរ ហើយ
-`auto/subscription` នៅតែមានបន្ទាប់ពី `hidePaidModels`។
+លេខសម្គាល់ទាំងពីរមិនមានកម្រិតបង់ប្រាក់ទេ ដូច្នេះ `isPaidTierAutoId()` ត្រឡប់ `false` សម្រាប់ទាំងពីរ ហើយ `auto/subscription` រស់រានមានជីវិត `hidePaidModels`។
 
 ## ទីតាំងកូដ
 
-| ចំណុចពាក់ព័ន្ធ                               | ឯកសារ                                               |
-| -------------------------------------------- | --------------------------------------------------- |
-| ទិន្នន័យពិតអំពីការគិតថ្លៃដែលបានជ្រើសរើស      | `open-sse/config/connectionBillingCatalog.ts`       |
-| កម្មវិធីចាត់ថ្នាក់                           | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| ចំណុចពាក់ព័ន្ធ                            | ឯកសារ                                               |
+| ------------------------------------ | --------------------------------------------------- |
+| ទិន្នន័យពិតអំពីការគិតថ្លៃដែលបានជ្រើសរើស       | `open-sse/config/connectionBillingCatalog.ts`       |
+| កម្មវិធីចាត់ថ្នាក់                         | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | Rung ការដាក់ជាក្រុមទាំងពីរ និងការចូលឡើងវិញ   | `open-sse/services/autoCombo/subscriptionLadder.ts` |
-| ការភ្ជាប់ទៅក្នុង candidate pool              | `open-sse/services/autoCombo/virtualFactory.ts`     |
+| ការភ្ជាប់ទៅក្នុង candidate pool          | `open-sse/services/autoCombo/virtualFactory.ts`     |
 | ភាពហួសសម័យនៃ cache ដែលគិតគូរពីការកំណត់ឡើងវិញ | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
-| ផ្ទៃបង្ហាញ tier                              | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| id ដែលបានបង្ហាញ                              | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| ការធ្វើតេស្ត                                 | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| ផ្ទៃបង្ហាញ tier                        | `open-sse/services/autoCombo/suffixComposition.ts`  |
+| id ដែលបានបង្ហាញ                       | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| ការធ្វើតេស្ត                           | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

@@ -30,50 +30,42 @@ Integration នេះគឺជា wrapper ស្តើង និងរឹងម�
   `NotionTimeoutError`។
 - **ការសម្អាតសារ** ដែលដកបំណែកមានលក្ខណៈដូច stack trace ចេញ មុនពេលបង្ហាញ។
 
-## ការដំឡើង
+## រៀបចំ
 
-មិនមាន **environment variable** សម្រាប់ Notion token ទេ — វាត្រូវបានរក្សាទុកក្នុង
-តារាង SQLite `key_value` (namespace `notion`, key `integration_token`) តាមរយៈ
-`src/lib/db/notion.ts`។ កំណត់រចនាសម្ព័ន្ធវាពីផ្ទាំង **Context Sources** នៃ Endpoint
-dashboard (`NotionSourceCard` ដែលនៅជាប់ `ObsidianSourceCard`) ឬតាមរយៈ settings REST API។
+មាន** មិនមានការប្រែប្រួលបរិស្ថានទេ។** សម្រាប់ Notion token — វាត្រូវបានរក្សាទុកក្នុងតារាង SQLite `key_value` (namespace `notion`, key `integration_token`) តាមរយៈ `src/lib/db/notion.ts`។ កំណត់រចនាសម្ព័ន្ធវាពី** ប្រភពបរិបទ** ផ្ទាំងនៃ Endpoint dashboard (`ObsidianSourceCard` របស់បងប្អូនបង្កើត `NotionSourceCard`) ឬតាមរយៈការកំណត់ REST API។
 
 > [!NOTE]
-> Token នេះគឺជា **Notion internal integration token**។ បង្កើត integration មួយនៅ
-> <https://www.notion.com/my-integrations> បន្ទាប់មក share ទំព័រ/database ដែលអ្នកចង់ឱ្យ
-> OmniRoute ចូលប្រើជាមួយ integration នោះ (គំរូសិទ្ធិរបស់ Notion ផ្អែកលើការចែករំលែក
-> មិនមែនទូទាំង workspace ទេ)។
+> និមិត្តសញ្ញាគឺ ក**Notion និមិត្តសញ្ញាសមាហរណកម្មផ្ទៃក្នុង** . បង្កើតសមាហរណកម្មនៅ <https://www.notion.com/my-integrations> បន្ទាប់មកចែករំលែក pages/databases ដែលអ្នកចង់ឱ្យ OmniRoute ចូលប្រើជាមួយនឹងការរួមបញ្ចូលនោះ (គំរូការអនុញ្ញាតរបស់Notion គឺផ្អែកលើការចែករំលែក មិនមែនកន្លែងធ្វើការធំទូលាយទេ)។
 
 ### កំណត់រចនាសម្ព័ន្ធតាមរយៈ REST
 
 ```bash
-# រក្សាទុក + ផ្ទៀងផ្ទាត់ integration token (POST ផ្ទៀងផ្ទាត់ដោយដំណើរការការស្វែងរកសាកល្បង)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# ពិនិត្យស្ថានភាពការតភ្ជាប់
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# ផ្ដាច់ការតភ្ជាប់ (សម្អាត token ដែលបានរក្សាទុក)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Method ទាំងបីតម្រូវឱ្យមានការផ្ទៀងផ្ទាត់ dashboard (`isAuthenticated`)។ នៅពេល `POST`,
-OmniRoute រក្សាទុក token ហើយដំណើរការការស្វែងរកសាកល្បងចំនួន 1 លទ្ធផលភ្លាមៗ; ប្រសិនបើ Notion
-ត្រឡប់ error object វិញ token នឹងត្រូវបានសម្អាត ហើយ call នឹងបរាជ័យជាមួយ `400`។
+វិធីសាស្រ្តទាំងបីទាមទារការផ្ទៀងផ្ទាត់ផ្ទាំងគ្រប់គ្រង (`isAuthenticated`) ។ នៅលើ `POST` OmniRoute ដំបូងដំណើរការការស្វែងរកលទ្ធផល 1 ជាមួយនឹងសញ្ញាសម្ងាត់ថ្មី។ ប្រសិនបើ Notion បដិសេធ ឬមិនអាចទាក់ទងបាន ការហៅទូរសព្ទបរាជ័យជាមួយ `400` ហើយសញ្ញាសម្ងាត់ដែលបានរក្សាទុករួចហើយនឹងនៅនឹងកន្លែង។ សញ្ញាសម្ងាត់ដែលមានសុពលភាពបន្ទាប់មកជំនួសលេខដែលបានរក្សាទុក។ ប្រសិនបើមិនអាចរក្សាទុកបានទេ ការហៅទូរសព្ទនឹងបរាជ័យជាមួយ `500`។
 
 ## ឧបករណ៍MCP (6)
 
 កំណត់ក្នុង `open-sse/mcp-server/tools/notionTools.ts`។ សញ្ញាសម្ងាត់ត្រូវបានដោះស្រាយនៅពេលហៅតាមរយៈ `getNotionToken()`; ប្រសិនបើមិនមានការកំណត់រចនាសម្ព័ន្ធ ឧបករណ៍បោះ `"Notion integration token not configured. Set it in Settings > Context Sources."`
 
-| ឧបករណ៍                       | វិសាលភាព       | ការពិពណ៌នា                                                                                 |
-| ---------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
-| `notion_search`              | `read:notion`  | ស្វែងរកទំព័រ និងមូលដ្ឋានទិន្នន័យដោយសំណួរអត្ថបទ (ត្រឡប់ចំណងជើង IDs, URLs) ។ បានបិទភ្ជាប់។   |
-| `notion_get_page`            | `read:notion`  | ទទួលបានមាតិកា និងទិន្នន័យមេតានៃទំព័រដោយ ID របស់វា។                                         |
-| `notion_list_block_children` | `read:notion`  | រាយបញ្ជីកូនប្លុកទាំងអស់នៃប្លុក ឬទំព័រ (មែកធាងប្លុក)។ បានបិទភ្ជាប់។                         |
+| ឧបករណ៍                        | វិសាលភាព        | ការពិពណ៌នា                                                                         |
+| ---------------------------- | -------------- | -------------------------------------------------------------------------------- |
+| `notion_search`              | `read:notion`  | ស្វែងរកទំព័រ និងមូលដ្ឋានទិន្នន័យដោយសំណួរអត្ថបទ (ត្រឡប់ចំណងជើង IDs, URLs) ។ បានបិទភ្ជាប់។           |
+| `notion_get_page`            | `read:notion`  | ទទួលបានមាតិកា និងទិន្នន័យមេតានៃទំព័រដោយ ID របស់វា។                                        |
+| `notion_list_block_children` | `read:notion`  | រាយបញ្ជីកូនប្លុកទាំងអស់នៃប្លុក ឬទំព័រ (មែកធាងប្លុក)។ បានបិទភ្ជាប់។                               |
 | `notion_query_database`      | `read:notion`  | ស្វែងរកមូលដ្ឋានទិន្នន័យដែលមានជម្រើស `filter` + `sorts` (Notion API format) ។ បានបិទភ្ជាប់។ |
-| `notion_get_database`        | `read:notion`  | ទទួលបាន schema/metadata នៃមូលដ្ឋានទិន្នន័យដោយ ID។                                          |
-| `notion_append_blocks`       | `write:notion` | បន្ថែមប្លុកកុមារទៅប្លុកឬទំព័រដែលមានស្រាប់ (អតិបរមា 100 ប្លុកក្នុងមួយសំណើ)។                 |
+| `notion_get_database`        | `read:notion`  | ទទួលបាន schema/metadata នៃមូលដ្ឋានទិន្នន័យដោយ ID។                                      |
+| `notion_append_blocks`       | `write:notion` | បន្ថែមប្លុកកុមារទៅប្លុកឬទំព័រដែលមានស្រាប់ (អតិបរមា 100 ប្លុកក្នុងមួយសំណើ)។                        |
 
 ### ប៉ារ៉ាម៉ែត្របញ្ចូល
 
@@ -90,11 +82,11 @@ OmniRoute រក្សាទុក token ហើយដំណើរការកា
 
 ## ចំណុចបញ្ចប់
 
-| វិធីសាស្ត្រ | ផ្លូវ                  | គោលបំណង                                       |
-| ----------- | ---------------------- | --------------------------------------------- |
-| `GET`       | `/api/settings/notion` | ត្រឡប់ `{ connected, hasToken }`។             |
-| `POST`      | `/api/settings/notion` | រក្សាទុក + ផ្ទៀងផ្ទាត់ថូខឹនសមាហរណកម្ម។        |
-| `DELETE`    | `/api/settings/notion` | ផ្ដាច់ការតភ្ជាប់ (សម្អាតថូខឹនដែលបានរក្សាទុក)។ |
+| វិធីសាស្ត្រ  | ផ្លូវ                    | គោលបំណង                               |
+| -------- | ---------------------- | ------------------------------------ |
+| `GET`    | `/api/settings/notion` | ត្រឡប់ `{ connected, hasToken }`។      |
+| `POST`   | `/api/settings/notion` | រក្សាទុក + ផ្ទៀងផ្ទាត់ថូខឹនសមាហរណកម្ម។       |
+| `DELETE` | `/api/settings/notion` | ផ្ដាច់ការតភ្ជាប់ (សម្អាតថូខឹនដែលបានរក្សាទុក)។ |
 
 > ទាំងនេះគឺជារូតការកំណត់ផ្ទាំងគ្រប់គ្រង។ **មិនមានចំណុចបញ្ចប់ប្រូកស៊ី Notion `/v1` សាធារណៈ
 > ទេ** — ការចូលទៅកាន់ Notion ធ្វើឡើងទាំងស្រុងតាមរយៈឧបករណ៍ MCP ខាងលើ។

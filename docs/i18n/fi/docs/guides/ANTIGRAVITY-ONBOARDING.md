@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth-uudelleenohjaus-URI
+## 4. OAuth Uudelleenohjaus URI
 
 ### Ongelma
 
-Google OAuth edellyttää kelvollista uudelleenohjaus-URI:a. OmniRouten oletusarvo on `http://127.0.0.1:20128/callback` (loopback-osoite). Tämä toimii paikallisissa koontiversioissa, mutta **ei etäkäyttöönotossa** (esimerkiksi palvelimella, jota käytetään lähiverkon IP-osoitteen kautta).
+Google OAuth vaatii kelvollisen uudelleenohjauksen URI. OmniRoute:n oletusarvo käyttää `http://127.0.0.1:20128/callback` (palautussilmukka). Tämä toimii paikallisissa rakennuksissa, mutta** epäonnistuu etäkäytössä** (esim. palvelin, jota käytetään LAN IP kautta).
 
-Google hylkää uudelleenohjaus-URI:t, jotka:
+Google hylkää uudelleenohjauksen URIs joka:
 
-- Käyttävät IP-osoitteita (osoitteen on oltava verkkotunnus, jonka pääte on esimerkiksi `.com` tai `.org`)
-- Eivät vastaa OAuth-asiakkaan määrityksiin rekisteröityjä uudelleenohjaus-URI:eja
+- Käytä IP-osoitteita (täytyy olla verkkotunnus, joka päättyy `.com`, `.org` jne.)
+- Älä vastaa rekisteröityä uudelleenohjausta URIs OAuth-asiakaskokoonpanossa
 
 ### Ratkaisu
 
-**Vaihtoehto A: Käytä sisäänrakennettua OAuth-kulkua (oletus)**
+**Vaihtoehto A: Käytä sisäänrakennettua OAuth virtausta (oletus)**
 
-- Toimii, kun käytät OmniRoutea osoitteesta `localhost` tai `127.0.0.1`
-- Määrityksiä ei tarvita
+- Toimii, kun käytät OmniRoute `localhost` tai `127.0.0.1`
+- Määritystä ei tarvita
 
-**Vaihtoehto B: Mukautetut OAuth-tunnistetiedot**
+**Vaihtoehto B: Mukautetut OAuth-kirjautumistiedot**
 
-- Aseta ympäristössäsi `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
-- Anna omat Google OAuth -tunnistetietosi:
+- Aseta `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` ympäristöösi
+- Anna omat Google OAuth-tunnuksesi:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Rekisteröi `https://your-domain.com/callback` valtuutetuksi uudelleenohjaus-URI:ksi Google Cloud Consolessa
 
-**Vaihtoehto C: Käytä agy CLI:tä ensimmäiseen kirjautumiseen**
+- Rekisteröi `https://your-domain.com/callback` valtuutetuksi uudelleenohjaukseksi URI Google Cloud Consolessa
 
-- Suorita `agy login` koneella, jolla OmniRoutea käytetään
-- OAuth-kulku suoritetaan paikallisesti loppuun ja tunnukset tallennetaan
-- Tuo yhteys OmniRouteen Dashboardin kautta
+**Vaihtoehto C: Käytä agy CLI ensimmäiseen kirjautumiseen**
+
+- Suorita `agy login` koneessa, joka käyttää OmniRoute
+- OAuth virtaus päättyy paikallisesti, tokenit tallennetaan
+- Tuo yhteys OmniRoute Dashboardin kautta
 
 ### Rajoitukset
 
-- Mukautetut OAuth-tunnistetiedot edellyttävät verkkotunnusta (Google ei hyväksy IP-osoitteita uudelleenohjaus-URI:eiksi)
-- Jos sinulla ei ole verkkotunnusta, käytä sen sijaan vaihtoehtoa A tai C
+- Mukautetut OAuth-tunnistetiedot vaativat verkkotunnuksen nimen (Google ei hyväksy IP-osoitteita uudelleenohjausna URIs)
+- Jos sinulla ei ole verkkotunnusta, käytä vaihtoehtoa A tai C
 
 ---
 

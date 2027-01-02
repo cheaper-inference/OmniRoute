@@ -75,18 +75,20 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context`, `--api-key` എന്നിവ `omniroute` ൻ്റെ ഓപ്ഷനുകളാണ്. നിങ്ങളുടെ കമാൻഡിൽ അവ വീണ്ടും പ്രഖ്യാപിക്കരുത്: മുകളിൽ പറഞ്ഞതുപോലെ `cmd.optsWithGlobals()` യിൽ നിന്ന് വായിക്കുക.
+
 ## പ്ലഗിൻ കോൺടെക്സ്റ്റ് API
 
 `register(program, ctx)`-ലേക്ക് കൈമാറുന്ന `ctx` ഒബ്ജക്റ്റ്:
 
-| പ്രോപ്പർട്ടി                 | തരം              | വിവരണം                                                        |
-| ---------------------------- | ---------------- | ------------------------------------------------------------- |
-| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute സെർവറിലേക്കുള്ള പ്രാമാണീകരിച്ച fetch                |
+| പ്രോപ്പർട്ടി                    | തരം              | വിവരണം                                              |
+| ---------------------------- | ---------------- | --------------------------------------------------- |
+| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute സെർവറിലേക്കുള്ള പ്രാമാണീകരിച്ച fetch           |
 | `ctx.emit(data, opts)`       | `function`       | `--output` ഫ്ലാഗ് അനുസരിച്ച് table/json/jsonl/csv ഔട്ട്പുട്ട് |
-| `ctx.t(key)`                 | `async function` | i18n പരിഭാഷ തിരയൽ                                             |
-| `ctx.withSpinner(label, fn)` | `async function` | async fn-നെ ora spinner ഉപയോഗിച്ച് പൊതിയുന്നു                 |
-| `ctx.baseUrl`                | `string`         | പരിഹരിച്ച base URL                                            |
-| `ctx.apiKey`                 | `string \| null` | നൽകിയിട്ടുണ്ടെങ്കിൽ API key                                   |
+| `ctx.t(key)`                 | `async function` | i18n പരിഭാഷ തിരയൽ                                   |
+| `ctx.withSpinner(label, fn)` | `async function` | async fn-നെ ora spinner ഉപയോഗിച്ച് പൊതിയുന്നു            |
+| `ctx.baseUrl`                | `string`         | പരിഹരിച്ച base URL                                   |
+| `ctx.apiKey`                 | `string \| null` | നൽകിയിട്ടുണ്ടെങ്കിൽ API key                             |
 
 ## കണ്ടെത്തൽ
 

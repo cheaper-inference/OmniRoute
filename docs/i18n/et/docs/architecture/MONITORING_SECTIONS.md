@@ -30,13 +30,12 @@ Jälgimine      ← ÜMBER KORRALDATUD (rühm B, plaan 16)
 
 Tee eesliide: `/dashboard/costs/`
 
-| Üksus                  | URL                                  | Kirjeldus                                           |
-| ---------------------- | ------------------------------------ | --------------------------------------------------- |
-| Ülevaade               | `/dashboard/costs`                   | Koondkulude armatuurlaud (Analyticsist teisaldatud) |
-| Hinnakujundus          | `/dashboard/costs/pricing`           | Mudelipõhine hinnatabel                             |
-| Eelarve                | `/dashboard/costs/budget`            | Eelarve künnised + hoiatused                        |
-| Kvoodi jagamine        | `/dashboard/costs/quota-share`       | Kvoot Share pools + kasutamine                      |
-| Plaani konfiguratsioon | `/dashboard/costs/quota-share/plans` | Pakkujapõhine plaan alistab                         |
+| Üksus           | URL                            | Kirjeldus                                                |
+| --------------- | ------------------------------ | -------------------------------------------------------- |
+| Ülevaade        | `/dashboard/costs`             | Koondkulude armatuurlaud (Analyticsist teisaldatud)      |
+| Hinnakujundus   | `/dashboard/costs/pricing`     | Mudelipõhine hinnatabel                                  |
+| Eelarve         | `/dashboard/costs/budget`      | Eelarve künnised + hoiatused                             |
+| Kvoodi jagamine | `/dashboard/costs/quota-share` | Kvoot Jagage kogumeid, plaanide piiranguid ja kasutamist |
 
 **Põhjendus** : hinnakujundus, eelarve ja kvoodijagamine olid varem `Monitoring > Costs Parameters` all. Nende teisaldamine spetsiaalsesse tipptaseme jaotisesse muudab need leitavaks ilma vaatlemistööriistades navigeerimata.
 

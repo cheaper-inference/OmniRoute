@@ -4,19 +4,17 @@
 
 ---
 
-Patakbuhin ang `omniroute` CLI sa iyong laptop habang tumatakbo naman ang OmniRoute sa ibang lugar
-(isang VPS, home server, o ibang machine sa iyong Tailnet). Mag-log in nang isang beses gamit ang
-`omniroute connect`, at mula noon, **bawat** CLI command ay nakatuon sa remote
-server na iyon — parehong mga command, parehong output, ngunit isinasagawa laban sa remote.
+Patakbuhin ang `omniroute` CLI sa iyong laptop habang OmniRoute mismo ay tumatakbo sa ibang lugar (isang VPS, isang home server, isa pang makina sa iyong Tailnet). Mag-log in ka ng isang beses gamit ang `omniroute connect`, at mula noon ang mga utos CLI ay nagta-target sa malayong server — parehong mga utos, parehong output, naisakatuparan lamang laban sa remote. Ang ilan ay maaari lamang kumilos sa machine na pinapatakbo nila: tingnan [ang Mga Command na nananatili sa iyong makina](#commands-that-stay-on-your-machine).
 
-Walang pangalawang tool na kailangang i-install: ang remote mode ay ang karaniwang `omniroute` CLI
-kasama ang mga **access token** na may saklaw.
+Walang pangalawang tool na mai-install: ang remote mode ay ang regular `omniroute` CLI plus scoped** mga token sa pag-access** .
 
 ```bash
-npm install -g omniroute                 # ang karaniwang CLI
-omniroute connect 192.168.0.15           # mag-log in (password → token na may saklaw)
-omniroute models list                    # ← inililista na ngayon ang mga modelo ng REMOTE server
-omniroute configure codex                # ← nagsusulat ng lokal na Codex profile mula sa remote catalog
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ Pinapatunayan ito ng CLI sa pamamagitan ng `GET /api/cli/whoami` at sine-save it
 
 ---
 
-## Mga saklaw
+## Saklaw
 
-Tatlong antas, na may hierarchy (`admin ⊃ write ⊃ read`):
+Tatlong antas, hierarchical (`admin ⊃ write ⊃ read`):
 
-| Saklaw  | Maaaring gawin                                                                              |
-| ------- | ------------------------------------------------------------------------------------------- |
-| `read`  | maglista/magsiyasat — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | read **+** mag-configure/mag-apply — `setup-codex`, `keys add`, `config set`, mga combo     |
-| `admin` | write **+** mamahala — CRUD ng `tokens`, magdagdag ng mga provider, serbisyo, policy, oauth |
+| Saklaw  | Magagawa                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                       |
+| `write` | basahin**+** configure/apply — `setup-codex`, `config set`, combos                              |
+| `admin` | magsulat**+** pamahalaan — `tokens` CRUD, magdagdag ng mga provider, serbisyo, patakaran, oauth |
 
-Tinutukoy ng server ang kinakailangang saklaw ng bawat route mula sa HTTP method
-(`GET`→read, mutations→write), kasama ang isang admin allowlist para sa mga sensitibong bahagi
-(mga mutation sa `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Ang token na walang sapat na saklaw ay makakatanggap ng `403` na may malinaw na mensahe.
+Inihihinuha ng server ang saklaw na kailangan ng bawat ruta mula sa HTTP method (`GET` → read, mutations → write) at isang admin allowlist para sa mga sensitibong surface (`/api/cli/tokens`, `/api/providers` at `/api/provider-nodes` mutations, `/api/oauth`, `/api/services`, …). Tingnan [ang Management Authentication](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Ang isang token na may hindi sapat na saklaw ay makakakuha ng `403` na may malinaw na mensahe.
 
-> Ang mga route na nagpapatakbo ng mga proseso (`/api/services/*`, `/api/mcp/*`, …) ay nananatiling
-> **loopback-only** — hindi kailanman maa-access ng remote token ang mga ito, anuman ang saklaw.
+> Nananatili ang mga rutang nagdudulot ng mga proseso (`/api/services/*`, `/api/mcp/*`, …).** loopback-lamang** — ang isang malayuang token ay hindi kailanman makakarating sa kanila, anuman ang saklaw.
+
+---
+
+## Mga utos na nananatili sa iyong makina
+
+Gumagana ang mga utos na ito sa database, sa mga file o sa mga proseso ng makina na pinapatakbo nila:
+
+| Utos                                                                                                                                                               | Para sa malayong server, gamitin                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (naaabot ito ng `keys add` para sa isang katugmang node) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                                  |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                                     |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                                    |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                         |
+| `status`                                                                                                                                                           | `health`                                                                            |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ang parehong utos, sa makina na iyon                                                |
+
+Kapag pinangalanan mo ang isang malayuang server ng `--context` o `--base-url`, hihinto sila, walang babaguhin at ipi-print ang command na gagamitin sa halip. Kapag ito ay nagmula lamang sa aktibong konteksto o mula sa kapaligiran, `keys add`, `keys list`, `keys remove` at `providers rotate` ay humihinto din; ang iba ay kumilos sa iyong makina at sabihin ito.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` at ang mga `combo` command ay bumaling sa database ng iyong makina kapag ang target ay ang sariling server ng iyong makina at naka-off ang server na iyon. Ginagawa rin ito ng tatlong `keys` command kapag ang server na iyon ay walang rutang kailangan nila. Ang sariling server ng iyong makina ay nangangahulugan ng loopback address sa `PORT` (default `20128`), `DASHBOARD_PORT` o `API_PORT`. Anumang iba pang loopback port ay maaaring isang tunnel sa isang malayuang server, kaya ito ay binibilang bilang isa. Ang isang tunnel sa isa sa mga sariling port ng iyong machine ay hindi maaaring sabihin na magkahiwalay: isara ito bago mo patakbuhin ang mga command na ito.
+
+Kung babaguhin mo `PORT` pagkatapos mag-save ng konteksto, pinapanatili ng konteksto `default` ang lumang port at binibilang din bilang isang malayuang server. Mag-save ng konteksto gamit ang bagong port at lumipat dito:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -220,7 +241,7 @@ Dalawang forward ang kailangan, at isa lang ang nabigo:
 
 Palitan `1455` para sa `56121`/`56122` kapag kumokonekta xAI o Grok CLI, at `20128` para sa iyong aktwal na dashboard port. Panatilihing bukas ang tunnel hanggang sa lumabas na aktibo ang koneksyon.
 
-> **SSH access?** Codex at Grok CLI ay tumatanggap din ng nakadikit na token — the** Idikit API Key** /** Mag-import ng auth.json** tab sa dialog ng pagkonekta. Walang loopback callback ang path na iyon, kaya gumagana ito mula sa anumang pinagmulan. Codex ay tumatanggap din ng walang laman na access token o isang `~/.codex/auth.json` session blob. Isang malabo Codex personal na access token (`at-...`) ang napupunta sa** Access token** tab. Sinusuri ang account bago i-save ang token. Ang token ay may hangganang panghabambuhay at dapat na paikutin, kahit na ang nag-isyu ay hindi nag-aalok ng expiration. Ang pagtanggal sa lokal na koneksyon ay hindi binabawi ang upstream na token. Bawiin ito sa https://chatgpt.com/admin/access-tokens. Ito ay compatibility sa isang opisyal na kredensyal para sa isang pinagkakatiwalaang pribadong deployment, hindi isang pag-endorso. Kasalukuyang inilalarawan ng nakalaang access-token page ang mga workspace ng Business at Enterprise; inilalarawan pa rin ng mga generic Codex authentication docs ang Enterprise.
+> **SSH access?** Codex at Grok CLI ay tumatanggap din ng nakadikit na token — the** Idikit ang API Key** /** Mag-import ng auth.json** tab sa dialog ng pagkonekta. Walang loopback callback ang path na iyon, kaya gumagana ito mula sa anumang pinagmulan. Codex ay tumatanggap din ng walang laman na access token o isang `~/.codex/auth.json` session blob. Isang malabo Codex personal na access token (`at-...`) ang napupunta sa** Access token** tab. Sinusuri ang account bago i-save ang token. Ang token ay may hangganang panghabambuhay at dapat na paikutin, kahit na ang nag-isyu ay hindi nag-aalok ng expiration. Ang pagtanggal sa lokal na koneksyon ay hindi binabawi ang upstream na token. Bawiin ito sa <https://chatgpt.com/admin/access-tokens>. Ito ay compatibility sa isang opisyal na kredensyal para sa isang pinagkakatiwalaang pribadong deployment, hindi isang pag-endorso. Kasalukuyang inilalarawan ng nakalaang access-token page ang mga workspace ng Business at Enterprise; inilalarawan pa rin ng generic Codex authentication docs ang Enterprise.
 
 ---
 
@@ -242,30 +263,30 @@ Hindi kailanman makakagawa ng token na may mas malaking pribilehiyo kaysa sa haw
 
 ## Pag-configure ng coding CLI mula sa remote catalog
 
-Binabasa ng `omniroute configure` ang live model catalog ng **aktibong server** at nagsusulat ng config sa **iyong** makina.
+binabasa `omniroute configure` ang** aktibong server** live na model catalog at nagsusulat ng config sa** iyong** makina.
 
 ```bash
 omniroute configure codex
-#   Mga provider: glm, kmc, ollamacloud, opencode-go, …
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
 #   Provider: glm
 #   Model id: glm/glm-5.2
-#   ✔ Isinulat ang ~/.codex/glm52.config.toml
-#   Gamitin:  codex --profile glm52
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# hindi interactive
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# panatilihin sa itaas ng interactive picker ang madalas gamiting model
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Ang picker ay nagtatago lamang ng mga model ID (hindi kailanman URL o credential) sa lokal na file na `model-preferences.json`, nakahiwalay ayon sa context at CLI target. Ipinapakita ang mga paborito bago ang mga kamakailang pinili. Gamitin ang `--unfavorite` para alisin ang napiling model sa listahan ng context/target na iyon.
+Pinapanatili lang ng picker ang modelong IDs (hindi kailanman URLs o mga kredensyal) sa lokal `model-preferences.json` file, na saklaw ng konteksto at CLI target. Ang mga paborito ay ipinapakita bago ang mga kamakailang pinili; gamitin ang `--unfavorite` upang alisin ang isang napiling modelo mula sa listahan context/target na iyon.
 
-Ang nasulat na profile ay tumutukoy sa inference key sa pamamagitan ng env var (`OMNIROUTE_API_KEY`). Hindi kailanman isinusulat sa disk ang secret. Para sa isang beses na pangunahing setup ng Codex (ang block na `[model_providers.omniroute]`), tingnan ang [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Ang nakasulat na profile ay tumutukoy sa inference key sa pamamagitan ng env var (`OMNIROUTE_API_KEY`) — ang sikreto ay hindi kailanman nakasulat sa disk. Para sa isang beses na base Codex setup (ang `[model_providers.omniroute]` block), tingnan [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Pag-launch ng CLI laban sa remote (walang sinusulat na config)
+### Paglulunsad ng CLI laban sa remote (walang nakasulat na config)
 
-Sumusunod din ang `omniroute run <target>` sa aktibong context: ang remote base URL at ang context credential ay iniiniksyon lamang sa process na pinatakbo.
+Pinarangalan din `omniroute run <target>` ang aktibong konteksto: ang remote na base URL at ang kredensyal ng konteksto ay ini-inject sa spawned na proseso lamang.
 
 ```bash
 omniroute connect 192.168.0.15
@@ -273,98 +294,110 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Ipakita kung ano mismo ang ispa-spawn (mga PANGALAN lamang ng env KEY, hindi ang mga value):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Mga target: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (iisang pinagmulan: `bin/cli/cli-manifest.mjs`). Ang Qwen at Gemini ay tumatakbo sa pansamantalang hiwalay na home na tinatanggal pagka-exit, kaya hindi kailanman nagagalaw, o napapasok, ang personal mong tool configuration ng launch.
+Mga Target: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (iisang pinagmulan: `bin/cli/cli-manifest.mjs`). Qwen at Gemini ay tumatakbo na may pansamantalang nakahiwalay na tahanan na aalisin sa paglabas, kaya ang paglulunsad ay hindi kailanman makakaapekto — o tumutulo sa — ang iyong personal na configuration ng tool.
 
-### Mga command sa setup bawat CLI
+### Per-CLI setup commands
 
-Bawat sinusuportahang CLI ay may remote-aware na setup command. Lahat ay sumusunod sa aktibong context, o sa `--remote <url> --api-key <key>`:
+Ang bawat sinusuportahang CLI ay may remote-aware na setup command (lahat ay pinarangalan ang aktibong konteksto, o `--remote <url> --api-key <key>`). Ang isang tool ay nangangailangan ng API key, dahil ang isang access token ay hindi para sa mga modelo. Ang mga utos na nagse-save ng key sa mga setting ng tool ay kumukuha ng una sa mga ito na umiiral: `--api-key`, ang API key na naka-save sa konteksto, `OMNIROUTE_API_KEY`.
 
-| CLI         | Command                    | Ano ang isinusulat                                                                                                                                                                                 |
-| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiles (bawat model)                                                                                                                                               |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (bawat model)                                                                                                                                            |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: ang `omniroute` na openai-compatible na provider na may bawat model sa catalog (patakbuhin ang `opencode -m omniroute/<model>`)                                |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + inilalabas ang mga setting ng VS Code extension na ipi-paste (OpenAI-compatible, Base URL **walang** `/v1`)                                |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + mga setting ng VS Code na `kilocode.*`: OpenAI-compatible, Base URL **may** `/v1`                                                                          |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **may** `/v1`, key sa pamamagitan ng `${{ secrets.OMNIROUTE_API_KEY }}`                                    |
-| Cursor      | `omniroute setup-cursor`   | inilalabas ang mga hakbang sa loob ng app (Settings → Models → Override OpenAI Base URL **may** `/v1` + key + model). Opaque na SQLite ang config ng Cursor, kaya chat panel lamang                |
-| Roo Code    | `omniroute setup-roo`      | nagsusulat ng Roo import JSON (`~/.omniroute/roo-settings.json`) + nagtatakda ng `roo-cline.autoImportSettingsPath` + inilalabas ang mga hakbang sa UI (OpenAI-compatible, Base URL **may** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: `openai-compat` provider, `base_url` **may** `/v1`, key sa pamamagitan ng `$OMNIROUTE_API_KEY`                                                                       |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **may** `/v1`, binabasa ng Zed ang key mula sa `$OMNIROUTE_API_KEY` (hindi kailanman isinusulat)           |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **walang** `/v1` + `GOOSE_MODEL`) + env recipe                                                                              |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **walang** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                             |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `OMNIROUTE_API_KEY` sa `~/.qwen/.env`                                                                                                   |
+| CLI         | Utos                       | Kung ano ang isinusulat nito                                                                                                                                                             |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | mga profile `~/.codex/<name>.config.toml` (bawat modelo)                                                                                                                                 |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (bawat modelo)                                                                                                                                 |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ang `omniroute` openai-compatible na provider sa bawat modelo ng catalog (patakbuhin `opencode -m omniroute/<model>`)                               |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + ay nagpi-print ng VS Code extension settings para i-paste (OpenAI-compatible, Base URL** wala** `/v1`)                           |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` settings — OpenAI-compatible, Base URL** kasama** `/v1`                                                                     |
+| Magpatuloy  | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** kasama** `/v1`, susi sa pamamagitan ng `${{ secrets.OMNIROUTE_API_KEY }}`                     |
+| Cursor      | `omniroute setup-cursor`   | nagpi-print ng mga in-app na hakbang (Mga Setting → Models → Override OpenAI Base URL** kasama** `/v1` + key + model). Cursor config ay opaque SQLite — chat panel lamang                |
+| Roo Code    | `omniroute setup-roo`      | nagsusulat ng Roo import JSON (`~/.omniroute/roo-settings.json`) + sets `roo-cline.autoImportSettingsPath` + prints UI steps (OpenAI-compatible, Base URL** kasama** `/v1`)              |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url`** kasama** `/v1`, susi sa pamamagitan ng `$OMNIROUTE_API_KEY`                                                        |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** kasama** `/v1`, key na binasa ng Zed mula sa `$OMNIROUTE_API_KEY` (hindi kailanman nakasulat) |
+| Gansa       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** wala** `/v1` + `GOOSE_MODEL`) + env recipe                                                                      |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** wala** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                     |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `OMNIROUTE_API_KEY` sa `~/.qwen/.env`                                                                                         |
 
 ```bash
-# OpenCode (provider na openai-compatible, lahat ng model sa catalog, remote VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # itago lamang ang tugmang model
-opencode -m omniroute/glm/glm-5.2 "..."          # i-export muna ang OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> Mayroon ding mas mayamang **plugin** integration ang OpenCode: ang `omniroute setup opencode` (remote-aware na ngayon sa pamamagitan ng `--remote`) ay nag-i-install ng `@omniroute/opencode-plugin`.
-> Ang `setup-opencode` ay magaan na alternatibong openai-compatible. Ang API key ay tinutukoy sa pamamagitan ng `{env:OMNIROUTE_API_KEY}`, hindi kailanman isinusulat sa disk.
+> may mas mayaman din OpenCode** plugin** integration: `omniroute setup opencode` (ngayon remote-aware sa pamamagitan ng `--remote`) install `@omniroute/opencode-plugin`. `setup-opencode` ay ang magaan na openai-compatible na alternatibo. Ang API key ay isinangguni sa pamamagitan ng `{env:OMNIROUTE_API_KEY}` — na hindi kailanman nakasulat sa disk.
 >
-> Sa OpenCode v2, gamitin ang `@omniroute/opencode-plugin-v2` sa halip: parehong catalog, ibang loader contract. Binabasa nito ang key mula sa sariling credential store ng OpenCode kapag konektado na ang integration, kaya walang kailangang key sa `opencode.json` ang remote gateway.
+> Sa OpenCode v2, gamitin `@omniroute/opencode-plugin-v2` sa halip: parehong catalog, ibang kontrata ng loader. Binabasa nito ang susi mula sa sariling credential store ng OpenCode kapag nakakonekta ang integration, kaya ang isang malayong gateway ay hindi nangangailangan ng susi sa `opencode.json`.
 
 ---
 
-## Pamamahala ng mga context (paglipat sa pagitan ng mga server)
+## Pamamahala ng mga konteksto (lumipat sa pagitan ng mga server)
 
-Ang isang **context** ay isang naka-save na server (baseUrl + credential + scope). Ang `omniroute connect` ay lumilikha ng isa at ginagawa itong aktibo; mula noon, bawat command ay dito nakatutok. Pamahalaan at lumipat sa pagitan ng mga ito gamit ang `omniroute contexts`:
+A** konteksto** ay isang naka-save na server (baseUrl + credential + scope). `omniroute connect` ay lumilikha ng isa at ginagawa itong aktibo; mula noon ay pinupuntirya ito ng mga utos. Pamahalaan at lumipat sa pagitan ng mga ito gamit ang `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # lahat ng context; ang aktibo ay minarkahan ng ●
-omniroute contexts current         # ang aktibong server, status ng auth, scope
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
   | Name    | Base URL                  | Auth  | Scope | Description
-● | vps     | http://100.67.86.91:20128 | token | admin | Remote na OmniRoute (…)
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Lumipat ng mga server** — bawat susunod na command ay susunod sa aktibong context:
+**Lumipat ng mga server** Ang mga utos — ay sumusunod sa aktibong konteksto, maliban sa [mga nananatili sa iyong makina](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → lahat ng command ay tatama na ngayon sa remote na VPS
-omniroute tokens list              #   (tumatakbo laban sa VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → pabalik sa localhost
-omniroute tokens list              #   (tumatakbo laban sa lokal na server)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Magdagdag ng context nang manu-mano** (sa halip na `connect`), suriin, o palitan ang pangalan:
+**Piliin ang server ng isang command** nang hindi lumilipat. Pinangalanan `--context` ang isang naka-save na server, kumukuha `--base-url` ng anumang address, at `--api-key` ang susi upang maipadala. Gumagana sila bago at pagkatapos ng utos:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Ang pagkakasunud-sunod ay: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, ang aktibong konteksto. `launch`, `launch-codex`, `fcc-claude` at ang `setup-*` command ay hindi nagbabasa `OMNIROUTE_BASE_URL`. Sa isang utos na mayroon ding `--port`, `--base-url` at `--context` ang panalo dito.
+- Ang kredensyal ng isang konteksto ay napupunta lamang sa server ng kontekstong iyon.
+- Ang isang walang laman na halaga at isang konteksto na hindi nai-save ay mga error, at walang kahilingan na ipinadala.
+- Ang isang command na nagpapadala ng pagbabago sa isa pang server, o humihiling sa iyong kumpirmahin ang isa, unang nagpi-print ng address sa stderr: `Server: https://staging.example.com:20128`. tinatago ni `--quiet`.
+- Ang ilang mga utos ay gumagamit ng isa sa mga pangalang ito para sa ibang bagay. Pagkatapos `nodes add`, `--base-url` ay ang address ng node; pagkatapos `cost`, ipinapakita lang `--api-key` ang key na may ganoong pangalan o id. Bago ang utos, pareho pa ring pinipili ang server at ang susi.
+
+**Magdagdag ng konteksto nang manu-mano** (sa halip na `connect`), siyasatin, o palitan ang pangalan:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # buong detalye para sa isang context
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Mag-alis ng context** — humihingi ng kumpirmasyon; ipasa ang `--yes` upang laktawan ito (kinakailangan para sa mga script / non-interactive shell, na kung hindi ay ligtas na tatanggi):
+**Mag-alis ng konteksto** — prompt para sa kumpirmasyon; ipasa ang `--yes` upang laktawan ito (kinakailangan para sa mga script / non-interactive na shell, na kung hindi man ay ligtas na tanggihan):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> Hindi maaaring alisin ang `default` (localhost). Ang pag-alis ng aktibong context ay babalik sa `default`. Tip: ang pag-alis ng context ay nagtatanggal lamang ng **lokal** na naka-save na credential — bawiin ang token sa server gamit ang `omniroute tokens revoke <id>` upang tuluyang patayin ang access.
+> `default` (localhost) ay hindi maalis. Ang pag-alis ng aktibong konteksto ay bumabalik sa `default`. Tip: ang pag-aalis ng isang konteksto ay bumaba lamang sa** lokal** ang naka-save na kredensyal — ay bawiin ang token sa server na may `omniroute tokens revoke <id>` upang aktwal na patayin ang pag-access.
 
-**I-export / i-import ang mga context** (hal. upang ilipat ang mga ito sa pagitan ng mga makina). Ang mga export ay hindi kasama ang mga credential bilang default, kabilang ang mga credential na naka-imbak ng file fallback. Gamitin ang `--include-secrets` nang tahasan kapag kailangan ang isang portable na backup na may dalang credential:
+**I-export / import** konteksto (hal. upang ilipat ang mga ito sa pagitan ng mga makina). Ang mga pag-export ay nag-aalis ng mga kredensyal bilang default, kabilang ang mga kredensyal na nakaimbak ng file fallback. Gamitin `--include-secrets` nang tahasan kapag kailangan ang isang portable na backup na may dalang kredensyal:
 
 ```bash
-omniroute contexts export --out contexts.json     # binawasan; default na destinasyon: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # i-overwrite; --merge upang panatilihin ang kasalukuyan
-omniroute contexts migrate --yes                  # ilipat ang mga lumang plaintext token sa keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-Ang `--include-secrets` ay nagre-resolve ng mga reference ng keychain bago i-export at mabibigo kung hindi mabasa ang anumang reference na credential. Ang `--no-secrets` ay laging mas nangingibabaw. Ang mga export file ay isinusulat nang atomically na may mode na `0600`. Ituring ang isang tahasang export na may dalang sikreto bilang sikretong materyal. Sa mga headless system na walang magagamit na OS keychain, ang CLI ay babalik sa `config.json` na may mode na `0600` at magpi-print ng isang beses na babala; ang isang default na export ay mananatiling binawasan sa mode na ito.
+Niresolba `--include-secrets` ang mga sanggunian sa keychain bago i-export at nabigo kung hindi mababasa ang anumang naka-refer na kredensyal. laging inuuna `--no-secrets`. Ang mga file sa pag-export ay nakasulat sa atomically na may mode na `0600`. Tratuhin ang isang tahasang lihim na pag-export bilang sikretong materyal. Sa mga walang ulo na system na walang magagamit na OS keychain, ang CLI ay bumabalik sa `config.json` na may mode na `0600` at nagpi-print ng isang beses na babala; isang default na pag-export ay nananatiling redacted sa mode na ito.
 
 ---
 

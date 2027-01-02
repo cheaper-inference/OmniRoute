@@ -43,9 +43,9 @@ open-sse/services/compression/rules/<language>/
 検出結果は、ルールパックの選択にのみ使用されます。プロバイダーのルーティング、ロケールの選択、
 または UI の言語には影響しません。
 
-## 設定形式
+## 構成形状
 
-圧縮設定には以下を含めることができます。
+圧縮設定には次のものが含まれます。
 
 ```json
 {
@@ -63,7 +63,7 @@ open-sse/services/compression/rules/<language>/
 }
 ```
 
-`languageConfig` は、ダッシュボード／プレビューのデフォルト設定を制御します。`cavemanConfig` は、Caveman がメッセージテキストを圧縮するときに使用するランタイムエンジンの設定です。
+`languageConfig` dashboard/previewデフォルトを制御します。 `cavemanConfig`は、Caveman がメッセージ テキストを圧縮するときに使用されるランタイム エンジン構成です。
 
 ## 言語パックの追加
 

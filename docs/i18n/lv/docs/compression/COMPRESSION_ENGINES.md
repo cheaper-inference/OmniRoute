@@ -9,43 +9,33 @@ OmniRoute saspiešanas pamatā ir dziņu līgumi. Režīms var tieši darbināt 
 
 ## Režīmi
 
-| Režīms       | Dzinēja ceļš                                                                                          | Paredzētā ievade                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `off`        | nav                                                                                                   | Precīza uzvednes saglabāšana                           |
-| `lite`       | Caveman lite palīgi                                                                                   | Zema riska pastāvīga tīrīšana                          |
-| `standard`   | Caveman                                                                                               | Dabiskās valodas uzvednes kondensācija                 |
-| `aggressive` | Caveman + vēstures/rīku apkopotāji                                                                    | Garās tērzēšanas sesijas                               |
-| `ultra`      | Caveman + apgriešanas palīgi                                                                          | Konteksta ierobežojuma atjaunošana                     |
-| `rtk`        | RTK                                                                                                   | Termināļa, čaulas, būvēšanas, testēšanas un git izvade |
-| `omniglyph`  | OmniGlyph                                                                                             | Konteksts kā attēls vietējā nodrošinātāja vadā         |
-| `stacked`    | Cauruļvads. Pieprasījuma noklusējums ir `session-dedup -> lite`. `rtk -> caveman` ir izvēles iespēja. | Jaukti rīku žurnāli un proza, maksimāli ietaupījumi    |
+| Režīms       | Dzinēja ceļš                                                                                           | Paredzētā ievade                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `off`        | neviens                                                                                                | Precīza tūlītēja saglabāšana                               |
+| `lite`       | Caveman Lite palīgi                                                                                    | Zema riska vienmēr notiekoša tīrīšana                      |
+| `standard`   | Alu cilvēks                                                                                            | Dabiskās valodas tūlītēja kondensācija                     |
+| `aggressive` | Caveman + history/tool apkopotāji                                                                      | Ilgas tērzēšanas sesijas                                   |
+| `ultra`      | Caveman + atzarošanas palīgi                                                                           | Konteksta ierobežojuma atkopšana                           |
+| `rtk`        | RTK                                                                                                    | Termināļa, apvalka, būvēšanas, pārbaudes un git izvade     |
+| `omniglyph`  | OmniGlyph                                                                                              | Konteksts kā attēls vietējā nodrošinātāja vadā             |
+| `stacked`    | Konfigurēts cauruļvads. Izsētajā standarta ietaupījumu profilā tiek izmantots `session-dedup -> lite`. | Jaukti instrumentu žurnāli un proza, maksimāls ietaupījums |
 
 ### OmniGlyph kompresijas profili
 
-`omniglyph` dzinējs (pakotne `omniglyph`, 1.4.0+) pieņem nosauktu semantisko profilu, kas iestatīts
-globāli, izmantojot `omniglyph.profile` kompresijas iestatījumos, vai katram solim, izmantojot
-sakrautā cauruļvada soļa konfigurāciju:
+`omniglyph` dzinējs (pakotne `omniglyph`, 1.4.0 +) pieņem nosauktu semantisko profilu, kas globāli iestatīts, izmantojot `omniglyph.profile` saspiešanas iestatījumos vai katrā solī, izmantojot stacked konveijera soļu konfigurāciju:
 
-| Profils       | Robeža                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| `aggressive`  | Noklusējums. Politika, ko mēra publicētie kvītis — attēlu sistēma, rīku dokumentācija un blīva vēsture |
-| `balanced`    | Saglabā tiešo stāvokli vietējā formātā, aizsargā pēdējos 8 gājienus, sabrūk vecāku slēgto vēsturi      |
-| `coding-safe` | Saglabā autoritāti, rīku shēmas un tiešo rīku izvadi vietējā formātā, aizsargā pēdējos 12 gājienus     |
-| `passthrough` | Maršrutē bez transformācijas; dzinējs tiek izlaists                                                    |
+| Profils       | Robeža                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Noklusējums. Politikā publicētās kvītis mēra — attēlu sistēmu, rīku dokumentus un blīvu vēsturi          |
+| `balanced`    | Saglabā reāllaika štata vietējo, aizsargā pēdējos 8 pagriezienus, sakļauj vecāku slēgto vēsturi          |
+| `coding-safe` | Saglabā autoritāti, instrumentu shēmas un reāllaika instrumenta izvadi, aizsargā pēdējos 12 apgriezienus |
+| `passthrough` | Maršruti bez pārveidošanas; dzinējs ir izlaists                                                          |
 
-Profils ir **griesti, nevis grīda**: `mergeCompressionProfileOptions` pakotnē
-neļauj izsaucējam atcelt zaudējošu joslu, ko profils ir aizvēris, tāpēc katra soļa
-`preserveSystemPrompt: false` nevar atkārtoti iespējot sistēmas kompresiju zem `coding-safe`.
+Profils ir a** griesti, nevis grīda** : `mergeCompressionProfileOptions` iepakojumā atsakās ļaut zvanītājam ignorēt joslu ar zudumiem, ja profils ir aizvērts, tāpēc `preserveSystemPrompt: false` pa solim nevar atkārtoti iespējot sistēmas saspiešanu zem `coding-safe`.
 
-Mērīts šajā koda bāzē: `coding-safe` un `balanced` paaugstina `minCompressChars` līdz tā
-maksimumam un saglabā sistēmu, rīku shēmas un rīku rezultātus vietējā formātā, tāpēc sesija, kas vēl nav
-uzkrājusi vēsturi, apstājas pie `below_min_chars`, un dzinējs neko netransformē. Tāpēc
-noklusējums ir `aggressive`, nevis drošākais profils.
+Mērot šajā kodu bāzē: `coding-safe` un `balanced` paaugstina `minCompressChars` līdz maksimumam un saglabā sistēmas, rīku shēmas un rīku rezultātus sākotnējos, tāpēc sesija, kurai vēl nav uzkrāta vēsture, apstājas pie `below_min_chars` un dzinējs neko nepārveido. Tāpēc noklusējuma profils ir `aggressive`, nevis drošākais profils.
 
-Pakotne atrisina savu modeļa tvērumu un profilu no savas vides konfigurācijas.
-OmniRoute nekad nedeleģē lēmumu: adapteris piesaista modeļa vārtus pakotnes
-visierobežojošākajam tvērumam, tāpēc resursdatora vides iestatījumi var tikai sašaurināt atļauto sarakstu, nekad
-to nepaplašinot aiz OmniRoute mērītajām kvītīm.
+Pakotne atrisina savu modeļa darbības jomu un profilu no vides konfigurācijas. OmniRoute nekad nedeleģē lēmumu: adapteris piesprauž modeļa vārtus pakotnes visierobežotākajai jomai, tāpēc resursdatora vides iestatījumi var tikai sašaurināt atļaušanas sarakstu, nekad to nepaplašināt, pārsniedzot OmniRoute izmērītos ieņēmumus.
 
 ## Dzinēju reģistrs
 
@@ -77,18 +67,19 @@ Papildus Caveman, RTK un LLMLingua-2 reģistrā tiek piegādāti vairāki specia
 | session-dedup          | `session-dedup`  | Saturam adresēta pārrobežu kārtu dedublikācija (TokenMizer iedvesmota): izslēdz tekstu, kas jau ir redzams tās pašas sesijas iepriekšējos posmos.                                                                           |
 | lasīšanas dzīves cikls | `read-lifecycle` | Izvēlēties, pēc noklusējuma izslēgts. Sakļauj nolasīšanas rīka rezultātu uz īsu stublu, kad stingri vēlāk Read/Write pieskaras tam pašam ceļam. Zaudējums un semantisks: tas pārraksta ziņojumu, kas jau ir nosūtīts agrāk. |
 
-**CCR izguves protokola instrukcija (#8033):** Pirmo reizi, kad CCR pieprasījumā aizstāj ≥ 1 bloku, dzinējs pievieno vienu idempotentu `system` ziņojumu (sākot ar `[CCR protocol]` sentinel), mācot zvanītājam marķiera → rīka līgumu: ko nozīmē `[CCR retrieve hash=<24hex> chars=N]` marķieris, ka jaucējkods ir jākopē burtiski (visi 24 hex bloķēšanas rakstzīmes, iespējams, ir — rakstzīmes. nav atrasts" nepalaiž garām), un ka `[dedup:ref sha=...]` marķieris nozīmē "atskatīties vēsturē", nevis "izsaukt rīku". Piezīme tiek injicēta** tikai tad, kad zvanītāja reklamētais `tools[]` pierāda, ka tas faktiski var sasniegt `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — vienkāršs ar OpenAI saderīgs zvanītājs bez šī rīka nekad nesaņem norādījumu izsaukt kaut ko tādu, ko tas nevar sasniegt. Idempotence tiek nodrošināta, pirms injicēšanas pārbaudot ziņojumu vēsturi, lai atrastu uzraugu, tāpēc vairāku gājienu pieprasījumi (kas atkārto iepriekšējos ziņojumus) nesaliek piezīmi vienu reizi gājienā.
+**CCR izguves protokola instrukcija (#8033):** kad saspiešana atstāj marķieri pieprasījumā, ziņojumā vai Claude `tool_result` iekšpusē, konveijers pievieno vienu idempotentu sistēmas piezīmi (vadošā ar `[CCR protocol]` sentinel). Claude Messages korpuss to iegūst augstākā līmeņa `system` lauka beigās; citas struktūras saņem vadošo `system` ziņojumu. Tāpēc pirmais marķieris sarunā maina uzvednes sākumu un maksā vienu uzvednes kešatmiņas neizpildīšanu. Piezīme zvanītājam māca marķiera → instrumenta līgumu: ko nozīmē `[CCR retrieve hash=<24hex> chars=N]` marķieris, ka jaucējzīme ir jākopē burtiski (visas 24 hex rakstzīmes — nepareizi nokopētas jaucējzīmes ir iespējamais kļūdas "bloks nav atrasts" iemesls), un ka `[dedup:ref sha=...]` marķieris nozīmē "atskatīties vēsturē", nevis "izsaukt rīku". Piezīme tiek injicēta** tikai tad, kad zvanītāja reklamētais `tools[]` pierāda, ka tas faktiski var sasniegt `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — Vienkāršs ar OpenAI saderīgs zvanītājs bez šī rīka nekad nesaņem norādījumu izsaukt kaut ko tādu, ko tas nevar sasniegt. Idempotence tiek nodrošināta, pirms injicēšanas pārbaudot ziņojumu vēsturi, lai atrastu uzraugu, tāpēc vairāku gājienu pieprasījumi (kas atkārto iepriekšējos ziņojumus) nesaliek piezīmi vienu reizi gājienā.
 
 ### Atbilstība
 
-`compressToolResults` soļa iestatījums pēc noklusējuma ir izslēgts. Šī zaudējuma izvēle nodrošina tikai teksta OpenAI tērzēšanas un Anthropic rīka rezultātus, kuru garums ir vismaz 1000 rakstzīmes, salīdzinot ar jaunāko lietotāja gājienu ar tekstu. Tas saglabā rezultātus, kas atzīmēti kā kļūdas, un izvadi, kas izskatās kā pirmkoda neskarti. Tukšas rindiņas, atzīmes virsraksti, iekļautais kods, norobežoti kodu bloki un rindas ar cipariem, ceļiem, URLs, kļūdu prefiksiem, steka rāmjiem vai `key=value` pāriem tiek saglabāti ārpus rakstzīmju budžeta.
+`compressToolResults` soļa iestatījums pēc noklusējuma ir izslēgts. Šī zaudējuma izvēle nodrošina tikai teksta OpenAI tērzēšanas un Anthropic rīka rezultātus, kuru garums ir vismaz 1000 rakstzīmes, salīdzinot ar jaunāko lietotāja gājienu ar tekstu. Tas saglabā rezultātus, kas atzīmēti kā kļūdas, un izvadi, kas izskatās kā pirmkoda neskarti. Tukšas rindiņas, atzīmes virsraksti, iekļauts kods, norobežoti kodu bloki un rindas ar cipariem, ceļiem, URLs, kļūdu prefiksiem, steku rāmjiem vai `key=value` pāriem tiek saglabāti ārpus rakstzīmju budžeta.
 
 ## Alu cilvēks
 
 Alu cilvēka režīms koncentrējas uz parastās prozas semantisko kondensāciju:
 
 - saglabā norobežotus kodu blokus, URLs, JSON, ceļus un strukturētus datus; nenožogots vairāku rindu kods ir aizsargāts tikai tad, ja lielākā daļa tā rindu izskatās kā kods (`caveman.ts:241`)
-- noņem aizpildījumu, riska ierobežošanu, atkārtotu kontekstu un daudznozīmīgu savienojošo frāzi
+- noņem aizpildījumu, pieklājīgu ietvaru, atkārtotu kontekstu un daudznozīmīgu savienojošo frāzi
+- patur šaubu vārdus ("iespējams", "es tā domāju") un atstāj vārdus uzreiz pēc nolieguma, izņemot rakstus un saīsinājumus
 - atbalsta valodu zinošas failu noteikumu pakotnes `open-sse/services/compression/rules/`
 - joprojām ir pieejams, izmantojot mantotos `standard`, `aggressive` un `ultra` režīmus
 
@@ -130,24 +121,27 @@ Dzinēja atrašanās vieta: `open-sse/services/compression/engines/llmlingua/`. 
 
 ### Modeļi
 
-Noklusējuma modelis ir**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, ātrs). Augstāka precizitāte** BERT bāze** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ir pieejams, izmantojot motora konfigurācijas lauku `model`. `@huggingface/transformers` laiski lejupielādē atlasīto modeli no HuggingFace Hub uz `${DATA_DIR}/models/llmlingua` pirmajā zvanā (`modelStore.ts`); `modelPath` konfigurācijas ignorēšana norāda uz lokālo kopiju (bezsaistes / instalācijas ar gaisa pārtraukumu).
+Noklusējuma modelis ir**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, ātrs). Augstāka precizitāte** BERT bāze** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ir pieejams, izmantojot motora konfigurācijas `model` lauku. `@huggingface/transformers` laiski lejupielādē atlasīto modeli no HuggingFace Hub uz `${DATA_DIR}/models/llmlingua` pirmajā zvanā (`modelStore.ts`); `modelPath` konfigurācijas ignorēšana norāda uz lokālo kopiju (bezsaistes / instalēšanas ar gaisa pārtraukumu).
 
 ### Izvēles atkarības un instalēšana pēc pieprasījuma
 
-Atzarojamā LLMLingua izpildlaika vienādranga steks ir** pēc izvēles** . Divi iepakojumi tiek deklarēti kā `optionalDependencies` `package.json` un tiek glabāti** ārējā** pēc ražošanas būvējuma (`scripts/build/prepublish.ts` tos neapvieno):
+LLMLingua izpildlaika steks ir** pēc izvēles** . Trīs iepakojumi tiek deklarēti kā `optionalDependencies` `package.json` un tiek glabāti** ārējā** pēc ražošanas būvējuma (`scripts/build/prepublish.ts` tos neapvieno):
 
-| Iepakojums           | Versija (pin) | Piezīmes                                         |
-| -------------------- | ------------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Ieejas pakete; pasludina pārējos par vienaudžiem |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizators                                     |
+| Iepakojums                  | Versija   | Piezīmes                                         |
+| --------------------------- | --------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Ieejas pakete; pasludina pārējos par vienaudžiem |
+| `@huggingface/transformers` | `^4.3.2`  | Ielādē un palaiž ONNX modeli                     |
+| `js-tiktoken`               | `^1.0.20` | Tokenizators                                     |
 
-`@huggingface/transformers` ir piesprausts pie `^4.2.0` (kopīgots ar vietējo iegulšanas ceļu un arī izsekots atsevišķajā komplektā); `@atjsh/llmlingua-2@2.0.5` sadarbojas ar `"^3.5.2 || ^4.0.0"`, tāpēc tiek atbalstīti gan Transformers.js v3, gan v4. Kopš versijas 2.0.4 `@atjsh/llmlingua-2` vairs neprasa `@tensorflow/tfjs`, kas no SLM steka noņēma lielāko vienu līdzautoru (TensorFlow.js). Tikai divas iepriekš minētās pakotnes ir atzarojamas SLM līdzīgas paketes. Standarta `npm install` (dev) automātiski instalē izvēles steku, ja vien netiek izlaistas izvēles atkarības.
+`@huggingface/transformers` tiek koplietots ar vietējo iegulšanas ceļu, kā arī izsekots atsevišķajā komplektā. `@atjsh/llmlingua-2@3.0.0` sadarbojas ar `^4.2.0`, tāpēc tas vairs neatbalsta Transformers.js v3. Kopš versijas 2.0.4 `@atjsh/llmlingua-2` vairs neprasa `@tensorflow/tfjs`, kas no SLM steka noņēma lielāko vienu līdzautoru (TensorFlow.js). Standarta `npm install` (dev) automātiski instalē izvēles steku, ja vien netiek izlaistas izvēles atkarības.
 
-**Kāpēc pēc pieprasījuma:** npm publicētā pakotne, savrupais komplekts un Docker attēla sūtījums** bez** šie deps, lai paliktu slaidi. Ja to nav, darbinieka atkarības vārti ( `@atjsh/llmlingua-2` atrisināšanas zonde `worker.ts`) nedarbojas un dzinējs** klusi atveras** — atlasot LLMLingua kļūst par no-op (teksts tiek atgriezts nemainīgs, kļūda netiek reģistrēta). Lai to aktivizētu apgrieztā vidē, instalējiet izvēles kaudzīti:
+**No kurienes viņi nāk:** publicētajā Docker attēlā ir iekļautas šīs pakotnes. Pakotnē npm tās netiek ievietotas: npm tās instalē blakus OmniRoute, ja vien nav izlaistas izvēles atkarības. Atsevišķa būve tos kopē no saknes `node_modules`, kad tie tiek tur instalēti.
+
+Ja to nav, darbinieka atkarības vārti ( `@atjsh/llmlingua-2` atrisināšanas zonde `worker.ts`) nedarbojas un dzinējs** klusi atveras** — atlasot LLMLingua kļūst par no-op (teksts tiek atgriezts nemainīgs, kļūda nav reģistrēta). Lai to aktivizētu apgrieztā vidē, instalējiet izvēles kaudzīti:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` noņemšana (2.0.4 +) novērš iepriekš dominējošo ~ 800 MB veicinātāju — atlikušais nospiedums ir transformers.js + onnxruntime-node izpildlaiki, kā arī TinyBERT modelis (~ 57 MB), kas lejupielādēts pirmajā lietošanas reizē (nevis caur npm).
@@ -155,26 +149,26 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 Videi:
 
 - **Izstrādātājs / `npm install`** — tiek instalēts automātiski, ja vien neesat nokārtojis `--omit=optional` (vai `--no-optional`). Nav nepieciešama nekāda darbība.
-- **Globālais npm (`npm i -g omniroute`) / savrups** — palaidiet instalēšanas komandu iepriekš instalētās pakotnes direktorijā vai pārinstalējiet, neizlaižot papildu deps.
-- **Docker** — pievienot instalēšanas komandu atvasinātajā attēla slānī; publicētais attēls ir slaids pēc dizaina.
+- **Globāls npm install / savrups** — palaidiet instalēšanas komandu iepriekš instalētās pakotnes direktorijā vai pārinstalējiet, neizlaižot papildu deps.
+- **Docker** — publicētajā attēlā ir iekļautas pakotnes, tāpēc nav ko instalēt. Modelis joprojām tiek lejupielādēts no HuggingFace Hub pirmajā lietošanas reizē, ja vien `modelPath` nenorāda uz vietējo kopiju.
 - **VPS (PM2)** — instalējiet lietotnes `node_modules`, pēc tam restartējiet procesu, lai darbinieks atkārtoti pārbaudītu vārtus.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Komanda pārbauda vietējās atkarības, izveido Next.js un pēc tam palaiž `scripts/build/colocate-standalone.mjs` pēc veiksmīgas veidošanas. Kolokācijas skripts sagrupē darbinieku ar esbuild un kopē tā izvēles atkarības savrupajā kokā, jo Next.js izsekošana tās izlaiž. Izvietošana ir idempotena, un dzinējs neizdodas atvērties, ja nav tā atkarību.
 
 **Pārbaudiet, vai tas ir aktīvs:** ja ir atlasīts LLMLingua, reālā proza faktiski sarūk (dzinējs aptur kļūmes atvēršanu), un pirmais pieprasījums aktivizē modeļa lejupielādi `${DATA_DIR}/models/llmlingua`. Vārti apzināti pārbauda tikai `@atjsh/llmlingua-2` — citi līdzīgie ir tikai ESM, un `require.resolve` met uz tiem pat tad, ja ir — tāpēc darbinieks joprojām tiek atvērts, ja `import()` laikā patiešām trūkst kāda līdzinieka.
 
-## Secīgi konveijeri
+## Sakrauti cauruļvadi
 
-Secīgajā režīmā konveijera darbības tiek izpildītas noteiktā secībā. Noklusējuma secība ir:
+Stacked režīms izpilda piemērotas darbības konveijera secībā. Izsētais** Standarta ietaupījumi** profilā tiek izmantots `session-dedup -> lite`. Lai veiktu zaudējumus, ir nepieciešama [pieprasījuma ignorēšana vai informācijas paneļa izvēle](COMPRESSION_GUIDE.md#per-request-override). Trokšņainiem žurnāliem, kas sajaukti ar runīgu prozu, piemērs ir šāds:
 
 ```txt
 rtk -> caveman
 ```
 
-Izmantojiet to kodēšanas aģenta sesijām, kurās uzvedne apvieno komandu izvadi ar cilvēka vai asistenta tekstu. RTK vispirms samazina trokšņainos rīku žurnālus, pēc tam Caveman saspiež atlikušo dabisko valodu.
+Izmantojiet to kodēšanas aģenta sesijām, kurās uzvedne apvieno komandu izvadi ar cilvēka vai asistenta prozu. RTK vispirms samazina trokšņainos rīku žurnālus, pēc tam Caveman saspiež atlikušo dabisko valodu.
 
-Konveijera darbības tiek konfigurētas, izmantojot `stackedPipeline` saspiešanas iestatījumos vai saspiešanas kombinācijas.
+Cauruļvada soļi tiek konfigurēti ar `stackedPipeline` saspiešanas iestatījumos vai izmantojot saspiešanas kombinācijas.
 
-Ja abi dzinēji samazina vienu un to pašu atbilstošo lietderīgo slodzi, ietaupījums summējas:
+Kad abi dzinēji samazina to pašu piemēroto kravnesību, ietaupījums:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

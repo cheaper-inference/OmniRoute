@@ -14,33 +14,22 @@ Hal ini memungkinkan subperintah CLI (`omniroute status`, `omniroute providers`,
 memanggil endpoint manajemen tanpa mengharuskan pengguna memberikan JWT atau
 kata sandi pada setiap pemanggilan.
 
-## Cara kerjanya
+## Bagaimana cara kerjanya
 
-1. `getMachineTokenSync()` membaca ID mesin perangkat keras melalui `node-machine-id`
-   (kembali ke string kosong jika gagal, sehingga menonaktifkan autentikasi CLI).
-2. Fungsi tersebut menghitung `HMAC-SHA256(machine_id, salt)` dan mengembalikan digest
-   heksadesimal 64 karakter penuh — token deterministik yang tidak dapat dibalik dan
-   terikat pada mesin ini.
-3. CLI mengirim token sebagai `x-omniroute-cli-token` hanya ketika tujuan yang
-   dihasilkan adalah URL loopback eksplisit (`localhost`, `127.0.0.0/8`, atau
-   IPv6 loopback). Permintaan yang membawa token menggunakan `redirect: error`,
-   sehingga pengalihan lokal tidak dapat meneruskannya ke origin lain. Konteks jarak
-   jauh menggunakan token akses dengan cakupan terbatas. Jika derivasi tidak tersedia,
-   CLI menghilangkan header tersebut dan `omniroute doctor` melaporkan kegagalan alih-alih
-   menganggap token kosong sebagai valid.
-4. Server (`src/server/authz/policies/management.ts`) menghitung ulang token yang
-   diharapkan dengan salt yang sama dan membandingkannya melalui `timingSafeEqual`
-   untuk mencegah ekstraksi berbasis waktu.
+1. `getMachineTokenSync()` membaca mesin perangkat keras ID melalui `node-machine-id` (kembali ke string kosong jika gagal, menonaktifkan CLI auth).
+2. Ini menghitung `HMAC-SHA256(machine_id, salt)` dan mengembalikan intisari hex 64-char penuh — sebuah token deterministik dan non-reversibel yang terikat pada mesin ini.
+3. CLI mengirimkan token sebagai `x-omniroute-cli-token` hanya ke server mesin ini: loopback URL (`localhost`, `127.0.0.0/8`, atau loopback IPv6) pada port server tersebut. Itu adalah port di `PORT` (20128 jika tidak disetel), `DASHBOARD_PORT` dan `API_PORT`, dan port yang ditulis oleh server yang sedang berjalan `<DATA_DIR>/server/.ports/`. Program lain dapat menjawab di port lain mana pun, jadi gunakan kunci API atau konteks di sana. Token yang Anda setel di `OMNIROUTE_CLI_TOKEN` akan dikirim ke loopback mana pun URL. Permintaan yang membawa token menggunakan `redirect: error`, sehingga pengalihan lokal tidak dapat meneruskannya ke asal lain. Konteks jarak jauh menggunakan token akses terbatas sebagai gantinya. Jika derivasi tidak tersedia, CLI menghilangkan header dan `omniroute doctor` melaporkan kegagalan alih-alih memperlakukan token kosong sebagai valid.
+4. Server (`src/server/authz/policies/management.ts`) menghitung ulang token yang diharapkan dengan garam yang sama dan membandingkannya melalui `timingSafeEqual` untuk mencegah ekstraksi berbasis waktu.
 
 ## Properti keamanan
 
-| Properti                                 | Detail                                                                                                                                                                                                                              |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hanya loopback**                       | Diterima hanya ketika penanda lokalitas peer tepercaya milik server (yang diperoleh dari alamat peer TCP sebenarnya) menunjukkan loopback. Header `Host` yang dikendalikan klien tidak pernah dipercaya untuk menentukan lokalitas. |
-| **Perbandingan waktu konstan**           | `crypto.timingSafeEqual` mencegah serangan pewaktuan.                                                                                                                                                                               |
-| **Tidak dapat dibalik**                  | Output HMAC tidak dapat digunakan untuk mendapatkan kembali machine-id.                                                                                                                                                             |
-| **Tidak melewati perlindungan `always`** | `isAlwaysProtectedPath()` dievaluasi sebelum pemeriksaan token CLI. `/api/shutdown` dan `/api/settings/database` selalu memerlukan JWT.                                                                                             |
-| **Tidak dapat diekspor**                 | Token tidak pernah ditulis ke disk atau dicatat dalam log.                                                                                                                                                                          |
+| Milik                             | Detil                                                                                                                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hanya loopback**                | Diterima hanya ketika stempel lokalitas rekan tepercaya server (berasal dari alamat rekan TCP asli) menyatakan loopback. Header `Host` yang dikontrol klien tidak pernah dipercaya untuk lokalitas. |
+| **Perbandingan waktu konstan**    | `crypto.timingSafeEqual` mencegah serangan waktu.                                                                                                                                                   |
+| **Tidak dapat dibalik**           | keluaran HMAC tidak dapat memulihkan id mesin.                                                                                                                                                      |
+| **Pada rute `always` -protected** | Diterima, seperti pada rute manajemen lainnya: token diperiksa sebelum `isAlwaysProtectedPath()`, yang hanya membuat rute ini terkunci ketika login dinonaktifkan.                                  |
+| **Tidak dapat diekspor**          | Token tidak pernah ditulis ke disk atau dicatat.                                                                                                                                                    |
 
 ## Salt bawaan (acak per instalasi)
 
@@ -83,14 +72,16 @@ dan pengguna lain pada host yang sama dapat menghitung token yang sama.
 
 ## File
 
-| File                                      | Tujuan                                           |
-| ----------------------------------------- | ------------------------------------------------ |
-| `src/lib/machineToken.ts`                 | Derivasi token (`getMachineTokenSync`)           |
-| `bin/cli/utils/cliToken.mjs`              | Implementasi CLI yang mencerminkan derivasi sama |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt acak per instalasi yang disimpan            |
-| `src/server/authz/headers.ts`             | Konstanta `CLI_TOKEN_HEADER`                     |
-| `src/server/authz/policies/management.ts` | Verifikasi sisi server                           |
-| `src/server/authz/routeGuard.ts`          | Pemeriksaan host loopback (`isLoopbackHost`)     |
+| Mengajukan                                | Tujuan                                        |
+| ----------------------------------------- | --------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Derivasi token (`getMachineTokenSync`)        |
+| `bin/cli/utils/cliToken.mjs`              | Cermin sisi CLI dari derivasi yang sama       |
+| `<DATA_DIR>/cli-token-salt.json`          | Garam per-instal acak yang bertahan           |
+| `<DATA_DIR>/server/.ports/`               | Pid dan port dari server yang sedang berjalan |
+| `src/lib/runtime/serverPortsFile.ts`      | Menulis file dalam `server/.ports/`           |
+| `src/server/authz/headers.ts`             | konstanta `CLI_TOKEN_HEADER`                  |
+| `src/server/authz/policies/management.ts` | Verifikasi sisi server                        |
+| `src/server/authz/routeGuard.ts`          | Pemeriksaan host loopback (`isLoopbackHost`)  |
 
 ## Lihat juga
 

@@ -85,23 +85,25 @@ description: "პროვაიდერების კავშირებ�
 
 ---
 
-## REST API-ის აღმოჩენა
+## REST API აღმოჩენა
 
-| საბოლოო წერტილი              | მეთოდი | აღწერა                                                                  | ავტორიზაცია |
-| :--------------------------- | :----- | :---------------------------------------------------------------------- | :---------- |
-| `/api/agent-skills`          | GET    | კატალოგის სია (არასავალდებულო `?category=api\|cli\|config&area=<area>`) | არ არის     |
-| `/api/agent-skills/{id}`     | GET    | ერთი უნარის მეტამონაცემების მიღება                                      | არ არის     |
-| `/api/agent-skills/{id}/raw` | GET    | SKILL.md-ის მიღება `text/markdown` ფორმატში                             | არ არის     |
-| `/api/agent-skills/coverage` | GET    | დაფარვის სტატისტიკა (რამდენი SKILL.md ფაილი არსებობს)                   | არ არის     |
-| `/api/agent-skills/generate` | POST   | გენერატორის გაშვება (dryRun/prune/onlyIds)                              | მართვა      |
+| ბოლო წერტილი                 | მეთოდი | აღწერა                                                                 | ავტორიზაცია |
+| :--------------------------- | :----- | :--------------------------------------------------------------------- | :---------- |
+| `/api/agent-skills`          | GET    | სიის კატალოგი (სურვილისამებრ `?category=api\|cli\|config&area=<area>`) | მენეჯმენტი  |
+| `/api/agent-skills/{id}`     | GET    | მიიღეთ ერთი უნარის მეტამონაცემები                                      | მენეჯმენტი  |
+| `/api/agent-skills/{id}/raw` | GET    | მიიღეთ SKILL.md, როგორც `text/markdown`                                | მენეჯმენტი  |
+| `/api/agent-skills/coverage` | GET    | დაფარვის სტატისტიკა (რამდენი SKILL.md ფაილი არსებობს)                  | მენეჯმენტი  |
+| `/api/agent-skills/generate` | POST   | ტრიგერების გენერატორი (dryRun/prune/onlyIds)                           | მენეჯმენტი  |
 
-მაგალითი — API-ის ყველა უნარის ჩამონათვალი:
+როდესაც დაფაზე შესვლა გამორთულია, ოთხი GET მარშრუტი ღიაა და `generate` კვლავ ითხოვს ავთენტიფიკაციას. როდესაც შესვლა ჩართულია, დაამატეთ `-H "Authorization: Bearer YOUR_KEY"` `GET /api/agent-skills` მაგალითებს ამ სახელმძღვანელოში, API კლავიშით, რომელსაც აქვს `manage` ფარგლები. GitHub მაგალითს გასაღები არ სჭირდება. გაუგზავნეთ გასაღები სხვა მანქანას მხოლოდ HTTPS ზე.
+
+მაგალითი — ჩამოთვალეთ API ყველა უნარი:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-მაგალითი — ერთი SKILL.md-ის მიღება:
+მაგალითი — მიიღეთ ერთი SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ A2A უნარი `list-capabilities` აბრუნებს 45-ვე უ�
 
 ### API უნარები (23)
 
-| ID                     | ფართობი                     | შესვლის წერტილი                             |
-| :--------------------- | :-------------------------- | :------------------------------------------ |
-| `omni-auth`            | ავტორიზაცია                 | Auth + სესიის მენეჯმენტი                    |
-| `omni-providers`       | პროვაიდერები                | პროვაიდერის კავშირის მართვა                 |
-| `omni-models`          | მოდელები                    | მოდელის კატალოგი და შესაძლებლობები          |
-| `omni-combos-routing`  | კომბინირებული მარშრუტიზაცია | კომბინირებული მარშრუტიზაციის სტრატეგიები    |
-| `omni-api-keys`        | api- გასაღებები             | API გასაღების მენეჯმენტი                    |
-| `omni-usage-logs`      | მოხმარების ჟურნალები        | გამოყენების და ხარჯების ჟურნალი             |
-| `omni-budget`          | ბიუჯეტი                     | ბიუჯეტის მცველები                           |
-| `omni-settings`        | პარამეტრები                 | გლობალური პარამეტრები                       |
-| `omni-proxies`         | მარიონეტები                 | პროქსი აუზის მენეჯმენტი                     |
-| `omni-cache`           | ქეში                        | სემანტიკური + სწრაფი ქეში                   |
-| `omni-compression`     | შეკუმშვა                    | კონტექსტური შეკუმშვის ძრავები               |
-| `omni-context-rtk`     | კონტექსტი-rtk               | RTK შეკუმშვა                                |
-| `omni-resilience`      | გამძლეობა                   | ამომრთველები + გაგრილდება                   |
-| `omni-cli-tools`       | კლი-ინსტრუმენტები           | CLI ინსტრუმენტები REST პროქსი               |
-| `omni-tunnels`         | გვირაბები                   | გვირაბის მართვა                             |
-| `omni-sync-cloud`      | სინქრონიზაცია-ღრუბელი       | ღრუბლოვანი სინქრონიზაცია                    |
-| `omni-db-backups`      | db- სარეზერვო ასლები        | მონაცემთა ბაზის სარეზერვო ასლები            |
-| `omni-webhooks`        | ვებჰუკები                   | Webhook ღონისძიების დისპეჩერი               |
-| `omni-mcp`             | mcp                         | MCP სერვერი (110 ინსტრუმენტი, 3 ტრანსპორტი) |
-| `omni-agents-a2a`      | agents-a2a                  | A2A აგენტის პროტოკოლი                       |
-| `omni-version-manager` | ვერსია-მენეჯერი             | ვერსიისა და განახლების მენეჯმენტი           |
-| `omni-inference`       | დასკვნა                     | პირდაპირი დასკვნა / დასრულებები             |
+| ID                     | ფართობი                     | შესვლის წერტილი                          |
+| :--------------------- | :-------------------------- | :--------------------------------------- |
+| `omni-auth`            | ავტორიზაცია                 | Auth + სესიის მენეჯმენტი                 |
+| `omni-providers`       | პროვაიდერები                | პროვაიდერის კავშირის მართვა              |
+| `omni-models`          | მოდელები                    | მოდელის კატალოგი და შესაძლებლობები       |
+| `omni-combos-routing`  | კომბინირებული მარშრუტიზაცია | კომბინირებული მარშრუტიზაციის სტრატეგიები |
+| `omni-api-keys`        | api- გასაღებები             | API გასაღების მენეჯმენტი                 |
+| `omni-usage-logs`      | მოხმარების ჟურნალები        | გამოყენების და ხარჯების ჟურნალი          |
+| `omni-budget`          | ბიუჯეტი                     | ბიუჯეტის მცველები                        |
+| `omni-settings`        | პარამეტრები                 | გლობალური პარამეტრები                    |
+| `omni-proxies`         | მარიონეტები                 | პროქსი აუზის მენეჯმენტი                  |
+| `omni-cache`           | ქეში                        | სემანტიკური + სწრაფი ქეში                |
+| `omni-compression`     | შეკუმშვა                    | კონტექსტური შეკუმშვის ძრავები            |
+| `omni-context-rtk`     | კონტექსტი-rtk               | RTK შეკუმშვა                             |
+| `omni-resilience`      | გამძლეობა                   | ამომრთველები + გაგრილდება                |
+| `omni-cli-tools`       | კლი-ინსტრუმენტები           | CLI ინსტრუმენტები REST პროქსი            |
+| `omni-tunnels`         | გვირაბები                   | გვირაბის მართვა                          |
+| `omni-sync-cloud`      | სინქრონიზაცია-ღრუბელი       | ღრუბლოვანი სინქრონიზაცია                 |
+| `omni-db-backups`      | db- სარეზერვო ასლები        | მონაცემთა ბაზის სარეზერვო ასლები         |
+| `omni-webhooks`        | ვებჰუკები                   | Webhook ღონისძიების დისპეჩერი            |
+| `omni-mcp`             | mcp                         | MCP სერვერი (stdio, SSE, HTTP ნაკადი)    |
+| `omni-agents-a2a`      | agents-a2a                  | A2A აგენტის პროტოკოლი                    |
+| `omni-version-manager` | ვერსია-მენეჯერი             | ვერსიისა და განახლების მენეჯმენტი        |
+| `omni-inference`       | დასკვნა                     | პირდაპირი დასკვნა / დასრულებები          |
 
 ### CLI Skills (21)
 
@@ -212,10 +214,10 @@ A2A უნარი `list-capabilities` აბრუნებს 45-ვე უ�
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. აღმოჩენა MCP მეშვეობით
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

@@ -64,7 +64,7 @@ Liksom de andra listorna på den här sidan ändrar den bara reklam: varje dold 
 
 ## Leverantör i modellnamn (`catalogProviderInName`)
 
-En opt-in boolean, `false` som standard, för klienter som bara visar en modells `name` och därför inte kan säga vilken leverantör en rad leder till (#20369, #4516). När det är `true` slutar varje leverantörsrads `name` i den offentliga noteringen med ` · <Provider>`, till exempel `Claude Haiku 5.5 · OpenRouter`. Den här etiketten kräver att `MODEL_CATALOG_INCLUDE_NAMES` flaggan är aktiverad, vilket är dess standard. När den flaggan är inaktiverad tar listningen bort `name` från varje rad, så suffixet visas inte även när `catalogProviderInName` är sant.
+En opt-in boolean, `false` som standard, för klienter som bara visar en modells `name` och därför inte kan säga vilken leverantör en rad leder till (#20369, #4516). När det är `true` slutar varje leverantörsrads `name` i den offentliga noteringen med ett mellanslag följt av `· <Provider>`, till exempel `Claude Haiku 5.5 · OpenRouter`. Den här etiketten kräver att `MODEL_CATALOG_INCLUDE_NAMES` flaggan är aktiverad, vilket är dess standard. När den flaggan är inaktiverad tar listningen bort `name` från varje rad, så suffixet visas inte även när `catalogProviderInName` är sant.
 
 Slå in den** Inställningar → Routing → Modeller API listning** , eller med `PATCH /api/settings {"catalogProviderInName": true}`.
 

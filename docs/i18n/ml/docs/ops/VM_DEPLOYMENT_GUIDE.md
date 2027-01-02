@@ -12,14 +12,14 @@ Cloudflare വഴി നിയന്ത്രിക്കുന്ന ഡൊമ�
 
 ## മുൻവ്യവസ്ഥകൾ
 
-| ഇനം         | ഏറ്റവും കുറഞ്ഞത്               | ശുപാർശ ചെയ്യുന്നത് |
-| ----------- | ------------------------------ | ------------------ |
-| **CPU**     | 1 vCPU                         | 2 vCPU             |
-| **RAM**     | 1 GB                           | 2 GB               |
-| **ഡിസ്ക്**  | 10 GB SSD                      | 25 GB SSD          |
-| **OS**      | Ubuntu 22.04 LTS               | Ubuntu 24.04 LTS   |
-| **ഡൊമെയ്ൻ** | Cloudflare-ൽ രജിസ്റ്റർ ചെയ്തത് | —                  |
-| **Docker**  | Docker Engine 24+              | Docker 27+         |
+| ഇനം        | ഏറ്റവും കുറഞ്ഞത്                | ശുപാർശ ചെയ്യുന്നത്    |
+| ---------- | -------------------------- | ---------------- |
+| **CPU**    | 1 vCPU                     | 2 vCPU           |
+| **RAM**    | 1 GB                       | 2 GB             |
+| **ഡിസ്ക്**   | 10 GB SSD                  | 25 GB SSD        |
+| **OS**     | Ubuntu 22.04 LTS           | Ubuntu 24.04 LTS |
+| **ഡൊമെയ്ൻ** | Cloudflare-ൽ രജിസ്റ്റർ ചെയ്തത് | —                |
+| **Docker** | Docker Engine 24+          | Docker 27+       |
 
 **പരിശോധിച്ച ദാതാക്കൾ**: Akamai (Linode), DigitalOcean, Vultr, Hetzner, AWS Lightsail.
 
@@ -27,16 +27,16 @@ Cloudflare വഴി നിയന്ത്രിക്കുന്ന ഡൊമ�
 
 ## 1. VM കോൺഫിഗർ ചെയ്യുക
 
-### 1.1 ഇൻസ്റ്റൻസ് സൃഷ്ടിക്കുക
+### 1.1 ഉദാഹരണം സൃഷ്ടിക്കുക
 
-നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന VPS ദാതാവിൽ:
+നിങ്ങൾ തിരഞ്ഞെടുത്ത VPS ദാതാവിൽ:
 
-- Ubuntu 24.04 LTS തിരഞ്ഞെടുക്കുക
+- ഉബുണ്ടു 24.04 LTS തിരഞ്ഞെടുക്കുക
 - ഏറ്റവും കുറഞ്ഞ പ്ലാൻ തിരഞ്ഞെടുക്കുക (1 vCPU / 1 GB RAM)
-- ശക്തമായ ഒരു root പാസ്വേഡ് സജ്ജീകരിക്കുകയോ SSH കീ കോൺഫിഗർ ചെയ്യുകയോ ചെയ്യുക
-- **പബ്ലിക് IP** രേഖപ്പെടുത്തുക (ഉദാ., `203.0.113.10`)
+- ശക്തമായ ഒരു റൂട്ട് പാസ്വേഡ് സജ്ജമാക്കുക അല്ലെങ്കിൽ SSH കീ കോൺഫിഗർ ചെയ്യുക
+- ശ്രദ്ധിക്കുക** പൊതു IP** (ഉദാ, `203.0.113.10`)
 
-### 1.2 SSH വഴി കണക്റ്റ് ചെയ്യുക
+### 1.2 SSH വഴി ബന്ധിപ്പിക്കുക
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Docker ഇൻസ്റ്റാൾ ചെയ്യുക
 
 ```bash
-# ഡിപെൻഡൻസികൾ ഇൻസ്റ്റാൾ ചെയ്യുക
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# ഔദ്യോഗിക Docker റിപ്പോസിറ്ററി ചേർക്കുക
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 ഫയർവാൾ (UFW) കോൺഫിഗർ ചെയ്യുക
+### 1.6 ഫയർവാൾ കോൺഫിഗർ ചെയ്യുക (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (റീഡയറക്ട്)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **നുറുങ്ങ്**: പരമാവധി സുരക്ഷയ്ക്കായി, 80, 443 പോർട്ടുകളിലേക്കുള്ള ആക്സസ് Cloudflare IP-കൾക്ക് മാത്രമായി പരിമിതപ്പെടുത്തുക. [വിപുലമായ സുരക്ഷ](#advanced-security) വിഭാഗം കാണുക.
+> **നുറുങ്ങ്** : പരമാവധി സുരക്ഷയ്ക്കായി, 80, 443 എന്നീ പോർട്ടുകൾ Cloudflare IPs ലേക്ക് മാത്രം പരിമിതപ്പെടുത്തുക. [വിപുലമായ സുരക്ഷാ](#6-advanced-security) വിഭാഗം nginx-ൽ വിശ്വസനീയമായ പ്രോക്സി വിലാസങ്ങൾ കോൺഫിഗർ ചെയ്യുന്നു, എന്നാൽ ഈ പോർട്ടുകളിലേക്കുള്ള പ്രവേശനം നിയന്ത്രിക്കുന്നില്ല. ആ ഫയർവാൾ നിയന്ത്രണം പ്രത്യേകം പ്രയോഗിക്കുക.
 
 ---
 
@@ -264,8 +264,8 @@ nginx -t && systemctl reload nginx
 
 Cloudflare ഡാഷ്ബോർഡിൽ → DNS:
 
-| തരം | പേര്   | ഉള്ളടക്കം              | പ്രോക്സി            |
-| --- | ------ | ---------------------- | ------------------- |
+| തരം | പേര്    | ഉള്ളടക്കം                | പ്രോക്സി          |
+| --- | ------ | ---------------------- | --------------- |
 | A   | `llms` | `203.0.113.10` (VM IP) | ✅ പ്രോക്സി ചെയ്തത് |
 
 ### 4.2 SSL ക്രമീകരിക്കുക
@@ -408,12 +408,12 @@ npx wrangler deploy
 
 ## പോർട്ട് സംഗ്രഹം
 
-| പോർട്ട് | സേവനം       | ആക്സസ്                            |
-| ------- | ----------- | --------------------------------- |
-| 22      | SSH         | പൊതു ആക്സസ് (fail2ban സഹിതം)      |
-| 80      | nginx HTTP  | HTTPS-ലേക്ക് റീഡയറക്ട് ചെയ്യുന്നു |
-| 443     | nginx HTTPS | Cloudflare Proxy വഴി              |
-| 20128   | OmniRoute   | Localhost-ൽ മാത്രം (nginx വഴി)    |
+| പോർട്ട് | സേവനം       | ആക്സസ്                          |
+| ----- | ----------- | ----------------------------- |
+| 22    | SSH         | പൊതു ആക്സസ് (fail2ban സഹിതം)     |
+| 80    | nginx HTTP  | HTTPS-ലേക്ക് റീഡയറക്ട് ചെയ്യുന്നു     |
+| 443   | nginx HTTPS | Cloudflare Proxy വഴി          |
+| 20128 | OmniRoute   | Localhost-ൽ മാത്രം (nginx വഴി) |
 
 ## കുറഞ്ഞ മെമ്മറി / ചെറിയ VPS ഒപ്റ്റിമൈസേഷൻ
 

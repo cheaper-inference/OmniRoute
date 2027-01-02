@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth novirzīšanas URI
+## 4. OAuth Novirzīt URI
 
 ### Problēma
 
-Google OAuth pieprasa derīgu novirzīšanas URI. OmniRoute pēc noklusējuma izmanto `http://127.0.0.1:20128/callback` (atgriezeniskās cilpas adresi). Tas darbojas lokālām būvēm, bet **nedarbojas attālinātās izvietošanās vidēs** (piemēram, serverī, kuram piekļūst, izmantojot LAN IP adresi).
+Google OAuth nepieciešama derīga novirzīšana URI. OmniRoute noklusējuma iestatījums izmanto `http://127.0.0.1:20128/callback` (atgriezeniskā cilpa). Tas darbojas vietējām būvēm, bet** neizdodas attālinātai izvietošanai** (piem., serveris, kuram piekļūst, izmantojot LAN IP).
 
-Google noraida novirzīšanas URI, kas:
+Google noraida novirzīšanu URIs kas:
 
-- Izmanto IP adreses (jāizmanto domēns, kas beidzas ar `.com`, `.org` u. c.)
-- Neatbilst OAuth klienta konfigurācijā reģistrētajiem novirzīšanas URI
+- Izmantojiet IP adreses (jābūt domēnam, kas beidzas ar `.com`, `.org` utt.)
+- Neatbilst reģistrētajam novirzīšanas URIs OAuth klienta konfigurācijā
 
 ### Risinājums
 
-**A variants: izmantojiet iebūvēto OAuth plūsmu (noklusējums)**
+**A iespēja: izmantojiet iebūvēto OAuth plūsmu (noklusējums)**
 
-- Darbojas, ja piekļūstat OmniRoute no `localhost` vai `127.0.0.1`
-- Konfigurēšana nav nepieciešama
+- Darbojas, kad piekļūstat OmniRoute no `localhost` vai `127.0.0.1`
+- Nav nepieciešama konfigurācija
 
-**B variants: pielāgoti OAuth akreditācijas dati**
+**B iespēja: pielāgoti OAuth akreditācijas dati**
 
-- Savā vidē iestatiet `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
+- Iestatiet `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` savā vidē
 - Norādiet savus Google OAuth akreditācijas datus:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Google Cloud Console reģistrējiet `https://your-domain.com/callback` kā autorizētu novirzīšanas URI
 
-**C variants: sākotnējai pieteikšanai izmantojiet agy CLI**
+- Reģistrējiet `https://your-domain.com/callback` kā autorizētu novirzīšanu URI pakalpojumā Google Cloud Console
 
-- Iekārtā, kas piekļūs OmniRoute, palaidiet `agy login`
-- OAuth plūsma tiek pabeigta lokāli, un pilnvaras tiek saglabātas
-- Importējiet savienojumu OmniRoute, izmantojot Dashboard
+**C iespēja: sākotnējai pieteikšanās veikšanai izmantojiet agy CLI**
+
+- Palaidiet `agy login` mašīnā, kas piekļūs OmniRoute
+- OAuth plūsma tiek pabeigta lokāli, marķieri tiek saglabāti
+- Importējiet savienojumu OmniRoute, izmantojot informācijas paneli
 
 ### Ierobežojumi
 
-- Pielāgotiem OAuth akreditācijas datiem ir nepieciešams domēna nosaukums (Google nepieņem IP adreses kā novirzīšanas URI)
-- Ja jums nav domēna, izmantojiet A vai C variantu
+- Pielāgotiem OAuth akreditācijas datiem ir nepieciešams domēna nosaukums (Google nepieņem IP adreses kā novirzīšanas URIs)
+- Ja jums nav domēna, izmantojiet opciju A vai C
 
 ---
 

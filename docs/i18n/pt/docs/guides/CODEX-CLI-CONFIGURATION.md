@@ -104,44 +104,46 @@ Nunca precisa de um proxy de tradução separado ao utilizar o OmniRoute. **Todo
 
 ---
 
-## Janela de contexto e compactação
+## Janela de contexto e compressão
 
 ### Campos de configuração de tokens
 
-| Campo                            | Descrição                                                                                                                                                                                                                                    |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Orçamento total de tokens para o modelo ativo. Defina-o com o limite anunciado do modelo.                                                                                                                                                    |
-| `model_auto_compact_token_limit` | Limiar que aciona a compactação automática do histórico. **Máximo: 90% de `model_context_window`** — os valores acima de 90% são silenciosamente ignorados.                                                                                  |
-| `tool_output_token_limit`        | Limite de tokens armazenados no histórico por resultado de chamada de ferramenta. Impede que uma única resposta extensa de uma ferramenta preencha a janela. **Não é o limite máximo de saída** — é um limite de armazenamento no histórico. |
-| `compact_prompt`                 | Substituição inline do prompt de sistema utilizado durante a compactação (v0.138+).                                                                                                                                                          |
+| Campo                            | Descrição                                                                                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model_context_window`           | Orçamento total de tokens para o modelo ativo. Defina o limite anunciado do modelo.                                                                                                                                            |
+| `model_auto_compact_token_limit` | Limite que aciona a compressão automática do histórico.** Máximo: 90% de `model_context_window`** valores — acima de 90% são ignorados silenciosamente.                                                                        |
+| `tool_output_token_limit`        | Limite de tokens armazenados por saída de chamada de ferramenta no histórico. Impede que uma única resposta grande da ferramenta preencha a janela.** Esta não é a saída máxima** — é um limite de armazenamento de histórico. |
+| `compact_prompt`                 | Substituição em linha para o prompt do sistema utilizado durante a compressão (v0.138 +).                                                                                                                                      |
 
-> **Nota sobre `model_max_output_tokens`**: Este campo **não faz parte do esquema de configuração da Codex CLI** (está ausente da base de código Rust do Codex). Se for definido, é silenciosamente ignorado. Não dependa dele — utilize `tool_output_token_limit` para controlar a quantidade de resultados de ferramentas armazenada no histórico.
+> **Nota sobre `model_max_output_tokens`** : Este campo é** não faz parte do esquema de configuração Codex CLI** (ausente na base de código Codex Rust). É ignorado silenciosamente se definido. Não confie nisso — use `tool_output_token_limit` para controlar a quantidade de saída da ferramenta que está armazenada no histórico.
 
 ### Janelas de contexto por modelo
 
-| Modelo                               | ID do OmniRoute                      | Janela de contexto    | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | --------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k fiável (máx. 1M) | 350,000        | 32,768              |
-| Kimi K2.7 (raciocínio)               | `kmc/kimi-k2.7`                      | 131,072               | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072               | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (raciocínio)       | `glm/glm-5.2`                        | 131,072               | 112,000        | 32,768              |
-| MiMo V2.5 Pro (raciocínio)           | `opencode-go/mimo-v2.5-pro`          | 131,072               | 112,000        | 32,768              |
-| Qwen 3.7 Plus (raciocínio)           | `opencode-go/qwen3.7-plus`           | 32,768                | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072               | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000             | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072               | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000             | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072               | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072               | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144               | 220,000        | 16,384              |
+| Modelo                               | OmniRoute ID                         | Janela de contexto               | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | -------------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k fiável (1 milhão no máximo) | 350,000        | 32,768              |
+| Kimi K2.7 (pensando)                 | `kmc/kimi-k2.7`                      | 131,072                          | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                          | 112,000        | 32,768              |
+| GLM-5.2 / 5,2-max (pensando)         | `glm/glm-5.2`                        | 131,072                          | 112,000        | 32,768              |
+| MiMo V2.5 Pro (pensando)             | `opencode-go/mimo-v2.5-pro`          | 131,072                          | 112,000        | 32,768              |
+| Qwen 3.7 Plus (pensando)             | `opencode-go/qwen3.7-plus`           | 32,768                           | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                          | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                        | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                          | 112,000        | 32,768              |
+| Gema 4 31B (OllamaCloud)             | `ollamacloud/gemma4:31b`             | 32,768                           | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                           | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                           | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                           | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                        | 850,000        | 32,768              |
+| turbo GLM-5                          | `glm/glm-5-turbo`                    | 131,072                          | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                          | 112,000        | 16,384              |
+| Mistral grande mais recente          | `mistral/mistral-large-latest`       | 262,144                          | 220,000        | 16,384              |
 
-> **Fórmula de compactação:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Os valores acima de 20k não alteram o acionamento da compactação.
+> **Fórmula de compactação:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Valores acima de 20k não alteram o disparo da compactação.
 
-> **Regra geral:** defina `model_auto_compact_token_limit` como 85–88% de `model_context_window`. Nunca ultrapasse 90% — será silenciosamente ignorado.
+<!-- -->
+
+> **Regra prática:** defina `model_auto_compact_token_limit` como 85–88% de `model_context_window`. Nunca ultrapasse os 90% — ignorado silenciosamente.
 
 ---
 
@@ -157,6 +159,22 @@ Todos os modelos Codex no OmniRoute usam o prefixo `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Os outros fornecedores usam o seu próprio prefixo (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — o prefixo corresponde ao alias do fornecedor no OmniRoute.
+
+---
+
+## Modo de código e multiagente para modelos de outros fornecedores
+
+No catálogo de modelos que OmniRoute fornece ao Codex (`/v1/models?catalog=codex` e o ficheiro gravado no cartão Codex ), apenas os modelos `codex/*` oferecem o Modo de Código e multiagente. Outros modelos obtêm ferramentas de shell simples, porque alguns deles não podem utilizar as ferramentas do modo de código.
+
+Se um modelo lidar bem com eles, opte por uma substituição `code_mode`. O pedido precisa de um login ou chave de gestão:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Utilize `auto/cheap` como destino para esta rota automática e `combo/<name>` para um combo ou para `auto` simples. Para desfazer isto, envie `DELETE` com os mesmos `target` e `key` dos parâmetros de consulta. Aplique novamente o cartão Codex se Codex ler o catálogo de um ficheiro.
 
 ---
 
@@ -272,47 +290,36 @@ codex -p chat     # cx/gpt-5.5, sem esforço definido (predefinição do servido
 
 ---
 
-## Gerar perfis automaticamente com `omniroute setup-codex`
+## Gerando perfis automaticamente com `omniroute setup-codex`
 
-Se executar o OmniRoute num VPS, pode gerar automaticamente ficheiros de perfil a partir do catálogo de modelos ativo:
+Se executar OmniRoute num VPS, pode gerar automaticamente ficheiros de perfil a partir do catálogo de modelos dinâmicos:
 
 ```bash
-# A partir de um VPS (utiliza o OmniRoute local na porta 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# A partir de qualquer máquina — indique o seu VPS
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Pré-visualizar sem escrever ficheiros
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Gerar apenas perfis GLM e Kimi
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Escrever num diretório personalizado
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-O comando obtém `/v1/models`, utiliza perfis otimizados para modelos conhecidos, recorre aos metadados do catálogo para outros modelos de texto compatíveis e escreve `~/.codex/<name>.config.toml` para cada um. É idempotente — pode ser executado novamente em segurança.
+O comando pesquisa `/v1/models`, utiliza perfis ajustados para modelos conhecidos, recorre aos metadados do catálogo para outros modelos de texto compatíveis e escreve `~/.codex/<name>.config.toml` para cada um. — idempotente seguro para ser executado novamente.
 
-Se o `config.toml` base não tiver uma definição `model_providers.omniroute`, a execução explícita de
-`setup-codex` inclui essa definição em cada sobreposição gerada, utilizando o endpoint
-local ou remoto selecionado. O ficheiro base permanece inalterado. Uma definição de fornecedor
-existente é herdada, incluindo o respetivo endpoint e as definições de autenticação. Um TOML
-base inválido interrompe a geração antes de os perfis serem escritos.
+Se o `config.toml` base não tiver a definição `model_providers.omniroute`, `setup-codex` explícito inclui essa definição em cada sobreposição gerada, utilizando o terminal local ou remoto selecionado. Isto deixa o ficheiro base inalterado. É herdada uma definição de fornecedor existente, incluindo o seu terminal e as definições de autenticação. Base TOML inválida pára a geração antes de gravar perfis.
 
-Quando fornece `--api-key` ou `OMNIROUTE_API_KEY`, um fornecedor recém-definido referencia
-`env_key = "OMNIROUTE_API_KEY"`; a própria chave nunca é guardada nem apresentada na
-pré-visualização. Defina essa variável no ambiente em que inicia o Codex. Sem uma
-chave fornecida, a nova definição não exige uma chave, para uma instância do OmniRoute
-configurada para aceitar pedidos não autenticados.
+Quando fornece `--api-key` ou `OMNIROUTE_API_KEY`, um fornecedor recém-definido refere-se a `env_key = "OMNIROUTE_API_KEY"`; a chave em si nunca é guardada ou impressa na pré-visualização. Defina esta variável no ambiente onde inicia Codex. Sem uma chave fornecida, a nova definição não tem qualquer requisito de chave para uma instância OmniRoute configurada para aceitar pedidos não autenticados.
 
-A sincronização automática opcional do catálogo descrita abaixo preserva as definições de fornecedores já
-existentes numa sobreposição, mas não inicializa novas definições de fornecedor; configure primeiro o fornecedor
-através da configuração explícita ou do painel. As definições de fornecedores existentes são omitidas
-das pré-visualizações de execução simulada, pois podem conter credenciais geridas pelo operador.
+A sincronização automática do catálogo opcional descrita abaixo preserva as definições do fornecedor já numa sobreposição, mas não inicializa novas definições do fornecedor; configure primeiro o fornecedor com configuração explícita ou painel. As definições de fornecedor existentes são omitidas das visualizações de simulação porque podem conter credenciais geridas pelo operador.
 
-O OmniRoute também pode **sincronizar automaticamente** estes mesmos ficheiros de perfil após uma deteção/importação bem-sucedida de modelos de fornecedores alterar o catálogo ativo. Esta funcionalidade é **opcional e está desativada por predefinição**: ative-a no **painel CLI Code** ("CLI profile auto-sync" → Codex) ou defina `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (também respeita `CLI_ALLOW_CONFIG_WRITES`, ativado por predefinição). Quando ativada, escreve apenas ficheiros de perfil `~/.codex/*.config.toml` separados; nunca altera o `~/.codex/config.toml` ativo/predefinido, as definições do Codex-lb, a autenticação ou a seleção de fornecedores.
+OmniRoute também pode** sincronização automática** esses mesmos ficheiros de perfil após um modelo de fornecedor bem-sucedido discovery/import alterar o catálogo ativo. Isso é** ativar e desativar por defeito** : alterne-o do** Painel de código CLI** ("CLI profile auto-sync" → Codex) ou set `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (também respeita `CLI_ALLOW_CONFIG_WRITES`, activado por defeito). Quando ativado, apenas grava ficheiros de perfil `~/.codex/*.config.toml` separados; nunca altera as definições active/default `~/.codex/config.toml`, Codex-lb, autenticação ou seleção de fornecedor.
 
 ---
 
@@ -490,6 +497,8 @@ Discussões relacionadas: [#7126](https://github.com/cheaper-inference/OmniRoute
 - Ou configurações PATCH com `sessionAffinityTtlMs` em** milissegundos** (intervalo Zod `0`–`86_400_000`, ou seja, até 24 horas)
 
 > Renomeado em #7274 do `codexSessionAffinityTtlMs` apenas do Codex. A chave herdada é ainda aceite como um alias de leitura apenas; novas configurações devem usar `sessionAffinityTtlMs`. A afinidade aplica-se agora a** qualquer** fornecedor, uma vez que TTL está acima de `0`, e não apenas Codex — ver [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinidade de sessão.
+
+<!-- -->
 
 > **Qoder e outros fornecedores.** A configuração é global e o PIN é mantido por fornecedor, pelo que um TTL acima de `0` também mantém uma conta Qoder para uma sessão. OmniRoute recebe a chave de sessão de um cabeçalho de sessão (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), do corpo (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) ou então de um hash da primeira mensagem do utilizador. Com o TTL em `0` (o padrão), um combo pode enviar cada turno para uma conta Qoder diferente, e um turno que se mova para outra conta perde o prompt de cache da primeira. No transporte PAT OmniRoute inicia um novo processo `qodercli` para cada pedido, pelo que o affinity mantém a conta, mas não uma sessão do cliente Qoder. Consulte [Qoder no Guia de Prestadores](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 

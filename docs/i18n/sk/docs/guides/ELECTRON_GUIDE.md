@@ -177,19 +177,23 @@ Trval na `<DATA_DIR>/server.env`. `DATA_DIR` rieši:
 
 ## Vyhľadanie súboru prostredia
 
-Pred vytvorením servera sa vyberie hlavný proces (`getPreferredEnvFilePath()` v `electron/main.js`).** jeden** `.env` súbor: prvý z nich, ktorý existuje.
+Pred vytvorením servera sa vyberie hlavný proces (`readEnvFile()` v `electron/lib/envFileRules.js`).** jeden** `.env` súbor: prvý z nich, ktorý existuje.
 
 1. `$DATA_DIR/.env`, keď je `DATA_DIR` nastavené v prostredí, v ktorom bola aplikácia spustená.
 2. `<resolved DATA_DIR>/.env` s použitím rovnakých predvolených nastavení ako vyššie: `%APPDATA%\omniroute\.env` na Windows, `$XDG_CONFIG_HOME/omniroute/.env` alebo `~/.omniroute/.env` na Linux a macOS.
-3. `.env` v pracovnom adresári procesu.
+3. `.env` v pracovnom adresári procesu, priečinok, z ktorého bola aplikácia otvorená.
 
-Hlavný proces číta iba tento súbor; neskorší kandidáti sa nezlúčia. Prostredie servera sa potom vytvorí s touto prioritou (najvyššia ako prvá):
+Prvé dve môžu nastaviť každú premennú. Tretí postupuje podľa rovnakého pravidla ako príkazový riadok: môže nastaviť iba `REQUIRE_API_KEY` (na jeho zapnutie), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` a `FORCE_COLOR`. Keď má ďalšie riadky, správa ich pomenuje a zobrazí súbor, do ktorého ich chcete presunúť. V režime bez hlavy idú mená iba do denníka. Ak je jeden z riadkov `DATA_DIR`, napíšte do nového súboru úplnú cestu k tomuto priečinku.
+
+Hlavný proces číta iba súbor, ktorý vybral; neskorší kandidáti sa nezlúčia. Prostredie servera sa potom vytvorí s touto prioritou (najvyššia ako prvá):
 
 1. Prostredie procesu Electron (premenné zdedené z čohokoľvek, čo spustilo aplikáciu).
 2. Vybraný súbor `.env`.
 3. `<DATA_DIR>/server.env` (tajomstvo zavádzania vyššie).
 
-Prostredie procesu je zachytené pri spustení aplikácie, takže systémová alebo používateľská premenná prostredia nastavená počas spustenia aplikácie (vrátane doby, keď sedí v zásobníku po zatvorení jej okna), sa nedostane na server, kým sa aplikácia úplne neukončí a znova nespustí. Pre gombíky runtime, ako je `CONTEXT_LENGTH_<PROVIDER>` (pozrite si [časť Premenné prostredia: Dĺžka kontextu podľa poskytovateľa](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), uprednostnite súbor `.env` a potom úplne ukončite (zásobník,** Ukončite** ) a znova spustite.
+Prázdna hodnota nikdy nenahradí hodnotu z nižšej úrovne, takže `JWT_SECRET=` v kópii `.env.example` ponecháva uložené tajomstvo v používaní.
+
+Prostredie procesu je zachytené pri spustení aplikácie, takže systémová alebo používateľská premenná prostredia nastavená počas spustenia aplikácie (vrátane doby, keď sedí v zásobníku po zatvorení jej okna) sa nedostane na server, kým sa aplikácia úplne neukončí a znova nespustí. Pre gombíky runtime, ako je `CONTEXT_LENGTH_<PROVIDER>` (pozrite si [časť Premenné prostredia: Dĺžka kontextu podľa poskytovateľa](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), uprednostnite súbor `.env` a potom úplne ukončite (zásobník,** Ukončite** ) a znova spustite.
 
 ## Okno a zásobník
 
@@ -197,6 +201,15 @@ Prostredie procesu je zachytené pri spustení aplikácie, takže systémová al
 - macOS: `titleBarStyle: "hiddenInset"`, semafor na `{ x: 16, y: 16 }`.
 - Windows/Linux: natívny titulný pruh.
 - Tlačidlo Zavrieť sa minimalizuje do zásobníka; ponuka zásobníka má** Otvorte OmniRoute** ,** Otvorte informačný panel** (externý prehliadač),** Port servera** podmenu,** Skontrolujte aktualizácie** ,** Ukončite** .
+
+### Beh bez okna
+
+Spustite aplikáciu pomocou `--headless`, aby ste spustili jej server bez okna a bez ikony na paneli. Neotvorí vám prehliadač: otvorte informačný panel na `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` tiež vypne prístrojovú dosku (pozri [Bezhlavý režim](./HEADLESS.md) ).
+
+- **Napíšte presne `true`.** Server a CLI tiež akceptujú `1`, `yes` a `on`. V aplikácii tieto hodnoty otvoria okno na `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Nastavte ho v prostredí, z ktorého sa aplikácia spúšťa.** Súbor `.env` sa dostane na server, ale nie do okna, takže sa objaví rovnaká chyba, dokonca aj pri `true`.
+- **Ak chcete skontrolovať, či beží,** otvorená `http://127.0.0.1:20128/api/monitoring/health`. Opätovné spustenie aplikácie neukáže nič.
+- **aby som to zastavil,** použite terminál, ktorý spustil aplikáciu. Bez podnosu nie je** Ukončite** a aplikácia tam vytlačí `Press Ctrl+C to terminate the process.` keď je jej server pripravený.
 
 ## Zásady zabezpečenia obsahu
 

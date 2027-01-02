@@ -19,7 +19,7 @@ Comparación objetiva de características frente a enrutadores AI populares de c
 | **Nivel de reserva 1/2/3 (suscripción → barata → gratuita)** |                    ✅ + UI                     |        manual         |        n/a        |  manual   |
 | **Compresión de tokens**                                     | Pila de 12 motores (RTK + Caveman + LLMLingua) |        ninguno        |      ninguno      |  ninguno  |
 | **Generación multimodal (speech/music/video)**               |                       ✅                       |          ❌           |   paso a través   |    ❌     |
-| **Servidor MCP incorporado**                                 |        ✅ 110 herramientas, 33 visores         |          ❌           |        ❌         |    ❌     |
+| **Servidor MCP incorporado**                                 |           ✅ con alcances por clave            |          ❌           |        ❌         |    ❌     |
 | **protocolo A2A**                                            |                ✅ 6 habilidades                |          ❌           |        ❌         |    ❌     |
 | **Memoria (vector FTS5 + )**                                 |                       ✅                       |          ❌           |        ❌         |    ❌     |
 | **Barandillas (PII, inyección, visión)**                     |                       ✅                       |        parcial        |        ❌         | ✅ pagado |

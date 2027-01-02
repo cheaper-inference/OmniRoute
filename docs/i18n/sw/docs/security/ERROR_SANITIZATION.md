@@ -128,43 +128,44 @@ const safe = String(err).split("\n")[0];
 katika jumbe za hitilafu. Kitakasaji hushughulikia njia kamili kama ulinzi wa kina, lakini waitaji hawapaswi
 kutengeneza jumbe zinazofichua topolojia tangu mwanzo.
 
-## Ufunikaji katika CI
+## Chanjo katika CI
 
-`tests/unit/error-message-sanitization.test.ts` inahakikisha:
+`tests/unit/error-message-sanitization.test.ts` inatekeleza:
 
-- Kila njia chini ya `/api/model-combo-mappings/*` inarejesha miili iliyosafishwa kwa 4xx/5xx.
-- `sanitizeErrorMessage` huondoa ufuatiliaji wa rundo wenye mistari mingi.
-- `sanitizeErrorMessage` hubadilisha njia kamili za POSIX na Windows kuwa `<path>`.
-- `sanitizeErrorMessage` hushughulikia ingizo za mifano ya `null`/`undefined`/`Error` kwa usalama.
-- `buildErrorBody` haifichui kamwe ufuatiliaji wa rundo katika uga wake wa `message`.
+- Kila njia iliyo chini ya `/api/model-combo-mappings/*` hurejesha miili iliyosafishwa kwenye 4xx/5xx.
+- `sanitizeErrorMessage` hupunguza ufuatiliaji wa safu nyingi.
+- `sanitizeErrorMessage` inachukua nafasi ya POSIX na Windows njia kabisa na `<path>`.
+- `sanitizeErrorMessage` hushughulikia pembejeo za mfano za `null`/`undefined`/`Error` kwa usalama.
+- `buildErrorBody` haifichui kamwe alama za mrundikano katika uga wake `message`.
 
-Unapoongeza njia au kitekelezaji kipya, nakili muundo wa uthibitishaji kutoka kwenye faili hii. Kizingiti cha ufunikaji (`npm run test:coverage`) kinalazimisha ≥60% ya kauli/mistari/vitendakazi/matawi — njia za hitilafu lazima zifunikwe.
+Unapoongeza njia mpya au mtekelezaji, nakili muundo wa madai kutoka kwenye faili hii. Lango la chanjo (`npm run test:coverage`) hutekeleza njia za hitilafu za ≥ 60% statements/lines/functions/branches — lazima zifunikwe.
 
-### Kizingiti tuli: `npm run check:error-helper`
+### Lango tuli: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` huchanganua `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` na kila `src/app/api/**/route.ts` kutafuta hitilafu ghafi iliyonaswa (`err.message` / `err.stack`) au `body.error.message` ghafi kutoka huduma ya juu inayofika kwenye mwili unaoonekana kwa mteja.
+`scripts/check/check-error-helper.mjs` huchanganua `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` na kila `src/app/api/**/route.ts` kwa hitilafu mbichi iliyopatikana (`err.message` / `err.stack`) au `body.error.message` mbichi ya juu ya mkondo inayofikia mwili unaomkabili mteja.
 
-**Uaminifu unahusu wito pekee, kamwe si faili nzima** (G-03, #15159). Awali, kizingiti kiliruka faili nzima mara tu kilipoona uingizaji wowote kutoka njia ya `utils/error` — msamaha wa kiwango cha faili uliotumika kwa hatari ya kiwango cha wito. `import { sanitizeErrorMessage }` moja sahihi ilisamehe kabisa kila sehemu nyingine ya kutoa data katika faili, na hivyo ndivyo uvujaji halisi ulivyosafirishwa huku ukionekana kuwa salama. Sasa mstari unaaminika tu unapopitishwa kupitia kiundaji au kisafishaji kilichoidhinishwa:
+**Uaminifu ni wa kupigiwa simu, kamwe haujapimwa faili** (G-03, #15159). Lango lilitumia kuruka faili nzima wakati lilipoona uingizaji wowote kutoka kwa njia `utils/error` — msamaha wa faili unaotumika kwa hatari iliyopigiwa simu. `import { sanitizeErrorMessage }` moja sahihi ilisamehe kabisa kila sinki nyingine kwenye faili, ambayo ni jinsi uvujaji wa moja kwa moja ulivyosafirishwa kwa kijani kibichi. Sasa laini inaaminika tu wakati inapitia kwa mjenzi aliyeidhinishwa au sanitizer:
 
-| Muundo wa mstari                                                                                                  | Unaaminika?           |
-| ----------------------------------------------------------------------------------------------------------------- | --------------------- |
-| huita `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …               | ndiyo                 |
-| huita kiundaji rasmi **ambacho faili hii huingiza** kutoka `open-sse/utils/error` au `src/lib/api/errorResponse`  | ndiyo                 |
-| kiundaji kilichoidhinishwa huitwa kwa **mistari mingi**, kwa hivyo uga wa `message:` huwa kwenye mstari unaofuata | ndiyo                 |
-| huita `function errorResponse(...)` ya ndani ya faili ambayo mwili wake husafisha                                 | ndiyo                 |
-| husambaza `err.message` / `err.stack` mahali pengine popote                                                       | **hapana — ukiukaji** |
+| Umbo la mstari                                                                                                      | Unaaminika?              |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| inapiga simu `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / ...        | ndio                     |
+| huita mjenzi wa kanuni** kwamba faili hii inaingizwa** kutoka `open-sse/utils/error` au `src/lib/api/errorResponse` | ndio                     |
+| mjenzi aliyeidhinishwa anaitwa** mistari mingi** , kwa hivyo uwanja `message:` unakaa kwenye mstari wa baadaye      | ndio                     |
+| huita `function errorResponse(...)` ya kienyeji ambayo mwili wake unasafisha                                        | ndio                     |
+| mbele `err.message` / `err.stack` popote pengine                                                                    | **hakuna ukiukaji wa —** |
 
-Matokeo mawili yanayofaa kujulikana:
+Matokeo mawili yanayostahili kujua:
 
-- Kuingiza `errorResponse` **si** uaminifu wa jumla. Faili inayofafanua `errorResponse` yake bado huwekewa alama katika eneo la wito, kwa sababu kizingiti hutambua uaminifu kwa kila alama, si kwa kila faili. Hali hiyo hiyo inatumika kwa `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ikifuatiwa na `error: body.error.message` ni mtindo **uliosafishwa** unaotumiwa kote katika vitekelezaji vya `*-fetch.ts` na hauwekewi alama.
+- Kuagiza `errorResponse` ni _not_ uaminifu kamili. Faili inayofafanua `errorResponse` yake yenyewe bado hualamishwa kwenye tovuti ya simu, kwa sababu lango hutatua uaminifu kwa kila ishara, si kwa kila faili. Vivyo hivyo kwa `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ikifuatiwa na `error: body.error.message` ndio** iliyosafishwa** nahau inayotumika kote kwa watekelezaji `*-fetch.ts` na haijaalamishwa.
 
-Moduli zote mbili za viundaji vilivyoidhinishwa zinahesabiwa: `open-sse/utils/error.ts` na `src/lib/api/errorResponse.ts`. Ya pili ndiyo inayotumiwa na vishughulikiaji takriban 54 vya njia vilivyo nje ya `open-sse`, na husafisha matokeo yake yote mawili.
+Moduli zote mbili za wajenzi walioidhinishwa huhesabu: `open-sse/utils/error.ts` na `src/lib/api/errorResponse.ts`. Ya pili ni yale ambayo washughulikiaji wa njia ~ 54 nje ya `open-sse` hutumia, na husafisha mauzo yake yote mawili.
 
-Miundo miwili ambayo **si** ukiukaji, ingawa hapo awali kizingiti kiliiripoti kama uvujaji:
+Maumbo mawili ambayo ni** sivyo** ukiukaji, ambao lango liliwahi kuripotiwa kama uvujaji:
 
-- hitilafu ghafi ndani ya **safu ya ukaguzi** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, au kiweka kumbukumbu kinachopokea ujumbe kwanza (`log.error("BATCHES", "sweep failed", { error: err.message })`). Jibu linaloonekana kwa mteja katika mistari inayofuata linaweza kabisa kuwa `buildErrorBody` tuli.
-- wito wa kiundaji kilichoidhinishwa wa **mistari mingi**, ambapo uga wa `message:` hautaji kiundaji chochote:
+- kosa mbichi ndani ya** safu ya ukaguzi** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, au kiweka kumbukumbu ambacho huchukua ujumbe kwanza (`log.error("BATCHES", "sweep failed", { error: err.message })`). Jibu linalomkabili mteja kwenye mistari inayofuata linaweza kuwa tuli `buildErrorBody`.
+- a** mistari mingi** simu ya wajenzi iliyoidhinishwa, ambapo uwanja wa `message:` hautaja mjenzi hata kidogo:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ Miundo miwili ambayo **si** ukiukaji, ingawa hapo awali kizingiti kiliiripoti ka
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` hufungia ukiukaji uliokuwepo tayari ili kizingiti kizuie mipya tu. `assertNoStale` huondoa ingizo kiotomatiki mara ukiukaji wake unaporekebishwa, hivyo hali hiyo iliyofungiwa haiwezi kukomaa na kuwa ya kudumu. Vilinzi vya urejeleaji: `tests/unit/check-error-helper.test.ts` na `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` husimamisha ukiukaji uliokuwepo hapo awali kwa hivyo lango huzuia _mpya_ pekee. `assertNoStale` hudondosha kiingilio kiotomatiki mara ukiukaji wake utakaporekebishwa, kwa hivyo kufungia hakuwezi kufifia. Walinzi wa kurudi nyuma: `tests/unit/check-error-helper.test.ts` na `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Vidhibiti vinavyohusiana
 

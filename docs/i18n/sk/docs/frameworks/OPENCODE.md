@@ -12,12 +12,12 @@ Táto stránka dokumentuje dve cesty static-config nižšie; obaja generujú rov
 
 ---
 
-## Cesta 1 generátora — CLI (bez inštalácie npm)
+## Generátor cesty 1 — CLI (bez npm install)
 
 Odporúčané pre koncových používateľov. Lode so OmniRoute. Napíše `opencode.json` na miesto.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

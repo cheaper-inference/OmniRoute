@@ -407,22 +407,24 @@ Dažniausi vertimai:
 
 ## MCP serveris
 
-`open-sse/mcp-server/` įgyvendina **Model Context Protocol** serverį:
+`open-sse/mcp-server/` įgyvendina** Modelio konteksto protokolas** serveris:
 
-- **110 įrankių** (teikėjų valdymas, deriniai, atmintis, podėlis, glaudinimas, tarpinis serveris, įgūdžiai, žaidybinimas, papildiniai, Notion, Obsidian, vietinis tekstynas)
-- **3 transportai**: stdio, SSE, Streamable HTTP
-- **33 aprėptys**, skirtos detaliam įgaliojimų valdymui
+- **Įrankiai** (teikėjo valdymas, deriniai, atmintis, talpykla, glaudinimas, tarpinis serveris, įgūdžiai, žaidimai, papildiniai, Notion, Obsidian, vietinis korpusas)
+- **3 pervežimai** : stdio, SSE, transliuojamas HTTP
+- **Taikymo sritis** smulkiagrūdžiui leidimui gauti
 
-### Įrankių registravimas
+[MCP-SERVER.md](MCP-SERVER.md) turi esamą įrankių skaičių.
 
-Įrankiai registruojami kaip atskiri failai kataloge `open-sse/mcp-server/tools/`; kiekvienas jų eksportuoja pavadinimą, schemą, apdorojimo funkciją ir aprėptį:
+### Įrankio registracija
+
+Įrankiai registruojami kaip atskiri failai `open-sse/mcp-server/tools/`, kiekvienas eksportuoja pavadinimą, schemą, tvarkyklę ir apimtį:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Gauti sistemos būklės momentinę kopiją",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Transportai
+### Transportas
 
 ```ts
-// stdio (CLI naudojimas)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP pagrįstas srautinis perdavimas)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (šiuolaikinis MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Įgaliojimų tikrinimas
+### Autorizacija
 
-Kiekvienam įrankio iškvietimui atliekamos aprėpties patikros (`open-sse/mcp-server/auth/`):
+Kiekvienas įrankio iškvietimas yra tikrinamas (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Nepakankama aprėptis");
+  throw new Error("Insufficient scope");
 }
 ```
 

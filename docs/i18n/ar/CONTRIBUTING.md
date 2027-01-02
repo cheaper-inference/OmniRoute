@@ -166,7 +166,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -211,9 +211,9 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 ملاحظات التغطية:
 
 - يقوم `npm run test:coverage` بمسح `coverage/` قبل تشغيل `c8`. فهو يقيس تغطية المصدر لمجموعة اختبار الوحدة الرئيسية، ويستبعد `tests/**`، ويتضمن `open-sse/**`.
-- تفرض أعلام `--check-coverage` الخاصة بها 60% statements/lines/functions/branches. وهذا هو الحد الأدنى المطلق للقاعدة الصلبة 9 في [`AGENTS.md`](../../../AGENTS.md) ، وليس الشريط الذي يقرر طلب السحب.
-- شريط الحظر هو سقاطة التغطية: مقاييس `coverage.*` في [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ، يتم الحكم عليها بواسطة CI** التغطية** يفحص. اقرأ القيم الحالية من هذا الملف، وليس من مستند: الإصدار يشددها باستخدام `npm run quality:ratchet -- --update`. لا يزال من الممكن أن يفشل الجري الذي يتجاوز أرضية 60٪ في السقاطة.
-- في آلة التطوير النموذجية، قد لا تنتهي `npm run test:coverage` المتجانسة. يكتب الجناح بأكمله عشرات الجيجابايت من تغطية V8 الخام، ويقوم `c8` بطيها بالكامل في نهاية التشغيل. CI لا يعمل بهذه الطريقة. تقوم كل جزء من الوحدة بطي تغطيتها الخاصة، وتقوم مهمة التغطية بدمج نتائج الجزء في تقرير واحد ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ، القسمان "تغطية الوحدة: مدمجة لكل جزء" و"يعمل سقاطة التغطية في `test-coverage`").
+- تفرض أعلام `--check-coverage` الخاصة بها 60% statements/lines/functions/branches. وهذا هو الحد الأدنى المطلق للقاعدة الصلبة 9 في [`AGENTS.md`](../../../AGENTS.md)، وليس الشريط الذي يقرر طلب السحب.
+- شريط الحظر هو سقاطة التغطية: مقاييس `coverage.*` في [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json)، يتم الحكم عليها بواسطة CI** التغطية** يفحص. اقرأ القيم الحالية من هذا الملف، وليس من مستند: الإصدار يشددها باستخدام `npm run quality:ratchet -- --update`. لا يزال من الممكن أن يفشل الجري الذي يتجاوز أرضية 60٪ في السقاطة.
+- في آلة التطوير النموذجية، قد لا تنتهي `npm run test:coverage` المتجانسة. يكتب الجناح بأكمله عشرات الجيجابايت من تغطية V8 الخام، ويقوم `c8` بطيها بالكامل في نهاية التشغيل. CI لا يعمل بهذه الطريقة. تقوم كل جزء من الوحدة بطي تغطيتها الخاصة، وتقوم مهمة التغطية بدمج نتائج الجزء في تقرير واحد ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md)، القسمان "تغطية الوحدة: مدمجة لكل جزء" و"يعمل سقاطة التغطية في `test-coverage`").
 - لقراءة النتيجة التي تقرر طلب السحب، افتح ملف** التغطية** يفحص. يحمل ملخص الوظيفة تقرير التغطية ونتيجة السقاطة، وتحمل قطعة `coverage-report` `coverage-summary.json` و `coverage-report.md`. يتم تنفيذ المهمة فقط عندما يتم تشغيل كل جزء من الوحدة وتمريرها. في طلب سحب مسودة، في طلب سحب، يتم تصنيف CI على أنه لا يحتوي على تغييرات في التعليمات البرمجية، أو بعد قطعة حمراء،** التغطية** يظهر على أنه تم تخطيه، بدون ملخص أو قطعة أثرية. في طلب سحب غير مسودة يغير التعليمات البرمجية ويتم فتحه من فرع لهذا المستودع، فإن ملف** تعليق تغطية PR** الوظيفة تنشر التقرير كتعليق. عندما لم يتم تشغيل التغطية، يشير هذا التعليق إلى أن عنصر التغطية لم يكن متاحًا.
 - إذا PR بتغيير كود الإنتاج في `src/` أو `open-sse/` أو `electron/` أو `bin/`، فيجب عليه إضافة أو تحديث الاختبارات الآلية في نفس PR
 - يقوم `npm run coverage:report` بطباعة التقرير التفصيلي ملفًا تلو الآخر من أحدث عملية تغطية
@@ -224,10 +224,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 قبل فتح PR، استخدم [المسار الذهبي للمساهمة](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) لتشغيل الحلقة المركزة لما قمت بتغييره. تقع مسؤولية مجموعة الوحدات الكاملة (المقسمة في CI، راجع [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) )، Vitest، وأرضية التغطية والسقاطة (راجع "ملاحظات التغطية" أعلاه)، وبناء الإنتاج على CI— حيث لا يضيف تشغيلها محليًا أي إشارة إلى أن فحوصات PR لن تعطيك بالفعل، وعلى الأجهزة الأصغر يمكن أن تشبع المضيف (#8084):
 
-- قم بتشغيل ملفات الاختبار التي تغطي التغيير الخاص بك: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- قم بتشغيل ملفات الاختبار التي تغطي التغيير الخاص بك: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - تشغيل `npm run lint`
 - قم بتضمين أو تحديث الاختبارات الآلية في نفس PR كلما تغير رمز الإنتاج
-- في ملفات `node:test` ، ضع كل مستوى أعلى `await` (مثل `await import(...)`) قبل `test()` / `describe()` الأول: ضمن `--test-force-exit`، لا يمكن أبدًا تشغيل الاختبارات المسجلة بعده بصمت (#18045;forced by `npm run check:test-tla-order`)
+- في ملفات `node:test`، ضع كل مستوى أعلى `await` (مثل `await import(...)`) قبل `test()` / `describe()` الأول: ضمن `--test-force-exit`، لا يمكن أبدًا تشغيل الاختبارات المسجلة بعده بصمت (#18045;forced by `npm run check:test-tla-order`)
 - قم بتضمين ملفات الاختبار التي تم تغييرها أو إضافتها في وصف PR عند تغيير رمز الإنتاج
 - تحقق من نتيجة SonarQube على PR عندما يتم تكوين أسرار المشروع في CI
 
@@ -236,7 +236,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - توفير المترجمين وتحويل التنسيق
 - الحد من المعدل، وقاطع الدائرة، والمرونة
 - ذاكرة التخزين المؤقت الدلالية، والعجز، وتتبع التقدم
-- عمليات قاعدة البيانات ومخططها (21 وحدة DB )
+- عمليات قاعدة البيانات والمخطط
 - تدفقات OAuth والمصادقة
 - التحقق من صحة نقطة النهاية API (Zod v4)
 - أدوات خادم MCP وإنفاذ النطاق
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -398,12 +398,12 @@ docs/
 
    أضف JSON إلى مصفوفة `evidence` في `config/quality/free-catalog-evidence.json`، مع استبدال أي إدخال لهذا الصف. املأ كل `TODO` بمقتطف المصدر إذا طلب ذلك، وملخصًا، والقيود، واسمك أو مؤشر GitHub. قم بإزالة مفتاح الصف القديم من `debt` إذا كان موجودًا. قم بإزالة السجلات القديمة للنموذج IDs التي تمت إزالتها أو إعادة تسميتها أو وضع علامة عليها `discontinued`.
 
-4. في نفس PR، قم بتحديث مسبار الموفر في `scripts/quality/catalog-drift/manifest.json`. قم بتحديث العبارة المتوقعة أو تأكيد JSON ، `excerpt.sha256_16`، و `backs` حسب الاقتضاء. أضف مسبارًا إذا لم يكن لدى الموفر أي شيء. استخدم GET عام لصفحة أو API في المجال الخاص بالموفر. إذا كان مصدر اليوم يتعارض مع الكتالوج وكان يجب انتظار الإصلاح، فلا تقم بتغيير `backs` لإخفائه. قل ذلك في المسألة وفي وصف PR. إذا ظل المسبار يكتشف نفس التغيير بعد إغلاق المشكلة على أنها مكتملة، يعلق الكاشف بأن المسبار لا يزال يرى خط الأساس القديم.
+4. في نفس PR، قم بتحديث مسبار الموفر في `scripts/quality/catalog-drift/manifest.json`. قم بتحديث العبارة المتوقعة أو تأكيد JSON، `excerpt.sha256_16`، و `backs` حسب الاقتضاء. أضف مسبارًا إذا لم يكن لدى الموفر أي شيء. استخدم GET عام لصفحة أو API في المجال الخاص بالموفر. إذا كان مصدر اليوم يتعارض مع الكتالوج وكان يجب انتظار الإصلاح، فلا تقم بتغيير `backs` لإخفائه. قل ذلك في المسألة وفي وصف PR. إذا ظل المسبار يكتشف نفس التغيير بعد إغلاق المشكلة على أنها مكتملة، يعلق الكاشف بأن المسبار لا يزال يرى خط الأساس القديم.
 5. قم بتشغيل كلا الفحصين.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. افتح PR وأضف `Closes #<issue>` إلى وصفه.

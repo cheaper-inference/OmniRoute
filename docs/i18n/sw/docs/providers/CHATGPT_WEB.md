@@ -1,26 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Kiswahili)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Kiswahili)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (lakabu `cgpt-codex`) huunganisha zamu za Codex Responses kupitia
-kipindi cha kivinjari cha ChatGPT kilichothibitishwa. Haitegemei mtoa huduma wa kawaida
-`chatgpt-web` aliyeondolewa na hutumia utekelezaji wenye notisi ya MIT chini ya
-`open-sse/vendor/codex-chatgpt-web/`, uliosasishwa kupitia commit ya upstream v4.0.7
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Mtandao
 
-## Kuondolewa kwa mtoa huduma wa kawaida
+Mtoa huduma wa `chatgpt-web` amilifu ni adapta huru ya soga ya kivinjari iliyorejeshwa katika [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Maombi yake ya kawaida ya gumzo yanaweza kujumuisha picha na faili. Simu za zana za mteja ni tofauti na programu asili za ChatGPT. Uzalishaji wa picha, uhariri wa picha, na matokeo asilia ya Utafiti wa Kina yanahitaji njia zao za uwasilishaji. Weka haki ya akaunti na ruhusa ya otomatiki tofauti na usaidizi wa adapta. [masharti ChatGPT](https://openai.com/policies/terms-of-use/)
 
-Vitambulisho vya awali vya mtoa huduma wa kawaida `chatgpt-web` na `cgpt-web` havisambazwi tena kwa sababu
-chanzo cha utekelezaji wao wa pre-key/proof-of-work hakikuweza kuthibitishwa. Maombi ya moja kwa moja
-kwa kitambulisho chochote kati ya hivyo, ikijumuisha vitambulisho vya modeli vinavyoanza kwa mkwaju na lakabu zilizohifadhiwa, hufungwa
-kwa HTTP `410` na msimbo **PROVIDER_RETIRED** kabla ya ombi lolote la upstream.
+Ili kuhamisha faili baada ya uhamishaji asilia, pakia faili uliyochagua kwenye `POST /v1/files` na urejeshe baiti zake kutoka `GET /v1/files/{id}/content` kwa kutumia ufunguo sawa API. Upakiaji huhifadhiwa chini ya ufunguo huo kama faili inayotolewa na mtumiaji.
 
-Uhamishaji `168_retire_chatgpt_web.sql` huweka tombstone kwenye miunganisho inayolingana ya mtoa huduma na
-hubatilisha ukodishaji wake wa vipindi unaotumika. Huhifadhi historia ya miunganisho na orodha za kuruhusu za API-key;
-hauongezi ufikiaji mbadala kwenye orodha ya kuruhusu. Mtoa huduma wa Codex na
-miunganisho yake hailingani na uondoaji huu.
+### Vikomo vya adapta ya kivinjari cha ndani
+
+Njia zinazotumika za gumzo za `chatgpt-web` na `gemini-web` zinafichua `adapter_limits` katika `GET /v1/models` na katika katalogi ya dashibodi. Thamani hizi zinaelezea kushughulikia ombi kwa OmniRoute. Sehemu za ishara bado zinaelezea muktadha wa mfano na mipaka iliyosanidiwa. Sehemu tofauti ya `account_context_window` ni `null` kwa sababu katalogi haiwezi kuthibitisha dirisha la muktadha la akaunti iliyoingia.
+
+- ChatGPT Web hutayarisha hadi vitengo 24,000 vya msimbo wa UTF-16 kwa chaguo-msingi. Weka `CHATGPT_WEB_MAX_PROMPT_CHARS` kwa thamani kutoka 4,000 hadi 200,000 ili kubadilisha kikomo; sehemu ya `max_prepared_prompt_characters` inaripoti thamani inayotumika. Ujumbe wa pekee wa mtumiaji mkubwa umekataliwa na zamu za zamani katika historia kubwa zinaweza kuunganishwa. Adapta huchunguza viambatisho katika historia iliyowasilishwa. Inakubali hadi viambatisho 10, MiB 20 kwa kila picha, MiB 50 kwa kila faili nyingine, na jumla ya MiB 50.
+- Gemini Web (`gweb`) inakubali viambatisho kutoka kwa ujumbe wa mwisho wa mtumiaji. Adapta huweka ujumbe katika viambatisho 10, MiB 100 kwa kila faili isiyo ya video na GiB 2 kwa kila video. Sehemu ya `max_total_video_seconds` inaripoti mpangilio wa `GEMINI_WEB_MAX_VIDEO_SECONDS` wa ndani, ambao hubadilika kuwa sekunde 300. Inatumika kwa MP4, MOV (QuickTime) na 3GP (3GPP), miundo iliyoorodheshwa katika `video_duration_limit_mime_types`. Adapta inakataa faili katika fomati hizi ikiwa haiwezi kusoma muda wao. Tuma tena kiambatisho cha awali ikiwa ufuatiliaji unahitaji maudhui yake.
+
+### Kustaafu kwa mtoaji wa kawaida
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) alistaafu utekelezaji wa kawaida wa zamani kwa sababu asili yake haikuweza kufutwa. Uhamiaji `168_retire_chatgpt_web.sql` hubatilisha miunganisho ya awali na kubatilisha ukodishaji wao wa kipindi unaotumika huku ukihifadhi historia ya muunganisho na orodha za vibali za vitufe vya API. Maombi ya wazi `cgpt-web`, ikiwa ni pamoja na modeli IDs yenye kiambishi awali cha kufyeka na lakabu zinazoendelea, bado hushindwa na HTTP `410` na msimbo.**PROVIDER_RETIRED** kabla ya ombi lolote la juu.
+
+## ChatGPT Mtandao (Codex)
+
+`chatgpt-web-codex` (pak `cgpt-codex`) huunganisha Codex Majibu hugeuka kupitia kipindi cha kivinjari ChatGPT kilichothibitishwa. Haijitegemei kutoka kwa adapta `chatgpt-web` ya kawaida na hutumia utekelezaji unaotambuliwa na MIT chini ya `open-sse/vendor/codex-chatgpt-web/`, iliyosasishwa kupitia upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Mahitaji ya awali
 
@@ -122,7 +125,7 @@ njia mbadala ya HTTP/SSE kabla ya kuunganisha upstream. Kisha uhamishaji hupitia
 
 ## Uthibitishaji
 
-Tekeleza vidhibiti vya mtoa huduma bila kumwita mtoa huduma aliyestaafishwa:
+Tekeleza vidhibiti vya mtoa huduma bila kumuomba mtoa huduma aliyestaafu:
 
 ```bash
 node --import tsx/esm --test \\
@@ -131,7 +134,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Vizuizi vya marejeo ili kuzuia kurudi kwa hitilafu baada ya kustaafishwa vinapatikana katika:
+Walinzi wa kustaafu wanaishi katika:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

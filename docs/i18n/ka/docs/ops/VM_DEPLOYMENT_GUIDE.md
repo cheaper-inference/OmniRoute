@@ -25,18 +25,18 @@ Cloudflare-ის მეშვეობით მართული დომე
 
 ---
 
-## 1. VM-ის კონფიგურაცია
+## 1. VM კონფიგურაცია
 
-### 1.1 ინსტანციის შექმნა
+### 1.1 შექმენით ინსტანცია
 
-თქვენთვის სასურველ VPS-პროვაიდერთან:
+თქვენს სასურველ VPS პროვაიდერზე:
 
 - აირჩიეთ Ubuntu 24.04 LTS
 - აირჩიეთ მინიმალური გეგმა (1 vCPU / 1 GB RAM)
-- დააყენეთ ძლიერი root-პაროლი ან დააკონფიგურირეთ SSH-გასაღები
-- ჩაინიშნეთ **საჯარო IP** (მაგ., `203.0.113.10`)
+- დააყენეთ ძლიერი root პაროლი ან დააკონფიგურირეთ SSH გასაღები
+- გაითვალისწინეთ** საჯარო IP** (მაგ., `203.0.113.10`)
 
-### 1.2 SSH-ით დაკავშირება
+### 1.2 დაკავშირება SSH საშუალებით
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 Docker-ის დაყენება
+### 1.4 დააინსტალირეთ Docker
 
 ```bash
-# დამოკიდებულებების დაყენება
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Docker-ის ოფიციალური რეპოზიტორიის დამატება
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginx-ის დაყენება
+### 1.5 დააინსტალირეთ nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Firewall-ის (UFW) კონფიგურაცია
+### 1.6 Firewall-ის კონფიგურაცია (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (გადამისამართება)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **რჩევა**: მაქსიმალური უსაფრთხოებისთვის 80 და 443 პორტებზე წვდომა მხოლოდ Cloudflare-ის IP-ებისთვის შეზღუდეთ. იხილეთ განყოფილება [გაფართოებული უსაფრთხოება](#advanced-security).
+> **რჩევა** : მაქსიმალური უსაფრთხოებისთვის შეზღუდეთ 80 და 443 პორტები მხოლოდ Cloudflare IPs ზე. [Advanced Security](#6-advanced-security) განყოფილება აკონფიგურირებს სანდო პროქსი მისამართებს nginx-ში, მაგრამ არ ზღუდავს წვდომას ამ პორტებზე. გამოიყენეთ ეს Firewall შეზღუდვა ცალკე.
 
 ---
 

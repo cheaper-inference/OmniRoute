@@ -4,13 +4,15 @@
 
 ---
 
-> **თითოეული პროქსისთვის გამავალი ტრაფიკი მიამაგრეთ ერთ IP ოჯახს — `auto`, `ipv4` ან `ipv6` — რათა მხოლოდ IPv6-ის მქონე გამავალმა კავშირმა შეუმჩნევლად არასდროს გადაინაცვლოს უკან IPv4-ზე.**
+> **ჩაამაგრეთ გამავალი ტრაფიკი ერთ IP ოჯახზე — `auto`, `ipv4`, ან `ipv6` — თითო პროქსი, ასე რომ IPv6-only გამოსვლა არასოდეს არ გაჟონავს უკან IPv4.**
 
-> **ჭეშმარიტების წყარო:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute თითოეულ პროქსის ანიჭებს **მისამართების ოჯახის გამავალი კავშირის დირექტივას**. ნაგულისხმევად, IPv4-სა და IPv6-ს შორის არჩევანს ოპერაციული სისტემა აკეთებს (ორმაგი სტეკი, „Happy Eyeballs“). როდესაც დირექტივას `ipv4`-ზე ან `ipv6`-ზე აყენებთ, OmniRoute ამ პროქსის გავლით ყველა კავშირს არჩეულ ოჯახზე ამაგრებს და სხვა ოჯახზე გადართვის ნაცვლად **დახურულად ასრულებს შეცდომით**.
+> **სიმართლის წყარო:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-ამ გვერდზე აღწერილია, რა არის ეს დირექტივა, რატომ არსებობს, სად ხდება მისი კონფიგურაცია და როგორ ამუშავებს მას შესრულების გარემო.
+OmniRoute საშუალებას აძლევს თითოეულ პროქსის განახორციელოს ან** მისამართი-ოჯახის გასვლის დირექტივა** . ნაგულისხმევად, OS ირჩევს IPv4 ან IPv6 (ორმაგი დასტა, "ბედნიერი თვალის კაკლები"). როდესაც თქვენ დააყენებთ დირექტივას `ipv4` ან `ipv6`, OmniRoute ამაგრებს ყველა კავშირს ამ პროქსის მეშვეობით არჩეულ ოჯახთან და** ვერ დაიხურება** ვიდრე მეორე ოჯახს დაუბრუნდეს.
+
+ეს გვერდი ადასტურებს რა არის დირექტივა, რატომ არსებობს ის, სად აკონფიგურირებთ და როგორ წყვეტს მას შესრულების დრო.
 
 ---
 

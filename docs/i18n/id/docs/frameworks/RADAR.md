@@ -311,6 +311,8 @@ Setelah penerapan dimulai, pembaruan katalog langsung, promosi, penawaran, dan I
 2. Masukkan kode yang ditampilkan di [github.com/login/device](https://github.com/login/device) dan otorisasi perangkat. Alur perangkat GitHub tidak meminta cakupan OAuth.
 3. OmniRoute mengirimkan token ke server umpan Radar. Radar memeriksa bintang Anda dan mengembalikan izin yang ditandatangani. Dasbor mencoba ulang sinkronisasi ketika pemeriksaan berhasil dan sinkronisasi diaktifkan. Jika Radar tidak dapat menemukan bintangnya, beri bintang pada repositori dan pilih** Periksa lagi** atau gunakan `--recheck` untuk menggunakan kembali token yang disimpan.
 
+Saat `GET /health` terakhir melaporkan `mode` sebagai `off`, tidak diperlukan bintang. `omniroute radar star` dan `--recheck` mengatakannya dan keluar dengan kode 0, tanpa login GitHub atau permintaan ke Radar.
+
 OmniRoute memanggil `POST https://github.com/login/device/code` untuk meminta kode dan `POST https://github.com/login/oauth/access_token` untuk melakukan polling untuk token. Radar menangani pemeriksaan bintang repositori di server umpannya. Selama sinkronisasi, OmniRoute mencoba memperbarui pass yang hampir habis masa berlakunya atau setelah feed melaporkan bahwa pass tersebut kedaluwarsa.
 
 ### Penyimpanan dan penghapusan
@@ -340,6 +342,8 @@ Rute ini memerlukan otentikasi dan flag `RADAR_ENABLED` yang diaktifkan.
 | `POST`   | `/api/radar/star/poll`    | Jajak pendapat untuk otorisasi dan verifikasi bintang.  |
 | `POST`   | `/api/radar/star/recheck` | Verifikasi bintang menggunakan token yang disimpan.     |
 | `DELETE` | `/api/radar/star`         | Hapus otorisasi yang disimpan.                          |
+
+`start` dan `recheck` menjawab `409` dengan kode `star_not_required` ketika `mode` yang terakhir dilaporkan adalah `off`.
 
 ---
 

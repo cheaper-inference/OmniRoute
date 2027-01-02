@@ -407,22 +407,24 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP сървър
 
-`open-sse/mcp-server/` реализира сървъра за **Model Context Protocol**:
+`open-sse/mcp-server/` внедрява** Протокол за контекст на модела** сървър:
 
-- **110 инструмента** (управление на доставчици, комбинации, памет, кеш, компресиране, прокси, умения, геймификация, приставки, Notion, Obsidian, локален корпус)
-- **3 транспорта**: stdio, SSE, Streamable HTTP
-- **33 обхвата** за детайлно управление на оторизацията
+- **Инструменти** (управление на доставчика, комбинации, памет, кеш, компресия, прокси, умения, геймификация, плъгини, Notion, Obsidian, локален корпус)
+- **3 транспорта** : stdio, SSE, поточно HTTP
+- **Обхвати** за фино разрешение
 
-### Регистриране на инструменти
+[MCP-SERVER.md](MCP-SERVER.md) има текущия брой инструменти.
 
-Инструментите се регистрират като самостоятелни файлове в `open-sse/mcp-server/tools/`, като всеки експортира име, схема, обработчик и обхват:
+### Регистрация на инструмента
+
+Инструментите са регистрирани като самостоятелни файлове в `open-sse/mcp-server/tools/`, като всеки експортира име, схема, манипулатор и обхват:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Получаване на моментна снимка на състоянието на системата",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Транспорти
+### Транспортира
 
 ```ts
-// stdio (използване чрез CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (поточно предаване чрез HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (съвременен MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Оторизация
+### Упълномощаване
 
 Всяко извикване на инструмент преминава през проверки на обхвата (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Недостатъчен обхват");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -488,13 +490,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/` държи конфигурационния слой:
 
-| Файл                          | Цел                                                      |
-| ----------------------------- | -------------------------------------------------------- |
-| `providerRegistry.ts`         | Регистър на модела на чат над каталога на 590 доставчици |
-| `providerModels.ts`           | Псевдоними на модели, съпоставяне на формати             |
-| `constants.ts`                | Изчаквания, ограничения, кодове за състояние             |
-| `defaultThinkingSignature.ts` | Подпис за мислене Claude по подразбиране                 |
-| `modelStrip.ts` (в услуги)    | Отстраняване на полета за всеки доставчик                |
+| Файл                          | Цел                                                     |
+| ----------------------------- | ------------------------------------------------------- |
+| `providerRegistry.ts`         | Регистър на модела за чат над каталога с 590 доставчици |
+| `providerModels.ts`           | Псевдоними на модели, съпоставяне на формати            |
+| `constants.ts`                | Изчаквания, ограничения, кодове за състояние            |
+| `defaultThinkingSignature.ts` | Сигнатура за мислене Claude по подразбиране             |
+| `modelStrip.ts` (в услуги)    | Отстраняване на полета за всеки доставчик               |
 
 ### Схема на регистъра на доставчика
 

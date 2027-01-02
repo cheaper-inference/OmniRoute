@@ -12,72 +12,57 @@ OmniRoute καταγράφει διαχειριστικές ενέργειες, 
 
 ## Τι καταγράφεται
 
-### Συμβάντα διαχειριστικού ελέγχου (`audit_log`)
+### Εκδηλώσεις διοικητικού ελέγχου (`audit_log`)
 
-Κάθε κλήση της `logAuditEvent({ action, actor, target, details, ... })` παράγει
-μία γραμμή. Οι συμβολοσειρές ενεργειών ακολουθούν ένα μοτίβο
-`domain.verb` (ή `domain.verb.outcome`). Οι επιβεβαιωμένοι τύποι ενεργειών
-στο δέντρο του κώδικα περιλαμβάνουν:
+Κάθε κλήση στο `logAuditEvent({ action, actor, target, details, ... })` παράγει μία σειρά. Οι συμβολοσειρές ενεργειών ακολουθούν ένα μοτίβο `domain.verb` (ή `domain.verb.outcome`). Οι επιβεβαιωμένοι τύποι ενεργειών εντός δέντρου περιλαμβάνουν:
 
-| Ενέργεια                             | Πηγή                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Δράση                                | Πηγή                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Κάθε καταχώριση αποθηκεύει τα `action`, `actor` (η προεπιλεγμένη τιμή είναι
-`"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`,
-`status`, `request_id` και `timestamp`. Τα ευαίσθητα κλειδιά (`apiKey`, `accessToken`,
-`refreshToken`, `password`, οτιδήποτε αντιστοιχεί στα `*token`/`*secret`/`*apikey`,
-κ.λπ.) αποκρύπτονται αναδρομικά ως `"[redacted]"` πριν εγγραφεί η γραμμή.
+Κάθε καταχώριση καταγράφει `action`, `actor` (προεπιλογή σε `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` και `timestamp`. Τα ευαίσθητα πλήκτρα (`apiKey`, `accessToken`, `refreshToken`, `password`, οτιδήποτε ταιριάζει με `*token`/`*secret`/`*apikey`, κ.λπ.) μεταφέρονται αναδρομικά σε `"[redacted]"` πριν γραφτεί η σειρά.
 
-Οι γραμμές `api_key.auth.touch` καταγράφουν επιτυχείς αναγνώσεις μεταδεδομένων
-κλειδιών API και αναγνώσεις εντοπισμού (GET/HEAD) που δεν φτάνουν ποτέ στο αρχείο
-καταγραφής αιτημάτων: ποιο κλειδί χρησιμοποιήθηκε, πότε και την κανονικοποιημένη
-διαδρομή, με συγχώνευση και ανώτατο όριο 1.000 γραμμών. Παραλείπονται τα κλειδιά
-με `noLog` και το κλειδί περιβάλλοντος. Η διεύθυνση IP και ο user-agent του
-καλούντος προστίθενται μόνο όταν είναι ενεργοποιημένη η σημαία δυνατοτήτων
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (απενεργοποιημένη από προεπιλογή).
+Οι σειρές `api_key.auth.touch` καταγράφουν επιτυχημένα μεταδεδομένα κλειδιού API και αναγνώσεις ανακάλυψης (GET/HEAD) που δεν φτάνουν ποτέ στο αρχείο καταγραφής αιτημάτων: ποιο κλειδί, πότε και η κανονικοποιημένη διαδρομή συνενώθηκαν και περιορίστηκαν σε 1.000 σειρές. Τα πλήκτρα με `noLog` και το κλειδί περιβάλλοντος παραλείπονται. Η διεύθυνση IP του καλούντος και ο παράγοντας χρήστη προστίθενται μόνο όταν η σημαία χαρακτηριστικών `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` είναι ενεργοποιημένη (απενεργοποίηση από προεπιλογή).
 
-### Κλήσεις εργαλείων MCP (`mcp_tool_audit`)
+### κλήσεις εργαλείου MCP (`mcp_tool_audit`)
 
-Κάθε κλήση εργαλείου MCP εγγράφει μία γραμμή μέσω του
-`open-sse/mcp-server/audit.ts`. Σχήμα (από το
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Κάθε επίκληση εργαλείου MCP γράφει μια σειρά μέσω του `open-sse/mcp-server/audit.ts`. Σχήμα (από `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Στήλη            | Σημειώσεις                                       |
-| ---------------- | ------------------------------------------------ |
-| `id`             | αυτόματη αύξηση                                  |
-| `tool_name`      | αναγνωριστικό εργαλείου MCP                      |
-| `input_hash`     | sha256 της εισόδου (δεν αποθηκεύεται φορτίο)     |
-| `output_summary` | σύντομη, περικομμένη σύνοψη                      |
-| `duration_ms`    | χρόνος τοίχου                                    |
-| `api_key_id`     | καλών (με δυνατότητα null)                       |
-| `success`        | `1` / `0`                                        |
-| `error_code`     | τελικός κωδικός σφάλματος σε περίπτωση αποτυχίας |
-| `created_at`     | χρονική σήμανση ISO                              |
+| Στήλη            | Σημειώσεις                                          |
+| ---------------- | --------------------------------------------------- |
+| `id`             | αυτοαύξηση                                          |
+| `tool_name`      | Αναγνωριστικό εργαλείου MCP                         |
+| `input_hash`     | sha256 εισόδου (δεν αποθηκεύεται ωφέλιμο φορτίο)    |
+| `output_summary` | σύντομη, περικομμένη περίληψη                       |
+| `duration_ms`    | ώρα τοίχου                                          |
+| `api_key_id`     | καλούντος (μηδενικό)                                |
+| `success`        | `1` / `0`                                           |
+| `error_code`     | κωδικός σφάλματος τερματικού σε περίπτωση αποτυχίας |
+| `created_at`     | χρονοσήμανση ISO                                    |
 
 ### Αρχεία καταγραφής αιτημάτων / χρήσης
 
-Αυτά είναι λειτουργικά δεδομένα τηλεμετρίας (όχι αυστηρά διαχειριστικός έλεγχος),
-αλλά χρησιμοποιούν την ίδια διοχέτευση διατήρησης:
+Πρόκειται για λειτουργική τηλεμετρία (όχι αυστηρά διαχειριστικό έλεγχο) αλλά μοιράζονται τον ίδιο αγωγό διατήρησης:
 
-- `usage_history` — συγκεντρωτικά δεδομένα χρήσης ανά αίτημα
-- `call_logs` — πλήρες αρχείο καταγραφής ανά αίτημα (υπόκειται σε όριο γραμμών, βλ. παρακάτω)
-- `proxy_logs` — αρχείο καταγραφής κίνησης διακομιστή μεσολάβησης (υπόκειται σε όριο γραμμών)
-- `request_detail_logs` — παλαιό λεπτομερές αρχείο καταγραφής αιτημάτων (εκκαθαρίζεται επίσης, αν υπάρχει)
+- Σύνοψη χρήσης `usage_history` — ανά αίτημα
+- `call_logs` — πλήρες αρχείο καταγραφής ανά αίτημα (υπόκειται στο όριο γραμμής, δείτε παρακάτω)
+- αρχείο καταγραφής επισκεψιμότητας διακομιστή μεσολάβησης `proxy_logs` — (υπόκειται σε όριο γραμμής)
+- `request_detail_logs` — λεπτομερές αρχείο καταγραφής αιτημάτων παλαιού τύπου (ακόμα κλαδεύεται εάν υπάρχει)
 
 ## Σχήμα αποθήκευσης
 
@@ -105,16 +90,18 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## Διατήρηση & Καθαρισμός
 
-Τηρούνται δύο ξεχωριστά παράθυρα διατήρησης:
+Τα στοιχεία ελέγχου περιβάλλοντος για τη διατήρηση αρχείων καταγραφής και τα όρια σειρών είναι:
 
-| Env var                     | Αθέτηση  | Ισχύει για                                                        |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Διακοσμητικό καπέλο για `call_logs`                               |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Διακοσμητικό καπέλο για `proxy_logs`                              |
+| Env var                     | Αθέτηση  | Ισχύει για                                       |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Διακοσμητικό καπέλο για `call_logs`              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Διακοσμητικό καπέλο για `proxy_logs`             |
 
-`cleanupExpiredLogs()` εκτελεί το πάσο διατήρησης. Έχει προγραμματιστεί μετά την εκκίνηση του διακομιστή από `src/instrumentation-node.ts` χωρίς αναμονή, επομένως η εκκίνηση δεν περιμένει να συγκεντρωθεί και να διαγραφεί ένα μεγάλο ανεκτέλεστο αρχείο `usage_history` που έχει λήξει. Το πάσο εκτελείται στο παρασκήνιο μία UTC ημέρα ανά δήλωση και αποδίδει μεταξύ ημερών (η συνάθροιση και η διαγραφή κάθε ημέρας εξακολουθούν να εκτελούνται συγχρονισμένα στο SQLite) και το προγραμματισμένο πάσο διατήρησης σειριοποιείται πίσω από αυτό αντί να επικαλύπτεται. Κάθε εκτέλεση καταγράφει ένα συμβάν ελέγχου `compliance.cleanup` με τις μετρήσεις διαγραφής ανά πίνακα και το πάσο ιστορικού χρήσης καταγράφει μία γραμμή προόδου ανά διαγραμμένη ημέρα. Η περικοπή του αρχείου καταγραφής διακομιστή μεσολάβησης είναι ομαδοποιημένη (`BATCH_SIZE = 5000`) για να αποφευχθούν τα μακρά κλείδωμα εγγραφής. Οι σειρές `call_logs` που έχουν λήξει και οι σειρές πάνω από το όριο `call_logs` διαγράφονται 500 τη φορά. Το πάσο αποδίδει στον βρόχο συμβάντος μετά από κάθε μία από αυτές τις παρτίδες, επομένως τα αιτήματα εξυπηρετούνται ενδιάμεσα.
+Η εκκίνηση και η προγραμματισμένη εκκαθάριση ιστορικού χρήσης χρησιμοποιούν `retention.usageHistory`, επεκτείνεται ανάλογα με τις ανάγκες για να καλύψει τα ενεργά παράθυρα ορίου χρήσης. Εάν το πάσο εκκίνησης δεν μπορεί να διαβάσει αυτήν την πολιτική, παραλείπει τη διαγραφή ιστορικού χρήσης.
+
+`cleanupExpiredLogs()` εκτελεί το πάσο διατήρησης. Έχει προγραμματιστεί μετά την εκκίνηση του διακομιστή από `src/instrumentation-node.ts` χωρίς αναμονή, επομένως η εκκίνηση δεν περιμένει να συγκεντρωθεί και να διαγραφεί ένα μεγάλο ανεκτέλεστο αρχείο `usage_history` που έχει λήξει. Το πάσο εκτελείται στο παρασκήνιο μία UTC ημέρα ανά δήλωση και αποδίδει μεταξύ ημερών (η συνάθροιση και η διαγραφή κάθε ημέρας εξακολουθούν να εκτελούνται συγχρονισμένα στο SQLite) και το προγραμματισμένο πάσο διατήρησης σειριοποιείται πίσω από αυτό αντί να επικαλύπτεται. Κάθε εκτέλεση καταγράφει ένα συμβάν ελέγχου `compliance.cleanup` με τις μετρήσεις διαγραφής ανά πίνακα και το πάσο ιστορικού χρήσης καταγράφει μία γραμμή προόδου ανά διαγραμμένη ημέρα. Η περικοπή του αρχείου καταγραφής διακομιστή μεσολάβησης είναι ομαδοποιημένη (`BATCH_SIZE = 5000`) για να αποφευχθούν τα μακρά κλειδώματα εγγραφής. Οι σειρές `call_logs` που έχουν λήξει και οι σειρές πάνω από το όριο `call_logs` διαγράφονται 500 τη φορά. Το πάσο αποδίδει στον βρόχο συμβάντος μετά από κάθε μία από αυτές τις παρτίδες, επομένως τα αιτήματα εξυπηρετούνται ενδιάμεσα.
 
 Η μη αυτόματη εκκαθάριση ιστορικού αιτημάτων είναι ξεχωριστή από τη διατήρηση. Η σελίδα "Αρχεία καταγραφής αιτημάτων" καλεί `POST /api/settings/purge-request-history`, το οποίο διαγράφει `call_logs`, κληρονομιά `request_detail_logs` και τεχνουργήματα τοπικών αιτημάτων κάτω από `${DATA_DIR}/call_logs/`.
 
@@ -150,28 +137,24 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| Endpoint                    | Μέθοδος | Περιγραφή                                              | Έλεγχος ταυτότητας |
-| --------------------------- | ------- | ------------------------------------------------------ | ------------------ |
-| `/api/compliance/audit-log` | `GET`   | Σελιδοποιημένες εγγραφές ελέγχου διαχειριστή με φίλτρα | management         |
-| `/api/mcp/audit`            | `GET`   | Σελιδοποιημένες εγγραφές ελέγχου εργαλείων MCP         | (open-sse)         |
-| `/api/mcp/audit/stats`      | `GET`   | Συγκεντρωτικά στατιστικά ελέγχου MCP                   | (open-sse)         |
+| Τελικό σημείο               | Μέθοδος | Περιγραφή                                          | Auth       |
+| --------------------------- | ------- | -------------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET`   | Σελιδωμένες εγγραφές ελέγχου διαχειριστή με φίλτρα | διαχείριση |
+| `/api/mcp/audit`            | `GET`   | Σελιδωμένες εγγραφές ελέγχου εργαλείου MCP         | (ανοιχτά)  |
+| `/api/mcp/audit/stats`      | `GET`   | Συγκεντρωτικά στατιστικά ελέγχου MCP               | (ανοιχτά)  |
 
-Προς το παρόν δεν παρέχεται endpoint εξαγωγής CSV — πραγματοποιήστε εξαγωγή από τον πίνακα ελέγχου ή υποβάλετε απευθείας ερώτημα
-στη βάση δεδομένων SQLite.
+Κανένα τελικό σημείο εξαγωγής CSV δεν αποστέλλεται σήμερα εξαγωγή — από τον πίνακα εργαλείων ή υποβάλετε αίτημα απευθείας στη βάση δεδομένων SQLite.
 
-### Υποβολή ερωτημάτων στο `/api/compliance/audit-log`
+### Ερώτηση `/api/compliance/audit-log`
 
-Υποστηριζόμενες παράμετροι ερωτήματος (όλες προαιρετικές, όλες χρησιμοποιούν αντιστοίχιση `LIKE %value%` για
-φίλτρα κειμένου):
+Υποστηριζόμενες παράμετροι ερωτήματος (όλες προαιρετικές, όλες χρησιμοποιούν αντιστοίχιση `LIKE %value%` για φίλτρα κειμένου):
 
-- `action`, `actor`, `target`, `resourceType` (ή `resource_type`),
-  `status`, `requestId` (ή `request_id`)
-- `from` / `since`, `to` / `until` — χρονικές σημάνσεις ISO
-- `limit` (προεπιλογή `50`, ελάχιστο `1`, μέγιστο `500`)
+- `action`, `actor`, `target`, `resourceType` (ή `resource_type`), `status`, `requestId` (ή `request_id`)
+- `from` / `since`, `to` / `until` — ISO χρονικές σημάνσεις ή μια ημερομηνία μόνο (`YYYY-MM-DD`). Ένα ραντεβού μόνο ξεκινάει τα μεσάνυχτα UTC σε `from` / `since` και περιλαμβάνει όλη την ημέρα, σε UTC, σε `to` / `until`
+- `limit` (προεπιλογή `50`, min `1`, max `500`)
 - `offset` (προεπιλογή `0`, μέγιστο `10_000`)
 
-Η απόκριση είναι ένας πίνακας JSON. Τα μεταδεδομένα σελιδοποίησης επιστρέφονται στις κεφαλίδες:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Η απόκριση είναι ένας πίνακας JSON. Τα μεταδεδομένα σελιδοποίησης επιστρέφονται σε κεφαλίδες: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

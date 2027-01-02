@@ -130,41 +130,42 @@ arụpụta ozi na-ekpughe topology na mbụ.
 
 ## Mkpuchi na CI
 
-`tests/unit/error-message-sanitization.test.ts` na-amanye ihe ndị a:
+`tests/unit/error-message-sanitization.test.ts` na-akwado:
 
-- Ụzọ ọ bụla dị n'okpuru `/api/model-combo-mappings/*` na-eweghachi body ndị e sachapụrụ mgbe 4xx/5xx mere.
-- `sanitizeErrorMessage` na-ewepụ stack trace nwere ọtụtụ ahịrị.
-- `sanitizeErrorMessage` na-eji `<path>` dochie absolute path nke POSIX na Windows.
-- `sanitizeErrorMessage` na-ejikwa input instance `null`/`undefined`/`Error` n'enweghị nsogbu.
-- `buildErrorBody` anaghị ekpughe stack trace n'ime field `message` ya.
+- Ụzọ ọ bụla dị n'okpuru `/api/model-combo-mappings/*` na-eweghachi ozu adịghị ọcha na 4xx/5xx.
+- `sanitizeErrorMessage` iberi akara mkpọkọ ọtụtụ ahịrị.
+- `sanitizeErrorMessage` replaces POSIX and Windows absolute paths with `<path>`.
+- `sanitizeErrorMessage` na-eji `null`/`undefined`/`Error` ihe atụ ntinye n'enweghị nsogbu.
+- `buildErrorBody` anaghị ekpughe akara nchịkọta n'ubi `message` ya.
 
-Mgbe ị na-agbakwunye ụzọ ma ọ bụ executor ọhụrụ, detuo usoro assertion dị na faịlụ a. Ọnụ ụzọ mkpuchi (`npm run test:coverage`) na-amanye ≥60% nke statements/lines/functions/branches — a ga-ekpuchirịrị ụzọ njehie.
+Mgbe ị na-agbakwunye ụzọ ma ọ bụ onye mmebe ọhụrụ, detuo ụkpụrụ nkwenye na faịlụ a. Ọnụ ụzọ mkpuchi (`npm run test:coverage`) na-amanye ≥ 60% statements/lines/functions/branches — ụzọ njehie ga-ekpuchirịrị.
 
-### Ọnụ ụzọ static: `npm run check:error-helper`
+### Ọnụ ụzọ ámá static: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` na-enyocha `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` na `src/app/api/**/route.ts` ọ bụla maka raw caught error (`err.message` / `err.stack`) ma ọ bụ raw upstream `body.error.message` nke rutere na body a na-ezigara client.
+`scripts/check/check-error-helper.mjs` na-enyocha `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` na `src/app/api/**/route.ts` ọ bụla maka njehie ejidere raw (`err.message` / `err.stack`) ma ọ bụ `body.error.message` nke dị elu dị elu na-erute ahụ onye ahịa chere ihu.
 
-**Ntụkwasị obi na-emetụta naanị call, ọ dịghị mgbe ọ na-emetụta faịlụ dum** (G-03, #15159). Na mbụ, ọnụ ụzọ ahụ na-awụgharị faịlụ dum ozugbo ọ hụrụ import ọ bụla sitere na path `utils/error` — exemption metụtara faịlụ dum ka etinyere n'ihe ize ndụ metụtara naanị call. Otu `import { sanitizeErrorMessage }` ziri ezi na-eme ka sink ndị ọzọ niile dị na faịlụ ahụ ghara ịnata nyocha ruo mgbe ebighị ebi, nke a bụkwa otú leak dị adị siri gafee n'enweghị mmejọ. Ugbu a, a na-atụkwasị otu ahịrị obi naanị mgbe ọ gafere n'ezie na builder ma ọ bụ sanitizer akwadoro:
+**Ntụkwasị obi na-ekpochapụ oku, ọ dịghị mgbe ọ bụla nwere faịlụ** (G-03, #15159). Ọnụ ụzọ ámá ahụ na-awụpụ faịlụ dum ozugbo ọ hụrụ mbubata ọ bụla site na ụzọ `utils/error` — nhapụ nwere faịlụ nke etinyere n'ihe ize ndụ oku. Otu `import { sanitizeErrorMessage }` ziri ezi gbaghara kpamkpam n'ime mmiri ọ bụla ọzọ dị na faịlụ ahụ, nke bụ ka ntapu dị ndụ si bute akwụkwọ ndụ akwụkwọ ndụ. Ugbu a, a na-atụkwasị ahịrị obi naanị mgbe ọ na-aga n'ezie site na onye na-ewu ụlọ ma ọ bụ ihe nchacha mma:
 
-| Ụdị ahịrị                                                                                                              | A tụkwasịrị ya obi? |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| na-akpọ `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                  | ee                  |
-| na-akpọ canonical builder **nke faịlụ a na-import** site na `open-sse/utils/error` ma ọ bụ `src/lib/api/errorResponse` | ee                  |
-| a na-akpọ builder akwadoro n'ụdị **ọtụtụ ahịrị**, ya mere field `message:` dị n'ahịrị na-esote                         | ee                  |
-| na-akpọ `function errorResponse(...)` nke dị naanị na faịlụ ahụ, nke body nke ya na-asachapụ                           | ee                  |
-| na-ebufe `err.message` / `err.stack` n'ebe ọ bụla ọzọ                                                                  | **mba — mmebi iwu** |
+| Ụdị ahịrị                                                                                                             | Tụkwasara obi?      |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| na-akpọ `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` /…                  | ee                  |
+| na-akpọ onye na-ewu ụlọ nsọ** na faịlụ a na-ebubata** site `open-sse/utils/error` ma ọ bụ `src/lib/api/errorResponse` | ee                  |
+| a na-akpọ onye nrụpụta iwu kwadoro** ọtụtụ ahịrị** , yabụ ubi `message:` na-anọdụ ala n'ahịrị ọzọ                     | ee                  |
+| na-akpọ faịlụ-mpaghara `function errorResponse(...)` nke ahụ ya na-asachapụ                                           | ee                  |
+| na-ebugharị `err.message` / `err.stack` n'ebe ọ bụla ọzọ                                                              | **enweghị — imebi** |
 
-Ihe abụọ si na nke a pụta nke kwesịrị ịma:
+Nsonaazụ abụọ kwesịrị ịmara:
 
-- Ị-import `errorResponse` abụghị ntụkwasị obi zuru ezu. A ka ga-akara faịlụ kọwara `errorResponse` nke ya n'ebe a kpọrọ ya, n'ihi na ọnụ ụzọ ahụ na-ekpebi ntụkwasị obi site na symbol ọ bụla, ọ bụghị site na faịlụ ọ bụla. Otu ihe ahụ metụtara `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` nke `error: body.error.message` na-esote bụ usoro e **sachapụrụ** nke a na-eji n'ofe executor `*-fetch.ts`, a naghịkwa akara ya.
+- Ịbubata `errorResponse` abụghị ntụkwasị obi blanket. Faịlụ na-akọwa `errorResponse` nke ya ka na-enweta ọkọlọtọ na saịtị oku, n'ihi na ọnụ ụzọ ámá na-ekpebi ntụkwasị obi n'otu akara, ọ bụghị kwa faịlụ. Otu ihe ahụ na-ejide maka `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` sochiri `error: body.error.message` bu nke** ọcha** akpaala okwu ejiri n'ofe `*-fetch.ts` ndị mmebe na enweghị ọkọlọtọ.
 
-Module builder abụọ akwadoro na-agụnye: `open-sse/utils/error.ts` na `src/lib/api/errorResponse.ts`. Nke abụọ bụ nke ihe dịka route handler 54 dị na mpụga `open-sse` na-eji, ọ na-asachapụkwa export abụọ ya.
+Abụọ modul ndị na-ewu ihe iwu kwadoro: `open-sse/utils/error.ts` na `src/lib/api/errorResponse.ts`. Nke abụọ bụ ihe ndị na-ahụ maka ụzọ ~ 54 na-abụghị `open-sse` na-eji, ọ na-ehichapụkwa mbupụ ya abụọ.
 
-Ụdị abụọ ndị a abụghị **mmebi iwu**, ọ bụ ezie na ọnụ ụzọ ahụ kọburu ha n'otu oge dị ka leak:
+Abụọ shapes ndị bụ** ọ bụghị** mmebi, nke abụọ nke ọnụ ụzọ ámá kọrọ otu oge dị ka ntapu:
 
-- raw error dị n'ime **ahịrị audit** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, ma ọ bụ logger nke na-ebu ụzọ anata message (`log.error("BATCHES", "sweep failed", { error: err.message })`). Response a na-ezigara client n'ahịrị ndị na-esote nwere ike ịbụ static `buildErrorBody`.
-- call builder akwadoro nwere **ọtụtụ ahịrị**, ebe field `message:` na-enweghị aha builder ọ bụla:
+- njehie raw n'ime ihe** ahịrị nyocha** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, ma ọ bụ logger nke na-ebu ụzọ buru ozi (`log.error("BATCHES", "sweep failed", { error: err.message })`). Nzaghachi na-eche ndị ahịa ihu na ahịrị ndị na-esote nwere ike ịbụ `buildErrorBody` kwụ ọtọ.
+- a** ọtụtụ ahịrị** oku onye na-ewu iwu kwadoro, ebe ubi `message:` anaghị akpọ onye nrụpụta aha ma ọlị:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ Module builder abụọ akwadoro na-agụnye: `open-sse/utils/error.ts` na `src/
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` na-akpọchi mmebi iwu ndị dịbu adị ka ọnụ ụzọ ahụ wee gbochie naanị ndị _ọhụrụ_. `assertNoStale` na-ewepụ entry ozugbo e doziri mmebi iwu ya, ka mkpọchi ahụ ghara isi ike ma bụrụ ihe na-adịgide adịgide. Ihe nche regression: `tests/unit/check-error-helper.test.ts` na `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` na-ewepụ mmebi iwu ndị dịbu adị ya mere ọnụ ụzọ ahụ gbochiri naanị _ọhụrụ_. `assertNoStale` na-atụba ntinye na-akpaghị aka ozugbo edoziri mmebi ya, yabụ na friji enweghị ike ịmegharị ya. Ndị nche mgbagha: `tests/unit/check-error-helper.test.ts` na `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Njikwa ndị metụtara ya
 

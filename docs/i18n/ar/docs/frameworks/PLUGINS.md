@@ -75,18 +75,20 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url` و `--context` و `--api-key` هي خيارات `omniroute`. لا تعلن عنها مرة أخرى في أمرك: اقرأها من `cmd.optsWithGlobals()`، كما هو مذكور أعلاه.
+
 ## واجهة API لسياق الإضافة
 
 كائن `ctx` الممرّر إلى `register(program, ctx)`:
 
-| الخاصية                      | النوع            | الوصف                                                    |
-| ---------------------------- | ---------------- | -------------------------------------------------------- |
+| الخاصية                      | النوع            | الوصف                                                   |
+| ---------------------------- | ---------------- | ------------------------------------------------------- |
 | `ctx.apiFetch(path, opts)`   | `async function` | طلب جلب موثّق إلى خادم OmniRoute                         |
 | `ctx.emit(data, opts)`       | `function`       | إخراج بصيغة table/json/jsonl/csv وفقًا للخيار `--output` |
-| `ctx.t(key)`                 | `async function` | البحث عن ترجمة i18n                                      |
+| `ctx.t(key)`                 | `async function` | البحث عن ترجمة i18n                                     |
 | `ctx.withSpinner(label, fn)` | `async function` | يغلّف الدالة غير المتزامنة بمؤشر تحميل ora               |
-| `ctx.baseUrl`                | `string`         | عنوان URL الأساسي الذي جرى تحديده                        |
-| `ctx.apiKey`                 | `string \| null` | مفتاح API إذا تم توفيره                                  |
+| `ctx.baseUrl`                | `string`         | عنوان URL الأساسي الذي جرى تحديده                       |
+| `ctx.apiKey`                 | `string \| null` | مفتاح API إذا تم توفيره                                 |
 
 ## اكتشاف
 

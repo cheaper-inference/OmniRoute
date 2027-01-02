@@ -4,19 +4,17 @@
 
 ---
 
-გაუშვით `omniroute` CLI თქვენს ლეპტოპზე, მაშინ როცა თავად OmniRoute სხვაგანაა გაშვებული
-(VPS-ზე, სახლის სერვერზე ან თქვენს Tailnet-ში არსებულ სხვა მოწყობილობაზე). სისტემაში ერთხელ შედიხართ
-`omniroute connect`-ით და ამის შემდეგ **ყველა** CLI ბრძანება იმ დისტანციურ
-სერვერზეა მიმართული — იგივე ბრძანებები, იგივე გამომავალი, უბრალოდ დისტანციურ სერვერზე შესრულებული.
+გაუშვით `omniroute` CLI თქვენს ლეპტოპზე, ხოლო OmniRoute თავად მუშაობს სხვაგან ( VPS, სახლის სერვერი, სხვა მანქანა თქვენს Tailnet-ზე). თქვენ შეხვალთ ერთხელ `omniroute connect` ით და მას შემდეგ CLI ბრძანებები მიზნად ისახავს დისტანციურ სერვერს — იგივე ბრძანებები, იგივე გამომავალი, უბრალოდ შესრულებული დისტანციური მართვის წინააღმდეგ. რამდენიმეს შეუძლია იმოქმედოს მხოლოდ იმ მანქანაზე, რომელზეც მუშაობს: იხილეთ [ბრძანებები, რომლებიც რჩება თქვენს აპარატზე](#commands-that-stay-on-your-machine).
 
-მეორე ხელსაწყოს დაყენება საჭირო არ არის: დისტანციური რეჟიმი იყენებს ჩვეულებრივ `omniroute` CLI-ს
-და შეზღუდული უფლებების მქონე **წვდომის ტოკენებს**.
+არ არსებობს მეორე ინსტრუმენტი დასაინსტალირებლად: დისტანციური რეჟიმი არის ჩვეულებრივი `omniroute` CLI plus scoped** წვდომის ნიშნები** .
 
 ```bash
-npm install -g omniroute                 # ჩვეულებრივი CLI
-omniroute connect 192.168.0.15           # სისტემაში შესვლა (პაროლი → შეზღუდული უფლებების ტოკენი)
-omniroute models list                    # ← ახლა აჩვენებს დისტანციური სერვერის მოდელებს
-omniroute configure codex                # ← დისტანციური კატალოგიდან ქმნის ლოკალურ Codex პროფილს
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,24 +76,46 @@ CLI ამოწმებს მას `GET /api/cli/whoami` საშუალ�
 
 ---
 
-## უფლებების დონეები
+## ფარგლები
 
-სამი იერარქიული დონე (`admin ⊃ write ⊃ read`):
+სამი დონე, იერარქიული (`admin ⊃ write ⊃ read`):
 
-| უფლებები | შესაძლებლობები                                                                             |
-| -------- | ------------------------------------------------------------------------------------------ |
-| `read`   | ჩამონათვალი/დათვალიერება — `models list`, `providers status`, `logs`, `usage`, `cost`      |
-| `write`  | read **+** კონფიგურაცია/გამოყენება — `setup-codex`, `keys add`, `config set`, კომბინაციები |
-| `admin`  | write **+** მართვა — `tokens` CRUD, პროვაიდერების დამატება, სერვისები, პოლიტიკა, oauth     |
+| ფარგლები | შეუძლია                                                                               |
+| -------- | ------------------------------------------------------------------------------------- |
+| `read`   | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`             |
+| `write`  | წაიკითხეთ**+** configure/apply — `setup-codex`, `config set`, combos                  |
+| `admin`  | დაწერე**+** მართეთ — `tokens` CRUD, დაამატეთ პროვაიდერები, სერვისები, პოლიტიკა, oauth |
 
-სერვერი თითოეული მარშრუტისთვის საჭირო უფლებების დონეს HTTP მეთოდის მიხედვით განსაზღვრავს
-(`GET`→read, ცვლილებები→write), ხოლო სენსიტიური ზედაპირებისთვის იყენებს admin ნებადართულ სიას
-(`/api/cli/tokens`, `/api/providers`-ის ცვლილებები, `/api/oauth`, `/api/services`, …).
-არასაკმარისი უფლებების მქონე ტოკენი იღებს `403` პასუხს მკაფიო შეტყობინებით.
+სერვერი ადგენს თითოეული მარშრუტის მოთხოვნებს HTTP მეთოდიდან (`GET` → წაკითხვა, მუტაციები → ჩაწერა) პლუს ადმინისტრატორის დაშვების სია მგრძნობიარე ზედაპირებისთვის (`/api/cli/tokens`, `/api/providers` და `/api/provider-nodes` მუტაციები, `/api/oauth`, `/api/services`,…). იხილეთ [მართვის ავთენტიფიკაცია](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). არასაკმარისი მოცულობის ჟეტონი იღებს `403` მკაფიო მესიჯით.
 
-> მარშრუტები, რომლებიც პროცესებს უშვებს (`/api/services/*`, `/api/mcp/*`, …),
-> **მხოლოდ loopback-ისთვის** რჩება — დისტანციური ტოკენი მათზე წვდომას ვერასოდეს მიიღებს,
-> უფლებების დონის მიუხედავად.
+> მარშრუტები, რომლებიც წარმოშობს პროცესებს (`/api/services/*`, `/api/mcp/*`,…) რჩება** loopback-მხოლოდ** — დისტანციური ჟეტონი ვერასოდეს მიაღწევს მათ, მიუხედავად მასშტაბისა.
+
+---
+
+## ბრძანებები, რომლებიც რჩება თქვენს აპარატზე
+
+ეს ბრძანებები მუშაობს მონაცემთა ბაზაზე, ფაილებზე ან იმ აპარატის პროცესებზე, რომლებზეც ისინი მუშაობენ:
+
+| ბრძანება                                                                                                                                                           | დისტანციური სერვერისთვის გამოიყენეთ                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` აღწევს მას თავსებადი კვანძისთვის) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                       |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                          |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                         |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                              |
+| `status`                                                                                                                                                           | `health`                                                                 |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | იგივე ბრძანება, იმ მანქანაზე                                             |
+
+როდესაც თქვენ ასახელებთ დისტანციურ სერვერს `--context` ან `--base-url`, ისინი ჩერდებიან, არაფერს ცვლიან და ბეჭდავენ ბრძანებას, რომ გამოიყენოთ ამის ნაცვლად. როდესაც ის მოდის მხოლოდ აქტიური კონტექსტიდან ან გარემოდან, `keys add`, `keys list`, `keys remove` და `providers rotate` ასევე ჩერდება; სხვები მოქმედებენ თქვენს აპარატზე და ამბობენ ასე.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` და `combo` ბრძანებები გადადის თქვენი აპარატის მონაცემთა ბაზაში მხოლოდ მაშინ, როდესაც სამიზნე არის თქვენი აპარატის სერვერი და ეს სერვერი გამორთულია. სამი `keys` ბრძანება ასევე აკეთებს ამას, როდესაც სერვერს არ აქვს საჭირო მარშრუტი. თქვენი აპარატის საკუთარი სერვერი ნიშნავს loopback მისამართს `PORT` (ნაგულისხმევი `20128`), `DASHBOARD_PORT` ან `API_PORT`. ნებისმიერი სხვა loopback პორტი შეიძლება იყოს გვირაბი დისტანციური სერვერისკენ, ამიტომ ის ითვლება ერთად. თქვენი აპარატის ერთ-ერთ პორტზე არსებული გვირაბი არ შეიძლება განსხვავდებოდეს: დახურეთ იგი ამ ბრძანებების გაშვებამდე.
+
+თუ თქვენ შეცვლით `PORT` კონტექსტის შენახვის შემდეგ, `default` კონტექსტი ინახავს ძველ პორტს და ასევე ითვლება დისტანციურ სერვერად. შეინახეთ კონტექსტი ახალი პორტით და გადართეთ მასზე:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -225,9 +245,9 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 - **`20128`** (დაფის პორტი) საწყისს აქცევს true-localhost-ს, რაც აიძულებს OmniRoute საერთოდ დაიწყოს PKCE გამოძახების სერვერი — LAN წარმოშობა არასოდეს აღწევს ამ ფილიალში.
 - **`1455`** (პროვაიდერის ფიქსირებული გამოძახების პორტი) არის სადაც ბრაუზერი იგზავნება უკან; მან უნდა გაიაროს გვირაბი სერვერის მარყუჟისკენ.
 
-შეცვალეთ `1455` `56121`/`56122` ით xAI ან Grok CLI შეერთებისას და `20128` თქვენი რეალური დაფის პორტისთვის. შეინახეთ გვირაბი ღია, სანამ კავშირი აქტიური არ გამოჩნდება.
+შეცვალეთ `1455` `56121`/`56122` ით xAI ან Grok CLI აკავშირებისას და `20128` თქვენი რეალური დაფის პორტისთვის. შეინახეთ გვირაბი ღია, სანამ კავშირი აქტიური არ გამოჩნდება.
 
-> **არ გაქვთ SSH წვდომა?** Codex და Grok CLI ასევე იღებენ გაკრულ ჟეტონს — the** ჩასვით API გასაღები** /** auth.json იმპორტი** ჩანართი დაკავშირების დიალოგზე. ამ გზას არ აქვს უკუგამოძახება, ამიტომ ის მუშაობს ნებისმიერი წარმოშობიდან. Codex დამატებით იღებს შიშველი წვდომის ჟეტონს ან `~/.codex/auth.json` სესიის ბლოკს. გაუმჭვირვალე Codex პერსონალური წვდომის ნიშანი (`at-...`) შედის** წვდომის ჟეტონი** ჩანართი. ანგარიშის შემოწმება ხდება ტოკენის შენახვამდე. ჟეტონს აქვს სასრული ვადა და უნდა შეიცვალოს, მაშინაც კი, როდესაც ემიტენტი არ გვთავაზობს ვადის გასვლას. ლოკალური კავშირის წაშლა არ გააუქმებს ზედა ნაკადის ჟეტონს. გააუქმეთ იგი https://chatgpt.com/admin/access-tokens. ზე ეს არის თავსებადობა სანდო კერძო განლაგების ოფიციალურ სერთიფიკატთან და არა დადასტურება. გამოყოფილი წვდომის ნიშნის გვერდი ამჟამად აღწერს ბიზნესისა და საწარმოთა სამუშაო სივრცეებს; ზოგადი Codex ავთენტიფიკაციის დოკუმენტები კვლავ აღწერს Enterprise-ს.
+> **არ გაქვთ SSH წვდომა?** Codex და Grok CLI ასევე იღებენ გაკრულ ჟეტონს — the** ჩასვით API გასაღები** /** auth.json იმპორტი** ჩანართი დაკავშირების დიალოგზე. ამ გზას არ აქვს უკუგამოძახება, ამიტომ ის მუშაობს ნებისმიერი წარმოშობიდან. Codex დამატებით იღებს შიშველი წვდომის ჟეტონს ან `~/.codex/auth.json` სესიის ბლოკს. გაუმჭვირვალე Codex პერსონალური წვდომის ნიშანი (`at-...`) შედის** წვდომის ჟეტონი** ჩანართი. ანგარიშის შემოწმება ხდება ტოკენის შენახვამდე. ჟეტონს აქვს სასრული ვადა და უნდა შეიცვალოს, მაშინაც კი, როდესაც ემიტენტი არ გვთავაზობს ვადის გასვლას. ლოკალური კავშირის წაშლა არ გააუქმებს ზემოთ ნაკადის ჟეტონს. გააუქმეთ იგი <https://chatgpt.com/admin/access-tokens> ზე. ეს არის თავსებადობა სანდო კერძო განლაგების ოფიციალურ სერთიფიკატთან და არა მოწონება. გამოყოფილი წვდომის ნიშნის გვერდი ამჟამად აღწერს ბიზნესისა და საწარმოს სამუშაო სივრცეებს; ზოგადი Codex ავთენტიფიკაციის დოკუმენტები კვლავ აღწერს Enterprise-ს.
 
 ---
 
@@ -247,9 +267,9 @@ token არასდროს შეიძლება გაიცეს უ�
 
 ---
 
-## CLI-ის კონფიგურაცია დისტანციური კატალოგიდან
+## კოდირების CLI კონფიგურაცია დისტანციური კატალოგიდან
 
-`omniroute configure` კითხულობს **აქტიური სერვერის** ცოცხალ მოდელების კატალოგს და წერს კონფიგურაციას **თქვენს** მანქანაზე.
+`omniroute configure` კითხულობს** აქტიური სერვერი** ცოცხალი მოდელების კატალოგი და წერს კონფიგურაციას** შენი** მანქანა.
 
 ```bash
 omniroute configure codex
@@ -259,75 +279,69 @@ omniroute configure codex
 #   ✔ Wrote ~/.codex/glm52.config.toml
 #   Use it:  codex --profile glm52
 
-# არაინტერაქტიული
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# ხშირად გამოყენებული მოდელი ინტერაქტიული ამრჩევის ზედა ნაწილში შეინახეთ
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-ამრჩევი ლოკალურ `model-preferences.json` ფაილში ინახავს მხოლოდ მოდელის ID-ებს (არასდროს URL-ებს ან credential-ებს), კონტექსტისა და CLI სამიზნის მიხედვით შემოფარგლულს. რჩეულები ჩნდება ბოლო არჩევანების წინ; გამოიყენეთ `--unfavorite` არჩეული მოდელის ამ კონტექსტის/სამიზნის სიიდან მოსაშორებლად.
+ამომრჩეველი ინახავს მხოლოდ IDs მოდელს (არასდროს URLs ან რწმუნებათა სიგელები) ადგილობრივ `model-preferences.json` ფაილში, კონტექსტის და CLI სამიზნის მიხედვით. რჩეულები ნაჩვენებია ბოლო არჩევამდე; გამოიყენეთ `--unfavorite` არჩეული მოდელის ამ context/target სიიდან ამოსაღებად.
 
-ჩაწერილი პროფილი inference გასაღებს მიმართავს გარემოს ცვლადით (`OMNIROUTE_API_KEY`) — საიდუმლო არასდროს იწერება დისკზე. Codex-ის ერთჯერადი ძირითადი დაყენებისთვის (`[model_providers.omniroute]` ბლოკი) იხილეთ [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+დაწერილი პროფილი მიუთითებს დასკვნის გასაღებს env var (`OMNIROUTE_API_KEY`) — ით, საიდუმლო არასოდეს იწერება დისკზე. ერთჯერადი ბაზის Codex დაყენებისთვის ( `[model_providers.omniroute]` ბლოკი), იხილეთ [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### CLI-ის გაშვება დისტანციურზე (კონფიგურაციის ფაილის ჩაწერის გარეშე)
+### CLI გაშვება დისტანციური მართვის წინააღმდეგ (კონფიგურაცია არ არის დაწერილი)
 
-`omniroute run <target>` ასევე ითვალისწინებს აქტიურ context-ს: დისტანციური base URL და context-ის credential შეიყვანება მხოლოდ გაშვებულ პროცესში.
+`omniroute run <target>` ასევე პატივს სცემს აქტიურ კონტექსტს: დისტანციური ბაზის URL და კონტექსტური სერთიფიკატი შეყვანილია მხოლოდ ქვირითის პროცესში.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → დისტანციური
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# ზუსტად რა გაეშვება, წინასწარი ნახვა (მხოლოდ env ᲡᲐᲮᲔᲚᲔᲑᲘ, არასდროს მნიშვნელობები):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-სამიზნეები: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ერთი წყარო: `bin/cli/cli-manifest.mjs`). Qwen და Gemini მუშაობს დროებითი, იზოლირებული home-ით, რომელიც გასვლისას იშლება, რათა გაშვება არასდროს შეეხოს თქვენს პირად ინსტრუმენტების კონფიგურაციას და არ გაჟონოს მასში.
+მიზნები: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ერთი წყარო: `bin/cli/cli-manifest.mjs`). Qwen და Gemini მუშაობს დროებით იზოლირებულ სახლთან, რომელიც ამოღებულია გასვლისას, ასე რომ, გაშვება არასოდეს ეხება — ან არ გაჟონავს — ში თქვენი პირადი ხელსაწყოს კონფიგურაციაში.
 
-### დაყენების ბრძანებები CLI-ის მიხედვით
+### Per-CLI დაყენების ბრძანებები
 
-თითოეულ მხარდაჭერილ CLI-ს აქვს დისტანციის გათვალისწინებით დაყენების ბრძანება (ყველა ითვალისწინებს აქტიურ context-ს ან `--remote <url> --api-key <key>`-ს):
+თითოეულ მხარდაჭერილ CLI აქვს დისტანციური ინფორმაციის დაყენების ბრძანება (ყველა პატივს სცემს აქტიურ კონტექსტს, ან `--remote <url> --api-key <key>`). ხელსაწყოს სჭირდება API გასაღები, რადგან წვდომის ნიშანი არ არის მოდელებისთვის. ბრძანებები, რომლებიც ინახავს კლავიშს ხელსაწყოს პარამეტრებში, იღებს პირველს, რომელიც არსებობს: `--api-key`, კონტექსტში შენახული API კლავიში, `OMNIROUTE_API_KEY`.
 
-| CLI         | ბრძანება                   | რას წერს                                                                                                                                                                                |
-| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` პროფილები (მოდელის მიხედვით)                                                                                                                              |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (მოდელის მიხედვით)                                                                                                                            |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — openai-თან თავსებადი `omniroute` provider კატალოგის ყველა მოდელით (გაუშვით `opencode -m omniroute/<model>`)                                        |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI რეჟიმი) + ბეჭდავს VS Code გაფართოების პარამეტრებს ჩასასმელად (OpenAI-compatible, Base URL **`/v1`-ის გარეშე**)                          |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` პარამეტრები — OpenAI-compatible, Base URL **`/v1`-ით**                                                                     |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1`-ით**, გასაღები `${{ secrets.OMNIROUTE_API_KEY }}`-ით                                   |
-| Cursor      | `omniroute setup-cursor`   | ბეჭდავს ნაბიჯებს აპლიკაციაში (Settings → Models → Override OpenAI Base URL **`/v1`-ით** + გასაღები + მოდელი). Cursor-ის კონფიგურაცია არაგამჭვირვალე SQLite-ია — მხოლოდ chat პანელისთვის |
-| Roo Code    | `omniroute setup-roo`      | წერს Roo იმპორტის JSON-ს (`~/.omniroute/roo-settings.json`) + ადგენს `roo-cline.autoImportSettingsPath`-ს + ბეჭდავს UI ნაბიჯებს (OpenAI-compatible, Base URL **`/v1`-ით**)              |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url` **`/v1`-ით**, გასაღები `$OMNIROUTE_API_KEY`-ით                                                                      |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1`-ით**, გასაღებს Zed კითხულობს `$OMNIROUTE_API_KEY`-იდან (არასდროს იწერება)              |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1`-ის გარეშე** + `GOOSE_MODEL`) + env რეცეპტი                                                               |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1`-ის გარეშე** + `model: openai/<id>`) + env რეცეპტი (`aider --message --yes`)                                                              |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ჩანაწერი + `OMNIROUTE_API_KEY` `~/.qwen/.env`-ში                                                                                     |
+| CLI         | ბრძანება                   | რასაც წერს                                                                                                                                                                        |
+| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` პროფილები (თითო მოდელი)                                                                                                                             |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (თითო მოდელი)                                                                                                                           |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` openai-თან თავსებადი პროვაიდერი ყველა კატალოგის მოდელთან (გაუშვით `opencode -m omniroute/<model>`)                               |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI რეჟიმი) + ბეჭდავს VS კოდის გაფართოების პარამეტრებს ჩასასმელად (OpenAI-თავსებადი, Base URL** გარეშე** `/v1`)                       |
+| კილო კოდი   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS კოდი `kilocode.*` პარამეტრები — OpenAI-თავსებადი, Base URL** თან** `/v1`                                                               |
+| განაგრძეთ   | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** თან** `/v1`, გასაღები `${{ secrets.OMNIROUTE_API_KEY }}` მეშვეობით                     |
+| Cursor      | `omniroute setup-cursor`   | ბეჭდავს აპს-შიდა ნაბიჯებს (პარამეტრები → Models → Override OpenAI Base URL** თან** `/v1` + გასაღები + მოდელი). Cursor კონფიგურაცია არის მხოლოდ გაუმჭვირვალე SQLite — ჩატის პანელი |
+| Roo კოდი    | `omniroute setup-roo`      | წერს Roo import JSON (`~/.omniroute/roo-settings.json`) + ადგენს `roo-cline.autoImportSettingsPath` + ბეჭდავს UI ნაბიჯებს (OpenAI-თავსებადი, Base URL** თან** `/v1`)              |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` პროვაიდერი, `base_url`** თან** `/v1`, გასაღები `$OMNIROUTE_API_KEY` მეშვეობით                                                      |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** თან** `/v1`, გასაღები წაკითხული Zed მიერ `$OMNIROUTE_API_KEY` დან (არასოდეს დაწერილი)  |
+| ბატი        | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** გარეშე** `/v1` + `GOOSE_MODEL`) + env რეცეპტი                                                            |
+| აიდერი      | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** გარეშე** `/v1` + `model: openai/<id>`) + env რეცეპტი (`aider --message --yes`)                                                           |
+| Qwen კოდი   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` შესვლა + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                 |
 
 ```bash
-# OpenCode (openai-თან თავსებადი provider, კატალოგის ყველა მოდელი, დისტანციური VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # დატოვე მხოლოდ შესაბამისი მოდელები
-opencode -m omniroute/glm/glm-5.2 "..."          # ჯერ ექსპორტი OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode-ს ასევე აქვს უფრო მდიდარი **plugin** ინტეგრაცია: `omniroute setup opencode`
-> (უკვე დისტანციისთვის მორგებული `--remote`-ით) აყენებს `@omniroute/opencode-plugin`-ს.
-> `setup-opencode` არის მსუბუქი openai-თან თავსებადი ალტერნატივა. API გასაღები მიმართულია
-> `{env:OMNIROUTE_API_KEY}`-ით — არასდროს იწერება დისკზე.
+> OpenCode საც აქვს უფრო მდიდარი** მოდული** ინტეგრაცია: `omniroute setup opencode` (ახლა დისტანციური შეცნობა `--remote` მეშვეობით) აყენებს `@omniroute/opencode-plugin`. `setup-opencode` არის მსუბუქი openai-თან თავსებადი ალტერნატივა. API კლავიშის მითითება ხდება `{env:OMNIROUTE_API_KEY}` — მეშვეობით, რომელიც არასოდეს იწერება დისკზე.
 >
-> OpenCode v2-ზე გამოიყენეთ `@omniroute/opencode-plugin-v2` მის ნაცვლად: იგივე კატალოგი,
-> სხვა loader კონტრაქტი. ის გასაღებს კითხულობს OpenCode-ის საკუთარი credential საცავიდან,
-> როცა ინტეგრაცია დაკავშირებულია, ასე რომ დისტანციურ gateway-ს `opencode.json`-ში საერთოდ
-> არ სჭირდება გასაღები.
+> OpenCode v2-ზე გამოიყენეთ `@omniroute/opencode-plugin-v2` ამის ნაცვლად: იგივე კატალოგი, განსხვავებული ჩამტვირთავი კონტრაქტი. ის კითხულობს გასაღებს OpenCode ის საკუთარი რწმუნებათა სიგელების მაღაზიიდან, როდესაც ინტეგრაცია დაკავშირებულია, ამიტომ დისტანციურ კარიბჭეს არ სჭირდება გასაღები `opencode.json` ში.
 
 ---
 
 ## კონტექსტების მართვა (სერვერებს შორის გადართვა)
 
-**კონტექსტი** არის შენახული სერვერი (baseUrl + სერთიფიკატი + scope). `omniroute connect` ქმნის მას და აქტიურს ხდის; ამის შემდეგ ყველა ბრძანება მასზეა მიმართული. მართეთ და გადართეთ მათ შორის `omniroute contexts`-ის გამოყენებით:
+ა** კონტექსტი** არის შენახული სერვერი (baseUrl + რწმუნებათა სიგელის + ფარგლები). `omniroute connect` ქმნის ერთს და ააქტიურებს; მას შემდეგ ბრძანებები მიზნად ისახავს მას. მართეთ და გადართეთ მათ შორის `omniroute contexts` ით:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -335,48 +349,61 @@ omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | სახელი   | ბაზის URL                 | ავთ.  | Scope | აღწერა
-● | vps     | http://100.67.86.91:20128 | token | admin | დისტანციური OmniRoute (…)
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**სერვერების გადართვა** — ყოველი მომდევნო ბრძანება მიჰყვება აქტიურ კონტექსტს:
+**სერვერების გადართვა** — ბრძანებები მიჰყვება აქტიურ კონტექსტს, გარდა იმ [ბრძანებებისა, რომლებიც რჩება თქვენს აპარატზე](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
-omniroute tokens list              #   (მუშაობს VPS-ის წინააღმდეგ)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
-omniroute tokens list              #   (მუშაობს ლოკალური სერვერის წინააღმდეგ)
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**კონტექსტის ხელით დამატება** (`connect`-ის ნაცვლად), შემოწმება ან გადარქმევა:
+**აირჩიეთ ერთი ბრძანების სერვერი** გადართვის გარეშე. `--context` ასახელებს შენახულ სერვერს, `--base-url` იღებს ნებისმიერ მისამართს და `--api-key` არის გასაგზავნად. ისინი მუშაობენ ბრძანებამდე და შემდეგ:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- თანმიმდევრობაა: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, აქტიური კონტექსტი. `launch`, `launch-codex`, `fcc-claude` და `setup-*` ბრძანებები არ იკითხება `OMNIROUTE_BASE_URL`. ბრძანებაში, რომელსაც ასევე აქვს `--port`, `--base-url` და `--context` იგებენ მას.
+- კონტექსტის ავტორიზაცია მიდის მხოლოდ ამ კონტექსტის სერვერზე.
+- ცარიელი მნიშვნელობა და კონტექსტი, რომელიც არ არის შენახული, არის შეცდომები და მოთხოვნა არ იგზავნება.
+- ბრძანება, რომელიც აგზავნის ცვლილებას სხვა სერვერზე, ან გთხოვთ დაადასტუროთ, ჯერ ბეჭდავს მისამართს stderr-ზე: `Server: https://staging.example.com:20128`. `--quiet` მალავს მას.
+- რამდენიმე ბრძანება იყენებს ამ სახელებიდან ერთს სხვა რამეში. `nodes add` შემდეგ `--base-url` არის კვანძის მისამართი; `cost` შემდეგ, `--api-key` აჩვენებს მხოლოდ ამ სახელის ან id გასაღების. ბრძანებამდე ორივე მაინც ირჩევს სერვერს და გასაღებს.
+
+**დაამატეთ კონტექსტი ხელით** (ნაცვლად `connect`), შეამოწმეთ ან გადაარქვათ სახელი:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # სრული დეტალები ერთი კონტექსტისთვის
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**კონტექსტის წაშლა** — ითხოვს დადასტურებას; გამოიყენეთ `--yes` მის გამოსატოვებლად (საჭიროა სკრიპტებისთვის / არაინტერაქტიული გარსებისთვის, რომლებიც სხვა შემთხვევაში უსაფრთხოდ უარს ამბობენ):
+**ამოიღეთ კონტექსტი** — ითხოვს დადასტურებას; გაიარეთ `--yes` მის გამოსატოვებად (საჭიროა სკრიპტებისთვის / არაინტერაქტიული გარსებისთვის, რომლებიც სხვაგვარად იკლებს უსაფრთხოდ):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ვერ წაიშლება. აქტიური კონტექსტის წაშლა `default`-ზე ბრუნდება. რჩევა: კონტექსტის წაშლა მხოლოდ შლის **ლოკალურად** შენახულ სერთიფიკატს — გააუქმეთ ტოკენი სერვერზე `omniroute tokens revoke <id>`-ის გამოყენებით წვდომის სრულად გასაუქმებლად.
+> `default` (localhost) ვერ წაიშლება. აქტიური კონტექსტის ამოღება ისევ `default` ზე მოდის. რჩევა: კონტექსტის ამოღება მხოლოდ აკლდება** ადგილობრივი** შენახული რწმუნებათა სიგელები — გააუქმოს ჟეტონი სერვერზე `omniroute tokens revoke <id>` ით, რათა რეალურად მოკვდეს წვდომა.
 
-**კონტექსტების ექსპორტი / იმპორტი** (მაგ., მათი მანქანებს შორის გადასატანად). ექსპორტი ნაგულისხმევად გამოტოვებს სერთიფიკატებს, მათ შორის ფაილის სარეზერვო ასლის მიერ შენახულ სერთიფიკატებს. გამოიყენეთ `--include-secrets` მკაფიოდ, როდესაც საჭიროა პორტატული სერთიფიკატების შემცველი სარეზერვო ასლი:
+**ექსპორტი/იმპორტი** კონტექსტებს (მაგ. მანქანებს შორის გადაადგილება). ექსპორტი ნაგულისხმევად გამოტოვებს სერთიფიკატებს, მათ შორის, სერთიფიკატებს, რომლებიც შენახულია ფაილის სარეზერვო საშუალებით. გამოიყენეთ `--include-secrets` აშკარად, როდესაც საჭიროა პორტატული რწმუნებათა სიგელების სარეზერვო საშუალება:
 
 ```bash
-omniroute contexts export --out contexts.json     # რედაქტირებული; ნაგულისხმევი დანიშნულება: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # გადაწერა; --merge არსებულის შესანარჩუნებლად
-omniroute contexts migrate --yes                  # ძველი plaintext ტოკენების გადატანა keychain-ში
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` აგვარებს keychain-ის მითითებებს ექსპორტამდე და ვერ ხერხდება, თუ რომელიმე მითითებული სერთიფიკატის წაკითხვა შეუძლებელია. `--no-secrets` ყოველთვის უპირატესია. ექსპორტის ფაილები იწერება ატომურად `0600` რეჟიმით. განიხილეთ მკაფიო საიდუმლოების შემცველი ექსპორტი, როგორც საიდუმლო მასალა. უსათაურო სისტემებზე გამოსაყენებელი OS keychain-ის გარეშე, CLI ბრუნდება `config.json`-ზე `0600` რეჟიმით და ბეჭდავს ერთჯერად გაფრთხილებას; ნაგულისხმევი ექსპორტი რჩება რედაქტირებული ამ რეჟიმში.
+`--include-secrets` წყვეტს keychain მითითებებს ექსპორტამდე და ვერ ხერხდება, თუ რომელიმე მითითებული რწმუნებათა სიგელის წაკითხვა შეუძლებელია. `--no-secrets` ყოველთვის უპირატესობას ანიჭებს. საექსპორტო ფაილები იწერება ატომურად `0600` რეჟიმში. განიხილეთ აშკარა საიდუმლოების შემცველი ექსპორტი, როგორც საიდუმლო მასალა. უთავო სისტემებზე გამოსაყენებელი OS საკვანძო ჯაჭვის გარეშე, CLI ბრუნდება `config.json` ზე `0600` რეჟიმით და ბეჭდავს ერთჯერად გაფრთხილებას; ნაგულისხმევი ექსპორტი რჩება რედაქტირებული ამ რეჟიმში.
 
 ---
 

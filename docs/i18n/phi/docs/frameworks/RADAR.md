@@ -299,6 +299,8 @@ Kapag nagsimula na ang pagpapatupad, ang mga live na update sa catalog, promosyo
 2. Ilagay ang ipinapakitang code sa [github.com/login/device](https://github.com/login/device) at pahintulutan ang device. Ang daloy ng GitHub device ay humihiling ng walang mga saklaw OAuth.
 3. Ipinapadala ng OmniRoute ang token sa Radar feed server. Sinusuri ng Radar ang iyong bituin at nagbabalik ng nilagdaang pass. Sinusubukang muli ng dashboard ang pag-sync kapag nagtagumpay ang pagsusuri at pinagana ang pag-sync. Kung hindi mahanap ng Radar ang bituin, lagyan ng star ang repositoryo at piliin** Suriin muli** o gamitin `--recheck` upang muling gamitin ang nakaimbak na token.
 
+Kapag iniulat ng huling `GET /health` `mode` bilang `off`, walang star ang kailangan. `omniroute radar star` at `--recheck` sabihin ito at lumabas gamit ang code 0, nang walang GitHub login o isang kahilingan sa Radar.
+
 Tumawag OmniRoute `POST https://github.com/login/device/code` para hilingin ang code at `POST https://github.com/login/oauth/access_token` para i-poll ang token. Pinangangasiwaan ng Radar ang repository-star check sa feed server nito. Sa panahon ng pag-sync, sinusubukan OmniRoute na mag-renew ng pass na malapit nang mag-expire o pagkatapos iulat ng feed na nag-expire ito.
 
 ### Imbakan at pag-alis
@@ -313,7 +315,7 @@ Upang alisin ang awtorisasyon, patakbuhin `omniroute radar star --forget`, o mag
 | ----------- | ----------------------------------------------------------------------- |
 | `--status`  | Ipakita ang kasalukuyang katayuan ng pag-unlock.                        |
 | `--forget`  | I-clear ang lokal na awtorisasyon.                                      |
-| `--recheck` | I-verify muli ang bituin gamit ang nakaimbak na token.                  |
+| `--recheck` | I-verify muli ang star gamit ang nakaimbak na token.                    |
 | `--json`    | Isulat ang resulta bilang JSON. Ipadala ang prompt ng device sa stderr. |
 
 Gumamit ng isa sa `--status`, `--forget`, o `--recheck` bawat invocation. `--json` ay maaaring isama sa alinman sa mga ito.
@@ -328,6 +330,8 @@ Ang mga rutang ito ay nangangailangan ng pagpapatunay at isang naka-enable `RADA
 | `POST`     | `/api/radar/star/poll`    | Poll para sa awtorisasyon at i-verify ang bituin.         |
 | `POST`     | `/api/radar/star/recheck` | I-verify ang bituin gamit ang naka-save na token.         |
 | `DELETE`   | `/api/radar/star`         | I-clear ang na-save na awtorisasyon.                      |
+
+Sinasagot `start` at `recheck` `409` gamit ang code `star_not_required` kapag ang huling naiulat na `mode` ay `off`.
 
 ---
 

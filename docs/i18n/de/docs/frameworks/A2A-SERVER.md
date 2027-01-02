@@ -43,7 +43,7 @@ meldet `GET /api/a2a/status` den Wert `status: "disabled"` und `online: false`; 
 
 ---
 
-## JSON-RPC-2.0-Methoden
+## JSON-RPC 2.0-Methoden
 
 ### `message/send` — Synchrone Ausführung
 
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Bei `smart-routing` überschreibt `metadata.combo` explizit
-`metadata.model` für die Gateway-Anfrage; es wird als tatsächliches `model`
-und nicht als ignoriertes JSON-Feld `x-combo` gesendet. Die normale API-Schlüssel- und
-zielbezogene Autorisierung des Gateways gilt weiterhin. Eine ungültige oder leere Combo wird abgelehnt.
+Für `smart-routing` ist `metadata.combo` eine explizite Überschreibung von `metadata.model` für die Gateway-Anfrage; Es wird als echtes `model` gesendet, nicht als ignoriertes `x-combo` JSON Feld. Der normale API-Schlüssel und die Autorisierung pro Ziel des Gateways gelten weiterhin. Eine ungültige oder leere Combo wird abgelehnt.
 
-Das Ergebnis stellt `requested_combo` (Absicht des Aufrufers), `dispatched_model`
-(die tatsächliche Gateway-Anfrage), `response_model` (Gateway-Antwort) und
-`confirmed_combo` bereit. Das letzte Feld ist `null`, sofern das Gateway nicht ausdrücklich
-eine Combo identifiziert. A2A-Entscheidungsprotokolle ordnen die Ausführung nur einer
-bestätigten Combo zu und behalten eine unbestätigte Anfrage als `requestedCombo` bei.
+Das Ergebnis legt `requested_combo` (Anruferabsicht), `dispatched_model` (die eigentliche Gateway-Anfrage), `response_model` (Gateway-Antwort) und `confirmed_combo` offen. Das letzte Feld ist `null` es sei denn, das Gateway identifiziert explizit eine Kombination. A2A Entscheidungsprotokolle schreiben die Ausführung nur einer bestätigten Kombination zu und behalten eine unbestätigte Anfrage als `requestedCombo` bei.
 
 **Antwort:**
 
@@ -101,9 +94,43 @@ bestätigten Combo zu und behalten eine unbestätigte Anfrage als `requestedComb
 }
 ```
 
-### `message/stream` — SSE-Streaming
+#### Nicht blockierender Modus — `configuration.returnImmediately`
 
-Entspricht `message/send`, gibt jedoch Server-Sent Events für das Echtzeit-Streaming zurück.
+`message/send` wartet standardmäßig auf den Skill. Bei `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; der Proto-Name `return_immediately` wird ebenfalls akzeptiert) kommt die Antwort zurück, sobald die Aufgabe erstellt wird, während der Skill weiter läuft. Verfolgen Sie die Aufgabe mit `tasks/get` bis ihr Status `completed` (die Artefakte befinden sich auf der Aufgabe), `failed` (eine fehlgeschlagene Fertigkeit hinterlässt ein `error` Artefakt, das die Nachricht trägt; eine Aufgabe, die ihr TTL überlebt, ein leeres `artifacts` Array hat und ihr letzter `events` Eintrag die Nachricht trägt, `Task expired` oder `TTL expired`) oder `cancelled`. Das Ergebnis des Skills `metadata` (für `smart-routing`: Routing-Erklärung, Kostenrahmen, Richtlinienurteil) wird nicht in der Aufgabe gespeichert: `tasks/get` gibt die Artefakte zurück und nur die blockierende Antwort oder der Stream trägt diese Metadaten.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Antwort:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Die gleiche Anfrage wird als `SendMessage` bezeichnet und antwortet `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Ein A2A 1.0-Client folgt der Aufgabe dann mit `GetTask` und stoppt sie mit `CancelTask`.
+
+Eine Aufgabe hat eine Laufzeit von 5 Minuten: Eine Aufgabe, die noch ausgeführt wird, wenn ihre TTL abläuft, ist mit `failed` gekennzeichnet. Der `smart-routing` Skill begrenzt auch seinen Upstream-Aufruf, standardmäßig 30 s; Setzen Sie `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` für längere Anfragen.
+
+### `message/stream` — SSE Streaming
+
+Identisch mit `message/send`, gibt jedoch vom Server gesendete Ereignisse für Echtzeit-Streaming zurück.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE-Ereignisse:**
+**SSE Veranstaltungen:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Aufgabenstatus abfragen
+### `tasks/get` — Abfrageaufgabenstatus
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Aufgabe abbrechen
+Der Name A2A 1.0 ist `GetTask`, mit der Aufgabe in `params.id`. Das Ergebnis ist die Aufgabe selbst, ohne einen `task` Wrapper: Der Status befindet sich in `status.state` (`"TASK_STATE_COMPLETED"`), der Text einer abgeschlossenen Aufgabe befindet sich in `artifacts` und in `status.message` und bei einer fehlgeschlagenen Aufgabe wird der Grund in `status.message` angegeben.
+
+### `tasks/cancel` — Eine Aufgabe abbrechen
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Der Name A2A 1.0 ist `CancelTask`. Es gibt die Aufgabe wie `GetTask` zurück, mit dem Status `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -156,18 +187,18 @@ OmniRoute stellt 6 A2A Fähigkeiten offen, die in `src/lib/a2a/taskExecution.ts:
 
 | Fähigkeit             | ID                   | Beschreibung                                                                                                                                                                     | Schlagworte                      | Beispiele                                                      |
 | :-------------------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------- | :------------------------------------------------------------- |
-| Intelligentes Routing | `smart-routing`      | Leitet eine Eingabeaufforderung mithilfe der + -Bewertung der Combo-Engine von OmniRoute durch den optimalen provider/combo                                                      | Routing, Anbieter                | „Diese Eingabeaufforderung über das beste Modell weiterleiten“ |
+| Intelligentes Routing | `smart-routing`      | Leitet eine Eingabeaufforderung mithilfe der +-Bewertung der Combo-Engine von OmniRoute durch den optimalen provider/combo                                                       | Routing, Anbieter                | „Diese Eingabeaufforderung über das beste Modell weiterleiten“ |
 | Quotenverwaltung      | `quota-management`   | Meldet den Kontingentstatus pro Anbieter und hilft Anrufern bei der Entscheidung, wann throttle/switch durchgeführt werden soll                                                  | Quote, Anbieter                  | „Kontingent für anthropisch prüfen“                            |
-| Anbietererkennung     | `provider-discovery` | Listet installierte Anbieter mit Funktionen, Free-Tier-Flags und OAuth -Status auf                                                                                               | Anbieter, Entdeckung             | „Welche Anbieter gibt es?“                                     |
+| Anbietererkennung     | `provider-discovery` | Listet installierte Anbieter mit Funktionen, Free-Tier-Flags und OAuth-Status auf                                                                                                | Anbieter, Entdeckung             | „Welche Anbieter gibt es?“                                     |
 | Kostenanalyse         | `cost-analysis`      | Schätzt die Kosten eines request/conversation unter Berücksichtigung der aktuellen Nutzung des Katalog- +                                                                        | Kosten, Nutzung                  | „Schätzen Sie die Kosten für dieses Gespräch“                  |
 | Gesundheitsbericht    | `health-report`      | Fasst Leistungsschalter, Abklingzeit und Sperrstatus pro Anbieter zusammen                                                                                                       | Gesundheit, Belastbarkeit        | „Gesundheitsstatus aller Anbieter anzeigen“                    |
-| Funktionen auflisten  | `list-capabilities`  | Gibt den vollständigen Agentenkompetenzkatalog mit 45 Einträgen (Konfiguration 23 API + 21 CLI + 1) als Markdown-Tabelle mit rohem SKILL.md URLs für die Kontextinjektion zurück | Katalog, Entdeckung, Fähigkeiten | „Alle OmniRoute -Funktionen auflisten“                         |
+| Funktionen auflisten  | `list-capabilities`  | Gibt den vollständigen Agentenkompetenzkatalog mit 45 Einträgen (Konfiguration 23 API + 21 CLI + 1) als Markdown-Tabelle mit rohem SKILL.md URLs für die Kontextinjektion zurück | Katalog, Entdeckung, Fähigkeiten | „Alle OmniRoute-Funktionen auflisten“                          |
 
-> Die Agentenkarte sollte mit dem aktuellen 590-Anbieterkatalog in Einklang gebracht werden; Anbieteranzahlen und free/no-auth Metadaten stammen aus der Laufzeitregistrierung.
+> Die Agentenkarte sollte mit dem Live-Katalog der 590-Anbieter übereinstimmen. Anbieteranzahlen und free/no-auth Metadaten stammen aus der Laufzeitregistrierung.
 
-### `list-capabilities` -Fertigkeitsdetails
+### `list-capabilities`-Fertigkeitsdetails
 
-Der `list-capabilities` Skill ist besonders nützlich für externe Agenten, die herausfinden müssen, was OmniRoute offenlegt, bevor sie API -Aufrufe senden. Es gibt ein strukturiertes Markdown-Tabellenartefakt zurück:
+Der `list-capabilities` Skill ist besonders nützlich für externe Agenten, die herausfinden müssen, was OmniRoute offenlegt, bevor sie API-Aufrufe senden. Es gibt ein strukturiertes Markdown-Tabellenartefakt zurück:
 
 ```
 | ID | Name | Category | Area | Endpoints/Commands | Raw URL |

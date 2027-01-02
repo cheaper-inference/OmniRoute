@@ -10,7 +10,9 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 
 > 出典: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
-> **復元力の切り替えにおける環境とダッシュボードの優先順位。**環境— `QUOTA_PREFLIGHT_CUTOFF_ENABLED`、 `PROVIDER_COOLDOWN_ENABLED`、 `STREAM_RECOVERY_ENABLED`、 `STREAM_RECOVERY_MIDSTREAM_ENABLED`、 `STREAM_THROUGHPUT_WATCHDOG_ENABLED` —からシードされたオプトイン復元力トグルは、 _default_ (`DEFAULT_RESILIENCE_SETTINGS`、 `src/lib/resilience/settings.ts`) のみを提供します。 `resilienceSettings`に保持されるブール値 (ダッシュボード→** →回復力の設定**/ `PATCH /api/resilience`、 `key_value`に格納されている) が env 値より優先されます。正規化 (`toBoolean`、 `src/lib/resilience/settings/normalize.ts`) は、ブール値が存在する場合は常に、格納されたブール値を保持します。ダッシュボードに既に`false`が保存されているデプロイメントでそのような環境変数を`true`に設定すると、何も変更されません—トグルを反転します。**設定→レジリエンス**(または保存されたフィールドをクリアします)。
+<!-- -->
+
+> **復元力の切り替えにおける環境とダッシュボードの優先順位。**環境— `QUOTA_PREFLIGHT_CUTOFF_ENABLED`、 `PROVIDER_COOLDOWN_ENABLED`、 `STREAM_RECOVERY_ENABLED`、 `STREAM_RECOVERY_MIDSTREAM_ENABLED`、 `STREAM_THROUGHPUT_WATCHDOG_ENABLED` —からシードされたオプトイン復元力トグルは、 _default_ (`DEFAULT_RESILIENCE_SETTINGS`、 `src/lib/resilience/settings.ts`) のみを提供します。 `resilienceSettings`に保持されるブール値 (ダッシュボード→** →回復力の設定**/ `PATCH /api/resilience`、 `key_value`に格納されている) が env 値よりも優先されます。正規化 (`toBoolean`、 `src/lib/resilience/settings/normalize.ts`) は、ブール値が存在する場合は常に、格納されたブール値を保持します。ダッシュボードに既に`false`が保存されているデプロイメントでそのような環境変数を`true`に設定すると、何も変更されません—トグルを反転します。**設定→レジリエンス**(または保存されたフィールドをクリアします)。
 
 ## 1. プロバイダーのサーキットブレーカー
 
@@ -84,7 +86,7 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 
 - OAuthベース: 5秒
 - APIキーベース: 3秒
-- API キー 429: アップストリームの`Retry-After`/reset headers/parseableリセット テキストを優先します
+- API キー 429: アップストリーム`Retry-After` /reset headers/parseableリセット テキストを優先します
 - バックオフ: `baseCooldownMs * 2 ** failureIndex`
 
 **プロバイダーごとの再試行遅延。**プロバイダーの詳細ページには、**再試行の遅延**(自動、15 秒から最大 1 時間) を選択します。 `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1 ～ 21600、 `PATCH /api/resilience`まで) を保存します。レート制限エラーによってアップストリームの再試行ヒントが伝えられない場合、その値がプロバイダーのスケーリングされたバックオフを置き換え、 `backoffLevel`を 0 (`open-sse/services/rotationConfig.ts::overrideFor`) にリセットします。レート制限エラーの優先順位、最も高い順: アップストリーム再試行ヒント、次に接続ごとの`providerSpecificData.rotationOverrides.rateLimitResetSeconds`、次にプロバイダーごとの再試行遅延、次に env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`、次にスケーリングされたバックオフ。フィールドは自動で削除されます。これはレート制限の理由にのみ影響し、最終状態には影響しません。
@@ -103,7 +105,7 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 
 **ストリームコンテンツの停滞はアカウントを冷やしません。**コンテンツ ストール ウォッチドッグ (`open-sse/utils/streamHandler.ts`) が時間内にモデル出力を送信しなかったストリームを諦めると、 `markAccountUnavailable()`接続にエラーを記録しますが、クールダウンは設定しません。ストールはそのリクエストに属し、ほとんどの場合、出力がまだない長い推論ターンになります。オペレーターは`resilienceSettings.streamStallCooldown.enabled` (デフォルトは`false`) を使用してオプトインし直すことができます。
 
-**`p2c`アカウント選択のためのオプトイン レイテンシー シグナル。**ディスパッチされた各試行は、最初のバイトまでの時間と接続ごと (および接続+モデルごと) の結果をメモリ内のローリング ウィンドウに記録します。つまり、15 分以内の最後の 20 サンプル (`open-sse/services/connectionLatencyTracker.ts`、 `src/sse/handlers/chatHelpers.ts`の`safeLogEvents()`から記録)。 `resilienceSettings.p2cLatency.weight`が`0`より大きい場合 (範囲 0 ～ 20、デフォルトの`0` =オフ)、 `src/sse/services/auth.ts`内の`compareP2CConnections()`ペアの各候補への`weight`ポイントを合計します。その半分は、より高速な候補との比率としてのレイテンシ (2 倍遅いと半分になります) から生じ、残りの半分はローリング エラー率から生じます。この用語は、両方の候補者が少なくとも 3 つのサンプルを持っている場合にのみ適用されるため、新しいアカウントにはペナルティが課されず、その上限はクォータブロックおよびクォータ枯渇ペナルティを下回ります。このルールは、遅いアカウントがまだ試されていないアカウントに対して同点を勝ち続けるため、未試行のアカウントは最初のサンプルを取得できないことを意味します。 `p2cLatency.oneSidedFloorMs` (範囲 0 ～ 600000、デフォルトの`0` =オフ) は片側比較を選択します。1 つの候補のみが 3 つのサンプルを持つ場合、その平均TTFBがフロアに対して測定されたフロア (フロアの半分の 2 倍) にエラー率の半分を加えたものを上回っている場合、遅延ペナルティがかかります。裁判を受けていない候補者が罰せられることはありません。独自の回路は追加されません。失敗したアカウントは引き続きクールダウン、ロックアウト、ブレーカー層によって処理されます。 `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`、または`{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }`で設定して片面床を追加します。
+**`p2c`アカウント選択のためのオプトイン レイテンシー シグナル。**ディスパッチされた各試行は、最初のバイトまでの時間と接続ごと (および接続+モデルごと) の結果をメモリ内のローリング ウィンドウに記録します。つまり、15 分以内の最後の 20 サンプル (`open-sse/services/connectionLatencyTracker.ts`、 `src/sse/handlers/chatHelpers.ts`の`safeLogEvents()`から記録)。 `resilienceSettings.p2cLatency.weight`が`0`より大きい場合 (範囲 0 ～ 20、デフォルトの`0` =オフ)、 `src/sse/services/auth.ts`内の`compareP2CConnections()`ペアの各候補への`weight`ポイントを合計します。その半分は、より高速な候補との比率としてのレイテンシ (2 倍遅いと半分になります) から生じ、残りの半分はローリング エラー率から生じます。この用語は、両方の候補者が少なくとも 3 つのサンプルを持っている場合にのみ適用されるため、新しいアカウントにはペナルティが課されず、その上限はクォータブロックおよびクォータ枯渇ペナルティを下回ります。このルールは、遅いアカウントが一度も試行されていないアカウントに対して同点を勝ち続けるため、未試行のアカウントが最初のサンプルを取得できないことを意味します。 `p2cLatency.oneSidedFloorMs` (範囲 0 ～ 600000、デフォルトの`0` =オフ) は片側比較を選択します。1 つの候補のみが 3 つのサンプルを持つ場合、その平均TTFBがフロアに対して測定されたフロア (フロアの半分の 2 倍) にエラー率の半分を加えたものを上回っている場合、遅延ペナルティがかかります。裁判を受けていない候補者が罰せられることはありません。独自の回路は追加されません。失敗したアカウントは引き続きクールダウン、ロックアウト、ブレーカー層によって処理されます。 `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`、または`{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }`で設定して片面床を追加します。
 
 **Reasoning frames restart the content-stall budget.** A reasoning model can think for minutes before its first visible token: Claude streams `thinking_delta` frames whose thinking text may be empty, and the Responses API streams one reasoning item after another. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) recognises these frames, and the watchdog restarts its budget on each one instead of cancelling the turn. They are still not model output, so a turn that ends with reasoning only is still reported as empty, and a turn that stops reasoning and only sends heartbeats still trips the watchdog.
 
@@ -112,7 +114,7 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 **ターミナル状態 (NOTクールダウン):**
 
 - `banned` —禁止されたキーワード/アカウント禁止の検出によって設定されます ( [BAN_DETECTION](../security/BAN_DETECTION.md)参照)。アップストリームのリクエストごとの拒否 (`request_rejected`、例: Anthropic OAuth 403 "リクエストは許可されていません") は決して設定しません。これらは接続およびモデルごとにカウントされ、 `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 時間) を上限とする増加するクールダウンでそのモデルをローテーションから除外するか、モデルが不明な場合は接続を冷却します— `open-sse/services/requestRejectedStreak.ts`
-- `expired` (制限付き再試行後にターミナルに遷移します。 —指数バックオフ付き— `EXPIRED_RETRY_MAX = 3` 、一時的なOAuthエラーは、アカウントが完全に非アクティブ化される前に自己修復できます)
+- `expired` (制限付き再試行後にターミナルに遷移します。 —指数バックオフ付き— `EXPIRED_RETRY_MAX = 3`、一時的なOAuthエラーは、アカウントが完全に非アクティブ化される前に自己修復できます)
 - `credits_exhausted`
 
 これらは、資格情報が変更されるか、オペレーターが資格情報をリセットするまで保持されます。ターミナル状態を一時的なクールダウン状態で上書きしないでください。
@@ -121,9 +123,9 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 
 ### 接続ごとの冷却オプトアウト (`disableCooling`、 #2997)
 
-`providerSpecificData.disableCooling === true` 、あらゆる一時的な障害があっても接続をルーティング可能に保ちます。エラーは引き続き記録されますが (`lastError`、 `errorCode`)、次のようになります。
+`providerSpecificData.disableCooling === true`、あらゆる一時的な障害があっても接続をルーティング可能に保ちます。エラーは引き続き記録されますが (`lastError`、 `errorCode`)、次のようになります。
 
-- 持続的な冷却は決して固着しません: `src/lib/db/providers.ts`内の`buildMergedConnectionUpdate()` 、将来の`rateLimitedUntil`、一時的な`testStatus` (`unavailable` / `rate_limited`)、および`backoffLevel`から`stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) を、作成者が作成したものであればドロップします。 `setConnectionRateLimitUntil()`は何も行いません。
+- persisted cooling never sticks: `buildMergedConnectionUpdate()` in `src/lib/db/providers.ts` drops a future `rateLimitedUntil`, a transient `testStatus` (`unavailable` / `rate_limited`) and `backoffLevel` through `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), whichever writer produced them; `setConnectionRateLimitUntil()` is a no-op;
 - フラグを有効にすると、すでに永続化されていたものがクリアされ、 `clearCoolingForOptedOutConnections()`起動時にそのような行をスイープします。
 - モデル ロックアウト (`lockModel`、 `lockExactModel`、 `recordModelLockoutFailure`、 `isModelLocked`)、 Codex子 (codex/spark) クールダウン、接続スコープのサーキット ブレーカー、コンボ接続ごとのクールダウン トラッカー、アカウント セマフォ ブロック、およびレート制限マネージャーのアップストリームは、すべての読み取り`isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`、2s キャッシュ) を一時停止します。
 
@@ -131,7 +133,7 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 
 ### Claude OAuth使用量の壁: 低優先レーン+セッション制限のリセット
 
-**範囲：** 1 つのClaudeサブスクリプション (OAuth) 接続。どちらの特徴も**接続ごとのオプトイン**( `providerSpecificData`接続→ Claudeセクション→ `lowPriorityMode` / `autoLimitReset`を編集、両方ともデフォルトでオフ)、 Claudeコードの`/low-priority`および`/limit-reset`コマンド ( Claudeコード 2.1.263 からキャプチャされたワイヤ コントラクト) をミラーリングします。
+**範囲：** 1 つのClaudeサブスクリプション (OAuth) 接続。どちらの特徴も**接続ごとのオプトイン**( `providerSpecificData`接続→ Claudeセクション→ `lowPriorityMode` / `autoLimitReset`を編集、どちらもデフォルトでオフ)、 Claude Codeの`/low-priority`および`/limit-reset`コマンド ( Claude Code 2.1.263 からキャプチャされたワイヤ コントラクト) をミラーリングします。
 
 **実装：**
 
@@ -145,14 +147,14 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 **優先度の低いレーン**(`lowPriorityMode`):
 
 - ウォール 429 では、執行者は申し出を受け入れ、すぐに再試行します。**同じ**`anthropic-usage-limit: slow`のアカウント。レーンは、アナウンスされた`anthropic-ratelimit-unified-reset` (+ 60s 猶予) までアクティブのままであり、そのウィンドウ内のすべてのリクエストにはヘッダーが含まれます。傍受された 429 は`handleChatCore`に到達しないため、接続は**ない**クールダウンに入り、回転されません。
-- 後の応答では`anthropic-ratelimit-unified-slow-status` : `active` / `not_needed`車線を維持します。 `slot_busy` (429) または`529` 、サーバーの`anthropic-ratelimit-unified-slow-retry-after` (デフォルト 20 秒、クランプ 5 ～ 600 秒、 ± 30% ジッター) を待ってから、 `anthropic-ratelimit-unified-slow-max-wait` (デフォルト 20 分、クランプ 1 分～6 時間) —を超えてレーンが終了し、10 分間の冷却により再受け入れがブロックされるまで待って再試行します。さらに、待機時間は、リクエスト自体のアップストリーム開始タイムアウト (`resolveFetchStartTimeout`、デフォルトでは 10 分) から 5 秒のマージンを差し引いた残り時間によって制限されます。この制限がないと、デフォルトの 20 分の max-wait がリクエストを超えて存続し、スリープが待機中に中止され、正常な`max_wait`終了+クールオフの代わりに`TimeoutError`が表示されます。
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`、5時間ウィンドウロールオーバー、または`ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (支払われた超過料金が壁を覆うため、どのステータスでも`extra_usage`として終了します) レーンを終了します。その後、応答は通常のクールダウン パスに流れます。 `budget_exhausted` 、発表された予算リセット (≤ 8 日間) まで記憶されます。
+- 後の応答では`anthropic-ratelimit-unified-slow-status` : `active` / `not_needed`車線を維持します。 `slot_busy` (429) または`529`、サーバーの`anthropic-ratelimit-unified-slow-retry-after` (デフォルト 20 秒、クランプ 5 ～ 600 秒、 ± 30% ジッター) を待ってから、 `anthropic-ratelimit-unified-slow-max-wait` (デフォルト 20 分、クランプ 1 分～6 時間) —を超えてレーンが終了し、10 分間の冷却により再受け入れがブロックされるまで待って再試行します。さらに、待機時間は、リクエスト自体のアップストリーム開始タイムアウト (`resolveFetchStartTimeout`、デフォルトでは 10 分) から 5 秒のマージンを差し引いた残り時間によって制限されます。この制限がないと、デフォルトの 20 分の max-wait がリクエストを超えて存続し、スリープが待機中に中止され、正常な`max_wait`終了+クールオフの代わりに`TimeoutError`が表示されます。
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`、5時間ウィンドウロールオーバー、または`ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (支払われた超過料金が壁を覆うため、どのステータスでも`extra_usage`として終了します) レーンを終了します。その後、応答は通常のクールダウン パスに流れます。 `budget_exhausted`、発表された予算リセットまで記憶されます (≤ 8 日間)。
 - ウォール チェックは、実行者自身の 400 回の試行内再試行 (コンテキスト編集、 thinking/effortクランプ、パラメータの自動学習) の後に実行されるため、これらの再試行の 1 回でのみ表面化したウォール 429 は、クールダウン パスに到達せずにインターセプトされたままになります。
 - 状態は接続ごとにメモリ内にあります (再起動には、再受け入れに 1 つの追加ウォール 429 がかかります)。
 
 **セッション制限のリセット**(`autoLimitReset`、両方がオンの場合にレーンの前で試行):
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`ブロック; `arm: "reset"`と`available: true`、 `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits`と`{ "program": "juniper_tide" }` ( `providerSpecificData.organizationUUID`からの組織UUID 、ブートストラップ フォールバック) の場合。
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`ブロック; `arm: "reset"`と`available: true`、 `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits`と`{ "program": "juniper_tide" }` ( `providerSpecificData.organizationUUID`からの組織UUID、ブートストラップ フォールバック) の場合。
 - `result: reset|not_limited` →リクエストはフルスピードで再試行されます (低速ヘッダーなし)。 `already_used` / `not_offered`メモイズ`next_available_at` (デフォルトは 1 週間);失敗した場合は 15 分間バックオフされます。リセットは週に 1 回ですが、それでも週の制限にカウントされます。
 
 回帰ガード: `tests/unit/claude-low-priority-mode.test.ts`、 `tests/unit/claude-limit-reset.test.ts`、 `tests/unit/claude-low-priority-executor.test.ts`。
@@ -200,18 +202,18 @@ OmniRouteは、3 つの異なる、しかし関連した復元メカニズムが
 
 **範囲：** 1 つの接続に固定された 1 つのクライアント セッション (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session`ヘッダー)**どれでも**プロバイダー。
 
-**目的：**マルチターン エージェント (Claudeコード、エイダー、カスタム エージェント) をリクエスト間で同じアカウントに維持し、アカウント間のコンテキスト損失と、アカウントごとのセッション状態を持つプロバイダーでのコールド スタート 429 の繰り返しを削減します。
+**目的：**マルチターン エージェント (Claude Code、aider、カスタム エージェント) をリクエスト間で同じアカウント上に維持し、アカウント間のコンテキスト損失と、アカウントごとのセッション状態を持つプロバイダーでのコールド スタート 429 の繰り返しを削減します。
 
 **実装：**
 
 - TTL解像度: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - ピンselection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- 新しいピン: `fill-first`、 `priority`および`cost-optimized`新しいセッションを優先順位で最初の適格なアカウントに固定します (同時実行上限に達したアカウントをスキップします)。そのため、低い優先順位はフェイルオーバーのみのままです。他のアカウント戦略では、最も最近使用されていないアカウント (`startsNewSessionsOnLru()`) に固定されます。
+- 新しいピン: `fill-first`、 `priority`および`cost-optimized`新しいセッションを優先順位で最初の適格なアカウントに固定します (同時実行上限に達したアカウントをスキップします)。そのため、低い優先順位はフェイルオーバーのみのままです。 `expiry-first`と`expiryFirstOrder: "deadline"`は、クォータが最初にリセットされるアカウントに固定します。他のアカウント戦略、およびデフォルトの`rate`順序の`expiry-first`、最も最近使用されていないアカウント (`startsNewSessionsOnLru()`) に固定します。
 - ヘッダー抽出 (汎用、任意のプロバイダー): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - 永続化ピンテーブル: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- 設定: `sessionAffinityTtlMs` (ミリ秒単位のグローバルTTL 、 `0`無効化) — `src/lib/db/settings.ts`。移行`124_generic_session_affinity_ttl.sql`によって Codex 専用`codexSessionAffinityTtlMs`から名前が変更され、以前に構成されたCodex TTLが新しいデフォルトとして引き継がれます。
+- 設定: `sessionAffinityTtlMs` (ミリ秒単位のグローバルTTL、 `0`無効化) — `src/lib/db/settings.ts`。移行`124_generic_session_affinity_ttl.sql`によって Codex 専用`codexSessionAffinityTtlMs`から名前が変更され、以前に構成されたCodex TTLが新しいデフォルトとして引き継がれます。
 
-#7274登場する前は、 `resolveSessionAffinityTtlMs()` `codex`除くすべてのプロバイダーの`0`にハード ベイルされていたため、固定メカニズムとヘッダー抽出がすでにプロバイダーに依存しなかったとしても、 TTL設定 (およびセッション ヘッダー) は他の場所には影響を与えませんでした。この修正により、早期復帰が削除されました。 TTL 、 `0`より上にグローバルに設定されると、すべてのプロバイダーに均一に適用されるようになりました。
+#7274登場する前は、 `resolveSessionAffinityTtlMs()` `codex`除くすべてのプロバイダーの`0`にハード ベイルされていたため、固定メカニズムとヘッダー抽出がすでにプロバイダーに依存しなかったとしても、 TTL設定 (およびセッション ヘッダー) は他の場所には影響を与えませんでした。この修正により、早期復帰が削除されました。 TTL、 `0`より上にグローバルに設定されると、すべてのプロバイダーに均一に適用されるようになりました。
 
 3 つのセッション アフィニティ ヘッダーはアップストリームに転送されることはありません—実行プログラムは、クライアント ヘッダーを渡すのではなく、独自のアップストリーム ヘッダーを最初から構築するため、これは内部相関 ID のみに留まります。
 
@@ -375,11 +377,13 @@ UI: モニタリング → クールダウンマネージャー (`src/app/(dashb
 
 ## 4. クォータ共有同時実行制御 (v3.8.36)
 
-サブスクリプション アカウント (GLM、 MiniMaxなど) は、多くの場合、 ~ 1 ～ 3 の同時リクエストのみを受け入れます。それを超えると、429 秒とクールダウンがトリガーされます。これは深刻です**クォータシェア**(`qtSd/…`) コンボ。複数のAPIキーが 1 つのアップストリーム アカウントを共有します。 3 つの層が共有アカウントの洪水を防ぎます。
+サブスクリプション アカウント (GLM、 MiniMaxなど) は、多くの場合、 ~ 1 ～ 3 の同時リクエストのみを受け入れます。それを超えると、429 秒とクールダウンがトリガーされます。これは深刻です**クォータシェア**(`qtSd/…`) コンボ。複数のAPIキーが 1 つのアップストリーム アカウントを共有します。 3 つの層により、共有アカウントの洪水を防ぎます。
 
 ### 接続ごとの同時実行数の上限 (`max_concurrent`)
 
 各プロバイダー接続は、 `max_concurrent`上限 (`provider_connections.max_concurrent`、接続モーダル / API / DBで設定) を宣言できます。制限を設けない場合は空のままにします。これは、 —の下のシリアル化レイヤーを駆動し、アカウントの実際の同時実行性に設定する単一のノブです (例: GLM ~ 1、 MiniMax ~ 2)。
+
+順序付けされた戦略を使用したコンボでは、接続がすべて上限に達しているターゲットはパスオーバーされ、別のターゲットはリクエストを処理できます。ステップで接続に名前が付けられていない場合、プロバイダーのアカウント戦略は、スロットがまだある接続の中から選択します。誰も接続できない場合、またはコンボのターゲットが 1 つである場合、接続を指定しないステップはスロットを待機します。接続に名前を付けるステップ、または戦略が接続ごとに 1 つのターゲットに拡張されるステップは、プロバイダーに独自のアカウント キューがない限り待機しません。この方法ですべてのステップがスキップされると、答えは`429 concurrency_limited`になります。コンボで`0`よりも`queueDepth`高い場合、どちらの種類のステップも、コンボが進む前にスロットが`queueTimeoutMs`になるまで待機します。
 
 ### モデルごとの同時実行数の上限 (`modelConcurrency`)
 
@@ -398,26 +402,47 @@ UI: モニタリング → クールダウンマネージャー (`src/app/(dashb
 
 - **接続全体とモデル固有:** `maxConcurrent`引き続き接続全体の共有上限です。両方が適用される場合、両方のゲートは同じ複合ゲート (`global → provider → account → model`) でアトミックに取得されます。効果的な動作は、より厳しい適用制限です。
 - **モデルキーの正確な一致:**キーは、ルーティング解決—の後にエグゼキューターに渡されるモデル文字列です。通常は、クライアント側の`provider/model`エイリアスではなく、裸のアップストリーム モデル ID (`glm-5`) です (`zai/glm-5` `glm-5`と一致しません)。値は正の整数の同時リクエストの上限です。
-- **ローカルキューイング、検出なし:**過剰なリクエストは、既存のqueue/timeoutセマンティクス (型指定された`SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL`アドミッション エラー) でローカルにキューに入れられます。 OmniRoute 、アップストリーム ポリシー—を検出または推論しません。オペレータが設定した正確な上限を強制します。飽和したモデル ゲートはプロバイダーを無効にすることはなく、永続的なモデル ロックアウトを作成することもありません。アップストリームの429/cooldown/fallback動作はエラー バックストップのままです。
+- **ローカルキューイング、検出なし:**過剰なリクエストは、既存のqueue/timeoutセマンティクス (型指定された`SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL`アドミッション エラー) でローカルにキューに入れられます。 OmniRoute、アップストリーム ポリシー—を検出または推論しません。オペレータが設定した正確な上限を強制します。飽和したモデル ゲートはプロバイダーを無効にすることはなく、永続的なモデル ロックアウトを作成することもありません。アップストリームの429/cooldown/fallback動作はエラー バックストップのままです。
 - **接続ごと、プロセスごとのスコープ:**キャップはデータベース接続ごとに設定され、メモリ内に保持されるため、同じ上流のAPIキーを再利用する 2 つの接続は相互に調整されません。
-- **未構成とは、変更されていないことを意味します。**マップを省略した場合 (またはダッシュボード フィールドを空白のままにした場合)、モデル ゲートは追加されません。ユニバーサルプロバイダー制限を設定しない構成例:
+- **未構成とは、変更されていないことを意味します。**マップを省略した場合 (またはダッシュボード フィールドを空白のままにした場合)、モデル ゲートは追加されません。ユニバーサルプロバイダーの制限を設定しない構成例:
 
 ```text
 glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### 接続ごとの 1 日あたりのリクエストの上限 (`rpd`)
+
+`rateLimitOverrides.rpd`、接続が 1 日に送信するチャット リクエストの数を制限します。接続モーダルで設定します (**レート制限は→ RPDをオーバーライドします**) またはAPIを介して; `0`または空白フィールドはキャップなしを意味します。
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **リセット:** `rolling` (デフォルト) は過去 24 時間をカウントします。 `fixed` `rpdResetTime` (UTC、デフォルトでは`00:00`) で新しい日を開始します。
+- **Window:** `rpdWindowHours` (1–24, default 24) shortens the period the cap covers. Rolling counts that many hours back. Fixed counts windows of that length from `rpdResetTime` and starts over there every day: `5` from `00:00` resets at 05, 10, 15, 20 and 00 h.
+- **重要なこと:**プロバイダーに渡されたすべてのチャット試行、失敗したチャット試行、およびダッシュボード モデル テストが含まれます。ローカル キューが拒否したリクエストはスロットを返します。
+- **キャップで:**接続は次のリセット時に`rate_limited_until` =を取得し、リクエストは別のアカウントまたはコンボ ターゲットに送信されます。何も残っていない場合、クライアントはレート制限エラーを受け取ります。これはローカルの拒否です。ブレーカーの故障やモデルのロックアウトはありません。
+- **キャップの変更**古い方が書き込んだ一時停止を解除し、カウントを保持します。プロバイダーによって設定されたより長いクールダウンが短縮または解除されることはありません。
+- **再起動：**カウントは`key_value` (名前空間`rpdCounters`) に保持され、シャットダウン時に 15 秒以内に書き込まれます。
+
 ### クォータ共有リクエストのシリアル化
 
-クォータ共有ディスパッチが肯定的な`max_concurrent`宣言する接続をターゲットにすると、その接続に対する同時リクエストが発生します。**アカウント**接続ごとのセマフォ (キー`qsconn:<connectionId>`) を通じてシリアル化されます: 過剰なリクエスト**列に並んで待つ**アカウントに洪水を起こす代わりに。それは**フェールオープン**—飽和キューまたはタイムアウトは、ディスパッチ可能なリクエストを拒否するのではなく、スロットなしで続行されます。トグルイン**設定→復元力→接続ごとのクォータシェアの同時実行性**(`resilienceSettings.quotaShareConcurrencyLimit.enabled`、デフォルトはオン)。 `max_concurrent`キャップがない場合、動作は変わりません。
+クォータ共有ディスパッチが肯定的な`max_concurrent`宣言する接続をターゲットにすると、その接続に対する同時リクエストが発生します。**アカウント**接続ごとのセマフォ (キー`qsconn:<connectionId>`) を通じてシリアル化されます: 超過リクエスト**列に並んで待つ**アカウントに洪水を起こす代わりに。それは**フェールオープン**—飽和キューまたはタイムアウトは、ディスパッチ可能なリクエストを拒否するのではなく、スロットなしで続行されます。トグルイン**設定→復元力→接続ごとのクォータシェアの同時実行性**(`resilienceSettings.quotaShareConcurrencyLimit.enabled`、デフォルトはオン)。 `max_concurrent`キャップがない場合、動作は変わりません。
 
 > クォータ共有ルーティング ゲート (`selectQuotaShareTarget`、 DRR + P2C) 自体はフェールオープンであり、ハード制限できない単一接続プールを持つ上限接続—のみ_優先順位を下げる_ため、このセマフォが実際にフラッドを含むものになります。
 
 ### コンボクールダウンを考慮した再試行
 
-すべてのコンボ戦略 (有効な場合) で、 SHORT一時的なクールダウンの 429 を結晶化するリクエストは、429 —を返す代わりに待機して再ディスパッチされます。これは、マルチモデル コンボでの Gemini クラスのTPM/RPMウィンドウ (~ 60 秒の再試行後) をカバーします (たとえば、2 モデル コンボの両方のターゲットがモデルごとのレート制限に達するなど)。 `comboCooldownWait` (`enabled`、 `maxWaitMs`、 `maxAttempts`、 `budgetMs`) によって制限されます**設定→レジリエンス**。 `quota_exhausted` (真夜中までロック) やauth/not-found理由で待機することはありません。 `comboTimeoutMs`設定されていると、その期限までに終了できない待機は開始されません (#18998)。コンボは`COMBO_TIMEOUT` 504 の代わりに端末応答ですぐに応答します。
+ラウンドロビン、フュージョン、およびパイプライン (有効な場合) を除くすべてのコンボ戦略について、 SHORT一時的なクールダウンの 429 を結晶化するリクエストは、429 —を返す代わりに待機して再ディスパッチされます。これは、マルチモデル コンボの Gemini クラスTPM/RPMウィンドウ (~ 60 秒再試行後) をカバーします。たとえば、モデルごとのレートに達する 2 モデル コンボの両方のターゲットです。限界。 `comboCooldownWait` (`enabled`、 `maxWaitMs`、 `maxAttempts`、 `budgetMs`) によって制限されます**設定→レジリエンス**; `COMBO_COOLDOWN_WAIT_*` env vars は、値が保存されるまでデフォルトを設定します。 `quota_exhausted` (深夜までロック) またはauth/not-found理由で待機することはありません。 `comboTimeoutMs`設定されていると、その期限までに終了できない待機は開始されません (#18998)。コンボは`COMBO_TIMEOUT` 504 の代わりに端末応答ですぐに応答します。
 
-コンボは`config.comboCooldownWaitEnabled: false`でオプトアウトできます。リテラル`false`のみが、これらの共有コンボ待機 (ディスパッチ後のクールダウンとディスパッチ前のcircuit-open/model-lock待機) およびその待機バジェット タイムアウトフロアの拡張を無効にします。欠落しているか、 `true`グローバル ポリシーを保持します。 `true` 、グローバルに無効な待機を有効にすることはできません。明示的な`targetTimeoutMs`依然として勝ちます。このオプトアウトは、個別のネイティブ Codex ターンピンのディスパッチ前待機を変更しません。
+遅いターゲットがまだ拒否している間にロックが切れたターゲットはすでにフリーになっているため、コンボは遅いターゲットを待つのではなく、すぐに追加ラウンドを開始します。追加ラウンドは`maxAttempts`にはカウントされませんが、その呼び出しは`maxGlobalAttempts`にカウントされます。失敗した場合、次の待機は開始時にまだロックされていたターゲットに対して行われ、その待機がカウントされます。待機が許可されない場合、または`comboTimeoutMs`終了する時間が最後のラウンドにかかった時間よりも短い場合、追加のラウンドはありません。
+
+ラウンドロビンでは、1 つの接続に固定されたネイティブ Codex ターンの待機が引き続き使用されます。
+
+コンボは`config.comboCooldownWaitEnabled: false`でオプトアウトできます。リテラル`false`のみが、これらの共有コンボ待機 (ディスパッチ後のクールダウンとディスパッチ前のcircuit-open/model-lock待機) およびその待機バジェット タイムアウトフロアの拡張を無効にします。欠落しているか、 `true`グローバル ポリシーを保持します。 `true`、グローバルに無効な待機を有効にすることはできません。明示的な`targetTimeoutMs`依然として勝ちます。このオプトアウトは、個別のネイティブ Codex ターンピンのディスパッチ前待機を変更しません。
 
 同じゲートは、ディスパッチ前のケース (#16319) をカバーします。モデルが短い一時的なロックアウト状態にあるため、コンボのすべてのターゲットが試行前にスキップされる場合、ゼロ試行パスは、ヒントのない`503 ALL_TARGETS_SKIPPED`に応答する代わりに、同じ上限の下でロックアウトを待って再ディスパッチします。待機が許可されない場合 (上限、試行または予算が使い果たされた場合、または機能がオフになった場合)、端末応答は、最も早い一時ロックの有効期限から`retry_after` / `reset_at`を保持する`429 rate_limit_error`にアップグレードされます。クォータ、認証、および not-found ロックにより、ヒントなしの 503 が維持されます。
 
@@ -569,10 +594,10 @@ Code のようなクライアントは `403` を恒久的なエラーとして�
 ## その他の復元機能
 
 - **22 のルーティング戦略**(優先順位、重み付け、ラウンドロビン、コンテキストリレー、フィルファースト、p2c、ランダム、最も使用されていない、コスト最適化、リセット認識、リセットウィンドウ、有効期限ファースト、ヘッドルーム、クォータ加重、厳密ランダム、自動、lkgp、コンテキスト最適化、キャッシュ最適化、フュージョン、パイプライン、jev) — [AUTO-COMBO.md](../routing/AUTO-COMBO.md)を参照。
-- **リセット対応ルーティング**(v3.8.0) — 、クォータのリセット時間によって接続に優先順位を付けます。
-- **バックグラウンドモードの低下**—応答API `background: true`警告により同期に低下しました。
-- **動的工具限界検出**— 、ツール数の制限に達するとプロバイダーを停止します。
-- **緊急フォールバック**— `OMNIROUTE_EMERGENCY_FALLBACK`によって制御されます。オペレーターは、再起動せずに「機能フラグ」ページからこれをオーバーライドできます。コンボ ターゲットと自動プローブ (ダッシュボード アカウント テスト、コンボ ライブ テスト、評価) は決してそれを受け入れないため、テストはテストされたアカウント自体のエラーを報告します。
+- **リセット対応ルーティング**(v3.8.0) —、クォータのリセット時間によって接続に優先順位を付けます。
+- **バックグラウンドモードの低下**チャット完了を通過する—またはResponses APIリクエストは`background: true`失い、同期的に完了し、ログに警告が記録されます。 Responses API直接使用するプロバイダーはまだそれをサポートしていません。 [「トラブルシューティング」を](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored)参照してください。
+- **動的工具限界検出**—、ツール数の制限に達するとプロバイダーを停止します。
+- **緊急フォールバック**— `OMNIROUTE_EMERGENCY_FALLBACK`によって制御されます。オペレーターは、再起動せずに「機能フラグ」ページからこれをオーバーライドできます。コンボ ターゲットと自動プローブ (ダッシュボード アカウント テスト、コンボ ライブ テスト、評価) は決してそれを受け入れないため、テストではテストされたアカウント自体のエラーが報告されます。
 
 ---
 

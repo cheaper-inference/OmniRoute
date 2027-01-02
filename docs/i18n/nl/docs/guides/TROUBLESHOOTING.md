@@ -12,24 +12,25 @@ Veelvoorkomende problemen en oplossingen voor OmniRoute.
 
 ---
 
-## Snel overzicht
+## Snelle referentie
 
-**Nieuw bij OmniRoute?** Begin hier — hiermee los je 90% van de problemen op:
+**Nieuw bij OmniRoute?** Begin hier — deze lossen 90% van de problemen op:
 
-| Ik zie dit                      | Wat het betekent                               | Wat je moet doen                                                                                     |
-| ------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| "Kan geen verbinding maken"     | OmniRoute wordt niet uitgevoerd                | Voer `omniroute` of `docker restart omniroute` uit                                                   |
-| "Ongeldige API-sleutel"         | Je sleutel is onjuist of verlopen              | Kopieer de sleutel opnieuw vanaf de website van de provider                                          |
-| "Frequentielimiet overschreden" | Je verstuurt te veel verzoeken                 | Wacht 1 minuut of gebruik `model: "auto"` voor automatische uitwijking                               |
-| "Quotum overschreden"           | Je gratis of betaalde quotum is opgebruikt     | Verbind meer providers of gebruik gratis providers (Kiro, Pollinations)                              |
-| "Trage antwoorden"              | De provider is bezet of bevindt zich ver weg   | Gebruik `model: "auto/fast"` of verbind een snellere provider (Groq, Cerebras)                       |
-| "Verkeerde provider gebruikt"   | `auto` heeft een andere provider gekozen       | Dat is normaal! `auto` kiest de beste. Dwing een specifieke provider af met `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"               | De provider is offline                         | Wacht en probeer het opnieuw, of gebruik `model: "auto"` om van provider te wisselen                 |
-| "401 Unauthorized"              | Je aanmeldgegevens zijn onjuist                | Controleer je API-sleutel of verifieer je opnieuw met OAuth                                          |
-| "omniroute wordt niet herkend"  | Globale node-modules ontbreken in Windows PATH | Voeg je globale npm-prefix toe aan Windows PATH. Vind deze met `npm config get prefix`.              |
-| "429 Too Many Requests"         | Er geldt een frequentielimiet                  | Wacht 1 minuut of verbind meer providers                                                             |
+| Ik zie dit                       | Wat het betekent                            | Wat te doen                                                                                         |
+| -------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| "Kan geen verbinding maken"      | OmniRoute is niet actief                    | Voer `omniroute` of `docker restart omniroute` uit                                                  |
+| "Ongeldige API sleutel"          | Uw sleutel is verkeerd of verlopen          | Kopieer de sleutel opnieuw van de website van de provider                                           |
+| "Tarieflimiet overschreden"      | U verzendt te veel verzoeken                | Wacht 1 minuut of gebruik `model: "auto"` voor automatische terugval                                |
+| "quotum overschreden"            | Je hebt je free/paid quotum opgebruikt      | Sluit meer providers aan, of gebruik gratis providers (Kiro, Pollinations)                          |
+| "Langzame reacties"              | Aanbieder is bezet of ver weg               | Gebruik `model: "auto/fast"` of sluit een snellere provider aan (Groq, Cerebras)                    |
+| "Verkeerde provider gebruikt"    | `auto` heeft een andere aanbieder gekozen   | Dat is normaal! `auto` kiest de beste. Forceer een specifieke provider met `model: "openai/gpt-4o"` |
+| "502 slechte gateway"            | Aanbieder is uitgevallen                    | Wacht en probeer het opnieuw, of gebruik `model: "auto"` om van provider te wisselen                |
+| "401 Ongeautoriseerd"            | Uw inloggegevens zijn verkeerd              | Controleer uw API sleutel of authenticeer opnieuw met OAuth                                         |
+| "omniroute wordt niet herkend"   | Windows PATH mist de globale map van npm    | Voeg die map toe aan PATH. Zie [de stappen](#windows-omniroute-is-not-recognized).                  |
+| Het dashboardwachtwoord vergeten | Het wachtwoord kan niet worden teruggelezen | Stel een nieuwe in vanaf de terminal. Zie [de stappen](#forgot-the-dashboard-password).             |
+| "429 te veel verzoeken"          | Tarief beperkt                              | Wacht 1 minuut of sluit meer providers aan                                                          |
 
-**Kom je er nog steeds niet uit?** Bekijk hieronder de [gedetailleerde probleemoplossing](#detailed-troubleshooting) of stel je vraag op [Discord](https://discord.gg/U47eFqAXCn).
+**Zit je nog steeds vast?** Zie de [gedetailleerde probleemoplossing](#detailed-troubleshooting) hieronder, of vraag ernaar op [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Om de limiet te verhogen, slaat u een hogere waarde op bij `/dashboard/settings/
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## npm install-waarschuwingen (ERESOLVE / peer / deprecated)
+## npm install-waarschuwingen (ERESOLVE / peer / verouderd)
 
-Wanneer u `npm install -g omniroute` uitvoert, ziet u mogelijk een hele reeks waarschuwingen, zoals `npm warn ERESOLVE`, meldingen over peer-afhankelijkheden en `deprecated`-berichten. **Deze zijn te verwachten en onschadelijk.** Uw installatie is geslaagd als u `added <N> packages` in de uitvoer ziet.
+Wanneer u OmniRoute met npm installeert, ziet u mogelijk een muur van waarschuwingen zoals `npm warn ERESOLVE`, mededelingen over peer-afhankelijkheid en `deprecated`-berichten.** Deze zijn te verwachten en onschadelijk.** Uw installatie is geslaagd als u `added <N> packages` in de uitvoer ziet.
 
-Gebruik de door OmniRoute ondersteunde installatievorm om waarschuwingen over het oplossen van peer-afhankelijkheden te onderdrukken:
+Om de waarschuwingen voor het oplossen van peer-afhankelijkheid te onderdrukken, voegt u `--legacy-peer-deps` toe aan de install-opdracht:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` onderdrukt alleen `ERESOLVE` en meldingen over peer-afhankelijkheden. Meldingen over verouderde pakketten blijven zichtbaar omdat ze afkomstig zijn van transitieve pakketten van derden; ze betekenen niet dat de installatie is mislukt.
+`--legacy-peer-deps` onderdrukt alleen `ERESOLVE` en peer-afhankelijkheidskennisgevingen. Beëindigingsmeldingen blijven zichtbaar omdat ze afkomstig zijn van transitieve pakketten van derden; ze geven niet aan dat de installatie is mislukt.
 
-De waarschuwingen worden veroorzaakt door verouderde versiebereiken voor peer-afhankelijkheden in pakketten van derden waarover OmniRoute geen controle heeft:
+De waarschuwingen komen uit verouderde peer-afhankelijkheidsbereiken in pakketten van derden waar OmniRoute geen controle over heeft:
 
-1. **`marked-terminal` vereist `marked >=1 <16`, maar `marked@18` is gevonden** — werkt in de praktijk prima; het upstream-versiebereik voor de peer-afhankelijkheid is simpelweg verouderd.
-2. **`deprecated prebuild-install@7.1.3`** — een transitieve helper voor het ophalen van native binaire bestanden. Deze wordt niet
-   gebruikt om de vastgezette `wreq-js`-transportbinding te installeren en betekent niet dat de transportconfiguratie
-   van de web-cookieprovider is mislukt.
+1. **`marked-terminal` wil `marked >=1 <16`, heeft `marked@18` gevonden** — werkt in de praktijk prima; het stroomopwaartse peer-bereik is gewoon oud.
+2. **`deprecated prebuild-install@7.1.3`** — een transitieve native-binaire ophaalhelper. Het wordt niet gebruikt om de vastgezette `wreq-js` transportbinding te installeren en geeft niet aan dat de transportinstallatie van de webcookieprovider is mislukt.
 
-**Geen actie nodig** — de waarschuwingen kunnen niet volledig worden onderdrukt zonder upstream-pakketten te forken.
+**Geen actie nodig** — de waarschuwingen kunnen niet volledig tot zwijgen worden gebracht zonder stroomopwaartse pakketten te splitsen.
 
 ---
 
@@ -144,27 +143,97 @@ De checkout blokkeert standaard lifecycle hooks. `setup:dev` bereidt de beoordee
 
 ---
 
+## Windows: `omniroute` wordt niet herkend
+
+De installatie is voltooid, maar Windows kijkt niet in de map waar npm globale opdrachten plaatst.
+
+1. Laat die map zien:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Meestal is `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Open het Startmenu en zoek naar** Bewerk omgevingsvariabelen voor uw account** . Selecteer `Path` →** Bewerking** →** Nieuw** , plak de map en bevestig.
+3. Open een nieuwe terminal. Terminals die al open waren behouden de oude `PATH`. Als u de VS Code-terminal gebruikt, sluit u VS Code volledig en opent u deze opnieuw.
+4. Controleer het:
+
+   ```bash
+   omniroute --version
+   ```
+
+Als het nog steeds niet wordt gevonden, voer dan `npm list -g omniroute` uit. Een lege lijst betekent dat de installatie niet is voltooid, dus voer de [installatieopdracht](#npm-install-scripts-blocked-warning-global-install) opnieuw uit.
+
+### PowerShell zegt: "Het uitvoeren van scripts is uitgeschakeld op dit systeem"
+
+npm en `omniroute` starten via scriptbestanden in PowerShell, en Windows PowerShell blokkeert standaard scriptbestanden. Voer in plaats daarvan dezelfde opdrachten uit via de opdrachtprompt: open het menu Start, typ `cmd` en druk op Enter. U hoeft het beveiligingsbeleid niet te wijzigen.
+
+---
+
+## Dashboardwachtwoord vergeten
+
+OmniRoute slaat alleen een hash van het wachtwoord op in zijn database, dus je kunt de oude niet lezen. U kunt een nieuwe instellen met minimaal 8 tekens. Uw providers, API sleutels en wachtwoordsleutels blijven zoals ze zijn. Na de reset vraagt het dashboard om inloggen en accepteert het het nieuwe wachtwoord, zelfs als inloggen was uitgeschakeld of alleen wachtwoordsleutels waren toegestaan.
+
+Als u het wachtwoord nog weet en het alleen wilt wijzigen, gebruikt u** Instellingen** →** Beveiliging** in het dashboard.
+
+Voer de opdracht voor uw installatie uit en typ het nieuwe wachtwoord twee keer. Enkele seconden later kunt u zich ermee aanmelden. Normaal gesproken hoeft u OmniRoute niet opnieuw op te starten, hoewel de opdracht dit suggereert. Als op de inlogpagina 'Te veel mislukte pogingen' staat, wacht dan 15 minuten of start OmniRoute opnieuw en meld u vervolgens aan. Als het nieuwe wachtwoord wordt geweigerd, raadpleegt u [Het nieuwe wachtwoord werkt niet](#the-new-password-does-not-work).
+
+### npm of bron
+
+Voer dit uit op de computer waarop OmniRoute is geïnstalleerd:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Terwijl de container actief is, voert u dit uit op de computer waarop deze wordt gehost. Vervang `omniroute` als uw container een andere naam heeft:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+De afbeelding bevat deze opdracht vanaf v3.8.57. Als u `Cannot find module` ziet, is uw afbeelding ouder: update deze en voer de opdracht opnieuw uit.
+
+### Desktop-app
+
+De app installeert de opdracht `omniroute` niet, dus downloadt npx deze. U hebt een [ondersteunde Node.js versie](#nodejs-compatibility) op dezelfde computer nodig en de eerste download kan enkele minuten duren. Voer dit uit in een terminal en antwoord `y` als npx vraagt om het pakket te installeren:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Database niet gevonden"
+
+De opdracht kijkt in dezelfde gegevensmap als de server en de desktop-app, en het bericht laat zien welke. Als je OmniRoute start met een aangepaste `DATA_DIR`, stel dan dezelfde `DATA_DIR` in de terminal in voordat je de opdracht uitvoert. In de desktop-app wordt de** Wachtwoord vergeten?** pagina toont de map die wordt gebruikt.
+
+### Het nieuwe wachtwoord werkt niet
+
+- Als uw dashboard alleen OIDC-aanmelding accepteert, verandert een nieuw wachtwoord daar niets aan. Log in met OIDC.
+- Als het OmniRoute-opstartlogboek `Driver: sql.js` toont, stop dan OmniRoute, voer de opdracht opnieuw uit en start vervolgens OmniRoute. Met dit stuurprogramma houdt de draaiende server de database in het geheugen en kan het oude wachtwoord terugschrijven.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web en Playwright Chromium
+## Gemini Web en Playwright Chroom
 
-Als een Gemini Web-verzoek `503` retourneert met de melding dat Playwright Chromium
-niet is geïnstalleerd, is het npm-pakket aanwezig, maar ontbreekt het browserbestand.
-Playwright houdt browserdownloads bewust gescheiden van de installatie van het
-npm-pakket. Deze reactie is dus te verwachten totdat de browser is geïnstalleerd.
+Voor `gemini-web` en `gweb` wijst OmniRoute een effectieve redeneringsinspanning van `xhigh` of `max` toe aan `high` na toepassing van de regels voor denkbudget en payload. Als die instellingen de inspanning verminderen of wegnemen, heeft die keuze nog steeds voorrang. Andere niet-ondersteunde besturingselementen kunnen nog steeds `400 unsupported_control_for_provider` produceren.
 
-Voor een globale npm-installatie installeert u Chromium vanuit de map van het
-OmniRoute-pakket, zodat de browsercache bij dezelfde Playwright-installatie hoort:
+Standaard wordt bij die inspanning Extended Thinking ingeschakeld. Om in plaats daarvan het denkniveau Laag, Gemiddeld of Hoog te selecteren, stelt u `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` in en start u OmniRoute opnieuw. Het niveau kan afkomstig zijn van de redeneerinspanning, een denkbudget of een `-low`, `-medium` of `-high`-achtervoegsel op de model-ID. Als het account het niveau niet aanbiedt, of OmniRoute het niet kan bevestigen op de Gemini pagina, retourneert het verzoek `400`. Het niveaumenu is nog niet vergeleken met een live-account, dus schakel de optie weer uit als uw verzoeken beginnen te mislukken.
+
+Als een Gemini Web-verzoek `503` retourneert met een bericht dat Playwright Chromium niet is geïnstalleerd, is het npm-pakket aanwezig, maar ontbreekt het binaire bestand van de browser. Playwright houdt browserdownloads opzettelijk gescheiden van de installatie van npm-pakketten, dus dit antwoord wordt verwacht totdat de browser is geïnstalleerd.
+
+Voor een globale npm-installatie installeert u Chromium vanuit de map van het OmniRoute pakket, zodat de browsercache tot dezelfde Playwright installatie behoort:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Start OmniRoute na de installatie opnieuw en probeer vervolgens het Gemini Web-verzoek
-opnieuw. Als u OmniRoute vanuit een Docker-image uitvoert, gebruikt u de `-web`-image
-(of het buildtarget `runner-web`), waarin Chromium en de bijbehorende afhankelijkheden
-zijn opgenomen; de basisimage bevat deze niet.
+Start OmniRoute opnieuw op na de installatie en probeer het Gemini Web verzoek opnieuw. Als je OmniRoute uitvoert vanaf een Docker image, gebruik dan de `-web` image (of het `runner-web`-builddoel), dat Chromium en zijn afhankelijkheden bundelt; de basisafbeelding niet.
 
 ---
 
@@ -194,7 +263,7 @@ zijn opgenomen; de basisimage bevat deze niet.
 
 **Dit is een vals-positief resultaat. Er is niets geïnfecteerd en er is geen actie vereist.**
 
-Avast en AVG voeren een heuristiek uit die plain-text/Markdown bestanden markeert die veel op HTTP-verzoeken lijkende links bevatten. OmniRoute's `README.md` wordt binnen het npm-pakket geleverd (het wordt vermeld in `package.json` → `files`), dus het belandt op `node_modules/omniroute/README.md` op een globale installatie — en het bevat ~ 15 `http://localhost:20128/...` -voorbeelden (de MCP HTTP/SSE eindpunten, de A2A `.well-known` URL en `curl` fragmenten). Die linkdichtheid is genoeg om de heuristiek te laten struikelen.
+Avast en AVG voeren een heuristiek uit die plain-text/Markdown bestanden markeert die veel op HTTP-verzoeken lijkende links bevatten. OmniRoute's `README.md` wordt binnen het npm-pakket geleverd (het wordt vermeld in `package.json` → `files`), dus het belandt op `node_modules/omniroute/README.md` op een globale installatie — en het bevat ~ 15 `http://localhost:20128/...`-voorbeelden (de MCP HTTP/SSE eindpunten, de A2A `.well-known` URL en `curl` fragmenten). Die linkdichtheid is genoeg om de heuristiek te laten struikelen.
 
 Als dit pas recent is begonnen: het dossier is niet van aard veranderd. De README breidde zijn eindpuntentabel uit (MCP HTTP + SSE + A2A werd toegevoegd) en meer `curl` voorbeelden, waardoor de drempel werd overschreden.
 
@@ -202,43 +271,46 @@ Het bestand is een inerte documentatie zonder uitvoerbare inhoud. U kunt het vei
 
 **Wat te doen:**
 
-1. **Stop de meldingen** — sluit de installatiemap uit in uw antivirusprogramma (Avast: Instellingen → Uitzonderingen), waarbij u uw globale `node_modules` pad and/or de OmniRoute -gegevensmap (`~/.omniroute/`) toevoegt.
+1. **Stop de meldingen** — sluit de installatiemap uit in uw antivirusprogramma (Avast: Instellingen → Uitzonderingen), waarbij u uw globale `node_modules` pad and/or de OmniRoute-gegevensmap (`~/.omniroute/`) toevoegt.
 2. **Rapporteer het vals-positieve resultaat** — <https://www.avast.com/false-positive-file-form.php>, waarbij de in quarantaine geplaatste `README.md` wordt toegevoegd. Dit is de oplossing die iedereen helpt, omdat het de heuristische manier is waarop de leverancier overdreven reageert op een tekstbestand.
 
 **Waarom we dit niet van onze kant "repareren":** de voorbeelden zijn allemaal `http://localhost` en localhost kan niet `https` zijn zonder wrijving met zelfondertekende certificaten. Het verminken van de documenten om de heuristiek van één leverancier te ontwijken zou elke lezer schade berokkenen als hij een scannerbug oplost.
 
 ### Kaspersky markeert de Desktop-app als `PDM:Trojan.Win32.Generic`
 
-**Dit is een vals-positief resultaat van een gedragsheuristiek. Er is niets geïnfecteerd.** `PDM:` -voorvoegsel van Kaspersky betekent dat het oordeel afkomstig is van de Proactive Defense Module (System Watcher), die beoordeelt wat het installatieprogramma _doet_ in plaats van het te vergelijken met bekende malware. Wanneer het wordt geactiveerd, "draait" Kaspersky de hele installatie — terug en verwijdert bestanden die het al — had geschreven, zodat de app uiteindelijk kapot gaat of ontbreekt.
+**Dit is een vals-positief resultaat van een gedragsheuristiek. Er is niets geïnfecteerd.** `PDM:`-voorvoegsel van Kaspersky betekent dat het oordeel afkomstig is van de Proactive Defense Module (System Watcher), die beoordeelt wat het installatieprogramma _doet_ in plaats van het te vergelijken met bekende malware. Wanneer het wordt geactiveerd, "draait" Kaspersky de hele installatie — terug en verwijdert bestanden die het al — had geschreven, zodat de app uiteindelijk kapot gaat of ontbreekt.
 
 De bestanden die het markeert, zijn standaardonderdelen van gedeclareerde, open-source afhankelijkheden die bij de desktop-app zijn gebundeld, bijvoorbeeld:
 
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` en `workerProcessEntry.js` — [Playwright](https://playwright.dev), de browserautomatiseringsbibliotheek die wordt gebruikt voor in-app-provideraanmelding en browserondersteunde chat.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — de vastgezette `wreq-js` native binding die wordt gebruikt voor HTTP met browservingerafdruk op webcookieproviders (`<arch>` is `x64` of `arm64`).
 
-**Waarom het vuurt:** het Windows installatieprogramma is** nog niet medeondertekend** , dus een niet-ondertekend NSIS installatieprogramma heeft geen reputatie en gedragsheuristieken draaien op maximale agressie. Gecombineerd met een gebundelde native DLL en honderden `.js` bestanden geschreven onder `%LOCALAPPDATA%\Programs\OmniRoute` (inclusief met hash achtervoegde pakketmappen uit de standalone Next.js build), is dat genoeg om de heuristiek te doorbreken. Het ondertekenen van codes is gepland; totdat het landt, kunnen nieuwe releases dit herhalen.
+**Waarom het vuurt:** het Windows installatieprogramma is** nog niet medeondertekend** , dus een niet-ondertekend NSIS installatieprogramma heeft geen reputatie en gedragsheuristieken draaien op maximale agressie. Gecombineerd met een gebundelde native DLL en honderden `.js` bestanden geschreven onder `%LOCALAPPDATA%\Programs\OmniRoute` (inclusief met hash achtervoegde pakketmappen uit de standalone Next.js build), is dat genoeg om de heuristiek te laten struikelen. Het ondertekenen van codes is gepland; totdat het landt, kunnen nieuwe releases dit herhalen.
 
 **Wat te doen:**
 
 1. **Controleer eerst uw download** (sluit een gemanipuleerd bestand uit). Elke release publiceert `latest.yml`, waarvan het `sha512` veld (base64) het `OmniRoute.Setup.<version>.exe` installatieprogramma omvat. In PowerShell, vanuit de map met het installatieprogramma:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    De uitvoer moet overeenkomen met `latest.yml` → `sha512`. Als dit niet het geval is, verwijdert u het bestand en downloadt u het alleen opnieuw vanaf de [GitHub releases-pagina](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Herstel + uitsluiten** — herstelt de teruggedraaide items uit quarantaine en voegt een uitsluiting toe voor `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Instellingen → Bedreigingen en uitsluitingen), en installeer vervolgens opnieuw.
-3. **Rapporteer het vals-positieve resultaat** — <https://opentip.kaspersky.com/>. Door gebruikers ingediende FP -rapporten versnellen de toelatingslijst aanzienlijk.
+3. **Rapporteer het vals-positieve resultaat** — <https://opentip.kaspersky.com/>. Door gebruikers ingediende FP-rapporten versnellen de toelatingslijst aanzienlijk.
 
 ---
 
-## Node.js -compatibiliteit
+## Node.js-compatibiliteit
 
 <a name="nodejs-compatibility"></a>
 
 ### De inlogpagina crasht of geeft de foutmelding 'Module-zelfregistratie' weer
 
-**Oorzaak:** U gebruikt een Node.js -versie buiten de goedgekeurde veilige runtime-limiet van OmniRoute. Het meest voorkomende geval is het uitvoeren van een ouder Node 22- of 24-patchniveau dat onder de gepatchte beveiligingsvloer valt OmniRoute vereist.
+**Oorzaak:** U gebruikt een Node.js-versie buiten de goedgekeurde veilige runtime-limiet van OmniRoute. Het meest voorkomende geval is het uitvoeren van een ouder Node 22- of 24-patchniveau dat onder de gepatchte beveiligingsvloer valt OmniRoute vereist.
 
 **Symptomen:**
 
@@ -249,12 +321,14 @@ De bestanden die het markeert, zijn standaardonderdelen van gedeclareerde, open-
 **Repareren:**
 
 1. Installeer een ondersteunde Node.js LTS release (aanbevolen: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Controleer uw versie: `node --version` zou `v24.0.0` of nieuwer moeten tonen op de 24.x LTS regel
-3. Installeer OmniRoute opnieuw: `npm install -g omniroute`
+3. Installeer OmniRoute opnieuw: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Herstart: `omniroute`
 
 > **Ondersteunde veilige versies:** `>=22.22.2 <23` of `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) en Node.js 26 worden volledig ondersteund.
@@ -278,7 +352,7 @@ OmniRoute kan terugvallen op de andere beschikbare SQLite drivers. Zie [SQLite R
 
 <a name="macos-native-module-rebuild"></a>
 
-Een binding vanuit een andere CPU -architectuur kan mislukken met `slice is not valid mach-o file`. Gebruik dezelfde Node.js architectuur voor installatie en bediening. Op Apple Silicon controleert u `process.arch` voordat u het opnieuw installeert.
+Een binding vanuit een andere CPU-architectuur kan mislukken met `slice is not valid mach-o file`. Gebruik dezelfde Node.js architectuur voor installatie en bediening. Op Apple Silicon controleert u `process.arch` voordat u het opnieuw installeert.
 
 ```bash
 node -p "process.arch"
@@ -394,36 +468,38 @@ Raadpleeg voor volledige details en stapsgewijze instructies voor het naast elka
 
 ---
 
-## Docker-problemen
+## Docker problemen
 
-### Docker IPv6 / Verbinding opnieuw ingesteld
+### Docker IPv6 / Verbinding opnieuw instellen
 
 <a name="docker-ipv6"></a>
 
-**Symptomen:** `curl http://localhost:20128/v1/models` retourneert `curl: (56) Recv failure: Connection reset by peer`. Het dashboard en niet-geverifieerde eindpunten werken, maar geverifieerde eindpunten mislukken — het lijkt op een authenticatieprobleem, maar dat is het niet.
+**Symptomen:** `curl http://localhost:20128/v1/models` retourneert `curl: (56) Recv failure: Connection reset by peer`. Dashboard en niet-geverifieerde eindpunten werken, maar geverifieerde eindpunten mislukken — Het lijkt op een auth-probleem, maar dat is het niet.
 
-**Oorzaak:** `docker run -p 20128:20128` publiceert op zowel `0.0.0.0` (IPv4) als `::` (IPv6), maar het proces in de container luistert alleen op IPv4. Op hosts waar `localhost` eerst naar `::1` wordt omgezet, komt de verbinding terecht op de gepubliceerde IPv6-poort zonder achterliggende listener → verbinding opnieuw ingesteld.
+**Oorzaak:** `docker run -p 20128:20128` publiceert op zowel `0.0.0.0` (IPv4) als `::` (IPv6), maar het proces in de container luistert alleen op IPv4. Op hosts waar `localhost` eerst naar `::1` oplost, komt de verbinding terecht op de door IPv6 gepubliceerde poort zonder dat er een luisteraar achter zit. →-verbindingsreset.
 
-**Oplossing:**
+**Repareren:**
 
-1. **Snelle diagnose:** Voer `curl -4 http://localhost:20128/v1/models` uit. Als dit met `-4` werkt, maar zonder niet, is er sprake van een niet-overeenkomende IPv6-binding.
-2. **Permanente oplossing:** Bind expliciet aan IPv4 door `-p 127.0.0.1:20128:20128` te gebruiken in uw `docker run`-opdracht:
+1. **Snelle diagnose:** Voer `curl -4 http://localhost:20128/v1/models` uit. Als het met `-4` werkt, maar zonder mislukt, heb je een IPv6 bindingsmismatch.
+2. **Permanente oplossing:** Bind expliciet aan IPv4 door `-p 127.0.0.1:20128:20128` te gebruiken in uw `docker run` opdracht:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Dit dwingt de IPv4-binding af en voorkomt ook dat de proxy op alle hostinterfaces wordt blootgesteld.
+
+   Dit forceert de IPv4 binding en voorkomt ook dat de proxy op alle hostinterfaces wordt blootgesteld.
 
 ---
 
-### CLI-hulpmiddel wordt als niet geïnstalleerd weergegeven
+### CLI Tool geeft aan dat het niet is geïnstalleerd
 
-1. Controleer de runtimevelden: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Voor de draagbare modus: gebruik imagedoel `runner-cli` (meegeleverde CLI's)
-3. Voor de hostkoppelingsmodus: stel `CLI_EXTRA_PATHS` in en koppel de bin-directory van de host als alleen-lezen
-4. Als `installed=true` en `runnable=false`: het binaire bestand is gevonden, maar de statuscontrole is mislukt
+1. Controleer runtime-velden: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Voor draagbare modus: gebruik afbeeldingsdoel `runner-cli` (gebundelde CLIs)
+3. Voor host-mountmodus: stel `CLI_EXTRA_PATHS` en mount host bin-map in als alleen-lezen
+4. Als `installed=true` en `runnable=false`: binair bestand is gevonden, maar de gezondheidscontrole is mislukt
 
-### Snelle runtimevalidatie
+### Snelle runtime-validatie
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -502,16 +578,16 @@ Als een provider herhaaldelijk de status OPEN krijgt:
 
 ## Problemen met audiotranscriptie
 
-### Foutmelding "Unsupported model"
+### Fout 'Niet-ondersteund model'
 
-- Gebruik een model-id waarvan het eerste segment een provider is waarvoor u inloggegevens hebt (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Voor alleen `deepgram/nova-3` is een eigen Deepgram-sleutel vereist.
-- Controleer of de provider is verbonden via **Dashboard → Providers**
+- Gebruik een model-ID waarvan het eerste segment een provider is waarvoor u inloggegevens heeft (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), of een die een andere verbonden provider ook vermeldt.
+- Controleer of de provider is aangesloten** Dashboard → aanbieders**
 
-### Transcriptie levert geen resultaat op of mislukt
+### De transcriptie is leeg of mislukt
 
-- Controleer de ondersteunde audioformaten: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Controleer of de bestandsgrootte binnen de limieten van de provider valt (doorgaans < 25 MB)
-- Controleer de geldigheid van de API-sleutel in de providerkaart
+- Controleer ondersteunde audioformaten: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Controleer of de bestandsgrootte binnen de limieten van de provider ligt (doorgaans < 25 MB)
+- Controleer de geldigheid van API-sleutel van de provider op de providerkaart
 
 ---
 
@@ -670,96 +746,96 @@ Je kunt deze sectie negeren als je geen RAG- of agentpijplijnen achter OmniRoute
 
 ---
 
-## Bekende problemen in v3.8.0
+## v3.8.0 Bekende problemen
 
-Problemen die specifiek zijn voor de v3.8.0-release en de huidige tijdelijke oplossingen ervoor. Als een oplossing in een latere patch wordt uitgebracht, wordt het item bijgewerkt of verwijderd.
+Problemen die specifiek zijn voor de v3.8.0-release en hun huidige oplossingen. Als er een oplossing in een latere patch terechtkomt, wordt de vermelding bijgewerkt of verwijderd.
 
-### Authenticatiefouten met Devin CLI
+### Devin CLI verificatiefouten
 
 **Symptomen:**
 
-- "Devin CLI niet gevonden" of "authenticatie mislukt" bij het aanroepen van tools die Devin gebruiken
-- De CLI-runtimecontrole meldt `installed=false`
+- "Devin CLI niet gevonden" of "verificatie mislukt" bij het aanroepen van door Devin ondersteunde tools
+- CLI runtime check rapporteert `installed=false`
 
 **Oorzaken:**
 
 - `CLI_DEVIN_BIN` verwijst naar een pad dat niet bestaat
-- Devin CLI is niet geïnstalleerd op de host
+- Devin CLI is niet op de host geïnstalleerd
 
-**Oplossing:**
+**Repareren:**
 
-1. Installeer Devin CLI voor je platform
-2. Stel `CLI_DEVIN_BIN=/usr/local/bin/devin` (of het werkelijke pad) in `.env` in
-3. Start OmniRoute opnieuw en test nogmaals via **Dashboard → CLI-tools**
+1. Installeer de Devin CLI voor uw platform
+2. Stel `CLI_DEVIN_BIN=/usr/local/bin/devin` (of het echte pad) in `.env` in
+3. Start OmniRoute opnieuw en test opnieuw vanaf** Dashboard → CLI Tools**
 
-### Model blijft in afkoelperiode staan (handmatige reset)
+### Afkoelperiode model vastgelopen (handmatige reset)
 
 **Symptomen:**
 
-- Een model blijft als in afkoelperiode vermeld staan, zelfs nadat de vervaltijd is verstreken
-- Verzoeken slaan het model bij combinatieroutering nog steeds over, hoewel het tijdstip in het verleden ligt
+- Een model blijft in de cooldown-lijst staan, zelfs nadat de vervaltijd is verstreken
+- Verzoeken slaan het model nog steeds over bij combo-routering, ondanks dat de tijdstempel in het verleden ligt
 
 **Handmatige reset:**
 
-- **Dashboard:** **Instellingen → Afkoelperioden voor modellen** → klik op **Opnieuw inschakelen** op de betreffende kaart
-- **API:** `DELETE /api/resilience/model-cooldowns` met headers voor beheerauthenticatie
+- **Dashboard:**** Instellingen → Model-cooldowns** → klik** Opnieuw inschakelen** op de betrokken kaart
+- **API:** `DELETE /api/resilience/model-cooldowns` met beheerverificatieheaders
 
-### Verbinding met Command Code-provider mislukt met 403
+### Verbinding met opdrachtcodeprovider mislukt met 403
 
 **Symptomen:**
 
 - 403 bij het testen van de verbinding met de Command Code-provider
-- De providerkaart toont "niet geautoriseerd" nadat de provider opnieuw is toegevoegd
+- Op de aanbiederkaart staat na een nieuwe toevoeging "ongeautoriseerd".
 
-**Oorzaak:** De OAuth-flow is niet voltooid (callback niet ontvangen of token niet opgeslagen).
+**Oorzaak:** De OAuth stroom is niet voltooid (callback niet ontvangen of token niet gehandhaafd).
 
-**Oplossing:**
+**Repareren:**
 
-- Voer `omniroute providers` uit via de CLI om de OAuth-flow opnieuw te activeren, of
-- Voer OAuth opnieuw uit via **Dashboard → Providers → Command Code → Opnieuw verbinden**
+- Voer `omniroute providers` uit vanuit de CLI om de OAuth stroom opnieuw te activeren, of
+- Voer OAuth opnieuw uit vanaf** Dashboard → Providers → Commandocode → Opnieuw verbinding maken**
 
-### ModelScope retourneert agressieve 429-afkoelperioden
-
-**Symptomen:**
-
-- Zeer korte of onmiddellijke afkoelperioden bij ModelScope na een kleine piek in het aantal verzoeken
-- Combinatieroutering slaat ModelScope eerder over dan verwacht
-
-**Oorzaak:** ModelScope verzendt providerspecifieke `Retry-After`-headers. v3.8.0 bevat specifieke verwerking voor deze headers, waardoor oudere versies ze verkeerd interpreteren als algemene indicaties voor snelheidslimieten.
-
-**Oplossing:**
-
-- Zorg ervoor dat je v3.8.0 of later gebruikt
-- Controleer onder **Instellingen → Veerkracht** of de schakeloptie `useUpstream429BreakerHints` is ingeschakeld
-
-### OMNIROUTE_WS_BRIDGE_SECRET ontbreekt in productie
+### ModelScope retourneert agressieve 429 cooldowns
 
 **Symptomen:**
 
-- 401 bij elk Codex/Responses WebSocket-bridgeverzoek wanneer OmniRoute op een externe productiehost wordt uitgevoerd
-- De handshake van de WebSocket-bridge wordt onmiddellijk na het verbinden beëindigd
+- Zeer korte of onmiddellijke cooldowns op ModelScope na een kleine reeks verzoeken
+- Comborouting slaat ModelScope eerder over dan verwacht
 
-**Oorzaak:** De omgevingsvariabele `OMNIROUTE_WS_BRIDGE_SECRET` ontbreekt in de productieomgeving.
+**Oorzaak:** ModelScope verzendt providerspecifieke `Retry-After` headers. v3.8.0 biedt speciale afhandeling voor deze headers, dus oudere versies interpreteren ze verkeerd als generieke snelheidslimiethints.
 
-**Oplossing:**
+**Repareren:**
+
+- Zorg ervoor dat u versie 3.8.0 of hoger gebruikt
+- Controleer of de `useUpstream429BreakerHints` schakelaar is ingeschakeld onder** Instellingen → Veerkracht**
+
+### OMNIROUTE_WS_BRIDGE_SECRET ontbreekt in de productie
+
+**Symptomen:**
+
+- 401 bij elke Codex/Responses WebSocket bridge-aanvraag bij uitvoering op een externe productiehost
+- WebSocket bridge-handshake sluit onmiddellijk na verbinding
+
+**Oorzaak:** De `OMNIROUTE_WS_BRIDGE_SECRET` env var ontbreekt in de productieomgeving.
+
+**Repareren:**
 
 1. Genereer een willekeurig geheim: `openssl rand -hex 32`
-2. Stel `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` in de omgeving van de productieserver in (en op elke client die met de bridge communiceert)
+2. Stel `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` in in de productieserveromgeving (en elke client die met de bridge praat)
 3. Start OmniRoute opnieuw
 
-### Responses API: achtergrondmodus teruggevallen op synchrone uitvoering
+### Responses API: `background: true` mislukt of wordt genegeerd
 
 **Symptomen:**
 
-- Waarschuwing gelogd: `background mode degraded to synchronous`
-- Een verzoek met `background: true` retourneert een normale synchrone respons in plaats van een handle voor een achtergrondtaak
+- Een niet-streaming `background: true`-verzoek mislukt met 502 op een OpenAI verbinding, een aangepast Responses-eindpunt of een persistente beurt van de Codex-app-server
+- Een andere provider retourneert een normaal synchroon antwoord in plaats van een taakafhandeling op de achtergrond; wanneer het verzoek via Chat Completions gaat, toont het log `BACKGROUND_DEGRADE provider=... model=...`
 
-**Oorzaak:** v3.8.0 laat `background: true` in de Responses API bewust terugvallen op synchrone uitvoering en geeft daarbij een waarschuwing. Volledige asynchrone uitvoering op de achtergrond wordt in de toekomst geleverd.
+**Oorzaak:** OmniRoute ondersteunt nog geen uitvoering op de achtergrond. Het verwerpt het onvoltooide antwoord dat een Responses-provider retourneert, en verwijdert `background` voor de andere providers.
 
-**Oplossing:**
+**Repareren:**
 
-- Pas de client aan zodat deze de aanroep zonder `background` uitvoert, of
-- Wacht op een latere release met volledige asynchrone achtergrondmodus (volg de changelog)
+- Verstuur het verzoek met `stream: true` of zonder `background`
+- Probeer de 502 niet automatisch opnieuw: de provider is mogelijk nog steeds bezig en factureert de eerste taak
 
 ---
 

@@ -182,7 +182,7 @@ Please submit an appeal to continue using this product.
 
 **ממשקי API מורשים לדגמי Gemini.** Google מציעה גישה פרוגרמטית ל- Gemini דרך APIs שלו, אשר OmniRoute תומך כספקי מפתח API רגילים:
 
-| מזהה ספק | שם לוח המחוונים           | תְעוּדָה                                                                   |
+| מזהה ספק | שם לוח המחוונים           | תְעוּדָה                                                                      |
 | -------- | ------------------------- | -------------------------------------------------------------------------- |
 | `gemini` | Gemini (Google AI Studio) | מפתח Gemini API מ- Google AI Studio (זמין שכבה חינם)                       |
 | `vertex` | קודקוד AI                 | חשבון שירות JSON, אסימון גישה OAuth או מפתח API של Vertex Express (Gemini) |
@@ -240,57 +240,57 @@ interface CliFingerprint {
 
 ---
 
-## פרוקסי MITM ‏(Antigravity,‏ Linux/macOS/Windows)
+## MITM פרוקסי (Antigravity, Linux/macOS/Windows)
 
-עבור כלי CLI שלא ניתן להפנות את הקבצים הבינאריים שלהם באמצעות `OPENAI_BASE_URL`,‏ OmniRoute מפעיל פרוקסי מקומי המסיים חיבורי TLS. נקודות הקצה נמצאות תחת `src/app/api/cli-tools/antigravity-mitm/`.
+עבור CLIs שלא ניתן להפנות את הקבצים הבינאריים שלו דרך `OPENAI_BASE_URL`, OmniRoute מריץ פרוקסי מקומי מסיים TLS. נקודות קצה חיות תחת `src/app/api/cli-tools/antigravity-mitm/`.
 
-| שיטה   | נקודת קצה                               | מטרה                                         |
+| שִׁיטָה   | נקודת קצה                               | מַטָרָה                                         |
 | ------ | --------------------------------------- | -------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | מצב — פועל, pid, dnsConfigured, certExists   |
-| POST   | `/api/cli-tools/antigravity-mitm`       | הפעלת MITM (דורשת `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | עצירת MITM                                   |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | הצגת כינויי מודלים                           |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | שמירת כינויי מודלים עבור כלי                 |
+| GET    | `/api/cli-tools/antigravity-mitm`       | סטטוס — פועל, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | התחל MITM (דורש `apiKey` + `sudoPassword`)   |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | תפסיק עם MITM                                |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | רשום כינויים של מודלים                       |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | שמור כינויי מודל עבור כלי                    |
 
-המארח המיורט: **`daily-cloudcode-pa.googleapis.com`** (שרת המקור של Antigravity).
+מארח יעד שיירט:**`daily-cloudcode-pa.googleapis.com`** (של Antigravity במעלה הזרם).
 
-### רצף ההפעלה (`src/mitm/manager.ts::startMitm`)
+### רצף התחל (`src/mitm/manager.ts::startMitm`)
 
-1. יצירת אישור בחתימה עצמית באמצעות `selfsigned`‏ (RSA-2048,‏ SHA-256, שנה אחת) — `cert/generate.ts`
-2. התקנת האישור במאגר האמון של המערכת — `cert/install.ts`
-3. הוספת רשומת hosts‏ `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. הפעלת `src/mitm/server.cjs` עם `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ברירת המחדל היא `443`)
-5. שמירת ה-PID ב-`<DATA_DIR>/mitm/.mitm.pid`
+1. צור אישור בחתימה עצמית באמצעות `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. התקן cert לחנות האמון של מערכת — `cert/install.ts`
+3. הוסף ערך מארחים `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. השרצת `src/mitm/server.cjs` עם `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (תמיד `443`)
+5. התמידו PID עד `<DATA_DIR>/mitm/.mitm.pid`
 
-### זיהוי דינמי של מאגר האמון ב-Linux — `cert/install.ts`
+### Linux דינמי זיהוי חנות נאמנות — `cert/install.ts`
 
-הפונקציה `getLinuxCertConfig()` עוברת על רשימה לפי סדר עדיפויות ובוחרת את התיקייה הקיימת הראשונה:
+`getLinuxCertConfig()` עובר ברשימת עדיפות ובוחרת את הספרייה הקיימת הראשונה:
 
-| משפחת הפצה               | תיקייה                                      | פקודת עדכון              |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| משפחת דיסטרו           | מַדרִיך                                       | עדכון פקודה              |
+| ---------------------- | ------------------------------------------- | ------------------------ |
+| דביאן / אובונטו        | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| קשת / CachyOS / מנג'רו | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| פדורה / RHEL / CentOS  | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE               | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-שם קובץ האישור: `omniroute-mitm.crt`. התאמת טביעת האצבע מתבצעת באמצעות `getCertFingerprint()`‏ (SHA-1 של DER).
+שם קובץ אישור: `omniroute-mitm.crt`. התאמת טביעות אצבע באמצעות `getCertFingerprint()` (SHA-1 of DER).
 
-בנוסף, `updateNssDatabases()` מתקינה את האישור במסדי נתונים של NSS עבור כל משתמש כאשר `certutil` זמין: `~/.pki/nssdb`,‏ `~/snap/chromium/.../nssdb`, כל פרופילי Firefox (כולל snap), תחת הכינוי **`OmniRoute MITM Root CA`**.
+בנוסף, `updateNssDatabases()` מותקן ב- NSS DBs לכל משתמש כאשר `certutil` זמין: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, כל פרופילי Firefox (כולל snap), תחת הכינוי**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
-- **macOS:**‏ `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:**‏ PowerShell עם הרשאות מוגברות ← `certutil -addstore Root`
+- **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
+- **Windows:** מוגבה PowerShell → `certutil -addstore Root`
 
-### אימות
+### Auth
 
-כל נקודות הקצה של MITM דורשות אימות ניהולי (`requireCliToolsAuth`). סיסמת sudo נשמרת במטמון ברמת המודול (לעולם לא ב-`globalThis`) ונמחקת בעת `stopMitm()`.
+כל נקודות הקצה MITM דורשות אישור ניהול (`requireCliToolsAuth`). סיסמת sudo מאוחסנת במטמון ב-modul scope (לעולם לא `globalThis`) ומנוקת ב- `stopMitm()`.
 
 ---
 
 ## User-Agent עוקף — env vars (`.env.example` סעיף 12)
 
-| מִשְׁתַנֶה          | בְּרִירַת מֶחדָל                              |
+| מִשְׁתַנֶה               | בְּרִירַת מֶחדָל                                    |
 | ------------------- | --------------------------------------------- |
 | `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
 | `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |

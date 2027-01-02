@@ -12,70 +12,57 @@ Ieviešana darbojas `src/lib/compliance/index.ts` (T-43 — "Atbilstības kontro
 
 ## Kas tiek reģistrēts
 
-### Administratīvie audita notikumi (`audit_log`)
+### Administratīvā audita notikumi (`audit_log`)
 
-Katrs `logAuditEvent({ action, actor, target, details, ... })` izsaukums izveido
-vienu rindu. Darbību virknes atbilst `domain.verb` (vai `domain.verb.outcome`)
-šablonam. Kods apstiprina šādus darbību tipus:
+Katrs zvans uz `logAuditEvent({ action, actor, target, details, ... })` rada vienu rindu. Darbību virknes seko `domain.verb` (vai `domain.verb.outcome`) modelim. Apstiprinātie kokā ietverto darbību veidi ietver:
 
-| Darbība                              | Avots                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Darbība                              | Avots                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Katrā ierakstā tiek saglabāti `action`, `actor` (noklusējuma vērtība ir
-`"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` un `timestamp`. Sensitīvie taustiņi (`apiKey`, `accessToken`,
-`refreshToken`, `password`, jebkas, kas atbilst `*token`/`*secret`/`*apikey`,
-u. c.) pirms rindas ierakstīšanas tiek rekursīvi aizstāti ar `"[redacted]"`.
+Katrs ieraksts tver `action`, `actor` (pēc noklusējuma `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` un `timestamp`. Sensitīvie taustiņi (`apiKey`, `accessToken`, `refreshToken`, `password`, viss, kas atbilst `*token`/`*secret`/`*apikey` utt.) pirms rindas rakstīšanas tiek rekursīvi rediģēts uz `"[redacted]"`.
 
-`api_key.auth.touch` rindās tiek reģistrēti veiksmīgi API atslēgu metadatu un
-atklāšanas lasīšanas pieprasījumi (GET/HEAD), kas nekad nenonāk pieprasījumu
-žurnālā: kura atslēga, kad un normalizētais ceļš; ieraksti tiek apvienoti un
-ierobežoti līdz 1 000 rindām. Atslēgas ar `noLog` un vides atslēga tiek izlaistas.
-Izsaucēja IP adrese un lietotāja aģents tiek pievienoti tikai tad, ja ir ieslēgts
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funkcionalitātes karodziņš (pēc noklusējuma izslēgts).
+`api_key.auth.touch` rindas ieraksta veiksmīgus API atslēgas metadatus un atklāšanas nolasījumus (GET/HEAD), kas nekad nesasniedz pieprasījumu žurnālu: kura atslēga, kad un normalizētais ceļš ir apvienots un ierobežots līdz 1000 rindām. Taustiņi ar `noLog` un vides taustiņu tiek izlaisti. Zvanītāja IP adrese un lietotāja aģents tiek pievienoti tikai tad, ja ir ieslēgts `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` līdzekļa karodziņš (pēc noklusējuma izslēgts).
 
 ### MCP rīku izsaukumi (`mcp_tool_audit`)
 
-Katrs MCP rīka izsaukums, izmantojot
-`open-sse/mcp-server/audit.ts`, ieraksta rindu. Shēma (no
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Katrs MCP rīka izsaukums ieraksta rindu caur `open-sse/mcp-server/audit.ts`. Shēma (no `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolonna          | Piezīmes                                            |
-| ---------------- | --------------------------------------------------- |
-| `id`             | automātiski palielināma                             |
-| `tool_name`      | MCP rīka identifikators                             |
-| `input_hash`     | ievades sha256 (lietderīgā slodze netiek saglabāta) |
-| `output_summary` | īss, saīsināts kopsavilkums                         |
-| `duration_ms`    | pagājušais laiks                                    |
-| `api_key_id`     | izsaucējs (var būt `null`)                          |
-| `success`        | `1` / `0`                                           |
-| `error_code`     | terminālais kļūdas kods kļūmes gadījumā             |
-| `created_at`     | ISO laikspiedols                                    |
+| Kolonna          | Piezīmes                                         |
+| ---------------- | ------------------------------------------------ |
+| `id`             | automātiskais pieaugums                          |
+| `tool_name`      | MCP instrumenta identifikators                   |
+| `input_hash`     | sha256 ievades (nav saglabāta lietderīgā slodze) |
+| `output_summary` | īss, saīsināts kopsavilkums                      |
+| `duration_ms`    | sienas laiks                                     |
+| `api_key_id`     | zvanītājs (nulleable)                            |
+| `success`        | `1` / `0`                                        |
+| `error_code`     | termināļa kļūdas kods kļūmes gadījumā            |
+| `created_at`     | ISO laikspiedols                                 |
 
-### Pieprasījumu / lietojuma žurnāli
+### Pieprasījumu/lietošanas žurnāli
 
-Tie ir operacionālās telemetrijas dati (nevis strikti administratīvais audits),
-taču tiem tiek izmantots tas pats glabāšanas termiņa apstrādes process:
+Tie ir operatīvā telemetrija (nav tikai administratīvā pārbaude), taču tiem ir viens un tas pats saglabāšanas cauruļvads:
 
-- `usage_history` — katra pieprasījuma lietojuma apkopojums
-- `call_logs` — pilns katra pieprasījuma žurnāls (pakļauts rindu skaita ierobežojumam, skatiet tālāk)
-- `proxy_logs` — starpniekservera datplūsmas žurnāls (pakļauts rindu skaita ierobežojumam)
-- `request_detail_logs` — mantotais detalizētais pieprasījumu žurnāls (ja tas ir pieejams, tas joprojām tiek tīrīts)
+- `usage_history` — izmantošanas apkopojums pēc pieprasījuma
+- `call_logs` — pilns katra pieprasījuma žurnāls (atkarībā no rindu ierobežojuma, skatiet tālāk)
+- `proxy_logs` — starpniekservera satiksmes žurnāls (atkarībā no rindu ierobežojuma)
+- `request_detail_logs` — legacy detalizēts pieprasījumu žurnāls (joprojām tiek apgriezts, ja tāds ir)
 
 ## Krātuves shēma
 
@@ -103,14 +90,16 @@ nepieciešamības tiek pievienotas, izmantojot `ALTER TABLE`.
 
 ## Saglabāšana un tīrīšana
 
-Tiek ievēroti divi atsevišķi saglabāšanas logi:
+Vides vadīklas žurnālu saglabāšanai un rindu ierobežojumiem ir:
 
-| Env var                     | Noklusējums | Attiecas uz                                                       |
-| --------------------------- | ----------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Rindu vāciņu apdare priekš `call_logs`                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Rindu vāciņu apdare priekš `proxy_logs`                           |
+| Env var                     | Noklusējums | Attiecas uz                                      |
+| --------------------------- | ----------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`         | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Rindu vāciņu apdare priekš `call_logs`           |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Rindu vāciņu apdare priekš `proxy_logs`          |
+
+Gan startēšanai, gan plānotajai lietošanas vēstures tīrīšanai tiek izmantots `retention.usageHistory`, kas pēc vajadzības tiek paplašināts, lai aptvertu aktīvo lietojuma ierobežojumu logus. Ja startēšanas caurlaide nevar nolasīt šo politiku, tā izlaiž lietojuma vēstures dzēšanu.
 
 `cleanupExpiredLogs()` izpilda saglabāšanas piespēli. Tas ir ieplānots pēc servera palaišanas no `src/instrumentation-node.ts` bez gaidīšanas, tāpēc startēšana negaida, līdz tiks apkopots un izdzēsts liels `usage_history` uzkrājums, kuram beidzies derīguma termiņš. Ieraksts tiek izpildīts fonā vienu UTC dienu katram priekšrakstam, un tas ienes starp dienām (katras dienas apkopojums un dzēšana joprojām tiek izpildīts sinhroni vietnē SQLite), un ieplānotā saglabāšanas karte tiek serializēta aiz tās, nevis pārklājas. Katra izpilde reģistrē `compliance.cleanup` audita notikumu ar katras tabulas dzēšanas skaitu, un lietošanas vēstures caurlaide reģistrē vienu progresa rindiņu katrā izdzēstajā dienā. Starpniekservera žurnāla apgriešana tiek pakesta (`BATCH_SIZE = 5000`), lai izvairītos no ilgstošas rakstīšanas bloķēšanas. Vienā reizē tiek dzēstas 500 `call_logs` rindas, kurām beidzies derīguma termiņš, un rindas virs `call_logs` vāciņa. Pasākuma cilpa tiek nodota pēc katras no šīm grupām, tāpēc pieprasījumi tiek pasniegti starplaikā.
 
@@ -148,28 +137,24 @@ Galvene ir ORed ar atslēgas karogu: bezreģistrācijas atslēga paliek nereģis
 
 ## REST API
 
-| Galapunkts                  | Metode | Apraksts                                                   | Autorizācija |
-| --------------------------- | ------ | ---------------------------------------------------------- | ------------ |
-| `/api/compliance/audit-log` | `GET`  | Lapots administratora audita ierakstu saraksts ar filtriem | management   |
-| `/api/mcp/audit`            | `GET`  | Lapots MCP rīku audita ierakstu saraksts                   | (open-sse)   |
-| `/api/mcp/audit/stats`      | `GET`  | Apkopota MCP audita statistika                             | (open-sse)   |
+| Gala punkts                 | Metode | Apraksts                                           | Auth       |
+| --------------------------- | ------ | -------------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET`  | Painēti administratora audita ieraksti ar filtriem | vadība     |
+| `/api/mcp/audit`            | `GET`  | MCP rīku audita ieraksti ar lappusēm               | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | Apkopotā MCP audita statistika                     | (open-sse) |
 
-Pašlaik CSV eksportēšanas galapunkts netiek nodrošināts — eksportējiet datus no informācijas paneļa vai vaicājiet
-SQLite datubāzi tieši.
+Šodien netiek piegādāts neviens CSV eksporta galapunkts — eksports no informācijas paneļa vai tieši vaicājums SQLite datu bāzē.
 
-### Vaicājumi `/api/compliance/audit-log`
+### Vaicājums `/api/compliance/audit-log`
 
-Atbalstītie vaicājuma parametri (visi nav obligāti; teksta filtriem tiek izmantota
-atbilstības meklēšana `LIKE %value%`):
+Atbalstītie vaicājumu parametri (visi neobligāti, visi izmanto `LIKE %value%` atbilstību teksta filtriem):
 
-- `action`, `actor`, `target`, `resourceType` (vai `resource_type`),
-  `status`, `requestId` (vai `request_id`)
-- `from` / `since`, `to` / `until` — ISO laikspiedoli
-- `limit` (noklusējums `50`, minimums `1`, maksimums `500`)
-- `offset` (noklusējums `0`, maksimums `10_000`)
+- `action`, `actor`, `target`, `resourceType` (vai `resource_type`), `status`, `requestId` (vai `request_id`)
+- `from` / `since`, `to` / `until` — ISO laikspiedoli vai tikai datums (`YYYY-MM-DD`). Datums vien sākas pusnaktī UTC `from` / `since` un ietver visu dienu UTC, `to` / `until`
+- `limit` (noklusējuma `50`, min `1`, max `500`)
+- `offset` (noklusējuma `0`, maks. `10_000`)
 
-Atbilde ir JSON masīvs. Lapošanas metadati tiek atgriezti galvenēs:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Atbilde ir JSON masīvs. Lappuses metadati tiek atgriezti galvenēs: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

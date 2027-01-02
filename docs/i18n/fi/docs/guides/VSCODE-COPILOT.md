@@ -4,35 +4,35 @@
 
 ---
 
-**OmniCopilot** lisää OmniRoute -chat-mallisi ja -yhdistelmäsi alkuperäiseen Copilot -chat-mallivalitsimeen. Käytä editorin olemassa olevia keskustelu- ja agenttityönkulkuja työkalukutsujen ja visioiden kanssa, kun valittu malli tukee niitä.
+**OmniCopilot** lisää OmniRoute-chat-mallisi ja -yhdistelmäsi alkuperäiseen Copilot-chat-mallivalitsimeen. Käytä editorin olemassa olevia keskustelu- ja agenttityönkulkuja työkalukutsujen ja visioiden kanssa, kun valittu malli tukee niitä.
 
 |                       |                                                                                                                               |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | **Asenna (VS Code)**  | [Markkinapaikka → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)   |
 | **Asenna (Avaa VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — vaatii yhteensopivan kielimallin tarjoajan ja chat APIs |
 | **Lähde / ongelmat**  | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
-| **Vaatii**            | VS Code 1.104 + (1.122 + käyttääksesi sitä ilman GitHub -sisäänkirjautumista tai Copilot suunnitelmaa)                        |
-| **Nykyinen julkaisu** | OmniCopilot v1.5.5 molemmissa myymälöissä (julkaistu 2026-12-13)                                                              |
+| **Vaatii**            | VS Code 1.104 + (1.122 + käyttääksesi sitä ilman GitHub-sisäänkirjautumista tai Copilot suunnitelmaa)                         |
+| **Nykyinen julkaisu** | OmniCopilot v1.5.6 molemmissa myymälöissä (julkaistu 2026-12-29)                                                              |
 
-Tallenna tilannekuva päälle** 2026-12-02 (13:25 UTC)** , nykyinen julkaisu:** 54 469 Marketplace-asennusta** ja** 23 856 avointa VSX -latausta** . Nämä ovat erilaisia myymälämittareita, eivät yhdistettyä käyttäjämäärää. Lähteet: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ja [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+Tallenna tilannekuva päälle** 2026-12-02 (13:25 UTC)** , nykyinen julkaisu:** 54 469 Marketplace-asennusta** ja** 23 856 avointa VSX-latausta** . Nämä ovat erilaisia myymälämittareita, eivät yhdistettyä käyttäjämäärää. Lähteet: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ja [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Avoin VSX saatavuus ei itsessään varmista yhteensopivuutta kaikkien kyseistä rekisteriä käyttävien editorien kanssa. Tarkista editorin chat- ja kielimallin API tuki.
 
-> **Copilot -tilausta ei tarvita BYOK keskusteluun VS koodilla 1.122 +.** Microsoft tukee chattia, työkaluja ja MCP ilman GitHub -sisäänkirjautumista, kun palveluntarjoaja on määritetty. VS koodissa 1.104–1.121 laajennus toimii edelleen, mutta VS Code vaatii sisäänkirjautuneen Copilot suunnitelman. Sisäiset ehdotukset ja upotuksiin perustuvat ominaisuudet jäävät palveluntarjoajan API ulkopuolelle ja vaativat silti Copilot:n; Copilot Business/Enterprise järjestelmänvalvojat voivat poistaa käytöstä kolmannen osapuolen mallintarjoajat käytännöillä; haarukka näyttää mallit vain, jos se toteuttaa chat-palveluntarjoajan API. Varsinaisen palveluntarjoajan käytöstä voi silti periä maksuja. Katso [VS Code 1.122 -julkaisutiedot](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ja [kielimalliopas](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **Copilot-tilausta ei tarvita BYOK keskusteluun VS koodilla 1.122 +.** Microsoft tukee chattia, työkaluja ja MCP ilman GitHub-sisäänkirjautumista, kun palveluntarjoaja on määritetty. VS koodissa 1.104–1.121 laajennus toimii edelleen, mutta VS Code vaatii sisäänkirjautuneen Copilot suunnitelman. Sisäiset ehdotukset ja upotuksiin perustuvat ominaisuudet jäävät palveluntarjoajan API ulkopuolelle ja vaativat silti Copilot:n; Copilot Business/Enterprise järjestelmänvalvojat voivat poistaa käytöstä kolmannen osapuolen mallintarjoajat käytännöillä; haarukka näyttää mallit vain, jos se toteuttaa chat-palveluntarjoajan API. Varsinaisen palveluntarjoajan käytöstä voi silti periä maksuja. Katso [VS Code 1.122 -julkaisutiedot](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ja [kielimalliopas](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Asennus
 
-1. **Juokse OmniRoute** — `npm install -g omniroute && omniroute` (kojelauta `http://localhost:20128`:ssä).
+1. **Juokse OmniRoute** : asenna se `npm install -g --ignore-scripts --include=optional omniroute` llä ja suorita sitten `omniroute` (kojelauta `http://localhost:20128`:ssä).
 2. **Asenna laajennus** — etsi "OmniRoute" Laajennukset-näkymässä.
-3. **Yhdistä** — säilytä oletusarvoinen `http://localhost:20128` tai aseta palvelimesi URL ja API -avain läpi**OmniRoute: Hallitse yhteyttä** .
+3. **Yhdistä** — säilytä oletusarvoinen `http://localhost:20128` tai aseta palvelimesi URL ja API-avain läpi**OmniRoute: Hallitse yhteyttä** .
 4. **Valitse malli** — Copilot Chat → mallivalitsin →** Hallinnoi malleja…** →**OmniRoute** , valitse sitten mitä haluat.
 
-Avaa yhteysasetukset**OmniRoute -kuvake toimintopalkissa** (tai suorita `OmniRoute: Manage Connection`) ja aseta:
+Avaa yhteysasetukset**OmniRoute-kuvake toimintopalkissa** (tai suorita `OmniRoute: Manage Connection`) ja aseta:
 
-- **Palvelin URL** — palvelimen juuri, esim. `http://omniroute.example.com:20128`. `/v1` -liite on liitetty laajennuksella; älä sisällytä sitä.
-- **API avain** — vaaditaan, kun palvelimen päättelytodennuskäytäntö vaatii sellaisen. Tallennettu VS kautta Code SecretStorage, ei koskaan `settings.json` ssä; työtilakohtaisia avaimia on saatavana. Käytä avainta, joka on valtuutettu malleille, jotka haluat paljastaa.
+- **Palvelin URL** — palvelimen juuri, esim. `http://omniroute.example.com:20128`. `/v1`-liite on liitetty laajennuksella; älä sisällytä sitä.
+- **API avain** — vaaditaan, kun palvelimen päättelytodennuskäytäntö vaatii sellaisen. Tallennettu VS kautta Code SecretStorage, ei koskaan `settings.json` ssä; työtilakohtaisia avaimia on saatavana. Käytä avainta, joka on valtuutettu niille malleille, jotka haluat paljastaa.
 
 Laajennus tarjoaa myös yhteysilmaisimen, mallin päivityksen, mallikontekstin ja hinnoittelun metatiedot (sisältää yhdistelmät), suoratoiston perustelujen kanssa** Ajatteleva yritys** VS Code 1.120 +-valikko, tilapalkin päivittäisen rajan ilmaisin ja käyttöpaneeli (OmniRoute 3.8.50 +), CLI kokoonpano ja valinnainen kojelautavälilehti. Valittu malli ja palvelinkäytäntö määrittävät käytettävissä olevat ominaisuudet.
 
@@ -74,7 +74,7 @@ Näkyvä luettelo noudattaa palvelimesi määritettyjä yhteyksiä, kelvollisia 
 
 ## Kojelauta VS Code -välilehden sisällä
 
-`omnicopilot.dashboardOpen: "editor"` näyttää OmniRoute hallintapaneelin muokkausvälilehdellä yksinkertaisen selaimen kautta ulkoisen selaimen sijaan. Upottaminen on** opt-in palvelimella** `DASHBOARD_ALLOW_EMBED=vscode` kautta, joka palvelee HTML sivuja `frame-ancestors 'self' vscode-webview:` :llä oletusarvon `frame-ancestors 'none'` + `X-Frame-Options: DENY` sijaan. API -pinta (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) säilyttää tiukat otsikot joka tapauksessa.
+`omnicopilot.dashboardOpen: "editor"` näyttää OmniRoute hallintapaneelin muokkausvälilehdellä yksinkertaisen selaimen kautta ulkoisen selaimen sijaan. Upottaminen on** opt-in palvelimella** `DASHBOARD_ALLOW_EMBED=vscode` kautta, joka palvelee HTML sivuja `frame-ancestors 'self' vscode-webview:` :llä oletusarvon `frame-ancestors 'none'` + `X-Frame-Options: DENY` sijaan. API-pinta (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) säilyttää tiukat otsikot joka tapauksessa.
 
 > **Upottaminen vaatii rakennusaikalipun.** Next.js kääntää `headers()` reittiluetteloon, joten `next.config.mjs` lukee muuttujan nipun rakentamisen aikana (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Sen vieminen valmiiksi rakennetun palvelimen eteen ei muuta mitään — otsikot ovat valmiita.
 
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Kuinka asensit             | Voitko ottaa upotuksen käyttöön?                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Lähteestä                  | Aseta muuttuja build-komennossa, kuten yllä                                                                                    |
-| `npm install -g omniroute` | Julkaistu paketti toimittaa sen sijaan valmiiksi rakennetun — paketin lähteestä                                                |
-| Docker kuva                | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hubin esirakennettu kuva ei ole upotettu |
+| Kuinka asensit       | Voitko ottaa upotuksen käyttöön?                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Lähteestä            | Aseta muuttuja build-komennossa, kuten yllä                                                                                    |
+| npm globaali asennus | Julkaistu paketti toimittaa sen sijaan valmiiksi rakennetun — paketin lähteestä                                                |
+| Docker kuva          | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hubin esirakennettu kuva ei ole upotettu |
 
 Ilman upotettua koontiversiota sivu kieltäytyy kehystämästä, laajennus havaitsee sen vastausotsikoista ja palaa ulkoiseen selaimeen — mikään ei katkea, ja se sanoo sen kerran. Katso [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) ja numero [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

@@ -4,45 +4,26 @@
 
 ---
 
-> **Panel:** **Tryb Chaos** (pasek boczny) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (sesja panelu) · `POST /api/skills/collect/chaos` (klucz API)  
-> **Źródło:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Panel:**** Tryb chaosu** (pasek boczny) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (sesja panelu kontrolnego) · `POST /api/skills/collect/chaos` (klawisz API )** Źródło:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Tryb Chaos wysyła **jedno zadanie do kilku dostawców jednocześnie** — każdy uczestniczący dostawca
-udostępnia jedną instancję modelu, a wszystkie odpowiedzi są prezentowane obok siebie (lub łączone w sekwencję). Jest to
-mechanizm wykonywania wielomodelowego, a nie strategia routingu: nie ma on żadnego wpływu na zwykły ruch
-`/v1/chat/completions`.
+Tryb Chaosu wysyła** jedno zadanie kilku dostawcom jednocześnie** — każdy uczestniczący dostawca wnosi jedną instancję modelu, a wszystkie odpowiedzi otrzymujesz obok siebie (lub w łańcuchu). Jest to powierzchnia wykonywania wielu modeli, a nie strategia routingu: nie ma to wpływu na normalny ruch `/v1/chat/completions`.
 
-**Wyjaśnienie — trzy różne elementy zawierają słowo „chaos” w nazwie:**
+**Ujednoznacznienie — trzy różne rzeczy są dostarczane z „chaosem” w nazwie:**
 
-| Element                       | Czym jest                                                                                                                                                                                           | Gdzie opisano                                |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Tryb Chaos**                | Opisana tutaj strona panelu i interfejs API: rozsyła jedno zadanie do wielu dostawców (równolegle lub w trybie współpracy).                                                                         | Ten przewodnik                               |
-| `auto/chaos`                  | Identyfikator modelu Auto-Combo: równoległe rozsyłanie, jeden model na dostawcę i po jednym wywołaniu nadrzędnym. Nie jest to wstrzykiwanie błędów ([szczegóły](#autochaos-równoległe-rozsyłanie)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Konfiguracja kombinacji Chaos | Utrwalona kombinacja z `config.chaos.enabled` rozsyła żądania w ten sam sposób (tylko przez API); `judgeModel` jedynie wybiera końcową odpowiedź, bez wywołania syntezy.                            | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Rzecz                          | Co to jest?                                                                                                                                                                                        | Gdzie udokumentowane                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Tryb chaosu**                | Strona panelu kontrolnego + API opisana tutaj: przekaż jedno zadanie wielu dostawcom (równolegle lub w ramach współpracy).                                                                         | Ten przewodnik                               |
+| `auto/chaos`                   | Identyfikator modelu Auto-Combo: równoległe rozgałęzianie, jeden model na dostawcę, jedno połączenie nadrzędne dla każdego. Nie jest to wina wtrysku ( [szczegóły](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Konfiguracja kombinacji chaosu | Utrzymująca się kombinacja z fanami `config.chaos.enabled` w ten sam sposób (tylko API); `judgeModel` wybiera tylko ostateczną odpowiedź, bez wywołania syntezy.                                   | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: równoległe rozsyłanie
+## `auto/chaos`: równoległe rozwieranie
 
-`auto/chaos` **nie** jest mechanizmem wstrzykiwania błędów ani testowania odporności. Żądanie
-`model: "auto/chaos"` wysłane do `/v1/chat/completions`:
+`auto/chaos` jest** nie** pokrętło do wtrysku usterek lub do testowania odporności. Żądanie `model: "auto/chaos"` na `/v1/chat/completions`:
 
-1. Tworzy panel zawierający **jeden model na dostawcę**: pierwszy model kandydujący każdego
-   połączonego dostawcy, zgodnie z kolejnością w puli kandydatów, maksymalnie 5 członków
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, z górnym limitem 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Pakiet wag `chaos-mode`
-   ustawia wyłącznie `weight` każdego członka; mechanizm rozsyłania nie odczytuje tej wartości.
-2. Wysyła to samo żądanie do wszystkich członków panelu **równolegle**, więc jedno żądanie
-   generuje jedno wywołanie nadrzędne na każdego członka panelu
-   (`open-sse/services/autoCombo/chaosEngine.ts`, wywoływane z
-   `open-sse/services/combo.ts`).
-3. Przesyła jeden wiersz statusu dla każdego członka panelu w chwili otrzymania wyniku: domyślnie komentarz SSE
-   (`: chaos <index> ok|fail <model>`), a także zdarzenie `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`), gdy żądanie ustawia
-   `stream_options.include_chaos_parts: true`. Nie zawierają one tekstu odpowiedzi.
-4. Wysyła **jedną** odpowiedź panelu jako końcowy fragment w stylu OpenAI: odpowiedź pierwszego
-   członka panelu (`auto/chaos` ustawia go jako `judgeModel`), jeśli jego wywołanie zakończy się powodzeniem, a w przeciwnym razie
-   odpowiedź ostatniego członka, którego wywołanie zakończyło się powodzeniem. Pozostałe odpowiedzi panelu nie są zwracane, więc
-   płacisz za N wywołań, a otrzymujesz jedno ukończenie.
+1. Tworzy panel** jeden model na dostawcę** : pierwszy kandydat każdego podłączonego dostawcy, w kolejności puli kandydatów, do 5 członków (`OMNIROUTE_CHAOS_MAX_PANEL`, maksymalnie do 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Pakiet ciężarków `chaos-mode` ustawia jedynie `weight` każdego członka; fan-out tego nie czyta.
+2. Wysyła to samo żądanie do każdego członka panelu** równolegle** , więc jedno żądanie kosztuje jedno połączenie upstream na członka panelu (`open-sse/services/autoCombo/chaosEngine.ts`, wysłane z `open-sse/services/combo.ts`).
+3. Przesyła strumieniowo jedną linię stanu na członka panelu po wylądowaniu: domyślnie komentarz SSE (`: chaos <index> ok|fail <model>`) plus zdarzenie `omni-chaos-part` (`model`, `index`, `ok`, `error`), gdy żądanie ustawia `stream_options.include_chaos_parts: true`. Nie zawierają one tekstu odpowiedzi.
+4. Wysyła** jeden** odpowiedź panelu jako ostatni fragment w stylu OpenAI: pierwszy członek panelu (`auto/chaos` ustawia go jako `judgeModel`), gdy mu się to uda, w przeciwnym razie ostatni udany członek panelu. Odpowiedzi pozostałych paneli nie są zwracane, więc płacisz za N połączeń i otrzymujesz jedno uzupełnienie.
 
 ## Organizować coś
 

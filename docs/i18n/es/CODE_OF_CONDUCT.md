@@ -47,7 +47,7 @@ en línea o presencial.
 
 Los casos de comportamiento abusivo, acosador o de otro modo inaceptable se pueden informar a los líderes comunitarios responsables de hacer cumplir la ley abriendo un asesor de seguridad privado en
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-o enviando un correo electrónico al responsable de mantenimiento a diegosouza.pw@outlook.com. Para incidentes sensibles a la seguridad, consulte [`SECURITY.md`](SECURITY.md). Todas las quejas serán revisadas e investigadas de manera rápida y justa.
+o enviando un correo electrónico al responsable de mantenimiento a <diegosouza.pw@outlook.com>. Para incidentes sensibles a la seguridad, consulte [`SECURITY.md`](SECURITY.md). Todas las quejas serán revisadas e investigadas de manera rápida y justa.
 
 Todos los líderes comunitarios están obligados a respetar la privacidad y seguridad de quien reporta cualquier incidente.
 
@@ -97,17 +97,15 @@ persona o la agresión o denigración hacia determinados grupos de personas.
 **Consecuencia**: Una expulsión permanente de cualquier tipo de interacción pública dentro de
 la comunidad.
 
-## Attribution
+## Atribución
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Este Código de Conducta está adaptado del [Contributor Covenant][homepage], versión 2.1, disponible en
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Las pautas de impacto comunitario se inspiraron en [la escala de aplicación del código de conducta de Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[página principal]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Para obtener respuestas a preguntas comunes sobre este código de conducta, consulte el FAQ en
+<https://www.contributor-covenant.org/faq>. Las traducciones están disponibles en
+<https://www.contributor-covenant.org/translations>.

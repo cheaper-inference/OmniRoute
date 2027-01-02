@@ -307,15 +307,15 @@ mafi munin lokaci.
 
 ---
 
-## Majiyoyi (ingantattun hanyoyin aiki na masana'antu)
+## Sources (mafi kyawun masana'antu)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Continuous Code Improvement Using Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Ingantattun hanyoyin gwajin sauyi (Stryker) — https://stryker-mutator.io
-- Coverage a matsayin mummunar hanyar aiki (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 for LLM Applications (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Gwajin kwangila (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Maturity Model (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Ratchets masu inganci (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Ci gaba da Inganta Code Amfani da Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Jihar DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Gwajin maye gurbi mafi kyawun ayyuka (Stryker) — <https://stryker-mutator.io>
+- Rufewa azaman anti-fasalin (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Manyan 10 don aikace-aikacen LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Gwajin kwangila (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

@@ -298,15 +298,15 @@ najgorem mogućem trenutku.
 
 ---
 
-## Izvori (najbolje prakse u industriji)
+## Izvori (najbolje prakse iz djelatnosti)
 
-- OWASP DevSecOps model zrelosti (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube „Clean as You Code” — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Mehanizmi postupnog podizanja standarda kvalitete (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Kontinuirano poboljšavanje koda postupnim podizanjem standarda (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA izvješće o stanju DevOpsa za 2024. — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Najbolje prakse mutacijskog testiranja (Stryker) — https://stryker-mutator.io
-- Pokrivenost koda kao antiobrazac (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 za LLM aplikacije (2025.) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Testiranje ugovora (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Model zrelosti (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Kvalitetne čegrtaljke (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Kontinuirano poboljšanje koda korištenjem Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Država DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Najbolje prakse testiranja mutacija (Stryker) — <https://stryker-mutator.io>
+- Pokrivenost kao anti-obrazac (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 za LLM aplikacije (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Testiranje ugovora (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

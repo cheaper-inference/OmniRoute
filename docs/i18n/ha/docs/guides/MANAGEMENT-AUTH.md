@@ -26,34 +26,36 @@ Mai alaƙa: [Yanayin Nesa](./REMOTE-MODE.md) (yadda ake ƙirƙirar `oma_live_…
 
 ---
 
-## Ma'aunan fannoni
+## Matrices iyaka
 
-Fannonin sarrafa maɓallin API da fannonin alamar shiga (access-token) kalmomi ne daban-daban.
-Fannonin kayan aikin MCP kalma ce ta uku, ana bincika ta da `scopeMatches` maimakon
-kowane aiki a cikin teburin da ke ƙasa. Gefe da gefe:
-[Fannoni uku na iyakoki](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Maɓallin sarrafa maɓalli na API da iyakoki-alamar isa ga ƙamus dabam-dabam ne. Matsakaicin kayan aikin MCP ƙamus na uku ne, waɗanda aka bincika da `scopeMatches` maimakon kowane aiki a cikin allunan da ke ƙasa. Gefe-da-gefe: [Wuraren sunaye guda uku](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Fannonin Alamar Shiga (Access Token) (`oma_live_…`)
+### Matsakaicin damar shiga Token (`oma_live_…`)
 
-| Fanni   | Ayyuka na yau da kullun                                              |
-| ------- | -------------------------------------------------------------------- |
-| `read`  | Jerin/matakin GETs da alamar shiga ke da izinin gani                 |
-| `write` | Canje-canje (ƙirƙira/sabunta/share) ƙarƙashin mai gudanarwa          |
-| `admin` | Cikakken CLI mai nisa / alamar haɗi (kalmar sirri ta asali tana nan) |
+| Iyakar  | Ayyuka na yau da kullun                                               |
+| ------- | --------------------------------------------------------------------- |
+| `read`  | List/status GETs cewa alamar an yarda a gani                          |
+| `write` | Maye gurbi (create/update/delete) kasa admin                          |
+| `admin` | Cikakken CLI / haɗin haɗin kai (maɓallin bootstrap kalmar sirri anan) |
 
-Alamar shiga mai `read` ba za ta iya kiran hanyar `write` ba. Siffar saƙon lokacin aiki:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Alama mai `read` ba zai iya kiran hanyar `write`. Siffar saƙon lokacin aiki: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Fannonin sarrafa maɓallin API
+Waɗannan canje-canje suna buƙatar `admin` (`src/server/authz/accessScopes.ts` yana da cikakken jerin sunayen):
 
-| Fanni    | Ma'ana                                                                         |
-| -------- | ------------------------------------------------------------------------------ |
-| `(babu)` | Hasashe kawai. Hanyoyin sarrafawa suna dawo da 403.                            |
-| `manage` | API na sarrafawa (ƙofa ɗaya da reshen maɓallin API na `requireManagementAuth`) |
-| `admin`  | Hakanan yana gamsar da `hasManageScope` (ana ɗaukar shi mai iya sarrafawa)     |
+- haɗin kai (`/api/providers`) da nodes masu bada sabis na al'ada (`/api/provider-nodes`);
+- makullin API (`/api/keys`);
+- Tsarin CLI da aka rubuta akan uwar garken uwar garken (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` da `backups`);
+- sabon adireshi don wakili ko wurin fitarwa log ɗin da ke kiyaye amincin sa. Tare da `write`, sake aika takardar shaidar a cikin buƙatun iri ɗaya. Relay koyaushe yana kiyaye alamar sa, don haka sabon adireshin sa yana buƙatar `admin`.
 
-Kunna `manage` akan maɓallin a cikin API Keys / API Manager UI. Kada a sake amfani da
-maɓallin abokin ciniki na hira don sarrafa kai sai dai idan da gangan ka ba da wannan fannin.
+### Maɓallin sarrafa maɓallin API
+
+| Iyakar   | Ma'ana                                                                          |
+| -------- | ------------------------------------------------------------------------------- |
+| (babu)   | Inference kawai. Hanyoyin gudanarwa sun dawo 403.                               |
+| `manage` | Gudanarwa API (ƙofa ɗaya da reshen maɓalli na `requireManagementAuth` API)      |
+| `admin`  | Hakanan ya gamsar da `hasManageScope` (an kula da shi azaman mai iya sarrafawa) |
+
+Kunna `manage` akan maɓalli a cikin maɓallan API / API Manager UI. Kar a sake amfani da maɓallin abokin ciniki na taɗi don sarrafa kansa sai dai idan da gangan kun ba da wannan iyakar.
 
 ---
 

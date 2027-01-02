@@ -20,7 +20,7 @@ pkg install nodejs python build-essential git
 
 Kung mabigo ang pag-compile ng native package, patakbuhin muli ang command na `pkg install` sa itaas at pagkatapos ay subukang muli ang pag-install ng OmniRoute.
 
-## Pag-install
+## I-install
 
 Direktang patakbuhin ang pinakabagong na-publish na package:
 
@@ -28,12 +28,14 @@ Direktang patakbuhin ang pinakabagong na-publish na package:
 npx -y omniroute@latest
 ```
 
-Maaari mo rin itong i-install nang global:
+Maaari mo ring i-install ito sa buong mundo:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Ang command na ito ay nag-iiwan ng `--ignore-scripts` flag na ginagamit ng iba pang mga gabay. Ang ilang mga pakete ay walang prebuilt na file para sa Android, at ang kanilang mga script sa pag-install ay nagse-set up ng kapalit. `@swc/core`, halimbawa, bumabalik sa WebAssembly build nito.
 
 ## Pagpapatakbo
 

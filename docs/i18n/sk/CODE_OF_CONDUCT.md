@@ -64,7 +64,7 @@ zástupca na online či osobnom podujatí.
 
 Prípady zneužívania, obťažovania alebo inak neprijateľného správania možno nahlásiť vedúcim komunitám zodpovedným za presadzovanie práva otvorením súkromnej bezpečnostnej poradne na adrese
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-alebo e-mailom správcovi na adrese diegosouza.pw@outlook.com. Informácie o incidentoch citlivých na bezpečnosť nájdete [`SECURITY.md`](SECURITY.md). Všetky sťažnosti budú rýchlo a spravodlivo posúdené a prešetrené.
+alebo e-mailom správcovi na <diegosouza.pw@outlook.com>. Informácie o incidentoch citlivých na bezpečnosť nájdete [`SECURITY.md`](SECURITY.md). Všetky sťažnosti budú rýchlo a spravodlivo posúdené a prešetrené.
 
 Všetci vedúci komunity sú povinní rešpektovať súkromie a bezpečnosť nahlasovateľa akéhokoľvek incidentu.
 
@@ -114,17 +114,15 @@ jednotlivca alebo agresie či znevažovania skupín osôb.
 **Dôsledok**: Trvalý zákaz akejkoľvek verejnej interakcie v rámci
 komunity.
 
-## Uvedenie zdroja
+## Pripisovanie
 
-Tento Kódex správania je upravený podľa dokumentu [Contributor Covenant][homepage],
-verzia 2.1, ktorý je dostupný na adrese
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Tento etický kódex je prispôsobený [Contributor Covenant][homepage], verzia 2.1, ktorá je k dispozícii na adrese
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Usmernenia o vplyve na komunitu boli inšpirované dokumentom [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Smernice o vplyve na komunitu boli inšpirované [rebríkom presadzovania kódexu správania spoločnosti Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[domovská stránka]: https://www.contributor-covenant.org
 
-Odpovede na časté otázky týkajúce sa tohto Kódexu správania nájdete v sekcii FAQ na adrese
-https://www.contributor-covenant.org/faq. Preklady sú dostupné na adrese
-https://www.contributor-covenant.org/translations.
+Odpovede na bežné otázky o tomto kódexe správania nájdete v FAQ na adrese
+<https://www.contributor-covenant.org/faq>. Preklady sú dostupné na
+<https://www.contributor-covenant.org/translations>.

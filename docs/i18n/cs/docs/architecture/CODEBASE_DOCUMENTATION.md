@@ -322,9 +322,9 @@ Moduly domény (každý vlastní jednu nebo více tabulek): `apiKeys.ts`, `backu
 
 `migrations/` obsahuje 291 verzovaných souborů `.sql` (idempotentní, transakční) a je spouštěn `migrationRunner.ts` při bootování.
 
-Tabulky vytvořené během migrací (celkem 123):
+Některé z tabulek, které migrace vytvoří:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites` `key_value`, `files`, `hourly_usage_summary`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots` `request_detail_logs` `reasoning_cache` `registered_keys` `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus virtuální tabulky FTS5 pro prohledávání paměti).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files` `mcp_tool_audit`, `hourly_usage_summary`, `key_value`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache` `routing_decisions` `registered_keys` `request_detail_logs` `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus virtuální tabulky FTS5 pro prohledávání paměti).
 
 ### 3.3 `src/domain/` — Doménová vrstva
 
@@ -342,7 +342,7 @@ Doménové služby a smlouvy o hodnocení. Některé moduly jsou volány cestou 
 | `comboResolver.ts`                         | Vyhrazená smlouva o kombinovaném výběru            |
 | `connectionModelRules.ts`                  | Filtry modelu podle připojení                      |
 | `modelAvailability.ts`                     | Kontrola dostupnosti modelu                        |
-| `degradation.ts`                           | Přechody degradovaného režimu                      |
+| `degradation.ts`                           | Přechody v degradovaném režimu                     |
 | `providerExpiration.ts`                    | Detekce account/key vypršela                       |
 | `quotaCache.ts`                            | Rozhodnutí o kvótách v mezipaměti                  |
 | `responses.ts`, `omnirouteResponseMeta.ts` | Pomocníci tvaru odezvy                             |
@@ -406,7 +406,7 @@ open-sse/
 | Psovod                  | Účel                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | `chatCore.ts`           | Hlavní kanál chatu (mezipaměť, limit rychlosti, kombinované směrování, odeslání exekutora) |
-| `responsesHandler.ts`   | OpenAI Odpovídá vstupní bod API                                                            |
+| `responsesHandler.ts`   | vstupní bod OpenAI Responses API                                                           |
 | `embeddings.ts`         | Vložení                                                                                    |
 | `imageGeneration.ts`    | Generování obrazu                                                                          |
 | `audioSpeech.ts`        | Převod textu na řeč                                                                        |
@@ -441,27 +441,27 @@ Hub-and-spoke překlad (OpenAI je rozbočovač).
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based Odpovědi API ↔ Konvertor dokončení chatu (používá se univerzálním zachytáváním trasy `responses/` ).
+- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ Konvertor dokončení chatu (používá se univerzálním `responses/` route).
 
 ### 4.5 `open-sse/services/`
 
 Nejdůležitější (úplný seznam pod `open-sse/services/`):
 
-| Znepokojení            | Soubory                                                                                                                                                                                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kombinované směrování  | `combo.ts` (22 strategií), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
-| Auto Combo motor       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Odolnost               | `accountFallback.ts` (uzamčení + po vychladnutí), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                  |
-| Kvóty                  | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Ukládání do mezipaměti | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Směrovací inteligence  | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Manipulace s modelem   | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Komprese               | `compression/` — kabeláž plně kompresního motoru                                                                                                                                                                                                         |
-| Token relace +         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Úroveň / manifest      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / síť               | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Dávky                  | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Používání              | `usage.ts`                                                                                                                                                                                                                                               |
+| Znepokojení            | Soubory                                                                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kombinované směrování  | `combo.ts` (22 strategií), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                              |
+| Auto Combo motor       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| Odolnost               | `accountFallback.ts` (uzamčení + po vychladnutí), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                           |
+| Kvóty                  | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| Ukládání do mezipaměti | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| Směrovací inteligence  | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| Manipulace s modelem   | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| Komprese               | `compression/` — kabeláž plně kompresního motoru                                                                                                                                                                                                  |
+| Token relace +         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| Úroveň / manifest      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / síť               | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| Dávky                  | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| Používání              | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -536,28 +536,28 @@ V `package.json` → `bin` jsou zpřístupněny dva binární soubory:
 
 ## 7. `tests/`
 
-| Adresář                                              | Typ                                                                                                                         |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Jednotkové testy prostřednictvím nativního testovacího nástroje Node (1821 souborů a podadresáře `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testy napříč moduly a testy stavu DB                                                                                        |
-| `tests/e2e/`                                         | Testy uživatelského rozhraní pomocí Playwrightu                                                                             |
-| `tests/e2e/protocol-clients.test.ts`                 | E2E testy protokolů MCP/A2A                                                                                                 |
-| `tests/translator/`                                  | Testy specifické pro překladač                                                                                              |
-| `tests/security/`                                    | Bezpečnostní regresní testy                                                                                                 |
-| `tests/load/`                                        | Zátěžové testy / testy odolnosti                                                                                            |
-| `tests/golden-set/`                                  | Referenční výstupy pro regresní testy překladače                                                                            |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpůrné soubory                                                                                                            |
+| Adresář                                              | Typ                                                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `tests/unit/`                                        | Testy jednotek prostřednictvím nativního testovacího programu Node (1821 souborů plus `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Mezimodulové + DB-stavové testy                                                                                          |
+| `tests/e2e/`                                         | Playwright UI testy                                                                                                      |
+| `tests/e2e/protocol-clients.test.ts`                 | protokol MCP/A2A e2e                                                                                                     |
+| `tests/translator/`                                  | Testy specifické pro překladatele                                                                                        |
+| `tests/security/`                                    | Bezpečnostní regrese                                                                                                     |
+| `tests/load/`                                        | Zátěžové / zátěžové testy                                                                                                |
+| `tests/golden-set/`                                  | Referenční výstupy pro překladatelské regrese                                                                            |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpora                                                                                                                  |
 
 Běžné příkazy:
 
-| Příkaz                                                   | Co spouští                                                                               |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Všechny `tests/unit/*.test.ts` prostřednictvím testovacího nástroje Node (souběžnost 10) |
-| `npm run test:vitest`                                    | Sada testů Vitest (MCP, autoCombo, cache)                                                |
-| `npm run test:e2e`                                       | Sada testů uživatelského rozhraní Playwright                                             |
-| `npm run test:protocols:e2e`                             | E2E testy protokolů MCP + A2A                                                            |
-| `npm run test:coverage`                                  | Kontrola pokrytí (≥60 % řádků/příkazů/funkcí/větví)                                      |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Spuštění jednoho souboru                                                                 |
+| Příkaz                                                                                                                                        | Co to běží                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | Všechny `tests/unit/*.test.ts` přes Node testovací běžec (souběžnost 10) |
+| `npm run test:vitest`                                                                                                                         | sada Vitest (MCP, autoCombo, mezipaměť)                                  |
+| `npm run test:e2e`                                                                                                                            | Playwright UI apartmá                                                    |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokol e2e                                                   |
+| `npm run test:coverage`                                                                                                                       | Brána pokrytí (≥ 60 % lines/statements/functions/branches)               |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Spuštění jednoho souboru                                                 |
 
 ---
 

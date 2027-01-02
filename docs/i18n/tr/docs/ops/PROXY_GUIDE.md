@@ -12,18 +12,18 @@ OmniRoute; üst sağlayıcı AI trafiğini HTTP, HTTPS veya SOCKS5 proxy'leri ü
 
 ## İçindekiler
 
-- [Neden Proxy Kullanılmalı?](#neden-proxy-kullanılmalı)
-- [Mimariye Genel Bakış](#mimariye-genel-bakış)
-- [4 Seviyeli Proxy Sistemi](#4-seviyeli-proxy-sistemi)
-- [Proxy Kayıt Defteri (CRUD)](#proxy-kayıt-defteri-crud)
-- [1proxy Ücretsiz Pazarı](#1proxy-ücretsiz-proxy-pazarı)
-- [Proxy Rotasyonu](#proxy-rotasyonu)
-- [Algılama Önleme ve Gizlilik](#algılama-önleme--gizlilik)
-- [Üst Proxy Modları](#üst-proxy-modları)
-- [Kontrol Paneli Arayüzü](#kontrol-paneli-arayüzü)
-- [API Referansı](#api-referansı)
-- [Ortam Değişkenleri](#ortam-değişkenleri)
-- [Sorun Giderme](#sorun-giderme)
+- [Neden Proxy Kullanmalı?](#why-use-proxies)
+- [Mimariye Genel Bakış](#architecture-overview)
+- [4 Seviyeli Proxy Sistemi](#4-level-proxy-system)
+- [Vekil Kayıt Defteri (CRUD)](#proxy-registry-crud)
+- [1proxy Ücretsiz Pazar Yeri](#1proxy-free-proxy-marketplace)
+- [Vekalet Rotasyonu](#rotation-strategies)
+- [Algılanma Önleme ve Gizlilik](#anti-detection--stealth)
+- [Yukarı Akış Proxy Modları](#upstream-proxy-modes)
+- [Kontrol paneli UI](#dashboard-ui)
+- [API Referansı](#api-reference)
+- [Ortam Değişkenleri](#environment-variables)
+- [Sorun giderme](#troubleshooting)
 
 ---
 

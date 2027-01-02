@@ -119,12 +119,9 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 
 ## კომპოზიცია
 
-`subscription` და `thrifty` არის `AutoTier` მნიშვნელობები, ამიტომ ისინი ყველა კატეგორიასთან კომბინირდება:
-`auto/coding:thrifty`, `auto/reasoning:subscription` და ა.შ. ორი ბრტყელი id
-(`auto/subscription`, `auto/thrifty`) გამოქვეყნებულია `/v1/models`-სა და მართვის პანელში.
+`subscription` და `thrifty` არის `AutoTier` მნიშვნელობები, ამიტომ ისინი ქმნიან ყველა კატეგორიას და ყველა [მოდელის ოჯახს](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` და ა.შ. ორი ბინა ID (`auto/subscription`, `auto/thrifty`) რეკლამირებულია `/v1/models` ში და დაფაზე.
 
-არცერთი id არ მიეკუთვნება ფასიან დონეს, ამიტომ `isPaidTierAutoId()` ორივესთვის აბრუნებს `false`-ს და
-`auto/subscription` ნარჩუნდება `hidePaidModels`-ის გამოყენებისას.
+არც ერთი id არ არის ფასიანი დონის, ამიტომ `isPaidTierAutoId()` აბრუნებს `false` ორივეს და `auto/subscription` გადარჩება `hidePaidModels`.
 
 ## სად მდებარეობს კოდი
 

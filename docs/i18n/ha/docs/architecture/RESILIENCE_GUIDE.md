@@ -10,6 +10,8 @@ OmniRoute tana da hanyoyi daban-daban amma suna da alaƙa. Kowannensu yana da iy
 
 > Source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Gabatar da Env-vs-dashboard don juriyar juriya.** Juriyar barin shiga yana jujjuya iri daga muhallin — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — kawai yana ba da _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Boolean ya ci gaba a cikin `resilienceSettings` (Dashboard →** Saituna → Resilience** / `PATCH /api/resilience`, adana a cikin `key_value`) yayi nasara akan darajar env: daidaitawa (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) yana adana boolean da aka adana a duk lokacin da akwai. Saita irin wannan env var zuwa `true` akan turawa inda dashboard ya rigaya ya ajiye `false` saboda haka babu abin da ya canza — ya juya zuwa** Saituna → Resilience** (ko share filin da aka adana) maimakon.
 
 ## 1. Mai Bayar da Wuta
@@ -84,7 +86,7 @@ A ƙasa bakin kofa mai bayarwa yana** ba** la'akari da sanyaya; nasara ta share 
 
 - OAuth : 5s
 - API-key tushe: 3s
-- API-key 429: ya fi son `Retry-After` na sama /sake saitin rubutun sake saitin headers/parseable
+- API-key 429: ya fi son sake saitin rubutu `Retry-After` /reset headers/parseable
 - Baya: `baseCooldownMs * 2 ** failureIndex`
 
 **Mai bayarwa ya sake gwada jinkiri.** Shafin daki-daki na mai bayarwa yana da a** Sake gwada jinkiri** zaɓi (Auto, 15s har zuwa 1h). Yana adana `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600, ta hanyar `PATCH /api/resilience`). Lokacin da kuskuren iyaka-ƙididdigar ba ta ɗauke da alamar sake gwadawa na sama ba, wannan ƙimar ta maye gurbin sikelin koma baya ga mai bayarwa kuma ta sake saita `backoffLevel` zuwa 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Gabatarwa ga kuskuren iyakataccen ƙima, mafi girma na farko: alamar sake gwadawa na sama, sannan kowane haɗin `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, sannan kowane mai bayarwa ya sake gwada jinkiri, sannan env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, sa'an nan madaidaicin koma baya. Auto yana cire filin. Yana rinjayar kawai dalilin iyaka-ƙididdigar ƙima, ba za a taɓa yin jihohi ba.
@@ -105,9 +107,9 @@ A ƙasa bakin kofa mai bayarwa yana** ba** la'akari da sanyaya; nasara ta share 
 
 **Sigina na jinkiri don zaɓin asusun `p2c`.** Kowane yunƙurin da aka aika yana yin rikodin lokacinsa-zuwa-byte-farko da sakamakon kowane haɗin gwiwa (kuma kowane tsarin haɗin + ) a cikin taga mai jujjuyawa cikin ƙwaƙwalwar ajiya: samfuran 20 na ƙarshe a cikin mintuna 15 (`open-sse/services/connectionLatencyTracker.ts`, rubuta daga `safeLogEvents()` a `src/sse/handlers/chatHelpers.ts`). Lokacin da `resilienceSettings.p2cLatency.weight` ya kasance sama da `0` (kewayon 0-20, tsoho `0` = kashe), `compareP2CConnections()` a cikin `src/sse/services/auth.ts` yana ƙara maki `weight` ga kowane ɗan takarar biyu. Rabin abin ya zo daga latency a matsayin rabo ga ɗan takara mafi sauri (sau biyu kamar jinkirin ɗaukar cikakken rabin) da rabi daga ƙimar kuskuren birgima. Kalmar tana aiki ne kawai lokacin da 'yan takarar biyu ke da aƙalla samfurori 3, don haka ba a hukunta sabbin asusu ba, kuma rufin sa ya tsaya ƙasa da hukuncin da aka katange da ƙima. Wannan dokar tana nufin jinkirin asusu yana ci gaba da cin nasara akan wanda ba a taɓa gwadawa ba, don haka wanda ba a gwada shi ba zai taɓa samun samfuransa na farko. `p2cLatency.oneSidedFloorMs` (kewayon 0-600000, tsoho `0` = kashe) ya fita cikin kwatancen gefe ɗaya: lokacin da ɗan takara ɗaya kawai yana da samfurori 3, yana ɗaukar hukuncin latency idan matsakaicin TTFB ɗinsa yana sama da bene, an auna shi da ƙasa (sau biyu bene ya ɗauki cikakken rabin), da rabin kuskurensa. Ba a taɓa hukunta ɗan takarar da ba a yi shari’a ba. Ba ya ƙara da'ira na kansa: gazawar asusun har yanzu ana sarrafa su ta hanyar sanyaya, kullewa da yadudduka masu karyawa. Saita shi da `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, ko `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` don ƙara bene mai gefe ɗaya.
 
-**Firam ɗin tunani zata sake farawa kasafin rumbun abun ciki.** Samfurin tunani na iya yin tunani na mintuna kafin alamar bayyanarsa ta farko: Claude rafi `thinking_delta` firam ɗin waɗanda rubutun tunaninsu na iya zama fanko, kuma Amsoshin API suna raɗawa abu ɗaya bayan ɗaya. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) yana gane waɗannan firam ɗin, kuma mai sa ido ya sake farawa kasafin kuɗin sa akan kowanne maimakon soke juyowa. Har yanzu ba su fito da samfuri ba, don haka juyowar da ta ƙare da tunani kawai har yanzu ana ba da rahoton a matsayin fanko, da juyowar da ta daina tunani sai kawai ta aika bugun zuciya har yanzu tana tafiya mai tsaro.
+**Firam ɗin tunani zata sake farawa kasafin rumbun abun ciki.** Samfurin tunani na iya yin tunani na mintuna kafin alamar bayyanarsa ta farko: Claude rafukan `thinking_delta` firam waɗanda rubutun tunaninsu na iya zama fanko, kuma Responses API yana gudana abu ɗaya bayan ɗaya. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) yana gane waɗannan firam ɗin, kuma mai sa ido ya sake farawa kasafin kuɗinsa akan kowanne maimakon soke juyowa. Har yanzu ba su fito da samfuri ba, don haka juyowar da ta ƙare da tunani kawai har yanzu ana ba da rahoton a matsayin fanko, da juyowar da ta daina tunani sai kawai ta aika bugun zuciya har yanzu tana tafiya mai tsaro.
 
-Kiro's binary firam ɗin `reasoningContentEvent` tare da sa hannu mara wofi suna adana wannan aikin tunani ta wurin mai zartarwa azaman `reasoning_content` delta mara komai. Ba a tura sa hannun ba. Metadata, firam ɗin da ba su cika ba da sa hannun wofi ba sa sake farawa kasafin abun ciki; Har yanzu ana amfani da lokacin ƙarewar rafi mai zaman kanta da sokewar abokin ciniki (`open-sse/executors/kiro/reasoning.ts`).
+Kiro's binary firam ɗin `reasoningContentEvent` tare da sa hannu mara wofi suna adana wannan aikin tunani ta wurin mai zartarwa azaman `reasoning_content` delta mara komai. Ba a tura sa hannun ba. Metadata, firam ɗin da ba su cika ba da sa hannun wofi ba sa sake farawa kasafin abun ciki; ana amfani da lokacin ƙarewar rafi mai zaman kanta da kuma sokewar abokin ciniki har yanzu (`open-sse/executors/kiro/reasoning.ts`).
 
 **Jihohin ƙarshe (NOT cooldowns):**
 
@@ -117,7 +119,7 @@ Kiro's binary firam ɗin `reasoningContentEvent` tare da sa hannu mara wofi suna
 
 Waɗannan suna ci gaba har sai bayanan shaidar sun canza ko mai aiki ya sake saita su. Kar a sake rubuta jihohin tasha tare da yanayin sanyi na wucin gadi.
 
-**Rage farfadowa:** lokacin da `rateLimitedUntil` ta wuce, haɗin zai sake cancanta. A cikin nasarar amfani, `clearAccountError()` yana share duk filayen kuskure.
+**Rage farfadowa:** lokacin da `rateLimitedUntil` ya wuce, haɗin zai sake cancanta. A cikin nasarar amfani, `clearAccountError()` yana share duk filayen kuskure.
 
 ### Ficewar sanyaya ta hanyar haɗin kai (`disableCooling`, #2997)
 
@@ -129,9 +131,9 @@ Waɗannan suna ci gaba har sai bayanan shaidar sun canza ko mai aiki ya sake sai
 
 Jihohin tasha (`banned`, `expired`, `credits_exhausted`, `deactivated`) har yanzu suna fitar da haɗin kai, haka ma Claude "block extra usage" ciyar guard (`lastErrorSource: "extra_usage"`), wanda shine manufar mai aiki maimakon sanyaya. Faɗin ingantattun hanyoyin samarwa (mai ba da wutar lantarki, taga sanyaya mai bayarwa) ba su da tasiri.
 
-### bangon amfani Claude OAuth : ƙananan fifikon layin + -iyakan sake saitin
+### bangon amfani Claude OAuth : ƙananan fifikon layin +-iyakan sake saitin
 
-**Iyakar:** haɗin Claude guda ɗaya (OAuth). Dukansu siffofi ne** ficewa kowane haɗin gwiwa** (A gyara haɗin → Claude sashe → `lowPriorityMode` / `autoLimitReset` a cikin `providerSpecificData`, duka ba a kashe su ba) da madubi Claude Code's `/low-priority` da umarni `/limit-reset` (kwangilar waya da aka kama daga Claude Code 2.1.263).
+**Iyakar:** haɗin Claude guda ɗaya (OAuth). Dukansu siffofi ne** ficewa kowane haɗin gwiwa** (Shirya haɗin → Claude sashe → `lowPriorityMode` / `autoLimitReset` a cikin `providerSpecificData`, duka ba a kashe su ba) da umarnin madubi Claude Code's `/low-priority` da `/limit-reset` (kwangilar waya da aka kama daga Claude Code 2.1.263).
 
 **Aiwatarwa:**
 
@@ -163,11 +165,11 @@ Masu gadin koma baya: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit
 
 **Manufar:** kashe sake saitin banki da kansu lokacin da asusu ya bugi bangon amfani, maimakon jiran ma'aikaci ya danna "Ciki" akan shafin Iyakan Masu bayarwa.
 
-| Nau'in Kiredit (`creditTypes`) | Abin da aka fanshi                             | Inda yake gudu                                                     |
-| ------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------ |
-| `codexCredits`                 | Codex sake saitin kiredit                      | baya aiki, kowane 60 s                                             |
-| `claudeCredits`                | Tallafin banki Claude (kedit `GRANT` )         | baya aiki, kowane 60 s                                             |
-| `claudeSessionReset`           | sake saitin iyaka na mako-mako Claude (a sama) | hanyar neman, ta hanyar manufa iri ɗaya da jujjuyawar kowane asusu |
+| Nau'in Kiredit (`creditTypes`) | Abin da aka fanshi                                | Inda yake gudu                                                     |
+| ------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `codexCredits`                 | Codex sake saitin kiredit                         | baya aiki, kowane 60 s                                             |
+| `claudeCredits`                | Tallafin banki Claude (kedit na `GRANT` )         | baya aiki, kowane 60 s                                             |
+| `claudeSessionReset`           | sake saita iyakar zaman mako-mako Claude (a sama) | hanyar neman, ta hanyar manufa iri ɗaya da jujjuyawar kowane asusu |
 
 **Aiwatarwa:**
 
@@ -179,18 +181,18 @@ Masu gadin koma baya: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit
 
 **Odar yanke shawara** (ka'idar rashin nasara ta farko ita ce dalilin da aka rubuta):
 
-1. An kashe fasalin, nau'in kiredit, ko asusu mara iyaka (`accountScope` `all` / `selected` da taswirar `connections` kowane-asusu).
+1. An kashe fasalin, nau'in kiredit, ko asusu mara iyaka (`accountScope` `all` / `selected` tare da taswirar `connections` kowane-asusu).
 2. A waje da jadawalin UTC na zaɓi (`startHourUtc` > `endHourUtc` ya haye tsakiyar dare).
 3. Yakai sama da sa'o'i 24 na ƙarshe: `maxPerAccountPerDay` (1), `maxPerDay` (3), da `minSpacingMinutes` (30) tsakanin kowane fanni biyu.
 4. Ƙaddamarwa: taga `session` ko `weekly` mai bango (karanta daga `getQuotaWindowStatus().reachedThreshold`, ba `isAccountQuotaExhausted()`, wanda ke ba da rahoton asusu tare da kowace taga da aka kashe kawai), ko kiredit ɗin da ke ƙarewa a cikin `expiringCreditHours` (24) akan asusun da ya yi amfani da aƙalla `expiringCreditMinUsedPercent` (50).
 5. Tsaron sake saitin yanayi: tsallake lokacin da taga mai katanga na awa 5 ta sake saitawa a cikin `sessionResetGuardMinutes` (90), ko tagar mako-mako tsakanin `weeklyResetGuardHours` (12).
-6. Ƙasar mako-mako: tsallake sake saitin sa'o'i 5 lokacin da saura sati ya kasa `weeklyFloorPercent` (10).
+6. Ƙasar mako-mako: tsallake sake saitin sa'o'i 5 lokacin da saura mako ya kasance ƙasa da `weeklyFloorPercent` (10).
 7. Yanayin `last-resort` : tsallake yayin da wani asusu mai iyaka na mai samarwa yana da aƙalla `poolHeadroomPercent` (10) hagu a duka tagogi. Ƙarshe-ƙiredit yana jawo ketare wannan.
 8. `dry-run` yin rikodin jere kuma bai fanshi kome ba; `last-resort` da `eager` fanshi.
 
 Rasa bayanan keɓaɓɓun bayanai baya buɗe fansa: lokacin sake saitin da ba a san shi ba ko tsallakewar amfani na mako-mako.
 
-**sake saitin zaman Claude :** tare da kashe fasalin, ko kuma kashe `claudeSessionReset`, kowane asusu `autoLimitReset` toggle yana yanke hukunci daidai kamar da. Tare da duka biyun a kunne, fasalin yana maye gurbin kowane-account toggles: asusun da ke cikin iyaka yana iya yin da'awar kawai lokacin da manufar ta ba shi damar, kuma a yanayin `dry-run` ba a yi da'awar ba.
+**sake saitin zaman Claude :** tare da kashe fasalin, ko a kashe `claudeSessionReset`, kowane asusu `autoLimitReset` toggle yana yanke hukunci daidai kamar da. Tare da duka biyun a kunne, fasalin yana maye gurbin kowane-account toggles: asusun da ke cikin iyaka yana iya yin da'awar kawai lokacin da manufar ta ba shi damar, kuma a yanayin `dry-run` ba a yi da'awar ba.
 
 **Tsaro:** aikin yana fanshi a mafi yawan kiredit ɗaya a kowane kaska, yana yanke hukunci kafin lissafin ƙididdigewa (asusun da aka tsallake ba a taɓa jera su ba), yana amfani da maɓallan idempotency `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>`, kuma yana adana asusu na awa 1 bayan gazawar jeri ko fansa. Kowane fansa, gazawa da yanke shawara mai bushewa an rubuta shi zuwa `audit_log` (`action: "bankedReset.redeem"`, babu alamomi ko ID ɗin kuɗi); Ana kirga iyakoki daga waɗancan layuka, don haka suna tsira da sake farawa. Nasarar fansa kuma ta ƙone gidan yanar gizon `provider.reset_redeemed`.
 
@@ -200,13 +202,13 @@ Masu gadin koma baya: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/bank
 
 **Iyakar:** zaman abokin ciniki ɗaya (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` header) an liƙa zuwa haɗi ɗaya, don** kowane** mai bayarwa.
 
-**Manufar:** kiyaye wakili mai juyi da yawa (Lambar Claude, mataimaki, wakilai na al'ada) akan asusu ɗaya a cikin buƙatun, rage asarar mahallin lissafin giciye da maimaita sanyi-fara 429 akan masu samarwa tare da yanayin zaman kowane-asusu.
+**Manufar:** kiyaye wakili mai juyawa da yawa (Claude Code, mataimaki, wakilai na al'ada) akan asusu ɗaya a cikin buƙatun, rage asarar mahallin lissafin giciye da maimaita sanyi-fara 429s akan masu samarwa tare da jihar zaman kowane-asusu.
 
 **Aiwatarwa:**
 
 - ƙuduri TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Sabbin fil: `fill-first`, `priority` da `cost-optimized` sun sanya sabon zama zuwa asusun farko da suka cancanta a cikin tsari mai fifiko (tsallewar asusu a iyakar kuɗin su), don haka ƙananan abubuwan da suka fi dacewa suna zama kasawa-kawai. Sauran dabarun asusu suna saka shi zuwa mafi ƙarancin asusu da aka yi amfani da su kwanan nan (`startsNewSessionsOnLru()`).
+- Sabbin fil: `fill-first`, `priority` da `cost-optimized` sun sanya sabon zama zuwa asusun farko da suka cancanta a cikin tsari mai fifiko (tsallewar asusu a iyakar kuɗin su), don haka ƙananan abubuwan da suka fi dacewa suna zama kasawa-kawai. `expiry-first` tare da `expiryFirstOrder: "deadline"` suna saka shi zuwa asusun wanda adadin sa ya fara sake saitawa. Sauran dabarun asusu, da `expiry-first` a cikin tsohuwar tsari `rate`, saka shi zuwa asusun da ba a yi amfani da shi ba kwanan nan (`startsNewSessionsOnLru()`).
 - Fitar da kai (jini, kowane mai bayarwa): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tebur mai tsayi: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Saita: `sessionAffinityTtlMs` ( TTL na duniya a cikin ms, `0` yana hana) — `src/lib/db/settings.ts`. An sake masa suna daga Codex-only `codexSessionAffinityTtlMs` ta ƙaura `124_generic_session_affinity_ttl.sql`, wanda ke ɗaukar kowane Codex TTL da aka saita a baya azaman sabon tsoho.
@@ -217,9 +219,9 @@ Ba a taɓa tura shugabannin zaman-dangi guda uku masu aiwatar da — na sama sun
 
 ### Rashin nasara bayan soke takardar shaidar (`revokedCredentialFailover`)
 
-**Iyakar:** buƙatun abokin ciniki ɗaya (kowane maƙasudin buƙatun haduwa yana raba shi). Ficewa; babu ko `any-account` yana kiyaye tsohowar gazawar.
+**Iyakar:** buƙatun abokin ciniki ɗaya (kowane maƙasudin buƙatun haduwa yana raba shi). Ficewa; ba ya nan ko `any-account` yana kiyaye tsohowar gazawar.
 
-**Manufar:** lokacin da asusun ya ba da amsa tare da sokewa-class 401 (`token_invalidated`, `token_revoked`, alamar refresh da aka ƙi, asusun da ba a kunna ba), tsohowar hanyar sadarwa ta sake mayar da buƙatun akan asusu na gaba. Don kujerun OAuth waɗanda ke raba filin aiki guda ɗaya na sama (misali kujerun ChatGPT Business/Team da yawa), waɗanda ke sake yin magana da ta fara akan kujerar da aka soke akan kujerar 'yan uwa na filin aiki iri ɗaya. Ma'aikatan da za su gwammace fitowar 401 na iya iyakancewa ko kashe wannan gazawar.
+**Manufar:** lokacin da asusun ya ba da amsa tare da sokewa-class 401 (`token_invalidated`, `token_revoked`, alamar refresh da aka ƙi, asusun da ba a kunna ba), tsohowar hanyar sadarwa ta sake mayar da buƙatun akan asusu na gaba. Don kujerun OAuth waɗanda ke raba filin aiki guda ɗaya na sama (misali kujerun ChatGPT Business/Team da yawa), waɗanda ke sake yin magana da ta fara akan kujerar da aka soke akan kujerar 'yan uwa na filin aiki iri ɗaya. Masu aiki waɗanda zasu gwammace fitowar 401 na iya iyakancewa ko kashe wannan gazawar.
 
 - Saitin: `revokedCredentialFailover: { mode, providers }` — `mode` shine `any-account` (tsoho), `other-workspace` (tsalle asusu tare da `providerSpecificData.workspaceId` iri ɗaya, ƙimar Codex ta aika azaman `chatgpt-account-id`) ko `none` (babu wani asusun mai bayarwa; abokin ciniki yana samun 401). `providers` ya ƙetare `mode` kowane id na mai bayarwa. Tsari: `src/shared/validation/settingsSchemas.ts`; ƙuduri: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
 - Ƙaddamarwa: `src/sse/handlers/chat/revokedCredentialFailover.ts` (mai rarrabawa da gadin buƙatun), wanda aka haɗa shi zuwa `handleSingleModelChat` a cikin `src/sse/handlers/chat.ts`. Ana amsa haɗakar da keɓaɓɓun tubalan masu gadin a cikin gida tare da `revoked_credential_failover_blocked`, lambar da ta dace da buƙatun, don haka asusun da bai taɓa bugawa ba ya sanyaya.
@@ -348,6 +350,8 @@ Asusun biyan kuɗi (GLM, MiniMax, da sauransu) sau da yawa suna karɓar buƙatun
 
 Kowane haɗin mai ba da sabis na iya ayyana rufin `max_concurrent` (`provider_connections.max_concurrent`, saita cikin yanayin haɗin / API / DB). Bar shi fanko ba iyaka. Wannan ita ce ƙulli ɗaya wanda ke tafiyar da serialization Layer a ƙasa — saita shi zuwa ainihin daidaitaccen asusun (misali GLM ~ 1, MiniMax ~ 2).
 
+A cikin haɗakarwa tare da dabarun da aka ba da oda, abin da ke da alaƙa wanda duk ke kan iyakarsa an wuce shi yayin da wata manufa za ta iya biyan buƙatun. Lokacin da mataki ya ba da sunan haɗin kai, dabarun asusun mai bayarwa yana zaɓar tsakanin haɗin da har yanzu ke da ramin. Lokacin da babu wanda zai iya, ko lokacin da haɗakar ke da manufa guda ɗaya, matakin da ba sunan haɗi yana jiran ramin. Matakin da ya sanya sunan hanyar sadarwarsa, ko kuma dabarar ta faɗaɗa zuwa manufa ɗaya ta kowace hanyar sadarwa, ba ya jira sai dai idan mai samar da shi yana da jerin gwanon asusu: idan aka tsallake kowane mataki ta wannan hanyar, amsar ita ce `429 concurrency_limited`. Tare da `queueDepth` sama da `0` akan haɗakar, nau'ikan mataki biyu suna jira har zuwa `queueTimeoutMs` don ramin kafin haɗakar ta ci gaba.
+
 ### Ƙwararren ƙira (`modelConcurrency`)
 
 Haɗin yana kuma iya bayyana ainihin madaidaicin rufin kowane samfuri a cikin taswirar `rateLimitOverrides` :
@@ -361,18 +365,35 @@ Haɗin yana kuma iya bayyana ainihin madaidaicin rufin kowane samfuri a cikin ta
 }
 ```
 
-Saita shi a cikin tsarin haɗin kai (** Ƙididdigar ƙididdigewa ta wuce → Per-model madaidaicin iyakoki** , `model=cap` ɗaya a kowane layi) ko ta hanyar `PATCH /api/providers/[id]` mai siffar JSON iri ɗaya. Mahimman bayanai:
+Saita shi a cikin tsarin haɗin kai (** Ƙimar ƙididdige ƙididdigewa ya wuce → Per-model madaidaicin iyakoki** , `model=cap` ɗaya a kowane layi) ko ta hanyar `PATCH /api/providers/[id]` mai siffar JSON iri ɗaya. Mahimman bayanai:
 
 - **Haɗin kai-fadi vs takamaiman samfuri:** `maxConcurrent` ya kasance rufin da aka raba haɗin haɗin gwiwa. Lokacin da aka yi amfani da duka biyun, ana samun duka kofofin biyu ta atomatik a cikin kofa guda ɗaya (`global → provider → account → model`); ingantacciyar ɗabi'a ita ce mafi tsananin ƙayyadaddun aiki.
-- **Daidaitaccen maɓalli na ƙirar ƙira:** maɓalli shine ƙirar ƙirar da aka aika zuwa ga mai aiwatarwa bayan ƙaddamar da ƙudurin — kullum dandali samfurin id na sama (`glm-5`), ba sunan `provider/model` na abokin ciniki ba (`zai/glm-5` bai dace da `glm-5` ba). Ma'auni sune rufin buƙatun ƙididdiga masu inganci.
-- **Layin gida, babu ganowa:** wuce haddi na buƙatun layi a cikin gida tare da ilimin tauhidi queue/timeout (nau'in kuskuren shigar `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` ). OmniRoute baya ganowa ko fahimtar manufofin sama — yana aiwatar da madaidaicin silin da mai aiki ya daidaita. Cikakken Ƙofar ƙira ba zai taɓa kashe mai badawa ba kuma baya haifar da kulle samfurin dindindin; Halin 429/cooldown/fallback na sama ya kasance kuskuren baya.
-- **Haɗin kai-tsaye, iyakar-tsari:** iyakoki suna kowane haɗin bayanai kuma ana riƙe su a cikin ƙwaƙwalwar ajiya, don haka haɗin gwiwa biyu masu sake amfani da maɓallin API ɗaya na sama ba sa daidaitawa da juna.
-- **Ba a daidaita shi yana nufin mara canzawa:** ƙetare taswirar (ko barin filin dashboard babu komai) baya ƙara kofa samfurin. Tsarin misali ba tare da tabbatar da kowane iyakar mai bada sabis na duniya ba:
+- **Daidaitaccen maɓalli na ƙirar ƙira:** maɓalli shine kirtani samfurin da aka wuce zuwa ga mai aiwatarwa bayan ƙaddamar da ƙudurin — kullum dandali samfurin id na sama (`glm-5`), ba sunan `provider/model` na abokin ciniki ba (`zai/glm-5` bai dace da `glm-5` ba). Dabi'u sune rufin buƙatun ƙididdiga masu inganci.
+- **Layin gida, babu ganowa:** wuce haddi na buƙatun layi a cikin gida tare da ilimin tarukan queue/timeout na yanzu (kurakurai shigar `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` ). OmniRoute baya ganowa ko fahimtar manufofin sama da — yana aiwatar da madaidaicin silin da mai aiki ya daidaita. Cikakken Ƙofar ƙira ba zai taɓa kashe mai bayarwa ba kuma baya haifar da kulle samfurin dindindin; Halin 429/cooldown/fallback na sama ya kasance kuskuren baya.
+- **Haɗin kai-tsaye, iyakar-tsari:** iyakoki suna ta kowace hanyar haɗin bayanai kuma ana riƙe su a cikin ƙwaƙwalwar ajiya, don haka haɗi biyu masu sake amfani da maɓallin API ɗaya na sama ba sa daidaitawa da juna.
+- **Ba a daidaita shi yana nufin mara canzawa:** ƙetare taswirar (ko barin filin dashboard babu komai) baya ƙara kofa samfurin. Tsarin misali ba tare da tabbatar da kowane iyaka na mai bada sabis na duniya ba:
 
 ```text
 glm-5=1
 glm-4.7=3
 ```
+
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Madaidaicin buƙatun yau da kullun (`rpd`)
+
+`rateLimitOverrides.rpd` ta faɗi yawan buƙatun taɗi da haɗin kai ke aikawa kowace rana. Saita shi a cikin tsarin haɗin kai (** Ƙididdigar ƙididdigewa ta wuce → RPD** ) ko ta hanyar API; `0` ko fili mara komai yana nufin babu hula:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Sake saita:** `rolling` (tsoho) yana ƙidaya sa'o'i 24 na ƙarshe; `fixed` yana fara sabuwar rana a `rpdResetTime` (UTC, tsoho `00:00`).
+- **Taga:** `rpdWindowHours` (1-24, tsoho 24) yana gajarta lokacin da hular ke rufewa. Rolling yana ƙidaya awanni da yawa baya. Kafaffen kirga tagogi na wannan tsayin daga `rpdResetTime` kuma yana farawa a can kowace rana: `5` daga `00:00` yana sake saiti a 05, 10, 15, 20 da 00 h.
+- **Abin da ya fi muhimmanci:** kowane yunƙurin taɗi da aka miƙa wa mai bayarwa, waɗanda suka gaza da kuma gwajin ƙirar dashboard sun haɗa. Buƙatar layin gida ya ƙi ya mayar da ramin sa.
+- **Na kafi:** haɗin yana samun `rate_limited_until` = sake saitinsa na gaba, kuma buƙatar ta tafi zuwa wani asusu ko haɗakar manufa. Ba tare da an bar kowa ba, abokin ciniki yana samun kuskuren iyaka. Ƙin gida ne: babu gazawar mai karyawa, babu kullewar ƙira.
+- **Canza hula** yana ɗaga dakatar da tsohon ya rubuta kuma ya kiyaye ƙirga. Ba a taɓa raguwa ko ɗaga tsayin sanyin da aka saita ta mai bayarwa.
+- **Sake farawa:** Ana adana ƙididdiga a cikin `key_value` (sunan sararin samaniya `rpdCounters`), an rubuta cikin daƙiƙa 15 kuma a kan rufewa.
 
 ### Serialization buƙatun rabon ƙima
 
@@ -382,11 +403,15 @@ Lokacin da aika rabon rabon rabon ya yi niyya ga haɗin gwiwa wanda ke bayyana t
 
 ### Combo cooldown-sanke sake gwadawa
 
-Ga kowane dabarun haɗin gwiwa (lokacin da aka kunna), buƙatun da zai ƙirƙira 429 don sanyin sanyi na SHORT yana jira shi kuma ya sake aikawa maimakon dawo da 429 — wannan ya rufe Gemini-class TPM/RPM windows (~ 60s sake gwadawa-bayan) akan haɗaɗɗun samfura da yawa, misali duka biyun iyakacin adadin 2-mo. An yi iyaka da `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) a ciki** Saituna → Resilience** . Ba ya jira a kan `quota_exhausted` (a kulle har zuwa tsakar dare) ko dalilai na auth/not-found. Tare da saita `comboTimeoutMs`, jiran da ba zai iya gamawa ba kafin wannan wa'adin ba zai fara ba (#18998): haduwar ta amsa lokaci guda tare da amsawar tasha maimakon `COMBO_TIMEOUT` 504.
+Ga kowane dabarun haɗaka banda zagaye-robin, fusion da bututu (lokacin da aka kunna), buƙatun da zai ƙirƙira 429 don sanyin sanyi na SHORT yana jira shi kuma ya sake aikawa maimakon dawo da 429 — wannan ya rufe Gemini-class TPM/RPM windows (~ 60s sake gwadawa-bayan bugu) akan nau'ikan nau'ikan nau'ikan nau'ikan nau'ikan nau'ikan nau'ikan biyu. iyakar ƙimar kowane samfuri. An yi iyaka da `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) a ciki** Saituna → Resilience** ; `COMBO_COOLDOWN_WAIT_*` env vars saita abubuwan da suka dace har sai an adana ƙima a wurin. Ba ya jira a kan `quota_exhausted` (a kulle har zuwa tsakar dare) ko dalilai na auth/not-found. Tare da saita `comboTimeoutMs`, jiran da ba zai iya gamawa ba kafin wannan wa'adin ba zai fara ba (#18998): haduwar ta amsa lokaci guda tare da amsawar tasha maimakon `COMBO_TIMEOUT` 504.
 
-Combo na iya ficewa da `config.comboCooldownWaitEnabled: false`. `false` na zahiri ne kawai ya hana waɗannan jiragerun haɗin gwiwa (bayan aika sanyi da aika circuit-open/model-lock kafin a aika) da tsawaita lokacin-kudin kasafin kuɗin su. Bace ko `true` yana kiyaye manufofin duniya; `true` ba zai iya kunna jiran naƙasasshen duniya ba. Har yanzu `targetTimeoutMs` bayyananne yana nasara. Wannan ficewar ba zai canza keɓantaccen ɗan ƙasa-Codex turn-pin pre-dispatch jira.
+Maƙasudin wanda kulle-kulle ya ƙare yayin da maƙasudin a hankali ke ƙi ya riga ya zama kyauta, don haka haɗakar ta fara ƙarin zagaye lokaci guda maimakon jiran mai hankali. Ƙarin zagaye baya ƙidaya zuwa `maxAttempts`, amma kiransa yana ƙidaya zuwa `maxGlobalAttempts`. Idan ya gaza, jira na gaba shine makasudin da har yanzu aka kulle lokacin da aka fara, kuma jira yana ƙidaya. Babu ƙarin zagaye lokacin da ba a yarda ba, ko lokacin da `comboTimeoutMs` ya bar ƙasa kaɗan fiye da zagaye na ƙarshe da aka ɗauka.
 
-Ƙofar guda ɗaya tana rufe harafin da aka riga aka aika (#16319): lokacin da aka tsallake kowane maƙasudi na haɗakarwa kafin a yi kowane ƙoƙari saboda samfurinsa yana zaune a cikin ɗan gajeren kulle-kulle, hanyar yunƙurin sifiri yana jiran kullewa a ƙarƙashin rufin guda ɗaya kuma a sake aikawa, maimakon amsa `503 ALL_TARGETS_SKIPPED` mara alama. Lokacin da ba a ba da izinin jira ba (rufi, ƙoƙari ko ƙarancin kasafin kuɗi, ko fasalin a kashe), haɓaka martanin tasha zuwa `429 rate_limit_error` ɗauke da `retry_after` / `reset_at` daga farkon ƙarshen kullewa na wucin gadi; ƙididdiga, auth da makullan da ba a samo su ba suna kiyaye alamar-kasa 503.
+Round-robin har yanzu yana amfani da wannan jira don juyowar Codex na asali wanda aka liƙa zuwa haɗi ɗaya.
+
+Combo na iya ficewa da `config.comboCooldownWaitEnabled: false`. `false` na zahiri ne kawai ya hana waɗannan jiragerun haɗin gwiwa (bayan aika sanyi da aika circuit-open/model-lock kafin a aika) da tsawaita lokacin-kudin kasafin kuɗin su. Bace ko `true` yana kiyaye manufofin duniya; `true` ba zai iya kunna jiran naƙasasshen duniya ba. Har yanzu `targetTimeoutMs` bayyananne yana nasara. Wannan ficewar ba zai canza keɓantaccen ɗan-bakin-bakin-bakin juya-filin jiran aika jira.
+
+Ƙofar guda ɗaya tana rufe harafin da aka riga aka aika (#16319): lokacin da aka tsallake kowane maƙasudi na haɗakarwa kafin a yi kowane ƙoƙari saboda samfurinsa yana zaune a cikin ɗan gajeren kulle-kulle, hanyar yunƙurin sifiri yana jiran kullewa a ƙarƙashin rufin guda ɗaya kuma a sake aikawa, maimakon amsa `503 ALL_TARGETS_SKIPPED` mara alama. Lokacin da ba a ba da izinin jira ba (rufi, ƙoƙari ko ƙarancin kasafin kuɗi, ko fasalin a kashe), haɓaka martanin tasha zuwa `429 rate_limit_error` ɗauke da `retry_after` / `reset_at` daga farkon ƙarshen kullewa na wucin gadi; ƙididdiga, auth da makullin da ba a samo su ba suna kiyaye alamar-kasa 503.
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -697,11 +722,11 @@ Ana kula da masu bayarwa a cikin `EGRESS_BUCKETED_LOCK_PROVIDERS` (iyalin buɗa�
 
 ## Wasu Fasalolin Juriya
 
-- **22 dabarun kwatance** (fififi, ma'auni, zagaye-robin, mahallin-relay, cika-farko, p2c, bazuwar, mafi ƙarancin amfani, ingantaccen farashi, sake saiti-sane, sake saiti-taga, ƙarewa-farko, ɗakin kai, ƙididdiga-nauyin, m-bazuwar, auto, lkgp, mahallin-gyara, haɓakar cache, — [AUTO-COMBO.md](../routing/AUTO-COMBO.md), fusion)
+- **22 dabarun sarrafa hanya** (fififi, ma'auni, zagaye-robin, mahallin-relay, cika-farko, p2c, bazuwar, mafi ƙarancin amfani, ingantaccen farashi, sake saiti-sane [AUTO-COMBO.md](../routing/AUTO-COMBO.md) sake saiti-taga, ƙarewa-farko, ɗakin kai, ƙididdiga-nauyin, m-bazuwar, auto, lkgp, mahallin-gyara, ingantaccen cache, — zvline, fusion)
 - **Sake saiti-sanarwa kwatance** (v3.8.0) — tana ba da fifikon haɗin kai ta lokacin sake saitin keɓaɓɓu.
-- **Lalacewar yanayin bango** Martanin — API `background: true` ya ƙasƙanta don daidaitawa tare da faɗakarwa.
+- **Lalacewar yanayin bango** — buƙatun Responses API da ke wucewa ta Ƙarshen Taɗi ya rasa `background: true` kuma ya gama aiki tare, tare da faɗakarwa a cikin log ɗin. Masu samarwa da ke amfani da Responses API kai tsaye ba su goyi bayan sa ba tukuna: duba [Shirya matsala](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Gano iyakacin kayan aiki mai ƙarfi** — yana mayar da baya ga masu samarwa lokacin da iyakokin kayan aiki suka buga.
-- **Komawar gaggawa** — sarrafawa ta `OMNIROUTE_EMERGENCY_FALLBACK`; masu aiki zasu iya ƙetare shi daga shafin Tutoci ba tare da sake farawa ba. Makasudin haduwa da bincike mai sarrafa kansa (gwajin asusun dashboard, gwajin rayuwa mai rai, kimantawa) ba za su taɓa ɗauka ba, don haka gwaji yana ba da rahoton kuskuren asusun da aka gwada.
+- **Komawar gaggawa** — sarrafawa ta `OMNIROUTE_EMERGENCY_FALLBACK`; masu aiki zasu iya soke shi daga shafin Tutoci ba tare da sake farawa ba. Makasudin haduwa da bincike mai sarrafa kansa (gwajin asusun dashboard, gwajin rayuwa mai rai, kimantawa) ba za su taɓa ɗauka ba, don haka gwaji yana ba da rahoton kuskuren asusun da aka gwada.
 
 ---
 

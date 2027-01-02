@@ -85,23 +85,25 @@ description: "Կառավարեք մատակարարների կապերը՝ ավ�
 
 ---
 
-## REST API-ի հայտնաբերում
+## REST API Բացահայտում
 
-| Վերջնակետ                    | Մեթոդ | Նկարագրություն                                                           | Նույնականացում |
-| :--------------------------- | :---- | :----------------------------------------------------------------------- | :------------- |
-| `/api/agent-skills`          | GET   | Կատալոգի ցանկ (ըստ ցանկության՝ `?category=api\|cli\|config&area=<area>`) | չկա            |
-| `/api/agent-skills/{id}`     | GET   | Ստանալ առանձին հմտության մետատվյալները                                   | չկա            |
-| `/api/agent-skills/{id}/raw` | GET   | Ստանալ SKILL.md-ը որպես `text/markdown`                                  | չկա            |
-| `/api/agent-skills/coverage` | GET   | Ծածկույթի վիճակագրություն (քանի SKILL.md ֆայլ կա)                        | չկա            |
-| `/api/agent-skills/generate` | POST  | Գործարկել գեներատորը (dryRun/prune/onlyIds)                              | կառավարում     |
+| Վերջնակետ                    | Մեթոդ | Նկարագրություն                                                            | Հաստատություն |
+| :--------------------------- | :---- | :------------------------------------------------------------------------ | :------------ |
+| `/api/agent-skills`          | GET   | Ցուցակի կատալոգ (ըստ ցանկության `?category=api\|cli\|config&area=<area>`) | կառավարում    |
+| `/api/agent-skills/{id}`     | GET   | Ստացեք մեկ հմտության մետատվյալներ                                         | կառավարում    |
+| `/api/agent-skills/{id}/raw` | GET   | Բերել SKILL.md որպես `text/markdown`                                      | կառավարում    |
+| `/api/agent-skills/coverage` | GET   | Ծածկույթի վիճակագրություն (քանի SKILL.md ֆայլ կա)                         | կառավարում    |
+| `/api/agent-skills/generate` | POST  | Ձկան գեներատոր (dryRun/prune/onlyIds)                                     | կառավարում    |
 
-Օրինակ՝ ցուցադրել API-ի բոլոր հմտությունները.
+Երբ վահանակի մուտքն անջատված է, GET չորս երթուղիները բաց են, և `generate` դեռ պահանջում է նույնականացում: Երբ մուտքը միացված է, ավելացրեք `-H "Authorization: Bearer YOUR_KEY"` այս ուղեցույցի `GET /api/agent-skills` օրինակներին՝ API ստեղնով, որն ունի `manage` շրջանակ: GitHub օրինակը բանալի կարիք չունի: Բանալին ուղարկեք այլ մեքենայի միայն HTTPS ով:
+
+Օրինակ — թվարկեք բոլոր API հմտությունները.
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Օրինակ՝ ստանալ մեկ SKILL.md.
+Օրինակ — բեռնել մեկ SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ A2A-ի `list-capabilities` հմտությունը վերադարձնում է 45
 | `omni-sync-cloud`      | համաժամեցում-ամպ            | Ամպային համաժամեցում                    |
 | `omni-db-backups`      | db-backups                  | Տվյալների բազայի կրկնօրինակում          |
 | `omni-webhooks`        | վեբկեռիկներ                 | Webhook իրադարձությունների դիսպետչեր    |
-| `omni-mcp`             | mcp                         | MCP սերվեր (110 գործիք, 3 փոխադրում)    |
+| `omni-mcp`             | mcp                         | MCP սերվեր (stdio, SSE, HTTP հոսք)      |
 | `omni-agents-a2a`      | agents-a2a                  | A2A գործակալի արձանագրություն           |
 | `omni-version-manager` | տարբերակ-մենեջեր            | Տարբերակի և թարմացման կառավարում        |
 | `omni-inference`       | եզրակացություն              | Ուղղակի եզրակացություն / լրացումներ     |
@@ -212,10 +214,10 @@ A2A-ի `list-capabilities` հմտությունը վերադարձնում է 45
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Բացահայտում MCP միջոցով
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

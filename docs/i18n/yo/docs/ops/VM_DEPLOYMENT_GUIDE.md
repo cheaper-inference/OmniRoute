@@ -25,36 +25,36 @@
 
 ---
 
-## 1. Ṣètò VM náà
+## 1. Tunto VM
 
-### 1.1 Ṣẹ̀dá instance náà
+### 1.1 Ṣẹda apẹẹrẹ
 
-Lórí olùpèsè VPS tí o fẹ́:
+Lori olupese VPS ti o fẹ:
 
 - Yan Ubuntu 24.04 LTS
-- Yan ètò tó kéré jù (1 vCPU / 1 GB RAM)
-- Ṣètò ọ̀rọ̀ aṣínà root tó lágbára tàbí ṣètò kọ́kọ́rọ́ SSH
-- Ṣàkọsílẹ̀ **IP gbogbogbò** náà (fún àpẹẹrẹ, `203.0.113.10`)
+- Yan ero ti o kere julọ (1 vCPU / 1 GB RAM)
+- Ṣeto ọrọ igbaniwọle gbongbo to lagbara tabi tunto bọtini SSH
+- Akiyesi awọn** IP gbangba** (fun apẹẹrẹ, `203.0.113.10`)
 
-### 1.2 Sopọ̀ nípasẹ̀ SSH
+### 1.2 Sopọ nipasẹ SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Ṣe ìmúdójúìwọ̀n ètò náà
+### 1.3 Ṣe imudojuiwọn eto naa
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Fi Docker sílẹ̀
+### 1.4 Fi sori ẹrọ Docker
 
 ```bash
-# Fi àwọn ohun tí ó gbára lé sílẹ̀
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Ṣàfikún ibi ìpamọ́ Docker oníṣẹ́
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Fi nginx sílẹ̀
+### 1.5 Fi sori ẹrọ nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Ṣètò Firewall (UFW)
+### 1.6 Tunto ogiriina (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (àtúndarí)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Ìmọ̀ràn**: Fún ààbò tó pọ̀ jù, dín ìráyè sí àwọn port 80 àti 443 kù sí àwọn IP Cloudflare nìkan. Wo abala [Ààbò Ìpele Gíga](#advanced-security).
+> **Imọran** : Fun aabo ti o pọju, fi ihamọ 80 ati 443 si Cloudflare IPs nikan. Apakan [Aabo To ti ni ilọsiwaju](#6-advanced-security) tunto awọn adirẹsi aṣoju igbẹkẹle ni nginx, ṣugbọn ko ni ihamọ iraye si awọn ebute oko oju omi wọnyi. Waye ihamọ ogiriina yẹn lọtọ.
 
 ---
 

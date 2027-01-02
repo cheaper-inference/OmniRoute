@@ -12,24 +12,25 @@ Problemas comuns e soluções para o OmniRoute.
 
 ---
 
-## Referência Rápida
+## Referência rápida
 
-**É a primeira vez que utiliza o OmniRoute?** Comece aqui — estas soluções resolvem 90% dos problemas:
+**Novo no OmniRoute?** Comece aqui — estes resolvem 90% dos problemas:
 
-| Vejo esta mensagem            | O que significa                                   | O que fazer                                                                                    |
-| ----------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| "Can't connect"               | O OmniRoute não está em execução                  | Execute `omniroute` ou `docker restart omniroute`                                              |
-| "Invalid API key"             | A sua chave está errada ou expirou                | Copie novamente a chave a partir do site do fornecedor                                         |
-| "Rate limit exceeded"         | Está a enviar demasiados pedidos                  | Aguarde 1 minuto ou utilize `model: "auto"` para uma alternativa automática                    |
-| "Quota exceeded"              | Esgotou a sua quota gratuita/paga                 | Ligue mais fornecedores ou utilize fornecedores gratuitos (Kiro, Pollinations)                 |
-| "Slow responses"              | O fornecedor está ocupado ou muito distante       | Utilize `model: "auto/fast"` ou ligue um fornecedor mais rápido (Groq, Cerebras)               |
-| "Wrong provider used"         | `auto` escolheu um fornecedor diferente           | É normal! `auto` escolhe o melhor. Force um fornecedor específico com `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"             | O fornecedor está indisponível                    | Aguarde e tente novamente ou utilize `model: "auto"` para mudar de fornecedor                  |
-| "401 Unauthorized"            | As suas credenciais estão erradas                 | Verifique a sua chave de API ou volte a autenticar-se com OAuth                                |
-| "omniroute is not recognized" | Faltam módulos globais do node no PATH do Windows | Adicione o prefixo global do npm ao PATH do Windows. Encontre-o com `npm config get prefix`.   |
-| "429 Too Many Requests"       | Foi aplicado um limite de pedidos                 | Aguarde 1 minuto ou ligue mais fornecedores                                                    |
+| Eu vejo isso                  | O que significa                                   | O que fazer                                                                                          |
+| ----------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| "Não é possível ligar"        | OmniRoute não está a funcionar                    | Execute `omniroute` ou `docker restart omniroute`                                                    |
+| "Chave API inválida"          | A sua chave está errada ou expirou                | Copie novamente a chave do site do fornecedor                                                        |
+| "Limite de taxa excedido"     | Está enviando muitas solicitações                 | Aguarde 1 minuto ou use `model: "auto"` para fallback automático                                     |
+| "Cota excedida"               | Esgotou a sua cota free/paid                      | Ligue mais fornecedores ou utilize fornecedores gratuitos (Kiro, polinizações)                       |
+| "Respostas lentas"            | O prestador está ocupado ou distante              | Utilize `model: "auto/fast"` ou ligue um fornecedor mais rápido (Groq, Cerebras)                     |
+| "Fornecedor errado usado"     | `auto` escolheu um fornecedor diferente           | Isso é normal! `auto` escolhe o melhor. Forçar um fornecedor específico com `model: "openai/gpt-4o"` |
+| "502 Bad Gateway"             | O fornecedor está fora do ar                      | Aguarde e tente novamente ou use `model: "auto"` para mudar de fornecedor                            |
+| "401 não autorizado"          | As suas credenciais estão erradas                 | Verifique a sua chave API ou reautentique com OAuth                                                  |
+| "omniroute não é reconhecido" | Windows PATH está em falta na pasta global do npm | Adicione essa pasta ao PATH. Veja [os passos](#windows-omniroute-is-not-recognized).                 |
+| Esqueci-me da senha do painel | A palavra-passe não pode ser lida novamente       | Defina um novo no terminal. Veja [os passos](#forgot-the-dashboard-password).                        |
+| "429 muitas solicitações"     | Taxa limitada                                     | Aguarde 1 minuto ou ligue mais fornecedores                                                          |
 
-**Continua com problemas?** Consulte abaixo a [resolução de problemas detalhada](#detailed-troubleshooting) ou peça ajuda no [Discord](https://discord.gg/U47eFqAXCn).
+**Ainda preso?** Veja a [resolução de problemas detalhada](#detailed-troubleshooting) abaixo ou pergunte no [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Para aumentar o limiar, guarde um valor mais elevado em `/dashboard/settings/adv
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Avisos de npm install (ERESOLVE / peer / deprecated)
+## Avisos npm install (ERESOLVE / peer / obsoleto)
 
-Ao executar `npm install -g omniroute`, poderá ver uma grande quantidade de avisos, como `npm warn ERESOLVE`, notificações de dependências peer e mensagens `deprecated`. **Estes avisos são esperados e inofensivos.** A instalação foi bem-sucedida se vir `added <N> packages` no resultado.
+Ao instalar OmniRoute com npm, poderá ver uma parede de avisos como `npm warn ERESOLVE`, avisos de dependência de pares e mensagens `deprecated`.** Estes são esperados e inofensivos.** A sua instalação foi bem-sucedida se vir `added <N> packages` na saída.
 
-Para suprimir os avisos de resolução de dependências peer, utilize a forma de instalação suportada pelo OmniRoute:
+Para suprimir os avisos de resolução de dependências de peer, adicione `--legacy-peer-deps` ao comando de instalação:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` suprime apenas as notificações de `ERESOLVE` e de dependências peer. As notificações de descontinuação permanecem visíveis porque provêm de pacotes transitivos de terceiros; não indicam que a instalação falhou.
+`--legacy-peer-deps` suprime apenas os avisos `ERESOLVE` e de dependência de pares. Os avisos de descontinuação permanecem visíveis porque provêm de pacotes transitivos de terceiros; não indicam que a instalação falhou.
 
-Os avisos devem-se a intervalos desatualizados de dependências peer em pacotes de terceiros que o OmniRoute não controla:
+Os avisos provêm de intervalos obsoletos de dependência de pares em pacotes de terceiros OmniRoute não controla:
 
-1. **`marked-terminal` requer `marked >=1 <16`, mas foi encontrado `marked@18`** — na prática, funciona corretamente; o intervalo peer do projeto original está apenas desatualizado.
-2. **`deprecated prebuild-install@7.1.3`** — um auxiliar transitivo para obtenção de binários nativos. Não é
-   utilizado para instalar a ligação de transporte `wreq-js` fixada e não indica que a configuração
-   do transporte do fornecedor de cookies web tenha falhado.
+1. **`marked-terminal` quer `marked >=1 <16`, encontrou `marked@18`** — funciona bem na prática; o intervalo de pares upstream está obsoleto.
+2. **`deprecated prebuild-install@7.1.3`** — um auxiliar de pesquisa binário nativo transitivo. Não é utilizado para instalar a ligação de transporte `wreq-js` fixada e não indica que a configuração do transporte do fornecedor de cookies web falhou.
 
-**Não é necessária qualquer ação** — os avisos não podem ser completamente silenciados sem criar forks dos pacotes originais.
+**Nenhuma ação necessária** Os avisos — não podem ser totalmente silenciados sem bifurcar os pacotes upstream.
 
 ---
 
@@ -144,20 +143,97 @@ O checkout bloqueia os ganchos do ciclo de vida por defeito. `setup:dev` prepara
 
 ---
 
+## Windows: `omniroute` não é reconhecido
+
+A instalação foi concluída, mas Windows não procura na pasta onde o npm coloca os comandos globais.
+
+1. Mostre essa pasta:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Geralmente é `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Abra o menu Iniciar e pesquise** Editar variáveis de ambiente para a sua conta** . Selecione `Path` →** Editar** →** Novo** , cole a pasta e confirme.
+3. Abra um novo terminal. Os terminais que já estavam abertos mantêm o antigo `PATH`. Se utilizar o terminal VS Code, feche VS Code completamente e abra-o novamente.
+4. Confira:
+
+   ```bash
+   omniroute --version
+   ```
+
+Se ainda não for encontrado, execute `npm list -g omniroute`. Uma lista vazia significa que a instalação não foi concluída, por isso execute novamente o [comando de instalação](#npm-install-scripts-blocked-warning-global-install).
+
+### PowerShell diz que "a execução de scripts está desativada neste sistema"
+
+npm e `omniroute` iniciam através de ficheiros de script em PowerShell e Windows PowerShell bloqueia ficheiros de script por defeito. Em vez disso, execute os mesmos comandos na linha de comandos: abra o menu Iniciar, escreva `cmd` e prima Enter. Não precisa de alterar a política de segurança.
+
+---
+
+## Esqueci-me da senha do painel
+
+OmniRoute armazena apenas um hash da palavra-passe na sua base de dados, pelo que não pode ler a palavra-passe antiga. Pode definir um novo com pelo menos 8 caracteres. Os seus fornecedores, chaves API e palavras-passe permanecem como estão. Após a reposição, o painel solicita o login e aceita a nova palavra-passe, mesmo que o login tenha sido desativado ou apenas tenham sido permitidas palavras-passe.
+
+Se ainda sabe a palavra-passe e apenas deseja alterá-la, use** Configurações** →** Segurança** no painel.
+
+Execute o comando para a sua instalação e introduza a nova palavra-passe duas vezes. Alguns segundos depois, pode fazer login com ele. Normalmente não precisa de reiniciar OmniRoute, embora o comando o sugira. Se a página de início de sessão disser "Muitas tentativas falhadas", aguarde 15 minutos ou reinicie OmniRoute e entre. Se recusar a nova palavra-passe, consulte [A nova palavra-passe não funciona](#the-new-password-does-not-work).
+
+### npm ou fonte
+
+Execute isto no computador onde OmniRoute está instalado:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Com o contentor em execução, execute-o no computador que o aloja. Substitua `omniroute` se o seu contentor tiver outro nome:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+A imagem inclui este comando a partir da v3.8.57. Se vir `Cannot find module`, a sua imagem é mais antiga: atualize-a e execute o comando novamente.
+
+### Aplicação de desktop
+
+A aplicação não instala o comando `omniroute`, pelo que o npx faz o download do mesmo. Necessita de uma [versão Node.js compatível](#nodejs-compatibility) no mesmo computador e o primeiro download pode demorar vários minutos. Execute isto num terminal e responda `y` se o npx solicitar a instalação do pacote:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Base de dados não encontrada"
+
+O comando procura na mesma pasta de dados do servidor e da aplicação de ambiente de trabalho, e a mensagem mostra qual deles. Se iniciar OmniRoute com um `DATA_DIR` personalizado, defina o mesmo `DATA_DIR` no terminal antes de executar o comando. Na aplicação de desktop, o** Esqueceu-se da sua senha?** página mostra a pasta que ela utiliza.
+
+### A nova palavra-passe não funciona
+
+- Se o seu painel apenas aceitar o login OIDC, uma nova palavra-passe não irá alterar isso. Faça login com OIDC.
+- Se o registo de arranque OmniRoute mostrar `Driver: sql.js`, pare OmniRoute, execute novamente o comando e inicie OmniRoute. Com este controlador, o servidor em execução mantém a base de dados na memória e pode gravar a palavra-passe antiga de volta.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web e Playwright Chromium
+## Gemini Web e Playwright cromo
 
-Se um pedido do Gemini Web devolver `503` com uma mensagem a indicar que o Playwright Chromium não está instalado, o pacote npm está presente, mas falta o binário do navegador. O Playwright mantém deliberadamente as transferências dos navegadores separadas da instalação do pacote npm, pelo que esta resposta é esperada até o navegador ser instalado.
+Para `gemini-web` e `gweb`, OmniRoute mapeia um esforço de raciocínio eficaz de `xhigh` ou `max` para `high` após a aplicação do orçamento de pensamento e das regras de carga útil. Se estas definições reduzirem ou removerem o esforço, esta escolha ainda terá precedência. Outros controlos não suportados podem ainda produzir `400 unsupported_control_for_provider`.
 
-Para uma instalação global do npm, instale o Chromium a partir do diretório do pacote OmniRoute, para que a cache do navegador pertença à mesma instalação do Playwright:
+Por predefinição, este esforço ativa o Extended Thinking. Para selecionar o nível de pensamento Baixo, Médio ou Alto, defina `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` e reinicie OmniRoute. O nível pode vir do esforço de raciocínio, de um orçamento de reflexão ou de um sufixo `-low`, `-medium` ou `-high` no ID do modelo. Se a conta não oferecer o nível ou OmniRoute não o conseguir confirmar na página Gemini, o pedido irá devolver `400`. O menu de níveis ainda não foi verificado numa conta ativa, por isso desative novamente a opção se os seus pedidos começarem a falhar.
+
+Se um pedido Gemini Web retornar `503` com uma mensagem a informar que Playwright Chromium não está instalado, o pacote npm está presente, mas o binário do browser está em falta. Playwright mantém deliberadamente os downloads do browser separados da instalação do pacote npm, pelo que esta resposta é esperada até que o browser seja instalado.
+
+Para uma instalação global do npm, instale o Chromium a partir do directório do pacote OmniRoute de modo a que a cache do browser pertença à mesma instalação Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Reinicie o OmniRoute após a instalação e, em seguida, volte a tentar o pedido do Gemini Web. Se executar o OmniRoute a partir de uma imagem Docker, utilize a imagem `-web` (ou o alvo de compilação `runner-web`), que inclui o Chromium e as respetivas dependências; a imagem base não os inclui.
+Reinicie OmniRoute após a instalação e tente novamente o pedido Gemini Web. Se executar OmniRoute a partir de uma imagem Docker, utilize a imagem `-web` (ou o destino de compilação `runner-web` ), que agrupa o Chromium e as suas dependências; a imagem base não.
 
 ---
 
@@ -187,7 +263,7 @@ Reinicie o OmniRoute após a instalação e, em seguida, volte a tentar o pedido
 
 **Este é um falso positivo. Nada está infetado e não é necessária qualquer ação.**
 
-O Avast e AVG executam uma heurística que sinaliza ficheiros plain-text/Markdown contendo muitos links que parecem pedidos HTTP. OmniRoute de `README.md` é enviado dentro do pacote npm (está listado em `package.json` → `files`), depois chega a `node_modules/omniroute/README.md` numa instalação global — e contém ~ 15 `http://localhost:20128/...` exemplos (os endpoints MCP HTTP/SSE, os A2A `.well-known` URL e `curl` snippets). Esta densidade de ligação é suficiente para desarmar a heurística.
+O Avast e AVG executam uma heurística que sinaliza ficheiros plain-text/Markdown contendo muitos links que se parecem com pedidos HTTP. OmniRoute de `README.md` é enviado dentro do pacote npm (está listado em `package.json` → `files`), depois chega a `node_modules/omniroute/README.md` numa instalação global — e contém ~ 15 `http://localhost:20128/...` exemplos (os endpoints MCP HTTP/SSE, os A2A `.well-known` URL e `curl` snippets). Esta densidade de ligação é suficiente para desarmar a heurística.
 
 Se isto começou recentemente: o ficheiro não mudou em espécie. O README aumentou a sua tabela de endpoints (MCP HTTP + SSE + A2A foram adicionados) e mais exemplos `curl`, o que o levou para além do limite.
 
@@ -209,19 +285,22 @@ Os ficheiros sinalizados são partes de stock de dependências de código aberto
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` e `workerProcessEntry.js` — [Playwright](https://playwright.dev), a biblioteca de automatização do browser utilizada para o login do fornecedor na aplicação e para o chat no browser.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — a ligação nativa `wreq-js` fixada utilizada para HTTP com a impressão digital do navegador em fornecedores de cookies da web (`<arch>` é `x64` ou `arm64`).
 
-**Por que razão dispara:** o instalador Windows é** ainda não assinado por código** , portanto, um instalador NSIS não assinado tem reputação zero e a heurística comportamental é executada com agressão máxima. Combinado com um pacote DLL nativo e centenas de ficheiros `.js` escritos sob `%LOCALAPPDATA%\Programs\OmniRoute` (incluindo diretórios de pacotes com sufixo hash da compilação autónoma do Next.js ), isto é suficiente para desarmar a heurística. A assinatura do código está planeada; até pousar, novos lançamentos podem repetir isso.
+**Por que razão dispara:** o instalador Windows é** ainda não assinado por código** , portanto, um instalador NSIS não assinado tem reputação zero e a heurística comportamental é executada com agressão máxima. Combinado com um pacote DLL nativo e centenas de ficheiros `.js` escritos sob `%LOCALAPPDATA%\Programs\OmniRoute` (incluindo diretórios de pacotes com sufixo hash da compilação autónoma do Next.js ), isto é suficiente para desarmar a heurística. A assinatura do código está planeada; até aterrar, os novos lançamentos podem repetir isso.
 
 **O que fazer:**
 
 1. **Verifique o seu download primeiro** (descarta ficheiro adulterado). Cada versão publica `latest.yml`, cujo campo `sha512` (base64) cobre o instalador `OmniRoute.Setup.<version>.exe`. Em PowerShell, na pasta que contém o instalador:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   A saída deve corresponder `latest.yml` → `sha512`. Caso contrário, exclua o arquivo e baixe novamente apenas na [página de lançamentos GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
+   A saída deve corresponder `latest.yml` → `sha512`. Caso contrário, apague o ficheiro e descarregue novamente apenas na [página de lançamentos GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Restaurar eliminação +** — restaura os itens revertidos da quarentena e adiciona uma exclusão para `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Configurações → Ameaças e Exclusões) e, em seguida, reinstale.
-3. **Reportar o falso positivo** — <https://opentip.kaspersky.com/>. Os relatórios FP enviados pelo usuário aceleram genuinamente a inclusão na lista de permissões.
+3. **Reportar o falso positivo** — <https://opentip.kaspersky.com/>. Os relatórios FP enviados pelo utilizador aceleram genuinamente a inclusão na lista de permissões.
 
 ---
 
@@ -242,12 +321,14 @@ Os ficheiros sinalizados são partes de stock de dependências de código aberto
 **Corrigir:**
 
 1. Instale uma versão Node.js LTS compatível (recomendado: Node.js 24. x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verifique a sua versão: `node --version` deve mostrar `v24.0.0` ou mais recente na linha 24. LTS
-3. Reinstale OmniRoute: `npm install -g omniroute`
+3. Reinstale OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Reinicie: `omniroute`
 
 > **Versões seguras suportadas:** `>=22.22.2 <23` ou `>=24.0.0 <27`. Node.js 24. x LTS (Krypton) e Node.js 26 são totalmente suportados.
@@ -387,36 +468,38 @@ consulte [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Problemas do Docker
+## Problemas Docker
 
-### IPv6 do Docker / Reposição da Ligação
+### Docker IPv6 / Reposição de ligação
 
 <a name="docker-ipv6"></a>
 
-**Sintomas:** `curl http://localhost:20128/v1/models` devolve `curl: (56) Recv failure: Connection reset by peer`. O dashboard e os endpoints sem autenticação funcionam, mas os endpoints autenticados falham — parece um problema de autenticação, mas não é.
+**Sintomas:** `curl http://localhost:20128/v1/models` retorna `curl: (56) Recv failure: Connection reset by peer`. O painel e os endpoints não autenticados funcionam, mas os endpoints autenticados falham — parece um problema de autenticação, mas não é.
 
-**Causa:** `docker run -p 20128:20128` publica tanto em `0.0.0.0` (IPv4) como em `::` (IPv6), mas o processo dentro do contentor escuta apenas em IPv4. Em hosts onde `localhost` é resolvido primeiro para `::1`, a ligação chega à porta IPv6 publicada sem um processo de escuta por trás → reposição da ligação.
+**Causa:** `docker run -p 20128:20128` publica em `0.0.0.0` (IPv4) e `::` (IPv6), mas o processo dentro do contentor apenas escuta em IPv4. Nos hosts em que `localhost` resolve para `::1` primeiro, a ligação chega à porta publicada do IPv6 sem qualquer listener por trás da reposição da ligação →.
 
-**Correção:**
+**Corrigir:**
 
-1. **Diagnóstico rápido:** Execute `curl -4 http://localhost:20128/v1/models`. Se funcionar com `-4`, mas falhar sem essa opção, existe uma incompatibilidade na associação IPv6.
-2. **Correção permanente:** Associe explicitamente ao IPv4 utilizando `-p 127.0.0.1:20128:20128` no comando `docker run`:
+1. **Diagnóstico rápido:** Execute `curl -4 http://localhost:20128/v1/models`. Se funcionar com `-4`, mas falhar sem, terá uma incompatibilidade de ligação IPv6.
+2. **Correção permanente:** Ligue explicitamente ao IPv4 usando `-p 127.0.0.1:20128:20128` no comando `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Isto força a associação ao IPv4 e também evita expor o proxy em todas as interfaces do host.
+
+   Isto força a ligação IPv4 e também evita a exposição do proxy em todas as interfaces do host.
 
 ---
 
-### A Ferramenta CLI Aparece como Não Instalada
+### A ferramenta CLI mostra não instalado
 
-1. Verifique os campos do runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Para o modo portátil: utilize o destino de imagem `runner-cli` (CLIs incluídas)
-3. Para o modo de montagem do host: defina `CLI_EXTRA_PATHS` e monte o diretório de binários do host como só de leitura
-4. Se `installed=true` e `runnable=false`: o binário foi encontrado, mas falhou na verificação de estado
+1. Verifique os campos de tempo de execução: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Para o modo portátil: utilize o destino de imagem `runner-cli` (pacote CLIs)
+3. Para o modo de montagem de host: defina `CLI_EXTRA_PATHS` e monte o diretório bin do host como de leitura apenas
+4. Se `installed=true` e `runnable=false`: binário foi encontrado, mas falhou a verificação de integridade
 
-### Validação Rápida do Runtime
+### Validação Rápida do Tempo de Execução
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -493,18 +576,18 @@ Se um fornecedor entrar repetidamente no estado OPEN:
 
 ---
 
-## Problemas de Transcrição de Áudio
+## Problemas de transcrição de áudio
 
 ### Erro "Modelo não suportado"
 
-- Utilize um ID de modelo cujo primeiro segmento corresponda a um fornecedor para o qual tenha credenciais (`openai/whisper-1`, `openrouter/deepgram/nova-3`). A utilização direta de `deepgram/nova-3` requer uma chave nativa da Deepgram.
-- Confirme que o fornecedor está ligado em **Painel → Fornecedores**
+- Utilize um ID de modelo cujo primeiro segmento seja um fornecedor para o qual tenha credenciais (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) ou um que outro fornecedor ligado também liste.
+- Verifique se o fornecedor está ligado em** Fornecedores de painel →**
 
-### A transcrição está vazia ou falha
+### A transcrição retorna vazia ou falha
 
 - Verifique os formatos de áudio suportados: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Confirme que o tamanho do ficheiro está dentro dos limites do fornecedor (normalmente < 25 MB)
-- Verifique a validade da chave de API no cartão do fornecedor
+- Verifique se o tamanho do ficheiro está dentro dos limites do fornecedor (normalmente < 25 MB)
+- Verifique a validade da chave API do prestador no cartão do prestador
 
 ---
 
@@ -665,94 +748,94 @@ Pode ignorar esta secção se não executar pipelines de RAG ou de agentes por d
 
 ## Problemas conhecidos da v3.8.0
 
-Problemas específicos da versão v3.8.0 e as respetivas soluções alternativas atuais. Se uma correção for incluída num patch posterior, a entrada será atualizada ou removida.
+Problemas específicos da versão v3.8.0 e as suas soluções alternativas atuais. Se uma correção chegar num patch posterior, a entrada será atualizada ou removida.
 
-### Falhas de autenticação da CLI do Devin
+### falhas de autenticação Devin CLI
 
 **Sintomas:**
 
-- "CLI do Devin não encontrada" ou "falha na autenticação" ao invocar ferramentas suportadas pelo Devin
-- A verificação da CLI em tempo de execução apresenta `installed=false`
+- "Devin CLI não encontrado" ou "falha de autenticação" ao invocar ferramentas apoiadas por Devin
+- relatórios de verificação de tempo de execução CLI `installed=false`
 
 **Causas:**
 
 - `CLI_DEVIN_BIN` aponta para um caminho que não existe
-- A CLI do Devin não está instalada no anfitrião
+- Devin CLI não está instalado no host
 
-**Correção:**
+**Corrigir:**
 
-1. Instale a CLI do Devin para a sua plataforma
-2. Defina `CLI_DEVIN_BIN=/usr/local/bin/devin` (ou o caminho real) no ficheiro `.env`
-3. Reinicie o OmniRoute e volte a testar em **Painel → Ferramentas da CLI**
+1. Instale o Devin CLI para a sua plataforma
+2. Defina `CLI_DEVIN_BIN=/usr/local/bin/devin` (ou o caminho real) em `.env`
+3. Reinicie OmniRoute e teste novamente de** Ferramentas do painel → CLI**
 
-### Período de espera do modelo bloqueado (reposição manual)
+### Recarga do modelo bloqueada (reposição manual)
 
 **Sintomas:**
 
-- Um modelo permanece listado como estando em período de espera mesmo depois de o prazo de expiração ter terminado
-- Os pedidos continuam a ignorar o modelo no encaminhamento por combinação, apesar de o carimbo de data e hora já estar no passado
+- Um modelo permanece listado em cooldown mesmo após o tempo de expiração ter passado
+- Os pedidos ainda ignoram o modelo no encaminhamento combinado, apesar do carimbo de data/hora estar no passado
 
 **Reposição manual:**
 
-- **Painel:** **Definições → Períodos de espera dos modelos** → clique em **Reativar** no cartão afetado
+- **Painel:**** Configurações de arrefecimento do modelo →** clique →** Reativar** no cartão afetado
 - **API:** `DELETE /api/resilience/model-cooldowns` com cabeçalhos de autenticação de gestão
 
-### A ligação ao fornecedor Command Code falha com o erro 403
+### A ligação do fornecedor de código de comando falha com 403
 
 **Sintomas:**
 
-- Erro 403 ao testar a ligação ao fornecedor Command Code
-- O cartão do fornecedor apresenta "não autorizado" após uma nova adição
+- 403 ao testar a ligação do fornecedor de código de comando
+- O cartão do fornecedor mostra "não autorizado" após uma nova adição
 
-**Causa:** O fluxo OAuth não foi concluído (a chamada de retorno não foi recebida ou o token não foi guardado).
+**Causa:** O fluxo OAuth não foi concluído (retorno de chamada não recebido ou token não persistido).
 
-**Correção:**
+**Corrigir:**
 
-- Execute `omniroute providers` na CLI para reiniciar o fluxo OAuth, ou
-- Execute novamente o OAuth em **Painel → Fornecedores → Command Code → Voltar a ligar**
+- Execute `omniroute providers` do CLI para reactivar o fluxo OAuth, ou
+- Execute novamente OAuth de** Fornecedores → do painel Código de comando → → Reconnect**
 
-### O ModelScope devolve períodos de espera 429 agressivos
-
-**Sintomas:**
-
-- Períodos de espera muito curtos ou imediatos no ModelScope após uma pequena sequência de pedidos
-- O encaminhamento por combinação ignora o ModelScope mais cedo do que o esperado
-
-**Causa:** O ModelScope emite cabeçalhos `Retry-After` específicos do fornecedor. A v3.8.0 inclui tratamento dedicado para esses cabeçalhos, pelo que as versões anteriores os interpretam incorretamente como indicações genéricas de limites de utilização.
-
-**Correção:**
-
-- Certifique-se de que está a utilizar a v3.8.0 ou posterior
-- Verifique se a opção `useUpstream429BreakerHints` está ativada em **Definições → Resiliência**
-
-### OMNIROUTE_WS_BRIDGE_SECRET em falta em produção
+### ModelScope retorna cooldowns agressivos de 429
 
 **Sintomas:**
 
-- Erro 401 em todos os pedidos à ponte WebSocket Codex/Responses durante a execução num anfitrião de produção remoto
-- A negociação da ponte WebSocket termina imediatamente após a ligação
+- Tempos de espera muito curtos ou imediatos no ModelScope após uma pequena explosão de pedidos
+- O encaminhamento combinado ignora ModelScope antes do esperado
 
-**Causa:** A variável de ambiente `OMNIROUTE_WS_BRIDGE_SECRET` não está definida no ambiente de produção.
+**Causa:** ModelScope emite cabeçalhos `Retry-After` específicos do fornecedor. A v3.8.0 fornece uma manipulação dedicada para estes cabeçalhos, pelo que as versões mais antigas os interpretam erradamente como dicas genéricas de limite de taxa.
 
-**Correção:**
+**Corrigir:**
+
+- Certifique-se de que está na versão 3.8.0 ou posterior
+- Verifique se a comutação `useUpstream429BreakerHints` está ativada em** Configurações de resiliência →**
+
+### OMNIROUTE_WS_BRIDGE_SECRET em falta na produção
+
+**Sintomas:**
+
+- 401 em cada pedido de ponte Codex/Responses WebSocket ao executar num host de produção remoto
+- O handshake da ponte WebSocket fecha imediatamente após a ligação
+
+**Causa:** A var `OMNIROUTE_WS_BRIDGE_SECRET` env está em falta no ambiente de produção.
+
+**Corrigir:**
 
 1. Gere um segredo aleatório: `openssl rand -hex 32`
-2. Defina `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` no ambiente do servidor de produção (e em qualquer cliente que comunique com a ponte)
-3. Reinicie o OmniRoute
+2. Defina `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` no ambiente do servidor de produção (e qualquer cliente que comunique com a ponte)
+3. Reinicie OmniRoute
 
-### Responses API: modo em segundo plano degradado para síncrono
+### Responses API: `background: true` falha ou é ignorado
 
 **Sintomas:**
 
-- Aviso registado: `background mode degraded to synchronous`
-- Um pedido com `background: true` devolve uma resposta síncrona normal em vez de um identificador de tarefa em segundo plano
+- Um pedido `background: true` sem streaming falha com 502 numa ligação OpenAI, um endpoint de respostas personalizado ou um turno persistente do servidor de aplicações Codex
+- Outro fornecedor devolve uma resposta síncrona normal em vez de um identificador de trabalho em segundo plano; quando o pedido passa pelas conclusões do chat, o log mostra `BACKGROUND_DEGRADE provider=... model=...`
 
-**Causa:** A v3.8.0 degrada intencionalmente `background: true` na Responses API para execução síncrona, emitindo simultaneamente um aviso. A execução assíncrona completa em segundo plano será disponibilizada futuramente.
+**Causa:** OmniRoute ainda não suporta a execução em segundo plano. Rejeita a resposta inacabada devolvida por um fornecedor de respostas e remove `background` dos outros fornecedores.
 
-**Correção:**
+**Corrigir:**
 
-- Ajuste o cliente para efetuar a chamada sem `background`, ou
-- Aguarde por uma versão posterior que inclua o modo assíncrono completo em segundo plano (acompanhe o registo de alterações)
+- Envie o pedido com `stream: true` ou sem `background`
+- Não tente novamente o 502 automaticamente: o fornecedor pode ainda estar em execução e a cobrar a primeira tarefa
 
 ---
 

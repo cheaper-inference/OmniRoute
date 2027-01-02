@@ -64,7 +64,7 @@ Rovnako ako ostatné zoznamy na tejto stránke mení iba inzerciu: každé skryt
 
 ## Poskytovateľ v názvoch modelov (`catalogProviderInName`)
 
-Logická hodnota prihlásenia, predvolene `false`, pre klientov, ktorí zobrazujú iba `name` modelu, a preto nedokážu určiť, ku ktorému poskytovateľovi riadok smeruje (#20369, #4516). Keď je to `true`, `name` každého riadku poskytovateľa vo verejnom zozname končí na ` · <Provider>`, napríklad `Claude Haiku 5.5 · OpenRouter`. Tento štítok vyžaduje, aby bol povolený príznak `MODEL_CATALOG_INCLUDE_NAMES`, čo je jeho predvolené nastavenie. Keď je tento príznak zakázaný, výpis odstráni `name` z každého riadku, takže prípona sa nezobrazí, aj keď je `catalogProviderInName` pravdivé.
+Logická hodnota prihlásenia, predvolene `false`, pre klientov, ktorí zobrazujú iba `name` modelu, a preto nedokážu určiť, ku ktorému poskytovateľovi riadok smeruje (#20369, #4516). Keď je to `true`, `name` každého riadku poskytovateľa vo verejnom zozname končí medzerou, za ktorou nasleduje `· <Provider>`, napríklad `Claude Haiku 5.5 · OpenRouter`. Tento štítok vyžaduje, aby bol povolený príznak `MODEL_CATALOG_INCLUDE_NAMES`, čo je jeho predvolené nastavenie. Keď je tento príznak zakázaný, výpis odstráni `name` z každého riadku, takže prípona sa nezobrazí, aj keď je `catalogProviderInName` pravdivé.
 
 Zapnite to** Nastavenia → Smerovanie → Modely API výpis** , alebo s `PATCH /api/settings {"catalogProviderInName": true}`.
 

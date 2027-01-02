@@ -25,36 +25,36 @@
 
 ---
 
-## 1. Настройка виртуальной машины
+## 1. Настройте VM
 
-### 1.1 Создание экземпляра
+### 1.1 Создайте экземпляр
 
-У выбранного вами VPS-провайдера:
+У предпочитаемого вами провайдера VPS :
 
 - Выберите Ubuntu 24.04 LTS
-- Выберите минимальный тарифный план (1 vCPU / 1 GB RAM)
-- Установите надёжный пароль пользователя root или настройте SSH-ключ
-- Запишите **публичный IP-адрес** (например, `203.0.113.10`)
+- Выберите минимальный план (1 vCPU / 1 GB RAM)
+- Установите надежный пароль root или настройте ключ SSH
+- Обратите внимание на** общественная IP** (например, `203.0.113.10`)
 
-### 1.2 Подключение по SSH
+### 1.2 Подключиться через SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Обновление системы
+### 1.3 Обновите систему
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Установка Docker
+### 1.4 Установите Docker
 
 ```bash
-# Установка зависимостей
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Добавление официального репозитория Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,7 +63,7 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Установка nginx
+### 1.5 Установите nginx
 
 ```bash
 apt install -y nginx
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (перенаправление)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Совет**: Для максимальной безопасности разрешите доступ к портам 80 и 443 только с IP-адресов Cloudflare. См. раздел [Расширенная безопасность](#advanced-security).
+> **Кончик** : для максимальной безопасности ограничьте порты 80 и 443 только Cloudflare IPs. Раздел [Advanced Security](#6-advanced-security) настраивает доверенные прокси-адреса в nginx, но не ограничивает доступ к этим портам. Примените это ограничение брандмауэра отдельно.
 
 ---
 

@@ -4,184 +4,184 @@
 
 ---
 
-Web Cookie nodrošinātāji ļauj OmniRoute izmantot MI pakalpojumu, lietojot jūsu esošo pārlūkprogrammas sesiju, nevis API atslēgu. Tie ir noderīgi, ja jums jau ir piekļuve pakalpojumam tā tīmekļa vietnē un vēlaties, lai OmniRoute izmantotu to pašu autentificēto sesiju.
+Tīmekļa sīkfailu nodrošinātāji ļauj OmniRoute izmantot AI pakalpojumu, izmantojot esošo pārlūkprogrammas sesiju, nevis API atslēgu. Tie ir noderīgi, ja jums jau ir piekļuve pakalpojumam, izmantojot tā vietni, un vēlaties, lai OmniRoute izmantotu to pašu autentificēto sesiju.
 
-Atšķirībā no API atslēgu nodrošinātājiem Web Cookie nodrošinātāji autentifikācijai izmanto akreditācijas datus, kurus jūsu pārlūkprogramma nosūta tīmekļa vietnei.
+Atšķirībā no API atslēgas nodrošinātājiem, tīmekļa sīkfailu nodrošinātāji veic autentifikāciju, izmantojot akreditācijas datus, ko jūsu pārlūkprogramma nosūta vietnei.
 
 ---
 
-# Pirms darba sākšanas
+## Pirms sākat
 
-> **Svarīgi:** Vienmēr kopējiet akreditācijas datus no **aktīva tīkla pieprasījuma**, **nevis** no pārlūkprogrammas sīkfailu krātuves.
+> **Svarīgi:** Vienmēr kopējiet akreditācijas datus no a** tiešsaistes tīkla pieprasījums** ,** nē** no jūsu pārlūkprogrammas sīkfailu krātuves.
 
-Daudzas autentifikācijas problēmas rodas, kopējot sīkfailus no nepareizās vietas.
+Daudzas autentifikācijas problēmas izraisa sīkfailu kopēšana no nepareizas vietas.
 
-## Nekopējiet no sīkfailu krātuves
+### Veiciet NOT kopiju no sīkfailu krātuves
 
-Vairumā pārlūkprogrammu saglabātajiem sīkfailiem var piekļūt šādi:
+Lielākā daļa pārlūkprogrammu saglabā saglabātos sīkfailus, izmantojot:
 
 ```
-Izstrādātāja rīki
-→ Lietojumprogramma (vai Krātuve)
-→ Sīkfaili
+DevTools
+→ Application (or Storage)
+→ Cookies
 ```
 
-Lai gan šie sīkfaili var izskatīties pareizi, tie var būt:
+Lai gan šie sīkfaili izskatās pareizi, tie var būt:
 
-- novecojuši;
-- nepilnīgi;
-- bez sīkfailiem, kas tiek nosūtīti tikai autentificētos pieprasījumos.
+- novecojis
+- nepilnīgs
+- trūkstošie sīkfaili, kas nosūtīti tikai pēc autentificētiem pieprasījumiem
 
 Šo vērtību izmantošana var izraisīt autentifikācijas kļūmes, pat ja tās šķiet derīgas.
 
-## Kopēšana no aktīva pieprasījuma
+### Kopēt no reāllaika pieprasījuma
 
 Tā vietā izmantojiet sīkfailus no veiksmīga pieprasījuma:
 
 ```
-Izstrādātāja rīki
-→ Tīkls
-→ Atsvaidziniet lapu
-→ Atveriet tērzēšanas vai sarunas pieprasījumu
-→ Pieprasījuma galvenes
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-Pieprasījuma galvene `Cookie` satur precīzu autentifikācijas informāciju, kuru pārlūkprogramma veiksmīgi izmantoja.
+`Cookie` pieprasījuma galvenē ir ietverta precīza autentifikācijas informācija, ko jūsu pārlūkprogramma veiksmīgi izmantoja.
 
-Vairumam Web Cookie nodrošinātāju šī ir vērtība, kas jāielīmē OmniRoute.
+Lielākajai daļai tīmekļa sīkfailu nodrošinātāju šī ir vērtība, kas jāielīmē OmniRoute.
 
 ---
 
-# Vispārīga iestatīšana
+## Vispārējā iestatīšana
 
-Vairumam Web Cookie nodrošinātāju iestatīšanas process ir vienāds.
+Iestatīšanas process lielākajai daļai tīmekļa sīkfailu nodrošinātāju ir vienāds.
 
-1. Pierakstieties nodrošinātāja tīmekļa vietnē.
+1. Pierakstieties pakalpojumu sniedzēja vietnē.
 2. Atveriet pārlūkprogrammas izstrādātāja rīkus.
-3. Atveriet cilni **Tīkls**.
+3. Atveriet** Tīkls** cilne.
 4. Atsvaidziniet lapu.
 5. Atveriet autentificētu tērzēšanas vai sarunas pieprasījumu.
-6. Nokopējiet nepieciešamos autentifikācijas akreditācijas datus.
+6. Kopējiet nepieciešamos autentifikācijas akreditācijas datus.
 7. Atveriet OmniRoute.
-8. Atveriet sadaļu **Nodrošinātāji → Pievienot nodrošinātāju**.
-9. Atlasiet savu Web Cookie nodrošinātāju.
+8. Dodieties uz** Pakalpojumu sniedzēji → Pievienot nodrošinātāju** .
+9. Izvēlieties savu tīmekļa sīkfailu nodrošinātāju.
 10. Ielīmējiet akreditācijas datus.
-11. Noklikšķiniet uz **Pārbaudīt savienojumu**.
-12. Saglabājiet nodrošinātāju.
+11. Noklikšķiniet** Pārbaudīt savienojumu** .
+12. Saglabājiet pakalpojumu sniedzēju.
 
-Precīzi nepieciešamie akreditācijas dati ir atkarīgi no nodrošinātāja.
-
----
-
-# Nodrošinātāju akreditācijas datu formāti
-
-Dažādas tīmekļa vietnes autentifikācijas datus glabā atšķirīgi. Dažām ir nepieciešami tikai sīkfaili, savukārt citām var būt nepieciešamas papildu galvenes vai pilnvaras.
-
-| Nodrošinātājs                   | Akreditācijas datu formāts        | Nodrošinātāja ceļvedis           |
-| ------------------------------- | --------------------------------- | -------------------------------- |
-| Claude Web                      | Pilna Cookie pieprasījuma galvene | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Pilna Cookie galvene              | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(jāpārbauda)_                    |                                  |
-| Copilot Web                     | _(jāpārbauda)_                    | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath     | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(jāpārbauda)_                    |                                  |
-| ...                             | ...                               | ...                              |
-
-> Atjauniniet šo tabulu, kad tiek pievienoti jauni Web Cookie nodrošinātāji vai mainās esošo nodrošinātāju autentifikācijas prasības.
-
-## NoTrack (notrack-web)
-
-NoTrack ([notrack.ai](https://notrack.ai)) ir bezmaksas patērētāju tērzēšanas platforma, kurai nav nepieciešama reģistrācija — sesija tiek izveidota anonīmi pirmā apmeklējuma laikā un saglabāta, izmantojot trīs sīkfailus: `uid`, `si_usr_id` un `si_ses_id`. OmniRoute starpnieko tam pašam `/api/dispatch` galapunktam, izmantojot vienu modeļa ID (`notrack-c`, aizstājvārds `ntw`).
-
-### Savienojuma izveides darbības
-
-1. Pārlūkprogrammā atveriet [notrack.ai](https://notrack.ai) un ļaujiet iestatīt anonīmās sesijas sīkfailu.
-2. Atveriet **Izstrādātāja rīki → Tīkls**, atsvaidziniet lapu un noklikšķiniet uz jebkura `/api` pieprasījuma.
-3. Sadaļā **Pieprasījuma galvenes** nokopējiet pilnu `Cookie` galvenes vērtību.
-4. OmniRoute atveriet **Pakalpojumu sniedzēji → Pievienot pakalpojumu sniedzēju → NoTrack Web (bezmaksas)**.
-5. Ielīmējiet sīkfailu virkni laukā `apiKey` un noklikšķiniet uz **Saglabāt**.
-
-OmniRoute no ielīmētās virknes izgūst `uid`, `si_usr_id` un `si_ses_id` un izveido tīru `Cookie` galveni tikai ar šiem pāriem, kā arī `nt_session` (`ntk_…` marķieri, kas iestatīts kontiem, kuros veikta pieteikšanās), ja tas ir pieejams. Ja trūkst kādas no šīm trim vērtībām, neapstrādātā ielīmētā virkne tiek pārsūtīta nemainīta, lai operatori varētu eksperimentēt ar alternatīvām struktūrām.
-
-### Modeļu ID
-
-| Modeļa ID   | Attēlojamais nosaukums | Piezīmes                                                                      |
-| ----------- | ---------------------- | ----------------------------------------------------------------------------- |
-| `notrack-c` | NoTrack C              | Noklusējums — augšupējās sistēmas nosūtīšanas modelis `C`.                    |
-| `C`         | NoTrack C              | `notrack-c` aizstājvārds (neapstrādāts augšupējās sistēmas nosūtīšanas kods). |
-| `notrack`   | NoTrack C              | `notrack-c` aizstājvārds.                                                     |
-| `ntw`       | NoTrack C              | `notrack-c` īsais aizstājvārds.                                               |
-
-Visi četri modeļu ID tiek kartēti uz vienu un to pašu augšupējās sistēmas nosūtīšanas modeli (`C`).
-
-### Pieprasījuma opcijas
-
-Izpildītājs pieprasījuma pamattekstā pieņem šādus neobligātus laukus:
-
-| Pamatteksta lauks     | Noklusējums | Nolūks                                                                               |
-| --------------------- | ----------- | ------------------------------------------------------------------------------------ |
-| `notrack_mode`        | `usual`     | Nosūtīšanas režīms (brīvas formas virkne; augšupējā sistēma pieņem `usual`, …)       |
-| `notrack_max_turns`   | `6`         | Iekšējo iterāciju skaits, ko augšupējā sistēma drīkst veikt pirms atbildēšanas.      |
-| `notrack_chat_id`     | `null`      | Atsākt esošu augšupējās sistēmas tērzēšanu (izlaidiet, lai sāktu jaunu tērzēšanu).   |
-| `notrack_attachments` | `[]`        | Caurlaides masīvs ar augšupējās sistēmas pielikumu deskriptoriem.                    |
-| `notrack_regenerate`  | `false`     | Iestatiet `true`, lai pieprasītu atkārtoti ģenerētu atbildi iepriekšējai iterācijai. |
-
-### Iespējas
-
-- Tērzēšanas pabeigšana **ar straumēšanu un bez straumēšanas**.
-- **Rīku izsaukšana** — pieprasījumā iestatiet `tools: [...]`; izpildītājs serializē tos atbilstoši rīku izsaukumu aploksnes līgumam un parsē modeļa atbildes atpakaļ OpenAI `tool_calls` formātā.
-- **`response_format`** — tiek atbalstīti `json_object` un `json_schema`. Izpildītājs no modeļa atbildes izgūst pirmo JSON objektu un pirms atgriešanas pārveido to par virkni.
-- **Spriešanas norāde** — izpildītājs izvada `reasoning` izmaiņu, kad augšupējā sistēma nosūta `thinking` notikumu.
-
-### Ierobežojumi
-
-- Augšupējā sistēma piemēro anonīmās lietošanas kvotas — kad tās tiek pārsniegtas, izpildītājs atgriež kļūdu 429 ar saprotamu ziņojumu.
-- Visi modeļu ID tiek atrisināti uz vienu un to pašu augšupējās sistēmas nosūtīšanas modeli; nav iespējams pārslēgties starp atsevišķiem modeļiem.
-- Izpildītājs neizsauc augšupējās sistēmas `/api/chats` galapunktu, tādēļ tērzēšanas vēsture un sesijas netiek pārvaldītas automātiski. Izmantojiet `notrack_chat_id`, lai atsāktu esošu augšupējās sistēmas tērzēšanu.
+Precīzi nepieciešamie akreditācijas dati ir atkarīgi no pakalpojumu sniedzēja.
 
 ---
 
-# Ko tīmekļa sīkfailu pakalpojumu sniedzēji spēj un nespēj
+## Pakalpojumu sniedzēja akreditācijas datu formāti
 
-Tīmekļa sīkfailu pakalpojumu sniedzēji atkārtoti izmanto vietnes tērzēšanas saskarni. Tie **nenodrošina** tādas pašas iespējas kā oficiālās API.
+Dažādas vietnes autentifikāciju saglabā atšķirīgi. Dažiem ir nepieciešami tikai sīkfaili, savukārt citiem var būt nepieciešamas papildu galvenes vai pilnvaras.
 
-## Atbalstīts
+| Pakalpojumu sniedzējs           | Akreditācijas datu formāts          | Pakalpojumu sniedzēja rokasgrāmata |
+| ------------------------------- | ----------------------------------- | ---------------------------------- |
+| Claude Web                      | Pilna sīkfailu pieprasījuma galvene | `docs/providers/CLAUDE_WEB.md`     |
+| ChatGPT Web (Codex)             | Pilna sīkfaila galvene              | `docs/providers/CHATGPT_WEB.md`    |
+| Gemini Web                      | _(pārbaudīt)_                       |                                    |
+| Copilot Web                     | _(pārbaudīt)_                       | `docs/providers/COPILOT-M365.md`   |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath       | `docs/providers/COPILOT-M365.md`   |
+| Grok Web                        | _(pārbaudīt)_                       |                                    |
+| ...                             | ...                                 | ...                                |
 
-- Autentifikācija, izmantojot esošo pārlūkprogrammas sesiju
-- Piekļuve modeļiem, kas pieejami jūsu kontā
-- Tērzēšanas atbilžu straumēšana
-- API atslēga nav nepieciešama
+> Atjauniniet šo tabulu, kad tiek pievienoti jauni tīmekļa sīkfailu nodrošinātāji vai esošie pakalpojumu sniedzēji maina savas autentifikācijas prasības.
 
-## Nav atbalstīts
+### NoTrack (notrack-web)
+
+NoTrack ( [notrack.ai](https://notrack.ai) ) ir bezmaksas patērētāju tērzēšanas platforma, kurai nav nepieciešama reģistrācija — sesija tiek izveidota anonīmi pirmajā apmeklējuma reizē un turpinās, izmantojot trīs sīkfailus: `uid`, `si_usr_id` un `si_ses_id`. OmniRoute nodrošina to pašu `/api/dispatch` galapunktu, izmantojot vienu modeļa ID (`notrack-c`, aizstājvārds `ntw`).
+
+#### Savienojuma izveides soļi
+
+1. Savā pārlūkprogrammā atveriet [notrack.ai](https://notrack.ai) un ļaujiet iestatīt anonīmās sesijas sīkfailu.
+2. Atvērt**DevTools → tīkls** , atsvaidziniet lapu un noklikšķiniet uz jebkura `/api` pieprasījuma.
+3. In** Pieprasījuma galvenes** , kopējiet pilnu `Cookie` galvenes vērtību.
+4. Sadaļā OmniRoute dodieties uz** Pakalpojumu sniedzēji → Pievienot nodrošinātāju → NoTrack Web (bezmaksas)** .
+5. Ielīmējiet sīkfailu virkni `apiKey` laukā un** Saglabāt** .
+
+OmniRoute izvelk `uid`, `si_usr_id` un `si_ses_id` no ielīmētās virknes un atjauno tīru `Cookie` galveni tikai ar tiem pāriem — plus `nt_session` ( `ntk_…` marķieris, kas iestatīts pieteicies kontiem), ja tāds ir. Ja trūkst kāda no trim, ielīmētā virkne tiek pārsūtīta nemainīta. Savienojuma pārbaude pēc tam brīdina, kuras trūkst, un arī kļūda, kad NoTrack atsaka pieprasījumu. Teksts ar nevienu no četriem sīkfailiem netiek nosūtīts.
+
+#### Modeļu ID
+
+| Modeļa id   | Parādāmais vārds | Piezīmes                                                             |
+| ----------- | ---------------- | -------------------------------------------------------------------- |
+| `notrack-c` | NoTrack C        | Noklusējuma — augšupējais nosūtīšanas modelis `C`.                   |
+| `C`         | NoTrack C        | Aizstājvārds `notrack-c` (neapstrādāts augšupējas nosūtīšanas kods). |
+| `notrack`   | NoTrack C        | `notrack-c` aizstājvārds.                                            |
+| `ntw`       | NoTrack C        | Īss pseidonīms `notrack-c`.                                          |
+
+Visi četri modeļu ID ir saistīti ar vienu un to pašu augšupējas nosūtīšanas modeli (`C`).
+
+#### Pieprasīt opcijas
+
+Izpildītājs pieprasījuma pamattekstā pieņem šos neobligātos laukus:
+
+| Ķermeņa lauks         | Noklusējums | Mērķis                                                                          |
+| --------------------- | ----------- | ------------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`     | Nosūtīšanas režīms (brīvas formas virkne; augšējā straume pieņem `usual`, …)    |
+| `notrack_max_turns`   | `6`         | Iekšējo pagriezienu skaits augšup pa straumi var veikt pirms atbildes.          |
+| `notrack_chat_id`     | `null`      | Atsāciet esošu augšējo tērzēšanu (izlaidiet, lai sāktu jaunu tērzēšanu).        |
+| `notrack_attachments` | `[]`        | Iepriekšējo pielikumu deskriptoru caurlaides masīvs.                            |
+| `notrack_regenerate`  | `false`     | Iestatiet `true`, lai pieprasītu atkārtotu atbildi par iepriekšējo pagriezienu. |
+
+#### Iespējas
+
+- **Straumēšana un nestraumēšana** tērzēšanas pabeigšanas.
+- **Rīku izsaukšana** — iestatīt `tools: [...]` uz pieprasījumu; izpildītājs tos serializē rīka izsaukuma aploksnes līgumā un parsē modeļa atbildes atpakaļ OpenAI `tool_calls`.
+- **`response_format`** — `json_object` un `json_schema` tiek atbalstīti. Izpildītājs izvelk pirmo JSON objektu no modeļa atbildes un pirms atgriešanas to sarindo.
+- **Spriedošs mājiens** — izpildītājs izstaro `reasoning` delta, kad augšpus nosūta `thinking` notikumu.
+
+#### Ierobežojumi
+
+- Augšējā straume ievieš anonīmas lietošanas kvotas — kad tas tiek atslēgts, izpildītājs parāda 429 ar draudzīgu ziņojumu.
+- Visi modeļu ID nosaka vienu un to pašu augšupējas nosūtīšanas modeli; nav neviena modeļa slēdža.
+- Izpildītājs neizsauc augšējā straumes `/api/chats` galapunktu, tāpēc tērzēšanas vēsture/sesijas netiek automātiski pārvaldītas. Izmantojiet `notrack_chat_id`, lai atsāktu esošu augšējo tērzēšanu.
+
+---
+
+## Ko tīmekļa sīkfailu nodrošinātāji var un nevar darīt
+
+Tīmekļa sīkfailu nodrošinātāji atkārtoti izmanto vietnes tērzēšanas saskarni. Viņi to dara** nē** nodrošina tādas pašas iespējas kā oficiālais APIs.
+
+### Atbalstīts
+
+- Autentificējieties, izmantojot esošo pārlūkprogrammas sesiju
+- Piekļūstiet modeļiem, kas pieejami, izmantojot jūsu kontu
+- Straumējiet tērzēšanas atbildes
+- Nav nepieciešama API atslēga
+
+### Nav atbalstīts
 
 - Funkciju izsaukšana
 - Rīku izsaukšana
 - Automātiska failu rediģēšana
-- Aģentiskas IDE darbplūsmas
-- Funkcijas, kas pieejamas tikai ar API
+- Aģentiskās IDE darbplūsmas
+- Tikai API funkcijas
 
-Šāda darbība ir paredzēta un **nav** kļūda.
+Tā ir paredzama uzvedība un tā arī ir** nē** kļūda.
 
-Ja jums nepieciešama rīku izpilde, automātiska failu rediģēšana vai citas aģentu darbplūsmas, Web Cookie nodrošinātāja vietā izmantojiet **API atslēgas nodrošinātāju**.
-
----
-
-# Validācijas ierobežojums
-
-Veiksmīga darbība **Test Connection** vai sīkfailu validācija tikai apstiprina, ka norādītie akreditācijas dati šķiet esam paredzētajā formātā.
-
-Kamēr nav atrisināta problēma #7857, veiksmīga validācija **negarantē**, ka nodrošinātājs spēs sekmīgi veikt autentifikāciju.
-
-Ja autentifikācija joprojām neizdodas, pārbaudiet, vai akreditācijas datus nokopējāt no aktīva tīkla pieprasījuma, nevis no pārlūkprogrammas sīkfailu krātuves.
+Ja nepieciešama rīka izpilde, automātiska failu rediģēšana vai citas aģenta darbplūsmas, izmantojiet a** API atslēgas nodrošinātājs** Web Cookie nodrošinātāja vietā.
 
 ---
 
-# Problēmu novēršana
+## Apstiprināšanas brīdinājums
 
-## Autentifikācija neizdodas
+Veiksmīgs** Pārbaudīt savienojumu** vai sīkfailu validācija tikai pārbauda, vai sniegtie akreditācijas dati ir paredzētajā formātā.
 
-Pārbaudiet, vai akreditācijas dati tika nokopēti no:
+Kamēr problēma #7857 nav atrisināta, veiksmīga validācija** negarantē** ka pakalpojumu sniedzējs veiksmīgi autentificēsies.
+
+Ja autentifikācija joprojām neizdodas, pārbaudiet, vai esat nokopējis akreditācijas datus no tiešsaistes tīkla pieprasījuma, nevis pārlūkprogrammas sīkfailu krātuves.
+
+---
+
+## Problēmu novēršana
+
+### Autentifikācija neizdodas
+
+Pārbaudiet, vai akreditācijas dati tika kopēti no:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-un **nevis** no:
+un** nē** no:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Sīkfails darbojas pārlūkprogrammā, bet ne OmniRoute
+### Sīkfails darbojas pārlūkprogrammā, bet ne OmniRoute
 
-Daži nodrošinātāji iekļauj sīkfailus, kas tiek nosūtīti tikai autentificētu pieprasījumu laikā.
+Daži pakalpojumu sniedzēji iekļauj sīkfailus, kas tiek nosūtīti tikai autentificētu pieprasījumu laikā.
 
-Pēc veiksmīgas sarunas atvēršanas vēlreiz nokopējiet akreditācijas datus no jauna tīkla pieprasījuma.
-
----
-
-## Sesijas derīgums ir beidzies
-
-Web Cookie nodrošinātāji izmanto jūsu esošo pārlūkprogrammas sesiju.
-
-Ja pārlūkprogrammas sesijas derīgums beidzas vai jūs izrakstāties, jums ir jānokopē jauns akreditācijas datu komplekts. Lai automatizētu sīkfailu atjaunošanu atbalstītajiem tīmekļa nodrošinātājiem, skatiet pavadošo rīku [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Pēc veiksmīgas sarunas atvēršanas kopējiet akreditācijas datus no jauna tīkla pieprasījuma.
 
 ---
 
-## Test Connection ir sekmīgs, bet pieprasījumi neizdodas
+### Sesija beidzās
 
-Kamēr nav atrisināta problēma #7857, sekmīga validācija negarantē, ka autentifikācijas pieprasījums izdosies.
+Tīmekļa sīkfailu nodrošinātāji izmanto jūsu esošo pārlūkprogrammas sesiju.
 
-Pirms turpmākas problēmu novēršanas vēlreiz nokopējiet akreditācijas datus no jauna autentificēta pieprasījuma.
+Ja jūsu pārlūkprogrammas sesija beidzas vai jūs izrakstāties, jums ir jākopē jauna akreditācijas datu kopa. Lai automatizētu sīkfailu atjaunošanu atbalstītiem tīmekļa pakalpojumu sniedzējiem, skatiet [pārlūkprogrammas sesijas sinhronizācijas paplašinājuma](../guides/SESSION-SYNC-EXTENSION.md) palīgrīku.
 
 ---
 
-## ChatGPT Web neizdodas ar kļūdu "Unsupported ChatGPT integrity dependency"
+### Testa savienojums ir iziets, bet pieprasījumi neizdodas
+
+Kamēr problēma #7857 nav atrisināta, validācijas nokārtošana negarantē, ka autentifikācijas pieprasījums būs veiksmīgs.
+
+Pirms turpināt problēmu novēršanu, pārkopējiet savus akreditācijas datus no jauna autentificēta pieprasījuma.
+
+---
+
+### ChatGPT Web neizdodas ar "neatbalstītu ChatGPT integritātes atkarību"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Akreditācijas dati ir derīgi — šo kļūdu rada tilts, nevis sesija. chatgpt.com piešķir savus
-moduļu ID katrai izvietošanai, un tilts iepriekš fiksēja tā izveidotā Sentinel palīga ID, tāpēc
-chatgpt.com jaunais būvējums, kurā palīgs tika pārdēvēts, pārtrauca katru mijiedarbību, kamēr sīkfails palika derīgs. Savienojuma
-atkārtota autorizēšana to nevar novērst.
+Akreditācijas dati ir labi —, ka kļūda nāk no tilta, nevis no sesijas. Vietne chatgpt.com piešķir tā moduļa ID katrai izvietošanai, un tilts, kas tika izmantots, lai piespraustu Sentinel palīga ID, tas instantimentē, tāpēc chatgpt.com pārbūve, kas pārdēvēja palīgu, sabojājās katrā pagriezienā, kamēr sīkfails palika derīgs. Savienojuma atkārtota autorizācija to nevar novērst.
 
-Būvējumos, kas moduli nosaka, izmantojot pašas lapas izpildlaiku, netiek fiksēts neviens ID, un šī problēma nerodas. Ja redzat šo
-kļūdu, jauniniet OmniRoute un vēlreiz palaidiet savienojuma pārbaudi.
+Būvēs, kas atrisina moduli, izmantojot pašas lapas izpildlaika tapu bez ID, un tas nenotiek. Ja redzat kļūdu, jauniniet OmniRoute un atkārtoti palaidiet savienojuma pārbaudi.
 
 ---
 
-# Nodrošinātāja piemērs
+## Pakalpojumu sniedzēja piemērs
 
-Pilnīgu konkrētajam nodrošinātājam paredzētu pamācību skatiet šeit:
+Lai iegūtu pilnīgu pakalpojumu sniedzēja norādījumu, skatiet:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Claude Web ceļvedī ir parādīts pilns Web Cookie nodrošinātāja iestatīšanas process, un tas kalpo kā atsauces implementācija.
+Claude Web rokasgrāmata parāda visu tīmekļa sīkfailu nodrošinātāja iestatīšanas procesu un kalpo kā atsauces ieviešana.
 
 ---
 
-# Labākā prakse
+## Labākā prakse
 
 - Kopējiet akreditācijas datus no jauna autentificēta pieprasījuma.
-- Neizmantojiet atkārtoti vecus sīkfailus.
-- Web Cookie nodrošinātāju izmantošanas laikā uzturiet pārlūkprogrammas sesiju aktīvu.
-- Izturieties pret nokopētajiem sīkfailiem kā pret sensitīviem akreditācijas datiem.
-- Izmantojiet API atslēgas nodrošinātājus, ja nepieciešama funkciju izsaukšana vai aģentu darbplūsmas.
+- Izvairieties no veco sīkfailu atkārtotas izmantošanas.
+- Saglabājiet savu pārlūkprogrammas sesiju aktīvu, kamēr izmantojat tīmekļa sīkfailu nodrošinātājus.
+- Uztveriet kopētos sīkfailus kā sensitīvus akreditācijas datus.
+- Izmantojiet API atslēgu nodrošinātājus, kad nepieciešamas funkciju izsaukšanas vai aģenta darbplūsmas.

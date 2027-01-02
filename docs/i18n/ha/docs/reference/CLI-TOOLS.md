@@ -8,7 +8,7 @@ OmniRoute yana haɗawa da nau'ikan kayan aikin CLI guda uku waɗanda aka baje a 
 
 | Shafi          | Hanya                   | Ra'ayi                                                                                              | Kidaya                 |
 | -------------- | ----------------------- | --------------------------------------------------------------------------------------------------- | ---------------------- |
-| **CLI Code**   | `/dashboard/cli-code`   | Kayan aikin coding da kuke nunawa a OmniRoute (Client → CLI → OmniRoute → Provider)                 | 26                     |
+| **CLI Code**   | `/dashboard/cli-code`   | Kayan aikin coding da kuke nunawa a OmniRoute (Client → CLI → OmniRoute → Provider)                 | 25                     |
 | **CLI Agents** | `/dashboard/cli-agents` | Wakilai masu cin gashin kansu da kuke nunawa a OmniRoute (gudanar ruwa iri ɗaya, mafi girman iyaka) | 11                     |
 | **ACP Agents** | `/dashboard/acp-agents` | CLIs wanda OmniRoute ke fitowa a matsayin baya ta hanyar stdio/ACP (juyawa baya)                    | duba wurin yin rajista |
 
@@ -105,9 +105,9 @@ hanya guda ba tare da sauran ba zai sa test suite ɗin ya gaza maimakon ya karka
 
 ---
 
-## 1. Catalog na CLI Code (kayan aikin 28)
+## 1. CLI Code's Catalog (kayan aiki 30)
 
-Duk kayan aikin da suka bayyana a cikin `/dashboard/cli-code`. Wadanda ke da `baseUrlSupport: none` ana yin waya ta hanyar MITM ko jagorar jagora maimakon tushen URL na al'ada:
+Duk kayan aikin da suka bayyana a cikin `/dashboard/cli-code`. Waɗanda ke da `baseUrlSupport: none` ana haɗa su ta hanyar MITM ko jagorar jagora maimakon tushen URL na al'ada:
 
 | id               | suna                       | mai sayarwa             | baseUrlSupport | configType     | acpSpawnable |
 | ---------------- | -------------------------- | ----------------------- | -------------- | -------------- | ------------ |
@@ -124,23 +124,26 @@ Duk kayan aikin da suka bayyana a cikin `/dashboard/cli-code`. Wadanda ke da `ba
 | zurfafa-tui      | DeepSeek TUI               | Hunter Bown (OSS)       | cika           | al'ada         | karya        |
 | codewhale        | CodeWhale                  | Hmbown (OSS)            | cika           | al'ada         | karya        |
 | bude code        | OpenCode                   | Anomaly (tsohon-SST)    | cika           | jagora         | gaskiya      |
-| droid            | Kamfanin Droid             | Factory AI              | m              | jagora         | karya        |
+| droid            | Factory Droid              | Factory AI              | m              | jagora         | karya        |
 | matukin jirgi    | GitHub Copilot CLI         | GitHub/MS               | cika           | al'ada         | karya        |
 | siginar-cli      | Cursor CLI                 | Kowane yanki            | m              | jagora         | gaskiya      |
 | narke            | Narke                      | leonardcser (OSS)       | cika           | al'ada         | karya        |
 | pi               | Pi (wakilin pi-coding)     | M. Zechner (OSS)        | cika           | al'ada         | karya        |
 | grok-gina        | Grok Gina                  | xAI                     | cika           | al'ada         | karya        |
-| murkushe         | Murkushe                   | OSS (Charm)             | cika           | al'ada         | karya        |
+| murkushe         | Crush                      | OSS (Charm)             | cika           | al'ada         | karya        |
 | qwan             | Qwen Code                  | Alibaba                 | cika           | jagora         | gaskiya      |
 | budewa           | OpenClaude                 | Gitlawb (OSS)           | cika           | jagora         | karya        |
+| atomcode         | AtomCode                   | AtomGit (OSS)           | cika           | jagora         | karya        |
+| mistral-vibe     | Mistral Vibe CLI           | Mistral AI              | cika           | al'ada         | gaskiya      |
 | zed              | Zed                        | Zed Industries          | cika           | jagora         | karya        |
 | siginan kwamfuta | Cursor                     | Kowane yanki            | babu           | jagora         | karya        |
 | antigravity      | Antigravity                | Google                  | babu           | mitm           | karya        |
-| hamisu           | Hamisu                     | Binciken Nous           | babu           | jagora         | karya        |
+| hamisu           | Hermes                     | Binciken Nous           | babu           | jagora         | karya        |
 | kiro             | Kiro AI                    | Amazon                  | babu           | mitm           | karya        |
 | al'ada           | Custom CLI                 | —                       | cika           | maginin al'ada | karya        |
 
 Kayan aiki masu `baseUrlSupport: "partial"` suna nuna alamar "⚠ Base URL parcial" a cikin katin dashboard.
+
 ---
 
 ## 2. Catalog CLI Agents (kayan aiki 11)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` sune API-farko don haka suna aiki da mahallin gida ko nesa mai aiki. Shigar da shaidar ya kamata a yi amfani da `--credential-stdin` ko `--credential-env`; `--dry-run --json` rahoton kawai an sake gyara presence/shape. `providers available` yana karanta kundin OmniRoute ; `providers list/test/test-all/validate` suna riƙe halayen SQLite na gida kuma basa buƙatar uwar garken yana gudana.
+`providers add/import/auth/edit/remove` sune API-farko don haka suna aiki da mahallin gida ko nesa mai aiki. Shigar da shaidar ya kamata a yi amfani da `--credential-stdin` ko `--credential-env`; `--dry-run --json` rahoton kawai an sake gyara presence/shape. `providers available` yana karanta kundin OmniRoute ; `providers list/test/test-all/validate` karanta bayanan na'uran wannan na'ura kuma baya buƙatar uwar garken yana gudana. Don uwar garken nesa, duba [Dokokin da ke kan injin ku](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Don kundi mai jituwa na OpenAI na al'ada ko kumburin ɗan adam, haɗa takaddun shaida zuwa kumburin ID da `omniroute nodes add` ya dawo, ta amfani da `omniroute keys add "$NODE_ID" --stdin`. Wannan yana buƙatar uwar garken da ke gudana da amincin gudanarwa don mahallin aiki. CLI yana amfani da `POST /api/providers`, wanda ke inganta kumburin kuma yana kwafin saitunan ƙarshensa cikin haɗin. Kumburi da ya ɓace, gazawar izini, ko uwar garken da babu samuwa yana dawo da kuskure ba tare da ƙirƙirar shaidar koma bayan gida ba.
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` da** gida-kawai** (karanta SQLite kai tsaye, babu hanyar HTTP ) kuma da gangan prints/writes** bayyananniyar magana** `apiKey`/`accessToken`/`refreshToken`/`idToken` darajar — wato sifa, ba kwaro ba. Ba a karanta wani abu daga bayanan, kuma babu abin da aka yanke, ba tare da `--force`. Tutar gargaɗin stderr koyaushe tana bugawa kafin fitowar kowane rubutu mai haske. Yana buƙatar saita `STORAGE_ENCRYPTION_KEY`. Filin da ya kasa yankewa (maɓallin maɓalli, ɓoyayyiyar ɓarna) an ruwaito shi azaman `<field>DecryptFailed: true` maimakon soke fitar da duka ko zubar da kuskuren da ke ƙasa.
+`auth export` da** gida-kawai** (karanta SQLite kai tsaye, babu hanyar HTTP ) kuma da gangan prints/writes** bayyananniyar magana** `apiKey`/`accessToken`/`refreshToken`/`idToken` darajar — wato sifa, ba kwaro ba. Ba a karanta wani abu daga ma'ajin bayanai, kuma babu abin da aka yanke, ba tare da `--force`. Tutar gargaɗin stderr koyaushe tana bugawa kafin fitowar kowane rubutu mai haske. Yana buƙatar saita `STORAGE_ENCRYPTION_KEY`. Filin da ya kasa yankewa (maɓallin maɓalli, ɓoyayyiyar ɓarna) an ruwaito shi azaman `<field>DecryptFailed: true` maimakon soke fitar da duka ko zubar da kuskuren da ke ƙasa.
 
 ### Sauran ƙananan umarni
 

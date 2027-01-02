@@ -4,13 +4,15 @@
 
 ---
 
-> **Prikvačite odlazni promet na jednu obitelj IP adresa — `auto`, `ipv4` ili `ipv6` — zasebno za svaki proxy, tako da izlaz koji podržava samo IPv6 nikada neprimjetno ne procuri natrag na IPv4.**
+> **Prikvačite odlazni promet na jednu IP obitelj — `auto`, `ipv4` ili `ipv6` — po proxyju, tako da IPv6-only izlaz nikada tiho ne curi natrag u IPv4.**
+
+<!-- -->
 
 > **Izvor istine:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute omogućuje da svaki proxy ima **direktivu obitelji adresa za izlazni promet**. Prema zadanim postavkama operacijski sustav odabire IPv4 ili IPv6 (dual-stack, „Happy Eyeballs”). Kada direktivu postavite na `ipv4` ili `ipv6`, OmniRoute prikvačuje svaku vezu putem tog proxyja na odabranu obitelj i **prekida vezu u slučaju neuspjeha** umjesto da se vrati na drugu obitelj.
+OmniRoute dopušta da svaki proxy nosi** adresa-obitelj izlazna direktiva** . Prema zadanim postavkama OS bira IPv4 ili IPv6 (dual-stack, "Happy Eyeballs"). Kada postavite direktivu na `ipv4` ili `ipv6`, OmniRoute pričvršćuje svaku vezu kroz taj proxy na odabranu obitelj i** ne uspije zatvoriti** umjesto da se vrati drugoj obitelji.
 
-Ova stranica opisuje što je ta direktiva, zašto postoji, gdje je možete konfigurirati i kako je izvršno okruženje razrješava.
+Ova stranica dokumentira što je direktiva, zašto postoji, gdje je konfigurirate i kako je runtime rješava.
 
 ---
 

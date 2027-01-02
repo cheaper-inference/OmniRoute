@@ -388,43 +388,43 @@ apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}` 更�
 
 ## REST API
 
-所有端點都需要管理驗證 (`requireManagementAuth`)。
+所有端點都需要管理身份驗證（`requireManagementAuth`）。
 
-### 核心記憶端點（現有 + 已更新）
+### 核心記憶體端點（現有+已更新）
 
-| 方法     | 路徑                 | 說明                                                                                                                                                                    |
-| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | 支援篩選條件的分頁清單：`apiKeyId`、`type`、`sessionId`、`q`、`limit`、`page`、`offset`。回應包含 `stats.total`、`stats.tokensUsed`、`stats.hitRate`、`cacheStats`      |
-| `POST`   | `/api/memory`        | 建立項目（經 Zod 驗證：`content`、`key`，以及選用的 `type`、`sessionId`、`apiKeyId`、`metadata`、`expiresAt`）。呼叫 `createMemory()`，依 `(apiKeyId, key)` 執行 upsert |
-| `GET`    | `/api/memory/[id]`   | 依 UUID 擷取單一項目                                                                                                                                                    |
-| `PUT`    | `/api/memory/[id]`   | 更新項目欄位（`type`、`key`、`content`、`metadata`）。請求主體：`MemoryUpdatePutSchema`。若可取得嵌入來源，也會同步向量。                                               |
-| `DELETE` | `/api/memory/[id]`   | 刪除項目；同時也會從 `vec_memories` (D15) 刪除，並盡力從 Qdrant 刪除。找不到時回傳 404。                                                                                |
-| `GET`    | `/api/memory/health` | 執行 `verifyExtractionPipeline("health-check")`——完成建立→列出→刪除的往返測試。回傳 `{working, latencyMs, error?}`                                                      |
+| 方法     | 小路                 | 描述                                                                                                                                                                                                                                  |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | 有篩選器的分頁清單： `apiKeyId`、 `type`、 `sessionId`、 `q`、 `limit`、 `page`、 `offset`。反應包括`stats.total`、 `stats.tokensUsed`、 `stats.hitRate`、 `cacheStats`                                                               |
+| `POST`   | `/api/memory`        | 建立條目（Zod 驗證： `content`、 `key`、可選`type`、 `sessionId`、 `apiKeyId`、 `metadata`、 `expiresAt`）。呼叫`createMemory()`，它會在`(apiKeyId, key)`上更新插入                                                                   |
+| `GET`    | `/api/memory/[id]`   | 透過UUID獲取單一條目                                                                                                                                                                                                                  |
+| `PUT`    | `/api/memory/[id]`   | 更新輸入欄位（`type`、 `key`、 `content`、 `metadata`、 `apiKeyId`）。身體： `MemoryUpdatePutSchema`。如果嵌入來源可用，也會同步向量。當`apiKeyId`不是現有鍵時回傳 400，當新的`apiKeyId`或`key`與同一鍵的另一個記憶體相符時傳回 409。 |
+| `DELETE` | `/api/memory/[id]`   | 刪除一個條目；也從`vec_memories` (D15) 和Qdrant盡力刪除。缺失時回傳 404。                                                                                                                                                             |
+| `GET`    | `/api/memory/health` | 執行`verifyExtractionPipeline("health-check")` —往返建立→列表→刪除。返回`{working, latencyMs, error?}`                                                                                                                                |
 
-### 新記憶引擎端點（計畫 21）
+### 新的記憶體引擎端點（計畫 21）
 
-| 方法   | 路徑                              | 說明                                                                                                                              |
-| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` 的試執行——回傳包含分數、層級與 token 數的排序結果。請求主體：`RetrievePreviewSchema`。**不會**注入或修改記憶。 |
-| `GET`  | `/api/memory/embedding-providers` | 列出提供嵌入模型的提供者，並指出哪些提供者已設定 API 金鑰。                                                                       |
-| `GET`  | `/api/memory/engine-status`       | 回傳完整的引擎狀態：關鍵字層級、嵌入解析、向量儲存區統計資料、Qdrant 健全狀態、重新排序設定。結構：`MemoryEngineStatusSchema`。   |
-| `POST` | `/api/memory/summarize`           | 手動觸發記憶壓縮。請求主體：`MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`)。回傳 `{candidates, tokensSaved}`。  |
-| `POST` | `/api/memory/reindex`             | 觸發 `needs_reindex=1` 記憶的向量重新索引。請求主體：`MemoryReindexSchema` (`force`)。回傳 `{started, pending}`。                 |
+| 方法   | 小路                              | 描述                                                                                                                               |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` —的試運行回傳帶有分數、等級、代幣的排名結果。正文： `RetrievePreviewSchema`. NOT是否注入或修改記憶體。          |
+| `GET`  | `/api/memory/embedding-providers` | 列出具有嵌入模型的提供程序，指示哪些提供者已配置API鑰。                                                                            |
+| `GET`  | `/api/memory/engine-status`       | 傳回完整的引擎狀態：關鍵字層、嵌入解析度、向量儲存統計資料、 Qdrant運作狀況、重新排名配置。形狀： `MemoryEngineStatusSchema`。     |
+| `POST` | `/api/memory/summarize`           | 手動觸發記憶體壓縮。內文： `MemorySummarizeSchema` （`olderThanDays`、 `apiKeyId?`、 `dryRun`）。返回`{candidates, tokensSaved}`。 |
+| `POST` | `/api/memory/reindex`             | 使用`needs_reindex=1`觸發記憶體向量重新索引。正文： `MemoryReindexSchema` （`force`）。返回`{started, pending}`。                  |
 
 ### 設定端點
 
-| 方法   | 路徑                                    | 說明                                                                                    |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | 目前正規化的 `MemorySettingsExtended`（7 個新欄位 + 舊有欄位）                          |
-| `PUT`  | `/api/settings/memory`                  | 更新 `MemorySettingsExtendedSchema` 中的任意欄位（共 12 個欄位）                        |
-| `GET`  | `/api/settings/qdrant`                  | 目前的 Qdrant 設定 (`QdrantSettingsSchema`)                                             |
-| `PUT`  | `/api/settings/qdrant`                  | 更新 Qdrant 設定。請求主體：`QdrantSettingsUpdateSchema`。`apiKey` = 空字串會移除金鑰。 |
-| `GET`  | `/api/settings/qdrant/health`           | 對已設定的 Qdrant 執行個體進行存活探測。回傳 `QdrantHealthResultSchema`。               |
-| `POST` | `/api/settings/qdrant/search`           | 對 Qdrant 進行語意搜尋測試。請求主體：`QdrantSearchSchema` (`query`, `topK`)。          |
-| `POST` | `/api/settings/qdrant/cleanup`          | 移除 Qdrant 中已過期／過舊記憶的資料點。                                                |
-| `GET`  | `/api/settings/qdrant/embedding-models` | 列出可供 Qdrant 使用的嵌入模型。                                                        |
+| 方法   | 小路                                    | 描述                                                                             |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | 目前標準化`MemorySettingsExtended` （7 個新欄位+遺留）                           |
+| `PUT`  | `/api/settings/memory`                  | 更新`MemorySettingsExtendedSchema`中的任意欄位（總共 12 個欄位）                 |
+| `GET`  | `/api/settings/qdrant`                  | 當前Qdrant設定 (`QdrantSettingsSchema`)                                          |
+| `PUT`  | `/api/settings/qdrant`                  | 更新Qdrant設定。身體： `QdrantSettingsUpdateSchema`。 `apiKey` =空字串刪除金鑰。 |
+| `GET`  | `/api/settings/qdrant/health`           | 針對配置的Qdrant實例的活動探測。返回`QdrantHealthResultSchema`。                 |
+| `POST` | `/api/settings/qdrant/search`           | 針對Qdrant語意搜尋測試。主體： `QdrantSearchSchema` （`query`， `topK`）。       |
+| `POST` | `/api/settings/qdrant/cleanup`          | 刪除過期/舊記憶的Qdrant積分。                                                    |
+| `GET`  | `/api/settings/qdrant/embedding-models` | 列出可用於Qdrant嵌入模型。                                                       |
 
-`/api/memory` 清單查詢支援使用以 `page` 為基礎的分頁 (`parsePaginationParams`)，**或**使用原始 `offset`——當提供 `offset` 時，它會優先套用，並計算衍生的 `page` 以符合回應結構。
+`/api/memory`列表查詢支援`page` -based分頁 (`parsePaginationParams`)**或者**原始`offset` —當`offset`存在時，它優先，並為回應形狀計算派生`page`。
 
 ## MCP 工具 (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -446,42 +446,37 @@ metadata?}` → 封裝 `createMemory()`。僅接受 4 種標準類型：
 
 ## 儀表板（記憶工作室）
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` 現在是一個**具備 3 個分頁的工作室**：
+`src/app/(dashboard)/dashboard/memory/page.tsx`現在是**3 選項卡工作室**:
 
-### 分頁：記憶
+### 標籤：回憶
 
-- 概念卡片（可收合的「運作方式」說明）。
-- 即時清單、搜尋與分頁（300 ms 防抖）。
-- 類型篩選器（`factual` / `episodic` / `procedural` / `semantic` / 全部）。
-- 新增記憶對話框（鍵、內容、類型）。
-- 行內編輯（鉛筆按鈕 → `PUT /api/memory/[id]`）。
-- 逐列刪除（含確認對話框）。
-- 匯出目前頁面的 JSON；透過檔案選擇器匯入 JSON。
-- 統計卡片：`totalEntries`、`tokensUsed`、`hitRate`。
-- 「壓縮舊記憶」按鈕 → `POST /api/memory/summarize`（先進行試執行並顯示
-  候選項目數量，然後要求確認）。
-- 由 `GET /api/memory/health` 驅動的綠色／紅色健康狀態指示點。
+- 概念卡（可折疊的“它是如何工作的”解釋器）。
+- 即時清單、搜尋和分頁（去抖 300 毫秒）。
+- 類型過濾器（`factual` / `episodic` / `procedural` / `semantic` / all）。
+- 新增記憶體模式（鍵、內容、類型）。
+- 內嵌編輯（鉛筆按鈕→ `PUT /api/memory/[id]`）。
+- 現有API金鑰不擁有的記憶體上的「分配金鑰」按鈕（`PUT /api/memory/[id]`和`apiKeyId`）。
+- 刪除每行（有確認對話框）。
+- JSON匯出目前頁面； JSON透過文件選擇器匯入。
+- 統計卡： `totalEntries`、 `tokensUsed`、 `hitRate`。
+- 「Compact old」按鈕→ `POST /api/memory/summarize` （空運行先顯示候選數，然後確認）。
+- 由`GET /api/memory/health`驅動的green/red健康點。
 
-### 分頁：遊樂場
+### 標籤：遊樂場
 
-- 查詢輸入 + 策略選擇器（精確 / 語意 / 混合）+ 詞元預算。
-- 「模擬」→ `POST /api/memory/retrieve-preview` — 顯示排序後的結果，以及
-  `score`、`tier`、`tokens`、`vecScore`、`ftsScore`。
-- 解析面板，顯示使用了哪個嵌入來源／向量儲存區，以及是否發生備援。
+- 查詢輸入+策略選擇器（精確/語意/混合） +代幣預算。
+- 「模擬」 → `POST /api/memory/retrieve-preview` —顯示`score`、 `tier`、 `tokens`、 `vecScore`、 `ftsScore`的排名結果。
+- 解析度面板顯示使用了哪個嵌入來源/向量儲存以及是否發生回退。
 
-### 分頁：引擎
+### 選項卡：發動機
 
-- 引擎狀態面板（關鍵字 FTS5 標籤、嵌入標籤、向量儲存區標籤、
-  Qdrant 健康狀態標籤、重新排序標籤）。
-- 「立即重新建立索引」按鈕 → `POST /api/memory/reindex`。
-- 嵌入來源選擇器（自動 / 遠端 / 靜態 / transformers + 切換開關）。
-- Qdrant 設定卡片（啟用切換開關、主機／連接埠／集合／金鑰、測試連線、
-  語意搜尋測試、清理）。
-- 重新排序設定卡片（啟用切換開關、提供者／模型選擇器）。
+- 引擎狀態面板（關鍵字FTS5晶片、嵌入晶片、向量記憶體晶片、 Qdrant健康晶片、重新排名晶片）。
+- “立即重新索引”按鈕→ `POST /api/memory/reindex`。
+- 嵌入來源選擇器（自動/遠端/靜態/變壓器+切換）。
+- Qdrant配置卡（啟用切換、 host/port/collection/key、測試連線、語意搜尋測試、清理）。
+- 重新排列配置卡（啟用切換、 provider/model選擇器）。
 
-記憶與 Qdrant 設定也位於
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`)，作為
-舊版／全域設定介面。
+記憶體和Qdrant設定也位於legacy/global設定介面的`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) 下。
 
 ## 快取
 

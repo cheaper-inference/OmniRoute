@@ -121,41 +121,42 @@ const safe = String(err).split("\n")[0];
 
 ## پوشش در CI
 
-`tests/unit/error-message-sanitization.test.ts` موارد زیر را اعمال میکند:
+`tests/unit/error-message-sanitization.test.ts` اعمال می کند:
 
-- هر مسیر زیرمجموعهٔ `/api/model-combo-mappings/*` برای پاسخهای 4xx/5xx بدنههای پاکسازیشده برمیگرداند.
-- `sanitizeErrorMessage` ردگیریهای پشتهٔ چندخطی را حذف میکند.
-- `sanitizeErrorMessage` مسیرهای مطلق POSIX و Windows را با `<path>` جایگزین میکند.
-- `sanitizeErrorMessage` ورودیهای نمونهٔ `null`/`undefined`/`Error` را بهصورت ایمن مدیریت میکند.
-- `buildErrorBody` هرگز ردگیریهای پشته را در فیلد `message` خود افشا نمیکند.
+- هر مسیر تحت `/api/model-combo-mappings/*` اجساد ضدعفونی شده را بر روی 4xx/5xx. برمی گرداند
+- `sanitizeErrorMessage` رد پشته های چند خطی را نوار می کند.
+- `sanitizeErrorMessage` مسیرهای POSIX و Windows مطلق را با `<path>` جایگزین میکند.
+- `sanitizeErrorMessage` ورودی های نمونه `null`/`undefined`/`Error` را با خیال راحت مدیریت می کند.
+- `buildErrorBody` هرگز ردپای پشته را در میدان `message` خود آشکار نمی کند.
 
-هنگام افزودن یک مسیر یا اجراکنندهٔ جدید، الگوی assertion را از این فایل کپی کنید. دروازهٔ پوشش (`npm run test:coverage`) حداقل 60% را برای statementها/خطوط/توابع/شاخهها الزامی میکند — مسیرهای خطا باید پوشش داده شوند.
+هنگام اضافه کردن یک مسیر یا اجرا کننده جدید، الگوی ادعا را از این فایل کپی کنید. گیت پوشش (`npm run test:coverage`) ≥ 60% statements/lines/functions/branches — را اعمال میکند مسیرهای خطا باید پوشش داده شوند.
 
-### دروازهٔ ایستا: `npm run check:error-helper`
+### دروازه ایستا: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` مسیرهای `open-sse/executors/`، `open-sse/handlers/`، `open-sse/mcp-server/` و همهٔ فایلهای `src/app/api/**/route.ts` را برای یافتن خطای خامِ گرفتهشده (`err.message` / `err.stack`) یا `body.error.message` خامِ سرویس بالادستی که به بدنهای قابل مشاهده برای کاربر میرسد، اسکن میکند.
+`scripts/check/check-error-helper.mjs` `open-sse/executors/`، `open-sse/handlers/`، `open-sse/mcp-server/` و هر `src/app/api/**/route.ts` برای یک خطای خام (`err.message` / `err.stack`) یا یک `body.error.message` خام بالادستی که به بدنی رو به مشتری میرسد اسکن میکند.
 
-**اعتماد در محدودهٔ فراخوانی است، نه در محدودهٔ فایل** (G-03، #15159). دروازه قبلاً بهمحض مشاهدهٔ هرگونه import از مسیر `utils/error`، کل فایل را نادیده میگرفت — معافیتی در محدودهٔ فایل که برای خطری در محدودهٔ فراخوانی اعمال میشد. یک `import { sanitizeErrorMessage }` صحیح، همهٔ sinkهای دیگر فایل را برای همیشه معاف میکرد؛ به همین دلیل یک نشت واقعی با وضعیت سبز منتشر شد. اکنون یک خط فقط زمانی مورد اعتماد است که واقعاً از یک سازنده یا پاکساز تأییدشده عبور کند:
+**Trust دارای محدوده فراخوانی است، هرگز با دامنه فایل** (G-03، #15159). گیت به محض مشاهده هر گونه واردات از مسیر `utils/error` — یک فایل کامل پرش می کرد. یک `import { sanitizeErrorMessage }` صحیح به طور دائم هر سینک دیگری را در پرونده توجیه میکند، به این ترتیب یک نشت زنده به رنگ سبز ارسال میشود. اکنون یک خط تنها زمانی قابل اعتماد است که در واقع از طریق سازنده یا ضدعفونی کننده تحریم شده عبور کند:
 
-| شکل خط                                                                                                                                  | مورد اعتماد؟   |
-| --------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … را فراخوانی میکند                         | بله            |
-| یک سازندهٔ استاندارد را فراخوانی میکند **که این فایل آن را از** `open-sse/utils/error` یا `src/lib/api/errorResponse` **وارد کرده است** | بله            |
-| یک سازندهٔ تأییدشده بهصورت **چندخطی** فراخوانی میشود، بنابراین فیلد `message:` در خطی بعدی قرار دارد                                    | بله            |
-| یک `function errorResponse(...)` محلیِ فایل را فراخوانی میکند که بدنهٔ خودش پاکسازی را انجام میدهد                                      | بله            |
-| `err.message` / `err.stack` را در هر جای دیگری ارسال میکند                                                                              | **خیر — تخلف** |
+| شکل خط                                                                                                                | مورد اعتماد؟   |
+| --------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                         | بله            |
+| یک سازنده متعارف را فرا می خواند** که این فایل وارد می کند** از `open-sse/utils/error` یا `src/lib/api/errorResponse` | بله            |
+| سازنده تحریم نامیده می شود** چند خطی** ، بنابراین میدان `message:` در خط بعدی قرار می گیرد                            | بله            |
+| یک فایل-محلی را `function errorResponse(...)` می خواند که بدن خود آن را ضدعفونی می کند                                | بله            |
+| `err.message` / `err.stack` را در هر جای دیگری فوروارد می کند                                                         | **بدون نقض —** |
 
-دو پیامد که دانستنشان مفید است:
+دو نتیجه ارزش دانستن دارد:
 
-- وارد کردن `errorResponse` بهمعنای اعتماد فراگیر نیست. فایلی که `errorResponse` خودش را تعریف میکند، همچنان در محل فراخوانی علامتگذاری میشود، زیرا دروازه اعتماد را بهازای هر نماد تعیین میکند، نه بهازای هر فایل. همین موضوع دربارهٔ `createErrorResponse` نیز صدق میکند.
-- استفاده از `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` و سپس `error: body.error.message`، الگوی **پاکسازیشدهای** است که در سراسر اجراکنندههای `*-fetch.ts` استفاده میشود و علامتگذاری نمیشود.
+- واردات `errorResponse` اعتماد عمومی نیست. فایلی که `errorResponse` خود را تعریف میکند همچنان در سایت تماس علامتگذاری میشود، زیرا گیت اعتماد را در هر نماد، نه برای هر فایل، حل میکند. برای `createErrorResponse` هم همینطور است.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` به دنبال `error: body.error.message` است** ضد عفونی شده** اصطلاح در مجریان `*-fetch.ts` استفاده می شود و علامت گذاری نمی شود.
 
-هر دو ماژول سازندهٔ تأییدشده محسوب میشوند: `open-sse/utils/error.ts` و `src/lib/api/errorResponse.ts`. دومی همان ماژولی است که حدود ~54 کنترلکنندهٔ مسیر خارج از `open-sse` از آن استفاده میکنند و هر دو export خود را پاکسازی میکند.
+هر دو ماژول سازنده تایید شده شامل `open-sse/utils/error.ts` و `src/lib/api/errorResponse.ts` می شوند. مورد دوم چیزی است که گردانندگان مسیر ~ 54 خارج از `open-sse` از آن استفاده می کنند و هر دو صادرات خود را ضد عفونی می کند.
 
-دو شکلی که **تخلف نیستند** و دروازه زمانی هر دوی آنها را بهعنوان نشت گزارش میکرد:
+دو شکل که هستند** نه** تخلفاتی که هر دوی آنها یک بار گیت به عنوان نشت گزارش کرده است:
 
-- یک خطای خام درون یک **ردیف ممیزی** — `saveCallLog({ error: err.message })`، `logToolCall(...)`، یا لاگری که ابتدا یک پیام میگیرد (`log.error("BATCHES", "sweep failed", { error: err.message })`). پاسخ قابل مشاهده برای کاربر در خطوط بعدی ممکن است یک `buildErrorBody` ایستا باشد.
-- یک فراخوانی **چندخطی** از سازندهٔ تأییدشده که در آن فیلد `message:` اصلاً نامی از سازنده نمیبرد:
+- یک خطای خام در داخل یک** ردیف حسابرسی** — `saveCallLog({ error: err.message })`، `logToolCall(...)`، یا لاگری که ابتدا پیامی را می گیرد (`log.error("BATCHES", "sweep failed", { error: err.message })`). پاسخ مشتری در خطوط بعدی ممکن است یک `buildErrorBody` ثابت باشد.
+- الف** چند خطی** تماس سازنده تایید شده، جایی که فیلد `message:` اصلا سازنده ای را نام نمی برد:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -163,7 +164,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` تخلفهای ازپیشموجود را ثابت نگه میدارد تا دروازه فقط موارد _جدید_ را مسدود کند. `assertNoStale` پس از رفع یک تخلف، ورودی مربوط به آن را بهصورت خودکار حذف میکند تا این وضعیت ثابتشده نتواند دائمی شود. محافظهای رگرسیون: `tests/unit/check-error-helper.test.ts` و `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` نقض های از قبل موجود را مسدود می کند، بنابراین دروازه فقط موارد _جدید را مسدود می کند. `assertNoStale` یک ورودی را بهمحض رفع نقض بهطور خودکار حذف میکند، بنابراین فریز نمیتواند استخوانی شود. گاردهای رگرسیون: `tests/unit/check-error-helper.test.ts` و `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## کنترلهای مرتبط
 

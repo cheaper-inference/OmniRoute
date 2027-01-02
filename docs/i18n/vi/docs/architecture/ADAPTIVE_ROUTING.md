@@ -234,20 +234,17 @@ OTel sink xuất dưới dạng các thuộc tính span GenAI/OmniRoute.
 
 ## 4. Khả năng quan sát OpenTelemetry / GenAI
 
-Tệp: `open-sse/services/routing/otel.ts`
+Tập tin: `open-sse/services/routing/otel.ts`
 
-- Trình xuất OTLP/HTTP JSON không phụ thuộc thư viện (sử dụng `fetch` toàn cục, không dùng
-  SDK `@opentelemetry/*`).
-- Các span tuân theo quy ước ngữ nghĩa GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) cùng với các thuộc tính định tuyến
-  OmniRoute (kết quả, trạng thái, TTFT, số lần thử lại, phương án dự phòng).
-- `record()` chỉ thêm sự kiện vào một bộ đệm có giới hạn (O(1)); một bộ hẹn giờ chạy nền
-  sẽ bất đồng bộ gửi dữ liệu qua `POST {endpoint}/v1/traces`. Khi quá tải, các sự kiện
-  cũ nhất bị loại bỏ (bộ đếm `dropped`) — không bao giờ tạo backpressure lên data plane.
-- **Bị vô hiệu hóa trừ khi được cấu hình.** Phải đặt `OMNIROUTE_OTEL_ENDPOINT` (hoặc
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); nếu không, sink sẽ không được đăng ký và không có
-  mã OTel nào được thực thi.
+- Nhà xuất khẩu OTLP/HTTP JSON không phụ thuộc (sử dụng `fetch` toàn cầu, không có `@opentelemetry/*` SDK).
+- Các khoảng thời gian tuân theo các quy ước ngữ nghĩa GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) cộng với các thuộc tính định tuyến OmniRoute (kết quả, trạng thái, ttft, thử lại, dự phòng).
+- `gen_ai.usage.cache_read.input_tokens` và `gen_ai.usage.cache_creation.input_tokens` là một phần của `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` là một phần của `gen_ai.usage.output_tokens`. Một khoảng thời gian chỉ có chúng khi nhà cung cấp báo cáo chúng.
+- `gen_ai.request.model` là tên model mà khách hàng đã gửi, ví dụ như tên combo. `gen_ai.response.model` là mô hình mà OmniRoute gọi. `omniroute.combo.name` là sự kết hợp định tuyến yêu cầu. Các tên này giống như trong xuất khẩu OTLP nhật ký cuộc gọi (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Yêu cầu có tiêu đề W3C `traceparent` hợp lệ sẽ tham gia theo dõi của người gọi: nhịp sử dụng id theo dõi đó và có nhịp của người gọi làm cha mẹ của nó. Các yêu cầu khác bắt đầu một dấu vết mới.
+- `omniroute.attempt_id` xác định một lần thử. `omniroute.correlation_id` là giá trị `X-Correlation-Id` mà khách hàng nhận được và `call_logs.correlation_id` lưu trữ. Tất cả các nỗ lực dự phòng của một yêu cầu đều chia sẻ nó.
+- `record()` chỉ xếp hàng vào bộ đệm giới hạn (O(1)); bộ đếm thời gian nền sẽ truyền qua `POST {endpoint}/v1/traces` một cách không đồng bộ. Trong tình trạng quá tải, các sự kiện cũ nhất bị loại bỏ ( bộ đếm `dropped` ) — không bao giờ gây áp lực lên mặt phẳng dữ liệu.
+- `omniroute.client` là công cụ máy khách, ví dụ `claude-code`, `codex` hoặc `opencode`. Đối với yêu cầu từ phiên `omniroute launch`, đó là công cụ được khởi chạy, bất kể tiêu đề `User-Agent` nói gì. Đối với các yêu cầu khác, giá trị đến từ tiêu đề đó, bằng chữ thường: `claude-code` nếu tiêu đề bắt đầu bằng `claude-cli/` hoặc chứa `claude-code` ở bất kỳ đâu (cũng trong nhận xét), `codex` hoặc `opencode` nếu tiêu đề bắt đầu bằng tên đó, nếu không thì tên sản phẩm đầu tiên, tối đa 40 ký tự. Giá trị là nhãn để nhóm chứ không phải bằng chứng của khách hàng. Chỉ giá trị này được xuất, không bao giờ xuất tiêu đề đầy đủ.
+- **Bị vô hiệu hóa trừ khi được định cấu hình.** `OMNIROUTE_OTEL_ENDPOINT` (hoặc `OTEL_EXPORTER_OTLP_ENDPOINT`) phải được đặt; nếu không thì bồn rửa không được đăng ký và mã OTel bằng 0 sẽ chạy.
 
 ## 5. Khả năng giải thích
 

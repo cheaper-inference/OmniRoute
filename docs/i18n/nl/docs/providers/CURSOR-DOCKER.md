@@ -113,8 +113,8 @@ Als u de aanmelding via de browser niet kunt voltooien:
 Import met alleen een toegangstoken werkt nog steeds, maar verloopt zonder vernieuwingstoken —
 importeer opnieuw wanneer chat authenticatiefouten retourneert.
 
-## Gerelateerd
+## Verwant
 
-- Zed Docker-handleiding: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referentie voor aanmelden bij Cursor vanuit OpenCodex (extern):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker begeleiding: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor login-referentie (extern):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

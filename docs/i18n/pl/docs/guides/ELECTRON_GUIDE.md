@@ -177,17 +177,21 @@ Utrzymywał się do `<DATA_DIR>/server.env`. `DATA_DIR` postanawia:
 
 ## Wyszukiwanie plików środowiska
 
-Przed odrodzeniem serwera wybiera główny proces (`getPreferredEnvFilePath()` w `electron/main.js`).** jeden** plik `.env` : pierwszy z istniejących.
+Przed odrodzeniem serwera wybiera główny proces (`readEnvFile()` w `electron/lib/envFileRules.js`).** jeden** plik `.env` : pierwszy z istniejących.
 
 1. `$DATA_DIR/.env`, gdy `DATA_DIR` jest ustawione w środowisku, w którym aplikacja została uruchomiona.
 2. `<resolved DATA_DIR>/.env`, używając tych samych ustawień domyślnych co powyżej: `%APPDATA%\omniroute\.env` na Windows, `$XDG_CONFIG_HOME/omniroute/.env` lub `~/.omniroute/.env` na Linux i macOS.
-3. `.env` w katalogu roboczym procesu.
+3. `.env` w katalogu roboczym procesu, folderze, z którego aplikacja została otwarta.
 
-Główny proces czyta tylko ten plik; późniejsi kandydaci nie są łączeni. Środowisko serwera jest następnie budowane z następującym priorytetem (najpierw najwyższy):
+Pierwsze dwa mogą ustawić każdą zmienną. Trzeci podlega tej samej zasadzie, co linia poleceń: może ustawić tylko `REQUIRE_API_KEY` (aby go włączyć), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` i `FORCE_COLOR`. Jeśli zawiera inne linie, zostanie wyświetlony komunikat z nazwą ich i wskazaniem pliku, do którego należy je przenieść. W trybie bezgłowym nazwy trafiają tylko do dziennika. Jeśli jedna z linii to `DATA_DIR`, wpisz pełną ścieżkę tego folderu w nowym pliku.
+
+Główny proces czyta tylko wybrany plik; późniejsi kandydaci nie są łączeni. Środowisko serwera jest następnie budowane z następującym priorytetem (najpierw najwyższy):
 
 1. Środowisko procesu Electron (zmienne dziedziczone z tego, co uruchomiło aplikację).
 2. Wybrany plik `.env`.
-3. `<DATA_DIR>/server.env` (sekrety bootstrapu powyżej).
+3. `<DATA_DIR>/server.env` (sekrety bootstrap powyżej).
+
+Pusta wartość nigdy nie zastępuje wartości z niższego poziomu, więc `JWT_SECRET=` w kopii `.env.example` pozostawia zapisany sekret w użyciu.
 
 Środowisko procesu jest przechwytywane podczas uruchamiania aplikacji, więc zmienna środowiskowa systemu lub użytkownika ustawiona podczas działania aplikacji (w tym także wtedy, gdy znajduje się ona w zasobniku po zamknięciu okna) nie dociera do serwera, dopóki aplikacja nie zostanie całkowicie zamknięta i uruchomiona ponownie. W przypadku pokręteł czasu wykonywania, takich jak `CONTEXT_LENGTH_<PROVIDER>` (zobacz [Zmienne środowiskowe: Długość kontekstu na dostawcę](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), preferuj plik `.env`, a następnie całkowicie wyjdź (zasobnik,** Zrezygnować** ) i uruchom ponownie.
 
@@ -197,6 +201,15 @@ Główny proces czyta tylko ten plik; późniejsi kandydaci nie są łączeni. �
 - macOS: `titleBarStyle: "hiddenInset"`, sygnalizacja świetlna w `{ x: 16, y: 16 }`.
 - Windows/Linux: natywny pasek tytułu.
 - Przycisk Zamknij minimalizuje do zasobnika; menu zasobnika ma** Otwórz OmniRoute** ,** Otwórz Panel** (przeglądarka zewnętrzna),** Port serwera** podmenu,** Sprawdź aktualizacje** ,** Zrezygnować** .
+
+### Bieganie bez okna
+
+Uruchom aplikację za pomocą `--headless`, aby uruchomić serwer bez okna i ikony w zasobniku. Nie otwiera przeglądarki: otwórz pulpit nawigacyjny w `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` wyłącza również pulpit nawigacyjny (patrz [Tryb bezgłowy](./HEADLESS.md) ).
+
+- **Napisz dokładnie `true`.** Serwer i CLI akceptują również `1`, `yes` i `on`. W aplikacji te wartości otwierają okno `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Ustaw go w środowisku, z którego uruchamiana jest aplikacja.** Plik `.env` dociera do serwera, ale nie do okna, więc pojawia się ten sam błąd, nawet w przypadku `true`.
+- **Aby sprawdzić, czy działa,** otwórz `http://127.0.0.1:20128/api/monitoring/health`. Ponowne uruchomienie aplikacji nic nie pokazuje.
+- **Aby to zatrzymać,** użyj terminala, na którym uruchomiono aplikację. Bez tacy nie ma** Zrezygnować** menu, a aplikacja wydrukuje tam `Press Ctrl+C to terminate the process.` gdy serwer będzie gotowy.
 
 ## Polityka bezpieczeństwa treści
 

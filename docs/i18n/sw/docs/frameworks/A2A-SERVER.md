@@ -45,7 +45,7 @@ A2A inadhibitiwa na kigeuzi cha **Endpoints → A2A** na imezimwa kwa chaguomsin
 
 ## Mbinu za JSON-RPC 2.0
 
-### `message/send` — Utekelezaji Sawia
+### `message/send` — Utekelezaji wa Usawazishaji
 
 Hutuma ujumbe kwa ujuzi na kusubiri jibu kamili.
 
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Kwa `smart-routing`, `metadata.combo` ni ubatilishaji bayana wa
-`metadata.model` kwa ombi la lango; hutumwa kama `model` halisi,
-si kama sehemu ya JSON ya `x-combo` inayopuuzwa. Uidhinishaji wa kawaida wa ufunguo wa API wa lango na
-uidhinishaji kwa kila lengo bado unatumika. Mchanganyiko batili au tupu hukataliwa.
+Kwa `smart-routing`, `metadata.combo` ni ubatilishaji wa wazi wa `metadata.model` kwa ombi la lango; inatumwa kama `model` halisi, sio kama uwanja wa `x-combo` JSON uliopuuzwa. Ufunguo wa kawaida wa API wa lango na uidhinishaji wa kila lengwa bado unatumika. Mchanganyiko batili au tupu umekataliwa.
 
-Matokeo huonyesha `requested_combo` (nia ya mwombaji), `dispatched_model`
-(ombi halisi la lango), `response_model` (jibu la lango) na
-`confirmed_combo`. Sehemu ya mwisho ni `null` isipokuwa lango litambue
-mchanganyiko kwa uwazi. Rekodi za maamuzi za A2A huhusisha utekelezaji na
-mchanganyiko uliothibitishwa pekee, huku zikihifadhi ombi ambalo halijathibitishwa kama `requestedCombo`.
+Matokeo yake yanafichua `requested_combo` (nia ya mpigaji simu), `dispatched_model` (ombi halisi la lango), `response_model` (majibu ya lango) na `confirmed_combo`. Sehemu ya mwisho ni `null` isipokuwa lango litambue mseto kwa uwazi. A2A kumbukumbu za uamuzi zinahusisha utekelezaji tu kwa mchanganyiko uliothibitishwa, na kubakiza ombi ambalo halijathibitishwa kama `requestedCombo`.
 
 **Jibu:**
 
@@ -101,9 +94,43 @@ mchanganyiko uliothibitishwa pekee, huku zikihifadhi ombi ambalo halijathibitish
 }
 ```
 
-### `message/stream` — Utiririshaji wa SSE
+#### Hali ya kutozuia — `configuration.returnImmediately`
 
-Ni sawa na `message/send`, lakini hurejesha Matukio Yanayotumwa na Seva kwa utiririshaji wa wakati halisi.
+`message/send` inasubiri ujuzi kwa chaguo-msingi. Na `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; jina la proto `return_immediately` linakubaliwa pia), jibu hurejea mara tu kazi inapoundwa, huku ujuzi ukiendelea kufanya kazi. Fuata kazi na `tasks/get` hadi hali yake iwe `completed` (vitu vya kale viko kwenye kazi), `failed` (ustadi ambao haufaulu huacha vizalia vya `error` moja vinavyobeba ujumbe; kazi ambayo huishi zaidi ya TTL yake ina safu `artifacts` tupu na ingizo lake la mwisho `events` hubeba ujumbe, `Task expired` au `TTL expired` `cancelled` Matokeo ya ujuzi `metadata` (kwa `smart-routing`: maelezo ya uelekezaji, bahasha ya gharama, uamuzi wa sera) hayahifadhiwi kwenye kazi: `tasks/get` hurejesha vizalia vya programu, na ni jibu la kuzuia pekee au mtiririko hubeba metadata hiyo.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Jibu:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Inaitwa `SendMessage`, ombi hilo hilo linajibu `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Mteja wa A2A 1.0 kisha hufuata kazi na `GetTask` na kuisimamisha kwa `CancelTask`.
+
+Jukumu hudumu dakika 5: moja bado inaendelea wakati TTL yake inaisha imeandikwa `failed`. Ujuzi `smart-routing` pia hufunga simu yake ya juu, 30 s kwa chaguo-msingi; weka `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` kwa maombi marefu.
+
+### Utiririshaji wa `message/stream` — SSE
+
+Sawa na `message/send` lakini hurejesha Matukio Iliyotumwa na Seva kwa utiririshaji wa wakati halisi.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Matukio ya SSE:**
+**Matukio SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Uliza Hali ya Kazi
+### `tasks/get` — Hali ya Kazi ya Hoji
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Jina A2A 1.0 ni `GetTask`, na kazi katika `params.id`. Matokeo yake ni kazi yenyewe, bila kanga `task` : hali iko katika `status.state` (`"TASK_STATE_COMPLETED"`), maandishi ya kazi iliyokamilika ni `artifacts` na katika `status.message`, na kazi iliyoshindwa inasema kwa nini katika `status.message`.
 
 ### `tasks/cancel` — Ghairi Kazi
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Jina la A2A 1.0 ni `CancelTask`. Inarudisha kazi jinsi `GetTask` inavyofanya, na hali `"TASK_STATE_CANCELED"`.
 
 ---
 

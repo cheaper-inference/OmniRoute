@@ -170,7 +170,7 @@ Opsezi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -212,13 +212,13 @@ npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robi
 npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Bilješke o pokrivenosti:
+Napomene o pokrivenosti:
 
 - `npm run test:coverage` briše `coverage/` prije pokretanja `c8`. Mjeri pokrivenost izvora za testni paket glavne jedinice, isključuje `tests/**` i uključuje `open-sse/**`.
 - Njegove zastavice `--check-coverage` provode 60% statements/lines/functions/branches. To je apsolutni prag tvrdog pravila 9 u [`AGENTS.md`](../../../AGENTS.md), a ne traka koja odlučuje o zahtjevu za povlačenjem.
 - Blokirajuća traka je stopa pokrivenosti: `coverage.*` metrika u [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), procijenjena CI** Pokrivenost** provjeriti. Pročitajte trenutne vrijednosti iz te datoteke, ne iz dokumenta: izdanje ih pooštrava pomoću `npm run quality:ratchet -- --update`. Trčanje koje prijeđe granicu od 60% još uvijek može zatajiti čegrtaljku.
 - Na tipičnom razvojnom stroju monolitni `npm run test:coverage` možda neće završiti. Cijeli paket zapisuje desetke gigabajta sirove V8 pokrivenosti, a `c8` sve to presavija na kraju rada. CI to ne pokreće na taj način. Svaki segment jedinice presavija svoju pokrivenost, a posao pokrivenosti kombinira rezultate segmenta u jedno izvješće ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), odjeljci "Pokrivenost jedinice: spojeno po segmentu" i "Ratchet pokrivenosti radi u `test-coverage`").
-- Da biste pročitali rezultat koji odlučuje o zahtjevu za povlačenjem, otvorite ga** Pokrivenost** provjeriti. Sažetak posla sadrži izvješće o pokrivenosti i rezultat ratchet-a, a `coverage-report` artefakt sadrži `coverage-summary.json` i `coverage-report.md`. Posao se pokreće samo kada se svaki šard jedinice pokrene i prođe. Na nacrtu zahtjeva za povlačenjem, na zahtjevu za povlačenjem CI klasificira kao da nema promjena koda, ili nakon crvene krhotine,** Pokrivenost** prikazuje se kao preskočeno, bez sažetka ili artefakta. Na zahtjevu za povlačenjem koji nije nacrt koji mijenja kod i otvoren je iz ogranka ovog repozitorija, the**PR Komentar pokrivenosti** posao objavljuje izvješće kao komentar. Kada se pokrivenost nije pokrenula, taj komentar kaže da artefakt pokrivenosti nije bio dostupan.
+- Da biste pročitali rezultat koji odlučuje o zahtjevu za povlačenjem, otvorite ga** Pokrivenost** provjeriti. Sažetak posla sadrži izvješće o pokrivenosti i rezultat ratchet-a, a `coverage-report` artefakt sadrži `coverage-summary.json` i `coverage-report.md`. Posao se pokreće samo kada se svaki šard jedinice pokrene i prođe. Na nacrtu zahtjeva za povlačenjem, na zahtjevu za povlačenjem CI klasificira kao da nema promjena koda ili nakon crvene krhotine,** Pokrivenost** prikazuje se kao preskočeno, bez sažetka ili artefakta. Na zahtjevu za povlačenjem koji nije nacrt koji mijenja kod i otvoren je iz ogranka ovog repozitorija, the**PR Komentar pokrivenosti** posao objavljuje izvješće kao komentar. Kada pokrivenost nije pokrenuta, taj komentar kaže da artefakt pokrivenosti nije bio dostupan.
 - Ako PR promijeni proizvodni kod u `src/`, `open-sse/`, `electron/` ili `bin/`, mora dodati ili ažurirati automatizirane testove u istom PR
 - `npm run coverage:report` ispisuje detaljno izvješće od datoteke do datoteke iz posljednjeg praćenja
 - `npm run test:coverage:legacy` čuva stariju metriku za povijesnu usporedbu
@@ -228,7 +228,7 @@ Bilješke o pokrivenosti:
 
 Prije otvaranja PR upotrijebite [Zlatni put doprinosa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) za pokretanje fokusirane petlje za ono što ste promijenili. Cijeli paket jedinica (razdijeljen u CI, pogledajte [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, pod za pokrivenost i čegrtalj (pogledajte "Napomene o pokrivenosti" gore), i proizvodna izvedba odgovornost su CI— njihovo lokalno pokretanje ne dodaje nikakav signal koji vam PR provjere već neće dati, a na manjim strojevima može zasititi host (#8084):
 
-- Pokrenite testne datoteke koje pokrivaju vašu promjenu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Pokrenite testne datoteke koje pokrivaju vašu promjenu: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Pokrenite `npm run lint`
 - Uključite ili ažurirajte automatizirane testove u isti PR kad god se proizvodni kod promijeni
 - U `node:test` datotekama stavite svaki `await` najviše razine (kao što je `await import(...)`) ispred prvog `test()` / `describe()`: pod `--test-force-exit`, testovi registrirani nakon njega se ne mogu tiho pokrenuti (#18045; provodi `npm run check:test-tla-order`)
@@ -240,8 +240,8 @@ Trenutačni status testa:** 122 jedinice test datoteke** pokrivanje:
 - Prevoditelji usluga i pretvorba formata
 - Ograničenje brzine, prekidač strujnog kruga i otpornost
 - Semantički cache, idempotencija, praćenje napretka
-- Operacije baze podataka i shema (21 DB modul)
-- OAuth tokovi i provjera autentičnosti
+- Operacije baze podataka i shema
+- OAuth tokovi i autentifikacija
 - API provjera krajnje točke (Zod v4)
 - MCP poslužiteljski alati i provedba opsega
 - Sustavi pamćenja i vještina
@@ -297,7 +297,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -315,7 +315,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -407,7 +407,7 @@ Napišite jedinične testove u `tests/unit/` koji pokrivaju minimalno:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Otvorite PR i dodajte `Closes #<issue>` u njegov opis.

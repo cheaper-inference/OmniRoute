@@ -4,21 +4,21 @@
 
 ---
 
-Veebiküpsiste pakkujad võimaldavad OmniRoute’il kasutada AI-teenust API-võtme asemel teie olemasoleva brauseriseansi kaudu. Need on kasulikud, kui teil on teenusele juba selle veebisaidi kaudu juurdepääs ja soovite, et OmniRoute kasutaks sama autenditud seanssi.
+Veebiküpsiste pakkujad lubavad OmniRoute kasutada API klahvi asemel AI teenust teie olemasoleva brauseri seansi kaudu. Need on kasulikud, kui teil on juba juurdepääs teenusele selle veebisaidi kaudu ja soovite, OmniRoute kasutaks sama autentitud seanssi.
 
-Erinevalt API-võtmega pakkujatest kasutavad veebiküpsiste pakkujad autentimiseks autentimisandmeid, mille teie brauser veebisaidile saadab.
+Erinevalt API-võtme pakkujatest autentivad veebiküpsiste pakkujad mandaatide abil, mille teie brauser veebisaidile saadab.
 
 ---
 
-# Enne alustamist
+## Enne alustamist
 
-> **Oluline:** Kopeerige autentimisandmed alati **aktiivsest võrgupäringust**, **mitte** brauseri küpsiste hoidlast.
+> **Tähtis:** Kopeerige mandaadid alati kohast a** reaalajas võrgutaotlus** ,** mitte** teie brauseri küpsiste salvestusruumist.
 
-Paljude autentimisprobleemide põhjuseks on küpsiste kopeerimine valest kohast.
+Paljud autentimisprobleemid on põhjustatud küpsiste kopeerimisest valest kohast.
 
-## ÄRGE kopeerige küpsiste hoidlast
+### Tehke NOT koopia küpsisesalvestusest
 
-Enamik brausereid kuvab salvestatud küpsised järgmises asukohas:
+Enamik brausereid avaldavad salvestatud küpsiseid järgmiselt:
 
 ```
 DevTools
@@ -26,15 +26,15 @@ DevTools
 → Cookies
 ```
 
-Kuigi need küpsised võivad näida õiged, võivad need olla:
+Kuigi need küpsised näevad välja õiged, võivad need olla:
 
-- aegunud
-- mittetäielikud
-- ilma küpsisteta, mis saadetakse ainult autenditud päringutega
+- vananenud
+- mittetäielik
+- puuduvad küpsised, mis saadetakse ainult autentitud päringutele
 
-Nende väärtuste kasutamine võib põhjustada autentimistõrkeid isegi siis, kui need näivad kehtivad.
+Nende väärtuste kasutamine võib põhjustada autentimise tõrkeid isegi siis, kui need näivad kehtivad.
 
-## Kopeerige aktiivsest päringust
+### Kopeeri reaalajas päringust
 
 Selle asemel kasutage eduka päringu küpsiseid:
 
@@ -47,141 +47,141 @@ DevTools
 → Cookie
 ```
 
-Päringu päis `Cookie` sisaldab täpselt neid autentimisandmeid, mida teie brauser edukalt kasutas.
+`Cookie` päringu päis sisaldab täpset autentimisteavet, mida teie brauser edukalt kasutas.
 
-Enamiku veebiküpsiste pakkujate puhul tuleb just see väärtus OmniRoute’i kleepida.
+Enamiku veebiküpsiste pakkujate jaoks on see väärtus, mis tuleks kleepida kausta OmniRoute.
 
 ---
 
-# Üldine seadistamine
+## Üldine häälestus
 
 Seadistamisprotsess on enamiku veebiküpsiste pakkujate puhul sama.
 
-1. Logige pakkuja veebisaidile sisse.
-2. Avage brauseri arendajatööriistad.
-3. Avage vahekaart **Network**.
-4. Värskendage lehte.
-5. Avage autenditud vestlus- või arutelupäring.
-6. Kopeerige nõutavad autentimisandmed.
+1. Logige sisse teenusepakkuja veebisaidile.
+2. Avage brauseri arendaja tööriistad.
+3. Avage** Võrk** sakk.
+4. Värskenda lehte.
+5. Avage autentitud vestlus- või vestlustaotlus.
+6. Kopeerige vajalikud autentimismandaadid.
 7. Avage OmniRoute.
-8. Avage **Providers → Add Provider**.
+8. Mine aadressile** Pakkujad → Lisa pakkuja** .
 9. Valige oma veebiküpsiste pakkuja.
-10. Kleepige autentimisandmed.
-11. Klõpsake nuppu **Test Connection**.
-12. Salvestage pakkuja.
+10. Kleepige mandaadid.
+11. Klõpsake** Testi ühendus** .
+12. Salvestage teenusepakkuja.
 
-Nõutavad autentimisandmed sõltuvad konkreetsest pakkujast.
+Täpsed nõutavad mandaadid sõltuvad teenusepakkujast.
 
 ---
 
-# Pakkujate autentimisandmete vormingud
+## Pakkuja mandaadi vormingud
 
-Eri veebisaidid talletavad autentimisandmeid erinevalt. Mõned nõuavad ainult küpsiseid, teised võivad vajada täiendavaid päiseid või tõendeid.
+Erinevad veebisaidid salvestavad autentimist erinevalt. Mõned nõuavad ainult küpsiseid, teised aga täiendavaid päiseid või märke.
 
-| Pakkuja                         | Autentimisandmete vorming     | Pakkuja juhend                   |
+| Pakkuja                         | Mandaadi vorming              | Pakkuja juhend                   |
 | ------------------------------- | ----------------------------- | -------------------------------- |
-| Claude Web                      | Täielik Cookie-päringu päis   | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Täielik Cookie-päis           | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(vajab kontrollimist)_       |                                  |
-| Copilot Web                     | _(vajab kontrollimist)_       | `docs/providers/COPILOT-M365.md` |
+| Claude Web                      | Täielik küpsisepäringu päis   | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Täielik küpsisepäis           | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(kinnita)_                   |                                  |
+| Copilot Web                     | _(kinnita)_                   | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(vajab kontrollimist)_       |                                  |
+| Grok Web                        | _(kinnita)_                   |                                  |
 | ...                             | ...                           | ...                              |
 
-> Värskendage seda tabelit, kui lisatakse uusi veebiküpsiste pakkujaid või olemasolevate pakkujate autentimisnõuded muutuvad.
+> Värskendage seda tabelit uute veebiküpsiste pakkujate lisamisel või olemasolevate pakkujate autentimisnõuete muutmisel.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) on tasuta tarbijatele mõeldud vestlusplatvorm, mis ei nõua registreerumist — seanss luuakse esimesel külastusel anonüümselt ja see säilib kolme küpsise abil: `uid`, `si_usr_id` ja `si_ses_id`. OmniRoute vahendab sama lõpp-punkti `/api/dispatch` ühe mudeli-ID kaudu (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) on tasuta tarbijate vestlusplatvorm, kus pole vaja registreeruda. — seanss luuakse esimesel külastusel anonüümselt ja see püsib kolme küpsise kaudu: `uid`, `si_usr_id` ja `si_ses_id`. OmniRoute puhverserverina sama `/api/dispatch` lõpp-punkti läbi ühe mudeli ID (`notrack-c`, alias `ntw`).
 
-### Ühendamise sammud
+#### Ühenduse sammud
 
-1. Avage brauseris [notrack.ai](https://notrack.ai) ja laske anonüümse seansi küpsis määrata.
-2. Avage **Arendajatööriistad → Võrk**, värskendage lehte ja klõpsake mis tahes `/api` päringul.
-3. Kopeerige jaotises **Päringu päised** päise `Cookie` täielik väärtus.
-4. Avage OmniRoute'is **Pakkujad → Lisa pakkuja → NoTrack Web (tasuta)**.
-5. Kleepige küpsisestring väljale `apiKey` ja klõpsake **Salvesta**.
+1. Avage oma brauseris [notrack.ai](https://notrack.ai) ja laske seadistada anonüümne seansiküpsis.
+2. Avatud**DevTools → võrk** , värskendage lehte ja klõpsake mis tahes `/api` taotlust.
+3. sisse** Taotluse päised** , kopeerige `Cookie` päise täisväärtus.
+4. In OmniRoute, minge aadressile** Pakkujad → Lisa pakkuja → NoTrack Veeb (tasuta)** .
+5. Kleepige küpsisepael `apiKey` väljale ja** Salvesta** .
 
-OmniRoute eraldab kleebitud stringist `uid`, `si_usr_id` ja `si_ses_id` ning koostab puhta `Cookie` päise, mis sisaldab ainult neid paare — ning olemasolu korral ka `nt_session`-it (sisselogitud kontode jaoks määratud `ntk_…` luba). Kui mõni neist kolmest puudub, edastatakse kleebitud algne string muutmata kujul, et operaatorid saaksid alternatiivsete vormingutega katsetada.
+OmniRoute ekstraheerib kleebitud stringist `uid`, `si_usr_id` ja `si_ses_id` ning loob uuesti puhta `Cookie` päise, milles on ainult need paarid — pluss `nt_session` (sisselogitud kontode jaoks määratud `ntk_…`-märk), kui need on olemas. Kui mõni kolmest puudub, edastatakse kleebitud string muutmata kujul. Ühenduse kontroll hoiatab seejärel, millised neist puuduvad, ja sama kehtib ka tõrke korral, kui NoTrack keeldub päringust. Teksti, millel pole ühtegi neljast küpsisest, ei saadeta.
 
-### Mudeli-ID-d
+#### Mudeli ID-d
 
-| Mudeli-ID   | Kuvatav nimi | Märkused                                                         |
-| ----------- | ------------ | ---------------------------------------------------------------- |
-| `notrack-c` | NoTrack C    | Vaikimisi — ülesvoolu väljastusmudel `C`.                        |
-| `C`         | NoTrack C    | Alias mudelile `notrack-c` (ülesvoolu töötlemata väljastuskood). |
-| `notrack`   | NoTrack C    | Alias mudelile `notrack-c`.                                      |
-| `ntw`       | NoTrack C    | Mudeli `notrack-c` lühike alias.                                 |
+| Mudeli id   | Kuvatav nimi | Märkmed                                                 |
+| ----------- | ------------ | ------------------------------------------------------- |
+| `notrack-c` | NoTrack C    | Vaikimisi — ülesvoolu lähetusmudel `C`.                 |
+| `C`         | NoTrack C    | Alias `notrack-c` jaoks (toores ülesvoolu saatmiskood). |
+| `notrack`   | NoTrack C    | Pseudonüüm `notrack-c` jaoks.                           |
+| `ntw`       | NoTrack C    | Lühike varjunimi `notrack-c` jaoks.                     |
 
-Kõik neli mudeli-ID-d vastenduvad samale ülesvoolu väljastusmudelile (`C`).
+Kõik neli mudeli ID-d vastavad samale ülesvoolu saatmismudelile (`C`).
 
-### Päringu valikud
+#### Taotlege valikuid
 
-Täitur aktsepteerib päringu kehas järgmisi valikulisi välju:
+Täitja aktsepteerib päringu kehas järgmised valikulised väljad:
 
-| Keha väli             | Vaikeväärtus | Otstarve                                                                   |
-| --------------------- | ------------ | -------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`      | Väljastusrežiim (vabas vormis string; ülesvool aktsepteerib `usual`, …)    |
-| `notrack_max_turns`   | `6`          | Sisemiste voorude arv, mille ülesvool võib enne vastamist teha.            |
-| `notrack_chat_id`     | `null`       | Olemasoleva ülesvoolu vestluse jätkamine (uue vestluse jaoks jätke välja). |
-| `notrack_attachments` | `[]`         | Ülesvoolu manusekirjelduste muutmata kujul edastatav massiiv.              |
-| `notrack_regenerate`  | `false`      | Eelmise vooru vastuse uuesti genereerimiseks määrake väärtuseks `true`.    |
+| Keha väli             | Vaikimisi | Eesmärk                                                                    |
+| --------------------- | --------- | -------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`   | Saatmisrežiim (vabas vormis string; ülesvoolu aktsepteeritakse `usual`, …) |
+| `notrack_max_turns`   | `6`       | Sisemiste pöörete arv võib ülesvoolu enne vastamist võtta.                 |
+| `notrack_chat_id`     | `null`    | Jätkake olemasolevat ülesvoolu vestlust (jätke uue vestluse jaoks välja).  |
+| `notrack_attachments` | `[]`      | Ülesvoolu manuste deskriptorite läbilaskevõime.                            |
+| `notrack_regenerate`  | `false`   | Seadke `true`, et nõuda eelmise pöörde jaoks uuesti genereeritud vastust.  |
 
-### Võimalused
+#### Võimalused
 
-- **Voogedastusega ja voogedastuseta** vestluslõpetused.
-- **Tööriistade kutsumine** — määrake päringus `tools: [...]`; täitur serialiseerib need tööriistakutse ümbriku lepingusse ja sõelub mudeli vastused tagasi OpenAI `tool_calls` vormingusse.
-- **`response_format`** — toetatud on `json_object` ja `json_schema`. Täitur eraldab mudeli vastusest esimese JSON-objekti ja teisendab selle enne tagastamist stringiks.
-- **Arutluskäigu vihje** — täitur väljastab `reasoning` delta, kui ülesvool saadab sündmuse `thinking`.
+- **Voogesitus ja mittevoogesitus** vestluse lõpetamised.
+- **Tööriista kutsumine** — määra `tools: [...]` päringule; täitja jadastab need tööriistakutse ümbriku lepinguks ja analüüsib mudeli vastused tagasi OpenAI `tool_calls`.
+- **`response_format`** — `json_object` ja `json_schema` on toetatud. Käivitaja ekstraheerib mudeli vastusest esimese JSON objekti ja stringib selle enne tagastamist.
+- **Põhjendav vihje** — täitja väljastab `reasoning` delta, kui ülesvoolu saadab `thinking` sündmuse.
 
-### Piirangud
+#### Piirangud
 
-- Ülesvool rakendab anonüümse kasutuse kvoote — nende ületamisel tagastab täitur 429 olekukoodi koos kasutajasõbraliku sõnumiga.
-- Kõik mudeli-ID-d lahendatakse samaks ülesvoolu väljastusmudeliks; mudelipõhist ümberlülitamist ei ole.
-- Täitur ei kutsu ülesvoolu lõpp-punkti `/api/chats`, mistõttu vestluste ajalugu ja seansse ei hallata automaatselt. Olemasoleva ülesvoolu vestluse jätkamiseks kasutage `notrack_chat_id`.
+- Ülesvoolu jõustab anonüümsed kasutuskvoodid — kui see komistab, täitja kuvab 429 sõbraliku sõnumiga.
+- Kõik mudeli ID-d määravad kindlaks sama ülesvoolu lähetusmudeli; puudub mudelipõhine lüliti.
+- Käivitaja ei kutsu ülesvoolu `/api/chats` lõpp-punkti, seega ei hallata vestluste ajalugu/seansse automaatselt. Kasutage `notrack_chat_id` olemasoleva ülesvoolu vestluse jätkamiseks.
 
 ---
 
-# Mida veebiküpsiste pakkujad saavad ja ei saa teha
+## Mida veebiküpsiste pakkujad saavad teha ja mida mitte
 
-Veebiküpsiste pakkujad taaskasutavad veebisaidi vestlusliidest. Need **ei** paku ametlike API-dega samu võimalusi.
+Veebiküpsiste pakkujad kasutavad uuesti veebisaidi vestlusliidest. Nad teevad seda** mitte** pakuvad samu võimalusi kui ametlik APIs.
 
-## Toetatud
+### Toetatud
 
-- Autentimine olemasoleva brauseriseansi abil
+- Autentige olemasoleva brauseri seansi abil
 - Juurdepääs teie konto kaudu saadaolevatele mudelitele
-- Vestluse vastuste voogedastus
-- API-võtit pole vaja
+- Voogesitage vestluse vastuseid
+- API võtit pole vaja
 
-## Pole toetatud
+### Ei toetata
 
-- Funktsioonide väljakutsumine
-- Tööriistade väljakutsumine
+- Funktsiooni kutsumine
+- Tööriista kutsumine
 - Failide automaatne redigeerimine
-- Agentsed IDE töövood
-- Ainult API kaudu saadaolevad funktsioonid
+- Agent IDE töövood
+- Ainult API-funktsioonid
 
-See on ootuspärane käitumine ja **ei ole** viga.
+See on ootuspärane käitumine ja on** mitte** viga.
 
-Kui vajate tööriistade käivitamist, failide automaatset redigeerimist või muid agendipõhiseid töövooge, kasutage Web Cookie pakkuja asemel **API-võtme pakkujat**.
-
----
-
-# Valideerimise piirang
-
-Edukas **Test Connection** või küpsise valideerimine kinnitab ainult seda, et sisestatud identimisteave näib olevat oodatud vormingus.
-
-Kuni probleem #7857 pole lahendatud, **ei garanteeri** edukas valideerimine, et pakkuja autentimine õnnestub.
-
-Kui autentimine endiselt ebaõnnestub, kontrollige, et kopeerisite identimisteabe aktiivsest võrgupäringust, mitte brauseri küpsiste salvest.
+Kui vajate tööriista täitmist, faili automaatset redigeerimist või muid agendi töövooge, kasutage a** API-võtme pakkuja** veebiküpsiste pakkuja asemel.
 
 ---
 
-# Tõrkeotsing
+## Valideerimise hoiatus
 
-## Autentimine ebaõnnestub
+Edukas** Testi ühendus** või küpsise valideerimine kontrollib ainult seda, et esitatud mandaadid näivad olevat oodatud vormingus.
 
-Kontrollige, et identimisteave kopeeriti siit:
+Edukas valideerimine kuni probleemi #7857 lahendamiseni** ei garanteeri** et teenusepakkuja autentimine õnnestub.
+
+Kui autentimine ikka ebaõnnestub, veenduge, et kopeerisite mandaadid reaalajas võrgupäringust, mitte brauseri küpsisesalvestusest.
+
+---
+
+## Veaotsing
+
+### Autentimine ebaõnnestub
+
+Veenduge, et volikirjad kopeeriti kohast:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-ja **mitte** siit:
+ja** mitte** alates:
 
 ```
 Application
@@ -198,57 +198,57 @@ Application
 
 ---
 
-## Küpsis töötab brauseris, kuid mitte OmniRoute’is
+### Küpsis töötab brauseris, kuid mitte OmniRoute
 
-Mõned pakkujad kasutavad küpsiseid, mis saadetakse ainult autenditud päringute ajal.
+Mõned pakkujad sisaldavad küpsiseid, mis saadetakse ainult autentitud päringute ajal.
 
-Kopeerige identimisteave uuesti värskest võrgupäringust pärast vestluse edukat avamist.
-
----
-
-## Seanss on aegunud
-
-Web Cookie pakkujad kasutavad teie olemasolevat brauseriseanssi.
-
-Kui brauseriseanss aegub või logite välja, peate kopeerima uue identimisteabe komplekti. Toetatud veebipakkujate küpsiste uuendamise automatiseerimiseks vaadake kaastööriista [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Pärast vestluse edukat avamist kopeerige mandaadid värskest võrgutaotlusest.
 
 ---
 
-## Test Connection õnnestub, kuid päringud ebaõnnestuvad
+### Seanss aegunud
 
-Kuni probleem #7857 pole lahendatud, ei garanteeri edukas valideerimine, et autentimispäring õnnestub.
+Veebiküpsiste pakkujad kasutavad teie olemasolevat brauseri seanssi.
 
-Enne edasist tõrkeotsingut kopeerige oma identimisteave uuesti värskest autenditud päringust.
+Kui teie brauseri seanss aegub või logite välja, peate kopeerima uued mandaadid. Toetatud veebipakkujate küpsiste uuendamise automatiseerimiseks vaadake [brauseri seansi sünkroonimise laienduse](../guides/SESSION-SYNC-EXTENSION.md) kaastööriista.
 
 ---
 
-## ChatGPT Web ebaõnnestub veaga "Unsupported ChatGPT integrity dependency"
+### Testühendus läbib, kuid taotlused ebaõnnestuvad
+
+Kuni #7857 probleemi lahendamiseni ei garanteeri valideerimise läbimine autentimistaotluse õnnestumist.
+
+Enne edasist tõrkeotsingut kopeerige oma mandaadid uuesti autentitud taotlusest.
+
+---
+
+### ChatGPT Web ebaõnnestub "Toetamata ChatGPT terviklikkuse sõltuvusega"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Identimisteave on korras — see viga pärineb sillast, mitte seansist. chatgpt.com määrab oma moodulite ID-d iga juurutuse puhul eraldi ning sild kinnistas varem käivitatava Sentinel-abimooduli ID. Seetõttu põhjustas abimooduli ümber nimetanud chatgpt.com-i uus versioon iga vestlusvooru ebaõnnestumise, kuigi küpsis jäi kehtivaks. Ühenduse uuesti autoriseerimine seda ei lahenda.
+Mandaat on korras, — et viga tuleb sillast, mitte seansist. Chatgpt.com määrab oma mooduli ID-d iga juurutuse kohta ja sild, mida kasutati Sentineli abimehe ID kinnitamiseks, see loob, nii et chatgpt.com-i ümberehitus, mis nimetas abistaja ümber, purunes igal sammul, kuni küpsis jäi kehtima. Ühenduse uuesti volitamine ei saa seda parandada.
 
-Versioonid, mis leiavad mooduli lehe enda käituskeskkonna kaudu, ei kinnista ühtegi ID-d ja selle veaga kokku ei puutu. Kui näete seda viga, uuendage OmniRoute’i ja käivitage ühenduse kontroll uuesti.
+Järgid, mis lahendavad mooduli lehe enda käitusaja PIN-koodi ja ID-ta ja ei taba seda. Kui näete viga, uuendage OmniRoute ja käivitage ühenduse kontroll uuesti.
 
 ---
 
-# Pakkuja näide
+## Pakkuja näide
 
-Täieliku pakkujapõhise juhendi leiate siit:
+Täieliku teenusepakkujapõhise ülevaate saamiseks vaadake:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Claude Webi juhend demonstreerib Web Cookie pakkuja täielikku seadistusprotsessi ja toimib etalonlahendusena.
+Claude Web juhend näitab veebiküpsiste pakkuja täielikku seadistamisprotsessi ja on viiterakenduseks.
 
 ---
 
-# Parimad tavad
+## Parimad tavad
 
-- Kopeerige identimisteave värskest autenditud päringust.
+- Kopeerige mandaadid värskest autentitud taotlusest.
 - Vältige vanade küpsiste taaskasutamist.
-- Hoidke brauseriseanss Web Cookie pakkujate kasutamise ajal aktiivsena.
-- Käsitlege kopeeritud küpsiseid tundliku identimisteabena.
-- Kasutage API-võtme pakkujaid, kui vajate funktsioonide väljakutsumist või agendipõhiseid töövooge.
+- Hoidke oma brauseri seanss aktiivsena, kui kasutate veebiküpsiste pakkujaid.
+- Käsitle kopeeritud küpsiseid tundlike mandaatidena.
+- Kasutage API-võtme pakkujaid, kui vajate funktsiooni kutsumist või agendi töövooge.

@@ -24,7 +24,7 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## กายวิภาคศาสตร์ปลั๊กอิน
+## กายวิภาคของปลั๊กอิน
 
 ปลั๊กอินคือแพ็คเกจ npm ชื่อ `omniroute-cmd-<name>` (หรือ `@scope/omniroute-cmd-<name>`)
 
@@ -75,18 +75,20 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` และ `--api-key` เป็นตัวเลือกของ `omniroute` อย่าประกาศอีกครั้งในคำสั่งของคุณ: อ่านจาก `cmd.optsWithGlobals()` ดังที่กล่าวข้างต้น
+
 ## API บริบทของปลั๊กอิน
 
 ออบเจ็กต์ `ctx` ที่ส่งไปยัง `register(program, ctx)`:
 
-| คุณสมบัติ                    | ชนิด             | คำอธิบาย                                                          |
-| ---------------------------- | ---------------- | ----------------------------------------------------------------- |
+| คุณสมบัติ                       | ชนิด              | คำอธิบาย                                                |
+| ---------------------------- | ---------------- | ------------------------------------------------------ |
 | `ctx.apiFetch(path, opts)`   | `async function` | ดำเนินการ fetch ที่ผ่านการตรวจสอบสิทธิ์ไปยังเซิร์ฟเวอร์ OmniRoute |
-| `ctx.emit(data, opts)`       | `function`       | ส่งออกในรูปแบบ table/json/jsonl/csv ตามแฟล็ก `--output`           |
-| `ctx.t(key)`                 | `async function` | ค้นหาคำแปลสำหรับ i18n                                             |
-| `ctx.withSpinner(label, fn)` | `async function` | ครอบฟังก์ชัน async ด้วยตัวแสดงสถานะ ora                           |
-| `ctx.baseUrl`                | `string`         | URL ฐานที่ผ่านการกำหนดค่าแล้ว                                     |
-| `ctx.apiKey`                 | `string \| null` | คีย์ API หากมีการระบุ                                             |
+| `ctx.emit(data, opts)`       | `function`       | ส่งออกในรูปแบบ table/json/jsonl/csv ตามแฟล็ก `--output`   |
+| `ctx.t(key)`                 | `async function` | ค้นหาคำแปลสำหรับ i18n                                    |
+| `ctx.withSpinner(label, fn)` | `async function` | ครอบฟังก์ชัน async ด้วยตัวแสดงสถานะ ora                     |
+| `ctx.baseUrl`                | `string`         | URL ฐานที่ผ่านการกำหนดค่าแล้ว                               |
+| `ctx.apiKey`                 | `string \| null` | คีย์ API หากมีการระบุ                                      |
 
 ## การค้นพบ
 

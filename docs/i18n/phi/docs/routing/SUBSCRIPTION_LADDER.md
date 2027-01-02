@@ -121,12 +121,9 @@ kahit wala ito.
 
 ## Komposisyon
 
-Ang `subscription` at `thrifty` ay mga value ng `AutoTier`, kaya maaaring isama ang mga ito sa bawat category:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, at iba pa. Ang dalawang flat id
-(`auto/subscription`, `auto/thrifty`) ay inilalathala sa `/v1/models` at sa dashboard.
+`subscription` at `thrifty` ay mga halaga `AutoTier`, kaya bumubuo ang mga ito sa bawat kategorya at bawat [pamilya ng modelo](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, at iba pa. Ang dalawang flat id (`auto/subscription`, `auto/thrifty`) ay ina-advertise sa `/v1/models` at sa dashboard.
 
-Wala sa dalawang id ang paid-tier, kaya nagbabalik ang `isPaidTierAutoId()` ng `false` para sa pareho at
-hindi inaalis ng `hidePaidModels` ang `auto/subscription`.
+Ang alinman sa id ay hindi binabayaran, kaya ibinabalik ng `isPaidTierAutoId()` `false` para sa pareho at `auto/subscription` ay nakaligtas `hidePaidModels`.
 
 ## Kung saan matatagpuan ang code
 

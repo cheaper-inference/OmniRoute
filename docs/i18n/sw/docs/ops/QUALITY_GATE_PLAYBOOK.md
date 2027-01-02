@@ -300,15 +300,15 @@ wakati mbaya zaidi.
 
 ---
 
-## Vyanzo (mbinu bora za sekta)
+## Vyanzo (mbinu bora za tasnia)
 
-- Muundo wa Ukomavu wa DevSecOps wa OWASP (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Ratchet za Ubora (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Uboreshaji Endelevu wa Msimbo kwa Kutumia Ratchet (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- Ripoti ya DORA ya 2024 kuhusu Hali ya DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mbinu bora za upimaji wa mabadiliko (Stryker) — https://stryker-mutator.io
-- Ufunikaji kama mtindo usiofaa (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 kwa Programu za LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Upimaji wa mikataba (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Mfano wa Ukomavu (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Safi Kama Unavyoweka" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Ratchets za Ubora (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Uboreshaji Unaoendelea wa Msimbo kwa Kutumia Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Jimbo la DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Mbinu bora za kupima mabadiliko (Stryker) — <https://stryker-mutator.io>
+- Chanjo kama kipinga muundo (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 kwa Maombi ya LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Upimaji wa mkataba (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

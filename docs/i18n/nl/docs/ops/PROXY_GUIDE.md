@@ -15,15 +15,15 @@ OmniRoute bevat een volwaardig proxybeheersysteem waarmee u verkeer naar upstrea
 - [Waarom proxy's gebruiken?](#why-use-proxies)
 - [Architectuuroverzicht](#architecture-overview)
 - [Proxysysteem met 4 niveaus](#4-level-proxy-system)
-- [Proxyregister (CRUD)](#proxy-registry-crud)
-- [Gratis 1proxy-marktplaats](#1proxy-free-proxy-marketplace)
-- [Proxyrotatie](#proxy-rotation)
+- [Proxy-register (CRUD)](#proxy-registry-crud)
+- [1proxy Gratis marktplaats](#1proxy-free-proxy-marketplace)
+- [Proxy-rotatie](#rotation-strategies)
 - [Anti-detectie en stealth](#anti-detection--stealth)
 - [Upstream-proxymodi](#upstream-proxy-modes)
-- [Dashboardinterface](#dashboard-ui)
-- [API-referentie](#api-reference)
+- [Dashboard UI](#dashboard-ui)
+- [API Referentie](#api-reference)
 - [Omgevingsvariabelen](#environment-variables)
-- [Probleemoplossing](#troubleshooting)
+- [Problemen oplossen](#troubleshooting)
 
 ---
 

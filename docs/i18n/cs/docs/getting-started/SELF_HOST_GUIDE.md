@@ -6,11 +6,13 @@
 
 > **TL;DR** — tři příkazy, jeden místní koncový bod, nulové měsíční poplatky. Žádné účtování SaaS, žádná izolace více nájemců, žádný hostovaný skokový proces. Vaše výzvy jdou přímo k poskytovateli, kterého si vyberete.
 
+<!-- -->
+
 > **Poznámka k verzi:** tento tok platí od** v3.8.51** na. Dva soubory, které používá (`docker-compose.selfhost.yml` a `.env.selfhost.example`), nejsou ve verzi 3.8.50 ani v žádné dřívější značce. Ve verzi 3.8.50 použijte místo toho [tok `docker run` s jedním kontejnerem v průvodci Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute dodává sofistikovaný `docker-compose.yml` s profily (`base`, `web`,
 - ~ 2 GB RAM zdarma (viz [Velikost](#sizing-the-container) ).
 - Klíč poskytovatele API od libovolného podporovaného poskytovatele (OpenAI, Anthropic, Google nebo jednoho ze [79 poskytovatelů s volným přístupem](./FREE-TIERS-GUIDE.md) ).
 
-Není vyžadován žádný řetězec nástrojů pro sestavení, žádný uzel, žádný klon git: stáhnete dva soubory (soubor pro vytvoření a šablonu env, krok 1) a obrázek se stáhne.
+Žádná sestava nástrojů, žádný uzel, žádná potřeba git clone : stáhnete dva soubory (soubor pro vytvoření a šablonu env, krok 1) a obrázek se stáhne.
 
 ---
 
 ## Krok 1 — Konfigurace (1 min)
 
-Stáhněte si dva soubory vlastního hostitele do prázdného adresáře, připněte k značce vydání a vytvořte si `.env` ze šablony:
+Stáhněte si dva soubory vlastního hostitele do prázdného adresáře a vytvořte si `.env` ze šablony. Pobočka `main` obsahuje nejnovější verzi:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Pracujete z klonu git verze 3.8.51 nebo novější? Oba soubory jsou v kořenovém adresáři úložiště; stačí spustit `cp`.)
+(Pracujete ze git clone verze 3.8.51 nebo novější? Oba soubory jsou v kořenovém adresáři úložiště; stačí spustit `cp`.)
 
 Soubor pro vytvoření se přečte**`./.env` vedle `docker-compose.selfhost.yml`** (`env_file: .env`). To ano** ne** read `~/.omniroute/.env`: tento soubor patří k instalaci npm CLI (příkaz `omniroute`, viz [Lokální binární sestavení](#local-binary-build-optional) ) a nemá žádný vliv na tok Docker.
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` způsobí, že požadavky `/v1` vyžadují klíč API (funguje také relace řídicího panelu přihlášeného uživatele) a řídicí panel vyžaduje přihlášení, jakmile existuje heslo. Při první návštěvě vytvoříte přihlašovací heslo v průvodci onboarding na dashboardu; přeskočení tohoto kroku vypne přihlášení k řídicímu panelu, a to i se `REQUIRE_API_KEY=true`. Docker port-forwarding způsobí, že váš prohlížeč nebude pro kontejner vypadat lokálně, takže po odeslání hesla vás průvodce požádá o jednorázový bootstrap token, který kontejner v tu chvíli vytiskne do svého protokolu:
+`REQUIRE_API_KEY=true` vyžaduje, aby požadavky `/v1` vyžadovaly klíč API (funguje také relace řídicího panelu přihlášeného uživatele) a řídicí panel vyžaduje přihlášení, jakmile existuje heslo. Při první návštěvě vytvoříte přihlašovací heslo v průvodci onboarding na dashboardu; přeskočení tohoto kroku vypne přihlášení k řídicímu panelu, a to i se `REQUIRE_API_KEY=true`. Docker port-forwarding způsobí, že váš prohlížeč nebude pro kontejner vypadat lokálně, takže po odeslání hesla vás průvodce požádá o jednorázový bootstrap token, který kontejner v tu chvíli vytiskne do svého protokolu:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ Ostatní proměnné (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_ME
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Stáhne `cheaperinference/omniroute:latest` (multi-oblouk AMD64 + ARM64, ~ 530 MB komprimovaný) a `redis:8.8.5-alpine`, spustí obě a před spuštěním aplikace čeká, až bude Redis v pořádku.
+Stáhne `cheaperinference/omniroute:latest` (multi-oblouk AMD64 + ARM64, ~ 530 MB komprimovaný) a `redis:8.8.6-alpine`, spustí obě a před spuštěním aplikace čeká, až bude Redis v pořádku.
 
 ### Krok 3 — ověřit (30 s)
 
@@ -128,7 +130,7 @@ Všechny tři se váží** pouze zpětná smyčka** standardně. Redis je** ne**
 http://127.0.0.1:20128/v1
 ```
 
-Výběr poskytovatele najdete v průvodci [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute umisťuje 79 poskytovatelů s volným přístupem za jeden koncový bod, takže můžete spustit `model: "auto"` a vybrat si nejlepší bezplatnou možnost na žádost.
+Výběr poskytovatele najdete v průvodci [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute umístí 79 poskytovatelů s volným přístupem za jeden koncový bod, takže můžete spustit `model: "auto"` a vybrat si nejlepší bezplatnou možnost na žádost.
 
 ---
 
@@ -151,7 +153,7 @@ Paměť je strop haldy V8; nativní vyrovnávací paměti (SQLite, ONNX, better-
 Dáváte přednost binárnímu systému před Docker? Balíček npm má stejný kód:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **Ne** překlopit `APP_BIND_HOST=0.0.0.0` zatímco `REQUIRE_API_KEY=false`. To publikuje otevřenou proxy `/v1` na každém rozhraní LAN/WAN — kdokoli v síti může spálit kvóty vašeho poskytovatele. Objednávka je pevná:
 
-1. Nastavte `REQUIRE_API_KEY=true` v `.env`.
+1. Nastavte `REQUIRE_API_KEY=true` v `.env` a poté restartujte OmniRoute: přečte tento soubor pouze při spuštění. Pomocí Docker Compose spusťte znovu `docker compose -f docker-compose.selfhost.yml up -d`, protože `docker restart` zachovává starou hodnotu.
 2. Vytvořte přihlašovací heslo v průvodci onboarding (viz výše) a přihlaste se.
 3. _Pouze potom_ nastavte `APP_BIND_HOST=0.0.0.0` (nebo umístěte do popředí reverzní proxy pro vynucování ověřování a ponechte zpětnou smyčku).
 
@@ -183,19 +185,43 @@ Pro TLS / doménu spusťte Caddy nebo Traefik vpředu a `APP_BIND_HOST` ponechte
 ## Data, zálohy a resety
 
 - **Data dir** : `./data` (připojeno k `/app/data`). Všechny SQLite DBs, migrace, auditní záznamy a šifrované klíče poskytovatele žijí zde.
-- **Zálohy** : Automatické zálohování SQLite je ve výchozím nastavení zapnuto (`DISABLE_SQLITE_AUTO_BACKUP` není nastaveno → povoleno). Pro ruční snímek:
+- **Zálohy** : Automatické zálohování SQLite je ve výchozím nastavení zapnuto (`DISABLE_SQLITE_AUTO_BACKUP` není nastaveno → povoleno). Pro ruční zálohování otevřete** Nastavení** →** Generál** →** Skladování** na řídicím panelu a klikněte** Zálohujte nyní** .** Zobrazit zálohy** na stejné kartě obnoví jeden a** Export databáze** stáhne kopii pro uložení na jiném počítači.** Importovat databázi** načte, které zkopírují zpět.
+
+  Samotná kopie neobnoví přihlašovací údaje vašeho poskytovatele. Jsou zašifrované a klíč je v `./data/server.env`, který OmniRoute vytvoří při prvním spuštění. Uchovávejte tento soubor s kopií na soukromém místě, protože odemkne přihlašovací údaje. Pokud nastavíte `STORAGE_ENCRYPTION_KEY` v `.env`, ponechte místo toho tuto hodnotu.
+
+  Pokud spustíte Compose z klonu úložiště, zálohují se dva skripty a obnoví se z hostitele. Před spuštěním kteréhokoli z nich zastavte OmniRoute :
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Obnovit pomocí `./bin/restore-data.sh`.
-- **Resetujte heslo palubní desky** :
+
+  Zálohování:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Chcete-li obnovit:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Poté spusťte OmniRoute znovu:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Pokud jste pro skripty potřebovali `sudo`, spusťte `sudo chown -R 1000:1000 ./data` před jeho spuštěním (viz záznam `EACCES` v [části Běžné problémy](#common-issues) ).
+
+- **Resetujte heslo palubní desky** (v3.8.57 nebo novější):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Resetovat zásady** (routing/failover/quota na tovární nastavení):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  O několik sekund později se můžete přihlásit pomocí nového hesla. Starší obrázky, npm a desktopovou aplikaci najdete [v tématu Zapomenuté heslo k řídicímu panelu](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Pro TLS / doménu spusťte Caddy nebo Traefik vpředu a `APP_BIND_HOST` ponechte
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Soubory vlastního hostitele nejsou ve vašem aktuálním adresáři. Nejprve si je stáhněte (viz [krok 1](#step-1--configure-1-min) ); dodávají se od verze 3.8.51, takže URLs připnuté tagem pro verzi 3.8.50 nebo starší neexistují. Ve verzi 3.8.50 použijte [tok `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Soubory vlastního hostitele nejsou ve vašem aktuálním adresáři. Nejprve si je stáhněte (viz [krok 1](#step-1--configure-1-min) ). Jsou pro verzi 3.8.51 a novější. Ve verzi 3.8.50 použijte [tok `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Dva způsoby, jak to opravit, bez změny dokumentovaného výchozího nastavení
 - **`chown` hostitel dir** uživateli kontejneru, takže připojení k připojení je zapisovatelné. Obrázek běží jako uživatel `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Přihlaste se k odběru pojmenovaného svazku spravovaného Dockerem** místo připojení připojení: v `docker-compose.selfhost.yml` zakomentujte řádek `- ./data:/app/data` a odkomentujte alternativu `- omniroute-data:/app/data` přímo pod ním plus záznam `omniroute-data:` pod `volumes:` nejvyšší úrovně. Všimněte si, že se změní umístění vašich dat:
   - spustí se nový pojmenovaný svazek** prázdný** — na existující instalaci, zkopírujte do ní nejprve `./data`, nebo se OmniRoute zavede jako nová instance;
-  - `bin/snapshot-data.sh` a `bin/restore-data.sh` read/write `./data` přímo na hostiteli, takže neuvidí obsah pojmenovaného svazku, pokud jej nezálohujete samostatně, například:
+  - `bin/snapshot-data.sh` a `bin/restore-data.sh` pracují v adresáři hostitele, takže nevidí pojmenovaný svazek. Zálohujte jej samostatně, například:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -260,7 +286,7 @@ Dva způsoby, jak to opravit, bez změny dokumentovaného výchozího nastavení
 </details>
 
 <details>
-<summary>Poskytovatelé webových souborů cookie (Gemini Web, Claude Turniket) selhávají
+<summary>Poskytovatelé webových souborů cookie (Gemini Web, Claude turniket) selhávají
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
 Obrázek `base` se dodává bez Chromia. Sestavení vlastního hostitele používá publikovaný obrázek `base`. U poskytovatelů webových souborů cookie přepněte na úplné psaní pomocí profilu `web` (který obsahuje Playwright/Chromium):
@@ -302,7 +328,7 @@ Než odhalíte mimo smyčku:
 - [ ] `APP_BIND_HOST` vlevo na `127.0.0.1` _pokud_ není za proxy vynucujícím ověřování
 - [ ] TLS ukončeno Caddy/Traefik/Cloudflare vpředu (nikdy jedno HTTP na WAN)
 - [ ] Redis není publikováno na hostiteli (vlastní hostitel to již vynucuje)
-- [ ] objem `./data` pravidelně zálohován (`bin/snapshot-data.sh`)
+- [ ] `./data` se pravidelně zálohuje pomocí svého šifrovacího klíče (viz [Data, zálohy a resetování](#data-backups-and-resets) )
 - [ ] Klíče poskytovatele se střídají podle vlastních zásad poskytovatele
 
 Úplný rozměr auditu dodavatelského řetězce / obrazu / závislostí naleznete [SECURITY.md](../../SECURITY.md) a [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

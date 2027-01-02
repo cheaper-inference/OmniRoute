@@ -62,9 +62,9 @@ repræsentant ved et online- eller offlinearrangement.
 
 ## Håndhævelse
 
-Tilfælde af krænkende, chikanerende eller på anden måde uacceptabel adfærd kan rapporteres til de samfundsledere, der er ansvarlige for håndhævelse ved at åbne en privat sikkerhedsrådgivning på
+Tilfælde af krænkende, chikanerende eller på anden måde uacceptabel adfærd kan rapporteres til de samfundsledere, der er ansvarlige for håndhævelse ved at åbne en privat sikkerhedsrådgivning kl.
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-eller ved at sende en e-mail til vedligeholderen på diegosouza.pw@outlook.com. For sikkerhedsfølsomme hændelser, se [`SECURITY.md`](SECURITY.md). Alle klager vil blive gennemgået og undersøgt hurtigt og retfærdigt.
+eller ved at sende en e-mail til vedligeholderen på <diegosouza.pw@outlook.com>. For sikkerhedsfølsomme hændelser, se [`SECURITY.md`](SECURITY.md). Alle klager vil blive gennemgået og undersøgt hurtigt og retfærdigt.
 
 Alle samfundsledere er forpligtet til at respektere privatlivets fred og sikkerhed for reporteren af enhver hændelse.
 
@@ -96,17 +96,15 @@ Fællesskabets ledere vil følge disse retningslinjer for påvirkning af fælles
 
 **Konsekvens**: En permanent udelukkelse fra enhver form for offentlig interaktion i fællesskabet.
 
-## Attribution
+## Tilskrivning
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Denne adfærdskodeks er tilpasset fra [Contributor Covenant][homepage], version 2.1, tilgængelig på
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Community Impact Guidelines var inspireret af [Mozillas adfærdskodeks håndhævelsesstige](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[hjemmeside]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+For svar på almindelige spørgsmål om denne adfærdskodeks, se FAQ på
+<https://www.contributor-covenant.org/faq>. Oversættelser er tilgængelige på
+<https://www.contributor-covenant.org/translations>.

@@ -12,7 +12,7 @@
 | **Sakinisha (Fungua VSX)**  | [Fungua VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — inahitaji mtoaji wa kielelezo cha lugha na gumzo APIs |
 | **Chanzo / masuala**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **Inahitaji**               | Msimbo wa VS 1.104 + (+ 1.122 kuutumia bila kuingia kwa GitHub au mpango Copilot )                                            |
-| **Toleo la sasa**           | OmniCopilot v1.5.5 kwenye maduka yote mawili (iliyotolewa 2026-12-13)                                                         |
+| **Toleo la sasa**           | OmniCopilot v1.5.6 kwenye maduka yote mawili (iliyotolewa 2026-12-29)                                                         |
 
 Hifadhi picha imewashwa** 2026-12-02 ( 13:25 UTC)** , toleo la sasa:** Sakinisho 54,469 za Soko** na** 23,856 Fungua vipakuliwa VSX** . Hizi ni vipimo tofauti vya duka, sio hesabu ya watumiaji iliyojumuishwa. Vyanzo: [Soko](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) na [Fungua VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Upatikanaji wa VSX yenyewe hauonyeshi utangamano na kila mhariri anayetumia saji
 
 ## Sanidi
 
-1. **Endesha OmniRoute** — `npm install -g omniroute && omniroute` (dashibodi kwenye `http://localhost:20128`).
+1. **Endesha OmniRoute** : isakinishe na `npm install -g --ignore-scripts --include=optional omniroute`, kisha endesha `omniroute` (dashibodi kwenye `http://localhost:20128`).
 2. **Sakinisha kiendelezi** — tafuta "OmniRoute" katika mwonekano wa Viendelezi.
 3. **Unganisha** — weka `http://localhost:20128` chaguo-msingi au weka seva yako URL na ufunguo wa API kupitia**OmniRoute: Dhibiti Muunganisho** .
 4. **Chagua mfano** — Copilot Piga gumzo → kichagua modeli →** Dhibiti Miundo...** →**OmniRoute** , kisha weka alama unayotaka.
@@ -74,9 +74,9 @@ Katalogi inayoonekana inafuata miunganisho iliyosanidiwa ya seva yako, watoa hud
 
 ## Dashibodi ndani ya kichupo cha Msimbo wa VS
 
-`omnicopilot.dashboardOpen: "editor"` huonyesha dashibodi ya OmniRoute katika kichupo cha kuhariri kupitia Kivinjari Rahisi badala ya kivinjari cha nje. Kupachika ni** chagua kuingia kwenye seva** kupitia `DASHBOARD_ALLOW_EMBED=vscode`, ambayo hutumikia kurasa HTML na `frame-ancestors 'self' vscode-webview:` badala ya chaguo-msingi `frame-ancestors 'none'` + `X-Frame-Options: DENY`. Sehemu ya API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) huweka vichwa vikali kwa njia yoyote ile.
+`omnicopilot.dashboardOpen: "editor"` hutoa dashibodi ya OmniRoute katika kichupo cha kuhariri kupitia Kivinjari Rahisi badala ya kivinjari cha nje. Kupachika ni** chagua kuingia kwenye seva** kupitia `DASHBOARD_ALLOW_EMBED=vscode`, ambayo hutumikia kurasa HTML na `frame-ancestors 'self' vscode-webview:` badala ya chaguo-msingi `frame-ancestors 'none'` + `X-Frame-Options: DENY`. Sehemu ya API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) huweka vichwa vikali kwa vyovyote vile.
 
-> **Kupachika kunahitaji bendera ya wakati wa kuunda.** Next.js inakusanya `headers()` kwenye njia ya faili ya maelezo, kwa hivyo `next.config.mjs` inasoma kutofautisha wakati kifungu kinajengwa (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Kuihamisha mbele ya seva iliyojengwa tayari haibadilishi chochote — vichwa vimeoka.
+> **Kupachika kunahitaji bendera ya wakati wa kuunda.** Next.js inakusanya `headers()` kwenye njia ya faili ya maelezo, kwa hivyo `next.config.mjs` inasoma kutofautisha wakati kifungu kinajengwa (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Kuisafirisha mbele ya seva iliyojengwa tayari haibadilishi chochote — vichwa vimeoka.
 
 ```bash
 # the variable has to be present on the BUILD command
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Jinsi ulivyosakinisha      | Je, unaweza kuwezesha upachikaji?                                                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kutoka kwa chanzo          | Weka kutofautisha kwa amri ya ujenzi, kama hapo juu                                                                                               |
-| `npm install -g omniroute` | Kifurushi kilichochapishwa husafirisha kifurushi — kilichojengwa awali kutoka kwa chanzo badala yake                                              |
-| Docker picha               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — picha iliyojengwa awali kwenye Docker Hub haijawezeshwa kupachikwa |
+| Jinsi ulivyosakinisha            | Je, unaweza kuwezesha upachikaji?                                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kutoka kwa chanzo                | Weka kutofautisha kwa amri ya ujenzi, kama hapo juu                                                                                               |
+| usakinishaji wa kimataifa wa npm | Kifurushi kilichochapishwa husafirisha kifurushi — kilichojengwa awali kutoka kwa chanzo badala yake                                              |
+| Docker picha                     | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — picha iliyojengwa awali kwenye Docker Hub haijawezeshwa kupachikwa |
 
 Bila muundo uliowezeshwa ukurasa unakataa kuunda, kiendelezi hugundua kuwa kutoka kwa vichwa vya majibu na kurudi kwenye kivinjari cha nje — hakuna kinachovunjika, na inasema hivyo mara moja. Tazama [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) na toa [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

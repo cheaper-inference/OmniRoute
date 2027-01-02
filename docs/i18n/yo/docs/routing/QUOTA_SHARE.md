@@ -400,9 +400,9 @@ resolveComboTargets / handleSingleModel
 - window `percent` : `. The <window> window resets at <time>.` Akoko ni atunto awọn ijabọ olupese.
 - Ẹka kika: `. Enough <window> usage is expected to clear by <time>.` Akoko naa jẹ opin oke lati ferese sisun, ti bọtini ko ba fi nkan miiran ranṣẹ.
 
-`<time>` jẹ ISO 8601 lẹsẹkẹsẹ ni UTC. Ijusilẹ lẹhinna gbe `Retry-After`: gbogbo iṣẹju-aaya titi di akoko yẹn, pẹlu ọkan. Onibara ti o duro de igba pipẹ gbiyanju ni pupọ julọ iṣẹju-aaya kan lẹhin lẹsẹkẹsẹ. Nigbati a ko ba mọ lẹsẹkẹsẹ, kiko naa ko gbe gbolohun tabi akọsori. Ohun idi fila kiko gbejade bẹni. Awọn àkọsílẹ koodu duro `quota_share_blocked`.
+`<time>` jẹ ISO 8601 lẹsẹkẹsẹ ni UTC. Ijusilẹ lẹhinna gbe `Retry-After`: gbogbo iṣẹju-aaya titi di akoko yẹn, pẹlu ọkan. Onibara ti o duro de igba pipẹ yoo gbiyanju ni pupọ julọ iṣẹju-aaya kan lẹhin lẹsẹkẹsẹ. Nigbati a ko ba mọ lẹsẹkẹsẹ, kiko naa ko gbe gbolohun tabi akọsori. Ohun idi fila kiko gbejade bẹni. Awọn àkọsílẹ koodu duro `quota_share_blocked`.
 
-Kiko ipin ko kan asopọ ti o pin. Ko ṣeto itutu agbaiye, ko si titiipa awoṣe ko si si ikuna fifọ olupese, ati awọn bọtini miiran ti adagun-odo naa n tẹsiwaju lati ṣiṣẹ. Nigbati gbogbo ibi-afẹde ti konbo ba kọ bọtini fun ipin rẹ, konbo naa dahun 429 laisi iduro. Idahun rẹ gbe itọka bi `Retry-After`. Ona ifibọ dopin kiko rẹ pẹlu gbolohun kanna ko si firanṣẹ `Retry-After`.
+Kiko ipin ko kan asopọ ti o pin. Ko ṣeto itutu agbaiye, ko si titiipa awoṣe ko si si ikuna fifọ olupese, ati awọn bọtini miiran ti adagun-odo naa n tẹsiwaju lati ṣiṣẹ. Nigbati gbogbo ibi-afẹde ti konbo ba kọ bọtini fun ipin rẹ, konbo naa dahun 429 laisi iduro. Idahun rẹ gbe itọka bi `Retry-After`. A ko ka ijusile ni `maxGlobalAttempts` nigbati ko si olupese ti a pe ṣaaju rẹ. Konbo naa lẹhinna fo awọn ibi-afẹde miiran ti a pin si asopọ kanna fun iyoku ibeere naa, pẹlu awọn imukuro meji: fila awoṣe kan kọ awoṣe kan nikan, ati pe ibi-afẹde kan pẹlu `fallbackOnlyOnQuotaExhaustion` ni a tun beere, nitori kiko ara rẹ le da konbo naa duro. Ọna ifibọ dopin kiko rẹ pẹlu gbolohun kanna ko si firanṣẹ `Retry-After`.
 
 ### POST ìkọ (gbigba igbasilẹ)
 
@@ -437,17 +437,16 @@ A lo ijiya naa lẹhin gbogbo awọn ifosiwewe igbelewọn miiran. O dinku iṣe
 
 Awọn eroja (gbogbo ni `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Ẹya ara ẹrọ            | Idi                                                                        |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Kaadi iṣafihan ti n ṣalaye pinpin ipin si awọn olumulo tuntun              |
-| `CreatePoolModal`      | Ṣẹda adagun ipin tuntun (asopọ + orukọ + awọn ipin akọkọ)                  |
-| `PoolCard`             | Lakotan Per-pool: orukọ, asopọ, ipin ipin                                  |
-| `DimensionBar`         | Pẹpẹ tolera-kọọkan: ipin kọọkan bọtini + lilo agbaye                       |
-| `AllocationTable`      | Tabili pẹlu run, itẹ pin, deficit/surplus, yiya asia                       |
-| `BurnRateChart`        | EMA iná-oṣuwọn iwe apẹrẹ laini (Awọn atunṣe ọlẹ nipasẹ `dynamic()`)        |
-| `EditAllocationsModal` | Ṣatunkọ awọn òṣuwọn ipin, awọn fila, ati awọn eto imulo fun adagun-odo kan |
-| `BorrowModeField`      | Yiya ipo yiyan (`saturation` tabi `consent`) ninu oluṣeto                  |
-| `LendingBadge`         | Baaji kika-nikan lori bọtini ti o yani, ni awọn adagun `consent` nikan     |
+| Ẹya ara ẹrọ        | Idi                                                                            |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Kaadi iṣafihan ti n ṣalaye pinpin ipin si awọn olumulo tuntun                  |
+| `PoolWizard`       | Ṣẹda tabi ṣatunkọ adagun-odo: akọọlẹ, awọn opin ero, awọn bọtini ati awọn ipin |
+| `PoolCard`         | Lakotan Per-pool: orukọ, asopọ, ipin ipin                                      |
+| `DimensionBar`     | Pẹpẹ tolera-kọọkan: ipin kọọkan bọtini + lilo agbaye                           |
+| `AllocationTable`  | Tabili pẹlu run, itẹ pin, deficit/surplus, yiya asia                           |
+| `BurnRateChart`    | EMA iná-oṣuwọn iwe apẹrẹ laini (Awọn atunṣe ọlẹ nipasẹ `dynamic()`)            |
+| `BorrowModeField`  | Yiya ipo yiyan (`saturation` tabi `consent`) ninu oluṣeto                      |
+| `LendingBadge`     | Baaji kika-nikan lori bọtini ti o yani, ni awọn adagun `consent` nikan         |
 
 Baaji yiya fihan ipin ogorun ati, nigba ti ṣeto, akoko ipari ni UTC pẹlu agbegbe ti a darukọ. O ṣe idajọ akoko ipari ni akoko aworan ti lilo. Ipari tabi akoko ipari ti a ko le ka fihan bi `lending expired`.
 
@@ -459,11 +458,11 @@ Awọn idii oju-iwe naa:
 
 Igbesẹ awọn bọtini ti oluṣeto adagun ni apoti `Show usage by member to key holders` kan. O ṣeto aṣayan `memberBreakdown` adagun (wo [lilo ọmọ ẹgbẹ](#member-usage) ). Ni isalẹ rẹ, oluṣeto naa kilọ pe ẹnikan ti o mọ kini bọtini kan ti a lo le baamu igi kan si bọtini yẹn. Pẹlu ami ti apoti, o sọ bẹ nigbati igbesẹ ṣe atokọ ti o kere ju mẹta tabi diẹ sii ju awọn bọtini 20, bi awọn ifi lẹhinna wa ni pamọ. O ka awọn bọtini ni igbese ati pe ko le sọ eyi ti wọn le ṣe awọn ibeere.
 
-### `/dashboard/costs/quota-share/plans` — Olupese ètò konfigi
+### Olupese ètò konfigi
 
-- `ProviderPlanConfigClient.tsx`: silẹ lati yan olupese kan, wo ero ipinnu (laifọwọyi lati katalogi tabi ifasilẹ afọwọṣe), ati ṣatunkọ awọn iwọn.
+- Igbesẹ keji ti oluṣeto adagun n ṣatunṣe awọn iwọn ero ti asopọ akọkọ ti adagun-odo naa.
 - Awọn iyipada kọ si `PUT /api/quota/plans/[connectionId]`.
-- Iparẹ pada si katalogi tabi ero ofo.
+- `DELETE` lori ọna kanna tun pada si katalogi tabi si ero ṣofo.
 
 ---
 
@@ -736,33 +735,23 @@ DB eto (`quotaStore.*`) idojuk env vars.
 
 ---
 
-## Yíyanjú Ìṣòro
+## Laasigbotitusita
 
-### A ti ṣètò Redis ṣùgbọ́n kò sopọ̀
+### Redis tunto ṣugbọn kii ṣe asopọ
 
-Ṣàyẹ̀wò pé a ti fi `ioredis` sílẹ̀ (`npm ls ioredis`) àti pé a lè dé
-`QUOTA_STORE_REDIS_URL`. Nígbà tí àsopọ̀ bá kùnà, factory náà máa padà lo SQLite
-(a máa ṣe àkọsílẹ̀ rẹ̀ ní `warn`).
+Ṣayẹwo pe `ioredis` ti fi sori ẹrọ (`npm ls ioredis`) ati pe `QUOTA_STORE_REDIS_URL` le de ọdọ. Lori ikuna asopọ ile-iṣẹ naa ṣubu pada si SQLite (ti o wọle ni `warn`).
 
-### `peek` ń dá data àtijọ́ padà / fail-open
+### `peek` pada stale / kuna-ìmọ
 
-Tí `peek` bá ju àṣìṣe jáde, `enforceQuotaShare` máa ka èsì náà sí "fàyè gba"
-(fail-open). Ṣàyẹ̀wò àwọn àkọsílẹ̀ `pino` fún àwọn àkọọlẹ̀ `quota:enforce` àti
-`quota:factory` láti mọ ohun tó fa ìṣòro náà.
+Ti `peek` ba ju, `enforceQuotaShare` ṣe itọju abajade bi “gba laaye” (ikuna-ṣii). Ṣayẹwo awọn akọọlẹ `pino` fun `quota:enforce` ati awọn titẹ sii `quota:factory` lati ṣe idanimọ idi ti gbongbo.
 
-### Yíyapa counter lílò
+### Agbara counter fiseete
 
-Tí lílò olupèsè gangan bá yàtọ̀ sí àwọn counter, ohun tí a retí ni — sliding
-window oníbucket méjì ní àṣìṣe tó tó ~1% ní àwọn ààlà window, àti pé `consume`
-jẹ́ iṣẹ́ post-response tí kò dúró de èsì. Àmì saturation (`saturationSignals.ts`)
-ń ka lílò olupèsè gangan pẹ̀lú TTL 30s, ó sì ń ṣàtúnṣe `globalUsedPercent`
-gẹ́gẹ́ bí ó ṣe yẹ.
+Ti o ba jẹ pe lilo olupese gangan yatọ si awọn iṣiro, o nireti — window sisun 2-garawa ni aṣiṣe ~ 1% ni awọn aala window, ati pe `consume` jẹ ina-ati-gbagbe idahun lẹhin. Ifihan agbara itẹlọrun (`saturationSignals.ts`) ka iṣamulo olupese gidi pẹlu 30s TTL ati ṣatunṣe `globalUsedPercent` ni ibamu.
 
-### Pool ń fi "kò sí data" hàn fún burn rate
+### Pool fihan "ko si data" fun iná oṣuwọn
 
-`computeBurnRate` nílò ó kéré tán àwọn sample ìtàn méjì. Àwọn pool tuntun tí kò ní
-àwọn ìpè `consume` tẹ́lẹ̀ yóò fi `tokensPerSecond: 0` àti `timeToExhaustionMs: null`
-hàn.
+Oṣuwọn sisun jẹ agbara ami-ami ti window sisun ti o pin nipasẹ gigun ti window yẹn (`computeBurnRateFromWindow` ni `src/lib/quota/burnRate.ts`). O nilo iwọn `tokens` ninu ero ati ipe `consume` ni window to kẹhin. Titi adagun-odo kan ti wa ni lilo fun ferese kikun kan, oṣuwọn naa kere ju ti gidi lọ.
 
 ---
 

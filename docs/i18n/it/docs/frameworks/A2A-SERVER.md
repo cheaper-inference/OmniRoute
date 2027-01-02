@@ -47,7 +47,7 @@ A2A è controllato dall'interruttore **Endpoint → A2A** ed è disabilitato per
 
 ### `message/send` — Esecuzione sincrona
 
-Invia un messaggio a una skill e attende la risposta completa.
+Invia un messaggio a una competenza e attende la risposta completa.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Per `smart-routing`, `metadata.combo` è una sostituzione esplicita di
-`metadata.model` per la richiesta al gateway; viene inviato come `model` effettivo,
-non come campo JSON `x-combo` ignorato. Continuano ad applicarsi le normali regole del gateway
-per la chiave API e l'autorizzazione per ciascuna destinazione. Una combo non valida o vuota viene rifiutata.
+Per `smart-routing`, `metadata.combo` è un override esplicito di `metadata.model` per la richiesta del gateway; viene inviato come il `model` reale, non come un campo `x-combo` JSON ignorato. Si applicano ancora la normale chiave API del gateway e l'autorizzazione per destinazione. Una combinazione non valida o vuota viene rifiutata.
 
-Il risultato espone `requested_combo` (intento del chiamante), `dispatched_model`
-(la richiesta effettiva al gateway), `response_model` (risposta del gateway) e
-`confirmed_combo`. Quest'ultimo campo è `null`, a meno che il gateway non
-identifichi esplicitamente una combo. I log decisionali A2A attribuiscono l'esecuzione solo a una
-combo confermata, mantenendo una richiesta non confermata come `requestedCombo`.
+Il risultato espone `requested_combo` (intento del chiamante), `dispatched_model` (la richiesta effettiva del gateway), `response_model` (risposta del gateway) e `confirmed_combo`. L'ultimo campo è `null` a meno che il gateway non identifichi esplicitamente una combo. I log delle decisioni A2A attribuiscono l'esecuzione solo a una combinazione confermata, mantenendo una richiesta non confermata come `requestedCombo`.
 
 **Risposta:**
 
@@ -101,9 +94,43 @@ combo confermata, mantenendo una richiesta non confermata come `requestedCombo`.
 }
 ```
 
-### `message/stream` — Streaming SSE
+#### Modalità non bloccante — `configuration.returnImmediately`
 
-Come `message/send`, ma restituisce eventi Server-Sent Events per lo streaming in tempo reale.
+`message/send` attende l'abilità per impostazione predefinita. Con `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; è accettato anche il nome proto `return_immediately` ), la risposta arriva non appena l'attività viene creata, mentre la competenza continua a essere eseguita. Seguire l'attività con `tasks/get` fino a quando il suo stato è `completed` (gli artefatti sono sull'attività), `failed` (un'abilità che fallisce lascia un artefatto `error` che trasporta il messaggio; un'attività che sopravvive al suo TTL ha un array `artifacts` vuoto e la sua ultima voce `events` trasporta il messaggio, `Task expired` o `TTL expired`) o `cancelled`. Il risultato della competenza `metadata` (per `smart-routing`: spiegazione del routing, busta di costo, verdetto politico) non viene memorizzato nell'attività: `tasks/get` restituisce gli artefatti e solo la risposta di blocco o il flusso trasporta tali metadati.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Risposta:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Chiamato `SendMessage`, la stessa richiesta risponde `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Un client A2A 1.0 segue quindi l'attività con `GetTask` e la interrompe con `CancelTask`.
+
+Un'attività dura 5 minuti: quella ancora in esecuzione quando scade la sua TTL è contrassegnata `failed`. La skill `smart-routing` limita anche la sua chiamata upstream, 30 s per impostazione predefinita; imposta `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` per richieste più lunghe.
+
+### `message/stream` — SSE Streaming
+
+Uguale `message/send` ma restituisce eventi inviati dal server per lo streaming in tempo reale.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Eventi SSE:**
+**Eventi SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Consultare lo stato dell'attività
+### `tasks/get` — Interrogare lo stato dell'attività
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Annullare un'attività
+Il nome A2A 1.0 è `GetTask`, con l'attività in `params.id`. Il risultato è l'attività stessa, senza wrapper `task` : lo stato è in `status.state` (`"TASK_STATE_COMPLETED"`), il testo di un'attività completata è in `artifacts` e in `status.message` e un'attività fallita indica il motivo in `status.message`.
+
+### `tasks/cancel` — Annulla un'attività
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Il nome A2A 1.0 è `CancelTask`. Restituisce l'attività come fa `GetTask`, con lo stato `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -161,9 +192,9 @@ OmniRoute espone 6 abilità A2A cablate in `src/lib/a2a/taskExecution.ts::A2A_SK
 | Scoperta del fornitore  | `provider-discovery` | Elenca i provider installati con funzionalità, flag di livello gratuito e stato OAuth                                                                                                               | fornitori, scoperta            | "Quali fornitori sono disponibili?"                      |
 | Analisi dei costi       | `cost-analysis`      | Stima del costo di uno request/conversation dato l'utilizzo recente del catalogo +                                                                                                                  | costo, utilizzo                | "Costo stimato per questa conversazione"                 |
 | Rapporto sulla salute   | `health-report`      | Aggrega interruttore automatico, raffreddamento e stato di blocco per fornitore                                                                                                                     | salute, resilienza             | "Mostra lo stato di salute di tutti i fornitori"         |
-| Elenco capacità         | `list-capabilities`  | Restituisce il catalogo completo delle competenze dell'agente a 45 voci (23 API + 21 CLI + 1 configurazione) come tabella di ribasso con SKILL.md URLs non elaborato per l'inserimento del contesto | catalogo, scoperta, competenze | "Elenca tutte le funzionalità OmniRoute "                |
+| Elenco funzionalità     | `list-capabilities`  | Restituisce il catalogo completo delle competenze dell'agente a 45 voci (23 API + 21 CLI + 1 configurazione) come tabella di ribasso con SKILL.md URLs non elaborato per l'inserimento del contesto | catalogo, scoperta, competenze | "Elenca tutte le funzionalità OmniRoute "                |
 
-> La Carta Agente deve essere mantenuta allineata al catalogo attivo del fornitore 590; i conteggi dei provider e i metadati free/no-auth provengono dal registro di runtime.
+> La Carta Agente deve essere mantenuta allineata al catalogo live del fornitore 590; i conteggi dei provider e i metadati free/no-auth provengono dal registro di runtime.
 
 ### `list-capabilities` Dettaglio abilità
 

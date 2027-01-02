@@ -24,52 +24,32 @@
 
 ---
 
-## §1 — Εγκατάσταση ριζικής CA για MITM (`77484.js`)
+## §1 — MITM root-CA εγκατάσταση (`77484.js`)
 
-**Αρχεία προέλευσης**:
+**Αρχεία πηγής** :
 
-- `src/mitm/cert/install.ts` — δημόσιες `installCert()` / `uninstallCert()`,
-  και ανά πλατφόρμα `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — κοινόχρηστα βοηθητικά προγράμματα `execFile`
-  / `spawn` / PowerShell που χρησιμοποιούνται από τις διαδρομές εγκατάστασης.
+- `src/mitm/cert/install.ts` — δημόσιο `installCert()` / `uninstallCert()`, ανά πλατφόρμα `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — κοινόχρηστοι βοηθοί `execFile` / `spawn` / PowerShell που χρησιμοποιούνται από τις διαδρομές εγκατάστασης.
 
-**Ενεργοποίηση**: ο χρήστης κάνει κλικ στην επιλογή «Ενεργοποίηση διακομιστή
-μεσολάβησης MITM» στον τοπικό πίνακα ελέγχου στη διαδρομή
-`/dashboard/cli-tools/mitm`. Η διαδρομή είναι προσβάσιμη μόνο μέσω loopback —
-δείτε τον απαράβατο κανόνα #17 στο `CLAUDE.md` και τη
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Ένα JWT που έχει διαρρεύσει
-και εκτεθεί μέσω tunnel **δεν μπορεί** να ενεργοποιήσει αυτή τη διαδρομή
-κώδικα.
+**Σκανδάλη** : ο χρήστης ξεκινά τον διακομιστή MITM στον τοπικό πίνακα ελέγχου, στο `/dashboard/tools/agent-bridge` ή στην κάρτα Antigravity του `/dashboard/cli-code/antigravity`, ή κάνει κλικ** Trust Cert** στην πρώτη σελίδα. Οι διαδρομές είναι μόνο τοπικές — δείτε τον σκληρό κανόνα #17 σε `CLAUDE.md` και `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Ένα JWT που διέρρευσε εκτέθηκε μέσω σήραγγας** δεν μπορεί** ενεργοποίηση αυτής της διαδρομής κώδικα.
 
-**Προνομιούχες λειτουργίες που εκτελούνται (ανά πλατφόρμα)**:
+**Εκτελούνται προνομιακές λειτουργίες (ανά πλατφόρμα)** :
 
-| Λειτουργικό σύστημα    | Εντολή(-ές)                                                                                                       |
+| OS                     | Εντολές                                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` μέσω UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | ενημέρωση της βάσης δεδομένων NSS ανά προφίλ μέσω `certutil -d sql:<profile>`                                     |
+| Linux+Firefox/Chromium | ενημέρωση NSS DB ανά προφίλ μέσω `certutil -d sql:<profile>`                                                      |
 
-Αυτές είναι οι ίδιες εντολές που χρησιμοποιούνται από τα `mitmproxy`, Charles
-Proxy, Fiddler και Caddy. Το γεγονός ότι υπάρχουν στο OmniRoute τεκμηριώνεται
-στο `docs/security/STEALTH_GUIDE.md`.
+Αυτές είναι οι ίδιες εντολές που χρησιμοποιούνται από τα `mitmproxy`, Charles Proxy, Fiddler και Caddy. Το γεγονός ότι υπάρχουν στο OmniRoute τεκμηριώνεται στο `docs/security/STEALTH_GUIDE.md`.
 
-**Μέτρα μετριασμού της v3.8.6**:
+**v3.8.6 μετριασμός** :
 
-- Η `runElevatedPowerShell()` δεν χρησιμοποιεί πλέον
-  `-EncodedCommand <base64utf16le>`. Το ωφέλιμο φορτίο αυξημένων προνομίων
-  γράφεται σε ένα προσωρινό αρχείο `.ps1` ανά κλήση (λειτουργία 0o600, μέσα
-  σε έναν ιδιωτικό κατάλογο `mkdtempSync`) και γίνεται αναφορά σε αυτό μέσω
-  της παραμέτρου `-File`. Το αρχείο αποσυνδέεται στο `finally`. Αυτό αφαιρεί
-  το χαρακτηριστικό αποτύπωμα ανύψωσης προνομίων μέσω PowerShell με base64,
-  το οποίο επισημάνθηκε από τον ταξινομητή AI του Socket.dev.
-- Η `installCertWindows` περιλαμβάνει ένα ενσωματωμένο μπλοκ
-  `SECURITY-AUDITOR-NOTE:` που παραπέμπει εδώ.
+- `runElevatedPowerShell()` δεν χρησιμοποιεί πλέον `-EncodedCommand <base64utf16le>`. Το αυξημένο ωφέλιμο φορτίο εγγράφεται σε ένα αρχείο `.ps1` θερμοκρασίας ανά κλήση (λειτουργία 0o600, μέσα σε έναν ιδιωτικό κατάλογο `mkdtempSync` ) και αναφέρεται μέσω `-File`. Το αρχείο είναι αποσυνδεδεμένο στο `finally`. Αυτό αφαιρεί το δακτυλικό αποτύπωμα base64-elevation-via-PowerShell του σχολικού βιβλίου που έχει επισημανθεί από τον ταξινομητή AI του Socket.dev.
+- `installCertWindows` φέρει ένα ενσωματωμένο μπλοκ `SECURITY-AUDITOR-NOTE:` που δείχνει εδώ.
 
-**Γιατί το διατηρούμε**: ο διακομιστής μεσολάβησης MITM είναι μια
-τεκμηριωμένη λειτουργία που χρησιμοποιείται από τα
-`docs/security/STEALTH_GUIDE.md` και `docs/frameworks/MITM-PROXY.md`. Η
-αφαίρεσή του θα διέκοπτε το σύνολο λειτουργιών agent-bridge.
+**Γιατί το κρατάμε** : ο διακομιστής μεσολάβησης MITM είναι μια τεκμηριωμένη δυνατότητα που χρησιμοποιείται από `docs/security/STEALTH_GUIDE.md` και `docs/frameworks/AGENTBRIDGE.md`. Η κατάργησή του θα σπάσει το σύνολο χαρακτηριστικών του agent-bridge.
 
 ---
 

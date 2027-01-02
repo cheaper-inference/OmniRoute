@@ -66,7 +66,7 @@
 
 የማጎሳቆል፣ ማስፈራራት ወይም ሌላም ተቀባይነት የሌላቸው ባህሪያትን በተመለከተ የግል ደህንነት ምክርን በሚከተለው አድራሻ በመክፈት የማስፈጸሚያ ኃላፊነት ላላቸው የማህበረሰብ መሪዎች ሪፖርት ሊደረግ ይችላል።
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ወይም ጠባቂውን በ diagosouza.pw@outlook.com ላይ በኢሜል በመላክ። ለደህንነት-ትብ ለሆኑ ክስተቶች፣ [`SECURITY.md`](SECURITY.md) ይመልከቱ። ሁሉም ቅሬታዎች በፍጥነት እና በፍትሃዊነት ይገመገማሉ እና ይመረመራሉ።
+ወይም ጠባቂውን በ <diegosouza.pw@outlook.com> በኢሜል በመላክ . ለደህንነት-ትብ ለሆኑ ክስተቶች፣ [`SECURITY.md`](SECURITY.md) ይመልከቱ። ሁሉም ቅሬታዎች በፍጥነት እና በፍትሃዊነት ይገመገማሉ እና ይመረመራሉ።
 
 ሁሉም የማህበረሰብ መሪዎች የጋዜጠኛውን ግላዊነት እና ደህንነት የማክበር ግዴታ አለባቸው።
 
@@ -117,17 +117,15 @@
 **ውጤት**፦ በማኅበረሰቡ ውስጥ ከማንኛውም ዓይነት ሕዝባዊ መስተጋብር
 ቋሚ እገዳ።
 
-## ምንጭ
+## ባህሪ
 
-ይህ የሥነ ምግባር ደንብ ከ[Contributor Covenant][homepage]፣
-version 2.1 የተወሰደ ሲሆን፣ እዚህ ይገኛል፦
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+ይህ የስነምግባር ህግ ከ [Contributor Covenant][homepage]፣ ስሪት 2.1፣ የሚገኘው በ
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-የማኅበረሰብ ተጽዕኖ መመሪያዎች በ[Mozilla's የሥነ ምግባር ደንብ
-ማስፈጸሚያ ደረጃዎች](https://github.com/mozilla/diversity) ተነሳስተዋል።
+የማህበረሰብ ተፅእኖ መመሪያዎች [በሞዚላ የስነምግባር ደንብ ማስፈጸሚያ መሰላል](https://github.com/mozilla/diversity) ተመስጧዊ ናቸው።
 
-[homepage]: https://www.contributor-covenant.org
+[መነሻ ገጽ]: https://www.contributor-covenant.org
 
-ስለዚህ የሥነ ምግባር ደንብ ለተለመዱ ጥያቄዎች መልስ ለማግኘት፣ FAQን እዚህ
-ይመልከቱ፦ https://www.contributor-covenant.org/faq. ትርጉሞች እዚህ ይገኛሉ፦
-https://www.contributor-covenant.org/translations.
+ስለዚህ የስነምግባር ህግ ለተለመዱ ጥያቄዎች መልስ ለማግኘት FAQ በ
+<https://www.contributor-covenant.org/faq>. ትርጉሞች በ ላይ ይገኛሉ
+<https://www.contributor-covenant.org/translations>.

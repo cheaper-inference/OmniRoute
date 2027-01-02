@@ -12,24 +12,25 @@ Matsalolin da aka fi fuskanta da hanyoyin magance su na OmniRoute.
 
 ---
 
-## Bayani Cikin Sauri
+## Saurin Magana
 
-**Sabon mai amfani da OmniRoute ne?** Fara daga nan — waɗannan suna warware kashi 90% na matsaloli:
+**Sabuwa zuwa OmniRoute?** Fara anan — waɗannan suna magance 90% na matsaloli:
 
-| Ina ganin wannan                           | Abin da yake nufi                                | Abin da za a yi                                                                                             |
-| ------------------------------------------ | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| "Ba a iya haɗawa"                          | OmniRoute ba ya aiki                             | Gudanar da `omniroute` ko `docker restart omniroute`                                                        |
-| "Mabuɗin API ba daidai ba ne"              | Mabuɗinka ba daidai ba ne ko ya ƙare             | Sake kwafe mabuɗin daga shafin yanar gizon mai samarwa                                                      |
-| "An wuce iyakar buƙatu"                    | Kana aika buƙatu da yawa                         | Jira minti 1, ko amfani da `model: "auto"` domin komawa madadin ta atomatik                                 |
-| "An wuce ƙayyadadden kaso"                 | Ka ƙare ƙayyadadden kaso na kyauta/biya          | Haɗa ƙarin masu samarwa, ko amfani da masu samarwa na kyauta (Kiro, Pollinations)                           |
-| "Amsoshi masu jinkiri"                     | Mai samarwa yana da cunkoso ko yana nesa         | Yi amfani da `model: "auto/fast"` ko haɗa mai samarwa mafi sauri (Groq, Cerebras)                           |
-| "An yi amfani da mai samarwa marar dacewa" | `auto` ya zaɓi wani mai samarwa daban            | Wannan al'ada ce! `auto` yana zaɓar mafi dacewa. Tilasta takamaiman mai samarwa da `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"                          | Mai samarwa baya aiki                            | Jira sannan ka sake gwadawa, ko amfani da `model: "auto"` domin sauya masu samarwa                          |
-| "401 Unauthorized"                         | Bayananka na shiga ba daidai ba ne               | Duba mabuɗin API ɗinka ko sake tabbatar da shiga ta OAuth                                                   |
-| "omniroute is not recognized"              | Windows PATH ba ya ƙunshe da global node modules | Ƙara npm global prefix ɗinka zuwa Windows PATH. Nemo shi da `npm config get prefix`.                        |
-| "429 Too Many Requests"                    | An ƙayyade yawan buƙatu                          | Jira minti 1, ko haɗa ƙarin masu samarwa                                                                    |
+| Ina ganin wannan                   | Abin da ake nufi                                    | Abin da za a yi                                                                                         |
+| ---------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| "Ba za a iya haɗawa ba"            | OmniRoute baya gudu                                 | Run `omniroute` or `docker restart omniroute`                                                           |
+| "Maɓallin API mara inganci"        | Makullin ku kuskure ne ko ya ƙare                   | Sake kwafi maɓallin daga gidan yanar gizon mai bayarwa                                                  |
+| "An wuce iyakar ƙimar"             | Kuna aika buƙatun da yawa                           | Jira minti 1, ko amfani da `model: "auto"` don faɗuwar atomatik                                         |
+| "An wuce adadin"                   | Kun yi amfani da adadin free/paid ɗinku             | Haɗa ƙarin masu samarwa, ko amfani da masu samarwa kyauta (Kiro, Pollinations)                          |
+| "Martani a hankali"                | Mai bayarwa yana aiki ko nesa                       | Yi amfani da `model: "auto/fast"` ko haɗa mai bada sauri (Groq, Cerebras)                               |
+| "An yi amfani da mai bada kuskure" | `auto` ta ɗauki wani mai bayarwa daban              | Wannan al'ada ce! `auto` zabar mafi kyau. Tilasta takamaiman mai bada sabis da `model: "openai/gpt-4o"` |
+| "502 Bad Gateway"                  | Mai bayarwa yana ƙasa                               | Jira kuma sake gwadawa, ko amfani da `model: "auto"` don canza masu samarwa                             |
+| "401 mara izini"                   | Bayanan shaidarka ba daidai ba ne                   | Duba maɓallin API ɗinku ko sake tabbatarwa da OAuth                                                     |
+| "Ba a gane ko'ina ba"              | Windows PATH ya ɓace babban fayil ɗin npm na duniya | Ƙara wannan babban fayil zuwa PATH. Duba [matakai](#windows-omniroute-is-not-recognized).               |
+| Manta kalmar sirrin dashboard      | Ba za a iya karanta kalmar wucewa ba                | Saita sabo daga tashar tashar. Duba [matakai](#forgot-the-dashboard-password).                          |
+| "Buƙatu 429 da yawa"               | Ƙimar iyaka                                         | Jira minti 1, ko haɗa ƙarin masu samarwa                                                                |
 
-**Har yanzu ka kasa?** Duba [cikakken warware matsaloli](#detailed-troubleshooting) da ke ƙasa, ko tambaya a [Discord](https://discord.gg/U47eFqAXCn).
+**Har yanzu makale?** Dubi [cikakken magance matsalar](#detailed-troubleshooting) da ke ƙasa, ko tambaya akan [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Don ɗaga iyaka, ajiye ƙima mafi girma a `/dashboard/settings/advanced`, ko aik
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Gargadin npm install (ERESOLVE / peer / deprecated)
+## Gargadi npm install (ERESOLVE / peer / deprecated)
 
-Lokacin da ka gudanar da `npm install -g omniroute`, za ka iya ganin tarin gargadi kamar `npm warn ERESOLVE`, sanarwar peer-dependency, da saƙonnin `deprecated`. **Ana sa ran waɗannan kuma ba su da illa.** Shigarwar ta yi nasara idan ka ga `added <N> packages` a cikin sakamakon.
+Lokacin da kuka shigar da OmniRoute tare da npm, zaku iya ganin bangon gargaɗi kamar `npm warn ERESOLVE`, sanarwa-dogara, da saƙonnin `deprecated`.** Ana sa ran waɗannan kuma marasa lahani.** Shigar da ku ya yi nasara idan kun ga `added <N> packages` a cikin fitarwa.
 
-Don ɓoye gargadin warware peer-dependency, yi amfani da tsarin shigarwa da OmniRoute ke tallafawa:
+Don murkushe gargaɗin dogara-tsara, ƙara `--legacy-peer-deps` zuwa umarnin shigarwa:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` yana ɓoye `ERESOLVE` da sanarwar peer-dependency ne kawai. Sanarwar daina tallafi za ta ci gaba da bayyana saboda tana fitowa daga fakitin wasu ɓangarori da aka dogara da su kai tsaye ba; ba ta nuna cewa shigarwar ta gaza ba.
+`--legacy-peer-deps` yana danne `ERESOLVE` da sanarwa-dogara kawai. Ana ci gaba da ganin sanarwar ɓarna saboda sun fito ne daga fakitin ɓangarori na uku; ba su nuna cewa shigarwa ya gaza ba.
 
-Gargadin yana fitowa ne daga tsofaffin iyakokin peer-dependency a cikin fakitin wasu ɓangarori waɗanda OmniRoute ba ya sarrafawa:
+Gargadin ya fito ne daga tsattsauran ra'ayi-dogara a cikin fakiti na ɓangare na uku OmniRoute baya sarrafawa:
 
-1. **`marked-terminal` yana buƙatar `marked >=1 <16`, amma an sami `marked@18`** — yana aiki lafiya a aikace; iyakar peer ta upstream ce kawai ta tsufa.
-2. **`deprecated prebuild-install@7.1.3`** — mataimakin ɗauko native-binary ne da aka dogara da shi kai tsaye ba. Ba a
-   amfani da shi wajen shigar da transport binding na `wreq-js` da aka ƙayyade, kuma ba ya nuna cewa
-   saitin jigilar mai samar da web-cookie ya gaza.
+1. **`marked-terminal` yana son `marked >=1 <16`, sami `marked@18`** — yana aiki lafiya a aikace; iyakar takwarorinsu na sama ya tsaya kawai.
+2. **`deprecated prebuild-install@7.1.3`** — mataimaki mai ɗauko ɗan ƙasa-binary mai wucewa. Ba a yi amfani da shi don shigar da ɗaurin jigilar jigilar `wreq-js` ba kuma baya nuna cewa saitin jigilar kuki na yanar gizo ya gaza.
 
-**Ba a buƙatar wani mataki** — ba za a iya ɓoye gargadin gaba ɗaya ba sai an yi fork na fakitin upstream.
+**Babu wani mataki da ake bukata** — ba za a iya yin shiru da gargaɗin gaba ɗaya ba tare da ɓata fakiti na sama ba.
 
 ---
 
@@ -144,20 +143,97 @@ Binciken yana toshe ƙugiya ta hanyar tsohuwa. `setup:dev` tana shirya kayan aik
 
 ---
 
+## Windows: ba a gane `omniroute`
+
+An gama shigarwa, amma Windows baya duba cikin babban fayil inda npm ke sanya umarnin duniya.
+
+1. Nuna wancan babban fayil:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Yawanci `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Bude menu na Fara kuma bincika** Shirya masu canjin yanayi don asusun ku** . Zaɓi `Path` →** Gyara** →** Sabo** , liƙa babban fayil ɗin kuma tabbatar.
+3. Bude sabon tasha. Tashoshin da aka riga aka buɗe suna kiyaye tsohuwar `PATH`. Idan kuna amfani da tashar VS Code, rufe lambar VS gaba ɗaya kuma sake buɗe shi.
+4. Duba shi:
+
+   ```bash
+   omniroute --version
+   ```
+
+Idan har yanzu ba a samo shi ba, gudu `npm list -g omniroute`. Jerin fanko yana nufin shigarwar bai ƙare ba, don haka sake gudanar da [umarnin shigarwa](#npm-install-scripts-blocked-warning-global-install).
+
+### PowerShell ta ce "An kashe rubutun da ke gudana akan wannan tsarin"
+
+npm da `omniroute` suna farawa ta fayilolin rubutun a cikin PowerShell, kuma Windows PowerShell yana toshe fayilolin rubutun ta tsohuwa. Gudun umarni iri ɗaya a cikin Command Prompt maimakon: buɗe menu na Fara, rubuta `cmd` kuma danna Shigar. Ba kwa buƙatar canza tsarin tsaro.
+
+---
+
+## Manta Kalmar wucewar Dashboard
+
+OmniRoute tana adana hash na kalmar sirri a cikin bayananta, don haka ba za ka iya karanta tsohon ba. Kuna iya saita sabo mai aƙalla haruffa 8. Masu samar da ku, maɓallan API da maɓallan wucewa suna zama kamar yadda suke. Bayan sake saiti, dashboard ɗin yana neman shiga kuma yana karɓar sabon kalmar sirri, koda an kashe shiga ko an ba da izinin maɓallan wucewa kawai.
+
+Idan har yanzu kuna san kalmar sirri kuma kawai kuna son canza shi, yi amfani da shi** Saituna** →** Tsaro** a cikin dashboard.
+
+Gudun umarni don shigar da ku kuma buga sabon kalmar sirri sau biyu. Bayan 'yan dakiku zaku iya shiga da ita. Yawancin lokaci ba kwa buƙatar sake kunna OmniRoute, kodayake umarnin ya nuna shi. Idan shafin shiga ya ce "Yunƙurin da ba a yi nasara ba da yawa", jira minti 15 ko sake kunna OmniRoute, sannan ku shiga. Idan ya ƙi sabon kalmar sirri, duba [Sabuwar kalmar sirri ba ta aiki](#the-new-password-does-not-work).
+
+### npm ko tushen
+
+Guda wannan akan kwamfutar da aka shigar da OmniRoute :
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Tare da kwandon yana gudana, kunna wannan akan kwamfutar da ke ɗauke da ita. Sauya `omniroute` idan kwandon ku yana da wani suna:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Hoton ya ƙunshi wannan umarni daga v3.8.57 akan. Idan kun ga `Cannot find module`, hotonku ya tsufa: sabunta shi, sannan sake gudanar da umarni.
+
+### Desktop app
+
+Ka'idar ba ta shigar da umarnin `omniroute` ba, don haka npx zazzage shi. Kuna buƙatar [nau'in Node.js mai goyan bayan](#nodejs-compatibility) akan kwamfuta ɗaya, kuma zazzagewar farko na iya ɗaukar mintuna kaɗan. Gudun wannan a cikin tasha kuma amsa `y` idan npx ya nemi shigar da kunshin:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Ba a samo bayanan bayanan ba"
+
+Umurnin yana duba cikin babban fayil ɗin bayanai iri ɗaya da uwar garken da manhajar tebur, kuma saƙon yana nuna wanne. Idan kun fara OmniRoute da `DATA_DIR` na al'ada, saita `DATA_DIR` iri ɗaya a cikin tasha kafin gudanar da umarni. A cikin Desktop app, da** Manta kalmar sirri?** shafi yana nuna babban fayil ɗin da yake amfani da shi.
+
+### Sabuwar kalmar sirri ba ta aiki
+
+- Idan dashboard ɗin ku yana karɓar shiga OIDC kawai, sabuwar kalmar sirri ba ta canza wancan. Shiga tare da OIDC.
+- Idan log ɗin farawa OmniRoute ya nuna `Driver: sql.js`, dakatar da OmniRoute, sake gudanar da umarni, sannan fara OmniRoute. Tare da wannan direban uwar garken mai aiki yana adana bayanan a cikin ƙwaƙwalwar ajiya kuma yana iya rubuta tsohuwar kalmar sirri baya.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web da Playwright Chromium
 
-Idan buƙatar Gemini Web ta dawo da `503` tare da saƙon cewa ba a shigar da Playwright Chromium ba, kunshin npm yana nan amma binary na burauzar ya ɓace. Playwright da gangan yana ware sauke burauza daga shigar da kunshin npm, don haka ana sa ran wannan amsa har sai an shigar da burauzar.
+Don `gemini-web` da `gweb`, OmniRoute taswirori ingantaccen ƙoƙarce-ƙoƙarce na tunani na `xhigh` ko `max` zuwa `high` bayan amfani da kasafin tunani da ƙa'idodin biyan kuɗi. Idan waɗannan saitunan sun ragu ko cire ƙoƙarin, zaɓin har yanzu yana ɗaukar fifiko. Sauran sarrafawa marasa tallafi har yanzu suna iya samar da `400 unsupported_control_for_provider`.
 
-Don shigarwar npm ta duniya, shigar da Chromium daga kundin adireshin kunshin OmniRoute domin cache na burauzar ya kasance mallakin wannan shigarwar Playwright ɗin:
+Ta hanyar tsoho, wannan ƙoƙarin yana kunna Extended Tunani. Don zaɓar matakin ƙananan, matsakaici ko babban tunani maimakon, saita `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` kuma sake kunna OmniRoute. Matsayin zai iya fitowa daga ƙoƙarin tunani, kasafin tunani ko `-low`, `-medium` ko `-high` suffix akan ƙirar ƙira. Idan asusun bai bayar da matakin ba, ko OmniRoute ba zai iya tabbatar da shi a cikin shafin Gemini ba, buƙatar ta dawo `400`. Har yanzu ba a bincika menu na matakin akan wani asusu mai rai ba tukuna, don haka sake kashe zaɓin idan buƙatunku sun fara gazawa.
+
+Idan buƙatar Gemini Web ta dawo da `503` tare da saƙon cewa ba a shigar da Playwright Chromium ba, kunshin npm yana nan amma binary na burauza ya ɓace. Playwright da gangan ya keɓance zazzagewar burauzar daga shigarwa na npm, don haka ana tsammanin wannan amsa har sai an shigar da mai binciken.
+
+Don shigarwa na npm na duniya, shigar da Chromium daga kundin kundin OmniRoute don haka cache mai binciken ya kasance cikin shigarwar Playwright iri ɗaya:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Sake kunna OmniRoute bayan shigarwar, sannan a sake gwada buƙatar Gemini Web. Idan kuna gudanar da OmniRoute daga hoton Docker, yi amfani da hoton `-web` (ko maƙasudin ginawa na `runner-web`), wanda ya ƙunshi Chromium da abubuwan da yake dogaro da su; hoton tushe ba ya ƙunshe da su.
+Sake kunna OmniRoute bayan shigarwa, sannan sake gwada buƙatar Gemini Web. Idan kuna gudanar da OmniRoute daga hoton Docker, yi amfani da hoton `-web` (ko maƙasudin ginin `runner-web` ), wanda ke haɗa Chromium da abubuwan dogaronsa; hoton tushe baya.
 
 ---
 
@@ -209,17 +285,20 @@ Fayilolin da yake yi wa tutocin hannun jari ne na ayyanannu, tushen tushen tushe
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` da `workerProcessEntry.js` — [Playwright](https://playwright.dev), ɗakin karatu na sarrafa kansa da aka yi amfani da shi don shigar da mai bada in-app da kuma taɗi mai goyan bayan burauza.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ɗaurin ɗan asalin `wreq-js` ɗin da aka yi amfani da shi don HTTP mai buguwar yatsa akan masu samar da kuki na yanar gizo (`<arch>` shine `x64` ko `arm64`).
 
-**Me ya sa yake yin wuta:** mai sakawa Windows shine** har yanzu ba a sanya hannu a lamba ba** , don haka mai sakawa NSIS mara sa hannu ba shi da suna kuma ba shi da ƙima da ƙima yana gudana a iyakar zalunci. Haɗe tare da haɗe-haɗe na ɗan asalin DLL da ɗaruruwan fayilolin `.js` da aka rubuta a ƙarƙashin `%LOCALAPPDATA%\Programs\OmniRoute` (gami da kundayen adireshi na fakitin hash-saffixed daga ginin Next.js kadai), wannan ya isa ya gamu da cikas. An shirya rattaba hannu kan lamba; har sai ya sauka, sabbin sakewa na iya maimaita wannan.
+**Me ya sa yake yin wuta:** mai sakawa Windows shine** har yanzu ba a sanya hannu a lamba ba** , don haka mai shigar da NSIS wanda ba a sanya hannu ba yana da suna mara kyau kuma yana gudana a iyakar zalunci. Haɗe tare da haɗe-haɗe na ɗan asalin DLL da ɗaruruwan fayilolin `.js` da aka rubuta a ƙarƙashin `%LOCALAPPDATA%\Programs\OmniRoute` (gami da kundayen adireshi na fakitin hash-saffixed daga ginin Next.js kadai), wannan ya isa ya gamu da cikas. An shirya rattaba hannu kan lamba; har sai ya sauka, sabbin sakewa na iya maimaita wannan.
 
 **Abin da za a yi:**
 
 1. **Tabbatar da zazzagewar ku tukuna** (yana hana fayil ɗin da aka lalata). Kowane sakin yana buga `latest.yml`, wanda filin `sha512` (base64) ya ƙunshi mai saka `OmniRoute.Setup.<version>.exe`. A cikin PowerShell, daga babban fayil ɗin da ke ɗauke da mai sakawa:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Abin fitarwa dole ne ya dace da `latest.yml` → `sha512`. Idan ba haka ba, share fayil ɗin kuma sake zazzagewa kawai daga [shafin sakin GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Mayar da cire +** — yana dawo da abubuwan da aka birkice daga keɓe kuma ƙara keɓancewa don `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Saituna → Barazana da Cire), sannan sake sakawa.
 3. **Bayar da rahoton tabbataccen ƙarya** — <https://opentip.kaspersky.com/>. Rahoton FP da mai amfani ya ƙaddamar yana haɓaka lissafin izini da gaske.
 
@@ -237,17 +316,19 @@ Fayilolin da yake yi wa tutocin hannun jari ne na ayyanannu, tushen tushen tushe
 
 - Shafin shiga yana nuna fanko allo ko kuskuren uwar garken
 - Console yana nuna `Error: Module did not self-register` ko kurakurai na ɗaure makamancinsu
-- Shafin shiga yana nuna wani** tutar gargadi orange** tare da nau'in Node ɗin ku idan lokacin aiki yana wajen ingantacciyar ingantacciyar manufa
+- Shafin shiga yana nuna wani** tutar gargadi orange** tare da sigar Node ɗin ku idan lokacin aiki yana wajen ingantacciyar manufa mai goyan baya
 
 **Gyara:**
 
 1. Sanya sakin Node.js LTS mai goyan bayan (an shawarta: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Tabbatar da sigar ku: `node --version` yakamata ya nuna `v24.0.0` ko sabo akan layin 24.x LTS
-3. Sake shigar da OmniRoute: `npm install -g omniroute`
+3. Sake shigar da OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Sake kunnawa: `omniroute`
 
 > **Amintattun sigogin tallafi:** `>=22.22.2 <23` or `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) da Node.js 26 suna da cikakken tallafi.
@@ -387,36 +468,38 @@ duba [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Matsalolin Docker
+## Docker Matsaloli
 
-### Docker IPv6 / Sake Saita Haɗi
+### Docker IPv6 / Sake saitin Haɗin
 
 <a name="docker-ipv6"></a>
 
-**Alamomi:** `curl http://localhost:20128/v1/models` yana mayar da `curl: (56) Recv failure: Connection reset by peer`. Dashboard da endpoints marasa tantancewa suna aiki, amma endpoints masu tantancewa suna gaza — yana kama da matsalar tantancewa amma ba haka ba ne.
+**Alamomi:** `curl http://localhost:20128/v1/models` dawo `curl: (56) Recv failure: Connection reset by peer`. Dashboard da wuraren ƙarewa marasa inganci suna aiki, amma ingantattun wuraren ƙarewa sun kasa — yana kama da matsala ta inganta amma ba haka ba.
 
-**Dalili:** `docker run -p 20128:20128` yana buɗe port a kan duka `0.0.0.0` (IPv4) da `::` (IPv6), amma process da ke cikin container yana sauraro a kan IPv4 kawai. A hosts inda `localhost` ke warwarewa zuwa `::1` da farko, haɗin yana isa ga port ɗin IPv6 da aka buɗe ba tare da listener a bayansa ba → sai a sake saita haɗin.
+**Dalili:** `docker run -p 20128:20128` tana bugawa akan duka `0.0.0.0` (IPv4) da `::` (IPv6), amma tsarin cikin kwandon yana sauraron IPv4 kawai. A kan runduna inda `localhost` ya yanke shawarar zuwa `::1` da farko, haɗin gwiwa ya sauka a tashar tashar IPv6 da aka buga ba tare da wani mai saurare ba a bayanta ta sake saita haɗin →.
 
 **Gyara:**
 
-1. **Bincike mai sauri:** Gudanar da `curl -4 http://localhost:20128/v1/models`. Idan yana aiki da `-4` amma yana gaza ba tare da shi ba, kana da rashin daidaiton bind na IPv6.
-2. **Gyara na dindindin:** Yi bind zuwa IPv4 kai tsaye ta amfani da `-p 127.0.0.1:20128:20128` a cikin umarnin `docker run` naka:
+1. **Binciken gaggawa:** Run `curl -4 http://localhost:20128/v1/models`. Idan yana aiki tare da `-4` amma ya kasa ba tare da shi ba, kuna da rashin daidaituwa na IPv6 daure.
+2. **Gyaran dindindin:** Daure zuwa IPv4 a sarari ta amfani da `-p 127.0.0.1:20128:20128` a cikin umarnin `docker run` na ku:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Wannan yana tilasta bind na IPv4 kuma yana hana fallasa proxy a kan dukkan interfaces na host.
+
+   Wannan yana tilasta ɗaure IPv4 kuma yana guje wa fallasa wakili akan duk mu'amalar mai masaukin baki.
 
 ---
 
-### Kayan Aikin CLI Yana Nuna Ba A Shigar Da Shi Ba
+### CLI Ba a Sanya kayan aikin ba
 
-1. Duba filayen runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Don yanayin portable: yi amfani da image target `runner-cli` (CLIs da aka haɗa)
-3. Don yanayin host mount: saita `CLI_EXTRA_PATHS` sannan ka mount directory na bin na host a matsayin read-only
-4. Idan `installed=true` kuma `runnable=false`: an gano binary amma ya gaza healthcheck
+1. Duba filayen lokacin aiki: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Don yanayin šaukuwa: yi amfani da `runner-cli` manufa ta hoto (wanda aka haɗa CLIs)
+3. Don yanayin hawan runduna: saita `CLI_EXTRA_PATHS` da mount host bin directory azaman karantawa kawai
+4. Idan `installed=true` da `runnable=false`: an sami binary amma ya kasa duba lafiyarsa
 
-### Tabbatar da Runtime Cikin Sauri
+### Tabbatar da Lokacin Gudu da sauri
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -493,18 +576,18 @@ Idan provider yana shiga matsayin OPEN akai-akai:
 
 ---
 
-## Matsalolin Rubuta Sauti Zuwa Rubutu
+## Matsalolin Rubutun Sauti
 
-### Kuskuren "Unsupported model"
+### Kuskuren "samfurin mara tallafi".
 
-- Yi amfani da model id wanda ɓangarensa na farko provider ne da kake da bayanan shiga dominsa (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` shi kaɗai yana buƙatar maɓallin Deepgram na asali.
-- Tabbatar cewa an haɗa provider ɗin a **Dashboard → Providers**
+- Yi amfani da id ɗin ƙira wanda ɓangaren farko shine mai bayarwa da kuke da takaddun shaida don (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ko ɗaya wanda wani mai haɗin gwiwa shima ya lissafa.
+- Tabbatar an haɗa mai badawa a ciki** Dashboard → Providers**
 
-### Sakamakon rubutawar sauti babu komai ko kuma aikin ya gaza
+### Rubutun ya dawo fanko ko ya kasa
 
-- Duba nau'ikan tsarin sauti da ake tallafawa: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Tabbatar cewa girman fayil ɗin yana cikin iyakokin provider (yawanci < 25MB)
-- Duba ingancin maɓallin API na provider a katin provider ɗin
+- Duba tsarin sauti masu goyan baya: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Tabbatar da girman fayil ɗin yana tsakanin iyakan mai bada (yawanci < 25MB)
+- Bincika ingancin maɓalli na mai bada API a cikin katin mai bayarwa
 
 ---
 
@@ -662,96 +745,96 @@ Za ku iya yin watsi da wannan sashe idan ba ku gudanar da tsarin RAG ko na wakil
 
 ---
 
-## Sanannun Matsalolin v3.8.0
+## v3.8.0 Abubuwan da aka sani
 
-Matsalolin da suka shafi fitowar v3.8.0 musamman da hanyoyin wucin gadi na magance su a halin yanzu. Idan an samar da gyara a wani patch na gaba, za a sabunta ko cire bayanin.
+Batutuwa na musamman ga sakin v3.8.0 da abubuwan da suke faruwa na yanzu. Idan gyara ya sauka a cikin faci na gaba, za a sabunta shigarwar ko cirewa.
 
-### Gazawar tantancewar Devin CLI
+### Devin CLI auth gazawar
 
 **Alamomi:**
 
-- "Ba a sami Devin CLI ba" ko "tantancewa ta gaza" lokacin kiran kayan aikin da Devin ke tallafawa
-- Binciken lokacin gudanarwar CLI yana nuna `installed=false`
+- "Ba a samo Devin CLI " ko "auth ya gaza" lokacin kiran kayan aikin da Devin ke goyan baya
+- CLI runtime duba rahotanni `installed=false`
 
 **Dalilai:**
 
-- `CLI_DEVIN_BIN` yana nuni zuwa path da babu shi
-- Ba a shigar da Devin CLI a host ɗin ba
+- `CLI_DEVIN_BIN` tana nuni da hanyar da babu ita
+- ba a shigar da Devin CLI akan mai gida ba
 
 **Gyara:**
 
-1. Shigar da Devin CLI na platform ɗinku
-2. Saita `CLI_DEVIN_BIN=/usr/local/bin/devin` (ko ainihin path ɗin) a cikin `.env`
-3. Sake kunna OmniRoute sannan ku sake gwadawa daga **Dashboard → Kayan Aikin CLI**
+1. Sanya Devin CLI don dandalin ku
+2. Saita `CLI_DEVIN_BIN=/usr/local/bin/devin` (ko ainihin tafarki) a cikin `.env`
+3. Sake kunna OmniRoute kuma sake gwadawa daga** Dashboard → CLI Kayan aikin**
 
-### Cooldown na model ya maƙale (sake saiti da hannu)
-
-**Alamomi:**
-
-- Ana ci gaba da nuna model a cikin cooldown ko da lokacin ƙarewar ya wuce
-- Har yanzu buƙatu suna tsallake model ɗin a combo routing duk da cewa timestamp ɗin yana baya
-
-**Sake saiti da hannu:**
-
-- **Dashboard:** **Saituna → Cooldowns na Model** → danna **Sake kunnawa** a katin da abin ya shafa
-- **API:** `DELETE /api/resilience/model-cooldowns` tare da headers na tantancewar gudanarwa
-
-### Haɗin provider na Command Code ya gaza da 403
+### Model cooldown makale (sake saitin da hannu)
 
 **Alamomi:**
 
-- 403 lokacin gwada haɗin provider na Command Code
-- Katin provider yana nuna "ba a ba da izini ba" bayan ƙara shi sabo
+- Ana jera samfurin a cikin sanyi ko da bayan lokacin karewa ya wuce
+- Har yanzu buƙatun suna tsallake samfurin a cikin hanyar haɗin gwiwa duk da tambarin lokutan da ya kasance a baya
 
-**Dalili:** Tsarin OAuth bai kammala ba (ba a karɓi callback ba ko kuma ba a adana token ba).
+**Sake saitin hannu:**
+
+- **Dashboard:**** Saituna → Model Cooldowns** → ku** Sake kunnawa** akan katin da abin ya shafa
+- **API:** `DELETE /api/resilience/model-cooldowns` tare da manyan kanun labarai na gudanarwa
+
+### Haɗin mai ba da lambar umarni ya kasa tare da 403
+
+**Alamomi:**
+
+- 403 lokacin gwada haɗin mai ba da Lambar Umurni
+- Katin mai bayarwa yana nuna "mara izini" bayan sabon ƙarawa
+
+**Dalili:** Zurfin OAuth bai cika ba (ba a karɓa ba ko alama ba a ci gaba ba).
 
 **Gyara:**
 
-- Gudanar da `omniroute providers` daga CLI don sake fara tsarin OAuth, ko
-- Sake gudanar da OAuth daga **Dashboard → Providers → Command Code → Sake haɗawa**
+- Gudun `omniroute providers` daga CLI don sake haifar da kwararar OAuth, ko
+- Sake gudu OAuth daga** Dashboard → Masu bayarwa → Lambar umarni → Sake haɗawa**
 
-### ModelScope yana mayar da cooldowns na 429 masu tsanani
-
-**Alamomi:**
-
-- Cooldowns gajeru sosai ko na nan take a ModelScope bayan ƙaramin tururuwar buƙatu
-- Combo routing yana tsallake ModelScope da wuri fiye da yadda ake tsammani
-
-**Dalili:** ModelScope yana fitar da headers na `Retry-After` da suka keɓanta ga provider. v3.8.0 ya zo da keɓantacciyar hanyar sarrafa waɗannan headers, don haka tsofaffin versions suna fassara su ba daidai ba a matsayin alamomin iyakar amfani na gama-gari.
-
-**Gyara:**
-
-- Tabbatar cewa kuna amfani da v3.8.0 ko sabuwar version
-- Tabbatar cewa an kunna toggle na `useUpstream429BreakerHints` a ƙarƙashin **Saituna → Juriya**
-
-### Babu OMNIROUTE_WS_BRIDGE_SECRET a production
+### ModelScope ta dawo m 429 cooldowns
 
 **Alamomi:**
 
-- 401 a kowace buƙatar gadar WebSocket ta Codex/Responses yayin aiki a remote production host
-- WebSocket bridge handshake yana rufewa nan take bayan haɗawa
+- Gajarta sosai ko sanyi nan take akan ModelScope bayan ƙaramar fashewar buƙatun
+- Haɗin kai ya tsallake ModelScope da wuri fiye da yadda ake tsammani
 
-**Dalili:** Babu env var na `OMNIROUTE_WS_BRIDGE_SECRET` a cikin production environment.
+**Dalili:** ModelScope tana fitar da takamaiman masu bada kai `Retry-After`. v3.8.0 jiragen ruwa da aka keɓe don waɗancan masu kanun labarai, don haka tsofaffin juzu'in sun ɓatar da su azaman ƙayyadaddun ƙayyadaddun ƙimar ƙima.
 
 **Gyara:**
 
-1. Ƙirƙiri random secret: `openssl rand -hex 32`
-2. Saita `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` a cikin env na production server (da duk wani client da ke sadarwa da bridge)
+- Tabbatar cewa kuna kan v3.8.0 ko kuma daga baya
+- Tabbatar cewa an kunna kunna `useUpstream429BreakerHints` a ƙarƙashin** Saituna → Resilience**
+
+### OMNIROUTE_WS_BRIDGE_SECRET bata cikin samarwa
+
+**Alamomi:**
+
+- 401 akan kowane buƙatun gadar Codex/Responses WebSocket lokacin gudana akan mai watsa shiri mai nisa
+- musafaha gadar WebSocket yana rufewa nan da nan bayan haɗawa
+
+**Dalili:** `OMNIROUTE_WS_BRIDGE_SECRET` env var ya ɓace daga yanayin samarwa.
+
+**Gyara:**
+
+1. Ƙirƙirar sirrin bazuwar: `openssl rand -hex 32`
+2. Saita `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` a cikin uwar garken samarwa env (da kowane abokin ciniki da ke magana da gada)
 3. Sake kunna OmniRoute
 
-### Responses API: an rage background mode zuwa synchronous
+### Responses API: `background: true` ya kasa ko an yi watsi da shi
 
 **Alamomi:**
 
-- An rubuta gargaɗi a log: `background mode degraded to synchronous`
-- Buƙatar `background: true` tana mayar da amsar synchronous ta yau da kullum maimakon background job handle
+- Buƙatar `background: true` mara yawo ta gaza tare da 502 akan haɗin OpenAI, al'ada ta Ƙarshen Amsoshi ko Juyin Juyawar sabar app- Codex
+- Wani mai bada sabis yana mayar da martani na aiki tare na yau da kullun maimakon rikon aikin baya; lokacin da buƙatar ta wuce Ƙarshen Taɗi, log ɗin yana nuna `BACKGROUND_DEGRADE provider=... model=...`
 
-**Dalili:** Da gangan v3.8.0 yana rage `background: true` a Responses API zuwa aiwatarwar synchronous tare da fitar da gargaɗi. Cikakken aiwatarwar background ta async wani abin da za a samar nan gaba ne.
+**Dalili:** OmniRoute baya goyan bayan aiwatar da bayanan baya tukuna. Yana ƙin amsawar da ba a gama ba wanda mai ba da amsa ya dawo, kuma yana cire `background` ga sauran masu samarwa.
 
 **Gyara:**
 
-- Daidaita client ɗin don yin kira ba tare da `background` ba, ko
-- Jira fitowa ta gaba da za ta ƙunshi cikakken background mode na async (bi sawun changelog)
+- Aika buƙatun tare da `stream: true`, ko ba tare da `background` ba
+- Kada a sake gwada 502 ta atomatik: mai yiwuwa mai bayarwa yana ci gaba da gudana, da lissafin kuɗi, aikin farko
 
 ---
 

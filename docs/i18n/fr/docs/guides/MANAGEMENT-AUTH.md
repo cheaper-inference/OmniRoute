@@ -30,27 +30,34 @@ Lié : [Mode distant](./REMOTE-MODE.md) (comment `oma_live_…` est généré po
 
 ## Matrices de portée
 
-Les scopes de gestion de clés API et les scopes de jetons d'accès sont des vocabulaires différents. Les scopes des outils MCP constituent un troisième vocabulaire, vérifié avec `scopeMatches` plutôt qu'avec l'une ou l'autre des fonctions des tableaux ci-dessous. Côte à côte : [Trois espaces de noms de scopes](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Les étendues de gestion des clés API et les étendues des jetons d’accès sont des vocabulaires différents. Les portées de l'outil MCP sont un troisième vocabulaire, vérifié avec `scopeMatches` plutôt qu'avec l'une ou l'autre fonction dans les tableaux ci-dessous. Côte à côte : [trois espaces de noms de portée](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Scopes de jetons d'accès (`oma_live_…`)
+### Portées du jeton d'accès (`oma_live_…`)
 
-| Scope   | Opérations typiques                                                                                         |
-| ------- | ----------------------------------------------------------------------------------------------------------- |
-| `read`  | GETs de liste/statut que le jeton est autorisé à voir                                                       |
-| `write` | Mutations (création/mise à jour/suppression) inférieures à l'administrateur                                 |
-| `admin` | CLI distante complète / jeton de connexion (les valeurs par défaut de l'amorçage par mot de passe sont ici) |
+| Portée  | Opérations typiques                                                            |
+| ------- | ------------------------------------------------------------------------------ |
+| `read`  | List/status GETs que le jeton est autorisé à voir                              |
+| `write` | Mutations (create/update/delete) sous l'administrateur                         |
+| `admin` | Jeton CLI /connect à distance complet (mot de passe d'amorçage par défaut ici) |
 
-Un jeton avec `read` ne peut pas appeler une route `write`. Format du message d'exécution : `Access token scope '<have>' is insufficient; '<need>' required.`
+Un jeton avec `read` ne peut pas appeler une route `write`. Forme du message d'exécution : `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Scopes de gestion de clés API
+Ces changements nécessitent `admin` (`src/server/authz/accessScopes.ts` a la liste complète) :
 
-| Scope    | Signification                                                                 |
-| -------- | ----------------------------------------------------------------------------- |
-| (aucun)  | Inférence uniquement. Les routes de gestion renvoient 403.                    |
-| `manage` | API de gestion (même porte que la branche de clé API `requireManagementAuth`) |
-| `admin`  | Satisfait également `hasManageScope` (traité comme capable de gestion)        |
+- connexions de fournisseur (`/api/providers`) et nœuds de fournisseur personnalisés (`/api/provider-nodes`) ;
+- clés API (`/api/keys`);
+- configuration CLI écrite sur l'hôte du serveur (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` et `backups`) ;
+- une nouvelle adresse pour un proxy ou une destination d'exportation de journaux qui conserve ses informations d'identification enregistrées. Avec `write`, envoyez à nouveau les informations d'identification dans la même demande. Un relais garde toujours son jeton, donc une nouvelle adresse a besoin `admin`.
 
-Activez `manage` sur la clé dans l'interface utilisateur API Keys / API Manager. Ne réutilisez pas une clé de client de chat pour l'automatisation, sauf si vous avez délibérément accordé ce scope.
+### Portées de gestion des clés API
+
+| Portée   | Signification                                                            |
+| -------- | ------------------------------------------------------------------------ |
+| (aucun)  | Inférence seulement. Les routes de gestion renvoient 403.                |
+| `manage` | Gestion API (même porte que la branche clé API `requireManagementAuth` ) |
+| `admin`  | Satisfait également `hasManageScope` (traité comme capable de gestion)   |
+
+Activez `manage` sur la clé dans API Keys / API Manager UI. Ne réutilisez pas une clé client de chat pour l’automatisation, sauf si vous avez délibérément accordé cette portée.
 
 ---
 
@@ -124,21 +131,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Erreurs d'exécution actuelles (ne pas afficher les secrets)
+## Erreurs d'exécution actuelles (ne font pas écho aux secrets)
 
-| Situation                                           | Statut typique | Message (assaini)                                                                                   |
-| :-------------------------------------------------- | :------------- | :-------------------------------------------------------------------------------------------------- |
-| Aucun identifiant                                   | 401            | `Authentification requise`                                                                          |
-| `oma_live_…` invalide/expiré                        | 401            | `Jeton d'accès invalide ou expiré`                                                                  |
-| Clé API valide sans `manage`/`admin`                | 403            | `La clé API ne dispose pas de la portée 'manage'. Activez-la dans le tableau de bord des clés API.` |
-| Clé API ordinaire invalide sur une route de gestion | 403            | `Jeton de gestion invalide`                                                                         |
-| Portée du jeton d'accès trop faible                 | 403            | `La portée du jeton d'accès '<have>' est insuffisante ; '<need>' est requise.`                      |
+| Situation                                           | Statut typique | Message (assaini)                                                    |
+| --------------------------------------------------- | -------------- | -------------------------------------------------------------------- |
+| Aucune information d'identification                 | 401            | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`                        | 401            | `Invalid or expired access token`                                    |
+| Clé API valide sans `manage`/`admin`                | 403            | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Clé API ordinaire invalide sur une route de gestion | 403            | `Invalid management token`                                           |
+| Portée du jeton d'accès trop faible                 | 403            | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-"Jeton de gestion invalide" signifie que le porteur n'a **pas** été accepté comme
-identifiant de gestion. Il ne vous indique **pas** quelle famille créer.
-Utilisez le tableau ci-dessus : les clés d'inférence nécessitent la portée `manage` ;
-l'interface de ligne de commande distante nécessite `oma_live_…` ; le tableau de bord
-utilise le cookie de session.
+"Jeton de gestion invalide" signifie que le porteur était** pas** accepté comme titre de gestion. C'est le cas** pas** vous dire quelle famille créer. Utilisez le tableau ci-dessus : les clés d'inférence nécessitent une portée `manage` ; CLI distant a besoin `oma_live_…`; le tableau de bord utilise le cookie de session.
 
 ---
 

@@ -166,7 +166,7 @@ Ambiti (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Note sulla copertura:
 
 Prima di aprire uno PR, utilizza il [percorso d'oro del contributo](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) per eseguire il ciclo mirato per ciò che hai modificato. La suite di unità completa (shardizzata in CI, vedere [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, il piano di copertura e il cricchetto (vedere "Note sulla copertura" sopra) e la build di produzione sono responsabilità di CI— eseguirli localmente non aggiunge alcun segnale che i controlli PR non ti forniranno già e su macchine più piccole può saturare l'host (#8084):
 
-- Esegui i file di test che coprono la tua modifica: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Esegui i file di test che coprono la tua modifica: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Corri `npm run lint`
 - Includi o aggiorna i test automatizzati nella stessa PR ogni volta che cambia il codice di produzione
 - Nei file `node:test`, inserisci ogni `await` di livello superiore (come `await import(...)`) prima del primo `test()` / `describe()`: sotto `--test-force-exit`, i test registrati dopo non potranno mai essere eseguiti silenziosamente (#18045; imposto da `npm run check:test-tla-order`)
@@ -236,7 +236,7 @@ Stato attuale del test:** 122 file di test unitari** copertura:
 - Traduttori del fornitore e conversione del formato
 - Limitazione della velocità, interruttore automatico e resilienza
 - Cache semantica, idempotenza, tracciamento dei progressi
-- Operazioni e schema del database (21 moduli DB )
+- Operazioni e schema del database
 - flussi OAuth e autenticazione
 - Convalida dell'endpoint API (Zod v4)
 - Strumenti server MCP e applicazione dell'ambito
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -403,7 +403,7 @@ Scrivere test unitari in `tests/unit/` che coprano almeno:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Apri PR e aggiungi `Closes #<issue>` alla sua descrizione.

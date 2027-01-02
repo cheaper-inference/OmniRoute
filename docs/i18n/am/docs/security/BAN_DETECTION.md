@@ -4,15 +4,11 @@
 
 ---
 
-OmniRoute የአቅራቢው **መለያ በቋሚነት የማይሰራ** (የታገደ / እንዲቦዝን የተደረገ / ToS በመጣስ የታገደ) መሆኑን የሚጠቁሙ ምልክቶችን ለማግኘት ከላይኛው ስርዓት የሚመጡ የስህተት ምላሾችን ይቃኛል፤ እና ምልክቶቹ ሲዛመዱ፣ ያ ግንኙነት ከእንግዲህ ለጥያቄዎች እንዳይመረጥ ወደ **የመጨረሻ `banned` ሁኔታ** ያዛውረዋል። ይህም የ**Security → Banned Keywords** ቅንብሮች ካርድ የሚያዋቅረው ነው ("ቋሚ የመለያ እገዳ ማወቂያን የሚቀሰቅሱ ተጨማሪ ቁልፍ ቃላት። አብረው የተካተቱ ቁልፍ ቃላት ሁልጊዜ ተግባራዊ ይሆናሉ።")።
+OmniRoute አቅራቢን የሚያመለክቱ ምልክቶችን ለማግኘት ወደላይ የስህተት ምላሾችን ይቃኛል።** መለያው በቋሚነት የሞተ ነው።** (የታገደ/የተሰናከለ / ToS-ታግዷል) እና፣ ሲዛመድ፣ ያንን ግንኙነት ወደ ሀ** ተርሚናል `banned` ሁኔታ** ስለዚህ ከአሁን በኋላ ለጥያቄዎች አልተመረጠም። ይህ ነው** ቅንብሮች → የመቋቋም → የተከለከሉ ቁልፍ ቃላት** ቅንጅቶች ካርድ ያዋቅራል ("የቋሚ መለያ እገዳን ፈልጎ ማግኘትን የሚቀሰቅሱ ተጨማሪ ቁልፍ ቃላት። አብሮ የተሰሩ ቁልፍ ቃላት ሁል ጊዜ ይተገበራሉ።")
 
-ይህ ገጽ አብሮ የተካተተውን ዝርዝር፣ የማወቂያ ፍሰቱን፣ የተግባር ወሰኑን፣ ብጁ ቁልፍ ቃላትን በደህንነት እንዴት ማከል እንደሚቻል፣ እና ምልክት የተደረገበትን ግንኙነት እንዴት መልሶ ማስጀመር እንደሚቻል ይመዘግባል። የመጨረሻው ሁኔታ ራሱ የጽናት ሞዴሉ አካል ነው — [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("የመጨረሻ ሁኔታዎች")ን ይመልከቱ።
+ይህ ገጽ አብሮ የተሰራውን ዝርዝር፣ የፍተሻ ፍሰቱን፣ ወሰን፣ እንዴት ብጁ ቁልፍ ቃላትን በአስተማማኝ ሁኔታ ማከል እንደሚቻል እና የተጠቆመ ግንኙነትን እንዴት መልሰው ማግኘት እንደሚችሉ ይመዘግባል። የተርሚናል ስቴቱ ራሱ የ resilience ሞዴል — see [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("የተርሚናል ግዛቶች") አካል ነው።
 
-**ትክክለኛው ምንጭ፦** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`)،
-እንዲሁም የመጨረሻ ያልሆነው የማረጋገጫ ክፍል
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) እና ያንን
-ለሚጠቀመው የ403 ቅርንጫፍ `open-sse/services/errorClassifier.ts`።
+**የእውነት ምንጭ፡-** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`፣ `getMergedBannedSignals()`፣ `isAccountDeactivated()`)፣ እና ተርሚናል ላልሆነ የማረጋገጫ ክፍል (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) እና ለ 403 ቅርንጫፍ ለሚበላው `open-sse/services/errorClassifier.ts` ሲደመር።
 
 ## አብሮገነብ ቁልፍ ቃላት
 
@@ -51,7 +47,9 @@ Google Cloud Code / Antigravity እንደ `403 VALIDATION_REQUIRED` ይመልሱ
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -61,46 +59,41 @@ upstream error response
       → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- ግጥሚያው ሀ** ጉዳይ የማይሰማ ንዑስ ሕብረቁምፊ** መልሱን ይፈልጉ** አካል** (`isAccountDeactivated`, `accountFallback.ts`).
-- የቋሚ `banned` ማቋረጫ በማንኛውም HTTP ሁኔታ በታገደ ሲግናል አካል ላይ ይቃጠላል።** ከ 408, 429 እና 5xx በስተቀር** (የእገዳ ሐረግን ብቻ የሚጠቅስ ጊዜያዊ ሁኔታ እገዳ አይደለም)፣ በ `markAccountUnavailable` → `checkFallbackError` በኩል። ይበልጥ ጠባብ የሆነው**`deactivated`** መለያ (`isActive=false` ግንኙነቱ ምንም መለዋወጫ API ቁልፎች ከሌለው) የተፃፈው በመስመር ላይ ባለው `chatCore.ts` መንገድ ላይ ነው**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` በኩል የተመደበ)። የ `markAccountUnavailable()` መንገድ _የተለየ_ ተርሚናል ሁኔታ — እንደሚጽፍ ልብ ይበሉ**`expired`** — ለተመሳሳይ `ACCOUNT_DEACTIVATED` ምልክት (በ `resolveTerminalConnectionStatus` በኩል)፣ ስለዚህ ምላሹን በየትኛው መንገድ እንደያዘው ላይ በመመስረት ተመሳሳይ እገዳ እንደ `deactivated` ወይም `expired` ሊታይ ይችላል። (የቀድሞው ኮድ አስተያየት "የ 401 አካል እነዚህን ሕብረቁምፊዎች ሲይዝ" — የአሁኑን ባህሪ የሚያቃልል ይላል.)
+- ግጥሚያው ሀ** ጉዳይ የማይሰማ ንዑስ ሕብረቁምፊ** ምላሹን ይፈልጉ** አካል** (`isAccountDeactivated`, `accountFallback.ts`).
+- ሀ** አብሮ የተሰራ** ቁልፍ ቃል የሚቆጠረው በአቅራቢው በራሱ ቃላት ብቻ ነው። HTML ገጽ ከአቅራቢው ፊት ለፊት ካለው ፕሮክሲ ወይም CDN ስለሚመጣ ፍርድ አይደለም። ስህተቱ በጥቅሶች መካከል ብቻ የሚደግመው ቁልፍ ቃል (`Unknown value: '...'`) አንድም አይደለም።** ብጁ** ቁልፍ ቃላት ምንም ልዩነት የላቸውም.
+- ቋሚ `banned` ማቋረጫ በማንኛውም HTTP ሁኔታ ላይ በታገደ ሲግናል አካል ላይ ይቃጠላል።** ከ 408, 429 እና 5xx በስተቀር** (የእገዳ ሐረግን ብቻ የሚጠቅስ ጊዜያዊ ሁኔታ እገዳ አይደለም)፣ በ `markAccountUnavailable` → `checkFallbackError` በኩል። ይበልጥ ጠባብ የሆነው**`deactivated`** መሰየሚያ የተፃፈው በመስመር ላይ ባለው `chatCore.ts` መንገድ ነው።**HTTP 401/403** (በ `classifyProviderError` → `ACCOUNT_DEACTIVATED` በኩል ይመደባል) ግንኙነቱ ምንም መለዋወጫ API ከሌለው እና ከላይ ያለው መቼት ያጠፋዋል። መቼቱ ጠፍቶ ወይም ከስፋቱ ውጪ፣ ያ መንገድ `banned` ይጽፋል እና `isActive` እንዳለ ይተወዋል። የ `markAccountUnavailable()` ዱካ የ _different_ ተርሚናል ሁኔታ — እንደሚጽፍ ልብ ይበሉ**`expired`** — ለተመሳሳይ `ACCOUNT_DEACTIVATED` ምልክት (በ `resolveTerminalConnectionStatus` በኩል)፣ ስለዚህ ምላሹን በየትኛው መንገድ እንደያዘው ላይ በመመስረት ተመሳሳይ እገዳ እንደ `deactivated` ወይም `expired` ሊታይ ይችላል። (የቀድሞው ኮድ አስተያየት "የ 401 አካል እነዚህን ገመዶች ሲይዝ" — አሁን ያለውን ባህሪ የሚያቃልል ይላል.)
 - `banned` ግንኙነት የተርሚናል ሁኔታዎች በተጣሩበት ቦታ ሁሉ ከመምረጥ ይገለላሉ (`isTerminalConnectionStatus`፣ combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)።
 
-## ወሰን — የትኞቹ አቅራቢዎች ይቃኛሉ
+## የትኛዎቹ አቅራቢዎች እንደተቃኙ — ወሰን
 
-**ሁሉም አቅራቢዎች።** ምርመራው እያንዳንዱ ያልተሳካ የupstream ጥያቄ በሚያልፍበት አጠቃላይ የስህተት አያያዝ ፍሰት ውስጥ ይሰራል — ለOAuth/የደንበኝነት ምዝገባ scrapers **ብቻ** የተገደበ አይደለም። የሚፈጠረው የመጨረሻ ሁኔታ በእያንዳንዱ **ግንኙነት** ደረጃ እንጂ በአቅራቢ ደረጃ አይደለም።
+**ሁሉም አቅራቢዎች።** ቼኩ የሚሠራው እያንዳንዱ ያልተሳካ የላይ ዥረት ጥያቄ በ — ውስጥ በሚፈሰው አጠቃላይ የስህተት አያያዝ የቧንቧ መስመር ነው።** አይደለም** ወደ OAuth/subscription scrapers የተከለለ. የተገኘው ተርሚናል ሁኔታ በ** ግንኙነት** , በአቅራቢው አይደለም.
 
-ይሁን እንጂ፣ አብረው የሚመጡት _ሕብረቁምፊዎች_ እውነተኛ የእገዳ አደጋ ላላቸው የደንበኝነት ምዝገባ/OAuth አቅራቢዎች (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity) ያተኮሩ ናቸው። የAPI ቁልፍ አቅራቢ መለያውን የሚቀሰቅሰው የስህተት ይዘቱ ከንዑስ ሕብረቁምፊዎቹ አንዱን ቃል በቃል ከያዘ ብቻ ነው።
+ይህ እንዳለ፣ አብሮገነብ _strings_ ወደ subscription/OAuth አቅራቢዎች ያተኮረ ሲሆን ከእውነተኛ እገዳ አደጋ (ChatGPT Web Codex፣ Claude Web፣ Codex፣ Muse Spark፣ Antigravity)። የኤፒአይ-ቁልፍ አቅራቢው የስህተት አካሉ ከንዑስ ሕብረቁምፊዎች ውስጥ አንዱን ከያዘ ብቻ ፈላጊውን ያሰናክለዋል።
 
-`autoDisableBannedScope` (`all` | `subscription`፣ ነባሪው `all`) ተዛማጅነት ሲገኝ `isActive=false` እንዲሆንም ይቀየር እንደሆነ ይቆጣጠራል። `subscription` ማለት በመግቢያ መረጃ የሚሰሩ መቀመጫዎችን (የሚከፈልባቸው የደንበኝነት ምዝገባዎችንና ነፃ መለያዎችን፣ የድር-cookie ክፍለ ጊዜዎችንም ጨምሮ) ማለት ነው። ለቅድመ ክፍያ API ቁልፎች አሁንም `testStatus=banned` ይመዘግባል፣ ነገር ግን በማስተላለፊያ ስብስቡ ውስጥ ይተዋቸዋል። ዘላቂው ንድፍ በእያንዳንዱ አቅራቢና መለያ ደረጃ የሚተገበር መሻሪያ ነው፤ ዓለም አቀፉ enum የመጀመሪያው ትግበራ ነው።
+`autoDisableBannedScope` (`all` | `subscription`፣ ነባሪ `all`) ግጥሚያ ደግሞ `isActive=false` ይገለብጣል እንደሆነ ይቆጣጠራል። `subscription` ማለት የመግቢያ ዓይነት መቀመጫዎች (የሚከፈልባቸው የደንበኝነት ምዝገባዎች እና ነፃ መለያዎች፣ የድር ኩኪ ክፍለ ጊዜዎችን ጨምሮ) ማለት ነው። አሁንም `testStatus=banned` ለቅድመ ክፍያ API ቁልፎችን ይመዘግባል ነገር ግን በማዞሪያ ገንዳ ውስጥ ይተዋቸዋል። ዘላቂው ንድፍ በአንድ አቅራቢ እና በሂሳብ መሻር ነው; ዓለም አቀፋዊው ቁጥር የመጀመሪያው ተቆርጧል.
 
-## ብጁ የእገዳ ቁልፍ ቃላት
+`autoDisableBannedAccounts` ጠፍቶ (ነባሪው) ወይም ከቦታው ውጭ፣ ውድቅ የተደረገ መለያ `isActive=true` ያቆያል። አሁንም ምንም አይነት ትራፊክ አያገኝም ፣ ምክንያቱም `banned` ሁኔታ ብቻውን ከምርጫ አያካትትም ፣ እና ወቅታዊ የምስክርነት-የጤና ሙከራው ይዘላል-የማለፊያ የምስክር ወረቀት ወደ ላይ ያለው እምቢታ ማንሳቱን አያረጋግጥም። ወደ ላይ ያለውን በራሳቸው የሚጠሩት የጀርባ ስራዎች (ሞዴል ማመሳሰል፣ የሞዴል ጤና ፍተሻ፣ ኮታ ፒንግ እና ማንቂያዎች፣ ክሬዲት ዳግም ማስጀመር፣ ዕለታዊ ተመዝግቦ መግባት) የ `banned` መለያንም መዝለል ይችላሉ። የማስመሰያ እድሳት፣ ያልተሳካ የግንኙነት ሙከራ ወይም አዲስ ማቀዝቀዝ የተተወውን መለያ `banned` ሁኔታ አይተካም።
 
-በ**Security → Banned Keywords** ውስጥ ቁልፍ ቃላትን ያክሉ ወይም ያስወግዱ (በ`PATCH /api/settings` በኩል እንደ ዓለም አቀፍ `customBannedSignals` ቅንብር ይቀመጣሉ)። እነዚህ በስርዓቱ አብሮ በሚመጣው ዝርዝር ላይ **ይጨመራሉ** — ፈጽሞ ምትክ አይሆኑም — እና ሲቀመጡ (እንዲሁም ሲጀመር) በ`setCustomBannedSignals()` አማካኝነት ወዲያውኑ እንደገና ይጫናሉ። እያንዳንዱ ቁልፍ ቃል እስከ 200 ቁምፊዎች ይገደባል፤ በድርድሩ ርዝመት ላይ ገደብ የለም።
+## ብጁ የተከለከሉ ቁልፍ ቃላት
 
-**⚠ የሐሰት አዎንታዊ ውጤት አደጋ — የተወሰኑ ሐረጎችን ይምረጡ።** ማወቂያው በጠቅላላው የምላሽ ይዘት ላይ የሚደረግ ቀጥተኛ የንዑስ ሕብረቁምፊ ማዛመድ ነው፣ እና አንድ ተዛማጅነት **ቋሚ** ነው (የ1 ዓመት ማቀዝቀዣ፣ በእጅ መመለስ)። ሰፊ ቁልፍ ቃል ሙሉ በሙሉ ጤናማ የሆነ ግንኙነትን ሊያግድ ይችላል፦
+ቁልፍ ቃላትን ወደ ውስጥ ያክሉ ወይም ያስወግዱ** ቅንብሮች → የመቋቋም → የተከለከሉ ቁልፍ ቃላት** (በ `PATCH /api/settings` በኩል እንደ ዓለም አቀፋዊ `customBannedSignals` መቼት የቀጠለ)። ናቸው።** ታክሏል** አብሮ የተሰራው ዝርዝር — መቼም ምትክ — እና ትኩስ-ዳግም ጫን በማስቀመጥ ላይ (እና በሚነሳበት ጊዜ) በ `setCustomBannedSignals()` በኩል። እያንዳንዱ ቁልፍ ቃል በ 200 ቁምፊዎች ተሸፍኗል; የድርድር-ርዝመት ገደብ የለም.
 
-- **መጥፎ፦** `quota`፣ `limit`፣ `error`፣ `denied` — በብዙ ጊዜያዊ ስህተቶች ውስጥ ይታያሉ።
-- **ጥሩ፦** ሙሉ የእገዳ ዓረፍተ ነገሮች፣ ለምሳሌ `your account has been suspended for`፣
-  `account permanently banned`፣ `violation of our terms`።
+**⚠ የውሸት-አዎንታዊ አደጋ — የተወሰኑ ሀረጎችን ይምረጡ።** ማወቂያ በጠቅላላው ምላሽ አካል ላይ ያለ ጥሬ ንኡስ ሕብረቁምፊ ግጥሚያ ነው፣ እና ተዛማጅ ነው።** ቋሚ** (የ 1 ዓመት ቅዝቃዜ, በእጅ ማገገም). ሰፋ ያለ ቁልፍ ቃል ፍጹም ጤናማ ግንኙነትን ሊከለክል ይችላል፡-
 
-አቅራቢው በእውነተኛ እገዳ ጊዜ ከሚመልሰው ውስጥ ረጅሙንና ግልጽ የሆነውን ሐረግ ይምረጡ። ጥርጣሬ ሲኖር፣ መጀመሪያ የግንኙነቱን `lastError` ይከታተሉ፣ ከዚያም ትክክለኛውን አገላለጽ ያክሉ።
+- **መጥፎ፡** `quota`, `limit`, `error`, `denied` — በብዙ ጊዜያዊ ስህተቶች ይታያሉ።
+- **ጥሩ፥** ሙሉ የተከለከሉ ዓረፍተ ነገሮች ለምሳሌ `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## ምልክት የተደረገበትን ግንኙነት መመለስ
+አቅራቢው በእውነተኛ እገዳ ላይ የሚመለሰውን ረጅሙን የማያሻማ ሀረግ ይምረጡ። በሚጠራጠሩበት ጊዜ በመጀመሪያ የግንኙነቱን `lastError` ይመልከቱ፣ ከዚያ ትክክለኛውን የቃላት አጻጻፍ ያክሉ።
 
-የመጨረሻ `banned` / `deactivated` ሁኔታዎች **በራስ-ሰር ፈጽሞ አይመለሱም** (ከቅድመ-እርምጃ መልሶ ማግኛ ዙር ይገለላሉ — በራሳቸው የሚመለሱት የ`unavailable` ማቀዝቀዣዎች ብቻ ናቸው)። አንድ ኦፕሬተር በግልጽ ሁኔታ ማጽዳት አለበት፦
+## የተጠቆመ ግንኙነትን በማገገም ላይ
 
-1. **ግንኙነቱን እንደገና ይፈትሹ** — የዳሽቦርዱ **Test** እርምጃ
-   (`POST /api/providers/{id}/test`)፤ የተሳካ ሙከራ `testStatus`ን ወደ
-   `active` ይመልሳል እና የስህት መስኮችን ያጸዳል።
-2. **እንደገና ማረጋገጫ ያድርጉ / የመግቢያ ማስረጃዎችን ያርትዑ** — ለOAuth አቅራቢዎች የመግቢያ
-   / የማደሻ ፍሰቱን እንደገና ያስኪዱ፤ የአቅራቢ መፍጠሪያ/ማስመጫ መንገዶች `isActive = true` ያደርጋሉ።
-3. **ግንኙነቱን እንደገና ያንቁ** — በራስ-ሰር ማሰናከል `isActive = false`
-   ካደረገው (`all` ወሰን፣ ወይም ለOAuth/cookie/session ግንኙነት `subscription`)፣
-   መለያውን ካስተካከሉ በኋላ እንደገና ያብሩት።
+ተርሚናል `banned` / `deactivated` ግዛቶች** በጭራሽ በራስ-አግኝ** (ከቅድመ-ማገገሚያ ምልክት — የተገለሉ ናቸው `unavailable` cooldowns በራሳቸው ማገገም)። አንድ ኦፕሬተር በግልጽ እነሱን ማጽዳት አለበት፡-
 
-የተለየ "clear ban flag" አዝራር የለም — መልሶ ማግኘት ማለት እንደገና መፈተሽ፣ እንደገና ማረጋገጥ ወይም እንደገና ማንቃት ነው፣ ይህም በ
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ውስጥ ካለው አጠቃላይ የመጨረሻ ሁኔታ ደንብ ጋር ይጣጣማል።
+1. **ግንኙነቱን እንደገና ይሞክሩ** — ዳሽቦርዱ** ሙከራ** ድርጊት (`POST /api/providers/{id}/test`); የተሳካ መጠይቅ `testStatus` ወደ `active` ዳግም ያስጀምራል እና የስህተት መስኮቹን ያጸዳል።
+2. **ምስክርነቶችን እንደገና ያረጋግጡ / ያርትዑ** — ለ OAuth አቅራቢዎች፣ እንደገና ይግቡ። ለኤፒአይ-ቁልፍ አቅራቢዎች፣ አዲስ ቁልፍ ያስቀምጡ። አቅራቢ create/import መንገዶችን አዘጋጅ `isActive = true`. የማስመሰያ ማደስ ብቻውን የቀረውን መለያ አያጸዳውም።
+3. **ግንኙነቱን እንደገና አንቃ** — አዘጋጅ `isActive = false` (scope `all` ወይም `subscription` ለ OAuth/cookie/session ግንኙነት) በራስ- ካሰናከለ መለያውን ካስተካከለ በኋላ መልሰው ያብሩት። መለያው በርቶ ከነበረ ያጥፉት እና እንደገና ያብሩት። በየትኛውም መንገድ የሚቀጥለው ጊዜያዊ የምስክርነት ፈተና ሁኔታውን ሊያጸዳው ይችላል፣ ከ Kimi ኮድ መለያዎች በስተቀር፣ እምቢተኝነታቸው ምንም የግንኙነት ሙከራ ካላጸዳ።
+
+የተለየ "ግልጽ እገዳ ባንዲራ" አዝራር የለም — መልሶ ማግኘት እንደገና ይሞከራል፣ እንደገና ይፈትሻል ወይም እንደገና ይነቃቃል፣ በ [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ውስጥ ካለው አጠቃላይ ተርሚናል-ግዛት ህግ ጋር የሚዛመድ።
 
 ## የሙከራ ጥያቄ ማግለል (የሞዴል test-all)
 

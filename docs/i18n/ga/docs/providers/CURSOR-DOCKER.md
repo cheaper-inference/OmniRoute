@@ -115,6 +115,6 @@ ath-iompórtáil iad nuair a fhilleann an comhrá earráidí fíordheimhnithe.
 
 ## Gaolmhar
 
-- Treoir Docker do Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Tagairt logála isteach Cursor in OpenCodex (seachtrach):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- treoir Zed Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- tagairt logáil isteach OpenCodex Cursor (seachtrach):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

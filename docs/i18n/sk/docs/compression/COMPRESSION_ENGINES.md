@@ -9,43 +9,33 @@ Kompresia OmniRoute je postavená na kontraktoch enginov. Režim môže priamo s
 
 ## Režimy
 
-| Režim        | Cesta k enginu                                                                             | Zamýšľaný vstup                                        |
-| :----------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------- |
-| `off`        | žiadny                                                                                     | Presné zachovanie výzvy                                |
-| `lite`       | Caveman lite pomocníci                                                                     | Nízkorizikové vždy zapnuté čistenie                    |
-| `standard`   | Caveman                                                                                    | Kondenzácia výzvy v prirodzenom jazyku                 |
-| `aggressive` | Caveman + sumarizátory histórie/nástrojov                                                  | Dlhé chatovacie relácie                                |
-| `ultra`      | Caveman + pomocníci na orezávanie                                                          | Obnova limitu kontextu                                 |
-| `rtk`        | RTK                                                                                        | Výstup terminálu, shellu, buildu, testu a gitu         |
-| `omniglyph`  | OmniGlyph                                                                                  | Kontext ako obrázok na natívnom poskytovateľovi        |
-| `stacked`    | Pipeline. Predvolená požiadavka je `session-dedup -> lite`. `rtk -> caveman` je voliteľné. | Zmiešané protokoly nástrojov a próza, maximálne úspory |
+| Režim        | Dráha motora                                                                                   | Zamýšľaný vstup                                        |
+| ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `off`        | žiadny                                                                                         | Presné rýchle uchovanie                                |
+| `lite`       | Caveman lite pomocníci                                                                         | Neustále čistenie s nízkym rizikom                     |
+| `standard`   | Jaskyniar                                                                                      | Rýchla kondenzácia v prirodzenom jazyku                |
+| `aggressive` | Jaskynný muž + history/tool sumarizátorov                                                      | Dlhé rozhovory                                         |
+| `ultra`      | Jaskyniar + pomocníkov na prerezávanie                                                         | Kontextové obmedzenie obnovy                           |
+| `rtk`        | RTK                                                                                            | Výstup terminálu, shell, zostavenie, test a git        |
+| `omniglyph`  | OmniGlyph                                                                                      | Kontext ako obrázok na kábli natívneho poskytovateľa   |
+| `stacked`    | Konfigurované potrubie. Nasadený profil štandardného sporenia používa `session-dedup -> lite`. | Zmiešané protokoly nástrojov a próza, maximálne úspory |
 
-### Profily kompresie OmniGlyph
+### OmniGlyph kompresné profily
 
-Engine `omniglyph` (balík `omniglyph`, 1.4.0+) akceptuje pomenovaný sémantický profil, nastavený
-globálne prostredníctvom `omniglyph.profile` v nastaveniach kompresie alebo pre každý krok prostredníctvom
-konfigurácie kroku v skladanom pipeline:
+Motor `omniglyph` (balík `omniglyph`, 1.4.0 +) akceptuje pomenovaný sémantický profil, nastavený globálne cez `omniglyph.profile` v nastaveniach kompresie alebo podľa kroku cez konfiguráciu krokov skladaného potrubia:
 
-| Profil        | Hranica                                                                                                             |
-| :------------ | :------------------------------------------------------------------------------------------------------------------ |
-| `aggressive`  | Predvolené. Politika, ktorú merali zverejnené potvrdenky – systém obrázkov, dokumentácia nástrojov a hustá história |
-| `balanced`    | Zachováva živý stav natívny, chráni posledných 8 ťahov, zbalí staršiu uzavretú históriu                             |
-| `coding-safe` | Zachováva autoritu, schémy nástrojov a živý výstup nástrojov natívny, chráni posledných 12 ťahov                    |
-| `passthrough` | Smeruje bez transformácie; engine je preskočený                                                                     |
+| Profil        | Hranica                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Predvolené. Politika zverejnených príjmov merala obrazový systém —, dokumentáciu nástrojov a hustú históriu |
+| `balanced`    | Udržuje živý stav natívny, chráni posledných 8 zákrut, zrúti staršiu uzavretú históriu                      |
+| `coding-safe` | Udržuje autoritu, schémy nástrojov a živý výstup nástroja natívne, chráni posledných 12 otáčok              |
+| `passthrough` | Trasy bez transformácie; motor je vynechaný                                                                 |
 
-Profil je **strop, nie podlaha**: `mergeCompressionProfileOptions` v balíku
-odmieta povoliť volajúcemu prepísať znovu otvorenú stratovú cestu, ktorú profil uzavrel, takže
-`preserveSystemPrompt: false` pre každý krok nemôže znova povoliť kompresiu systému pod `coding-safe`.
+Profil je a** strop, nie podlahu** : `mergeCompressionProfileOptions` v balíku odmietne dovoliť volajúcemu, aby znovu otvoril stratový pruh, v ktorom bol profil uzavretý, takže `preserveSystemPrompt: false` na krok nemôže znova povoliť kompresiu systému pod `coding-safe`.
 
-Merané na tejto kódovej základni: `coding-safe` a `balanced` zvyšujú `minCompressChars` na svoje
-maximum a zachovávajú systém, schémy nástrojov a výsledky nástrojov natívne, takže relácia, ktorá
-ešte nenazbierala históriu, sa zastaví na `below_min_chars` a engine nič netransformuje. Preto
-je predvolený `aggressive` namiesto najbezpečnejšieho profilu.
+Merané na základe tejto kódovej základne: `coding-safe` a `balanced` zvyšujú `minCompressChars` na maximum a udržiavajú systém, schémy nástrojov a výsledky nástrojov natívne, takže relácia, ktorá ešte nenazbierala históriu, sa zastaví na `below_min_chars` a motor nič netransformuje. Preto je predvolená hodnota `aggressive` a nie najbezpečnejší profil.
 
-Balík rieši svoj vlastný rozsah modelu a profil z konfigurácie prostredia.
-OmniRoute nikdy nedeleguje rozhodnutie: adaptér pripína bránu modelu k najreštriktívnejšiemu rozsahu balíka,
-takže nastavenia hostiteľského prostredia môžu iba zúžiť zoznam povolených, nikdy ho nerozšíriť
-nad merané potvrdenky OmniRoute.
+Balík rieši svoj vlastný rozsah modelu a profil z konfigurácie prostredia. OmniRoute nikdy nedeleguje rozhodnutie: adaptér pripojí bránu modelu k najobmedzenejšiemu rozsahu balíka, takže nastavenia hostiteľského prostredia môžu zoznam povolených iba zúžiť, nikdy ho nerozšíriť za namerané príjmy OmniRoute.
 
 ## Register motorov
 
@@ -77,7 +67,7 @@ Okrem Caveman, RTK a LLMLingua-2, register dodáva niekoľko špecializovaných 
 | session-dedup          | `session-dedup`  | Deduplikácia krížového obratu adresovaná podľa obsahu (inšpirovaná TokenMizer): odstraňuje text, ktorý ste už videli v predchádzajúcich častiach tej istej relácie.                              |
 | životný cyklus čítania | `read-lifecycle` | Prihlásiť sa, predvolene vypnuté. Zbalí výsledok nástroja čítania do krátkej časti, keď sa Read/Write dotkne rovnakej cesty. Stratové a sémantické: prepíše správu, ktorá už bola odoslaná skôr. |
 
-**CCR inštrukcia protokolu načítania (#8033):** pri prvom CCR nahradí ≥ 1 blok v požiadavke, engine pridá jednu, idempotentnú `system` správu (vedúcu so `[CCR protocol]` sentinelom), ktorá volajúceho naučí značku → tool kontrakt: čo značka `[CCR retrieve hash=<24hex> chars=N]` znamená, že hash musí byť skopírovaný doslovne (všetkých 24 hexadecimálnych znakov `[dedup:ref sha=...]` — „obzri sa do histórie“, nie „zavolaj nástroj“. Poznámka je vstreknutá** len vtedy, keď inzerovaný `tools[]` volajúceho dokáže, že skutočne môže dosiahnuť `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — obyčajný volajúci kompatibilný s OpenAI bez tohto nástroja nikdy nedostane pokyn na zavolanie niečoho, čo nemôže dosiahnuť. Idempotencia je vynútená skenovaním histórie správ pre sentinel pred podaním injekcie, takže viackolové požiadavky (ktoré prehrávajú predchádzajúce správy) neukladajú poznámku raz za kolo.
+**CCR inštrukcia protokolu načítania (#8033):** keď kompresia zanechá značku v požiadavke, v správe alebo vo vnútri Claude `tool_result`, kanál pridá jedinú, idempotentnú systémovú poznámku (vedúcu so `[CCR protocol]` sentinelom). Telo Claude Messages ho dostane na koniec poľa `system` najvyššej úrovne; ostatné telá dostanú úvodnú správu `system`. Prvá značka v konverzácii preto zmení začiatok výzvy a stojí jedno zmeškanie výzvy na uloženie do vyrovnávacej pamäte. V poznámke sa volajúceho dozviete o zmluve o nástroji → značky: čo znamená značka `[CCR retrieve hash=<24hex> chars=N]`, že hash sa musí skopírovať doslovne (všetkých 24 hexadecimálnych znakov — nesprávne skopírovaných hashov je pravdepodobnou príčinou vynechania „blok sa nenašiel“) a že značka `[dedup:ref sha=...]` znamená „pozrieť sa späť do histórie“, nie „zavolať nástroj“. Poznámka je vstreknutá** len vtedy, keď inzerovaný `tools[]` volajúceho dokáže, že skutočne môže dosiahnuť `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — obyčajný volajúci kompatibilný s OpenAI bez tohto nástroja nikdy nedostane pokyn na zavolanie niečoho, čo nemôže dosiahnuť. Idempotencia je vynútená skenovaním histórie správ pre sentinel pred podaním injekcie, takže viackolové požiadavky (ktoré prehrávajú predchádzajúce správy) neukladajú poznámku raz za kolo.
 
 ### Relevantnosť
 
@@ -88,13 +78,14 @@ Nastavenie kroku `compressToolResults` je predvolene vypnuté. Toto stratové pr
 Režim Caveman sa zameriava na sémantickú kondenzáciu normálnej prózy:
 
 - zachováva ohradené bloky kódu, URLs, JSON, cesty a štruktúrované údaje; neohradený viacriadkový kód je chránený iba vtedy, keď veľká väčšina jeho riadkov vyzerá ako kód (`caveman.ts:241`)
-- odstraňuje výplň, hedging, opakovaný kontext a verbózne spojovacie frázy
+- odstraňuje výplň, zdvorilé rámovanie, opakovaný kontext a podrobné spojovacie frázy
+- zachováva slová pochybností ("pravdepodobne", "myslím, že") a necháva slová hneď po negácii na pokoji, s výnimkou článkov a skratiek
 - podporuje balíky pravidiel pre súbory v jazyku `open-sse/services/compression/rules/`
 - zostáva k dispozícii prostredníctvom starších režimov `standard`, `aggressive` a `ultra`
 
 Povrch palubnej dosky je `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman upstream hlási `~75%` menej výstupných tokenov, priemerné úspory výstupu `65%` v benchmarkoch s rozsahom `22-87%` a nástroj na kompresiu vstupu `~46%`. OmniRoute používa číslo Caveman na vstupnej strane pri dokumentovaní nahromadených úspor prompt/context ; Výstupný režim Caveman zostáva samostatnou funkciou odozvy a správania.
+Caveman upstream uvádza `~75%` menej výstupných tokenov, priemerné úspory výstupu `65%` v benchmarkoch s rozsahom `22-87%` a nástroj na kompresiu vstupu `~46%`. OmniRoute používa vstupné číslo Caveman pri dokumentovaní nahromadených úspor prompt/context ; Výstupný režim Caveman zostáva samostatnou funkciou odozvy a správania.
 
 ## RTK
 
@@ -134,20 +125,23 @@ Predvolený model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~
 
 ### Voliteľné závislosti a inštalácia na požiadanie
 
-Orezávateľný LLMLingua runtime peer stack je** voliteľné** . Dva balíky sú deklarované ako `optionalDependencies` v `package.json` a uchovávané** externé** podľa produkčnej zostavy (`scripts/build/prepublish.ts` ich nespája):
+Runtime zásobník LLMLingua je** voliteľné** . Tri balíky sú deklarované ako `optionalDependencies` v `package.json` a uchovávané** externé** podľa produkčnej zostavy (`scripts/build/prepublish.ts` ich nespája):
 
-| Balíček              | Verzia (pin) | Poznámky                                       |
-| -------------------- | ------------ | ---------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | Vstupný balík; vyhlási ostatných za rovesníkov |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                      |
+| Balíček                     | Verzia    | Poznámky                                       |
+| --------------------------- | --------- | ---------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Vstupný balík; vyhlási ostatných za rovesníkov |
+| `@huggingface/transformers` | `^4.3.2`  | Načíta a spustí model ONNX                     |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                      |
 
-`@huggingface/transformers` je pripnutý na `^4.2.0` (zdieľaný s miestnou cestou vloženia a tiež sledovaný v samostatnom balíku); `@atjsh/llmlingua-2@2.0.5` sa na ňom zhoduje so `"^3.5.2 || ^4.0.0"`, takže sú podporované Transformers.js v3 aj v4. Od verzie 2.0.4 už `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, čím sa zo zásobníka SLM odstránil najväčší samostatný prispievateľ (TensorFlow.js). Iba dva vyššie uvedené balíky sú orezané SLM peermi. Štandardný `npm install` (dev) nainštaluje voliteľný zásobník automaticky, pokiaľ nie sú vynechané voliteľné závislosti.
+`@huggingface/transformers` je zdieľaná s miestnou cestou vloženia a je tiež sledovaná do samostatného balíka. `@atjsh/llmlingua-2@3.0.0` sa na ňom zhoduje so `^4.2.0`, takže už nepodporuje Transformers.js v3. Od 2.0.4 už `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, čím sa zo zásobníka SLM odstránil najväčší samostatný prispievateľ (TensorFlow.js). Štandardné `npm install` (dev) nainštaluje voliteľný zásobník automaticky, pokiaľ nie sú vynechané voliteľné závislosti.
 
-**Prečo na požiadanie:** balík publikovaný npm, samostatný balík a obrazová loď Docker** bez** tieto deps zostať štíhly. Keď chýbajú, brána závislosti pracovníka (sonda rozlíšenia `@atjsh/llmlingua-2` v `worker.ts`) zlyhá a motor** zlyhanie - otvára sa ticho** — výber LLMLingua sa stane nefunkčným (text sa vráti nezmenený, nezaznamená sa žiadna chyba). Ak ho chcete aktivovať v orezanom prostredí, nainštalujte voliteľný zásobník:
+**Odkiaľ pochádzajú:** zverejnený obrázok Docker obsahuje tieto balíčky. Balík npm ich nenesie vo vnútri: npm ich nainštaluje vedľa OmniRoute, pokiaľ nie sú vynechané voliteľné závislosti. Samostatná zostava ich skopíruje z koreňového `node_modules` keď sú tam nainštalované.
+
+Keď chýbajú, brána závislosti pracovníka (sonda rozlíšenia `@atjsh/llmlingua-2` v `worker.ts`) zlyhá a motor** zlyhanie - otvára sa ticho** — výber LLMLingua sa stane nefunkčným (text sa vráti nezmenený, nezaznamená sa žiadna chyba). Ak ho chcete aktivovať v orezanom prostredí, nainštalujte voliteľný zásobník:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Odstránenie `@tensorflow/tfjs` (2.0.4 +) eliminuje predtým dominantného prispievateľa ~ 800 MB — zostávajúca stopa je transformers.js + onnxruntime-node runtime plus model TinyBERT (~ 57 MB) stiahnutý pri prvom použití (nie cez npm).
@@ -155,26 +149,26 @@ Odstránenie `@tensorflow/tfjs` (2.0.4 +) eliminuje predtým dominantného prisp
 Na prostredie:
 
 - **Dev / `npm install`** — sa nainštaluje automaticky, pokiaľ neprejdete `--omit=optional` (alebo `--no-optional`). Nie je potrebná žiadna akcia.
-- **Globálne npm (`npm i -g omniroute`) / samostatné** — spustite príkaz install uvedený vyššie v adresári nainštalovaného balíka alebo preinštalujte bez vynechania voliteľných deps.
-- **Docker** — pridajte príkaz install do odvodenej vrstvy obrazu; zverejnený obrázok dodáva tenký dizajn.
+- **Globálna npm install / samostatná** — spustite príkaz install uvedený vyššie v adresári nainštalovaného balíka alebo preinštalujte bez vynechania voliteľných deps.
+- **Docker** — zverejnený obrázok obsahuje balíčky, takže nie je čo inštalovať. Model sa pri prvom použití stále sťahuje z rozbočovača HuggingFace, pokiaľ `modelPath` neukazuje na lokálnu kópiu.
 - **VPS (PM2)** — nainštalujte do `node_modules` aplikácie, potom reštartujte proces, aby pracovník znova otestoval bránu.
 - **samostatný Next.js (`npm run build` → `.build/next/standalone/server.js`)** . Príkaz skontroluje natívne závislosti, zostaví Next.js a po úspešnom zostavení spustí `scripts/build/colocate-standalone.mjs`. Skript kolokácie spojí pracovníka s esbuild a skopíruje jeho voliteľné závislosti do samostatného stromu, pretože stopa Next.js ich vynecháva. Kolokácia je idempotentná a motor zlyhá, keď chýbajú jeho závislosti.
 
 **Overte, či je aktívny:** s vybraným LLMLingua sa skutočná próza v skutočnosti zmenší (motor sa zastaví pri poruche otvárania) a prvá požiadavka spustí sťahovanie modelu do `${DATA_DIR}/models/llmlingua`. Brána zámerne testuje iba `@atjsh/llmlingua-2` — ostatní partneri sú len ESM a `require.resolve` na nich vrhá, aj keď sú prítomné — takže pracovník sa stále zlyhá a otvorí sa, ak niektorý z partnerov skutočne chýba v čase `import()`.
 
-## Zreťazené pipeline
+## Skladané potrubia
 
-Zreťazený režim spúšťa kroky pipeline v poradí. Predvolené poradie je:
+Skladaný režim spúšťa vhodné kroky v poradí kanálov. Nasadené** Štandardné sporenie** profil používa `session-dedup -> lite`. Stratové kroky vyžadujú buď [prepísanie žiadosti, alebo prihlásenie na paneli](COMPRESSION_GUIDE.md#per-request-override). Pre hlučné denníky zmiešané s podrobnou prózou je príklad zásobníka:
 
 ```txt
 rtk -> caveman
 ```
 
-Použite ho pre relácie kódovacích agentov, v ktorých prompt kombinuje výstup príkazov s textom od človeka alebo asistenta. RTK najprv zredukuje zahlcujúce protokoly nástrojov a potom Caveman skomprimuje zostávajúci prirodzený jazyk.
+Použite to pre relácie kódovacieho agenta, kde výzva kombinuje výstup príkazu s ľudskou alebo asistentskou prózou. RTK najprv redukuje hlučné protokoly nástrojov, potom Caveman skomprimuje zostávajúci prirodzený jazyk.
 
-Kroky pipeline sa konfigurujú pomocou `stackedPipeline` v nastaveniach kompresie alebo prostredníctvom kombinácií kompresie.
+Kroky potrubia sú konfigurované pomocou `stackedPipeline` v nastaveniach kompresie alebo prostredníctvom kombá kompresie.
 
-Keď oba enginy zredukujú rovnaký vhodný obsah, úspory sa násobia:
+Keď oba motory znížia rovnaké prípustné užitočné zaťaženie, zlúčenina úspory:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

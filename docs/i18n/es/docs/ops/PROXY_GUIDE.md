@@ -10,18 +10,18 @@ OmniRoute incluye un sistema completo de gestión de proxies que permite enrutar
 
 ---
 
-## Tabla de contenidos
+## Tabla de contenido
 
-- [¿Por qué usar proxies?](#why-use-proxies)
+- [¿Por qué utilizar servidores proxy?](#why-use-proxies)
 - [Descripción general de la arquitectura](#architecture-overview)
-- [Sistema de proxies de 4 niveles](#4-level-proxy-system)
-- [Registro de proxies (CRUD)](#proxy-registry-crud)
-- [Mercado gratuito de 1proxy](#1proxy-free-proxy-marketplace)
-- [Rotación de proxies](#proxy-rotation)
-- [Antidetección y ocultación](#anti-detection--stealth)
-- [Modos de proxy ascendente](#upstream-proxy-modes)
-- [Interfaz del panel](#dashboard-ui)
-- [Referencia de la API](#api-reference)
+- [Sistema de proxy de 4 niveles](#4-level-proxy-system)
+- [Registro de proxy (CRUD)](#proxy-registry-crud)
+- [Mercado gratuito 1proxy](#1proxy-free-proxy-marketplace)
+- [Rotación de proxy](#rotation-strategies)
+- [Antidetección y sigilo](#anti-detection--stealth)
+- [Modos de proxy ascendentes](#upstream-proxy-modes)
+- [Tablero UI](#dashboard-ui)
+- [Referencia API](#api-reference)
 - [Variables de entorno](#environment-variables)
 - [Solución de problemas](#troubleshooting)
 

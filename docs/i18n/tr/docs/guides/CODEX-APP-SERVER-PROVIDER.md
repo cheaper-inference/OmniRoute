@@ -49,23 +49,39 @@ olarak bağlanması gerekmez.
 
 ## 3. + oturumunu bağlayın
 
-1. Kontrol panelinde şunun için bir bağlantı ekleyin:**OpenAI Codex (Uygulama Sunucusu)** . Hiçbir API anahtarı veya jetonu gerekli değildir (bu, sepetin kimlik doğrulamasına sahip olduğu — kimlik doğrulaması olmayan bir sağlayıcıdır).
+1. Kontrol panelinde şunun için bir bağlantı ekleyin:**OpenAI Codex (Uygulama Sunucusu)** . Hiçbir API anahtarı veya belirteci gerekli değildir (bu, sepetin kimlik doğrulamasına sahip olduğu — kimlik doğrulaması olmayan bir sağlayıcıdır).
 2. Sepetin Codex CLI ise** henüz oturum açmadınız** bağlantı durumu denetimi _"çalışıyor ancak oturum açılmadı"_ rapor ediyor (kırmızı kimlik doğrulama hatası değil). Kullanmak** ChatGPT ile oturum açın** : bu, tarayıcınızda standart Codex cihazı-OAuth'u çalıştırır ve ardından `~/.codex/auth.json` paylaşılan birime yazar.** Kimlik doğrulamayı uygula** (aynı giriş hem `codex` hem de `codex-app-server` sağlayıcılarına hizmet eder).
-3. Oturum açtıktan sonra bağlantı testini çalıştırın. `/readyz` HTTP 200'ü döndürmesi ve OmniRouteWebSocket aktarımının kullanılabilir olması gerekir. `account/read` araştırır ve CLI oturumun kapatıldığı biliniyorsa oturum açma gereksinimini bildirir. Sonuçsuz bir hesap incelemesi yine de testi yeşil bırakabilir.
+3. Oturum açtıktan sonra bağlantı testini çalıştırın. `/readyz` HTTP 200'ü döndürmesi ve OmniRoute WebSocket aktarımının kullanılabilir olması gerekir. `account/read` araştırır ve CLI oturumun kapatıldığı biliniyorsa oturum açma gereksinimini bildirir. Sonuçsuz bir hesap incelemesi yine de testi yeşil bırakabilir.
 
 Kontrol paneli, mevcut sağlıklı bir `~/.codex/auth.json` — hiçbir zaman engellemez; yalnızca dosya olmadığında veya belirteci eski olduğunda yazar (her zaman bir yedek alınır).
 
 ### Hesap kullanımı ve krediler
 
-Açık** Kullanım → Sağlayıcı Sınırları** oturum açmış olan Codex Uygulama Sunucusu hesabının kullanım pencerelerini, ödenen kredi bakiyesini ve Codex tarafından sağlandığında bankaya yatırılan sıfırlama kredilerini görmek için. Bu aynı zamanda Uygulama Sunucusu aktarımını kullanmak üzere açıkça yapılandırılmış Codex bağlantıları için de geçerlidir. Kontrol panelinde oturum açın ve ardından Uygulama Sunucusu hesabının kullanım sınırlarını sıfırlamak için kredi seçicide bir banka kredisini seçip onaylayın. API müşterilerinin banka kredilerini listelemek veya kullanmak için yönetim kimlik bilgilerine ihtiyacı vardır. Sıfırlama kredisi ayrıntılarını atlayan Uygulama Sunucusu sürümleri veya hesapları, sıfırlama teklif etmeden bir sayım gösterebilir.
+Açık** Kullanım → Sağlayıcı Sınırları** oturum açmış olan Codex Uygulama Sunucusu hesabının kullanım pencerelerini, ödenen kredi bakiyesini ve Codex tarafından sağlandığında bankaya yatırılan sıfırlama kredilerini görmek için. Bu aynı zamanda Uygulama Sunucusu aktarımını kullanmak üzere açıkça yapılandırılmış Codex bağlantıları için de geçerlidir. Kontrol panelinde oturum açın, ardından Uygulama Sunucusu hesabının kullanım sınırlarını sıfırlamak için kredi seçicide bir banka kredisini seçip onaylayın. API müşterilerinin banka kredilerini listelemek veya kullanmak için yönetim kimlik bilgilerine ihtiyacı vardır. Sıfırlama kredisi ayrıntılarını atlayan Uygulama Sunucusu sürümleri veya hesapları, sıfırlama teklif etmeden bir sayım gösterebilir.
 
 Onaylanan bir sıfırlama, varsayılan olarak OmniRoute bağlantı için yerel kota bekleme süresini temizlemez: bekleme süresi sonuna kadar devam eder. Temizlemek için `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` özellik bayrağını açın ve aynı arka plan programından yeni bir okuma geldiğinde ve hesap normal kullanıma yeniden izin verildiğini bildirdiğinde bağlantının Codex kota ailesi modeli kilidini açın.
+
+### Codex kendisi tarafından yürütülen komutlar
+
+Varsayılan olarak Codex uygulama sunucusu ana bilgisayarında komutları çalıştırmaz: OmniRoute her iş parçacığını bir yürütme ortamı olmadan başlatır, dolayısıyla Codex burada kendi komutlarını çalıştıramaz, dosyaları düzenleyemez veya görüntüleri açamaz. Müşterinizin araçları her zamanki gibi çalışır. Bunun için uygulama sunucusunda Codex CLI 0.125.0 veya daha yeni bir sürüme ihtiyaç vardır. Daha eski bir CLI ayarı yok sayar ve kendi araçlarını kullanılabilir durumda tutar. Ayar, uygulama sunucusunun kendi `config.toml` eklediğiniz MCP sunucularını denetlemez.
+
+Codex burada komut çalıştırmasına izin vermek için bağlantının `providerSpecificData` `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` veya `codexAppServerAllowCommands: "true"` ayarlayın. Bu sağlayıcıyı kullanabilen her istemci daha sonra komutları çalıştırabilir; bu nedenle uygulama sunucusunu yalnızca bu komutların ihtiyaç duyduğu şeyleri okuyabilen bir kullanıcı olarak çalıştırın.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (veya `codexAppServerSandbox`) bu komutların sınırlarını belirler. Bunları açmaz veya kapatmaz:
+
+| Değer                            | Hangi komutlar yapılabilir                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `read-only`                      | Uygulama sunucusu kullanıcısının okuyabildiği her dosyayı okuyun. Hiçbir şey yazma.            |
+| `workspace-write` _(varsayılan)_ | Aynı şey çalışma dizinini (`OMNIROUTE_CODEX_APPSERVER_CWD`) ve geçici dizinleri okur ve yazar. |
+| `danger-full-access`             | Korumalı alan yok.                                                                             |
+
+Konular geçicidir: Codex onları uygulama sunucusunun diskine kaydetmez, dolayısıyla `codex resume` onları bulamaz. Daha önceki bir OmniRoute sürümü tarafından kaydedilen konular o diskte kalır.
 
 ### Kalıcı mod
 
 Bir dönüşün 24 saate kadar sürmesine izin vermek için `persistent_mode: true` (veya `reasoning.effort: "persistent"`) `POST /v1/responses` gönderin. Uygulama sunucusu Codex CLI 0.178.0 veya daha yenisini çalıştırmalı, oturum açmış olmalı ve `persistent` modelin desteklenen çalışmaları arasında listelemelidir. Aksi takdirde istek, dönüş başlamadan önce bir `persistent_*` hata koduyla başarısız olur.
 
-Akış dışı bir istekte, dönüş devam ederken yanıt kimliğini geri almak için `background: true` ekleyin. Durumu okumak, dönüşü iptal etmek veya yönlendirmek için bu kimliği kullanın. Bkz. [Arka Plan ve Kalıcı yanıtlar](../reference/API_REFERENCE.md#background-and-persistent-responses).
+İsteği `stream: true` ile gönderin. `background: true` akış dışı bir istek, dönüş çalışmaya devam ederken 502 ile başarısız oluyor ve çalışan bir dönüş henüz kimlik tarafından okunamıyor, iptal edilemiyor veya yönlendirilemiyor. Bkz. [Arka Plan ve Kalıcı yanıtlar](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Dağıtım senaryoları
 

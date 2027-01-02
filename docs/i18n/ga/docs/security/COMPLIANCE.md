@@ -10,75 +10,59 @@ Déanann OmniRoute taifead ar ghníomhartha riaracháin, imeachtaí fíordheimhn
 
 Maireann an cur i bhfeidhm i `src/lib/compliance/index.ts` (T-43 — "Rialuithe Comhlíonta") agus `src/lib/compliance/providerAudit.ts`. Ní scríobhann an t-iniúchadh ná caith riamh: má theipeann ar bith déantar an glao a shlogadh go ciúin mar sin ní féidir le logáil iniúchta an príomhshreabhadh iarratais a bhriseadh.
 
-## Cad a Logáiltear
+## Rudaí a Thagann Logáilte
 
 ### Imeachtaí iniúchta riaracháin (`audit_log`)
 
-Cruthaíonn gach glao ar `logAuditEvent({ action, actor, target, details, ... })`
-sraith amháin. Leanann teaghráin ghnímh patrún
-`domain.verb` (nó `domain.verb.outcome`). Deimhnítear na cineálacha gnímh
-seo a leanas sa chrann:
+Táirgeann gach glao chuig `logAuditEvent({ action, actor, target, details, ... })` sraith amháin. Leanann teaghráin ghníomhaíochta patrún `domain.verb` (nó `domain.verb.outcome`). I measc na gcineálacha gníomhaíochta in-crann deimhnithe tá:
 
-| Gníomh                               | Foinse                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Gníomh                               | Foinse                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Gabhann gach iontráil `action`, `actor` (réamhshocrú: `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, agus `timestamp`. Déantar eochracha íogaire (`apiKey`, `accessToken`,
-`refreshToken`, `password`, aon rud a mheaitseálann `*token`/`*secret`/`*apikey`,
-etc.) a athchúrsáil agus a cheilt mar `"[redacted]"` sula scríobhtar an tsraith.
+Gabhann gach iontráil `action`, `actor` (réamhshocraithe go `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, agus `timestamp`. Athraítear eochracha íogaire (`apiKey`, `accessToken`, `refreshToken`, `password`, rud ar bith a mheaitseálann `*token`/`*secret`/`*apikey`, etc.) go `"[redacted]"` go hathchúrsach sula scríobhtar an tsraith.
 
-Déanann sraitheanna `api_key.auth.touch` taifead ar mheiteashonraí rathúla
-eochracha API agus ar léamha fionnachtana (GET/HEAD) nach sroicheann log na
-n-iarratas riamh: cén eochair, cathain, agus an cosán normalaithe, agus
-comhdhlúthaítear iad agus cuirtear teorainn 1,000 sraith orthu. Déantar
-eochracha a bhfuil `noLog` orthu agus eochair na timpeallachta a scipeáil.
-Ní chuirtear seoladh IP agus gníomhaire úsáideora an ghlaoiteora leis ach nuair
-atá bratach ghné `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` cumasaithe (míchumasaithe
-de réir réamhshocraithe).
+Taifeadann sraitheanna `api_key.auth.touch` meiteashonraí API-eochair rathúla agus léitear fionnachtana (GET/HEAD) nach sroicheann loga an iarratais riamh: cén eochair, cathain, agus an cosán normalaithe, a chomhdhlúthaigh agus a cuireadh teorainn le 1,000 sraith. Déantar eochracha le `noLog` agus an eochair timpeallachta a scipeáil. Ní chuirtear seoladh IP agus gníomhaire úsáideora an ghlaoiteora leis ach amháin nuair a bhíonn bratach na gné `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ar siúl (mídhleathach de réir réamhshocraithe).
 
-### Glaonna uirlisí MCP (`mcp_tool_audit`)
+### glaonna uirlis MCP (`mcp_tool_audit`)
 
-Scríobhann gach ionghairm uirlise MCP sraith trí
-`open-sse/mcp-server/audit.ts`. Scéimre (ó
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Scríobhann gach agairt uirlis MCP as a chéile trí `open-sse/mcp-server/audit.ts`. Scéimre (ó `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Colún            | Nótaí                                          |
-| ---------------- | ---------------------------------------------- |
-| `id`             | uathmhéadú                                     |
-| `tool_name`      | aitheantóir uirlise MCP                        |
-| `input_hash`     | sha256 den ionchur (ní stóráiltear an pálasta) |
-| `output_summary` | achoimre ghearr, teasctha                      |
-| `duration_ms`    | am balla                                       |
-| `api_key_id`     | glaoiteoir (incheadaithe ar neamhní)           |
-| `success`        | `1` / `0`                                      |
-| `error_code`     | cód deiridh earráide nuair a theipeann         |
-| `created_at`     | stampa ama ISO                                 |
+| Colún            | Nótaí                                      |
+| ---------------- | ------------------------------------------ |
+| `id`             | uath-incrimint                             |
+| `tool_name`      | Aitheantóir uirlisí MCP                    |
+| `input_hash`     | sha256 ionchur (níl aon pálasta stóráilte) |
+| `output_summary` | achoimre ghearr, teasctha                  |
+| `duration_ms`    | am balla                                   |
+| `api_key_id`     | glaoiteoir (neamhnithe)                    |
+| `success`        | `1` / `0`                                  |
+| `error_code`     | cód earráide teirminéil ar theip           |
+| `created_at`     | stampa ama ISO                             |
 
-### Logaí iarratas / úsáide
+### Logaí iarratais / úsáide
 
-Is teiliméadracht oibríochtúil iad seo (ní iniúchadh riaracháin go docht) ach
-úsáideann siad an píblíne coinneála chéanna:
+Teiliméadracht oibriúcháin is ea iad seo (ní hiniúchadh riaracháin go docht iad) ach tá an phíblíne choinneála chéanna acu:
 
 - `usage_history` — rolladh suas úsáide in aghaidh an iarratais
-- `call_logs` — log iomlán in aghaidh an iarratais (faoi réir teorainn sraithe, féach thíos)
-- `proxy_logs` — log tráchta seachfhreastalaí (faoi réir teorainn sraithe)
-- `request_detail_logs` — log mionsonraithe oidhreachta d’iarratais (glantar é fós má tá sé ann)
+- `call_logs` — logchomhad iomlán in aghaidh an iarratais (faoi réir caipín rónna, féach thíos)
+- Loga tráchta seachfhreastalaí `proxy_logs` — (faoi réir caipín rónna)
+- loga iarratais mhionsonraithe oidhreacht `request_detail_logs` — (fós bearrtha má tá sé ann)
 
 ## Scéim Stórála
 
@@ -106,14 +90,16 @@ Cruthaítear innéacsanna ar `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Coinneáil & Glanta
 
-Tugtar ómós do dhá fhuinneog choinneála ar leith:
+Is iad na rialuithe comhshaoil maidir le coinneáil logaí agus teorainneacha rónna:
 
-| Env var                     | Réamhshocrú | Baineann le                                                       |
-| --------------------------- | ----------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Bearradh caipín ró le haghaidh `call_logs`                        |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Bearradh caipín ró le haghaidh `proxy_logs`                       |
+| Env var                     | Réamhshocrú | Baineann le                                      |
+| --------------------------- | ----------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`         | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Bearradh caipín ró le haghaidh `call_logs`       |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Bearradh caipín ró le haghaidh `proxy_logs`      |
+
+Úsáideann tosaithe agus glantacháin staire úsáide sceidealta `retention.usageHistory`, a shíneadh de réir mar is gá chun fuinneoga gníomhacha teorainn úsáide a chlúdach. Murar féidir leis an bpas tosaithe an polasaí sin a léamh, ní dhéantar scriosadh stair úsáide.
 
 ritheann `cleanupExpiredLogs()` an pas coinneála. Tá sé sceidealta tar éis tosaithe an fhreastalaí ó `src/instrumentation-node.ts` gan a bheith ag fanacht, mar sin ní fhanann am tosaithe le riaráiste mór `usage_history` atá imithe in éag a rolladh suas agus a scriosadh. Ritheann an pas sa chúlra lá amháin UTC in aghaidh an ráitis agus táirgeacht idir laethanta (rolladh gach lá agus scriosadh fós a fhorghníomhú go sioncronach ar SQLite), agus an pas coinneála sceidealta serializes taobh thiar de in ionad forluí. Logálann gach rith imeacht iniúchta `compliance.cleanup` leis na háirimh scriosta in aghaidh an tábla, agus logálann an pas stair úsáide líne dul chun cinn amháin in aghaidh an lae scriosta. Déantar bearradh loga seachfhreastalaí a bhaisceadh (`BATCH_SIZE = 5000`) chun glais fada-scríbhneoireachta a sheachaint. Scriostar sraitheanna `call_logs` atá imithe in éag agus sraitheanna thar an gcaipín `call_logs` 500 ag an am. Tagann an pas chuig lúb an imeachta tar éis gach ceann de na baisceanna seo, mar sin déantar iarratais a sheirbheáil idir an dá linn.
 
@@ -151,28 +137,24 @@ Déanann an ceanntásc seo** nach bhfuil** díchumasaigh eastóscadh Cuimhne nó
 
 ## REST API
 
-| Críochphointe               | Modh  | Cur síos                                                             | Fíordheimhniú |
-| --------------------------- | ----- | -------------------------------------------------------------------- | ------------- |
-| `/api/compliance/audit-log` | `GET` | Iontrálacha iniúchta riaracháin le huimhriú leathanach agus scagairí | management    |
-| `/api/mcp/audit`            | `GET` | Iontrálacha iniúchta uirlisí MCP le huimhriú leathanach              | (open-sse)    |
-| `/api/mcp/audit/stats`      | `GET` | Staitisticí comhiomlánaithe iniúchta MCP                             | (open-sse)    |
+| Críochphointe               | Modh  | Cur síos                                              | Údar          |
+| --------------------------- | ----- | ----------------------------------------------------- | ------------- |
+| `/api/compliance/audit-log` | `GET` | Iontrálacha iniúchta leathanach uimhrithe le scagairí | bainistíochta |
+| `/api/mcp/audit`            | `GET` | Iontrálacha iniúchta uirlis MCP uimhrithe             | (oscailte)    |
+| `/api/mcp/audit/stats`      | `GET` | Staitisticí iniúchta comhiomlánaithe MCP              | (oscailte)    |
 
-Ní chuirtear críochphointe easpórtála CSV ar fáil faoi láthair — easpórtáil ón deais nó cuir
-ceist go díreach ar bhunachar sonraí SQLite.
+Ní sheoltar críochphointe onnmhairithe CSV ar bith inniu, onnmhairítear — ón deais nó cuir ceist ar bhunachar sonraí an SQLite go díreach.
 
-### Iarratais a dhéanamh ar `/api/compliance/audit-log`
+### Ag ceistiú `/api/compliance/audit-log`
 
-Paraiméadair iarratais a dtacaítear leo (tá siad uile roghnach, agus úsáideann gach ceann acu meaitseáil `LIKE %value%` le haghaidh
-scagairí téacs):
+Paraiméid iarratais a dtacaítear leo (roghnaigh iad go léir, úsáideann siad go léir meaitseáil `LIKE %value%` le haghaidh scagairí téacs):
 
-- `action`, `actor`, `target`, `resourceType` (nó `resource_type`),
-  `status`, `requestId` (nó `request_id`)
-- `from` / `since`, `to` / `until` — stampaí ama ISO
-- `limit` (réamhshocrú `50`, íosmhéid `1`, uasmhéid `500`)
-- `offset` (réamhshocrú `0`, uasmhéid `10_000`)
+- `action`, `actor`, `target`, `resourceType` (nó `resource_type`), `status`, `requestId` (nó `request_id`)
+- `from` / `since`, `to` / `until` — ISO stampaí ama, nó dáta amháin (`YYYY-MM-DD`). Tosaíonn dáta amháin ag meán oíche UTC i `from` / `since` agus folaíonn sé an lá iomlán sin, i UTC, i `to` / `until`
+- `limit` (réamhshocraithe `50`, min `1`, `500` max )
+- `offset` ( `0` réamhshocraithe , `10_000` uasta )
 
-Is eagar JSON é an freagra. Seoltar meiteashonraí an uimhrithe leathanach ar ais sna ceanntásca:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Is é an freagra ná eagar JSON. Cuirtear meiteashonraí uimhriúcháin ar ais i gceannteidil: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

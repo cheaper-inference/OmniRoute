@@ -35,7 +35,7 @@ Is **roghanna leathnaithe iad an dá phróifíl anseo le haghaidh imscaradh a bh
 
 | Seirbhís | Íomhá                   | Calafoirt   | Nótaí                                                  |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | innéacs HNSW ; toirt leanúnach `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | innéacs HNSW ; toirt leanúnach `omniroute-qdrant-data` |
 
 **Gníomhachtaithe:** smeach `qdrantEnabled = true` sna Socruithe UI** nó** leagtar `QDRANT_HOST=qdrant` env. Féach [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) le haghaidh na rialacha tosaíochta (tábla socruithe → env var → réamhshocraithe).
 

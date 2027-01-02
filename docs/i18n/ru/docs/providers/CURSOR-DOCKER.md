@@ -117,8 +117,8 @@ PKCE или импорта токена. Устаревший способ че�
 Импорт только токена доступа по-прежнему работает, но без токена обновления срок его действия
 истечёт — выполните повторный импорт, когда чат начнёт возвращать ошибки аутентификации.
 
-## Связанные материалы
+## Связанный
 
-- Руководство по Zed в Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Справочная реализация входа Cursor в OpenCodex (внешняя ссылка):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed руководство Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Ссылка для входа в OpenCodex Cursor (внешняя):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

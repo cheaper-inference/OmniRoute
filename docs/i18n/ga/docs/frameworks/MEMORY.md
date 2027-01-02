@@ -464,45 +464,43 @@ aontreo é an caillteanas sonraí: déantar an buntéacs a fhorscríobh.
 
 ## REST API
 
-Éilíonn gach críochphointe fíordheimhniú bainistíochta (`requireManagementAuth`).
+Teastaíonn údarás bainistíochta (`requireManagementAuth`) ó gach críochphointe.
 
-### Croíchríochphointí cuimhne (reatha + nuashonraithe)
+### Críochphointí croí-chuimhne ( + nuashonraithe reatha)
 
-| Modh     | Conair               | Cur síos                                                                                                                                                                                                   |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Liosta le huimhriú leathanach agus scagairí: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Áirítear sa fhreagairt `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`      |
-| `POST`   | `/api/memory`        | Cruthaigh iontráil (bailíochtaithe le Zod: `content`, `key`, agus `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt` roghnach). Glaonn sé ar `createMemory()` a dhéanann upsert ar `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Faigh iontráil aonair de réir UUID                                                                                                                                                                         |
-| `PUT`    | `/api/memory/[id]`   | Nuashonraigh réimsí na hiontrála (`type`, `key`, `content`, `metadata`). Corp: `MemoryUpdatePutSchema`. Sioncronaíonn sé an veicteoir freisin má tá foinse leabaithe ar fáil.                              |
-| `DELETE` | `/api/memory/[id]`   | Scrios iontráil; scriosann sé ó `vec_memories` (D15) agus ó Qdrant ar bhonn na hiarrachta is fearr freisin. Tugann sé 404 ar ais nuair atá sí in easnamh.                                                  |
-| `GET`    | `/api/memory/health` | Ritheann sé `verifyExtractionPipeline("health-check")` — cruthú→liostú→scriosadh timthriallach. Tugann sé `{working, latencyMs, error?}` ar ais                                                            |
+| Modh     | Conair               | Cur síos                                                                                                                                                                                                                                                                                                                                 |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Liosta leathanach le scagairí: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Áirítear leis an bhfreagra `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                              |
+| `POST`   | `/api/memory`        | Cruthaigh iontráil (Zod-bhailíochtaithe: `content`, `key`, `type` roghnach , `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Glaonna `createMemory()` a sheasann do `(apiKeyId, key)`                                                                                                                                                 |
+| `GET`    | `/api/memory/[id]`   | Faigh iontráil amháin le UUID                                                                                                                                                                                                                                                                                                            |
+| `PUT`    | `/api/memory/[id]`   | Nuashonraigh réimsí iontrála (`type`, `key`, `content`, `metadata`, `apiKeyId`). Comhlacht: `MemoryUpdatePutSchema`. Sioncrónaíonn an veicteoir freisin má tá foinse leabaithe ar fáil. Filleann sé 400 nuair nach eochair reatha é `apiKeyId`, agus 409 nuair a mheaitseálann `apiKeyId` nua nó `key` cuimhne eile den eochair chéanna. |
+| `DELETE` | `/api/memory/[id]`   | Scrios iontráil; scriostar freisin ó `vec_memories` (D15) agus Qdrant is fearr-iarracht. Filleann 404 nuair a bhíonn sé ar iarraidh.                                                                                                                                                                                                     |
+| `GET`    | `/api/memory/health` | Ritheann `verifyExtractionPipeline("health-check")` — cuairt bhabhta cruthaigh liosta →→ scrios. Filleann `{working, latencyMs, error?}`                                                                                                                                                                                                 |
 
-### Críochphointí nua innill cuimhne (plean 21)
+### Críochphointí inneall cuimhne nua (plean 21)
 
-| Modh   | Conair                            | Cur síos                                                                                                                                                                                         |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST` | `/api/memory/retrieve-preview`    | Triail thirim ar `retrieveMemories` — tugann sí torthaí rangaithe ar ais lena scór, sraith agus tóic éin. Corp: `RetrievePreviewSchema`. NÍ dhéanann sí cuimhní a instealladh ná a mhodhnú.      |
-| `GET`  | `/api/memory/embedding-providers` | Liostaíonn sé soláthraithe a bhfuil samhlacha leabaithe acu agus léiríonn sé cé acu a bhfuil eochair API cumraithe acu.                                                                          |
-| `GET`  | `/api/memory/engine-status`       | Tugann sé stádas iomlán an innill ar ais: sraith eochairfhocal, réiteach leabaithe, staitisticí an stóir veicteoirí, sláinte Qdrant, cumraíocht athrangaithe. Cruth: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Cuir dlúthú cuimhne ar siúl de láimh. Corp: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Tugann sé `{candidates, tokensSaved}` ar ais.                                      |
-| `POST` | `/api/memory/reindex`             | Cuir athinnéacsú veicteoirí ar siúl do chuimhní a bhfuil `needs_reindex=1` acu. Corp: `MemoryReindexSchema` (`force`). Tugann sé `{started, pending}` ar ais.                                    |
+| Modh   | Conair                            | Cur síos                                                                                                                                                                    |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Tugann tirim-rith `retrieveMemories` — torthaí rangaithe le scór, sraith, comharthaí. Comhlacht: `RetrievePreviewSchema`. An instealladh nó a mhodhnaíonn NOT cuimhní cinn. |
+| `GET`  | `/api/memory/embedding-providers` | Liostaíonn sé soláthraithe a bhfuil samhlacha leabaithe acu, ag cur in iúl cé acu a bhfuil eochair API cumraithe acu.                                                       |
+| `GET`  | `/api/memory/engine-status`       | Tuairisceáin stádas iomlán an innill: sraith eochairfhocal, taifeach leabú, stats siopa veicteora, Qdrant health, rerank config. Cruth: `MemoryEngineStatusSchema`.         |
+| `POST` | `/api/memory/summarize`           | Déan dhlúthú cuimhne a spreagadh de láimh. Comhlacht: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Filleann `{candidates, tokensSaved}`.               |
+| `POST` | `/api/memory/reindex`             | Reindex veicteoir truicear le haghaidh cuimhní cinn le `needs_reindex=1`. Comhlacht: `MemoryReindexSchema` (`force`). Filleann `{started, pending}`.                        |
 
-### Críochphointí socruithe
+### Socruithe críochphointí
 
-| Modh   | Conair                                  | Cur síos                                                                                                           |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/settings/memory`                  | An `MemorySettingsExtended` normalaithe reatha (7 réimse nua + réimsí oidhreachta)                                 |
-| `PUT`  | `/api/settings/memory`                  | Nuashonraigh aon réimse ó `MemorySettingsExtendedSchema` (12 réimse san iomlán)                                    |
-| `GET`  | `/api/settings/qdrant`                  | Socruithe reatha Qdrant (`QdrantSettingsSchema`)                                                                   |
-| `PUT`  | `/api/settings/qdrant`                  | Nuashonraigh socruithe Qdrant. Corp: `QdrantSettingsUpdateSchema`. Baineann `apiKey` = teaghrán folamh an eochair. |
-| `GET`  | `/api/settings/qdrant/health`           | Tóireadóir beocht in aghaidh na hásáide cumraithe Qdrant. Tugann sé `QdrantHealthResultSchema` ar ais.             |
-| `POST` | `/api/settings/qdrant/search`           | Tástáil chuardaigh shéimeantaigh in aghaidh Qdrant. Corp: `QdrantSearchSchema` (`query`, `topK`).                  |
-| `POST` | `/api/settings/qdrant/cleanup`          | Bain pointí Qdrant le haghaidh cuimhní atá imithe in éag / sean.                                                   |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Liostaigh samhlacha leabaithe atá ar fáil do Qdrant.                                                               |
+| Modh   | Conair                                  | Cur síos                                                                                                                |
+| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` normalaithe reatha (7 réimse nua oidhreacht + )                                                |
+| `PUT`  | `/api/settings/memory`                  | Nuashonraigh aon réimse ó `MemorySettingsExtendedSchema` (12 réimse san iomlán)                                         |
+| `GET`  | `/api/settings/qdrant`                  | Socruithe reatha Qdrant (`QdrantSettingsSchema`)                                                                        |
+| `PUT`  | `/api/settings/qdrant`                  | Nuashonraigh socruithe Qdrant. Comhlacht: `QdrantSettingsUpdateSchema`. Baineann `apiKey` = teaghrán folamh an eochair. |
+| `GET`  | `/api/settings/qdrant/health`           | Taiscéalaí beocht i gcoinne shampla Qdrant cumraithe. Filleann `QdrantHealthResultSchema`.                              |
+| `POST` | `/api/settings/qdrant/search`           | Tástáil cuardaigh shéimeantach i gcoinne Qdrant. Comhlacht: `QdrantSearchSchema` (`query`, `topK`).                     |
+| `POST` | `/api/settings/qdrant/cleanup`          | Bain pointí Qdrant do chuimhní cinn imithe in éag / d'aois.                                                             |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Liostaigh samhlacha leabaithe atá ar fáil do Qdrant.                                                                    |
 
-Tacaíonn iarratas liosta `/api/memory` le huimhriú leathanach bunaithe ar `page`
-(`parsePaginationParams`) **nó** `offset` amh — nuair atá `offset` i láthair bíonn
-tosaíocht aige agus ríomhtar `page` díorthaithe do chruth na freagartha.
+Tacaíonn an cheist liosta `/api/memory` le ceachtar den dá leathanach `page` -based (`parsePaginationParams`)** nó** amh `offset` — nuair a bhíonn `offset` i láthair bíonn tosaíocht aige agus ríomhtar `page` díorthaithe don chruth freagartha.
 
 ## Uirlisí MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -534,6 +532,7 @@ Tá `src/app/(dashboard)/dashboard/memory/page.tsx` anois a** Stiúideo 3 tab** 
 - Cineál scagaire (`factual` / `episodic` / `procedural` / `semantic` / uile).
 - Módúil add-chuimhne (eochair, ábhar, cineál).
 - Eagarthóireacht inlíne (cnaipe peann luaidhe → `PUT /api/memory/[id]`).
+- Cnaipe “Sann eochair” ar chuimhní cinn nach bhfuil ar úinéireacht ag aon eochair API atá ann cheana (`PUT /api/memory/[id]` le `apiKeyId`).
 - Scrios in aghaidh an tsraith (le dialóg deimhnithe).
 - onnmhairiú JSON an leathanaigh reatha; JSON allmhairiú tríd an roghnóir comhad.
 - Cártaí stat: `totalEntries`, `tokensUsed`, `hitRate`.

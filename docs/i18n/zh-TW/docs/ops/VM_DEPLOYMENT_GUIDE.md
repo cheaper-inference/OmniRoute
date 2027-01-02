@@ -25,18 +25,18 @@
 
 ---
 
-## 1. 設定 VM
+## 1.配置VM
 
-### 1.1 建立執行個體
+### 1.1 建立實例
 
-在您偏好的 VPS 提供者上：
+在您首選的VPS提供者上：
 
-- 選擇 Ubuntu 24.04 LTS
-- 選擇最低方案（1 vCPU / 1 GB RAM）
-- 設定高強度的 root 密碼，或設定 SSH 金鑰
-- 記下**公用 IP**（例如 `203.0.113.10`）
+- 選擇Ubuntu 24.04 LTS
+- 選擇最小計劃 (1 vCPU / 1 GB RAM)
+- 設定強 root 密碼或設定SSH金鑰
+- 請注意**公共IP** （例如， `203.0.113.10`）
 
-### 1.2 透過 SSH 連線
+### 1.2 透過SSH連接
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 安裝 Docker
+### 1.4 安裝Docker
 
 ```bash
-# 安裝相依套件
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# 新增官方 Docker 套件庫
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 安裝 nginx
+### 1.5 安裝nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 設定防火牆（UFW）
+### 1.6 配置防火牆（UFW）
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP（重新導向）
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **提示**：為了達到最高安全性，請將連接埠 80 和 443 限制為僅允許 Cloudflare IP。請參閱[進階安全性](#advanced-security)章節。
+> **提示**：為了獲得最大的安全性，請將連接埠 80 和 443 限制為僅允許Cloudflare IPs。[進階安全性](#6-advanced-security)部分在 nginx 中配置可信任代理位址，但不限制對這些連接埠的存取。單獨應用此防火牆限制。
 
 ---
 
@@ -295,7 +295,7 @@ curl -sI https://llms.seudominio.com/health
 
 ## 5. 操作與維護
 
-### 升級至新版本
+### 升級到新版本
 
 ```bash
 docker pull cheaperinference/omniroute:latest
@@ -307,25 +307,25 @@ docker run -d --name omniroute --restart unless-stopped \
   cheaperinference/omniroute:latest
 ```
 
-### 檢視日誌
+### 查看日誌
 
 ```bash
-docker logs -f omniroute          # 即時串流
-docker logs omniroute --tail 50   # 最後 50 行
+docker logs -f omniroute          # Real-time stream
+docker logs omniroute --tail 50   # Last 50 lines
 ```
 
-### 手動備份資料庫
+### 手動資料庫備份
 
 ```bash
-# 將資料從磁碟區複製到主機
+# Copy data from the volume to the host
 docker cp omniroute:/app/data ./backup-$(date +%F)
 
-# 或壓縮整個磁碟區
+# Or compress the entire volume
 docker run --rm -v omniroute-data:/data -v $(pwd):/backup \
   alpine tar czf /backup/omniroute-data-$(date +%F).tar.gz /data
 ```
 
-### 從備份還原
+### 從備份中恢復
 
 ```bash
 docker stop omniroute
@@ -336,13 +336,13 @@ docker start omniroute
 
 ---
 
-## 6. 進階安全性
+## 6. 高階安全性
 
-### 將 nginx 限制為僅允許 Cloudflare IP
+### 限制nginx為Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# Cloudflare IPv4 範圍 — 請定期更新
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -363,31 +363,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-在 `nginx.conf` 的 `http {}` 區塊內加入以下內容：
+將以下內容加入`http {}`區塊內的`nginx.conf` ：
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### 安裝 fail2ban
+### 安裝fail2ban
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# 檢查狀態
+# Check status
 fail2ban-client status sshd
 ```
 
-### 封鎖對 Docker 連接埠的直接存取
+### 阻止直接存取Docker端口
 
 ```bash
-# 防止外部直接存取連接埠 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# 永久保存規則
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

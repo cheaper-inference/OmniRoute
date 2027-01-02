@@ -47,7 +47,7 @@ mbeart agus cuireann sé iad i gcomparáid le bearta draíochta aitheanta na n-a
 
 Má tá na bearta draíochta mí-oiriúnach → déantar neamhaird den chomhad, agus leanann an cúltaca ar aghaidh go dtí an chéad chéim eile.
 
-## An tiománaí gníomhach a sheiceáil
+## Tiománaí gníomhach a sheiceáil
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Cur chun feidhme:
 - `scripts/postinstall.mjs` — crúca iarshuiteála npm (réamhullmhú neamh-mharfach)
 - `src/lib/db/core.ts` — easpórtálacha `ensureDbInitialized()` / `getDriverInfo()`
 
-## Toipeolaíocht scríbhneora aonair (ní thacaítear le HA)
+## Topeolaíocht aon-scríbhneoir (HA gan tacaíocht)
 
-Ritheann slabhra cúltaca an tiománaí thuas fós in **aon phróiseas amháin**. Is
-**scríbhneoir aonair** é SQLite réamhshocraithe OmniRoute:
+Ritheann an slabhra cúltaca tiománaithe thuas fós i** próiseas amháin** . Is SQLite OmniRoute réamhshocraithe a** scríbhneoir aonair** :
 
-- Ná ceangail dhá mhacasamhail OmniRoute leis an gcomhad `storage.sqlite` céanna.
-- Scaoileann atosú coimeádáin, imscaradh Recreate, marú OOM, nó atosú HEALTHCHECK
-  gach seisiún SSE atá ar siúl. Níl aon fholmhú seisiúin ar an gconair chaighdeánach.
-- Maróidh beogacht an cheolfhoireannaitheora a mheasann `/healthz` mall a bheith marbh an t-aon
-  mhacasamhail amháin. Is fearr beogacht TCP + ullmhacht HTTP `/healthz`. Féach
-  [Treoir Docker — infhaighteacht](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  agus [moltaí tóireadóra Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Ná ceangail dhá mhacasamhail OmniRoute den chomhad `storage.sqlite` céanna.
+- Ar shuiteáil nua agus tar éis uasghrádaithe, cruthaítear nó aistríonn an chéad phróiseas a osclaíonn an bunachar sonraí é. Aon phróiseas OmniRoute eile ar an meaisín céanna a osclaíonn sé idir an dá linn, mar shampla eagarthóir a ritheann `omniroute --mcp`, logálann go bhfuil sé ag fanacht agus leanann sé nuair a chríochnaíonn an chéad cheann. Má fhaigheann an chéad phróiseas bás, glacann an chéad cheann eile ar láimh láithreach. Má tá sé beo ach nach gcríochnaíonn sé i 10 nóiméad, stopann an próiseas feithimh le earráid. Úsáideann an fanacht comhad folamh in aice leis an mbunachar sonraí, `storage.sqlite.migration-lock`. Fág an comhad sin ina áit.
+- Titeann atosú coimeádán, Athchruthaigh imscaradh, OOM kill, nó atosú HEALTHCHECK gach seisiún SSE san eitilt. Níl aon draein seisiún ar chonair an stoic.
+- Maróidh beocht ceolfhoirne a dhéileálann le `/healthz` mall mar dhuine marbh an t-aon macasamhail. Is fearr le TCP liveness + HTTP `/healthz` ullmhacht. Féach [Docker Guide infhaighteacht —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) agus [moltaí Kubernetes probe](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

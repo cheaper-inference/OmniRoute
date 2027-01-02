@@ -117,6 +117,6 @@ scrape, ଏବଂ ଶେଷରେ ଏକ pinned build id ମାଧ୍ୟମର�
 
 ## ସମ୍ବନ୍ଧିତ
 
-- Zed Docker ନିର୍ଦ୍ଦେଶନା: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor ଲଗଇନ୍ ସନ୍ଦର୍ଭ (ବାହ୍ୟ):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker ମାର୍ଗଦର୍ଶନ: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor ଲଗଇନ୍ ରେଫରେନ୍ସ (ବାହ୍ୟ):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

@@ -39,7 +39,7 @@
 
 - تعریف ارائه دهنده در `src/shared/constants/providers/` و ترکیب آن در `src/shared/constants/providers.ts`.
 - مدل ها و قابلیت های موجود در `open-sse/config/providerRegistry.ts` یا فایل های رجیستری استخراج شده آن.
-- انتخاب Executor/translator ، OAuth یا پیکربندی کلید API و داراییهای داشبورد. نمودارهای `docs/reference/PROVIDER_REFERENCE.md` یا README بازسازی شده را انجام ندهید: تازه سازی انتشار آنها را بازنویسی می کند (`check:pr-derived-paths` ویژگی PR که آنها را حمل می کند از بین می رود).
+- انتخاب Executor/translator، OAuth یا پیکربندی کلید API و داراییهای داشبورد. نمودارهای `docs/reference/PROVIDER_REFERENCE.md` یا README بازسازی شده را انجام ندهید: تازه سازی انتشار آنها را بازنویسی می کند (`check:pr-derived-paths` ویژگی PR که آنها را حمل می کند از بین می رود).
 - اعتبار عمومی باید از `resolvePublicCred()` استفاده شود. پاسخهای خطا باید از کمککنندههای خطای بهداشتی مشترک استفاده کنند. `docs/security/PUBLIC_CREDS.md` (git؛ به `/docs` کامپایل نشده) و [خطای Sanitization را](../security/ERROR_SANITIZATION.md) ببینید.
 
 **حلقه متمرکز**
@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **حلقه متمرکز**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -80,13 +80,13 @@ npm run lint
 **قراردادها**
 
 - Next.js route/page و مرزهای جزء مشترک تحت `src/app/` و `src/shared/components/`.
-- اشکال پاسخ API ، حالتهای loading/empty/error ، رفتار صفحهکلید و صفحهخوان، طرحبندی پاسخگو، قالببندی، و گسترش محلی.
+- اشکال پاسخ API، حالتهای loading/empty/error، رفتار صفحهکلید و صفحهخوان، طرحبندی پاسخگو، قالببندی، و گسترش محلی.
 - رشته های منبع انگلیسی UI در `src/i18n/messages/en.json`; از کپی جدید رو به روی کاربر با کد سخت خودداری کنید.
 
 **حلقه متمرکز**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -100,7 +100,7 @@ npm run lint
 
 - `src/i18n/messages/en.json` منبع UI است; `config/i18n.json` منبع محلی است.
 - کاتالوگ های CLI به طور جداگانه تحت `bin/cli/locales/` زندگی می کنند.
-- مکانها و برچسبهای ICU را دقیقاً حفظ کنید. نامهای product/provider/model ، نامهای پروتکل و هدر، دستورات، شناسههای code/JSON ، URLs، متغیرهای محیطی یا اصطلاحات محافظتشده مانند `OmniRoute`، `OAuth`، `MCP` و `A2A` را ترجمه نکنید. فهرست منبع فعلی `scripts/i18n/glossary/protected-terms.json` است.
+- مکانها و برچسبهای ICU را دقیقاً حفظ کنید. نامهای product/provider/model، نامهای پروتکل و هدر، دستورات، شناسههای code/JSON، URLs، متغیرهای محیطی یا اصطلاحات محافظتشده مانند `OmniRoute`، `OAuth`، `MCP` و `A2A` را ترجمه نکنید. فهرست منبع فعلی `scripts/i18n/glossary/protected-terms.json` است.
 
 یک ویژگی PR فقط `src/i18n/messages/en.json` را ویرایش می کند (CLI: `bin/cli/locales/en.json`); سایر مناطق یک بار در هر نسخه توسط بازخوانی انتشار یا یک موج ترجمه تکمیل می شوند (`docs/guides/I18N.md` → "فقط ویژگی PRs touch `en.json` "). `npm run check:pr-derived-paths` یک ویژگی PR را که کاتالوگ محلی دیگری را ویرایش میکند، با شکست مواجه میکند.
 
@@ -124,14 +124,14 @@ npm run lint
 
 **قراردادها**
 
-- دستورات عمومی و پرچم ها در `bin/cli/`، دستورات API تولید شده، کدهای خروج، اشکال خروجی stdout/stderr و JSON ، رفتار config/environment و فایل های بسته بندی شده.
+- دستورات عمومی و پرچم ها در `bin/cli/`، دستورات API تولید شده، کدهای خروج، اشکال خروجی stdout/stderr و JSON، رفتار config/environment و فایل های بسته بندی شده.
 - رشته های رو به کاربر CLI باید از لایه CLI i18n استفاده کنند (کلیدهای `t()` که در `bin/cli/locales/en.json` وجود دارند). یک ویژگی PR فقط `en.json` را ویرایش می کند. `pt-BR` و سایر مناطق در زمان انتشار تکمیل می شوند.
 - Node را به عنوان زمان اجرا پشتیبانی شده و قرارداد باینری منتشر شده حفظ کنید.
 
 **حلقه متمرکز**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -164,14 +164,14 @@ npm run lint
 
 **قراردادها**
 
-- ریشه و فضای کاری manifests/lockfile، `scripts/build/`، مونتاژ مستقل Next.js ، محتویات بسته `dist/` ، ابرداده پلتفرم Electron ، گردشهای کاری CI و نگهبانهای استقرار.
+- ریشه و فضای کاری manifests/lockfile، `scripts/build/`، مونتاژ مستقل Next.js، محتویات بسته `dist/`، ابرداده پلتفرم Electron، گردشهای کاری CI و نگهبانهای استقرار.
 - محدوده های Node پشتیبانی شده و استفاده از Bun در لیست مجاز در `CLAUDE.md` باید دست نخورده باقی بماند.
 - ساخت مصنوعات ردیابی نمی ماند. سیاست های وابستگی، مجوز، گردش کار و بسته اعمال می شود.
 
 **حلقه متمرکز**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -255,11 +255,11 @@ directory دادهٔ آن هرگز تغییر نمیکنند. CLI promoteشده 
 
 ## چرخهٔ محلی در برابر CI
 
-| برای هر وصله بهصورت محلی اجرا کنید                                              | CI سیگنال گسترده را فراهم میکند                                           |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| آزمونهای مستقیم رفتار و دروازههای دستهبندی بالا                                 | مجموعهٔ کامل آزمونهای واحد بهصورت تقسیمشده و آزمونهای ترتیبی              |
-| `npm run lint`                                                                  | مجموعهآزمونهای Vitest و سازوکارهای افزایش تدریجی پوشش/کیفیت               |
-| بررسی نوعها یا ساخت، فقط زمانی که قرارداد تحت تأثیر آن را ایجاب میکند           | ساخت نسخهٔ عملیاتی، امنیت، مستندات، وابستگیها و دروازههای خطمشی PR        |
+| برای هر وصله بهصورت محلی اجرا کنید                                             | CI سیگنال گسترده را فراهم میکند                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| آزمونهای مستقیم رفتار و دروازههای دستهبندی بالا                                | مجموعهٔ کامل آزمونهای واحد بهصورت تقسیمشده و آزمونهای ترتیبی               |
+| `npm run lint`                                                                 | مجموعهآزمونهای Vitest و سازوکارهای افزایش تدریجی پوشش/کیفیت               |
+| بررسی نوعها یا ساخت، فقط زمانی که قرارداد تحت تأثیر آن را ایجاب میکند          | ساخت نسخهٔ عملیاتی، امنیت، مستندات، وابستگیها و دروازههای خطمشی PR         |
 | بررسیهای تعاملی/زندهٔ دستی، فقط زمانی که خودکارسازی نمیتواند رفتار را اثبات کند | بررسیهای یکپارچهسازی میان jobها و پلتفرم که توسط workflow پیکربندی شدهاند |
 
 سبز بودن چرخهٔ متمرکز، شاهدی دربارهٔ قرارداد تغییریافته است، نه اثباتی بر اینکه بررسیهای نامرتبط CI

@@ -4,46 +4,26 @@
 
 ---
 
-> **Kontrol Paneli:** **Chaos Mode** (kenar çubuğu) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (kontrol paneli oturumu) · `POST /api/skills/collect/chaos` (API anahtarı)  
-> **Kaynak:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Kontrol paneli:**** Kaos Modu** (kenar çubuğu) → `/dashboard/chaos`**API** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (kontrol paneli oturumu) · `POST /api/skills/collect/chaos` (API tuşu)** Kaynak:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode, **bir görevi aynı anda birden fazla sağlayıcıya gönderir** — katılan her sağlayıcı
-bir model örneğiyle katkıda bulunur ve tüm yanıtları yan yana (veya zincirlenmiş olarak) alırsınız. Bu,
-bir yönlendirme stratejisi değil, çok modelli bir yürütme yüzeyidir: normal `/v1/chat/completions`
-trafiğiniz bundan hiçbir zaman etkilenmez.
+Kaos Modu gönderileri** aynı anda birden fazla sağlayıcıya tek bir görev** — her katılımcı sağlayıcı bir model örneğine katkıda bulunur ve tüm yanıtları yan yana (veya zincirleme) alırsınız. Bu, bir yönlendirme stratejisi değil, çok modelli bir yürütme yüzeyidir: normal `/v1/chat/completions` trafiğiniz bundan asla etkilenmez.
 
-**Açıklama — adında "chaos" bulunan üç farklı şey sunulur:**
+**Anlam ayrımı — adında üç farklı şey "kaos" ile birlikte gelir:**
 
-| Şey                        | Nedir                                                                                                                                                                                  | Nerede belgelenmiştir                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**             | Burada açıklanan kontrol paneli sayfası + API: bir görevi birçok sağlayıcıya dağıtır (paralel veya iş birlikçi).                                                                       | Bu kılavuz                                   |
-| `auto/chaos`               | Auto-Combo model kimliği: paralel dağıtım, sağlayıcı başına bir model ve her biri için bir yukarı akış çağrısı. Hata enjeksiyonu değildir ([ayrıntılar](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Chaos combo yapılandırması | `config.chaos.enabled` içeren kalıcı bir combo, aynı şekilde dağıtım yapar (yalnızca API); `judgeModel` yalnızca nihai yanıtı seçer, sentez çağrısı yapılmaz.                          | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Şey                       | Bu ne                                                                                                                                                                                       | Belgelendiği yer                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Kaos Modu**             | Burada açıklanan kontrol paneli sayfası + API : bir görevi birçok sağlayıcıya dağıtın (paralel veya işbirlikçi).                                                                            | Bu kılavuz                                   |
+| `auto/chaos`              | Otomatik Kombinasyon model kimliği: paralel dağıtım, sağlayıcı başına bir model, her birine bir yukarı akış çağrısı. Arıza enjeksiyonu değil ( [ayrıntılar](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Kaos kombo yapılandırması | `config.chaos.enabled` hayranlarıyla aynı şekilde devam eden bir kombinasyon (yalnızca API); `judgeModel` yalnızca son cevabı seçer, sentez çağrısı yapılmaz.                               | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: paralel dağıtım
+## `auto/chaos`: paralel yayılım
 
-`auto/chaos`, bir hata enjeksiyonu veya dayanıklılık testi ayarı **değildir**.
-`/v1/chat/completions` üzerinde `model: "auto/chaos"` isteğinde bulunulduğunda:
+`auto/chaos`** Olumsuz** bir arıza enjeksiyonu veya esneklik testi düğmesi. `/v1/chat/completions` `model: "auto/chaos"` isteniyor:
 
-1. **Sağlayıcı başına bir modelden** oluşan bir panel oluşturur: bağlı her
-   sağlayıcının aday havuzu sırasındaki ilk adayı; en fazla 5 üye
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, üst sınır 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` ağırlık
-   paketi yalnızca her üyenin `weight` değerini ayarlar; dağıtım bunu okumaz.
-2. Aynı isteği tüm panel üyelerine **paralel olarak** gönderir; dolayısıyla bir
-   istek, panel üyesi başına bir yukarı akış çağrısına mal olur
-   (`open-sse/services/autoCombo/chaosEngine.ts`, çağrı
-   `open-sse/services/combo.ts` üzerinden yapılır).
-3. Her panel üyesi ulaştığında üye başına bir durum satırı akışla gönderilir:
-   varsayılan olarak bir SSE yorumu (`: chaos <index> ok|fail <model>`) ve istekte
-   `stream_options.include_chaos_parts: true` ayarlandığında ek olarak bir
-   `omni-chaos-part` olayı (`model`, `index`, `ok`, `error`). Bunlar yanıt metni
-   içermez.
-4. Nihai OpenAI tarzı parça olarak **bir** panel yanıtı gönderir: başarılı olması
-   durumunda ilk panel üyesinin yanıtı (`auto/chaos` bunu `judgeModel` olarak
-   ayarlar), aksi takdirde son başarılı üyenin yanıtı. Diğer panel yanıtları
-   döndürülmez; dolayısıyla N çağrı için ödeme yapar ve tek bir tamamlama alırsınız.
+1. Bir panel oluşturur** sağlayıcı başına bir model** : bağlı her sağlayıcının ilk adayı, aday havuzu sırasına göre, en fazla 5 üye (`OMNIROUTE_CHAOS_MAX_PANEL`, en fazla 10) (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` ağırlık paketi yalnızca her üyenin `weight` ayarlar; fan çıkışı bunu okumuyor.
+2. Her panel üyesine aynı isteği gönderir** paralel olarak** , yani bir isteğin panel üyesi başına bir yukarı akış çağrısı maliyeti vardır (`open-sse/services/autoCombo/chaosEngine.ts`, `open-sse/services/combo.ts` gönderilir).
+3. Panel üyesi başına bir durum satırı aktarılır: varsayılan olarak bir SSE yorumu (`: chaos <index> ok|fail <model>`), istek `stream_options.include_chaos_parts: true` öğesini ayarladığında artı bir `omni-chaos-part` olayı (`model`, `index`, `ok`, `error`). Bunlar cevap metni taşımaz.
+4. Gönderimler** bir** panel yanıtı son OpenAI tarzı parça olarak: başarılı olduğunda ilk panel üyesinin (`auto/chaos` bunu `judgeModel` olarak ayarlar), aksi takdirde son başarılı üyenin yanıtı. Diğer panel yanıtları geri verilmediğinden N çağrı için ödeme yaparsınız ve bir tamamlama alırsınız.
 
 ## Kurmak
 

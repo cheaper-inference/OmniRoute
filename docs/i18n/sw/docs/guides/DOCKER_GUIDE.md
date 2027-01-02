@@ -15,6 +15,7 @@
 - [Ugumu wa chombo](#container-hardening)
 - [Inasanidi zana za mwenyeji CLI wakati OmniRoute inaendeshwa katika Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Uzalishaji Tunga](#production-compose)
 - [Hatua za Dockerfile](#dockerfile-stages)
 - [Vigezo Muhimu vya Mazingira](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Mlima wa `/app/data` uliopo unaendelea kuandikwa. Jaribu mzigo wako wa kazi kabla ya kutumia ubatilishaji huu katika toleo la umma, kwani inaweza kuhitaji kuandikia njia zingine.
 
-## Kusanidi zana za CLI za hosti wakati OmniRoute inaendeshwa kwenye Docker
+## Inasanidi zana za mwenyeji CLI wakati OmniRoute inaendeshwa katika Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` na kitufe cha
-**Hifadhi usanidi** cha dashibodi zote huandika faili kama `~/.codex/*.config.toml`. Njia hizo
-zina maana tu kwenye mashine ambako CLI inaendeshwa. Ukiziendesha ndani ya
-kontena, uandishi huo unaishia kwenye saraka ya nyumbani ya kontena lenyewe (`/home/node` —
-taswira inaendesha `USER node`), ambako hakuna CLI ya hosti itakayowahi kuusoma na ambako
-unafutwa mara tu kontena linapoundwa upya.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` na dashibodi** Hifadhi usanidi** kitufe cha kuandika faili zote kama `~/.codex/*.config.toml`. Njia hizo zinamaanisha tu kitu kwenye mashine ambapo CLI inaendesha. Zikimbie ndani ya kontena na uandishi utue kwenye nyumba ya chombo chenyewe (`/home/node` — picha inaendesha `USER node`), ambapo hakuna mwenyeji CLI atakayewahi kuisoma na pale inapotupwa mara tu chombo kinapoundwa upya.
 
-OmniRoute hutambua hili na kukataa uandishi huo huku ikitoa maelekezo badala ya
-kuripoti mafanikio ambayo huwezi kutumia: CLI hutoka kwa msimbo `2`, na API hujibu `422`
-ikiwa na `containerEphemeralTarget: true`.
+OmniRoute hugundua hili na kukataa kuandika kwa maagizo badala ya kuripoti mafanikio ambayo huwezi kutumia: CLI hutoka `2`, na API hujibu `422` na `containerEphemeralTarget: true`.
 
-### Inapendekezwa: endesha CLI kwenye hosti, OmniRoute kwenye Docker
+### Inapendekezwa: endesha CLI kwenye mwenyeji, OmniRoute kwa Docker
 
-Kontena huhudumia API; CLI husanidi zana zako za hosti.
+Chombo kinahudumia API; CLI husanidi zana zako za mwenyeji.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # elekeza CLI kwenye kontena
-omniroute setup-codex                      # huandika ~/.codex halisi kwenye hosti yako
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Hili ndilo chaguo sahihi wakati Codex, Claude Code, Cursor au zana zinazofanana zinaendeshwa kwenye
-laptopu yako — ambao ndio usanidi wa kawaida.
+Hili ndilo chaguo sahihi wakati Codex, Claude Code, Cursor au sawa na kukimbia kwenye — yako ambayo ni usanidi wa kawaida.
 
-### Mbadala: unganisha saraka za usanidi za hosti kwa bind mount (wasifu wa `host`)
+### Mbadala: funga-panda dirs za usanidi wa seva pangishi ( wasifu wa `host` )
 
-Ikiwa unataka kontena lenyewe liandike usanidi wa hosti yako, unganisha
-saraka hizo ndani na uelekeze `CLI_CONFIG_HOME` kwenye mzizi wa sehemu iliyounganishwa. Wasifu wa `host`
-tayari hufanya hivi:
+Ikiwa unataka chombo chenyewe kuandika usanidi wako wa mwenyeji, weka saraka ndani na uelekeze `CLI_CONFIG_HOME` kwenye mzizi wa mlima. Profaili `host` tayari inafanya hivi:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Bind mount ndiyo inayofanya njia hiyo iaminike: OmniRoute husoma
-`/proc/self/mountinfo` na kuruhusu uandishi kwenye njia zilizounganishwa (na kwenye saraka
-ambazo saraka zake za ndani ni sehemu zilizounganishwa, ambalo ndilo hasa umbo la `/host-home` hapo juu), huku
-bado ikikataa zile ambazo hazijaunganishwa.
+Kifunganishi ndicho kinachofanya njia iaminike: OmniRoute husoma `/proc/self/mountinfo` na huruhusu kuandika kwa njia zilizowekwa (na kwa saraka ambazo watoto wake ni vipandikizi, ambayo ndiyo umbo la `/host-home` haswa hapo juu) huku bado ikikataa zisizowekwa.
 
-### Njia ya dharura: sanidi CLI za kontena lenyewe (tumia kwa tahadhari)
+### Escape hatch: sanidi CLIs ya chombo (tumia kidogo)
 
-Wakati CLI kwa kweli zipo ndani ya kontena (wasifu wa `cli`), uandishi huo
-unakusudiwa. Pitisha `--allow-container-write` kwa amri yoyote ya `setup-*`, au weka
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` kwa seva. Uandishi unaendelea
-ukiwa na onyo kwamba hautadumu baada ya kontena kuondolewa.
+Wakati CLIs wanaishi kikweli ndani ya chombo (wasifu wa `cli` ), uandishi ni wa kukusudia. Pitisha `--allow-container-write` kwa amri yoyote `setup-*`, au weka `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` kwa seva. Maandishi yanaendelea na onyo kwamba haitabaki kwenye chombo.
 
-> **Onyo la usalama — wasifu wa `cli` + sehemu iliyounganishwa ya `docker.sock`.**
-> Wasifu wa `cli` huunganisha `/var/run/docker.sock` kwa bind mount ili kisasishaji-kiotomatiki
-> cha ndani ya kontena kiweze kuunda upya mkusanyiko kutoka kwa daemoni ya hosti
-> (`src/lib/system/autoUpdate.ts` hukagua soketi hiyo na kuruka
-> njia ya Docker ikiwa haipo). Soketi hiyo ni **mpaka wa uaminifu wenye mamlaka ya root ya
-> hosti**: chochote kinachoweza kuifikia hudhibiti daemoni ya Docker ya hosti kama
-> root — kinaweza kuunda, kukagua, kusimamisha na kuondoa kontena lolote kwenye hosti.
-> Athari zake:
+> **Onyo la usalama — `cli` profile + `docker.sock` mount.** Wasifu wa `cli` hufunga `/var/run/docker.sock` ili kiboreshaji kiotomatiki ndani ya kontena kiweze kuunda tena safu kutoka kwa daemon ya seva pangishi (`src/lib/system/autoUpdate.ts` huchunguza soketi hiyo na kuruka njia Docker wakati haipo). Soketi hiyo ni** mpaka wa uaminifu wa mizizi-mwenyeji** : chochote kinachoweza kuifikia huendesha seva Docker daemon kama mzizi — inaweza kuunda, kukagua, kusimamisha na kuondoa kontena lolote kwenye seva pangishi. Athari:
 >
-> 1. **Kamwe usifichue porti ya wasifu wa `cli` kwenye mtandao.** Ichapishe
->    kwenye `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — wasifu wa `cli` unaofikiwa kupitia LAN hugeuza RCE yoyote ya kiwango cha dashibodi kuwa
->    uvamizi kamili wa hosti.
-> 2. **Usiunganishe saraka nyingine zozote za hosti ndani ya wasifu wa `cli`.**
->    Soketi ya Docker pamoja na sehemu nyingine yoyote iliyounganishwa hulipa kontena uwezo kamili wa
->    kusoma/kuandika mfumo wako wa faili na usanidi wa hosti. Ikiwa unahitaji zana
->    ifikie mradi, iendeshe ndani ya mfumo wako kwa kutumia faili tekelezi ya CLI — usiiunganishe
->    ndani ya kontena la `cli`.
+> 1. **Usiwahi kufichua mlango wa wasifu wa `cli` kwa mtandao.** Ichapishe kwenye `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — wasifu wa `cli` unaoweza kufikiwa na LAN hubadilisha RCE yoyote ya kiwango cha dashibodi kuwa maelewano kamili ya seva pangishi. 2.** Usifunge saraka zozote za ziada za seva pangishi kwenye wasifu wa `cli`.** Soketi Docker pamoja na mlima wowote zaidi huipa kontena read/write kamili kwa mfumo wako wa faili na usanidi wa mwenyeji. Ikiwa unahitaji zana ili kuona mradi, iendeshe ndani yako na CLI binary — usiiweke kwenye kontena `cli`.
 >
-> Ikiwa huhitaji usasishaji-kiotomatiki wa ndani ya kontena, usiwashe wasifu wa `cli`
-> (`COMPOSE_PROFILES=core,redis` au kifupi zaidi). Wasifu mwingine
-> hauunganishi soketi ya Docker.
+> Iwapo huhitaji kusasisha kiotomatiki ndani ya chombo, acha wasifu wa `cli` (`COMPOSE_PROFILES=core,redis` au mfupi zaidi). Profaili zingine hazipaki tundu la Docker.
 >
-> Tazama `docs/security/MITM-TPROXY-DECRYPT.md` (git; haijajumuishwa ndani ya `/docs`) kwa modeli husika ya vitisho
-> kuhusu MITM, na `docs/security/SUPPLY_CHAIN.md` kwa
-> mnyororo wa asili ya faili tekelezi za `codex`/`claude-code`/`droid`/`openclaw`.
+> Tazama `docs/security/MITM-TPROXY-DECRYPT.md` (git; haijajumuishwa kuwa `/docs`) kwa modeli ya tishio inayohusiana karibu MITM, na `docs/security/SUPPLY_CHAIN.md` kwa mnyororo wa uandishi wa `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Redis Sidecar
 
@@ -229,6 +195,49 @@ Vigezo vinavyohusiana vya mazingira:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Wasifu wa `memory` unaendesha Qdrant kama duka la hiari la vekta. Angalia [mfumo wa Kumbukumbu](../frameworks/MEMORY.md) kwa wakati wa kuutumia.
+
+Usakinishaji mpya hauhitaji hatua ya ziada: `docker compose --profile memory up -d` huunda sauti tupu.
+
+### Kuboresha sauti Qdrant iliyopo
+
+Qdrant haitumii kuruka matoleo madogo kwenye nodi moja: kila mwanzo huhamisha hifadhi kutoka kwa madogo yaliyotangulia. Kuanzisha picha ya sasa kwenye sauti ya zamani kunaweza kuacha wakati wa kuanza kwa `Failed to read segment state`. Hatua ya `omniroute-qdrant-data` kiasi kupitia kiraka cha hivi punde cha kila mtoto kabla ya kuanza faili mpya ya kutunga.
+
+1. Simamisha gari la kando na uhifadhi nakala ya kiasi kwenye saraka ya sasa:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Anzisha kila toleo mara moja, kwa mpangilio. Kitanzi kinasimama kwenye toleo la kwanza ambalo halianzi au halijawa tayari:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Anzisha gari la kando tena: `docker compose --profile memory up -d`.
+
+Ruka matoleo ambayo sauti yako tayari imewashwa. OmniRoute v3.8.55 na kusafirishwa mapema Qdrant v1.12.4, na v3.8.56 kusafirishwa v1.17.1; kitanzi huanza saa v1.17.1 kwa sababu hufungua hifadhi iliyoandikwa na v1.12.4.
+
+Ikiwa hatua itashindikana, ondoa chombo `qdrant-upgrade` na urejeshe `qdrant-storage.tgz` kwenye sauti kabla ya kujaribu tena. OmniRoute inaendelea kufanya kazi wakati huo huo: urejeshaji unarudi kwenye duka la ndani wakati Qdrant haipatikani.
+
 ## Uzalishaji Tunga
 
 Kwa taswira ya uzalishaji iliyotengwa inayoendeshwa pamoja na dev, tumia `docker-compose.prod.yml`.
@@ -237,9 +246,9 @@ Kwa taswira ya uzalishaji iliyotengwa inayoendeshwa pamoja na dev, tumia `docker
 | -------------------------------- | ---------------------------------------------------------------------------------------- |
 | Faili                            | `docker-compose.prod.yml`                                                                |
 | Mlango chaguomsingi wa dashibodi | `PROD_DASHBOARD_PORT=20130` (iliyopangwa kwa `${DASHBOARD_PORT:-20128}` ya ndani)        |
-| Lango chaguomsingi API           | `PROD_API_PORT=20131`                                                                    |
+| Lango chaguo-msingi API          | `PROD_API_PORT=20131`                                                                    |
 | Picha                            | `omniroute:prod` (iliyojengwa kutoka kwa lengo la `runner-cli` )                         |
-| chombo cha Redis                 | `omniroute-redis-prod` (`redis:8.8.5`, kiasi cha `redis-prod-data` kilichotolewa)        |
+| chombo cha Redis                 | `omniroute-redis-prod` (`redis:8.8.6`, kiasi cha `redis-prod-data` kilichotolewa)        |
 | Kiasi cha data                   | `omniroute-prod-data` (iliyopewa jina, iliendelea katika ujenzi upya)                    |
 | Vipimo vya afya                  | `node healthcheck.mjs` + `redis-cli ping`, na `depends_on` iliyofungwa kwenye Redis afya |
 
@@ -276,6 +285,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### Lahaja ngumu (DHI)
+
+`Dockerfile.hardened` ni picha ya kuchagua kuingia kwa utumiaji wa seva mbadala pekee. Hunakili programu ya OmniRoute kutoka kwa taswira `runner-base` hadi kwenye picha iliyobandikwa Docker Ngumu (DHI) Muda wa utekelezaji wa Njia na huendesha kama UID/GID `1000:1000`. Kibadala hakina lebo iliyochapishwa bado. Ijenge ndani baada ya kuingia `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Wakati wa utekelezaji husafirishwa bila ganda, npm, libsecret, au mtoa huduma aliyeunganishwa CLIs. Vipengele vinavyozindua hizo CLIs, kusakinisha huduma zilizopachikwa kupitia npm, soma msururu wa Linux kupitia libsecret, au endesha amri kupitia `sh` havipatikani. Unda upya na usambaze upya kutoka kwa seva pangishi ili kusasisha picha. Dashibodi haiwezi kuisasisha mahali pake. Picha inaruka `check-permissions.sh`, kwa hivyo haonyeshi juu ya kiasi cha data kisichoweza kuandikwa au kutekeleza mabadiliko ya msingi ya wakati wa utekelezaji.
 
 ### Rasilimali za wakati wa kujenga
 
@@ -315,8 +337,8 @@ Tabia ya kumbukumbu katika Docker:
 
 - Picha huweka `OMNIROUTE_MEMORY_MB=1024` na hupata `NODE_OPTIONS=--max-old-space-size=1024` kutoka kwayo.
 - Mchakato halisi wa seva huanzishwa na kizindua kinachojitegemea, ambacho husoma `OMNIROUTE_MEMORY_MB` na kuambatanisha `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Nodi hutumia thamani ya `--max-old-space-size` iliyorudiwa mara ya mwisho, kwa hivyo kuweka `OMNIROUTE_MEMORY_MB` hudhibiti kikomo cha lundo Docker.
-- Kwa sababu taswira huiweka kila wakati, urejeshaji nyuma wa kizindua uliosawazishwa na RAM hautumiki kamwe chini ya Docker. Inua kwa uwazi kwa mzigo wa kazi (jedwali hapa chini). `2048` bado ni ndogo sana kwa wakala wa usimbaji `/v1/responses`.
+- Njia hutumia thamani ya `--max-old-space-size` iliyorudiwa mara ya mwisho, kwa hivyo kuweka `OMNIROUTE_MEMORY_MB` hudhibiti kikomo cha lundo Docker.
+- Kwa sababu taswira huiweka kila wakati, urejeshaji nyuma wa kisawazishaji cha RAM hautumiki kamwe chini ya Docker. Inua kwa uwazi kwa mzigo wa kazi (jedwali hapa chini). `2048` bado ni ndogo sana kwa wakala wa usimbaji `/v1/responses`.
 
 <a id="runtime-ram-for-coding-agents"></a>
 
@@ -333,7 +355,7 @@ Ukubwa** cgroup `--memory` juu ya lundo** — bafa asili, SQLite, na vipatanishi
 | `/v1/responses` mbili ndefu zinazofanana     | `10240`–`12288`                 | ≥12–16 GiB         | Kipimo cha V8 kiliacha kwenye ~ 12 GiB                                                           |
 | + tatu muktadha mrefu unaofanana             | usifanye kwa mchakato mmoja     | serial / zaidi RAM | Kiingilio chaguomsingi cha uzito wa juu ni 1 ndani ya ndege; kuikuza bila RAM inaleta tena mimba |
 
-`omniroute serve` kwenye metali tupu husawazisha ~ 35% ya RAM (zilizobanwa `[512, 4096]`) wakati `OMNIROUTE_MEMORY_MB` iko** haijawekwa** . Docker huweka kila wakati `1024`, ili urekebishaji uwahi kamwe katika picha rasmi.
+`omniroute serve` kwenye chuma tupu husawazisha ~ 35% ya RAM (zilizobanwa `[512, 4096]`) wakati `OMNIROUTE_MEMORY_MB` iko** haijawekwa** . Docker huweka kila wakati `1024`, ili urekebishaji uwahi kamwe katika picha rasmi.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -442,7 +464,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy huweka vichwa vya kawaida vya usambazaji kwa chombo cha juu cha mkondo. OmniRoute hutumia `NEXT_PUBLIC_BASE_URL` kama asili ya kisheria ya umma kwa simu za nyuma OAuth na kuunda viungo vya umma; dashibodi iliyothibitishwa huandika tumia maombi ya asili moja pamoja na ulinzi CSRF wa kikao. Washa `OMNIROUTE_TRUST_PROXY` kwa matumizi ya hali ya juu pekee ambapo unataka OmniRoute kwa makusudi kupata asili ya umma kutoka kwa vichwa vinavyoaminika vilivyotumwa badala ya usanidi wazi.
+Caddy huweka vichwa vya kawaida vya usambazaji kwa chombo cha juu cha mkondo. OmniRoute hutumia `NEXT_PUBLIC_BASE_URL` kama asili ya kisheria ya umma kwa simu za nyuma OAuth na kuunda viungo vya umma; dashibodi iliyothibitishwa huandika tumia maombi ya asili moja pamoja na ulinzi CSRF wa kikao. Washa `OMNIROUTE_TRUST_PROXY` kwa matumizi ya hali ya juu pekee ambapo unataka OmniRoute kimakusudi kupata asili ya umma kutoka kwa vichwa vinavyoaminika vilivyotumwa badala ya usanidi wazi.
 
 ## Cloudflare Quick Tunnel
 
@@ -620,11 +642,11 @@ Huduma huondoa ombi kabla ya kufanya pull ili utekelezaji ulioshindwa usijirudie
 
 Hisa Docker / Kubernetes OmniRoute ni** Mchakato wa Node moja + SQLite mwandishi mmoja** . Upatikanaji wa juu ni** haijaungwa mkono** juu ya topolojia hiyo.
 
-| Kizuizi                                       | Matokeo                                                                                                                                                                                                                                                                                                                                            |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mwandishi mmoja                               | Fanya** sivyo** endesha nakala nyingi dhidi ya faili moja SQLite. Hiyo inaharibu DB.                                                                                                                                                                                                                                                               |
-| Tengeneza upya / anza upya / HEALTHCHECK kill | **Kukatika kabisa** ya ndani ya ndege SSE, vipindi vya dashibodi, na hali ya kumbukumbu. Kila mteja aliyeunganishwa huanguka. Maombi mapya wakati wa kidirisha cha mwisho-tupu hupata wakala wa kurudi nyuma**`502 Bad Gateway: Unknown error`** , si wateja wa OmniRoute JSON — hawawezi kutofautisha hili na kutofaulu kwa mtoa huduma (#11015). |
-| Kitanzi cha tukio sawa na `/healthz`          | Katalogi yenye shughuli nyingi au tiki ya kukandamiza inaweza kuchelewesha uchunguzi; muda mfupi wa kuisha kisha inaanza upya** pekee** nakala.                                                                                                                                                                                                    |
+| Kizuizi                              | Matokeo                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Replica moja                         | Fanya** sivyo** punguza uwekaji hisa kwa kuelekeza nakala kwenye faili moja SQLite. SQLite inaandika mfululizo, lakini mipaka na kache za mchakato wa OmniRoute haziratibiwa, na kurejesha hifadhidata kunaweza kuacha uandishi wa mchakato mwingine kwa faili ya zamani. Kwenye juzuu za mtandao kama vile NFS au CIFS, faili bado inaweza kuharibika. |
+| Unda upya / anzisha upya             | **Kukatika kabisa** ya ndani ya ndege SSE, vipindi vya dashibodi, na hali ya kumbukumbu. Kila mteja aliyeunganishwa huanguka. Maombi mapya wakati wa kidirisha cha mwisho-tupu hupata wakala wa kurudi nyuma**`502 Bad Gateway: Unknown error`** , si wateja wa OmniRoute JSON — hawawezi kutofautisha hili na kutofaulu kwa mtoa huduma (#11015).      |
+| Kitanzi cha tukio sawa na `/healthz` | Katalogi yenye shughuli nyingi au tiki ya mgandamizo inaweza kuchelewesha uchunguzi. Katika Kubernetes, kuisha kwa muda mfupi kunaweza kusababisha kubelet kuwasha upya** pekee** nakala.                                                                                                                                                               |
 
 **Matrix ya uchunguzi** (tazama pia [mapendekezo ya uchunguzi wa Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Hisa Docker / Kubernetes OmniRoute ni** Mchakato wa Node moja + SQLite mwandishi
 | Utayari         | HTTP `GET /healthz`                                                 | Muda mgumu ambao hushughulikia shughuli ya kitanzi cha tukio kama iliyokufa |
 | Kina / wanadamu | `/api/monitoring/health`                                            | Utendaji wa kubelet otomatiki                                               |
 
-**Maboresho:** tarajia kila kikao kitashuka. Futa wateja ikiwa unaweza; hakuna sasisho linaloendelea kwenye chaguo-msingi SQLite. Tunga `restart: unless-stopped` plus Docker `HEALTHCHECK` pia itachukua nafasi ya mchakato pekee wakati kontena halina afya — radius sawa ya mlipuko.
+**Maboresho:** tarajia kila kikao kitashuka. Futa wateja ikiwa unaweza; hakuna sasisho linaloendelea kwenye chaguo-msingi SQLite. Docker sera za kuanzisha upya anzisha tena kontena ambalo hutoka. `HEALTHCHECK` inayoripoti `unhealthy` yenyewe haiwanzishi tena chombo kinachoendesha.
 
 Maonyesho yaliyo tayari na chati ya Helm moja kwa moja katika `deploy/kubernetes/` na `deploy/helm/omniroute/` — tazama [mwongozo wa uwekaji wa Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
@@ -665,7 +687,7 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` kulala huruhusu kube kuacha Vituo vya huduma kabla ya SIGTERM hivyo** mpya** trafiki huacha kupiga mchakato wa kufa. `/v1/responses` SSE ndani ya ndege hutolewa hadi `SHUTDOWN_TIMEOUT_MS` (chaguo-msingi ya 30s) kupitia ukodishaji wa uandikishaji wa uzani mzito (#11015). Maombi mapya ambayo bado yanafikia mchakato huo pata `503` + `Retry-After: 5`. Tengeneza upya pengo la mwisho-tupu hadi uingizwaji uwe Tayari unasalia kuwa — ambayo ni SQLite topolojia, si usanidi usiofaa wa uchunguzi.
+`preStop` kulala huruhusu kube kuacha Vituo vya huduma kabla ya SIGTERM hivyo** mpya** trafiki huacha kupiga mchakato wa kufa. `/v1/responses` SSE ya ndani ya ndege hutolewa hadi `SHUTDOWN_TIMEOUT_MS` (chaguo-msingi ya 30s) kupitia ukodishaji wa uandikishaji wa uzani mzito (#11015). Maombi mapya ambayo bado yanafikia mchakato huo pata `503` + `Retry-After: 5`. Tengeneza upya pengo la mwisho-tupu hadi uingizwaji uwe Tayari unasalia kuwa — ambayo ni SQLite topolojia, si usanidi usiofaa wa uchunguzi.
 
 Postgres ya nje / waandishi wengi HA ni** sivyo** njia ya hisa iliyoandikwa. Ikiwa unahitaji HA, weka nakala moja au endesha topolojia ambayo mradi umejaribu na kurekodi tofauti. Kazi ya Postgres/MySQL inaishi [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Hadi meli hizo, njia pekee inayotumika ya kuzidisha** kubwa** `/v1/responses` uwezo ni michakato N inayojitegemea (sehemu inayofuata), sio `replicas > 1` kwenye juzuu moja.
 

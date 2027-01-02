@@ -26,30 +26,34 @@ OmniRoute 具有**四种凭证家族**，可以授权管理路由。
 
 ## 范围矩阵
 
-API 密钥管理范围和访问令牌范围是不同的词汇。
-MCP 工具范围是第三种词汇，通过 `scopeMatches` 而非下表中的任何函数进行检查。并排比较：
-[三个范围命名空间](../frameworks/MCP-SERVER.md#three-scope-namespaces)。
+API 密钥管理范围和访问令牌范围是不同的词汇。 MCP工具范围是第三个词汇，使用`scopeMatches`而不是下表中的任一函数进行检查。并排：[三个范围名称空间](../frameworks/MCP-SERVER.md#three-scope-namespaces)。
 
 ### 访问令牌范围 (`oma_live_…`)
 
-| 范围    | 典型操作                                        |
-| :------ | :---------------------------------------------- |
-| `read`  | 令牌允许查看的列表/状态 GET 请求                |
-| `write` | 低于管理员权限的修改操作（创建/更新/删除）      |
-| `admin` | 完整的远程 CLI / 连接令牌（密码引导默认值在此） |
+| 范围    | 典型操作                                       |
+| ------- | ---------------------------------------------- |
+| `read`  | List/status GETs允许该令牌查看                 |
+| `write` | 管理员以下的突变 (create/update/delete)        |
+| `admin` | 完整远程CLI / 连接令牌（此处默认密码引导程序） |
 
-具有 `read` 权限的令牌无法调用 `write` 路由。运行时消息格式：
-`Access token scope '<have>' is insufficient; '<need>' required.`
+具有`read`的令牌无法调用`write`路由。运行时消息形状： `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API 密钥管理范围
+这些更改需要`admin` （`src/server/authz/accessScopes.ts`有完整列表）：
 
-| 范围     | 含义                                                          |
-| :------- | :------------------------------------------------------------ |
-| (无)     | 仅限推理。管理路由返回 403。                                  |
-| `manage` | 管理 API（与 `requireManagementAuth` API 密钥分支的门控相同） |
-| `admin`  | 也满足 `hasManageScope`（被视为具备管理能力）                 |
+- 提供者连接 (`/api/providers`) 和自定义提供者节点 (`/api/provider-nodes`)；
+- API密钥 (`/api/keys`);
+- CLI配置写入服务器主机（`/api/cli-tools/apply`、 `guide-settings`、 `hermes-agent-settings`和`backups`）；
+- 代理的新地址或保留其已保存凭据的日志导出目标。使用`write`，在同一请求中再次发送凭证。中继始终保留其令牌，因此它的新地址需要`admin`。
 
-在 API 密钥 / API 管理器 UI 中为密钥启用 `manage`。除非您有意授予该范围，否则请勿将聊天客户端密钥重用于自动化。
+### API密钥管理范围
+
+| 范围         | 意义                                                       |
+| ------------ | ---------------------------------------------------------- |
+| （没有任何） | 仅供推论。管理路由返回 403。                               |
+| `manage`     | 管理API （与`requireManagementAuth` API-key 分支相同的门） |
+| `admin`      | 也满足`hasManageScope` （视为有管理能力）                  |
+
+在API Keys / API Manager UI中的密钥上启用`manage`。除非您故意授予该范围，否则请勿重复使用聊天客户端密钥来实现自动化。
 
 ---
 
@@ -123,17 +127,19 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## 当前运行时错误（不回显密钥）
+## 当前运行时错误（不回显秘密）
 
-| 情况                                      | 典型状态码 | 消息（已净化）                                              |
-| :---------------------------------------- | :--------- | :---------------------------------------------------------- |
-| 未提供凭据                                | 401        | `需要认证`                                                  |
-| 无效/过期的 `oma_live_…`                  | 401        | `访问令牌无效或已过期`                                      |
-| 缺少 `manage`/`admin` 权限的有效 API 密钥 | 403        | `API 密钥缺少 'manage' 范围。请在 API 密钥控制台中启用它。` |
-| 管理路由上的普通 API 密钥无效             | 403        | `管理令牌无效`                                              |
-| 访问令牌范围过低                          | 403        | `访问令牌范围 '<have>' 不足；需要 '<need>'。`               |
+| 情况                              | 典型状态 | 消息（已清理）                                                       |
+| --------------------------------- | -------- | -------------------------------------------------------------------- |
+| 无凭证                            | 401      | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`      | 401      | `Invalid or expired access token`                                    |
+| 没有`manage`/`admin`的有效API密钥 | 403      | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| 管理路由上的普通API密钥无效       | 403      | `Invalid management token`                                           |
+| 访问令牌范围太低                  | 403      | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-“管理令牌无效”意味着持有者**未**被接受为管理凭据。它**没有**说明应该生成哪种类型的令牌。请参考上表：推理密钥需要 `manage` 范围；远程 CLI 需要 `oma_live_…`；控制台使用会话 Cookie。
+“无效的管理令牌”是指持有者**不是**被接受为管理证书。确实如此**不是**告诉你要铸造哪个家族。使用上表：推理键需要`manage`范围；远程CLI需要`oma_live_…`；仪表板使用会话 cookie。
+
+---
 
 ## 推荐的最小权限选择
 

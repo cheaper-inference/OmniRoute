@@ -122,14 +122,11 @@ Obmedzenie podľa rozpočtu je neaktívne, kým sa nezapojí resolver výdavkov:
 limit výdavkov. Zoraďovanie priečok, vyčerpanie založené na kvóte a opätovné zaradenie po obnovení fungujú
 aj bez neho.
 
-## Kompozícia
+## Zloženie
 
-`subscription` a `thrifty` sú hodnoty `AutoTier`, takže ich možno kombinovať s každou kategóriou:
-`auto/coding:thrifty`, `auto/reasoning:subscription` a podobne. Dva samostatné identifikátory
-(`auto/subscription`, `auto/thrifty`) sa zobrazujú v `/v1/models` a na ovládacom paneli.
+`subscription` a `thrifty` sú hodnoty `AutoTier`, takže sa skladajú s každou kategóriou a každou [rodinou modelov](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` atď. Dve ploché id (`auto/subscription`, `auto/thrifty`) sú inzerované v `/v1/models` a na prístrojovej doske.
 
-Ani jeden identifikátor nepatrí do platenej úrovne, takže `isPaidTierAutoId()` pre oba vracia `false` a
-`auto/subscription` zostáva zachovaný aj pri použití `hidePaidModels`.
+Ani jedno ID nie je platenej úrovne, takže `isPaidTierAutoId()` vráti `false` pre obe a `auto/subscription` prežije `hidePaidModels`.
 
 ## Kde sa nachádza kód
 

@@ -43,7 +43,7 @@
 
 虐待、嫌がらせ、またはその他の容認できない行為の事例は、次のプライベート セキュリティ勧告を開くことで、執行を担当するコミュニティ リーダーに報告できます。
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-または、管理者 (diegosouza.pw@outlook.com) に電子メールを送信してください。セキュリティ上重要なインシデントについては、 [`SECURITY.md`](SECURITY.md)参照してください。すべての苦情は迅速かつ公正に検討および調査されます。
+または、 <diegosouza.pw@outlook.com>のメンテナに電子メールを送信してください。セキュリティ上重要なインシデントについては、 [`SECURITY.md`](SECURITY.md)を参照してください。すべての苦情は迅速かつ公正に検討および調査されます。
 
 すべてのコミュニティのリーダーは、あらゆる事件の報告者のプライバシーと安全を尊重する義務があります。
 
@@ -75,17 +75,15 @@
 
 **措置**: コミュニティ内でのあらゆる種類の公開の交流を永久に禁止します。
 
-## Attribution
+## 帰属
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+この行動規範は、次の場所で入手可能な[Contributor Covenant][homepage]バージョン 2.1 を基にしています。
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+コミュニティ インパクト ガイドラインは[、Mozilla の行動規範の施行はしご](https://github.com/mozilla/diversity)からインスピレーションを受けて作成されました。
 
-[homepage]: https://www.contributor-covenant.org
+[ホームページ]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+この行動規範に関するよくある質問への回答については、次のFAQ参照してください。
+<https://www.contributor-covenant.org/faq>。翻訳は次の場所で入手できます。
+<https://www.contributor-covenant.org/translations>.

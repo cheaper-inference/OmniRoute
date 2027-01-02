@@ -12,29 +12,29 @@ Cloudflare के माध्यम से प्रबंधित डोम�
 
 ## पूर्वापेक्षाएँ
 
-| मद         | न्यूनतम               | अनुशंसित         |
-| ---------- | --------------------- | ---------------- |
-| **CPU**    | 1 vCPU                | 2 vCPU           |
-| **RAM**    | 1 GB                  | 2 GB             |
-| **डिस्क**  | 10 GB SSD             | 25 GB SSD        |
-| **OS**     | Ubuntu 22.04 LTS      | Ubuntu 24.04 LTS |
-| **डोमेन**  | Cloudflare पर पंजीकृत | —                |
-| **Docker** | Docker Engine 24+     | Docker 27+       |
+| मद         | न्यूनतम               | अनुशंसित           |
+| ---------- | ------------------- | ---------------- |
+| **CPU**    | 1 vCPU              | 2 vCPU           |
+| **RAM**    | 1 GB                | 2 GB             |
+| **डिस्क**   | 10 GB SSD           | 25 GB SSD        |
+| **OS**     | Ubuntu 22.04 LTS    | Ubuntu 24.04 LTS |
+| **डोमेन**   | Cloudflare पर पंजीकृत | —                |
+| **Docker** | Docker Engine 24+   | Docker 27+       |
 
 **परीक्षण किए गए प्रदाता**: Akamai (Linode), DigitalOcean, Vultr, Hetzner, AWS Lightsail.
 
 ---
 
-## 1. VM को कॉन्फ़िगर करें
+## 1. VM कॉन्फ़िगर करें
 
-### 1.1 इंस्टेंस बनाएँ
+### 1.1 उदाहरण बनाएँ
 
-अपने पसंदीदा VPS प्रदाता पर:
+आपके पसंदीदा VPS प्रदाता पर:
 
 - Ubuntu 24.04 LTS चुनें
-- न्यूनतम प्लान (1 vCPU / 1 GB RAM) चुनें
-- एक मज़बूत root पासवर्ड सेट करें या SSH कुंजी कॉन्फ़िगर करें
-- **सार्वजनिक IP** नोट करें (उदा., `203.0.113.10`)
+- न्यूनतम योजना चुनें (1 vCPU / 1 GB RAM)
+- एक मजबूत रूट पासवर्ड सेट करें या SSH कुंजी कॉन्फ़िगर करें
+- नोट करें** सार्वजनिक IP** (उदाहरण के लिए, `203.0.113.10`)
 
 ### 1.2 SSH के माध्यम से कनेक्ट करें
 
@@ -42,19 +42,19 @@ Cloudflare के माध्यम से प्रबंधित डोम�
 ssh root@203.0.113.10
 ```
 
-### 1.3 सिस्टम अपडेट करें
+### 1.3 सिस्टम को अद्यतन करें
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Docker इंस्टॉल करें
+### 1.4 Docker स्थापित करें
 
 ```bash
-# निर्भरताएँ इंस्टॉल करें
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# आधिकारिक Docker रिपॉज़िटरी जोड़ें
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginx इंस्टॉल करें
+### 1.5 nginx स्थापित करें
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 फ़ायरवॉल (UFW) कॉन्फ़िगर करें
+### 1.6 फ़ायरवॉल कॉन्फ़िगर करें (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (रीडायरेक्ट)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **सुझाव**: अधिकतम सुरक्षा के लिए, पोर्ट 80 और 443 को केवल Cloudflare IP तक सीमित रखें। [उन्नत सुरक्षा](#advanced-security) अनुभाग देखें।
+> **बख्शीश** : अधिकतम सुरक्षा के लिए, पोर्ट 80 और 443 को केवल Cloudflare IPs तक ही सीमित रखें। [उन्नत सुरक्षा](#6-advanced-security) अनुभाग nginx में विश्वसनीय प्रॉक्सी पते को कॉन्फ़िगर करता है, लेकिन इन पोर्ट तक पहुंच को प्रतिबंधित नहीं करता है। उस फ़ायरवॉल प्रतिबंध को अलग से लागू करें।
 
 ---
 
@@ -268,9 +268,9 @@ nginx -t && systemctl reload nginx
 
 Cloudflare डैशबोर्ड → DNS में:
 
-| प्रकार | नाम    | सामग्री                | प्रॉक्सी     |
-| ------ | ------ | ---------------------- | ------------ |
-| A      | `llms` | `203.0.113.10` (VM IP) | ✅ प्रॉक्सीड |
+| प्रकार | नाम    | सामग्री                 | प्रॉक्सी     |
+| ----- | ------ | ---------------------- | ---------- |
+| A     | `llms` | `203.0.113.10` (VM IP) | ✅ प्रॉक्सीड |
 
 ### 4.2 SSL कॉन्फ़िगर करें
 
@@ -412,11 +412,11 @@ npx wrangler deploy
 
 ## पोर्ट सारांश
 
-| पोर्ट | सेवा        | एक्सेस                              |
-| ----- | ----------- | ----------------------------------- |
-| 22    | SSH         | सार्वजनिक (fail2ban के साथ)         |
-| 80    | nginx HTTP  | रीडायरेक्ट → HTTPS                  |
-| 443   | nginx HTTPS | Cloudflare Proxy के माध्यम से       |
+| पोर्ट  | सेवा         | एक्सेस                            |
+| ----- | ----------- | ------------------------------- |
+| 22    | SSH         | सार्वजनिक (fail2ban के साथ)       |
+| 80    | nginx HTTP  | रीडायरेक्ट → HTTPS                |
+| 443   | nginx HTTPS | Cloudflare Proxy के माध्यम से      |
 | 20128 | OmniRoute   | केवल localhost (nginx के माध्यम से) |
 
 ## कम मेमोरी / छोटे VPS के लिए अनुकूलन

@@ -12,7 +12,7 @@
 | **Installer (Ouvrir VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — nécessite un fournisseur de modèle de langage compatible et un chat APIs |
 | **Source / problèmes**     | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                             |
 | **Nécessite**              | VS Code 1.104 + (1.122 + pour l'utiliser sans connexion GitHub ni plan Copilot )                                                               |
-| **Version actuelle**       | OmniCopilot v1.5.5 sur les deux magasins (publié le 13/12/2026)                                                                                |
+| **Version actuelle**       | OmniCopilot v1.5.6 sur les deux magasins (publié le 2026-12-29)                                                                                |
 
 Stocker l'instantané sur** 2026-12-02 (13:25 UTC)** , version actuelle :** 54 469 installations sur la place de marché** et** 23 856 téléchargements de Ouvrir VSX** . Il s’agit de différentes statistiques de magasin, et non d’un nombre combiné d’utilisateurs. Sources : [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) et [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ La disponibilité d'Open VSX n'établit pas en elle-même la compatibilité avec
 
 ## Installation
 
-1. **Exécuter OmniRoute** — `npm install -g omniroute && omniroute` (tableau de bord sur `http://localhost:20128`).
+1. **Exécuter OmniRoute** : installez-le avec `npm install -g --ignore-scripts --include=optional omniroute`, puis exécutez `omniroute` (tableau de bord sur `http://localhost:20128`).
 2. **Installer l'extension** — recherchez "OmniRoute" dans la vue Extensions.
 3. **Connecter** — conservez le `http://localhost:20128` par défaut ou définissez les clés URL et API de votre serveur via**OmniRoute: Gérer la connexion** .
 4. **Choisissez un modèle** — Copilot Chat → sélecteur de modèle →** Gérer les modèles…** →**OmniRoute** , puis cochez ce que vous voulez.
@@ -87,7 +87,7 @@ npm start
 | Comment avez-vous installé | Pouvez-vous activer l'intégration ?                                                                                                                      |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | De la source               | Définissez la variable sur la commande build, comme ci-dessus                                                                                            |
-| `npm install -g omniroute` | Le package publié fournit à la place un bundle — prédéfini à partir des sources.                                                                         |
+| installation globale npm   | Le package publié fournit à la place un bundle — prédéfini à partir des sources.                                                                         |
 | image Docker               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — l'image prédéfinie sur Docker Hub n'est pas compatible avec l'intégration |
 
 Sans une construction compatible avec l'intégration, la page refuse de s'encadrer, l'extension détecte cela à partir des en-têtes de réponse et revient au navigateur externe — rien ne se casse, et elle le dit une fois. Voir [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) et émettre [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).

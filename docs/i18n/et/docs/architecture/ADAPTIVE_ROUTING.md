@@ -232,19 +232,15 @@ väljund eksportib need GenAI/OmniRoute'i ulatuse atribuutidena.
 
 Failid: `open-sse/services/routing/otel.ts`
 
-- Sõltuvusteta OTLP/HTTP JSON-eksportija (kasutab globaalset `fetch`-i, mitte
-  `@opentelemetry/*` SDK-d).
-- Ulatused järgivad GenAI semantilisi kokkuleppeid (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) koos OmniRoute'i marsruutimise
-  atribuutidega (tulemus, olek, TTFT, korduskatsed, varuvariant).
-- `record()` lisab kirje ainult piiratud puhvrisse (O(1)); taustal töötav taimer
-  saadab andmed asünkroonselt käsuga `POST {endpoint}/v1/traces`. Ülekoormuse korral
-  eemaldatakse vanimad sündmused (`dropped` loendur) — andmetasandile ei rakendata
-  kunagi vastusurvet.
-- **Ilma konfiguratsioonita keelatud.** `OMNIROUTE_OTEL_ENDPOINT` (või
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) peab olema määratud; vastasel juhul väljundit ei
-  registreerita ja OTel-i koodi ei käivitata üldse.
+- Dependency-free OTLP/HTTP JSON exporter (uses global `fetch`, no `@opentelemetry/*` SDK).
+- Laiendid järgivad GenAI semantilisi kokkuleppeid (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) pluss OmniRoute marsruutimise atribuute (tulemus, olek, ttft, korduskatsed, varu).
+- `gen_ai.usage.cache_read.input_tokens` ja `gen_ai.usage.cache_creation.input_tokens` on `gen_ai.usage.input_tokens` osad. `gen_ai.usage.reasoning.output_tokens` on osa `gen_ai.usage.output_tokens`. Ajavahemikul on need ainult siis, kui teenusepakkuja neist teatab.
+- `gen_ai.request.model` on mudeli nimi, mille klient saatis, näiteks kombineeritud nimi. `gen_ai.response.model` on mudel, mida OmniRoute nimetas. `omniroute.combo.name` on päringu suunanud kombinatsioon. Need nimed on samad, mis kõnelogis OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Kehtiva W3C `traceparent` päisega päring liitub helistaja jäljega: ulatus kasutab seda jälje ID-d ja selle ülemaks on helistaja ulatus. Muud päringud loovad uue jälje.
+- `omniroute.attempt_id` tuvastab ühe katse. `omniroute.correlation_id` on `X-Correlation-Id` väärtus, mille klient sai ja mille `call_logs.correlation_id` talletab. Kõik ühe taotluse varukatsed jagavad seda.
+- `record()` seab järjekorda ainult piiratud puhvrisse (O(1)); taustataimer loputab `POST {endpoint}/v1/traces` kaudu asünkroonselt. Ülekoormuse korral jäetakse välja vanimad sündmused (`dropped` loendur) — ei suru kunagi andmetasandile vasturõhku.
+- `omniroute.client` on kliendi tööriist, näiteks `claude-code`, `codex` või `opencode`. `omniroute launch` seansi päringu puhul on see käivitatud tööriist, olenemata sellest, mida `User-Agent` i päis ütleb. Muude päringute puhul pärineb väärtus sellest päisest, väiketähtedega: `claude-code` kui päis algab tähega `claude-cli/` või sisaldab `claude-code` kõikjal (ka kommentaaris), `codex` või `opencode` kui päis algab selle nimega, muul juhul esimene tootenimi, maksimaalselt 40 tähemärki. Väärtus on rühmitamise silt, mitte kliendi tõend. Eksporditakse ainult see väärtus, mitte kunagi täielik päis.
+- **Keelatud, kui pole konfigureeritud.** `OMNIROUTE_OTEL_ENDPOINT` (või `OTEL_EXPORTER_OTLP_ENDPOINT`) tuleb määrata; vastasel juhul ei ole valamu registreeritud ja null OTel kood töötab.
 
 ## 5. Seletatavus
 

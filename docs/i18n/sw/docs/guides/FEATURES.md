@@ -10,38 +10,38 @@ Mwongozo wa kuona wa kila sehemu ya dashibodi ya OmniRoute.
 
 ---
 
-## ✨ Vivutio vya v3.8.0
+## ✨ v3.8.0 Vivutio
 
-Mzunguko wa v3.7.x → v3.8.0 umeongeza uelekezaji otomatiki usiohitaji usanidi, watoa huduma wapya, mitiririko ya OAuth, ustahimilivu wa kina zaidi, na matumizi bora zaidi ya CLI. Vipengele vikuu vimeorodheshwa hapa chini — maelezo kamili yanapatikana mbele zaidi katika hati hii na kwenye vipimo vilivyounganishwa.
+Mzunguko wa v3.7.x → v3.8.0 uliongeza uelekezaji otomatiki wa sifuri, watoa huduma wapya, mtiririko wa OAuth, uthabiti wa kina, na matumizi bora zaidi CLI. Vipengele vya kichwa chini ya maelezo kamili — zaidi katika hati na katika vipimo vilivyounganishwa.
 
-- 🤖 **Mchanganyiko Otomatiki / Uelekezaji otomatiki usiohitaji usanidi** — tumia viambishi awali `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Unaendeshwa na injini ya ukadiriaji yenye vipengele 16 na **vifurushi 6 vya modi** vilivyoteuliwa (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Mtoa huduma wa Command Code** (#2199) — usajili kamili wenye katalogi ya modeli na ufuatiliaji wa mgao
-- 🆕 **Mtoa huduma wa Z.AI** — mtoa huduma mpya wa kiwango cha bure mwenye lebo za mgao
-- 🎬 **Upanuzi wa maudhui ya KIE** — katalogi iliyopanuliwa inayojumuisha modeli za kutengeneza video
-- 🔐 **Uthibitishaji wa Devin** — Desktop huingiza ufunguo uliopo wa API wa Devin; CLI hutumia vitambulisho vya ndani vya `devin auth login`
-- 🆓 **Watoa huduma 8 wapya wa bure** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Uelekezaji wa viwango W1–W4 unaozingatia manifesti** — manifesti za watoa huduma huendesha uteuzi wa viwango kulingana na uzani
-- 🎨 **Cursor yenye ulinganifu kamili na OpenAI** — miito ya zana, utiririshaji, na usimamizi wa vipindi kuanzia mwanzo hadi mwisho
-- 📊 **Matumizi ya mpango wa Cursor Pro** — data ya mgao na mzunguko huonyeshwa kwenye dashibodi ya vikomo vya watoa huduma
-- ⚡ **Uchanganuzi wa viwango vya huduma / uchanganuzi wa kiwango cha kasi cha Codex** — mwonekano wa matumizi kwa kila kiwango
-- 📌 **Uelekezaji thabiti kwa kila kipindi** — vipindi vya Codex hubaki kwenye akaunti ileile kati ya zamu
-- 🔊 **Maboresho ya TTS ya Inworld** — katalogi za sauti, utiririshaji, na maboresho ya ucheleweshaji
-- 🔑 **Uthibitishaji wa Kiro usio na kiolesura** — ingia kupitia hifadhi ya ndani ya SQLite ya `kiro-cli`, bila kuhitaji kivinjari
-- 📉 **Ufuatiliaji wa mgao na vikomo vya DeepSeek** — matumizi ya kila siku/kila mwezi huonyeshwa kupitia dashibodi
-- 🔄 **Mkakati wa uelekezaji unaozingatia uwekaji upya** — michanganyiko sasa hupendelea akaunti ambazo kipindi chake cha mgao kitawekwa upya mapema zaidi
-- ⏱️ **`fallbackDelayMs`** na **utambuzi badilifu wa kikomo cha zana** — udhibiti sahihi zaidi wa muda wa kutumia mbadala + vikomo vya idadi ya zana kwa kila mtoa huduma
-- 🔧 **Upunguzaji wa uwezo wa modi ya mandharinyuma (Responses API)** — hurudi kwenye modi sawia pamoja na onyo lililoundwa kwa mpangilio wakati huduma ya juu haina uwezo wa kuangalia hali ya mandharinyuma
-- 🚦 **Uainishaji wa 429 kwa kila mtoa huduma** + kigeuzi cha `useUpstream429BreakerHints` — tabia sahihi zaidi ya kivunja mzunguko kwa kutumia vidokezo vya vikomo vya kasi kutoka huduma ya juu
-- 🩺 **Dashibodi ya vipindi vya kusubiri vya modeli** — fuatilia kufungiwa kwa kila modeli na uwashe tena mwenyewe kutoka kwenye UI
-- 🔒 **Utambuzi badilifu wa cheti cha Linux cha MITM** — hufanya kazi kwenye Debian/Ubuntu, Fedora/RHEL, Arch, na distro nyingine
-- 💻 **Seti ya maboresho ya CLI** — amri zaidi ya 20 ikijumuisha `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Ugunduzi wa modeli ya upachikaji ya Qdrant** — uchunguzi otomatiki wa modeli ya hifadhi ya vekta
-- 🔑 **Funguo za API / funguo za Bearer zenye mawanda ya `manage`** — tekeleza shughuli za usimamizi kiprogramu kupitia API
-- 🏥 **Uchanganuzi wa afya ya malengo ya mchanganyiko** + **kiunda mchanganyiko chenye muundo** — afya ya kila lengo na kiunda cha UI cha kuunganisha hatua za `(provider, model, connection)`
-- 🤝 **Mtoa huduma wa GitLab Duo OAuth** — ingia kwa kutumia vitambulisho vya GitLab
-- 🧠 **Akiba ya Kurudia Uchakataji wa Kimantiki** — uhifadhi mseto wa kumbukumbu ya ndani + SQLite wa vifuatilizi vya uchakataji wa kimantiki
+- 🤖** Mchanganyiko Kiotomatiki / Uelekezaji wa kiotomatiki wa Zero** — tumia viambishi awali `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Inaungwa mkono na injini ya alama 16 na 6 iliyoratibiwa** pakiti za mode** (haraka ya meli, kiokoa gharama, ubora-kwanza, urafiki wa nje ya mtandao, kutegemewa-kwanza, hali ya machafuko)
+- 🆕** Mtoa huduma wa Kanuni ya Amri** (#2199) — usajili wa daraja la kwanza na katalogi ya kielelezo na ufuatiliaji wa kiasi
+- 🆕** Mtoa huduma wa Z.AI** — mtoa huduma mpya wa daraja lisilolipishwa na lebo za kiasi
+- 🎬** upanuzi wa media ya KIE** — katalogi iliyopanuliwa ikiwa ni pamoja na mifano ya kutengeneza video
+- 🔐** uthibitishaji wa Devin** — Desktop inaagiza ufunguo uliopo Devin API ; CLI hutumia vitambulisho vya `devin auth login` vya ndani
+- 🆓** Watoa huduma 8 wapya bila malipo** — LLM7, Lepton, UncloseAI, BazaarLink, Ukamilishaji, Enally, FreeTheAi, Msimbo wa Amri
+- 🎯** Uelekezaji wa kiwango cha ufahamu wa dhahiri W1–W4** mtoa huduma wa — hudhihirisha uteuzi wa kiwango cha uzani
+- 🎨**Cursor kamili OpenAI usawa** simu za zana —, utiririshaji, usimamizi wa kikao hadi mwisho
+- 📊** matumizi ya mpango wa Cursor Pro** Kiasi cha — na data ya mzunguko imeonyeshwa kwenye dashibodi ya mipaka ya mtoaji
+- ⚡** Uchanganuzi wa kiwango cha huduma / uchanganuzi wa kiwango cha haraka Codex** mwonekano wa matumizi ya — kwa kila ngazi
+- 📌** Uelekezaji unaonata kwa kila kipindi** Vipindi vya — Codex vinabandika kwenye akaunti sawa kati ya zamu
+- 🔊** Maboresho ya Inworld TTS** katalogi za sauti —, utiririshaji na uboreshaji wa muda wa kusubiri
+- 🔑**Kiro isiyo na kichwa auth** — kuingia kupitia duka la ndani `kiro-cli` SQLite, hakuna kivinjari kinachohitajika
+- 📉** upendeleo wa DeepSeek na ufuatiliaji wa kikomo** matumizi ya — daily/monthly yamefichuliwa kupitia dashibodi
+- 🔄** Weka upya mkakati wa uelekezaji** michanganyiko — sasa inapendelea akaunti ambazo dirisha la mgao wake huwekwa upya hivi karibuni
+- ⏱️**`fallbackDelayMs`** na** utambuzi wa kikomo cha zana zinazobadilika** — kikomo cha kuhesabu zana bora zaidi + kwa kila mtoaji
+- 🔧** Uharibifu wa hali ya usuli (Responses API)** — inadondosha `background: true` na kujibu kwa usawa wakati ombi linapitia Ukamilishaji wa Gumzo, na kuweka onyo
+- 🚦** Uainishaji wa kila mtoaji 429** + `useUpstream429BreakerHints` geuza tabia ya mvunjaji bora — kwa kutumia vidokezo vya juu vya kikomo cha viwango
+- 🩺** Dashibodi ya mifano ya baridi** — angalia kufuli kwa kila modeli na uwashe tena mwenyewe kutoka kwa UI
+- 🔒** utambuzi wa cheti Linux MITM chenye nguvu** — inafanya kazi kote Debian/Ubuntu, Fedora/RHEL, Arch, na distros zingine
+- 💻**CLI nyongeza ya Suite** — 20 + amri ikiwa ni pamoja na `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** ugunduzi wa muundo wa upachikaji Qdrant** — otomatiki mfano vector-store
+- 🔑**API Vifunguo / Vifunguo vya Mbebaji na upeo wa `manage`** — fanya shughuli za msimamizi kiprogramu kupitia API
+- 🏥** Mchanganyiko unaolenga uchanganuzi wa afya** +** muundo wa mjenzi wa combo** — afya inayolengwa na mjenzi wa UI kwa kukusanya hatua za `(provider, model, connection)`
+- 🤝** Mtoa huduma wa GitLab Duo OAuth** — kuingia kwa kutumia vitambulisho vya GitLab
+- 🧠** Akiba ya Cheza tena Akiba** — mseto katika kumbukumbu + SQLite kuendelea kwa athari za hoja
 
-📚 **Nyaraka zinazohusiana:** [Mfumo wa Ujuzi](../frameworks/SKILLS.md) · [Mfumo wa Kumbukumbu](../frameworks/MEMORY.md) · [Mawakala wa Wingu](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Akiba ya Kurudia Uchakataji wa Kimantiki](../routing/REASONING_REPLAY.md)
+📚** Hati zinazohusiana:** [Mfumo wa Ujuzi](../frameworks/SKILLS.md) · [Mfumo wa Kumbukumbu](../frameworks/MEMORY.md) · [Mawakala wa Wingu](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Akiba ya Kutafakari tena](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Hali nne za kutatua hitilafu za tafsiri za API: **Mazingira ya Majaribio** (kige
 
 ---
 
-## 🎮 Mazingira ya Majaribio ya Modeli _(v2.0.9+)_
+## 🎮 Uwanja wa michezo wa Mfano _(v2.0.9 +)_
 
-Jaribu modeli yoyote moja kwa moja kutoka kwenye dashibodi. Chagua mtoa huduma, modeli na endpoint, andika vidokezo kwa kutumia Monaco Editor, tiririsha majibu kwa wakati halisi, katisha katikati ya mtiririko, na uone vipimo vya muda.
+Jaribu muundo wowote moja kwa moja kutoka kwa dashibodi. Chagua mtoa huduma, muundo na mwisho, andika vidokezo ukitumia Mhariri wa Monaco, tiririsha majibu katika muda halisi, acha mtiririko wa kati na uangalie vipimo vya saa.
+
+### Hakiki faili ya ndani
+
+Fungua** Uwanja wa michezo → Hakiki faili** katika toleo la dashibodi lililo na mtazamaji. Kivinjari husoma faili uliyochagua pekee. Kuihakiki kamwe hakuitume kwa mtoa huduma au kuiambatisha kwa ombi. Hakuna huduma ya ziada au ufikiaji wa saraka ya ndani unahitajika.
+
+- Fungua folda ZIP na uchague mwanachama wa kukagua. Mtazamaji anakubali hadi MiB 8 kwa kila kumbukumbu, maingizo 256, MiB 2 kwa kila mwanachama, jumla ya MiB 16 iliyotangazwa na uwiano wa juu wa mbano wa mara 100. Kumbukumbu moja iliyohifadhiwa inaweza kufunguliwa. Kumbukumbu zilizosimbwa, zilizogawanywa, ZIP64, mbovu au zisizo salama hazitumiki.
+- Badili kati** Jedwali** na** Chanzo** kwa faili CSV na TSV. Mionekano yote miwili ni ya kusoma tu. Faili za maandishi lazima zitumie UTF-8 au UTF-16 zenye alama ya kuagiza kwa UTF-16.
+- Kwa Markdown, tumia** Hariri** , basi** Hifadhi nakala** . Nakala huweka usimbaji asilia, alama ya mpangilio wa baiti na miisho ya laini iliyopo. Mistari mipya hutumia mstari wa kwanza unaoishia kwenye faili. Onyesho la kukagua nakala kabla ya kuchagua lengwa. Kikomo ni vitengo vya msimbo UTF-16 262,144, kuhesabu CRLF kama mbili. Ikiwa kivinjari kitaanza upakuaji, angalia nakala iliyopakuliwa kabla ya kutupa rasimu. Hifadhi iliyoghairiwa au kushindwa huacha ya asili na uhariri wako ukiwa sawa. Upendeleo wa kutazama wa Markdown pekee ndio unaendelea. Futa `omniroute.playground.markdown-view` ufunguo wa uhifadhi wa tovuti ili kuweka upya mapendeleo hayo.
+- PDF na HTML huonyesha maandishi yanayoweza kutafutwa na yanayochaguliwa. Mtazamaji huruka maudhui amilifu na midia iliyopachikwa. Muhtasari wa PDF ni wa kurasa 80 na vibambo 500,000. Uchanganuzi wa picha pekee unahitaji mtazamaji wa nje. Funga onyesho la kukagua ili kutoa faili.
+
+### Tazama marejeleo ya picha za wavuti
+
+Katika** Uwanja wa michezo → API** , chagua** Majibu** , muundo wako na muunganisho ulioidhinishwa. Tumia utafutaji wa picha pekee wakati njia iliyochaguliwa inaikubali. Kihariri hakiwashi utafutaji kiotomatiki. Mtoa huduma anaweza kutoza kwa utafutaji. Kwa ombi linaloauniwa, hifadhi muundo wako uliopo na ingizo na utumie [sehemu hizi zilizorekodiwa](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Viungo vya picha, vichwa vinavyopatikana na kurasa chanzo huonekana juu ya jibu ghafi. Kufungua anwani za kiungo kwenye tovuti hiyo. Njia ya maandishi pekee haiwezi kurudisha picha. Ondoa chaguo za picha na matokeo ni pamoja na kuacha kuziomba. Kwa maingizo ya picha yenye maelezo `original` yaliyoombwa kwa uwazi, dashibodi huripoti maelezo tofauti wakati mtoa huduma anabainisha ingizo sawa na kuripoti mabadiliko. Bila ushahidi huo maelezo halisi bado hayajulikani. Hakuna kipengele kinachothibitisha kile ambacho usajili fulani unakubali.
 
 ---
 

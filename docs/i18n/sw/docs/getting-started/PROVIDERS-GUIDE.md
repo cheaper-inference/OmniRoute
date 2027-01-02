@@ -8,22 +8,23 @@
 
 ---
 
-## Mtoa Huduma ni Nini?
+## Mtoa Huduma Ni Nini?
 
-Fikiria mtoa huduma kama **kampuni ya simu**. Kama vile unavyohitaji kampuni ya simu ili kupiga simu, unahitaji mtoa huduma wa AI ili kutumia modeli za AI. OmniRoute ni kama simu inayofanya kazi na **kampuni zote za simu** — unaweza kubadili kutoka moja hadi nyingine kiotomatiki.
+Fikiria mtoa huduma kama a** mtoa huduma wa simu** . Kama vile unahitaji mtoa huduma wa simu ili kupiga simu, unahitaji mtoa huduma AI kutumia miundo ya AI. OmniRoute ni kama simu inayofanya kazi nayo** wabebaji wote** — unaweza kubadili kati yao moja kwa moja.
 
-### Aina za Watoa Huduma
+### Aina za Watoa huduma
 
-| Aina            | Maana Yake                          | Mifano                          | Gharama                    |
-| --------------- | ----------------------------------- | ------------------------------- | -------------------------- |
-| **Bila Malipo** | Hakuna malipo yanayohitajika        | Kiro, Pollinations              | $0                         |
-| **API Key**     | Unahitaji API key                   | OpenAI, Anthropic, Google       | Lipa kulingana na matumizi |
-| **OAuth**       | Ingia ukitumia akaunti yako         | Claude Code, GitHub Copilot     | Ada ya usajili             |
-| **Web Cookie**  | Hutumia kipindi cha kivinjari chako | ChatGPT Web (Codex), Gemini Web | $0 (hutumia akaunti yako)  |
+| Aina                    | Ni Nini                             | Mifano                              | Gharama                   |
+| ----------------------- | ----------------------------------- | ----------------------------------- | ------------------------- |
+| **Bure**                | Hakuna malipo yanayohitajika        | Kiro, Uchavushaji                   | $0                        |
+| **API muhimu**          | Unahitaji ufunguo wa API            | OpenAI, Anthropic, Google           | Lipa kwa matumizi         |
+| **OAuth**               | Ingia na akaunti yako               | Claude Code, GitHub Copilot         | Usajili                   |
+| **Kidakuzi cha Wavuti** | Hutumia kipindi cha kivinjari chako | ChatGPT Mtandao (Codex), Gemini Web | $0 (hutumia akaunti yako) |
 
-### Watoa Huduma wa Web Cookie
+### Watoa Vidakuzi vya Wavuti
 
-Tazama **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** kwa maagizo ya jumla ya usanidi, vikwazo, utatuzi wa matatizo, na mwongozo wa uthibitishaji unaohusu kila mtoa huduma.
+Tazama** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** kwa maagizo ya jumla ya usanidi, vikwazo, utatuzi, na mwongozo wa uthibitishaji mahususi wa mtoaji.
+
 ---
 
 ## Kimi API utangamano
@@ -43,118 +44,119 @@ Watoa huduma hawa hutumia muunganisho wa ufunguo API, na miundo yao ya gumzo ina
 - **LunaRoute** (`lunaroute/` au `lr/`) inashughulikia gumzo, Majibu, Ujumbe, upachikaji, kupanga upya, unukuzi wa sauti, utengenezaji wa picha na uhariri wa picha kwa ufunguo mmoja. Kwa mfano, `lunaroute/glm-5.3-flash` inafanya kazi kwenye `/v1/chat/completions`. Kuhariri picha kunakubali hadi picha 4 za marejeleo. Mitindo yake ya maamuzi imeorodheshwa chini ya [Maamuzi yaliyoandikwa](../reference/API_REFERENCE.md#typed-decisions).
 - **ScaleDown** (`scaledown/`) inatoa `scaledown/summarize` na `scaledown/extract` kwenye `/v1/chat/completions`.
 
-## Kuanza Haraka: Unganisha Mtoa Huduma Wako wa Kwanza
+## Anza Haraka: Unganisha Mtoa Huduma Wako wa Kwanza
 
-### Usanidi wa hiari wa watoa huduma bila malipo wakati wa uendeshaji wa kwanza
+### Usanidi wa hiari wa mtoaji bila malipo wa mara ya kwanza
 
-Msaidizi wa usanidi wa uendeshaji wa kwanza hutoa kadi ya wazi ya **Sanidi watoa huduma bila malipo**. Hupata orodha ya sasa ya wanaostahiki kutoka kwenye sajili ya watoa huduma ya OmniRoute isiyohitaji uthibitishaji, kisha hukuruhusu kukagua na kuondoa uteuzi wa kila mtoa huduma kabla ya kuthibitisha. OmniRoute huonyesha ilani ya tahadhari ya mtoa huduma na kiungo cha tovuti yake ili uweze kwanza kukagua masharti ya wahusika wengine, faragha, upatikanaji na vikomo vya matumizi.
+Mchawi wa kwanza hutoa wazi** Weka watoa huduma bila malipo** kadi. Inatoa orodha ya sasa inayostahiki kutoka kwa sajili ya mtoa huduma ya OmniRoute, kisha hukuruhusu kukagua na kuondoa uteuzi wa kila mtoa huduma kabla ya kuthibitisha. OmniRoute inaonyesha ilani ya tahadhari ya mtoa huduma na kiungo cha tovuti yake ili uweze kukagua sheria na masharti, faragha, upatikanaji na viwango vya viwango vya watu wengine kwanza.
 
-Kitendo hiki ni cha hiari: kukamilisha msaidizi wa usanidi hakuundi kamwe miunganisho ya watoa huduma bila malipo kwa siri. Huunda tu watoa huduma ambao bado hawapo, huacha miunganisho iliyopo iliyobinafsishwa bila kubadilishwa, na huripoti mmoja mmoja watoa huduma walioundwa, ambao tayari wamesanidiwa na walioshindwa. Unaweza kujaribu tena kwa usalama wale walioshindwa pekee baada ya kupata matokeo ya sehemu.
+Kitendo hiki ni cha hiari: kukamilisha mchawi kamwe hakuundi miunganisho ya mtoa huduma bila malipo kimyakimya. Huunda watoa huduma ambao bado hawapo, huacha miunganisho iliyogeuzwa kukufaa bila kuguswa, na ripoti zinazoundwa, ambazo tayari zimesanidiwa, na watoa huduma walioshindwa mmoja mmoja. Unaweza kujaribu tena kwa usalama kushindwa tu baada ya matokeo ya sehemu.
 
 ### Chaguo A: Mtoa Huduma Bila Malipo (Hakuna Kadi ya Mkopo)
 
-1. Fungua dashibodi kwenye `http://localhost:20128`
-2. Nenda kwenye **Watoa Huduma** → **Ongeza Mtoa Huduma**
+1. Fungua dashibodi kwa `http://localhost:20128`
+2. Nenda kwa** Watoa huduma** →** Ongeza Mtoa Huduma**
 3. Chagua mmoja wa watoa huduma hawa bila malipo:
-   - **Kiro AI** — Miundo ya Claude bila malipo (hakuna uthibitishaji unaohitajika)
-   - **Pollinations** — GPT-5, Claude, Gemini bila malipo (hakuna ufunguo unaohitajika)
-   - **LongCat** — Tokeni milioni 10 bila malipo (ruzuku ya mara moja, inahitaji akaunti + KYC)
-   - **Cloudflare AI** — Miundo 50+, nyuroni 10K/siku
-   - **MLX Gemma 26B** — Muundo wa ndani wa Apple Silicon (~38.5 tok/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Muundo wa ndani wa Apple Silicon (~9.1 tok/s, ~13.1GB RAM)
-4. Bofya **Unganisha**
+   - **Kiro AI** — mifano ya bure Claude (hakuna uthibitisho unaohitajika)
+   - **Uchavushaji** — Bure GPT-5, Claude, Gemini (hakuna ufunguo unaohitajika)
+   - **LongCat** — 10M tokeni bila malipo (ruzuku ya mara moja, inahitaji akaunti + KYC)
+   - **Cloudflare AI** mifano ya — 50 +, neurons/day 10K
+   - **MLX Gemma 26B** — Muundo wa Silicon ya Apple wa Ndani (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — Muundo wa Silicon ya Apple wa Ndani (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Bofya** Unganisha**
 5. Imekamilika! Sasa una ufikiaji wa AI bila malipo.
 
-### Chaguo B: Mtoa Huduma wa Ufunguo wa API (Wa Kulipia)
+### Chaguo B: API Key Provider (Inayolipwa)
 
-1. Pata ufunguo wa API kutoka kwenye tovuti ya mtoa huduma:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Fungua dashibodi kwenye `http://localhost:20128`
-3. Nenda kwenye **Watoa Huduma** → **Ongeza Mtoa Huduma**
+1. Pata ufunguo wa API kutoka kwa tovuti ya mtoa huduma:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Fungua dashibodi kwa `http://localhost:20128`
+3. Nenda kwa** Watoa huduma** →** Ongeza Mtoa Huduma**
 4. Chagua mtoa huduma wako
-5. Bandika ufunguo wako wa API
-6. Bofya **Unganisha**
-7. Imekamilika! Sasa unaweza kufikia miundo ya mtoa huduma huyo.
+5. Bandika ufunguo wako API
+6. Bofya** Unganisha**
+7. Imekamilika! Sasa unaweza kufikia miundo ya mtoaji huyo.
 
-### Chaguo C: Mtoa Huduma wa OAuth (Usajili)
+### Chaguo C: Mtoa huduma wa OAuth (Usajili)
 
-1. Fungua dashibodi kwenye `http://localhost:20128`
-2. Nenda kwenye **Watoa Huduma** → **Ongeza Mtoa Huduma**
+1. Fungua dashibodi kwa `http://localhost:20128`
+2. Nenda kwa** Watoa huduma** →** Ongeza Mtoa Huduma**
 3. Chagua mtoa huduma wako (kwa mfano, Claude Code, GitHub Copilot)
-4. Bofya **Unganisha kwa OAuth**
-5. Ingia kwa kutumia akaunti yako
+4. Bofya** Unganisha na OAuth**
+5. Ingia na akaunti yako
 6. Imekamilika! Sasa unaweza kufikia miundo ya usajili wako.
 
-### Chaguo D: Miundo ya Ndani ya MLX (Apple Silicon)
+### Chaguo D: Miundo ya MLX ya Ndani (Silicon ya Apple)
 
-Kwa Mac za Apple Silicon zilizo na kumbukumbu iliyounganishwa, OmniRoute inasaidia kuunganisha miundo ya ndani ya MLX inayoendeshwa kupitia `mlx-lm.server` kama watoa huduma wa ndani wa kawaida wanaooana na OpenAI.
+Kwa Apple Silicon Mac zilizo na kumbukumbu iliyounganishwa, OmniRoute inaauni kuunganishwa kwa miundo ya MLX ya ndani inayoendesha kupitia `mlx-lm.server` kama watoa huduma wa ndani wanaolingana na OpenAI.
 
-#### Mahitaji ya Awali
+#### Masharti
 
-- **Apple Silicon Mac** (M1/M2/M3/M4) yenye kumbukumbu iliyounganishwa ya 24GB+ inapendekezwa
-- Kidhibiti cha vifurushi cha **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) yenye kumbukumbu iliyounganishwa ya 24GB + iliyopendekezwa
+- **uv** meneja wa kifurushi: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Kuanza Haraka
+#### Anza Haraka
 
-1. **Sakinisha vitegemezi**:
+1. **Sakinisha vitegemezi** :
 
    ```bash
-   # Sakinisha uv ikiwa bado haijasakinishwa
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Sakinisha mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Anzisha seva za MLX mwenyewe** (katika vituo tofauti):
+2. **Anzisha seva za MLX kwa mikono** (katika vituo tofauti):
 
    ```bash
-   # Kituo cha 1: Gemma 4 26B A4B IT-QAT (porti 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Kituo cha 2: Qwen 3.8 27B MLX Mixed (porti 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Unganisha katika Dashibodi ya OmniRoute**:
-   - Nenda kwenye **Watoa Huduma** → **Ongeza Mtoa Huduma**
-   - Chagua **MLX Gemma 26B** au **MLX Qwen 3.8 27B**
-   - Bofya **Unganisha** (hakuna ufunguo wa API unaohitajika)
+3. **Unganisha kwenye Dashibodi OmniRoute** :
+   - Nenda kwa** Watoa huduma** →** Ongeza Mtoa Huduma**
+   - Chagua**MLX Gemma 26B** au**MLX Qwen 3.8 27B**
+   - Bofya** Unganisha** (hakuna ufunguo API unahitajika)
 
-4. **Tumia na OpenCode**:
+4. **Tumia na OpenCode** :
+
    ```bash
-   # Sanidi OpenCode ili itumie OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Tumia miundo ya MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Usimamizi wa Kumbukumbu
 
-**Muhimu**: Ukiwa na kumbukumbu iliyounganishwa ya 24GB, ni **muundo mmoja mkubwa tu wa MLX unaoweza kuendeshwa kwa wakati mmoja**.
+**Muhimu** : Na kumbukumbu ya umoja ya 24GB, pekee** mfano mmoja mkubwa MLX unaweza kukimbia kwa wakati mmoja** .
 
-- Gemma 26B: ~15.9GB ya kiwango cha juu cha matumizi ya kumbukumbu
-- Qwen 3.8 27B: ~13.1GB ya kiwango cha juu cha matumizi ya kumbukumbu
+- Gemma 26B: ~ 15.9GB kilele cha kumbukumbu
+- Qwen 3.8 27B: ~ 13.1GB kilele cha kumbukumbu
 
-Lazima usimamie hili mwenyewe:
+Lazima udhibiti hili wewe mwenyewe:
 
-- Endesha seva moja tu ya MLX kwa wakati mmoja, au
+- Endesha seva moja tu MLX kwa wakati mmoja, au
 - Endesha zote mbili kwenye mashine tofauti, au
-- Simamisha moja kabla ya kuanzisha nyingine
+- Acha moja kabla ya kuanza nyingine
 
-OmniRoute haisimamii michakato ya seva za MLX kiotomatiki — inaelekeza tu maombi kwenye endpoints zinazooana na OpenAI unazosanidi.
+OmniRoute haisimamii michakato ya seva ya MLX kiotomatiki — inaelekeza tu maombi kwenye sehemu za mwisho zinazooana na OpenAI unazosanidi.
 
-#### Usaidizi wa Kuitisha Zana
+#### Msaada wa Upigaji simu wa Zana
 
-Miundo yote miwili inasaidia kuitisha zana kwa namna inayooana na OpenAI. Jaribu kwa:
+Aina zote mbili zinaunga mkono kupiga simu kwa zana inayolingana na OpenAI. Jaribu na:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -167,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Utatuzi wa Matatizo
+#### Kutatua matatizo
 
-| Tatizo                    | Suluhisho                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| Seva haianzi              | Angalia `uv run mlx_lm.server --help` na uthibitishe vitambulisho vya miundo               |
-| Kumbukumbu haitoshi       | Hakikisha muundo mmoja tu unaendeshwa; funga programu nyingine; angalia Activity Monitor   |
-| Muunganisho umekataliwa   | Thibitisha kuwa seva inaendeshwa kwenye porti sahihi (11435/11436)                         |
-| Majibu ya polepole        | Ombi la kwanza hupakia muundo kwenye kumbukumbu (~30-60s); maombi yanayofuata huwa ya kasi |
-| Kuitisha zana kunashindwa | Hakikisha muundo unaauni zana; angalia kumbukumbu za OmniRoute kwa hitilafu za tafsiri     |
+| Suala                            | Suluhisho                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------ |
+| Seva haitaanza                   | Angalia `uv run mlx_lm.server --help` na uthibitishe mfano wa IDs                          |
+| Nje ya kumbukumbu                | Hakikisha modeli moja tu inaendesha; funga programu zingine; angalia Monitor ya Shughuli   |
+| Muunganisho umekataliwa          | Thibitisha seva inafanya kazi kwenye bandari sahihi (11435/11436)                          |
+| Majibu ya polepole               | Ombi la kwanza hupakia mfano kwenye kumbukumbu (~ 30-60s); maombi yanayofuata ni ya haraka |
+| Kupiga simu kwa zana kumeshindwa | Hakikisha modeli inasaidia zana; angalia kumbukumbu za OmniRoute kwa makosa ya tafsiri     |
 
 ---
 
@@ -266,76 +268,55 @@ Kisha tumia `model: "auto"` na OmniRoute itamchagua kiotomatiki mtoa huduma bora
 
 ---
 
-## Usanidi Mahususi kwa Mtoa Huduma
+## Mipangilio Maalum ya Mtoa Huduma
 
 ### OpenAI
 
-1. Pata ufunguo wa API: https://platform.openai.com/api-keys
-2. Katika OmniRoute: Watoa Huduma → Ongeza Mtoa Huduma → OpenAI
+1. Pata ufunguo wa API : <https://platform.openai.com/api-keys>
+2. Katika OmniRoute: Watoa huduma → Ongeza Mtoa Huduma → OpenAI
 3. Bandika ufunguo wa API → Unganisha
 
 ### Anthropic
 
-1. Pata ufunguo wa API: https://console.anthropic.com/
-2. Katika OmniRoute: Watoa Huduma → Ongeza Mtoa Huduma → Anthropic
+1. Pata ufunguo wa API : <https://console.anthropic.com/>
+2. Katika OmniRoute: Watoa huduma → Ongeza Mtoa Huduma → Anthropic
 3. Bandika ufunguo wa API → Unganisha
 
 ### Google (Gemini)
 
-1. Pata ufunguo wa API: https://aistudio.google.com/apikey
-2. Katika OmniRoute: Watoa Huduma → Ongeza Mtoa Huduma → Gemini
+1. Pata ufunguo wa API : <https://aistudio.google.com/apikey>
+2. Katika OmniRoute: Watoa huduma → Ongeza Mtoa Huduma → Gemini
 3. Bandika ufunguo wa API → Unganisha
 
 ### DeepSeek
 
-1. Pata ufunguo wa API: https://platform.deepseek.com/
-2. Katika OmniRoute: Watoa Huduma → Ongeza Mtoa Huduma → DeepSeek
+1. Pata ufunguo wa API : <https://platform.deepseek.com/>
+2. Katika OmniRoute: Watoa huduma → Ongeza Mtoa Huduma → DeepSeek
 3. Bandika ufunguo wa API → Unganisha
 
-### Qoder: chagua njia ya kuhamisha kitambulisho
+### Qoder: chagua usafiri wa kitambulisho
 
-Qoder inahitaji vitambulisho. Njia zake mbili za kuhamisha vitambulisho zina uwezo tofauti; jina la modeli
-pekee halibainishi kile ambacho muunganisho fulani unaweza kufanya.
+Qoder inahitaji sifa. Usafirishaji wake wawili una uwezo tofauti; jina la mfano pekee halitambui kile ambacho muunganisho fulani unaweza kufanya.
 
-| Kitambulisho                                      | Njia ya kuhamisha ya OmniRoute                           | Uitaji wa zana wa mpigaji                                         | Utiririshaji                                                     |
-| ------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
-| PAT inayoanza na `pt-`                            | Mchakato wa ndani wa `qodercli` kwenye seva ya OmniRoute | Hautumiki                                                         | Umeakibishwa: SSE hutolewa tu baada ya CLI kurejesha jibu kamili |
-| Tokeni ya ufikiaji isiyo ya PAT au ufunguo wa API | Kiendelezi cha HTTP kinachooana na OpenAI cha DashScope  | Hupitishwa moja kwa moja, kulingana na modeli/ufunguo wa upstream | Njia ya upstream ya HTTP/SSE                                     |
+| Hati miliki                                       | usafiri OmniRoute                                            | Kupiga simu kwa zana                         | Kutiririsha                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------- |
+| PAT inaanza na `pt-`                              | Mchakato wa `qodercli` wa ndani kwenye mwenyeji wa OmniRoute | Haitumiki                                    | Imebanwa: SSE inatolewa tu baada ya CLI kurudisha jibu kamili |
+| Tokeni ya ufikiaji isiyo ya PAT au kitufe cha API | DashScope OpenAI-inayoendana na HTTP mwisho                  | Kupitia, chini ya model/key ya juu ya mkondo | Njia HTTP/SSE ya juu                                          |
 
-Kwa PAT, sakinisha Qoder CLI kwenye seva au kontena lilelile kama OmniRoute. Faili tekelezi
-lazima iweze kupatikana kama `qodercli`, au weka `CLI_QODER_BIN` kuwa njia ya faili yake tekelezi. CLI
-iliyosakinishwa kwenye seva ya Docker pekee haipatikani kiotomatiki ndani ya kontena. Kukosekana kwa
-faili tekelezi husababisha hitilafu bayana inayokuelekeza kwenye usakinishaji au mpangilio wa njia.
+Kwa PAT, sakinisha Qoder CLI kwenye seva pangishi au chombo kama OmniRoute. Inayotekelezeka lazima igundulike kama `qodercli`, au iweke `CLI_QODER_BIN` kwenye njia yake inayoweza kutekelezwa. CLI iliyosakinishwa tu kwenye seva pangishi Docker haipo kiotomatiki kwenye chombo. Jozi zinazokosekana hutoa hitilafu dhahiri kukuelekeza kwenye usakinishaji au mpangilio wa njia.
 
-Njia ya gumzo ya PAT ina muda wa mwisho wa mchakato wa sekunde 45. Huweka mazungumzo katika muundo bapa kuwa
-kidokezo na kuanzisha CLI katika hali ya uchapishaji isiyotiririsha. Kuomba `stream: true` hubadilisha
-kifungashio cha jibu kuwa SSE; hakutoi uwasilishaji wa tokeni za upstream unaoongezeka hatua kwa hatua.
-Uthibitishaji wa CLI/uorodheshaji wa modeli hutumia muda tofauti wa mwisho wa sekunde 20. Haya ni
-makadirio chaguomsingi ya sasa ya msimbo, si mipangilio inayoweza kusanidiwa kwenye dashibodi.
+Njia ya gumzo PAT ina mchakato wa kuisha kwa sekunde 45. Husawazisha mazungumzo kuwa kidokezo na huita CLI katika hali ya uchapishaji isiyo ya kutiririsha. Kuomba `stream: true` hubadilisha bahasha ya majibu kuwa SSE; haitoi uwasilishaji wa ishara wa juu wa mto. uorodheshaji wa CLI validation/model hutumia muda tofauti wa kuisha kwa sekunde 20. Hizi ni chaguo-msingi za sasa za misimbo, si mipangilio ya dashibodi inayoweza kusanidiwa.
 
-Tumia miunganisho ya PAT kwa gumzo la kawaida. Maombi ya ajenti yenye `tools` au `functions` za zamani
-huondoa akaunti za PAT wakati wa uteuzi wa kitambulisho, ikijumuisha malengo ya mchanganyiko yaliyobandikwa. Kundi mseto
-la Qoder bado linaweza kuchagua akaunti yake ya HTTP. Miito ya moja kwa moja kwa kitekelezaji cha PAT pia hushindwa
-waziwazi kabla ya kuanzisha CLI badala ya kuondoa kimyakimya ufafanuzi wa zana. Kizuizi hiki
-kinahusu zana zinazotolewa na mpigaji wa API, si zana zozote za ndani ambazo Qoder
-CLI yenyewe inaweza kutumia. Ufunguo wa HTTP hauhakikishi kuwa kila modeli inaauni zana; ukaguzi wa kawaida
-wa uwezo wa modeli bado unatumika.
+Tumia miunganisho PAT kwa gumzo la kawaida. Maombi ya wakala anayebeba `tools` au `functions` ya urithi hayajumuishi akaunti PAT wakati wa uteuzi wa vitambulisho, ikijumuisha shabaha za mchanganyiko zilizobandikwa. Bwawa la Qoder mchanganyiko bado linaweza kuchagua akaunti yake HTTP. Simu za moja kwa moja kwa mtekelezaji wa PAT pia hushindwa waziwazi kabla ya kuzindua CLI badala ya kuacha ufafanuzi wa zana kimya kimya. Kizuizi hiki kinahusu zana zinazotolewa na mpigaji simu API, sio zana zozote za ndani ambazo Qoder CLI inaweza kutumia yenyewe. Ufunguo wa HTTP hauhakikishi kila modeli inasaidia zana; ukaguzi wa uwezo wa mfano bado unatumika.
 
-OAuth ya kivinjari inapatikana tu wakati msimamizi anaposanidi mipangilio yote mitano:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID`, na `QODER_OAUTH_CLIENT_SECRET`. Kwa chaguomsingi huwa tupu; usakinishaji
-ambao haujasanidiwa unapaswa kutumia uingizaji wa kitambulisho unaoauniwa badala ya kudhani
-kuwa mtiririko wa kuingia kupitia kivinjari uko tayari.
+Kivinjari OAuth kinapatikana tu wakati msimamizi anasanidi mipangilio yote mitano: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID`, na `QODER_OAUTH_CLIENT_SECRET`. Wao default kwa tupu; usakinishaji ambao haujasanidiwa unapaswa kutumia uletaji wa kitambulisho unaotumika badala ya kudhania kuwa mtiririko wa kuingia katika kivinjari uko tayari.
 
-Marejeleo ya utekelezaji: [Kitekelezaji cha Qoder](../../open-sse/executors/qoder.ts),
-[mazingira ya utekelezaji ya CLI](../../open-sse/services/qoderCli.ts), na
-[usanidi wa OAuth](../../src/lib/oauth/constants/oauth.ts). Utiririshaji wa PAT unaoongezeka hatua kwa hatua
-na muda wa mwisho unaoweza kusanidiwa ni maboresho tofauti; tabia hii haiwahakikishi.
+Marejeleo ya utekelezaji: [Qoder kitekelezaji](../../open-sse/executors/qoder.ts), [muda wa utekelezaji wa CLI](../../open-sse/services/qoderCli.ts), na [usanidi wa OAuth](../../src/lib/oauth/constants/oauth.ts). Utiririshaji wa PAT unaoongezeka na muda wa kuisha unaoweza kusanidiwa ni viboreshaji tofauti; tabia hii haiwaahidi.
 
 ### Groq
 
-1. Pata ufunguo wa API: https://console.groq.com/
-2. Katika OmniRoute: Watoa Huduma → Ongeza Mtoa Huduma → Groq
+1. Pata ufunguo wa API : <https://console.groq.com/>
+2. Katika OmniRoute: Watoa huduma → Ongeza Mtoa Huduma → Groq
 3. Bandika ufunguo wa API → Unganisha
 
 ---

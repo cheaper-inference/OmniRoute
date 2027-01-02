@@ -407,22 +407,24 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP սերվեր
 
-`open-sse/mcp-server/`-ն իրականացնում է **Model Context Protocol** սերվերը՝
+`open-sse/mcp-server/` իրականացնում է** Մոդել համատեքստային արձանագրություն** սերվեր:
 
-- **110 գործիք** (մատակարարների կառավարում, համակցություններ, հիշողություն, քեշ, սեղմում, պրոքսի, հմտություններ, գեյմիֆիկացիա, փլագիններ, Notion, Obsidian, տեղային կորպուս)
-- **3 փոխադրման եղանակ**՝ stdio, SSE, Streamable HTTP
-- **33 տիրույթ**՝ մանրամասն թույլտվությունների կառավարման համար
+- **Գործիքներ** (մատակարարի կառավարում, կոմբինացիաներ, հիշողություն, քեշ, սեղմում, վստահված անձ, հմտություններ, խաղացում, պլագիններ, Notion, Obsidian, տեղական կորպուս)
+- **3 տրանսպորտ** : stdio, SSE, Streamable HTTP
+- **Շրջանակներ** նուրբ թույլտվության համար
 
-### Գործիքների գրանցում
+[MCP-SERVER.md](MCP-SERVER.md) ունի ընթացիկ գործիքների քանակը:
 
-Գործիքները գրանցվում են որպես առանձին ֆայլեր `open-sse/mcp-server/tools/`-ում, որոնցից յուրաքանչյուրն արտահանում է անուն, սխեմա, մշակիչ և տիրույթ՝
+### Գործիքի գրանցում
+
+Գործիքները գրանցվում են որպես առանձին ֆայլեր `open-sse/mcp-server/tools/` ում, որոնցից յուրաքանչյուրն արտահանում է անուն, սխեման, մշակող և շրջանակ.
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Ստանալ համակարգի առողջական վիճակի պատկերը",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Փոխադրման եղանակներ
+### Տրանսպորտ
 
 ```ts
-// stdio (CLI-ի օգտագործում)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-ի վրա հիմնված հոսքային փոխանցում)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (ժամանակակից MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Թույլտվությունների ստուգում
+### Թույլտվություն
 
-Գործիքի յուրաքանչյուր կանչ անցնում է տիրույթի ստուգումներ (`open-sse/mcp-server/auth/`)՝
+Գործիքի յուրաքանչյուր զանգ անցնում է շրջանակի ստուգումներով (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Անբավարար տիրույթ");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -488,13 +490,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/` պահպանում է կազմաձևման շերտը՝
 
-| Ֆայլ                                   | Նպատակը                                            |
-| -------------------------------------- | -------------------------------------------------- |
-| `providerRegistry.ts`                  | Զրույցի մոդելի ռեեստր 590-մատակարարների կատալոգում |
-| `providerModels.ts`                    | Մոդելային անուններ, ձևաչափի քարտեզագրում           |
-| `constants.ts`                         | Ժամկետներ, սահմանափակումներ, կարգավիճակի կոդեր     |
-| `defaultThinkingSignature.ts`          | Կանխադրված Claude մտածողության ստորագրություն      |
-| `modelStrip.ts` (ծառայությունների մեջ) | Յուրաքանչյուր մատակարարի կողմից դաշտի հեռացում     |
+| Ֆայլ                                   | Նպատակը                                              |
+| -------------------------------------- | ---------------------------------------------------- |
+| `providerRegistry.ts`                  | Զրույցի մոդելի գրանցում 590 մատակարարների կատալոգում |
+| `providerModels.ts`                    | Մոդելային անուններ, ձևաչափի քարտեզագրում             |
+| `constants.ts`                         | Ժամկետներ, սահմանափակումներ, կարգավիճակի կոդեր       |
+| `defaultThinkingSignature.ts`          | Կանխադրված Claude մտածողության ստորագրություն        |
+| `modelStrip.ts` (ծառայությունների մեջ) | Յուրաքանչյուր մատակարարի կողմից դաշտի հեռացում       |
 
 ### Մատակարարի ռեեստրի սխեման
 

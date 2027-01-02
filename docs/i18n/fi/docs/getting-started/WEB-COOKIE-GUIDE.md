@@ -4,184 +4,184 @@
 
 ---
 
-Web Cookie -palveluntarjoajien avulla OmniRoute voi käyttää tekoälypalvelua nykyisen selainistuntosi kautta API-avaimen sijaan. Ne ovat hyödyllisiä, kun sinulla on jo pääsy palveluun sen verkkosivuston kautta ja haluat OmniRouten käyttävän samaa todennettua istuntoa.
+Verkkoevästeiden tarjoajat antavat OmniRoute käyttää AI-palvelua nykyisen selainistunnon kautta API-avaimen sijaan. Ne ovat hyödyllisiä, kun sinulla on jo pääsy palveluun sen verkkosivuston kautta ja haluat OmniRoute käyttävän samaa todennettua istuntoa.
 
-API-avainta käyttävistä palveluntarjoajista poiketen Web Cookie -palveluntarjoajat todentavat käyttäjän tunnistetiedoilla, jotka selaimesi lähettää verkkosivustolle.
+Toisin kuin API-avaimen tarjoajat, Web Cookie -palveluntarjoajat todentavat käyttämällä tunnistetietoja, jotka selaimesi lähettää verkkosivustolle.
 
 ---
 
-# Ennen aloittamista
+## Ennen kuin aloitat
 
-> **Tärkeää:** Kopioi tunnistetiedot aina **aktiivisesta verkkopyynnöstä**, **älä** selaimesi evästetallennustilasta.
+> **Tärkeää:** Kopioi aina kirjautumistiedot osoitteesta a** live-verkkopyyntö** ,** ei** selaimesi evästevarastosta.
 
 Monet todennusongelmat johtuvat evästeiden kopioimisesta väärästä paikasta.
 
-## ÄLÄ kopioi evästetallennustilasta
+### Tee NOT-kopio Cookie Storagesta
 
-Useimmissa selaimissa tallennetut evästeet löytyvät seuraavasta paikasta:
+Useimmat selaimet paljastavat tallennetut evästeet seuraavasti:
 
 ```
-Kehittäjätyökalut
-→ Sovellus (tai Tallennustila)
-→ Evästeet
+DevTools
+→ Application (or Storage)
+→ Cookies
 ```
 
-Vaikka nämä evästeet näyttäisivät oikeilta, ne saattavat olla:
+Vaikka nämä evästeet näyttävät oikeilta, ne voivat olla:
 
-- vanhentuneita
-- puutteellisia
-- vailla evästeitä, jotka lähetetään vain todennettujen pyyntöjen yhteydessä
+- tunkkainen
+- epätäydellinen
+- puuttuvat evästeet lähetetään vain todennettuihin pyyntöihin
 
-Näiden arvojen käyttäminen voi aiheuttaa todennusvirheitä, vaikka arvot näyttäisivät kelvollisilta.
+Näiden arvojen käyttäminen voi aiheuttaa todennusvirheitä, vaikka ne näyttäisivätkin kelvollisilta.
 
-## Kopioi aktiivisesta pyynnöstä
+### Kopioi live-pyynnöstä
 
 Käytä sen sijaan onnistuneen pyynnön evästeitä:
 
 ```
-Kehittäjätyökalut
-→ Verkko
-→ Päivitä sivu
-→ Avaa keskustelu- tai viestipyyntö
-→ Pyynnön otsakkeet
-→ Eväste
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
+→ Cookie
 ```
 
-`Cookie`-pyyntöotsake sisältää täsmälliset todennustiedot, joita selaimesi käytti onnistuneesti.
+`Cookie`-pyynnön otsikko sisältää tarkat todennustiedot, joita selaimesi käytti onnistuneesti.
 
-Useimpien Web Cookie -palveluntarjoajien kohdalla tämä arvo tulee liittää OmniRouteen.
+Useimmille Web Cookie -palveluntarjoajille tämä on arvo, joka tulee liittää OmniRoute.
 
 ---
 
-# Yleiset määritysohjeet
+## Yleiset asetukset
 
-Määritysprosessi on sama useimmille Web Cookie -palveluntarjoajille.
+Asennusprosessi on sama useimmille Web Cookie -palveluntarjoajille.
 
-1. Kirjaudu palveluntarjoajan verkkosivustolle.
-2. Avaa selaimen kehittäjätyökalut.
-3. Avaa **Verkko**-välilehti.
+1. Kirjaudu sisään palveluntarjoajan verkkosivustolle.
+2. Avaa selaimen Kehittäjätyökalut.
+3. Avaa** Verkko** -välilehti.
 4. Päivitä sivu.
-5. Avaa todennettu keskustelu- tai viestipyyntö.
+5. Avaa todennettu chat- tai keskustelupyyntö.
 6. Kopioi tarvittavat todennustiedot.
 7. Avaa OmniRoute.
-8. Siirry kohtaan **Palveluntarjoajat → Lisää palveluntarjoaja**.
+8. Siirry osoitteeseen** Palveluntarjoajat → Lisää toimittaja** .
 9. Valitse Web Cookie -palveluntarjoajasi.
-10. Liitä tunnistetiedot.
-11. Napsauta **Testaa yhteys**.
+10. Liitä kirjautumistiedot.
+11. Napsauta** Testaa yhteys** .
 12. Tallenna palveluntarjoaja.
 
-Tarvittavat tunnistetiedot riippuvat palveluntarjoajasta.
+Tarkat vaadittavat tunnistetiedot riippuvat palveluntarjoajasta.
 
 ---
 
-# Palveluntarjoajien tunnistetietomuodot
+## Palveluntarjoajan tunnistemuodot
 
-Eri verkkosivustot tallentavat todennustiedot eri tavoin. Jotkin edellyttävät vain evästeitä, kun taas toiset saattavat edellyttää lisäksi otsakkeita tai tunnuksia.
+Eri verkkosivustot tallentavat todennuksen eri tavalla. Jotkut vaativat vain evästeitä, kun taas toiset voivat vaatia lisäotsikoita tai tunnuksia.
 
-| Palveluntarjoaja                | Tunnistetietomuoto              | Palveluntarjoajan opas           |
-| ------------------------------- | ------------------------------- | -------------------------------- |
-| Claude Web                      | Täydellinen Cookie-pyyntöotsake | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Täydellinen Cookie-otsake       | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(tarkista)_                    |                                  |
-| Copilot Web                     | _(tarkista)_                    | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath   | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(tarkista)_                    |                                  |
-| ...                             | ...                             | ...                              |
+| Palveluntarjoaja                | Valtuustietojen muoto         | Palveluntarjoajan opas           |
+| ------------------------------- | ----------------------------- | -------------------------------- |
+| Claude Web                      | Koko evästepyynnön otsikko    | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Koko evästeen otsikko         | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(vahvista)_                  |                                  |
+| Copilot Web                     | _(vahvista)_                  | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(vahvista)_                  |                                  |
+| ...                             | ...                           | ...                              |
 
-> Päivitä tätä taulukkoa, kun uusia Web Cookie -palveluntarjoajia lisätään tai nykyisten palveluntarjoajien todennusvaatimukset muuttuvat.
+> Päivitä tämä taulukko, kun uusia Web Cookie -palveluntarjoajia lisätään tai nykyiset palveluntarjoajat muuttavat todennusvaatimuksiaan.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) on maksuton kuluttajille tarkoitettu keskustelualusta, joka ei edellytä rekisteröitymistä — istunto luodaan anonyymisti ensimmäisellä käynnillä ja säilytetään kolmen evästeen avulla: `uid`, `si_usr_id` ja `si_ses_id`. OmniRoute välittää saman `/api/dispatch`-päätepisteen yhden mallitunnuksen (`notrack-c`, alias `ntw`) kautta.
+NoTrack ( [notrack.ai](https://notrack.ai) ) on ilmainen kuluttajakeskustelualusta, johon ei vaadita kirjautumista. — istunto luodaan anonyymisti ensimmäisellä käynnillä ja jatkuu kolmen evästeen kautta: `uid`, `si_usr_id` ja `si_ses_id`. OmniRoute välittää saman `/api/dispatch`-päätepisteen yhden mallitunnuksen (`notrack-c`, alias `ntw`) kautta.
 
-### Yhdistämisen vaiheet
+#### Yhteyden muodostamisen vaiheet
 
-1. Avaa [notrack.ai](https://notrack.ai) selaimessasi ja anna anonyymin istuntoevästeen asettua.
-2. Avaa **Kehittäjätyökalut → Verkko**, päivitä sivu ja napsauta mitä tahansa `/api`-pyyntöä.
-3. Kopioi **Pyynnön otsakkeet** -kohdasta koko `Cookie`-otsakkeen arvo.
-4. Siirry OmniRoutessa kohtaan **Palveluntarjoajat → Lisää palveluntarjoaja → NoTrack Web (maksuton)**.
-5. Liitä evästemerkkijono `apiKey`-kenttään ja valitse **Tallenna**.
+1. Avaa [notrack.ai](https://notrack.ai) selaimessasi ja anna anonyymin istunnon evästeen asettaa.
+2. Avata**DevTools → verkko** , päivitä sivu ja napsauta mitä tahansa `/api` pyyntöä.
+3. sisään** Pyynnön otsikot** , kopioi koko `Cookie` otsikon arvo.
+4. Siirry kohtaan OmniRoute** Palveluntarjoajat → Lisää palveluntarjoaja → NoTrack Web (ilmainen)** .
+5. Liitä evästemerkkijono `apiKey`-kenttään ja** Tallentaa** .
 
-OmniRoute poimii liitetystä merkkijonosta arvot `uid`, `si_usr_id` ja `si_ses_id` sekä muodostaa siistin `Cookie`-otsakkeen, joka sisältää vain nämä parit — ja lisäksi arvon `nt_session` (kirjautuneille tileille asetettu `ntk_…`-tunnus), jos se on käytettävissä. Jos jokin näistä kolmesta puuttuu, liitetty merkkijono välitetään sellaisenaan, jotta ylläpitäjät voivat kokeilla vaihtoehtoisia muotoja.
+OmniRoute erottaa liitetystä merkkijonosta `uid`, `si_usr_id` ja `si_ses_id` ja muodostaa uudelleen puhtaan `Cookie` otsikon, jossa on vain ne parit — plus `nt_session` (sisäänkirjautuneiden tilien `ntk_…`-tunnus), kun ne ovat olemassa. Jos jokin kolmesta puuttuu, liitetty merkkijono välitetään edelleen muuttumattomana. Yhteystarkistus varoittaa sitten, mitkä niistä puuttuvat, samoin kuin virhe, kun NoTrack hylkää pyynnön. Tekstiä, jossa ei ole yhtään neljästä evästeestä, ei lähetetä.
 
-### Mallitunnukset
+#### Mallin tunnukset
 
-| Mallitunnus | Näyttönimi | Huomautukset                                             |
-| ----------- | ---------- | -------------------------------------------------------- |
-| `notrack-c` | NoTrack C  | Oletus — ylävirran välitysmalli `C`.                     |
-| `C`         | NoTrack C  | `notrack-c`-mallin alias (raaka ylävirran välityskoodi). |
-| `notrack`   | NoTrack C  | `notrack-c`-mallin alias.                                |
-| `ntw`       | NoTrack C  | `notrack-c`-mallin lyhyt alias.                          |
+| Mallin tunnus | Näyttönimi | Huomautuksia                                     |
+| ------------- | ---------- | ------------------------------------------------ |
+| `notrack-c`   | NoTrack C  | Oletus — alkupään lähetysmalli `C`.              |
+| `C`           | NoTrack C  | Alias `notrack-c` (raaka alkupään lähetyskoodi). |
+| `notrack`     | NoTrack C  | Alias `notrack-c`.                               |
+| `ntw`         | NoTrack C  | Lyhyt alias sanalle `notrack-c`.                 |
 
-Kaikki neljä mallitunnusta vastaavat samaa ylävirran välitysmallia (`C`).
+Kaikki neljä mallitunnusta on yhdistetty samaan alkupään lähetysmalliin (`C`).
 
-### Pyyntöasetukset
+#### Pyydä vaihtoehtoja
 
-Suoritin hyväksyy pyynnön rungossa seuraavat valinnaiset kentät:
+Suorittaja hyväksyy nämä valinnaiset kentät pyynnön rungossa:
 
-| Runkokenttä           | Oletus  | Tarkoitus                                                                         |
-| --------------------- | ------- | --------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual` | Välitystila (vapaamuotoinen merkkijono; ylävirta hyväksyy arvon `usual`, …)       |
-| `notrack_max_turns`   | `6`     | Sisäisten vuorojen enimmäismäärä ennen kuin ylävirta vastaa.                      |
-| `notrack_chat_id`     | `null`  | Jatka olemassa olevaa ylävirran keskustelua (jätä pois uutta keskustelua varten). |
-| `notrack_attachments` | `[]`    | Ylävirran liitekuvausten läpivälitettävä taulukko.                                |
-| `notrack_regenerate`  | `false` | Aseta arvoksi `true`, jos haluat luoda edellisen vuoron vastauksen uudelleen.     |
+| Kehon kenttä          | Oletus  | Tarkoitus                                                                      |
+| --------------------- | ------- | ------------------------------------------------------------------------------ |
+| `notrack_mode`        | `usual` | Lähetystila (vapaamuotoinen merkkijono; ylävirta hyväksyy `usual`, …)          |
+| `notrack_max_turns`   | `6`     | Sisäisten kierrosten määrä ylävirtaan voi kestää ennen vastaamista.            |
+| `notrack_chat_id`     | `null`  | Jatka olemassa olevaa keskustelua (jätä uusi keskustelu pois).                 |
+| `notrack_attachments` | `[]`    | Läpivientijoukko ylävirran liitemäärityksiä.                                   |
+| `notrack_regenerate`  | `false` | Aseta `true` pyytämään uudelleen muodostettu vastaus edelliselle kierrokselle. |
 
-### Ominaisuudet
+#### Ominaisuudet
 
-- Keskustelutäydennykset **suoratoistona ja ilman suoratoistoa**.
-- **Työkalukutsut** — aseta pyynnössä `tools: [...]`; suoritin sarjallistaa ne työkalukutsun kuorisopimukseen ja jäsentää mallin vastaukset takaisin OpenAI-muotoisiksi `tool_calls`-kutsuiksi.
-- **`response_format`** — arvoja `json_object` ja `json_schema` tuetaan. Suoritin poimii mallin vastauksesta ensimmäisen JSON-objektin ja muuntaa sen merkkijonoksi ennen palauttamista.
-- **Päättelyvihje** — suoritin lähettää `reasoning`-deltan, kun ylävirta lähettää `thinking`-tapahtuman.
+- **Suoratoisto ja ei-suoratoisto** chatin päättymiset.
+- **Työkalun kutsuminen** — asettaa `tools: [...]` pyynnöstä; toteuttaja sarjoittaa ne työkalukutsun kirjekuorisopimukseksi ja jäsentää mallin vastaukset takaisin muotoon OpenAI `tool_calls`.
+- **`response_format`** — `json_object` ja `json_schema` ovat tuettuja. Suoritin poimii ensimmäisen JSON objektin mallin vastauksesta ja ketjuttaa sen ennen paluuta.
+- **Perusteleva vihje** — toteuttaja lähettää `reasoning`-deltan, kun ylävirta lähettää `thinking`-tapahtuman.
 
-### Rajoitukset
+#### Rajoitukset
 
-- Ylävirta rajoittaa anonyymin käytön kiintiöillä — kun kiintiö ylittyy, suoritin palauttaa 429-virheen ja selkeän viestin.
-- Kaikki mallitunnukset viittaavat samaan ylävirran välitysmalliin; mallikohtaista vaihtoa ei ole.
-- Suoritin ei kutsu ylävirran `/api/chats`-päätepistettä, joten keskusteluhistoriaa tai istuntoja ei hallita automaattisesti. Jatka olemassa olevaa ylävirran keskustelua käyttämällä arvoa `notrack_chat_id`.
+- Ylävirta pakottaa anonyymit käyttökiintiöt — kun se laukeaa, toimeenpanija näyttää 429:n ystävällisellä viestillä.
+- Kaikki mallitunnukset perustuvat samaan alkupään lähetysmalliin; ei ole mallikohtaista kytkintä.
+- Suoritin ei kutsu ylävirran `/api/chats` päätepistettä, joten keskusteluhistoriaa/istuntoja ei hallita automaattisesti. Käytä `notrack_chat_id` jatkaaksesi olemassa olevaa keskustelua.
 
 ---
 
-# Mitä verkkoevästeitä käyttävät palveluntarjoajat voivat ja eivät voi tehdä
+## Mitä verkkoevästeiden tarjoajat voivat tehdä ja mitä eivät
 
-Verkkoevästeitä käyttävät palveluntarjoajat hyödyntävät verkkosivuston keskustelukäyttöliittymää. Ne **eivät** tarjoa samoja ominaisuuksia kuin viralliset API-rajapinnat.
+Verkkoevästeiden tarjoajat käyttävät uudelleen verkkosivuston chat-käyttöliittymää. He tekevät** ei** tarjoavat samat ominaisuudet kuin virallinen APIs.
 
-## Tuettu
+### Tuettu
 
-- Todentaminen olemassa olevan selainistunnon avulla
-- Tilisi kautta käytettävissä olevien mallien käyttö
-- Keskusteluvastausten suoratoisto
+- Todennus käyttämällä olemassa olevaa selainistuntoa
+- Käytä tilisi kautta saatavilla olevia malleja
+- Suoratoista chat-vastauksia
 - API-avainta ei tarvita
 
-## Ei tuettu
+### Ei tuettu
 
-- Funktiokutsut
-- Työkalukutsut
+- Toiminto kutsu
+- Työkalun kutsuminen
 - Automaattinen tiedostojen muokkaus
-- Agenttipohjaiset IDE-työnkulut
-- Vain API:n kautta käytettävissä olevat ominaisuudet
+- Agentti IDE-työnkulut
+- Vain API-ominaisuudet
 
-Tämä on odotettua toimintaa eikä **ole** virhe.
+Tämä on odotettua käytöstä ja on** ei** bugi.
 
-Jos tarvitset työkalujen suorittamista, automaattista tiedostojen muokkausta tai muita agenttipohjaisia työnkulkuja, käytä Web Cookie -palveluntarjoajan sijaan **API-avainpalveluntarjoajaa**.
-
----
-
-# Validointia koskeva huomautus
-
-Onnistunut **Test Connection** tai evästeen validointi varmistaa vain, että annetut tunnistetiedot vaikuttavat olevan odotetussa muodossa.
-
-Kunnes ongelma #7857 on ratkaistu, onnistunut validointi **ei takaa**, että palveluntarjoajan todentaminen onnistuu.
-
-Jos todentaminen epäonnistuu edelleen, varmista, että kopioit tunnistetiedot aktiivisesta verkkopyynnöstä etkä selaimen evästetallennustilasta.
+Jos tarvitset työkalun suorittamista, automaattista tiedostojen muokkausta tai muita agentin työnkulkuja, käytä a** API-avaimen tarjoaja** Web Cookie -palveluntarjoajan sijaan.
 
 ---
 
-# Vianmääritys
+## Vahvistusvaroitus
 
-## Todentaminen epäonnistuu
+Onnistunut** Testaa yhteys** tai evästeen vahvistus vain varmistaa, että toimitetut tunnistetiedot näyttävät olevan odotetussa muodossa.
 
-Varmista, että tunnistetiedot kopioitiin kohdasta:
+Kunnes #7857-ongelma on ratkaistu, onnistunut vahvistus** ei takaa** että palveluntarjoaja todentaa onnistuneesti.
+
+Jos todennus epäonnistuu edelleen, varmista, että kopioit kirjautumistiedot live-verkkopyynnöstä selaimen evästetallennustilan sijaan.
+
+---
+
+## Vianetsintä
+
+### Todennus epäonnistuu
+
+Varmista, että tunnistetiedot on kopioitu osoitteesta:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-eikä kohdasta:
+ja** ei** alkaen:
 
 ```
 Application
@@ -198,57 +198,57 @@ Application
 
 ---
 
-## Eväste toimii selaimessa mutta ei OmniRoutessa
+### Eväste toimii selaimessa, mutta ei OmniRoute
 
-Jotkin palveluntarjoajat käyttävät evästeitä, jotka lähetetään vain todennettujen pyyntöjen yhteydessä.
+Jotkut palveluntarjoajat sisältävät evästeitä, jotka lähetetään vain todennettujen pyyntöjen aikana.
 
-Kopioi tunnistetiedot uudelleen tuoreesta verkkopyynnöstä sen jälkeen, kun olet avannut keskustelun onnistuneesti.
-
----
-
-## Istunto on vanhentunut
-
-Web Cookie -palveluntarjoajat käyttävät olemassa olevaa selainistuntoasi.
-
-Jos selainistuntosi vanhentuu tai kirjaudut ulos, sinun on kopioitava uudet tunnistetiedot. Voit automatisoida evästeiden uusimisen tuetuille verkkopalveluntarjoajille käyttämällä [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md) -oheistyökalua.
+Kopioi tunnistetiedot uudesta verkkopyynnöstä keskustelun onnistuneen avaamisen jälkeen.
 
 ---
 
-## Test Connection onnistuu mutta pyynnöt epäonnistuvat
+### Istunto vanhentunut
 
-Kunnes ongelma #7857 on ratkaistu, validoinnin läpäiseminen ei takaa todentamispyynnön onnistumista.
+Verkkoevästeiden tarjoajat käyttävät olemassa olevaa selainistuntoa.
 
-Kopioi tunnistetietosi uudelleen tuoreesta todennetusta pyynnöstä ennen vianmäärityksen jatkamista.
+Jos selaimesi istunto vanhenee tai kirjaudut ulos, sinun on kopioitava uudet tunnistetiedot. Jos haluat automatisoida tuettujen verkkopalvelujen tarjoajien evästeiden uusimisen, katso [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md)-lisätyökalu.
 
 ---
 
-## ChatGPT Web epäonnistuu virheellä "Unsupported ChatGPT integrity dependency"
+### Testiyhteys onnistuu, mutta pyynnöt epäonnistuvat
+
+Ennen kuin ongelma #7857 on ratkaistu, vahvistuksen läpäiseminen ei takaa todennuspyynnön onnistumista.
+
+Kopioi kirjautumistietosi uudesta todistetusta pyynnöstä ennen kuin jatkat vianetsintää.
+
+---
+
+### ChatGPT Web epäonnistuu "ei tuettu ChatGPT eheysriippuvuus"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Tunnistetieto on kunnossa — virhe johtuu sillasta, ei istunnosta. chatgpt.com määrittää moduulitunnisteensa käyttöönottokohtaisesti, ja silta kiinnitti aiemmin luomansa Sentinel-apumoduulin tunnisteen. Tämän vuoksi chatgpt.com-sivuston uudelleenkoonti, jossa apumoduuli nimettiin uudelleen, rikkoi jokaisen vuoron, vaikka eväste pysyi voimassa. Yhteyden uudelleenvaltuuttaminen ei korjaa ongelmaa.
+Valtuustiedot ovat kunnossa — että virhe tulee siltasta, ei istunnosta. chatgpt.com määrittää moduulien tunnukset käyttöönottoa kohden, ja silta, jota käytettiin sentinel-apuohjelman tunnuksen kiinnittämiseen, sen ilmentyi, joten chatgpt.com-uudelleenrakennus, joka nimesi helperin uudelleen, rikkoutui joka käänteessä, kun eväste pysyi voimassa. Yhteyden valtuuttaminen uudelleen ei voi korjata sitä.
 
-Koontiversiot, jotka ratkaisevat moduulin sivun oman ajonaikaisen ympäristön kautta, eivät kiinnitä mitään tunnistetta eikä tämä ongelma koske niitä. Jos näet virheen, päivitä OmniRoute ja suorita yhteystarkistus uudelleen.
+Rakennukset, jotka ratkaisevat moduulin sivun oman ajonaikaisen pin no id:n kautta eivätkä osu tähän. Jos näet virheen, päivitä OmniRoute ja suorita yhteyden tarkistus uudelleen.
 
 ---
 
-# Esimerkki palveluntarjoajasta
+## Esimerkki tarjoajasta
 
-Täydellinen palveluntarjoajakohtainen vaiheittainen ohje on täällä:
+Katso täydellinen palveluntarjoajakohtainen esittely:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Claude Web -opas esittelee Web Cookie -palveluntarjoajan koko määritysprosessin ja toimii viitetoteutuksena.
+Claude Web -opas esittelee Web Cookie -palveluntarjoajan täydellisen asennusprosessin ja toimii viitteenä.
 
 ---
 
-# Parhaat käytännöt
+## Parhaat käytännöt
 
-- Kopioi tunnistetiedot tuoreesta todennetusta pyynnöstä.
+- Kopioi tunnistetiedot uudesta todistetusta pyynnöstä.
 - Vältä vanhojen evästeiden uudelleenkäyttöä.
-- Pidä selainistuntosi aktiivisena käyttäessäsi Web Cookie -palveluntarjoajia.
-- Käsittele kopioituja evästeitä arkaluonteisina tunnistetietoina.
-- Käytä API-avainpalveluntarjoajia, kun tarvitset funktiokutsuja tai agenttipohjaisia työnkulkuja.
+- Pidä selaimesi istunto aktiivisena, kun käytät verkkoevästeiden tarjoajia.
+- Käsittele kopioituja evästeitä arkaluontoisina tunnistetietoina.
+- Käytä API-avaimen tarjoajia, kun tarvitset toimintokutsuja tai agenttien työnkulkuja.

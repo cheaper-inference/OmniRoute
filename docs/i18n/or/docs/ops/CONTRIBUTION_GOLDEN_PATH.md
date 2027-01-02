@@ -46,8 +46,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -66,7 +66,7 @@ npm run lint
 **ଫୋକସ୍ ହୋଇଥିବା ଲୁପ୍।**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -85,7 +85,7 @@ npm run lint
 **ଫୋକସ୍ ହୋଇଥିବା ଲୁପ୍।**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -124,13 +124,13 @@ npm run lint
 **ଚୁକ୍ତିନାମା**
 
 - `bin/cli/` ରେ ସାର୍ବଜନୀନ ନିର୍ଦ୍ଦେଶ ଏବଂ ପତାକା, API ନିର୍ଦ୍ଦେଶ, ନିର୍ଗତ କୋଡ୍, stdout/stderr ଏବଂ JSON ଆଉଟପୁଟ୍ ଆକୃତି, config/environment ଆଚରଣ, ଏବଂ ପ୍ୟାକେଜ୍ ଫାଇଲଗୁଡିକ ସୃଷ୍ଟି।
-- CLI ଉପଭୋକ୍ତା ମୁହାଁ ହୋଇଥିବା ଷ୍ଟ୍ରିଙ୍ଗଗୁଡ଼ିକ ନିଶ୍ଚିତ ଭାବରେ CLI i18n ସ୍ତର (`t()` କିଗୁଡ଼ିକ `bin/cli/locales/en.json` ରେ ବିଦ୍ୟମାନ) ବ୍ୟବହାର କରିବା ଜରୁରୀ। ଏକ ବ feature ଶିଷ୍ଟ୍ୟ PR କେବଳ `en.json` ସଂପାଦନ କରେ; `pt-BR` ଏବଂ ଅନ୍ୟାନ୍ୟ ଲୋକାଲ୍ ରିଲିଜ୍ ସମୟରେ ସମାପ୍ତ ହୋଇଛି।
+- CLI ଉପଭୋକ୍ତା ମୁହାଁ ହୋଇଥିବା ଷ୍ଟ୍ରିଙ୍ଗଗୁଡ଼ିକ ନିଶ୍ଚିତ ଭାବରେ CLI i18n ସ୍ତର (`t()` କିଗୁଡ଼ିକ `bin/cli/locales/en.json` ରେ ବିଦ୍ୟମାନ) ବ୍ୟବହାର କରିବା ଜରୁରୀ। ଏକ ବ z ଶିଷ୍ଟ୍ୟ PR କେବଳ `en.json` ସଂପାଦନ କରେ; `pt-BR` ଏବଂ ଅନ୍ୟାନ୍ୟ ଲୋକାଲ୍ ରିଲିଜ୍ ସମୟରେ ସମାପ୍ତ ହୋଇଛି।
 - ସମର୍ଥିତ ଚାଲିବା ସମୟ ଏବଂ ପ୍ରକାଶିତ ବାଇନାରୀ ଚୁକ୍ତି ଭାବରେ ନୋଡ୍ ସଂରକ୍ଷଣ କରନ୍ତୁ।
 
 **ଫୋକସ୍ ହୋଇଥିବା ଲୁପ୍।**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -152,8 +152,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -170,7 +170,7 @@ npm run lint
 **ଫୋକସ୍ ହୋଇଥିବା ଲୁପ୍।**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -241,10 +241,10 @@ Exit codeଗୁଡ଼ିକ: ସଫଳତା ପାଇଁ `0`, ବିଫଳ vali
 
 ## ସ୍ଥାନୀୟ ଲୁପ୍ ବନାମ CI
 
-| ପ୍ରତ୍ୟେକ ପ୍ୟାଚ୍ ପାଇଁ ସ୍ଥାନୀୟ ଭାବେ ଚଲାନ୍ତୁ                                     | CI ବ୍ୟାପକ ସଙ୍କେତ ପ୍ରଦାନ କରେ                                                   |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| ଉପରୋକ୍ତ ପ୍ରତ୍ୟକ୍ଷ ଆଚରଣ ପରୀକ୍ଷା ଏବଂ ବର୍ଗ ଗେଟ୍ଗୁଡ଼ିକ                            | ଖଣ୍ଡିତ ସମ୍ପୂର୍ଣ୍ଣ ୟୁନିଟ୍ ସୁଇଟ୍ ଏବଂ କ୍ରମିକ ପରୀକ୍ଷାଗୁଡ଼ିକ                       |
-| `npm run lint`                                                                | Vitest ସୁଇଟ୍ଗୁଡ଼ିକ ଏବଂ କଭରେଜ୍/ଗୁଣବତ୍ତା ରାଚେଟ୍ଗୁଡ଼ିକ                           |
+| ପ୍ରତ୍ୟେକ ପ୍ୟାଚ୍ ପାଇଁ ସ୍ଥାନୀୟ ଭାବେ ଚଲାନ୍ତୁ                               | CI ବ୍ୟାପକ ସଙ୍କେତ ପ୍ରଦାନ କରେ                                   |
+| --------------------------------------------------------------- | ---------------------------------------------------------- |
+| ଉପରୋକ୍ତ ପ୍ରତ୍ୟକ୍ଷ ଆଚରଣ ପରୀକ୍ଷା ଏବଂ ବର୍ଗ ଗେଟ୍ଗୁଡ଼ିକ                        | ଖଣ୍ଡିତ ସମ୍ପୂର୍ଣ୍ଣ ୟୁନିଟ୍ ସୁଇଟ୍ ଏବଂ କ୍ରମିକ ପରୀକ୍ଷାଗୁଡ଼ିକ                     |
+| `npm run lint`                                                  | Vitest ସୁଇଟ୍ଗୁଡ଼ିକ ଏବଂ କଭରେଜ୍/ଗୁଣବତ୍ତା ରାଚେଟ୍ଗୁଡ଼ିକ                    |
 | ପ୍ରଭାବିତ କଣ୍ଟ୍ରାକ୍ଟ ଆବଶ୍ୟକ କଲେ ମାତ୍ର ଟାଇପ୍ ଯାଞ୍ଚ କିମ୍ବା ବିଲ୍ଡ୍                | ପ୍ରଡକ୍ସନ୍ ବିଲ୍ଡ୍, ସୁରକ୍ଷା, ଡକ୍ୟୁମେଣ୍ଟେସନ୍, ନିର୍ଭରଶୀଳତା ଏବଂ PR-ନୀତି ଗେଟ୍ଗୁଡ଼ିକ |
 | ସ୍ୱୟଂଚାଳନ ଆଚରଣକୁ ପ୍ରମାଣ କରିପାରୁ ନଥିଲେ ମାତ୍ର ହସ୍ତଚାଳିତ ଇଣ୍ଟରାକ୍ସନ୍/ଲାଇଭ୍ ଯାଞ୍ଚ | ୱର୍କଫ୍ଲୋ ଦ୍ୱାରା ବିନ୍ୟାସିତ କ୍ରସ୍-ଜବ୍ ଇଣ୍ଟିଗ୍ରେସନ୍ ଏବଂ ପ୍ଲାଟଫର୍ମ ଯାଞ୍ଚଗୁଡ଼ିକ    |
 

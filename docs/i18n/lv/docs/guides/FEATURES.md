@@ -10,38 +10,38 @@ Vizuāls ceļvedis uz katru OmniRoute informācijas paneļa sadaļu.
 
 ---
 
-## ✨ v3.8.0 svarīgākie jaunumi
+## ✨ v3.8.0 svarīgākie punkti
 
-Cikls v3.7.x → v3.8.0 pievienoja automātisko maršrutēšanu bez konfigurācijas, jaunus nodrošinātājus, OAuth plūsmas, uzlabotu noturību un daudz bagātīgāku CLI pieredzi. Tālāk norādītas galvenās funkcijas — pilna informācija pieejama tālāk dokumentā un saistītajās specifikācijās.
+V3.7.x → v3.8.0 cikls pievienoja nulles konfigurācijas automātisko maršrutēšanu, jaunus pakalpojumu sniedzējus, OAuth plūsmas, dziļāku noturību un daudz bagātāku CLI pieredzi. Virsraksta funkcijas zem — Pilna informācija atrodama dokumentā un saistītajās specifikācijās.
 
-- 🤖 **Auto Combo / automātiskā maršrutēšana bez konfigurācijas** — izmantojiet prefiksus `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Darbību nodrošina 16 faktoru vērtēšanas dzinis un 6 rūpīgi atlasītas **režīmu pakotnes** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code nodrošinātājs** (#2199) — pirmās klases reģistrācija ar modeļu katalogu un kvotas uzskaiti
-- 🆕 **Z.AI nodrošinātājs** — jauns nodrošinātājs ar bezmaksas līmeni un kvotas marķējumiem
-- 🎬 **KIE multivides paplašinājums** — paplašināts katalogs, tostarp video ģenerēšanas modeļi
-- 🔐 **Devin autentifikācija** — Desktop importē esošu Devin API atslēgu; CLI izmanto vietējos `devin auth login` akreditācijas datus
-- 🆓 **8 jauni bezmaksas nodrošinātāji** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifestiem atbilstoša līmeņu maršrutēšana W1–W4** — nodrošinātāju manifesti nosaka svērto līmeņu atlasi
-- 🎨 **Pilnīga Cursor OpenAI saderība** — rīku izsaukumi, straumēšana un sesiju pārvaldība no sākuma līdz beigām
-- 📊 **Cursor Pro plāna lietojums** — kvotas un cikla dati tiek parādīti nodrošinātāju ierobežojumu informācijas panelī
-- ⚡ **Pakalpojumu līmeņu sadalījums / Codex ātrā līmeņa analītika** — patēriņa pārskatāmība katram līmenim
-- 📌 **Sesijai piesaistīta maršrutēšana** — Codex sesijas starp pagriezieniem tiek piesaistītas vienam un tam pašam kontam
-- 🔊 **Inworld TTS uzlabojumi** — balss katalogi, straumēšana un latentuma uzlabojumi
-- 🔑 **Kiro bezgalvenes autentifikācija** — pieteikšanās, izmantojot vietējo `kiro-cli` SQLite krātuvi, bez pārlūkprogrammas
-- 📉 **DeepSeek kvotas un ierobežojumu pārraudzība** — dienas/mēneša lietojums pieejams informācijas panelī
-- 🔄 **Atiestatīšanu ņemoša maršrutēšanas stratēģija** — kombinācijas tagad dod priekšroku kontiem, kuru kvotas logs tiks atiestatīts visdrīzāk
-- ⏱️ **`fallbackDelayMs`** un **dinamiska rīku ierobežojumu noteikšana** — precīzāks atkāpšanās laiks + katra nodrošinātāja rīku skaita ierobežojumi
-- 🔧 **Fona režīma degradācija (Responses API)** — ja augšupējais pakalpojums neatbalsta fona aptauju, sistēma pārslēdzas uz sinhrono režīmu ar strukturētu brīdinājumu
-- 🚦 **429 kļūdu klasifikācija katram nodrošinātājam** + `useUpstream429BreakerHints` pārslēgs — precīzāka slēdža darbība, izmantojot augšupējā pakalpojuma ātruma ierobežojumu norādes
-- 🩺 **Modeļu atdzišanas informācijas panelis** — skatiet katra modeļa bloķēšanu un manuāli atkārtoti iespējojiet to lietotāja saskarnē
-- 🔒 **MITM dinamiska Linux sertifikātu noteikšana** — darbojas Debian/Ubuntu, Fedora/RHEL, Arch un citos distributīvos
-- 💻 **CLI uzlabojumu komplekts** — vairāk nekā 20 komandas, tostarp `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Qdrant iegulšanas modeļu atklāšana** — automātiska vektoru krātuves modeļa pārbaude
-- 🔑 **API Keys / Bearer keys ar `manage` tvērumu** — administrēšanas darbības var programmatiski veikt, izmantojot API
-- 🏥 **Kombinācijas mērķu darbspējas analītika** + **strukturēts kombināciju veidotājs** — katra mērķa darbspējas dati un lietotāja saskarnes veidotājs `(provider, model, connection)` soļu izveidei
-- 🤝 **GitLab Duo OAuth nodrošinātājs** — pieteikšanās ar GitLab akreditācijas datiem
-- 🧠 **Reasoning Replay Cache** — pamatojuma izsekojumu hibrīda saglabāšana atmiņā un SQLite
+- 🤖** Auto Combo / Zero-config automātiskā maršrutēšana** — izmantojiet prefiksus `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. To nodrošina 16 faktoru vērtēšanas dzinējs, un 6 faktori ir atlasīti** režīmu pakotnes** (piegādājiet ātri, ietaupiet izmaksas, vispirms kvalitāte, draudzīgs bezsaistē, vispirms uzticamība, haosa režīms)
+- 🆕** Komandu koda nodrošinātājs** (#2199) — pirmās klases reģistrācija ar modeļu katalogu un kvotu izsekošanu
+- 🆕** Z.AI nodrošinātājs** — jauns bezmaksas līmeņa nodrošinātājs ar kvotu etiķetēm
+- 🎬**KIE mediju paplašināšana** — paplašinātais katalogs, tostarp video paaudzes modeļi
+- 🔐**Devin autentifikācija** — Desktop importē esošu Devin API atslēgu; CLI izmanto vietējos `devin auth login` akreditācijas datus
+- 🆓** 8 jauni bezmaksas pakalpojumu sniedzēji** — LLM7, Lepton, UncloseAI, BazaarLink, pabeigšanas, Enally, FreeTheAi, komandas kods
+- 🎯** Manifesta-aware līmeņa maršrutēšana W1–W4** — sniedzējs parāda diska svērtā līmeņa atlasi
+- 🎨**Cursor pilna OpenAI paritāte** — rīku izsaukumi, straumēšana, sesiju pārvaldība no gala līdz galam
+- 📊**Cursor Pro plāna izmantošana** — kvotu un ciklu dati tika parādīti pakalpojumu sniedzēju ierobežojumu informācijas panelī
+- ⚡** Pakalpojuma līmeņa sadalījums / Codex ātra līmeņa analīze** — patēriņa redzamība katrā līmenī
+- 📌** Sesijas fiksētā maršrutēšana** — Codex sesijas tiek piespraustas vienam kontam starp pagriezieniem
+- 🔊** Iekšzemes TTS uzlabojumi** — balss katalogi, straumēšanas un latentuma uzlabojumi
+- 🔑**Kiro bezgalvu auth** — pieteikšanās, izmantojot vietējo `kiro-cli` SQLite veikalu, nav nepieciešama pārlūkprogramma
+- 📉**DeepSeek kvotu un limitu uzraudzība** — daily/monthly lietojums ir redzams, izmantojot informācijas paneli
+- 🔄** Reset-aware maršrutēšanas stratēģija** — kombinācijas tagad dod priekšroku kontiem, kuru kvotas logs tiek atiestatīts ātrāk
+- ⏱️**`fallbackDelayMs`** un** dinamiska instrumentu ierobežojumu noteikšana** — precīzāks atkāpšanās laiks + katram pakalpojumu sniedzējam rīku skaita ierobežojumi
+- 🔧** Fona režīma pasliktināšanās (Responses API)** — atmet `background: true` un atbild sinhroni, kad pieprasījums tiek cauri tērzēšanas pabeigšanai, un reģistrē brīdinājumu
+- 🚦** Pakalpojumu sniedzēja 429 klasifikācija** + `useUpstream429BreakerHints` pārslēgt — precīzāku slēdža darbību, izmantojot augšupvērsto ātruma ierobežojuma ieteikumus
+- 🩺** Modeļa atdzišanas informācijas panelis** — novērojiet katra modeļa bloķēšanu un manuāli atkārtoti iespējojiet no UI
+- 🔒**MITM dinamiskā Linux sertifikātu noteikšana** — darbojas Debian/Ubuntu, Fedora/RHEL, Arch un citos izplatījumos
+- 💻**CLI uzlabošanas komplekts** — 20 + komandas, tostarp `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant iegulšanas modeļa atklāšana** — automātiskā vektoru veikala modeļa zonde
+- 🔑**API atslēgas / nesēja atslēgas ar `manage` tvērumu** — programmatiski veic administratora darbības, izmantojot API
+- 🏥** Kombinētā mērķa veselības analīze** +** strukturēts kombināciju veidotājs** — per-mērķa veselības un UI celtnieks `(provider, model, connection)` pakāpienu montāžai
+- 🤝**GitLab Duo OAuth nodrošinātājs** — pieteikšanās ar GitLab akreditācijas datiem
+- 🧠** Sprieduma atkārtošanas kešatmiņa** — hibrīds atmiņā + SQLite argumentācijas pēdu noturība
 
-📚 **Saistītā dokumentācija:** [Skills Framework](../frameworks/SKILLS.md) · [Memory System](../frameworks/MEMORY.md) · [Cloud Agents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Saistītie dokumenti:** [Prasmju ietvars](../frameworks/SKILLS.md) · [Atmiņas sistēma](../frameworks/MEMORY.md) · [Mākoņa aģenti](../frameworks/CLOUD_AGENT.md) · [Tīmekļa aizķeres](../frameworks/WEBHOOKS.md) · [Spriedumu atkārtošanas kešatmiņa](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Reāllaika uzraudzība: darbspējas laiks, atmiņa, versija, latentuma procentil
 
 ---
 
-## 🎮 Modeļu izmēģinājuma vide _(v2.0.9+)_
+## 🎮 modeļu rotaļu laukums _(v2.0.9 +)_
 
-Testējiet jebkuru modeli tieši vadības panelī. Atlasiet nodrošinātāju, modeli un galapunktu, rakstiet uzvednes ar Monaco Editor, straumējiet atbildes reāllaikā, pārtrauciet straumi tās laikā un skatiet laika mērījumus.
+Pārbaudiet jebkuru modeli tieši no informācijas paneļa. Atlasiet pakalpojumu sniedzēju, modeli un galapunktu, rakstiet uzvednes, izmantojot Monako redaktoru, straumējiet atbildes reāllaikā, pārtrauciet straumes vidū un skatiet laika metriku.
+
+### Priekšskatiet vietējo failu
+
+Atvērt** Playground → priekšskatījuma fails** informācijas paneļa laidienā, kurā ir ietverts skatītājs. Pārlūkprogramma nolasa tikai jūsu atlasīto failu. Priekšskatot to, tas nekad netiek nosūtīts pakalpojumu sniedzējam un netiek pievienots pieprasījumam. Nav nepieciešams papildu pakalpojums vai piekļuve vietējam direktorijam.
+
+- Atveriet ZIP mapi un atlasiet dalībnieku, lai to pārbaudītu. Skatītājs akceptē līdz 8 MiB vienā arhīvā, 256 ierakstus, 2 MiB vienam dalībniekam, 16 MiB kopējo deklarēto paplašināšanu un maksimālo 100 reižu saspiešanas pakāpi. Var atvērt vienu ligzdotu arhīvu. Šifrēti, sadalīti, ZIP64, bojāti vai nedroši arhīvi netiek atbalstīti.
+- Pārslēgties starp** Tabula** un** Avots** CSV un TSV failiem. Abi skati ir tikai lasāmi. Teksta failos ir jāizmanto UTF-8 vai UTF-16 ar baitu secības atzīmi UTF-16.
+- Markdown izmantojiet** Rediģēt** , tad** Saglabājiet kopiju** . Kopijā tiek saglabāts oriģinālais kodējums, baitu secības atzīme un esošās rindu galotnes. Jaunās rindās tiek izmantota pirmā rindiņa, kas beidzas failā. Priekšskatījums pārbauda kopiju, pirms izvēlaties galamērķi. Ierobežojums ir 262 144 UTF-16 koda vienības, skaitot CRLF kā divas. Ja pārlūkprogramma sāk lejupielādi, pirms melnraksta atmešanas pārbaudiet lejupielādēto kopiju. Ja saglabāšana ir atcelta vai neizdevās, oriģināls un jūsu labojums paliek neskarts. Paliek tikai Markdown skatīšanas preference. Notīriet vietnes lokālās krātuves atslēgu `omniroute.playground.markdown-view` lai atiestatītu šo preferenci.
+- PDF un HTML parāda meklējamo, atlasāmo tekstu. Skatītājs izlaiž aktīvo saturu un iegulto multividi. PDF priekšskatījumi ir ierobežoti līdz 80 lappusēm un 500 000 rakstzīmēm. Tikai attēlu skenēšanai nepieciešams ārējs skatītājs. Aizveriet priekšskatījumu, lai atbrīvotu failu.
+
+### Skatīt tīmekļa attēlu atsauces
+
+In** Rotaļu laukums → API** , atlasiet** Atbildes** , jūsu modeli un autorizēto savienojumu. Izmantojiet attēlu meklēšanu tikai tad, ja izvēlētais maršruts to atbalsta. Redaktors neiespējo meklēšanu automātiski. Pakalpojumu sniedzējs var iekasēt maksu par meklēšanu. Atbalstītam pieprasījumam saglabājiet savu esošo modeli un ievadi un izmantojiet šos [dokumentētos laukus](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Virs neapstrādātās atbildes tiek parādītas attēlu saites, pieejamie paraksti un avota lapas. Saites atvēršana sazinās ar šo vietni. Tikai teksta maršruts var neatgriezt attēlus. Noņemiet attēla opcijas un rezultātus, lai pārtrauktu to pieprasīšanu. Attēlu ievadei ar īpaši pieprasītu `original` detaļu informācijas panelis ziņo par citu informāciju, kad pakalpojumu sniedzējs identificē to pašu ievadi un ziņo par izmaiņām. Bez šiem pierādījumiem faktiskā detaļa joprojām nav zināma. Neviena funkcija nenosaka, ko atbalsta konkrēts abonements.
 
 ---
 

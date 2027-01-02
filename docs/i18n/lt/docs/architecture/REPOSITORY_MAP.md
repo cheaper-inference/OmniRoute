@@ -75,7 +75,7 @@ Visi sekami failai saugyklos šaknyje (`git ls-files | grep -v /`), sugrupuoti p
 | Failas      | Tikslas                                                                                            |
 | ----------- | -------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Vienas tiesos šaltinis kiekvienam AI asistentui: susitarimai, kokybiški vartai, griežtos taisyklės |
-| `CLAUDE.md` | Claude Code specifinės deltos; importuoja `AGENTS.md`                                              |
+| `CLAUDE.md` | Claude Code– specifinės deltos; importuoja `AGENTS.md`                                             |
 | `GEMINI.md` | Dvyniams būdingos deltos; rodo atgal į `AGENTS.md`                                                 |
 
 Šalia juose aprašomo kodo taip pat yra įdėtieji vadovai: `open-sse/services/AGENTS.md` ir `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Visi sekami failai saugyklos šaknyje (`git ls-files | grep -v /`), sugrupuoti p
 | `eslint.complexity.config.mjs`            | Atskira konfigūracija su tik pagrindiniu `complexity` + `max-lines-per-function` (naudojama atliekant bandymus) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier taisyklės ir išimtys                                                                                   |
 | `.editorconfig`                           | Numatytieji redaktoriaus nustatymai (2 tarpų įtrauka)                                                           |
-| `.markdownlint.json`                      | Patariamasis sumažinimo pūkas (`npm run lint:md`)                                                               |
+| `.markdownlint.json`                      | Patariamasis žymėjimo pūkas (`npm run lint:md`), failai, kuriuos jis praleidžia `.markdownlint-cli2.jsonc`      |
 | `.vale.ini`                               | Patariamoji prozos pūkelė (`npm run lint:prose`), žodynas `.vale/`                                              |
 
 ### Testai, vertinimas ir aprėptis
@@ -265,11 +265,11 @@ Aukščiausio lygio moduliai, kuriuos verta žinoti:
 | Kelias                | Tikslas                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                               |
-| `db/migrations/`      | Sunumeruotos, idempotentinės `.sql` migracijos (rašymo metu 291 failai; `check-migration-numbering.mjs` saugos numeracija) |
+| `db/migrations/`      | Sunumeruotos, idempotentinės `.sql` migracijos (rašymo metu 291 failas; `check-migration-numbering.mjs` saugos numeracija) |
 | `db/migrationRunner/` | Migracijos bėgikas                                                                                                         |
 | `db/adapters/`        | SQLite tvarkyklės adapteriai (better-sqlite3, mazgas:sqlite, bun:sqlite, sql.js)                                           |
 | `db/repositories/`    | SQLite saugyklos diegimas (kombinacijos, žaidimų aikštelės išankstiniai nustatymai, maršruto parinkimo konfigūracija)      |
-| `db/<domain>.ts`      | Apie 231 domeno moduliai (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai  |
+| `db/<domain>.ts`      | Apie 231 domeno modulis (tiekėjai, deriniai, apiKeys, nustatymai, naudojimas ir kt.) — visada importuoja juos tiesiogiai   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -557,11 +557,12 @@ Visa matrica: `CONTRIBUTING.md` → „Vykdomi testai“ ir [COVERAGE_PLAN.md](.
 
 ## `deploy/` — Kubernetes
 
-| Kelias                                             | Tikslas                                                                                                            |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `deploy/helm/omniroute/`                           | Vairo diagrama (`Chart.yaml`, `values.yaml`, diegimo, aptarnavimo, įėjimo, PVC, slaptumo, konfigūracijos šablonai) |
-| `deploy/kubernetes/base/`                          | Kustomize bazė (vardų erdvė, diegimas, paslauga, PVC, konfigūracijos žemėlapis, `secret.example.yaml`)             |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Konkrečių grupių perdangos (įėjimas, saugojimo klasė, ištekliai, zondai)                                           |
+| Kelias                                             | Tikslas                                                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Vairo diagrama (`Chart.yaml`, `values.yaml`, diegimo, aptarnavimo, įėjimo, PVC, slaptumo, konfigūracijos šablonai)       |
+| `deploy/kubernetes/base/`                          | Kustomize bazė (vardų sritis, diegimas, paslauga, PVC, konfigūracijos žemėlapis, tinklo politika, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Konkrečių grupių perdangos (saugyklos klasė, ištekliai, zondai)                                                          |
+| `deploy/kubernetes/components/`                    | Pasirinkite „Ingress“, skirtą „ingress-nginx“ arba „Traefik“, kiekvienas su savo NetworkPolicy leisti taisykle           |
 
 Žr. [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

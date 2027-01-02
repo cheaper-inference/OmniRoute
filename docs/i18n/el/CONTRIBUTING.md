@@ -170,7 +170,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -216,7 +216,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 - `npm run test:coverage` διαγράφει `coverage/` πριν εκτελέσει `c8`. Μετρά την κάλυψη πηγής για τη δοκιμαστική σουίτα κύριας μονάδας, εξαιρεί `tests/**` και περιλαμβάνει `open-sse/**`.
 - Οι σημαίες `--check-coverage` του επιβάλλουν 60% statements/lines/functions/branches. Αυτό είναι το απόλυτο κατώτατο όριο του Hard Rule 9 στο [`AGENTS.md`](../../../AGENTS.md), όχι η μπάρα που αποφασίζει ένα αίτημα έλξης.
-- Η μπάρα αποκλεισμού είναι η καστάνια κάλυψης: οι μετρήσεις `coverage.*` στο [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), κρίνονται από το CI** Κάλυψη** έλεγχος. Διαβάστε τις τρέχουσες τιμές από αυτό το αρχείο, όχι από ένα έγγραφο: η έκδοση τις σφίγγει με `npm run quality:ratchet -- --update`. Ένα τρέξιμο που περνάει το 60% όροφο μπορεί να αποτύχει στην καστάνια.
+- Η μπάρα αποκλεισμού είναι η καστάνια κάλυψης: οι μετρήσεις `coverage.*` στο [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), κρίνονται από το CI** Κάλυψη** έλεγχος. Διαβάστε τις τρέχουσες τιμές από αυτό το αρχείο, όχι από ένα έγγραφο: η έκδοση τις σφίγγει με `npm run quality:ratchet -- --update`. Ένα τρέξιμο που περνάει το 60% πάτωμα μπορεί να αποτύχει στην καστάνια.
 - Σε ένα τυπικό μηχάνημα ανάπτυξης το μονολιθικό `npm run test:coverage` μπορεί να μην τελειώσει. Ολόκληρη η σουίτα γράφει δεκάδες gigabyte ακατέργαστης κάλυψης V8 και `c8` διπλώνει όλη στο τέλος της εκτέλεσης. CI δεν το τρέχει έτσι. Κάθε θραύσμα μονάδας διπλώνει τη δική του κάλυψη και η εργασία Κάλυψη συνδυάζει τα αποτελέσματα του θραύσματος σε μία αναφορά ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ενότητες "Κάλυψη μονάδας: συγχωνεύεται ανά θραύσμα" και "Η καστάνια κάλυψης τρέχει σε `test-coverage`").
 - Για να διαβάσετε το αποτέλεσμα που αποφασίζει ένα αίτημα έλξης, ανοίξτε το** Κάλυψη** έλεγχος. Η σύνοψη εργασίας περιέχει την αναφορά κάλυψης και το αποτέλεσμα καστάνιας και το τεχνούργημα `coverage-report` περιέχει `coverage-summary.json` και `coverage-report.md`. Η εργασία εκτελείται μόνο όταν κάθε θραύσμα μονάδας έτρεξε και πέρασε. Σε ένα πρόχειρο αίτημα έλξης, σε ένα αίτημα έλξης το CI ταξινομείται ως χωρίς αλλαγές κώδικα ή μετά από ένα κόκκινο θραύσμα,** Κάλυψη** εμφανίζεται ως παραλειφθέν, χωρίς περίληψη ή τεχνούργημα. Σε ένα αίτημα έλξης χωρίς πρόχειρο που αλλάζει τον κώδικα και άνοιξε από έναν κλάδο αυτού του αποθετηρίου, το**PR Σχόλιο Κάλυψης** η θέση εργασίας δημοσιεύει την αναφορά ως σχόλιο. Όταν το Coverage δεν εκτελέστηκε, αυτό το σχόλιο λέει ότι το τεχνούργημα κάλυψης δεν ήταν διαθέσιμο.
 - Εάν ένα PR αλλάξει τον κωδικό παραγωγής σε `src/`, `open-sse/`, `electron/` ή `bin/`, πρέπει να προσθέσει ή να ενημερώσει αυτοματοποιημένες δοκιμές στο ίδιο PR
@@ -226,9 +226,9 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### Απαιτήσεις αιτήματος έλξης
 
-Πριν ανοίξετε ένα PR, χρησιμοποιήστε το [Χρυσό Μονοπάτι Συνεισφοράς](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) για να εκτελέσετε τον εστιασμένο βρόχο για αυτό που αλλάξατε. Η σουίτα πλήρους μονάδας (μοιρασμένη σε CI, βλ. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, το δάπεδο κάλυψης και η καστάνια (βλ. "Σημειώσεις κάλυψης" παραπάνω) και η έκδοση παραγωγής είναι ευθύνη της CI— η τοπική εκτέλεση τους δεν προσθέτει σήμα ότι οι έλεγχοι PR δεν θα σας δώσουν ήδη και σε μικρότερα μηχανήματα μπορεί να κορεστεί ο κεντρικός υπολογιστής (#8084
+Πριν ανοίξετε ένα PR, χρησιμοποιήστε το [Χρυσό μονοπάτι της Συνεισφοράς](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) για να εκτελέσετε τον εστιασμένο βρόχο για αυτό που αλλάξατε. Η σουίτα πλήρους μονάδας (μοιρασμένη σε CI, βλ. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, το δάπεδο κάλυψης και η καστάνια (βλ. "Σημειώσεις κάλυψης" παραπάνω) και η έκδοση παραγωγής είναι ευθύνη της CI— η τοπική εκτέλεση τους δεν προσθέτει σήμα ότι οι έλεγχοι PR δεν θα σας δώσουν ήδη και σε μικρότερα μηχανήματα μπορεί να κορεστεί ο κεντρικός υπολογιστής (#8084
 
-- Εκτελέστε τα δοκιμαστικά αρχεία που καλύπτουν την αλλαγή σας: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Εκτελέστε τα δοκιμαστικά αρχεία που καλύπτουν την αλλαγή σας: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Εκτελέστε `npm run lint`
 - Συμπεριλάβετε ή ενημερώστε αυτοματοποιημένες δοκιμές στο ίδιο PR κάθε φορά που αλλάζει ο κώδικας παραγωγής
 - Σε αρχεία `node:test`, βάλτε κάθε `await` ανώτατου επιπέδου (όπως `await import(...)`) πριν από το πρώτο `test()` / `describe()`: κάτω από `--test-force-exit`, οι δοκιμές που έχουν καταχωρηθεί αφού δεν μπορούν ποτέ να εκτελεστούν αθόρυβα (#18045; επιβάλλεται από `npm run check:test-tla-order`)
@@ -240,7 +240,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - Μεταφραστές παρόχου και μετατροπή μορφής
 - Περιορισμός ρυθμού, διακόπτης κυκλώματος και ελαστικότητα
 - Σημασιολογική κρυφή μνήμη, ανικανότητα, παρακολούθηση προόδου
-- Λειτουργίες και σχήμα βάσης δεδομένων (21 ενότητες DB )
+- Λειτουργίες βάσης δεδομένων και σχήμα
 - ροές OAuth και έλεγχος ταυτότητας
 - επικύρωση τελικού σημείου API (Zod v4)
 - Εργαλεία διακομιστή MCP και επιβολή εύρους
@@ -292,7 +292,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -310,7 +310,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -402,7 +402,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Ανοίξτε το PR και προσθέστε `Closes #<issue>` στην περιγραφή του.

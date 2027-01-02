@@ -780,21 +780,20 @@ Hanya → Binciken farko na CORS → Tabbatar da jiki (Zod) → Tantancewa (extr
 
 ---
 
-## Kayan Aikin MCP (8)
+## kayan aiki MCP (8)
 
-An yi rijistarsu a cikin `open-sse/mcp-server/` tare da kayan aikin da ake da su. An iyakance su ƙarƙashin
-izinin `gamification`.
+Rajista in [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Yin rajista yana bayyana `read:gamification` don kayan aikin karantawa da `write:gamification` don canja wuri da gayyata ƙirƙira. `?` yana yin alamar shigarwar da za a iya tsallakewa.
 
-| Kayan Aiki                 | Bayani                                         | Tsarin Shigarwa              |           |
-| -------------------------- | ---------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Samu jadawalin jagoranci na iyaka/lokaci       | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Samu matsayin mai kira da maƙwabtansa          | `{ scope }`                  |
-| `gamification_profile`     | Samu taƙaitaccen XP, mataki, take, da jere     | `{}`                         |
-| `gamification_badges`      | Jera bajojin da aka samu ko duk ma’anoninsu    | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Aika token ga wani mai amfani                  | `{ to, amount }`             |
-| `gamification_invite`      | Ƙirƙira ko jera lambobin gayyata               | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Jera ko haɗa sabar al’umma                     | `{ action, token? }`         |
-| `gamification_anomalies`   | Duba rahotannin rashin daidaito (izinin admin) | `{ limit?, since? }`         |
+| Kayan aiki                 | Bayani                                                            | Tsarin shigarwa                                                                                                    |
+| -------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `gamification_leaderboard` | Samo kimar allon jagora don iyaka                                 | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; tsoho `global`), `limit?` (lamba, 1–100; tsoho 50) |
+| `gamification_rank`        | Sami darajar maɓalli na API a cikin iyakar allo                   | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; tsoho `global`)               |
+| `gamification_profile`     | Sami XP, matakin, take, daki-daki da baji don maɓallin API        | `apiKeyId` (zaure)                                                                                                 |
+| `gamification_badges`      | Jera ma'anar ma'anar lamba ko alamun da aka samu don maɓallin API | `apiKeyId?` (string), `category?` (string)                                                                         |
+| `gamification_transfer`    | Canja wurin alamu tsakanin maɓallan API                           | `fromApiKeyId` (kirtani), `toApiKeyId` (kirtani), `amount` (tabbatacciyar lamba), `reason?` (string)               |
+| `gamification_invite`      | Ƙirƙiri alamar gayyata don haɗin uwar garken                      | `apiKeyId` (string), `serverUrl?` (string), `maxUses?` (tabbatacciyar lamba; tsoho 1)                              |
+| `gamification_servers`     | Jerin sabobin al'umma da aka haɗa                                 | `{}`                                                                                                               |
+| `gamification_anomalies`   | Samun alamar aikin XP mara kyau (mai gudanarwa kawai)             | `{}`                                                                                                               |
 
 ---
 

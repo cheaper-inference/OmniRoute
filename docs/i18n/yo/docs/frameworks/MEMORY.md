@@ -430,45 +430,43 @@ pẹ̀lú Qdrant (`qdrantEnabled`, `qdrantHost`, `qdrantPort`,
 
 ## REST API
 
-Gbogbo endpoint nílò ìfàṣẹ̀sí iṣàkóso (`requireManagementAuth`).
+Gbogbo awọn aaye ipari nilo ijẹrisi iṣakoso (`requireManagementAuth`).
 
-### Àwọn endpoint ìrántí pàtàkì (tó ti wà tẹ́lẹ̀ + tí a ṣe àfikún sí)
+### Awọn aaye ipari iranti mojuto (imudojuiwọn + tẹlẹ)
 
-| Ọ̀nà      | Path                 | Àpèjúwe                                                                                                                                                                                        |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Àtòjọ tó ní pagination pẹ̀lú àwọn filter: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Ìdáhùn ní `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`           |
-| `POST`   | `/api/memory`        | Ṣẹ̀dá àkọsílẹ̀ (tí Zod fọwọ́sí: `content`, `key`, àti `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt` tí kò pọn dandan). Ó pe `createMemory()` tó máa ń ṣe upsert lórí `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Gba àkọsílẹ̀ kan ṣoṣo nípasẹ̀ UUID                                                                                                                                                               |
-| `PUT`    | `/api/memory/[id]`   | Ṣe àfikún sí àwọn field àkọsílẹ̀ (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Ó tún máa ń mú vector bára mu bí orísun embedding bá wà.                                |
-| `DELETE` | `/api/memory/[id]`   | Pa àkọsílẹ̀ kan rẹ́; ó tún máa ń pa á rẹ́ láti inú `vec_memories` (D15) àti Qdrant bí ó bá ṣeé ṣe tó. Ó dá 404 padà bí kò bá sí.                                                                  |
-| `GET`    | `/api/memory/health` | Ó ṣiṣẹ́ `verifyExtractionPipeline("health-check")` — ìdánwò àyíká-kíkún ṣẹ̀dá→ṣe àtòjọ→parẹ́. Ó dá `{working, latencyMs, error?}` padà                                                            |
+| Ọna      | Ona                  | Apejuwe                                                                                                                                                                                                                                                                                                |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/memory`        | Akojọ paginated pẹlu awọn asẹ: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Idahun pẹlu `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                           |
+| `POST`   | `/api/memory`        | Ṣẹda titẹsi (Zod-fọwọsi: `content`, `key`, `type` iyan, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Awọn ipe `createMemory()` eyi ti o mu soke lori `(apiKeyId, key)`                                                                                                                           |
+| `GET`    | `/api/memory/[id]`   | Mu titẹsi ẹyọkan nipasẹ UUID                                                                                                                                                                                                                                                                           |
+| `PUT`    | `/api/memory/[id]`   | Ṣe imudojuiwọn awọn aaye titẹsi (`type`, `key`, `content`, `metadata`, `apiKeyId`). ara: `MemoryUpdatePutSchema`. Tun muuṣiṣẹpọ fekito ti orisun ifisinu ba wa. Pada 400 nigbati `apiKeyId` kii ṣe bọtini ti o wa tẹlẹ, ati 409 nigbati `apiKeyId` tuntun tabi `key` ba iranti miiran ti bọtini kanna. |
+| `DELETE` | `/api/memory/[id]`   | Pa ohun titẹ sii; tun paarẹ lati `vec_memories` (D15) ati Qdrant ti o dara ju-akitiyan. Pada 404 nigbati o padanu.                                                                                                                                                                                     |
+| `GET`    | `/api/memory/health` | Ṣiṣe `verifyExtractionPipeline("health-check")` — irin-ajo iyipo ṣẹda akojọ →→ paarẹ. Pada `{working, latencyMs, error?}`                                                                                                                                                                              |
 
-### Àwọn endpoint tuntun fún ẹ́ńjìnnì ìrántí (ètò 21)
+### Awọn aaye ipari ẹrọ iranti tuntun (ero 21)
 
-| Ọ̀nà    | Path                              | Àpèjúwe                                                                                                                                                                                  |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Ìdánwò láìṣe àyípadà fún `retrieveMemories` — ó dá àwọn èsì tó wà ní ipò padà pẹ̀lú score, tier, àti tokens. Body: `RetrievePreviewSchema`. KÒ fi ìrántí sínú ètò tàbí ṣe àyípadà sí wọn. |
-| `GET`  | `/api/memory/embedding-providers` | Ó ṣe àtòjọ àwọn provider pẹ̀lú àwọn model embedding, ní fífi hàn èyí tó ní API key tí a ti ṣètò.                                                                                          |
-| `GET`  | `/api/memory/engine-status`       | Ó dá ipò ẹ́ńjìnnì kíkún padà: keyword tier, ìpinnu embedding, àwọn ìṣirò ibi ìpamọ́ vector, ìlera Qdrant, àti àtòjọ rerank. Ìrísí: `MemoryEngineStatusSchema`.                             |
-| `POST` | `/api/memory/summarize`           | Bẹ̀rẹ̀ ìṣókí ìrántí pẹ̀lú ọwọ́. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Ó dá `{candidates, tokensSaved}` padà.                                               |
-| `POST` | `/api/memory/reindex`             | Bẹ̀rẹ̀ vector reindex fún àwọn ìrántí tó ní `needs_reindex=1`. Body: `MemoryReindexSchema` (`force`). Ó dá `{started, pending}` padà.                                                      |
+| Ọna    | Ona                               | Apejuwe                                                                                                                                                              |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Ṣiṣe-gbigbẹ ti `retrieveMemories` — da awọn abajade ipo pada pẹlu Dimegilio, ipele, awọn ami. ara: `RetrievePreviewSchema`. Ṣe NOT abẹrẹ tabi ṣe atunṣe awọn iranti. |
+| `GET`  | `/api/memory/embedding-providers` | Ṣe atokọ awọn olupese pẹlu awọn awoṣe ifibọ, nfihan eyiti o ni bọtini API ti a tunto.                                                                                |
+| `GET`  | `/api/memory/engine-status`       | Pada ipo ẹrọ ni kikun pada: ipele koko, ipinnu ifisinu, awọn iṣiro ile itaja vector, ilera Qdrant, atunto atunto. Apẹrẹ: `MemoryEngineStatusSchema`.                 |
+| `POST` | `/api/memory/summarize`           | Pẹlu ọwọ ma nfa idipọ iranti. Ara: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Pada `{candidates, tokensSaved}`.                               |
+| `POST` | `/api/memory/reindex`             | Atunyẹwo fekito okunfa fun awọn iranti pẹlu `needs_reindex=1`. Ara: `MemoryReindexSchema` (`force`). da `{started, pending}` pada.                                   |
 
-### Àwọn endpoint ètò
+### Awọn opin awọn eto
 
-| Ọ̀nà    | Path                                    | Àpèjúwe                                                                                                         |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` tó ti di ìwọ̀n kan lọ́wọ́lọ́wọ́ (àwọn field tuntun 7 + ti àtijọ́)                            |
-| `PUT`  | `/api/settings/memory`                  | Ṣe àfikún sí field èyíkéyìí láti inú `MemorySettingsExtendedSchema` (àpapọ̀ field 12)                            |
-| `GET`  | `/api/settings/qdrant`                  | Àwọn ètò Qdrant lọ́wọ́lọ́wọ́ (`QdrantSettingsSchema`)                                                               |
-| `PUT`  | `/api/settings/qdrant`                  | Ṣe àfikún sí àwọn ètò Qdrant. Body: `QdrantSettingsUpdateSchema`. `apiKey` = okùn òfo máa ń yọ kọ́kọ́rọ́ náà kúrò. |
-| `GET`  | `/api/settings/qdrant/health`           | Ìdánwò bóyá instance Qdrant tí a ṣètò ṣì ń ṣiṣẹ́. Ó dá `QdrantHealthResultSchema` padà.                          |
-| `POST` | `/api/settings/qdrant/search`           | Ìdánwò semantic search lórí Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                               |
-| `POST` | `/api/settings/qdrant/cleanup`          | Yọ àwọn point Qdrant fún àwọn ìrántí tó ti parí / tó ti pẹ́.                                                     |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Ṣe àtòjọ àwọn model embedding tó wà fún Qdrant.                                                                 |
+| Ọna    | Ona                                     | Apejuwe                                                                                                 |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` ti o ṣe deede lọwọlọwọ (awọn aaye 7 tuntun + julọ)                             |
+| `PUT`  | `/api/settings/memory`                  | Ṣe imudojuiwọn eyikeyi aaye lati `MemorySettingsExtendedSchema` (awọn aaye lapapọ 12)                   |
+| `GET`  | `/api/settings/qdrant`                  | Eto Qdrant lọwọlọwọ (`QdrantSettingsSchema`)                                                            |
+| `PUT`  | `/api/settings/qdrant`                  | Ṣe imudojuiwọn awọn eto Qdrant. Ara: `QdrantSettingsUpdateSchema`. `apiKey` = sofo okun yọ bọtini kuro. |
+| `GET`  | `/api/settings/qdrant/health`           | Iwadii igbesi aye lodi si apẹẹrẹ Qdrant ti a tunto. da `QdrantHealthResultSchema` pada.                 |
+| `POST` | `/api/settings/qdrant/search`           | Idanwo wiwa atunmọ lodi si Qdrant. Ara: `QdrantSearchSchema` (`query`, `topK`).                         |
+| `POST` | `/api/settings/qdrant/cleanup`          | Yọ awọn aaye Qdrant kuro fun awọn iranti ti o ti pari / atijọ.                                          |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Ṣe atokọ awọn awoṣe ifibọ ti o wa fun Qdrant.                                                           |
 
-Query àtòjọ `/api/memory` ń ṣe àtìlẹ́yìn fún pagination tó dá lórí `page`
-(`parsePaginationParams`) **tàbí** `offset` tààrà — nígbà tí `offset` bá wà, òun
-ló máa ní ààyò, a ó sì ṣírò `page` kan láti inú rẹ̀ fún ìrísí ìdáhùn náà.
+Ibeere akojọ `/api/memory` ṣe atilẹyin boya `page` -based pagination (`parsePaginationParams`)** tabi** raw `offset` — nigbati `offset` ba wa o gba iṣaaju ati pe `page` ti o nii ṣe iṣiro fun apẹrẹ idahun.
 
 ## Àwọn Irinṣẹ́ MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -489,45 +487,39 @@ metadata?}` → ń fi `createMemory()` yí ká. Ó gba kìkì àwọn irú canon
 
 Wo [MCP-SERVER.md](./MCP-SERVER.md) fún àwọn àlàyé nípa ìgbékalẹ̀ ìrìnnà àti ìwọ̀n ààyè.
 
-## Dasibodu (Studio Ìrántí)
+## Dasibodu (Itumọ Iranti)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` ti di **Studio onítábù mẹ́ta** báyìí:
+`src/app/(dashboard)/dashboard/memory/page.tsx` ni bayi a** 3-taabu Studio** :
 
-### Tábù: Àwọn Ìrántí
+### Taabu: Awọn iranti
 
-- Káàdì àlàyé èrò (àlàyé "Bí ó ṣe ń ṣiṣẹ́" tí a lè ká pọ̀).
-- Àkójọ àkókò-gidi, ìṣàwárí, àti pípín ojú-ewé (ìdádúró 300 ms).
-- Ajọ irú (`factual` / `episodic` / `procedural` / `semantic` / gbogbo rẹ̀).
-- Fọ́ọ̀mù agbejáde láti ṣàfikún ìrántí (bọ́tìnnì, àkóónú, irú).
-- Àtúnṣe lórí ìlà (bọ́tìnnì pẹ́ńsù → `PUT /api/memory/[id]`).
-- Piparẹ́ fún ìlà kọ̀ọ̀kan (pẹ̀lú àpótí ìmúdájú).
-- Gbé JSON ojú-ewé lọ́wọ́lọ́wọ́ jáde; gbé JSON wọlé nípasẹ̀ olùyan fáìlì.
-- Àwọn káàdì ìṣirò: `totalEntries`, `tokensUsed`, `hitRate`.
-- Bọ́tìnnì "Ṣe àwọn ti àtijọ́ ní ṣókí" → `POST /api/memory/summarize` (ìdánwò láìṣe àyípadà kọ́kọ́
-  máa fi iye olùdíje hàn, lẹ́yìn náà ó máa béèrè ìmúdájú).
-- Dọ́ọ̀tì ìlera aláwọ̀ ewé/pupa tí `GET /api/memory/health` ń darí.
+- Kaadi ero (collapsible "Bawo ni o ṣiṣẹ" alaye).
+- Akojọ akoko gidi, wiwa, ati pagination (debounced 300 ms).
+- Iru àlẹmọ (`factual` / `episodic` / `procedural` / `semantic` / gbogbo).
+- Modal iranti afikun (bọtini, akoonu, iru).
+- Ṣatunkọ inline (bọtini ikọwe → `PUT /api/memory/[id]`).
+- Bọtini "Firanṣẹ bọtini" lori awọn iranti ti ko si bọtini API ti o wa tẹlẹ ti o ni (`PUT /api/memory/[id]` pẹlu `apiKeyId`).
+- Parẹ ni ọna kan (pẹlu ajọṣọ ifẹsẹmulẹ).
+- JSON okeere ti oju-iwe lọwọlọwọ; JSON gbe wọle nipasẹ oluyan faili.
+- Awọn kaadi iṣiro: `totalEntries`, `tokensUsed`, `hitRate`.
+- Bọtini “Iwapọ atijọ” → `POST /api/memory/summarize` (iṣiṣẹ gbigbẹ akọkọ fihan iye oludije, lẹhinna jẹrisi).
+- Aami ilera green/red ti o wa nipasẹ `GET /api/memory/health`.
 
-### Tábù: Pápá Ìdánwò
+### Taabu: ibi isereile
 
-- Ààyè ìbéèrè + olùyan ọ̀nà (Gẹ́gẹ́ Bí Ó Ṣe Jẹ́ / Ìtumọ̀ / Àpapọ̀) + ìṣúná token.
-- "Ṣe Àfarawé" → `POST /api/memory/retrieve-preview` — ń fi àwọn èsì tó wà ní ipò hàn pẹ̀lú
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Páńẹ́lì ìpinnu tó ń fi orísun embedding / ibi ìtọ́jú vector tí a lò hàn àti
-  bóyá a lo ọ̀nà àfẹ́yìntì.
+- Ibeere igbewọle + nwon.Mirza selector (Gangan / atunmọ / arabara) + tokini isuna.
+- "Ṣafarawe" → `POST /api/memory/retrieve-preview` — ṣe afihan awọn abajade ipo pẹlu `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Ipinnu ipinnu ti nfihan iru orisun ifibọ / ile itaja fekito ti a lo ati boya ipadasẹhin kan waye.
 
-### Tábù: Ẹ́ńjìnnì
+### Taabu: Enjini
 
-- Páńẹ́lì ipò ẹ́ńjìnnì (àmì keyword FTS5, àmì embedding, àmì ibi ìtọ́jú vector,
-  àmì ìlera Qdrant, àmì rerank).
-- Bọ́tìnnì "Tún Ṣe Ìtọ́ka Nísinsìnyí" → `POST /api/memory/reindex`.
-- Olùyan orísun embedding (auto / remote / static / transformers + àwọn bọ́tìnnì tan/pà).
-- Káàdì àtòjọ Qdrant (bọ́tìnnì tan/pà, host/port/collection/key, dán ìsopọ̀ wò,
-  dán ìṣàwárí semantic wò, ìmọ́tótó).
-- Káàdì àtòjọ rerank (bọ́tìnnì tan/pà, olùyan provider/model).
+- nronu ipo engine (Koko FTS5 chirún, ifibọ ërún, vector itaja ërún, Qdrant ilera ërún, rerank chip).
+- "Reindex Bayi" bọtini → `POST /api/memory/reindex`.
+- Oluṣayan orisun ifibọ (laifọwọyi / latọna jijin / aimi / awọn oluyipada + toggles).
+- Qdrant konfigi kaadi (jeki toggle, host/port/collection/key, igbeyewo asopọ, atunmọ search igbeyewo, afọmọ).
+- Rerank konfigi kaadi (jeki toggle, provider/model selector).
 
-Àwọn àtòjọ Ìrántí àti Qdrant tún wà lábẹ́
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) fún
-ojúlé àtòjọ àgbáyé/àtijọ́.
+Awọn eto iranti ati Qdrant tun n gbe labẹ `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) fun dada awọn eto legacy/global.
 
 ## Ìpamọ́ Káṣì
 

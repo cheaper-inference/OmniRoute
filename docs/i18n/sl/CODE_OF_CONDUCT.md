@@ -62,9 +62,9 @@ predstavnika na spletnem ali dogodku v živo.
 
 ## Izvrševanje
 
-Primere zlorabe, nadlegovanja ali kako drugače nesprejemljivega vedenja lahko prijavite vodjem skupnosti, ki so odgovorni za uveljavljanje, tako da odprete zasebno varnostno svetovanje na
+Primere zlorabe, nadlegovanja ali kako drugače nesprejemljivega vedenja lahko prijavite vodjem skupnosti, ki so odgovorni za uveljavljanje, tako da odprete svetovalnico za zasebno varnost na
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ali tako, da vzdrževalcu pošljete e-pošto na diegosouza.pw@outlook.com. Za varnostno občutljive incidente glejte [`SECURITY.md`](SECURITY.md). Vse pritožbe bodo pregledane in preiskane hitro in pošteno.
+ali po e-pošti vzdrževalca na <diegosouza.pw@outlook.com>. Za varnostno občutljive incidente glejte [`SECURITY.md`](SECURITY.md). Vse pritožbe bodo pregledane in preiskane hitro in pošteno.
 
 Vsi voditelji skupnosti so dolžni spoštovati zasebnost in varnost prijavitelja kakršnega koli incidenta.
 
@@ -114,17 +114,15 @@ posameznika ali agresijo do skupin posameznikov oziroma njihovim omalovaževanje
 **Posledica**: Trajna prepoved kakršne koli javne interakcije znotraj
 skupnosti.
 
-## Navedba vira
+## Pripisovanje
 
-Ta kodeks ravnanja je prilagojen po [Contributor Covenant][homepage],
-različici 2.1, ki je na voljo na naslovu
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Ta kodeks ravnanja je prilagojen z [Contributor Covenant][homepage], različica 2.1, ki je na voljo na
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Smernice glede vpliva na skupnost so nastale po navdihu [Mozilline lestvice za
-uveljavljanje kodeksa ravnanja](https://github.com/mozilla/diversity).
+Smernice za vpliv na skupnost so bile navdihnjene z [lestvico uveljavljanja Mozillinega kodeksa ravnanja](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[domača stran]: https://www.contributor-covenant.org
 
-Odgovore na pogosta vprašanja o tem kodeksu ravnanja najdete v razdelku s pogostimi vprašanji na naslovu
-https://www.contributor-covenant.org/faq. Prevodi so na voljo na naslovu
-https://www.contributor-covenant.org/translations.
+Za odgovore na pogosta vprašanja o tem kodeksu ravnanja glejte FAQ na
+<https://www.contributor-covenant.org/faq>. Prevodi so na voljo na
+<https://www.contributor-covenant.org/translations>.

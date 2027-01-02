@@ -259,7 +259,7 @@ Feed 主机会回答这些请求。只需要目录。
 
 ## 星解锁
 
-feed 的`GET /health`报告`starGate`和`mode` （`off`或`enforce`）和`enforceAfter` （时间戳或`null`）。仅当 feed 服务器将`mode`设置为`enforce`并且已达到任何`enforceAfter`时间戳时，访问才会更改。将`enforceAfter`设置为`null`后，立即开始执行。
+feed 的`GET /health`报告`starGate`和`mode` （`off`或`enforce`）和`enforceAfter` （时间戳或`null`）。仅当 feed 服务器将`mode`设置为`enforce`且已达到任何`enforceAfter`时间戳时，访问才会更改。将`enforceAfter`设置为`null`后，立即开始执行。
 
 一旦强制执行开始，实时目录更新、促销、优惠和英特尔都需要在[OmniRoute GitHub存储库](https://github.com/cheaper-inference/OmniRoute)上加星。公共页面、目录总数和方法、推荐和饲料健康是开放的，没有星级。发布目录也仍然可用。路由、 `/v1/models`和`auto`使用发布目录。
 
@@ -268,6 +268,8 @@ feed 的`GET /health`报告`starGate`和`mode` （`off`或`enforce`）和`enforc
 1. 选择**使用GitHub解锁**当解锁卡出现时，在雷达或免费套餐仪表板上。在终端中，运行`omniroute radar star`。
 2. 在[github.com/login/device](https://github.com/login/device)输入显示的代码并对设备进行授权。 GitHub设备流不请求OAuth范围。
 3. OmniRoute将令牌发送到 Radar feed 服务器。雷达检查您的星星并返回签名的通行证。检查成功并启用同步后，仪表板会重试同步。如果雷达找不到星星，请为存储库加注星标并选择**再次检查**或者使用`--recheck`来重用存储的令牌。
+
+当最后`GET /health`将`mode`报告为`off`时，不需要星号。 `omniroute radar star`和`--recheck`如此说并以代码 0 退出，无需GitHub登录或向 Radar 发出请求。
 
 OmniRoute调用`POST https://github.com/login/device/code`请求代码，并调用`POST https://github.com/login/oauth/access_token`轮询令牌。 Radar 在其源服务器上处理存储库星级检查。在同步期间， OmniRoute会尝试在即将到期或 feed 报告已过期后续订通行证。
 
@@ -298,6 +300,8 @@ OmniRoute将通行证、 GitHub令牌、登录名和通行证过期时间存储�
 | `POST`   | `/api/radar/star/poll`    | 轮询授权并验证星星。       |
 | `POST`   | `/api/radar/star/recheck` | 使用保存的令牌验证星星。   |
 | `DELETE` | `/api/radar/star`         | 清除已保存的授权。         |
+
+当最后报告的`mode`是`off`，`start`和`recheck`使用代码`star_not_required`回答`409`。
 
 ---
 

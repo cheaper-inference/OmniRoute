@@ -45,9 +45,9 @@ Wannan Ƙa'idar Ɗabi'a tana aiki a duk wuraren al'umma, kuma tana aiki yayin da
 
 ## tilastawa
 
-Ana iya ba da rahoton abubuwan cin zarafi, cin zarafi, ko kuma halayen da ba za a yarda da su ba ga shugabannin al'umma da ke da alhakin aiwatarwa ta hanyar buɗe shawarwarin tsaro na sirri a
+Ana iya ba da rahoton abubuwan cin zarafi, cin zarafi, ko kuma halayen da ba a yarda da su ba ga shugabannin al'umma da ke da alhakin aiwatarwa ta hanyar buɗe shawarwarin tsaro na sirri a
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ko ta hanyar aika imel ɗin mai kula a diegosouza.pw@outlook.com. Don abubuwan da ke da nasaba da tsaro, duba [`SECURITY.md`](SECURITY.md). Za a sake duba duk korafe-korafen kuma a bincika cikin gaggawa da adalci.
+ko ta hanyar aika imel a <diegosouza.pw@outlook.com>. Don abubuwan da suka faru na tsaro, duba [`SECURITY.md`](SECURITY.md). Za a sake duba duk korafe-korafen kuma a bincika cikin gaggawa da adalci.
 
 Wajibi ne duk shugabannin al'umma su mutunta keɓantawa da tsaro na mai ba da rahoton duk wani abin da ya faru.
 
@@ -79,16 +79,15 @@ Shugabannin al'umma za su bi waɗannan Jagororin Tasirin Al'umma wajen tantance 
 
 **Sakamako**: Dakatarwa ta dindindin daga kowace irin mu'amala ta jama'a a cikin al'umma.
 
-## Asali
+## Dalili
 
-An daidaita wannan Ƙa'idar Ɗabi'a daga [Contributor Covenant][homepage],
-version 2.1, wanda ake samu a
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+An daidaita wannan ka'idar da'a daga [Contributor Covenant][homepage], sigar 2.1, da ake samu a
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-An samo wahayi ga Jagororin Tasirin Al'umma daga [matakan aiwatar da ƙa'idar ɗabi'a na Mozilla](https://github.com/mozilla/diversity).
+Jagororin Tasirin Al'umma sun sami wahayi ta hanyar [ƙa'idar aiwatar da ƙa'idar Mozilla](https://github.com/mozilla/diversity).
 
 [homepage]: https://www.contributor-covenant.org
 
-Don samun amsoshin tambayoyin da aka fi yi game da wannan Ƙa'idar Ɗabi'a, duba FAQ a
-https://www.contributor-covenant.org/faq. Ana samun fassarori a
-https://www.contributor-covenant.org/translations.
+Don amsoshin tambayoyin gama-gari game da wannan ka'ida, duba FAQ a
+<https://www.contributor-covenant.org/faq>. Akwai fassarori a
+<https://www.contributor-covenant.org/translations>.

@@ -25,16 +25,16 @@
 
 ---
 
-## 1. Διαμόρφωση του VM
+## 1. Διαμορφώστε το VM
 
-### 1.1 Δημιουργία του instance
+### 1.1 Δημιουργήστε το παράδειγμα
 
-Στον πάροχο VPS της προτίμησής σας:
+Στον πάροχο VPS που προτιμάτε:
 
 - Επιλέξτε Ubuntu 24.04 LTS
-- Επιλέξτε το ελάχιστο πλάνο (1 vCPU / 1 GB RAM)
-- Ορίστε ισχυρό κωδικό root ή διαμορφώστε κλειδί SSH
-- Σημειώστε τη **δημόσια IP** (π.χ., `203.0.113.10`)
+- Επιλέξτε το ελάχιστο σχέδιο (1 vCPU / 1 GB RAM)
+- Ορίστε έναν ισχυρό κωδικό πρόσβασης root ή διαμορφώστε το κλειδί SSH
+- Σημειώστε το** δημόσιο IP** (π.χ. `203.0.113.10`)
 
 ### 1.2 Σύνδεση μέσω SSH
 
@@ -42,19 +42,19 @@
 ssh root@203.0.113.10
 ```
 
-### 1.3 Ενημέρωση του συστήματος
+### 1.3 Ενημερώστε το σύστημα
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Εγκατάσταση Docker
+### 1.4 Εγκαταστήστε Docker
 
 ```bash
-# Εγκατάσταση εξαρτήσεων
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Προσθήκη επίσημου αποθετηρίου Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Εγκατάσταση nginx
+### 1.5 Εγκαταστήστε το nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Διαμόρφωση Τείχους Προστασίας (UFW)
+### 1.6 Διαμόρφωση τείχους προστασίας (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (ανακατεύθυνση)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Συμβουλή**: Για μέγιστη ασφάλεια, περιορίστε τις θύρες 80 και 443 μόνο σε IPs του Cloudflare. Δείτε την ενότητα [Προηγμένη Ασφάλεια](#advanced-security).
+> **Ακρο** : Για μέγιστη ασφάλεια, περιορίστε τις θύρες 80 και 443 μόνο σε Cloudflare IPs. Η ενότητα [Advanced Security](#6-advanced-security) διαμορφώνει τις αξιόπιστες διευθύνσεις διακομιστή μεσολάβησης στο nginx, αλλά δεν περιορίζει την πρόσβαση σε αυτές τις θύρες. Εφαρμόστε αυτόν τον περιορισμό του τείχους προστασίας ξεχωριστά.
 
 ---
 

@@ -4,16 +4,11 @@
 
 ---
 
-OmniRoute durchsucht Fehlerantworten von Upstream-Anbietern nach Signalen, die darauf hinweisen, dass ein Anbieter-**Konto dauerhaft unbrauchbar ist** (gesperrt / deaktiviert / wegen Verstößen gegen die Nutzungsbedingungen gesperrt), und versetzt die entsprechende Verbindung bei einem Treffer in einen **terminalen Zustand `banned`**, sodass sie nicht mehr für Anfragen ausgewählt wird. Dies wird über die Einstellungskarte **Sicherheit → Gesperrte Schlüsselwörter** konfiguriert („Zusätzliche Schlüsselwörter, die die Erkennung dauerhaft gesperrter Konten auslösen. Integrierte Schlüsselwörter gelten immer.“).
+OmniRoute durchsucht Upstream-Fehlerantworten nach Signalen, die auf einen Anbieter hinweisen** Das Konto ist dauerhaft tot** (gesperrt/deaktiviert/ToS-gesperrt) und verschiebt diese Verbindung bei Übereinstimmung in eine** Terminal- `banned`-Status** Daher wird es nicht mehr für Anfragen ausgewählt. Das ist es, was die** Einstellungen → Resilienz → Gesperrte Schlüsselwörter** Die Einstellungskarte konfiguriert („Zusätzliche Schlüsselwörter, die die Erkennung einer dauerhaften Kontosperrung auslösen. Integrierte Schlüsselwörter gelten immer.“).
 
-Diese Seite dokumentiert die integrierte Liste, den Erkennungsablauf, seinen Geltungsbereich, das sichere Hinzufügen benutzerdefinierter Schlüsselwörter und die Wiederherstellung einer als gesperrt markierten Verbindung. Der terminale Zustand selbst ist Teil des Resilienzmodells — siehe
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) („Terminale Zustände“).
+Auf dieser Seite werden die integrierte Liste, der Erkennungsablauf, sein Umfang, das sichere Hinzufügen benutzerdefinierter Schlüsselwörter und das Wiederherstellen einer markierten Verbindung dokumentiert. Der Endzustand selbst ist Teil des Resilienzmodells — siehe [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) („Terminalzustände“).
 
-**Maßgebliche Quelle:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-sowie `open-sse/services/errorClassifier.ts` für die nicht-terminale Verifizierungsklasse
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) und für
-den 403-Zweig, der sie verwendet.
+**Quelle der Wahrheit:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`) plus `open-sse/services/errorClassifier.ts` für die nicht-terminale Verifizierungsklasse (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) und für den 403-Zweig, der sie nutzt.
 
 ## Integrierte Schlüsselwörter
 
@@ -52,7 +47,9 @@ Hinweis: gängige vorübergehende Ausdrücke wie**`rate limit`** / `429` werden 
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -63,73 +60,40 @@ upstream error response
 ```
 
 - Das Spiel ist ein** Teilzeichenfolge ohne Berücksichtigung der Groß- und Kleinschreibung** Suchen Sie nach der Antwort** Körper** (`isAccountDeactivated`, `accountFallback.ts`).
-- Die permanente `banned` -Terminalisierung feuert bei jedem HTTP -Status auf einen verbotenen Signalkörper** außer 408, 429 und 5xx** (Ein vorübergehender Status, der nur eine Verbotsphrase zitiert, ist kein Verbot), über `markAccountUnavailable` → `checkFallbackError`. Je schmaler**`deactivated`** Die Bezeichnung (`isActive=false` wenn die Verbindung keine freien API -Schlüssel hat) wird vom Inline- `chatCore.ts` Pfad geschrieben**HTTP 401 / 403** (klassifiziert über `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Beachten Sie, dass der `markAccountUnavailable()` Pfad einen _anderen_ Terminalstatus — schreibt**`expired`** — für dasselbe `ACCOUNT_DEACTIVATED` Signal (über `resolveTerminalConnectionStatus`), sodass derselbe Ban entweder als `deactivated` oder `expired` angezeigt werden kann, je nachdem, welcher Pfad die Antwort verarbeitet hat. (Der ältere Codekommentar lautet „Wenn ein 401-Körper diese Zeichenfolgen enthält“, — was das aktuelle Verhalten unterschätzt.)
-- Eine `banned` -Verbindung wird überall dort von der Auswahl ausgeschlossen, wo Terminalstatus gefiltert werden (`isTerminalConnectionStatus`, Combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- A** eingebaut** Stichwort zählt nur in den eigenen Worten des Anbieters. Eine HTML-Seite stammt von einem Proxy oder einem CDN vor dem Anbieter, es handelt sich also nicht um ein Urteil. Ein Schlüsselwort, bei dem der Fehler nur zwischen Anführungszeichen wiederholt wird (`Unknown value: '...'`), ist ebenfalls keins.** Brauch** Schlüsselwörter haben keine Ausnahme.
+- Die permanente `banned`-Terminalisierung feuert bei jedem HTTP-Status auf einen verbotenen Signalkörper** außer 408, 429 und 5xx** (Ein vorübergehender Status, der nur eine Verbotsphrase zitiert, ist kein Verbot), über `markAccountUnavailable` → `checkFallbackError`. Je schmaler**`deactivated`** Die Beschriftung wird durch den Inline- `chatCore.ts` Pfad geschrieben**HTTP 401 / 403** (klassifiziert über `classifyProviderError` → `ACCOUNT_DEACTIVATED`), wenn die Verbindung keine freien API-Tasten hat und die obige Einstellung sie ausschaltet. Bei deaktivierter Einstellung oder außerhalb seines Gültigkeitsbereichs schreibt dieser Pfad `banned` und lässt `isActive` unverändert. Beachten Sie, dass der `markAccountUnavailable()` Pfad einen _anderen_ Terminalstatus — schreibt**`expired`** — für dasselbe `ACCOUNT_DEACTIVATED`-Signal (über `resolveTerminalConnectionStatus`), sodass derselbe Ban entweder als `deactivated` oder `expired` angezeigt werden kann, je nachdem, welcher Pfad die Antwort verarbeitet hat. (Der ältere Codekommentar sagt „wenn ein 401-Körper diese Zeichenfolgen enthält“ —, was das aktuelle Verhalten unterschätzt.)
+- Eine `banned`-Verbindung wird überall dort von der Auswahl ausgeschlossen, wo Terminalstatus gefiltert werden (`isTerminalConnectionStatus`, Combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Geltungsbereich — welche Anbieter geprüft werden
+## Scope — welche Anbieter gescannt werden
 
-**Alle Anbieter.** Die Prüfung wird in der generischen Fehlerbehandlungspipeline ausgeführt,
-die jede fehlgeschlagene Upstream-Anfrage durchläuft — sie ist **nicht** auf
-OAuth-/Abonnement-Scraper beschränkt. Der daraus resultierende Endzustand gilt pro
-**Verbindung**, nicht pro Anbieter.
+**Alle Anbieter.** In der generischen Fehlerbehandlungspipeline wird überprüft, ob jede fehlgeschlagene Upstream-Anfrage über — fließt** nicht** auf OAuth/subscription Schaber beschränkt. Der resultierende Endzustand ist pro** Verbindung** , nicht pro Anbieter.
 
-Allerdings sind die integrierten _Zeichenfolgen_ auf Abonnement-/OAuth-Anbieter
-mit einem realen Sperrrisiko ausgerichtet (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity). Ein API-Schlüssel-Anbieter löst die Erkennung nur dann aus, wenn sein Fehlertext
-buchstäblich eine der Teilzeichenfolgen enthält.
+Allerdings sind die integrierten _Strings_ auf subscription/OAuth-Anbieter mit echtem Ban-Risiko ausgerichtet (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Ein API-Schlüsselanbieter löst den Detektor nur aus, wenn sein Fehlertext buchstäblich einen der Teilstrings enthält.
 
-`autoDisableBannedScope` (`all` | `subscription`, Standardwert `all`) steuert, ob
-bei einem Treffer zusätzlich `isActive=false` gesetzt wird. `subscription` bezeichnet
-anmeldungsbasierte Zugänge (kostenpflichtige Abonnements und kostenlose Konten,
-einschließlich Web-Cookie-Sitzungen). Für vorausbezahlte API-Schlüssel wird weiterhin
-`testStatus=banned` erfasst, sie verbleiben jedoch im Routing-Pool. Das dauerhafte
-Design sieht eine Überschreibung pro Anbieter und pro Konto vor; die globale
-Enumeration ist die erste Ausbaustufe.
+`autoDisableBannedScope` (`all` | `subscription`, Standard `all`) steuert, ob eine Übereinstimmung auch `isActive=false` umdreht. `subscription` steht für Sitzplätze im Login-Stil (kostenpflichtige Abonnements und kostenlose Konten, einschließlich Web-Cookie-Sitzungen). Es zeichnet weiterhin `testStatus=banned` für Prepaid- API-Schlüssel auf, belässt sie jedoch im Routing-Pool. Das dauerhafte Design ist eine Überschreibung pro Anbieter und pro Konto; Die globale Aufzählung ist der erste Schnitt.
 
-## Benutzerdefinierte Schlüsselwörter für Sperren
+Wenn `autoDisableBannedAccounts` deaktiviert ist (Standardeinstellung) oder sich außerhalb des Bereichs befindet, behält ein abgelehntes Konto `isActive=true` bei. Es erhält immer noch kein Datenverkehr, da allein der `banned`-Status es von der Auswahl ausschließt und der regelmäßige Test der Berechtigungsnachweise ihn überspringt: Ein bestandener Berechtigungstest beweist nicht, dass der Upstream die Ablehnung aufgehoben hat. Die Hintergrundjobs, die den Upstream selbst aufrufen (Modellsynchronisierung, Modellzustandsprüfung, Kontingent-Pings und Wakeups, Zurücksetzen von Credits, tägliches Einchecken), überspringen ebenfalls ein `banned` Konto. Eine Token-Aktualisierung, ein fehlgeschlagener Verbindungstest oder eine neue Abklingzeit ersetzen nicht den `banned` Status eines Kontos, das aktiv blieb.
 
-Fügen Sie Schlüsselwörter unter **Sicherheit → Schlüsselwörter für Sperren** hinzu oder entfernen Sie sie
-(dauerhaft als globale Einstellung `customBannedSignals` über
-`PATCH /api/settings` gespeichert). Sie werden der integrierten Liste **hinzugefügt** —
-sie ersetzen sie niemals — und werden beim Speichern (sowie beim Start) über
-`setCustomBannedSignals()` ohne Neustart neu geladen. Jedes Schlüsselwort ist auf
-200 Zeichen begrenzt; für die Länge des Arrays gibt es keine Begrenzung.
+## Benutzerdefinierte gesperrte Schlüsselwörter
 
-**⚠ Risiko falsch positiver Treffer — wählen Sie spezifische Formulierungen.**
-Die Erkennung führt einen einfachen Teilzeichenfolgenabgleich mit dem gesamten Antworttext
-durch, und ein Treffer ist **dauerhaft** (1 Jahr Abkühlzeit, manuelle Wiederherstellung).
-Ein zu allgemeines Schlüsselwort kann eine vollkommen funktionsfähige Verbindung sperren:
+Fügen Sie Schlüsselwörter hinzu oder entfernen Sie sie** Einstellungen → Resilienz → Gesperrte Schlüsselwörter** (wird über `PATCH /api/settings` als globale `customBannedSignals` Einstellung beibehalten). Sie sind** hinzugefügt** Die integrierte Liste — ersetzt niemals — und lädt beim Speichern (und beim Start) über `setCustomBannedSignals()` im laufenden Betrieb neu. Jedes Schlüsselwort ist auf 200 Zeichen begrenzt; Es gibt keine Begrenzung der Array-Länge.
 
-- **Schlecht:** `quota`, `limit`, `error`, `denied` — kommen in vielen vorübergehenden Fehlern vor.
-- **Gut:** vollständige Sperrmeldungen, z. B. `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Falsch-positives Risiko — Wählen Sie bestimmte Ausdrücke.** Bei der Erkennung handelt es sich um eine rohe Teilzeichenfolgenübereinstimmung mit dem gesamten Antworttext, und eine Übereinstimmung ist dies** dauerhaft** (1 Jahr Abklingzeit, manuelle Wiederherstellung). Ein breites Schlüsselwort kann eine vollkommen gesunde Verbindung verhindern:
 
-Bevorzugen Sie die längste eindeutige Formulierung, die der Anbieter bei einer tatsächlichen
-Sperre zurückgibt. Beobachten Sie im Zweifelsfall zunächst `lastError` der Verbindung und
-fügen Sie anschließend den exakten Wortlaut hinzu.
+- **Schlecht:** `quota`, `limit`, `error`, `denied` — treten in vielen vorübergehenden Fehlern auf.
+- **Gut:** vollständige Verbotssätze, z. B. `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
+
+Bevorzugen Sie den längsten eindeutigen Satz, den der Anbieter bei einem echten Verbot zurückgibt. Schauen Sie sich im Zweifelsfall zunächst die `lastError` der Verbindung an und fügen Sie dann den genauen Wortlaut hinzu.
 
 ## Wiederherstellen einer markierten Verbindung
 
-Die Endzustände `banned` / `deactivated` werden **niemals automatisch wiederhergestellt**
-(sie sind vom proaktiven Wiederherstellungszyklus ausgeschlossen — nur Abkühlzeiten des
-Zustands `unavailable` werden selbstständig aufgehoben). Ein Administrator muss sie
-explizit zurücksetzen:
+Terminal- `banned` / `deactivated` Zustände** nie automatisch wiederherstellen** (Sie sind von der proaktiven Wiederherstellung ausgeschlossen — erholt sich nur von selbst `unavailable` Abklingzeiten.) Ein Bediener muss sie explizit löschen:
 
-1. **Verbindung erneut testen** — die Dashboard-Aktion **Test**
-   (`POST /api/providers/{id}/test`); eine erfolgreiche Prüfung setzt `testStatus`
-   auf `active` zurück und löscht die Fehlerfelder.
-2. **Erneut authentifizieren / Zugangsdaten bearbeiten** — führen Sie bei OAuth-Anbietern
-   den Anmelde-/Aktualisierungsablauf erneut aus; Routen zum Erstellen/Importieren von
-   Anbietern setzen `isActive = true`.
-3. **Verbindung erneut aktivieren** — falls die automatische Deaktivierung
-   `isActive = false` gesetzt hat (Geltungsbereich `all` oder `subscription` für eine
-   OAuth-/Cookie-/Sitzungsverbindung), aktivieren Sie sie nach der Behebung des
-   Kontoproblems wieder.
+1. **Testen Sie die Verbindung erneut** — das Armaturenbrett** Prüfen** Aktion (`POST /api/providers/{id}/test`); Bei einer erfolgreichen Prüfung wird `testStatus` auf `active` zurückgesetzt und die Fehlerfelder gelöscht.
+2. **Anmeldeinformationen erneut authentifizieren/bearbeiten** — für OAuth Anbieter, melden Sie sich erneut an; Speichern Sie für API-Schlüsselanbieter einen neuen Schlüssel. Anbieter create/import Routen festgelegt `isActive = true`. Durch eine Token-Aktualisierung allein wird ein Konto, das noch aktiv war, nicht gelöscht.
+3. **Aktivieren Sie die Verbindung erneut** Wenn — die automatische Deaktivierung `isActive = false` (Bereich `all` oder `subscription` für eine OAuth/cookie/session-Verbindung) aktiviert, schalten Sie es nach der Korrektur des Kontos wieder ein. Wenn das Konto aktiviert war, schalten Sie es aus und wieder ein. In beiden Fällen kann der Status beim nächsten regelmäßigen Anmeldeinformationstest gelöscht werden, außer bei Kimi-Coding-Konten, deren Ablehnungen durch keinen Verbindungstest gelöscht werden.
 
-Es gibt keine separate Schaltfläche „Sperrmarkierung löschen“ — die Wiederherstellung
-erfolgt durch erneutes Testen, erneute Authentifizierung oder erneute Aktivierung,
-entsprechend der allgemeinen Regel für Endzustände im
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+Es gibt keine separate Schaltfläche zum Löschen der Ban-Flagge. — Wiederherstellung erfolgt erneut testen, erneut authentifizieren oder erneut aktivieren, was der allgemeinen Terminalstatusregel in [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) entspricht.
 
 ## Isolierung von Prüfungen (Modell-Test-all)
 

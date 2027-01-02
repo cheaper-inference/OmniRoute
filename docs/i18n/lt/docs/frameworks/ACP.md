@@ -15,95 +15,64 @@ viešoji API procesams paleisti ar užklausoms pateikti. Vidinis
 
 ## Registruotos sutartys
 
-`config/cli-tools-manifest.json` yra pagrindinis integruotųjų paleidimo
-vykdomųjų failų, argumentų ir posistemės režimų informacijos šaltinis. Registras savo apibrėžtis
-išveda iš šio manifesto. Aptikimo rezultatai podėlyje saugomi 60 sekundžių.
+`config/cli-tools-manifest.json` yra tiesos šaltinis apie integruotus dvejetainius paleidimo failus, argumentus ir pagrindinius režimus. Registras gauna apibrėžimus iš to manifesto. Aptikimas talpykloje saugomas 60 sekundžių.
 
-- `acp`: pagal Gemini sutartį paleidžiama `gemini --experimental-acp` ir naudojamas
-  naujomis eilutėmis atskirtas ACP JSON-RPC per oficialų TypeScript SDK.
-- `stdio-adapter`: kitose registruotose sutartyse išlaikomas senesnis adapteris, kuris priima
-  įvestį naujomis eilutėmis ir pateikia išvestį per stdout. Dviejų sekundžių išvesties neveiklos laikotarpis užbaigia atsakymą.
-  Šis adapteris **nepatvirtina** savitojo ACP palaikymo šiose CLI priemonėse.
+- `acp`: Gemini sutartis paleidžiama `gemini --acp`. Atskiras Antigravity CLI įrašas (`agy`) patikrina `agy --version` ir paleidžia `agy acp`. Abu naudoja naujomis eilutėmis atskirtą ACP JSON-RPC per oficialų TypeScript SDK.
+- `stdio-adapter`: kitose registruotose sutartyse išlaikomas senas naujos eilutės įvesties, stdout išvesties adapteris. Dviejų sekundžių išėjimo tuščiosios eigos laikotarpis baigia atsakymą. Šis adapteris tai daro** ne** patvirtinti vietinį ACP palaikymą tiems CLIs.
 
-Gemini paleidimo žymą aprašo savo [CLI žinyne](https://geminicli.com/docs/cli/cli-reference/).
-Klientas naudoja [oficialų ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-inicijavimui, seansų kūrimui, užklausoms, pranešimams ir atšaukimui.
+Žr. oficialią [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) ir [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) paleidimo dokumentaciją. Klientas naudoja [oficialų ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) inicijavimui, seanso kūrimui, greitoms užklausoms, pranešimams ir atšaukimui.
 
-Pasirinktinių agentų apibrėžtys išlieka administratoriaus valdomomis paleidimo sutartimis.
-Vykdomojo failo ir argumentų registravimas suteikia tam procesui serverio naudotojo vietines
-vykdymo teises; registracija nėra smėlio dėžė. Versijos tikrinimo užklausose priimamas
-tik registruotas vykdomasis failas ir atpažinta versijos žyma.
+Tinkinto agento apibrėžimai išlieka administratoriaus valdomomis paleidimo sutartimis. Dvejetainės ir argumentų registravimas suteikia serverio vartotojo vietines vykdymo teises; registracija nėra smėlio dėžė. Versijų tyrimai priima tik registruotą vykdomąjį failą ir pripažintą versijos vėliavėlę.
 
-## Vidinė paleidimo API
+## Vidinis paleidimas API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Perduokite tik šiam agentui sąmoningai priskirtus teikėjo kintamuosius.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Paaiškink šį projektą", 120_000);
-  // Panaudokite atsakymą kviečiančiojoje programoje.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` vykdomąjį failą ir argumentus nustato pagal
-registruotą apibrėžtį. Vienintelės kviečiančiajam prieinamos parinktys yra `cwd` ir `env`; senoji
-`spawn(agentId, binary, args, env)` signatūra ir vykdomojo failo perrašymai yra
-atmetami. Ši tvarkyklė nepalaiko HTTP paleidimo sutarčių.
+`spawn(agentId, options)` išsprendžia vykdomąjį failą ir argumentus iš užregistruoto apibrėžimo ir priima `cwd` ir `env` kaip paleidimo parinktis. Patikimas programos kodas gali perduoti atskirą trečiąjį argumentą su `httpMcpServers` ir įrankio atnaujinimo atgalinį iškvietimą vietiniam seansui. Numatytoji dotacija tuščia. Agentas turi reklamuoti HTTP MCP palaikymą prieš gaudamas serverio deskriptorius `session/new`. Valdytojas fiksuoja dotaciją paleidimo metu ir naudoja tas pačias reikšmes kurdamas seansą. Antigravity paleidimas tokiai dotacijai naudoja `--process-per-session`.
 
-Antrinis procesas paveldi tas pačias operacinės sistemos, terminalo, lokalės ir sertifikatų
-leidžiamųjų sąrašo nuostatas kaip ir CLI paleidyklės. Serverio ar teikėjo paslaptys iš
-pirminio proceso aplinkos nekopijuojamos. Pasirinktai CLI priemonei reikalingi prisijungimo duomenys turi būti perduoti
-aiškiai arba pateikti naudojant pačios CLI priemonės vietinį autentifikavimą. Antrinis procesas
-vis tiek turi vietinio naudotojo failų sistemos teises ir gali skaityti savo konfigūraciją.
+Vaikas paveldi tą pačią operacinę sistemą, terminalą, lokalę ir sertifikatų leistinų sąrašą kaip ir CLI paleidimo priemonės. Server/provider paslaptys nėra nukopijuojamos iš pirminės aplinkos. Kredencialai, reikalingi pasirinktam CLI turi būti aiškiai perduoti arba pateikti per to CLI vietinį autentifikavimą. Vaikas vis dar turi vietinio vartotojo failų sistemos leidimus ir gali skaityti savo konfigūraciją.
 
-## Savasis gyvavimo ciklas ir apribojimai
+## Natūralus gyvavimo ciklas ir ribos
 
-1. Paleiskite registruotą vykdomąjį failą, inicijuokite ACP ir sukurkite seansą, kurio šaknis yra
-   pasirinktas darbinis katalogas. Inicijavimui taikomas dešimties sekundžių limitas.
-2. Pateikite užklausą ir rinkite tik tam seansui skirtus tekstinius pranešimus.
-   Užbaigimą nurodo užklausos RPC atsakymas, o ne stdout tylos laikotarpis.
-3. Naudokite vieną užklausos terminą, apimantį ir bet kokį neužbaigtą inicijavimą; numatytoji
-   trukmė yra 120 sekundžių. Lygiagrečios užklausos tame pačiame procese atmetamos.
-4. Pasibaigus savajai skirtajai trukmei, bandykite vykdyti `session/cancel` ir nutraukite procesą. Ribotas
-   100 ms laikotarpis leidžia išsiųsti pranešimą prieš nutraukiant procesą.
-5. Uždarykite transporto būseną ir pašalinkite seansą, kai inicijavimas nepavyksta,
-   ryšys uždaromas, procesas baigiamas arba kviečiantysis jį nutraukia.
+1. Sukurkite registruotą dvejetainį failą, inicijuokite ACP ir sukurkite seansą, įsišaknijusią pasirinktame darbiniame kataloge. Inicijuoti yra dešimties sekundžių riba.
+2. Pateikite raginimą ir rinkite tekstinius pranešimus tik apie tą seansą. `sendPromptResult` grąžina užfiksuotą tekstą ir priežastį, nurodytą savajame RPC atsakyme. `sendPrompt` grąžina bet kurios užpakalinės programos tekstą.
+3. Naudokite vieną greitą terminą, įskaitant bet kokį nebaigtą inicijavimą; numatytasis yra 120 sekundžių. Vienalaikiai raginimai tame pačiame procese atmetami.
+4. Pasibaigus vietiniam skirtajam laikui, pabandykite `session/cancel` ir nutraukite procesą. Apribotas 100 ms langas leidžia pranešimui išplauti prieš nutraukiant.
+5. Uždarykite transportavimo būseną ir pašalinkite seansą, kai inicijavimas nepavyksta, ryšys užsidaro, procesas baigiasi arba skambinantis asmuo jį nužudo.
 
-Įrankių leidimų užklausos atmetamos. Jokios failų sistemos ar terminalo kliento
-galimybės neskelbiamos. Šie apribojimai neizoliuoja paties antrinio vykdomojo failo
-smėlio dėžėje ir nepakeičia pačios CLI priemonės autorizavimo nuostatų.
+Įrankio leidimo užklausos atmetamos. Jokios failų sistemos ar terminalo kliento galimybės nėra reklamuojamos. Šie apribojimai nepakeičia paties antrinio dvejetainio failo arba nepakeičia paties CLI autorizacijos nustatymų.
 
-Tiek savajame tekste, tiek senesnėje stdout/stderr išvestyje išlaikoma daugiausia 1 MiB simbolių,
-paliekant naujausią išvestį su pranešimu apie sutrumpinimą. Atskiras savasis perdavimo
-kadras prieš SDK analizę ribojamas iki 2 MiB baitų. Buferiai nustatomi iš naujo kiekvienai užklausai.
+Tiek vietiniame tekste, tiek senajame stdout/stderr išlaikoma daugiausia 1 MiB simbolių, išsaugoma naujausia išvestis su sutrumpinimo pranešimu. Atskiras vietinis laidinis rėmelis ribojamas iki 2 MiB baitų prieš SDK analizę. Buferiai nustatomi iš naujo pagal raginimą.
 
-`kill(sessionId)` siunčia SIGTERM, o po penkių sekundžių – SIGKILL, jei procesas
-nebuvo baigtas. Pasibaigus senesnės užklausos skirtajai trukmei, klausytojai ir laikmačiai atlaisvinami, tačiau
-seansas paliekamas prieinamas kitai užklausai; baigę darbą kviečiantieji ir toliau privalo iškviesti
-`kill()` arba `killAll()`.
+`kill(sessionId)` siunčia SIGTERM, tada SIGKILL po penkių sekundžių, jei procesas nebuvo baigtas. Pasenę raginimo skirtis laikas atleidžia klausytojus ir laikmačius, bet palieka seansą prieinamą kitam raginimui; Baigę skambintojai lieka atsakingi už `kill()` arba `killAll()`.
 
-## Įvykiai ir tikrinimas
+## Renginiai ir apžiūra
 
-Tvarkyklė išsiunčia `stdout`, `stderr` ir `exit` įvykius, kiekvieną su `sessionId`.
-`sessionError` praneša apie išvalytą transporto klaidą. Suderinamumo `error`
-įvykis išsiunčiamas tik tada, kai turi prenumeratorių, todėl trūkstamas vykdomasis failas
-negali sukelti neapdorotos EventEmitter klaidos.
+Valdytojas skleidžia `stdout`, `stderr` ir `exit`, kiekvienas su `sessionId`. `sessionError` praneša apie dezinfekuotą transportavimo klaidą. Suderinamumo `error` įvykis siunčiamas tik tada, kai jis turi abonentą, todėl trūkstamas dvejetainis negali sukelti neapdorotos EventEmitter klaidos.
+
+Pasirenkamas įrankio atnaujinimo atgalinis skambutis stebi `tool_call` ir `tool_call_update` pranešimus apie dabartinį pradinės sesijos eigą. Kiekvienas naujinimas turi įrankio iškvietimą ID ir gali apimti rezultatų arba klaidų duomenis. Darbuotojas atlieka įrankio iškvietimą ir tiesiogiai gauna jo rezultatą. Laikykite visus pastebėtus naudingus krovinius kaip nepatikimus duomenis.
 
 - `getSession(sessionId)` grąžina valdomą seansą arba `undefined`.
-- `getActiveSessions()` neįtraukia sustabdytų ar stabdomų seansų.
-- `sendInput(sessionId, input)` pasiekiama tik aktyviam senesniam adapteriui;
-  savasis ACP atmeta neapdorotą įvestį, kad apsaugotų savo JSON-RPC srautą.
-- `killAll()` nutraukia visus to egzemplioriaus valdomus seansus.
+- `getActiveSessions()` neapima sustabdytų arba sustabdytų seansų.
+- `sendInput(sessionId, input)` galima tik naudojant seną adapterį; native ACP atmeta neapdorotą įvestį, kad apsaugotų savo JSON-RPC srautą.
+- `killAll()` nutraukia kiekvieną to egzemplioriaus valdomą seansą.
 
 ## Tikrinimo ribos
 

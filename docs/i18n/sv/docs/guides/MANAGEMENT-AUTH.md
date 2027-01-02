@@ -4,49 +4,55 @@
 
 ---
 
-OmniRoute har **fyra uppsättningar autentiseringsuppgifter** som kan auktorisera hanteringsrutter.
-De är inte utbytbara. Inference API-nycklar (`sk-…`) hanterar **inte** servern om de inte uttryckligen har beviljats `manage`- eller `admin`-omfattning.
+OmniRoute har** fyra legitimationsfamiljer** som kan auktorisera förvaltningsvägar. De är inte utbytbara. Inferens API-nycklar (`sk-…`) gör det** inte** hantera servern såvida de inte uttryckligen beviljats `manage` eller `admin` scope.
 
 Kanonisk implementering: `src/lib/api/requireManagementAuth.ts`.
 
-| Autentiseringsuppgift | Typisk form                         | Skapas var                                                 | Avsedd användning            | Hanteringskapacitet                                                                                      |
-| :-------------------- | :---------------------------------- | :--------------------------------------------------------- | :--------------------------- | :------------------------------------------------------------------------------------------------------- |
-| Dashboard JWT-session | `auth_token` cookie                 | Dashboard-inloggning                                       | Webbläsar-UI                 | Fullständig dashboard-hantering, med förbehåll för CSRF, lokalitet och regler för alltid-skyddade-rutter |
-| CLI maskin-ID-token   | intern / lokal                      | CLI-bootstrap (`omniroute` på samma maskin)                | Lokal CLI                    | Endast lokal hantering                                                                                   |
-| Omfattad åtkomsttoken | `oma_live_…`                        | **Inställningar → Åtkomsttoken** eller `omniroute connect` | Fjärr-CLI och hanterings-API | Måste uppfylla ruttenas nödvändiga `read`-, `write`- eller `admin`-omfattning                            |
-| Inference API-nyckel  | `sk-…` (och andra API-nyckelprefix) | **API-hanterare / API-nycklar**                            | `/v1/* inference`            | **Ingen** om inte nyckelns metadata inkluderar `manage` eller `admin`                                    |
+| Inloggningsuppgifter  | Typisk form                         | Skapat var                                                  | Avsedd användning            | Ledningsförmåga                                                                                                  |
+| --------------------- | ----------------------------------- | ----------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Dashboard JWT session | `auth_token` kaka                   | Inloggning på instrumentpanelen                             | Webbläsare UI                | Fullständig hantering av instrumentpanelen, med förbehåll för CSRF, lokalitet och regler för alltid skyddad rutt |
+| CLI maskin-id-token   | intern / lokal                      | CLI bootstrap (`omniroute` på samma maskin)                 | Lokal CLI                    | Endast lokal ledning                                                                                             |
+| Scoped Access Token   | `oma_live_…`                        | **Inställningar → Access Tokens** eller `omniroute connect` | Remote CLI och hantering API | Måste uppfylla ruttens obligatoriska `read`, `write` eller `admin` omfattning                                    |
+| Inferens API nyckel   | `sk-…` (och andra API-nyckelprefix) | **API Manager / API-nycklar**                               | `/v1/*` slutledning          | **Ingen** om inte nyckelmetadata inkluderar `manage` eller `admin`                                               |
 
-`oma_`-autentiseringsuppgifter är hanterings-/CLI-autentiseringsuppgifter. De är **inte** inference API-nycklar.
+`oma_`-uppgifter är management/CLI-uppgifter. Det är de** inte** inferens API nycklar.
 
-Om inloggning/API-nyckelautentisering är inaktiverad för servern, kan vissa hanteringsrutter acceptera oautentiserade anrop. Lokala och alltid-skyddade rutter tillämpar fortfarande sina egna regler. Att presentera en av dessa autentiseringsuppgifter är därför inte universellt obligatoriskt, och att inneha en är inte universellt tillräckligt utan den nödvändiga omfattningen och ruttlokaliteten.
+Om login/API-key auth är inaktiverat för servern kan vissa hanteringsvägar acceptera oautentiserade samtal. Enbart lokala och alltid skyddade rutter tillämpar fortfarande sina egna regler. Att uppvisa en av dessa referenser är därför inte universellt obligatoriskt, och det är inte universellt tillräckligt att ha en utan den nödvändiga omfattningen och ruttplatsen.
 
-Relaterat: [Fjärrläge](./REMOTE-MODE.md) (hur `oma_live_…` skapas för en fjärr-CLI).
+Relaterat: [Remote Mode](./REMOTE-MODE.md) (hur `oma_live_…` präglas för en fjärr- CLI).
 
 ---
 
-## Scope-matriser
+## Omfattningsmatriser
 
-API-nyckelhanterings-scopes och access-token-scopes är olika vokabulärer. MCP-verktygs-scopes är en tredje vokabulär, som kontrolleras med `scopeMatches` snarare än någon av funktionerna i tabellerna nedan. Jämförelse: [Tre scope-namnrymder](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API-nyckelhanteringsomfång och åtkomsttokenomfång är olika vokabulärer. MCP-verktygsomfång är en tredje vokabulär, kontrollerad med `scopeMatches` snarare än någon av funktionerna i tabellerna nedan. Sida vid sida: [Tre omfångsnamnområden](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Access Token-scopes (`oma_live_…`)
+### Access Token scopes (`oma_live_…`)
 
-| Scope   | Typiska operationer                                                                         |
-| ------- | ------------------------------------------------------------------------------------------- |
-| `read`  | List-/status-GET-anrop som tokenet har behörighet att se                                    |
-| `write` | Mutationer (skapa/uppdatera/radera) under admin-nivå                                        |
-| `admin` | Fullständig fjärr-CLI / anslutningstoken (standardvärden för lösenords-bootstrap finns här) |
+| Omfattning | Typiska operationer                                               |
+| ---------- | ----------------------------------------------------------------- |
+| `read`     | List/status GETs som token tillåts se                             |
+| `write`    | Mutationer (create/update/delete) under admin                     |
+| `admin`    | Full remote CLI / connect token (lösenord bootstrap standard här) |
 
-Ett token med `read` kan inte anropa en `write`-rutt. Form på körtidsmeddelande: `Access token scope '<have>' is insufficient; '<need>' required.`
+En token med `read` kan inte anropa en `write` rutt. Runtime meddelande form: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API-nyckelhanterings-scopes
+Dessa ändringar behöver `admin` (`src/server/authz/accessScopes.ts` har hela listan):
 
-| Scope    | Betydelse                                                               |
-| -------- | ----------------------------------------------------------------------- |
-| (ingen)  | Endast inferens. Hanteringsrutter returnerar 403.                       |
-| `manage` | Hanterings-API (samma grind som `requireManagementAuth` API-nyckelgren) |
-| `admin`  | Uppfyller även `hasManageScope` (behandlas som hanteringskapabel)       |
+- leverantörsanslutningar (`/api/providers`) och anpassade leverantörsnoder (`/api/provider-nodes`);
+- API nycklar (`/api/keys`);
+- CLI-konfiguration skriven på servervärden (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` och `backups`);
+- en ny adress för en proxy eller en loggexportdestination som behåller sina sparade autentiseringsuppgifter. Med `write` skickar du autentiseringsuppgifterna igen i samma begäran. Ett relä behåller alltid sin token, så en ny adress för den behöver `admin`.
 
-Aktivera `manage` på nyckeln i API Keys / API Manager UI. Återanvänd inte en chattklientnyckel för automatisering om du inte medvetet har beviljat det scopet.
+### API-nyckelhanteringsomfång
+
+| Omfattning | Menande                                                                   |
+| ---------- | ------------------------------------------------------------------------- |
+| (ingen)    | Endast slutledning. Förvaltningsrutter tillbaka 403.                      |
+| `manage`   | Management API (samma gate som `requireManagementAuth` API-nyckelgren)    |
+| `admin`    | Tillfredsställer även `hasManageScope` (behandlas som management-kapabel) |
+
+Aktivera `manage` på nyckeln i API Keys/ API Manager UI. Återanvänd inte en chattklientnyckel för automatisering om du inte medvetet har beviljat den omfattningen.
 
 ---
 

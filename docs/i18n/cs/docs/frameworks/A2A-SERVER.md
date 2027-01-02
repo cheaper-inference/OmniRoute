@@ -45,9 +45,9 @@ A2A se ovládá přepínačem **Endpoints → A2A** a ve výchozím nastavení j
 
 ## Metody JSON-RPC 2.0
 
-### `message/send` — Synchronní provádění
+### `message/send` — Synchronní provedení
 
-Odešle zprávu dovednosti a počká na úplnou odpověď.
+Odešle zprávu dovednosti a čeká na kompletní odpověď.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Pro `smart-routing` představuje `metadata.combo` explicitní přepsání hodnoty
-`metadata.model` pro požadavek brány; odesílá se jako skutečný `model`,
-nikoli jako ignorované pole JSON `x-combo`. Nadále se uplatňuje běžný klíč API brány
-a autorizace pro jednotlivé cíle. Neplatná nebo prázdná kombinace je odmítnuta.
+Pro `smart-routing` je `metadata.combo` explicitní přepsání `metadata.model` pro požadavek brány; je odesláno jako skutečné `model`, nikoli jako ignorované pole `x-combo` JSON. Stále platí normální klíč API brány a autorizace pro každý cíl. Neplatná nebo prázdná kombinace je odmítnuta.
 
-Výsledek obsahuje `requested_combo` (záměr volajícího), `dispatched_model`
-(skutečný požadavek brány), `response_model` (odpověď brány) a
-`confirmed_combo`. Poslední pole má hodnotu `null`, pokud brána kombinaci
-výslovně neidentifikuje. Protokoly rozhodování A2A přiřazují spuštění pouze
-potvrzené kombinaci a nepotvrzený požadavek uchovávají jako `requestedCombo`.
+Výsledek odhalí `requested_combo` (záměr volajícího), `dispatched_model` (skutečný požadavek brány), `response_model` (odpověď brány) a `confirmed_combo`. Poslední pole je `null`, pokud brána explicitně neidentifikuje kombinaci. A2A rozhodnutí loguje provedení atributu pouze pro potvrzenou kombinaci, přičemž nepotvrzený požadavek zachová jako `requestedCombo`.
 
 **Odpověď:**
 
@@ -101,9 +94,43 @@ potvrzené kombinaci a nepotvrzený požadavek uchovávají jako `requestedCombo
 }
 ```
 
-### `message/stream` — Streamování SSE
+#### Neblokující režim — `configuration.returnImmediately`
 
-Funguje stejně jako `message/send`, ale vrací události Server-Sent Events pro streamování v reálném čase.
+`message/send` standardně čeká na dovednost. Se `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; proto název `return_immediately` je také přijat) se odpověď vrátí, jakmile je úkol vytvořen, zatímco dovednost běží. Následujte úkol pomocí `tasks/get` dokud není jeho stav `completed` (artefakty jsou na úkolu), `failed` (dovednost, která selže, zanechá jeden artefakt `error` nesoucí zprávu; úkol, který přežije své TTL má prázdné pole `artifacts` a jeho poslední položka `events` nese zprávu, `Task expired` nebo `TTL expired`) nebo `cancelled`. Výsledek dovednosti `metadata` (pro `smart-routing`: vysvětlení směrování, obálka nákladů, verdikt o politice) není v úloze uložen: `tasks/get` vrací artefakty a tato metadata nese pouze blokující odpověď nebo proud.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Odpověď:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Nazývá se `SendMessage`, stejný požadavek odpovídá `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Klient A2A 1.0 poté následuje úlohu pomocí `GetTask` a zastaví ji pomocí `CancelTask`.
+
+Úloha trvá 5 minut: jedna stále běžící, když vyprší její TTL je označena `failed`. Schopnost `smart-routing` také omezuje své upstream volání, standardně 30 s; nastavte `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` pro delší požadavky.
+
+### `message/stream` — SSE Streamování
+
+Stejné jako `message/send`, ale vrací události odeslané serverem pro streamování v reálném čase.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Události SSE:**
+**SSE události:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Dotaz na stav úlohy
+### `tasks/get` — Stav úlohy dotazu
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Zrušení úlohy
+Název A2A 1.0 je `GetTask` s úlohou v `params.id`. Jeho výsledkem je samotný úkol bez obalu `task` : stav je v `status.state` (`"TASK_STATE_COMPLETED"`), text dokončeného úkolu je v `artifacts` a `status.message` a neúspěšný úkol říká proč v `status.message`.
+
+### `tasks/cancel` — Zrušit úlohu
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Název A2A 1.0 je `CancelTask`. Vrací úlohu stejně jako `GetTask` se stavem `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute odhaluje 6 dovedností A2A zapojených v `src/lib/a2a/taskExecution.ts
 | Zpráva o zdraví          | `health-report`      | Jistič agregátů, cooldown, stav uzamčení podle poskytovatele                                                                                                      | zdraví, odolnost           | "Zobrazit zdravotní stav všech poskytovatelů" |
 | Seznam schopností        | `list-capabilities`  | Vrátí úplný katalog dovedností agenta se 45 položkami (konfigurace 23 API + 21 CLI + 1) jako tabulku markdown s nezpracovaným SKILL.md URLs pro vkládání kontextu | katalog, objev, dovednosti | "Seznam všech schopností OmniRoute "          |
 
-> Karta agenta by měla být zarovnána s aktuálním katalogem poskytovatelů 590; počty poskytovatelů a metadata free/no-auth jsou získávány z runtime registru.
+> Karta agenta by měla být zarovnaná s aktuálním katalogem poskytovatelů 590; počty poskytovatelů a metadata free/no-auth jsou získávány z runtime registru.
 
 ### Detail dovednosti `list-capabilities`
 

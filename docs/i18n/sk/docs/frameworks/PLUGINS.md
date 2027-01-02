@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` a `--api-key` sú možnosti `omniroute`. Nedeklarujte ich znova vo svojom príkaze: prečítajte si ich z `cmd.optsWithGlobals()`, ako je uvedené vyššie.
+
 ## Kontextové API pluginu
 
 Objekt `ctx` odovzdaný funkcii `register(program, ctx)`:

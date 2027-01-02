@@ -30,37 +30,29 @@ Tích hợp này là một lớp bọc mỏng, được gia cố trên API REST 
   `NotionTimeoutError`.
 - **Làm sạch thông báo** để loại bỏ các đoạn giống dấu vết ngăn xếp trước khi hiển thị.
 
-## Thiết lập
+## Cài đặt
 
-Không có **biến môi trường** nào cho token Notion — token được lưu trữ trong
-bảng SQLite `key_value` (không gian tên `notion`, khóa `integration_token`) thông qua
-`src/lib/db/notion.ts`. Hãy cấu hình token từ thẻ **Nguồn ngữ cảnh** trên bảng điều khiển Endpoint
-(`NotionSourceCard`, thành phần cùng cấp với `ObsidianSourceCard`), hoặc thông qua API REST cài đặt.
+có** không có biến môi trường** đối với mã thông báo Notion — nó được lưu trữ trong bảng SQLite `key_value` không gian tên `notion`, khóa `integration_token`) thông qua `src/lib/db/notion.ts`. Cấu hình nó từ** Nguồn ngữ cảnh** của bảng điều khiển Điểm cuối ( anh em `NotionSourceCard` của `ObsidianSourceCard`) hoặc thông qua cài đặt REST API.
 
 > [!NOTE]
-> Token là một **token tích hợp nội bộ của Notion**. Tạo một tích hợp tại
-> <https://www.notion.com/my-integrations>, sau đó chia sẻ các trang/cơ sở dữ liệu mà bạn muốn
-> OmniRoute truy cập với tích hợp đó (mô hình quyền của Notion dựa trên việc chia sẻ,
-> không áp dụng cho toàn bộ không gian làm việc).
+> Mã thông báo là một** mã thông báo tích hợp nội bộ Notion** . Tạo một tiện ích tích hợp tại <https://www.notion.com/my-integrations>, sau đó chia sẻ pages/databases mà bạn muốn OmniRoute truy cập với tiện ích tích hợp đó ( mô hình cấp phép của Notion dựa trên chia sẻ, không phải trên toàn không gian làm việc).
 
-### Cấu hình qua REST
+### Định cấu hình qua REST
 
 ```bash
-# Lưu + xác thực token tích hợp (POST xác thực bằng cách gửi một truy vấn tìm kiếm thử)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Kiểm tra trạng thái kết nối
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Ngắt kết nối (xóa token đã lưu)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Cả ba phương thức đều yêu cầu xác thực bảng điều khiển (`isAuthenticated`). Khi gọi `POST`,
-OmniRoute lưu token và ngay lập tức chạy một tìm kiếm thử với 1 kết quả; nếu Notion
-trả về một đối tượng lỗi, token sẽ bị xóa và lệnh gọi thất bại với `400`.
+Cả ba phương pháp đều yêu cầu xác thực trang tổng quan (`isAuthenticated`). Trên `POST`, OmniRoute trước tiên chạy thử nghiệm tìm kiếm 1 kết quả với mã thông báo mới. Nếu Notion từ chối hoặc không thể liên lạc được, cuộc gọi với `400` sẽ không thành công và mã thông báo đã lưu vẫn giữ nguyên. Sau đó, mã thông báo hợp lệ sẽ thay thế mã thông báo đã lưu; nếu nó không thể được lưu trữ, cuộc gọi sẽ thất bại với `500`.
 
 ## công cụ MCP (6)
 

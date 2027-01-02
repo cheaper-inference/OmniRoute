@@ -12,12 +12,12 @@
 
 OmniRoute ஏற்கனவே இரண்டு செலவுக் கேள்விகளுக்குப் பதிலளிக்கிறது; ஆனால் பெரும்பாலான operators கேட்பது அவற்றில் எதுவுமல்ல.
 
-| ஏற்கனவே உள்ள mechanism                                   | பதிலளிக்கும் கேள்வி                                       |
-| -------------------------------------------------------- | --------------------------------------------------------- |
-| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "இந்த model இலவசமானதாக catalog செய்யப்பட்டுள்ளதா?"        |
+| ஏற்கனவே உள்ள mechanism                                     | பதிலளிக்கும் கேள்வி                                   |
+| -------------------------------------------------------- | -------------------------------------------------- |
+| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "இந்த model இலவசமானதாக catalog செய்யப்பட்டுள்ளதா?"      |
 | `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "இந்த connection எப்போதாவது எனக்குக் கட்டணம் விதிக்குமா?" |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "இந்த connection அதன் வரம்பை நெருங்கிவிட்டதா?"            |
-| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "செலவைக் கட்டுப்படுத்து; மிக மலிவானதற்கு தரமிறக்கு"       |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "இந்த connection அதன் வரம்பை நெருங்கிவிட்டதா?"          |
+| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "செலவைக் கட்டுப்படுத்து; மிக மலிவானதற்கு தரமிறக்கு"      |
 
 ஒவ்வொரு இலவசம்-மட்டும் mechanism-உம் **பாதுகாப்பாக மூடப்பட்ட நிலையில் தோல்வியடைகிறது** — தீர்ந்துவிட்ட இலவச pool என்பது காலியான pool மட்டுமே; அது ஒருபோதும்
 கட்டண விருப்பத்திற்கான அடுத்த படியாக மாறாது — மேலும் ஒவ்வொரு கட்டணப் பக்க mechanism-உம் tier குறித்து சார்பற்றது. இவற்றில் எதுவும் இதற்குப் பதிலளிப்பதில்லை:
@@ -54,11 +54,11 @@ catalog-இல் சேர்க்க வேண்டும்.
 உயர்த்தும் வரிசையில் ஐந்து rungs. அவை விலையில் மட்டுமல்லாமல் வேறுபடுகின்றன — ஒவ்வொன்றுக்கும் அதற்கெனத் தனியான
 **exhaustion signal** உள்ளது; அதனால்தான் இது வெறும் sort அல்ல.
 
-| #   | Rung           | உறுப்பினர் தகுதி                                   | தீர்ந்ததாகக் கருதப்படும் நிலை                  |
-| --- | -------------- | -------------------------------------------------- | ---------------------------------------------- |
-| 0   | `subscription` | தொகுக்கப்பட்ட `billing: "subscription"`            | quota window cutoff-இல் அல்லது அதற்குக் கீழே   |
-| 1   | `keyless`      | செயற்கையான no-auth பாதை                            | connection cooldown / breaker                  |
-| 2   | `free`         | metered connection, `classifyTier() === "free"`    | இலவச allowance தீர்ந்துவிட்டது                 |
+| #   | Rung           | உறுப்பினர் தகுதி                                     | தீர்ந்ததாகக் கருதப்படும் நிலை                  |
+| --- | -------------- | -------------------------------------------------- | ---------------------------------------- |
+| 0   | `subscription` | தொகுக்கப்பட்ட `billing: "subscription"`               | quota window cutoff-இல் அல்லது அதற்குக் கீழே  |
+| 1   | `keyless`      | செயற்கையான no-auth பாதை                             | connection cooldown / breaker            |
+| 2   | `free`         | metered connection, `classifyTier() === "free"`    | இலவச allowance தீர்ந்துவிட்டது               |
 | 3   | `cheap`        | metered connection, `classifyTier() === "cheap"`   | ஒவ்வொரு rung-க்குமான budget பயன்படுத்தப்பட்டது |
 | 4   | `premium`      | metered connection, `classifyTier() === "premium"` | ஒவ்வொரு rung-க்குமான budget பயன்படுத்தப்பட்டது |
 
@@ -120,25 +120,21 @@ routing மீண்டும் படிநிலை 0-க்குத் த�
 உள்ள செலவு உச்சவரம்பாக அல்லாமல், ஒதுக்கப்பட்ட கட்டமைப்பாகக் கருதுங்கள். படிநிலை வரிசைப்படுத்தல்,
 ஒதுக்கீடு சார்ந்த தீர்வு, மீட்டமைப்புக்குப் பிந்தைய மறு நுழைவு ஆகிய அனைத்தும் இது இல்லாமலேயே செயல்படும்.
 
-## ஒருங்கிணைப்பு
+## கலவை
 
-`subscription` மற்றும் `thrifty` ஆகியவை `AutoTier` மதிப்புகள் என்பதால், அவை ஒவ்வொரு வகையுடனும்
-ஒருங்கிணைகின்றன: `auto/coding:thrifty`, `auto/reasoning:subscription` போன்றவை. இரண்டு தட்டையான
-அடையாளங்களும் (`auto/subscription`, `auto/thrifty`) `/v1/models` மற்றும் கட்டுப்பாட்டுப் பலகையில்
-விளம்பரப்படுத்தப்படுகின்றன.
+`subscription` மற்றும் `thrifty` ஆகியவை `AutoTier` மதிப்புகள், எனவே அவை ஒவ்வொரு வகை மற்றும் ஒவ்வொரு [மாதிரி குடும்பத்துடன்](./AUTO-COMBO.md#model-families-and-tiers) உருவாக்குகின்றன: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, மற்றும் பல. இரண்டு பிளாட் ஐடிகள் (`auto/subscription`, `auto/thrifty`) `/v1/models` மற்றும் டாஷ்போர்டில் விளம்பரப்படுத்தப்படுகின்றன.
 
-இரண்டு அடையாளங்களுமே கட்டண அடுக்கு அல்ல; எனவே இரண்டிற்கும் `isPaidTierAutoId()` என்பது `false`
-எனத் திருப்பி வழங்குகிறது, மேலும் `auto/subscription` என்பது `hidePaidModels`-இலிருந்து தப்பிக்கிறது.
+எந்த ஐடியும் கட்டண-அடுக்கு இல்லை, எனவே `isPaidTierAutoId()` இரண்டிற்கும் `false` வழங்குகிறது மற்றும் `auto/subscription` `hidePaidModels` உயிர்வாழும்.
 
 ## குறியீடு அமைந்துள்ள இடம்
 
-| அம்சம்                                         | கோப்பு                                              |
-| ---------------------------------------------- | --------------------------------------------------- |
-| தேர்ந்தெடுக்கப்பட்ட பில்லிங் விவரங்கள்         | `open-sse/config/connectionBillingCatalog.ts`       |
-| வகைப்படுத்தி                                   | `open-sse/services/autoCombo/connectionBilling.ts`  |
-| படிநிலைகள், இரு குழுவாக்கங்கள், மறு நுழைவு     | `open-sse/services/autoCombo/subscriptionLadder.ts` |
-| வேட்பாளர் தொகுப்பில் இணைத்தல்                  | `open-sse/services/autoCombo/virtualFactory.ts`     |
+| அம்சம்                                   | கோப்பு                                               |
+| -------------------------------------- | --------------------------------------------------- |
+| தேர்ந்தெடுக்கப்பட்ட பில்லிங் விவரங்கள்          | `open-sse/config/connectionBillingCatalog.ts`       |
+| வகைப்படுத்தி                             | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| படிநிலைகள், இரு குழுவாக்கங்கள், மறு நுழைவு | `open-sse/services/autoCombo/subscriptionLadder.ts` |
+| வேட்பாளர் தொகுப்பில் இணைத்தல்                | `open-sse/services/autoCombo/virtualFactory.ts`     |
 | மீட்டமைப்பை உணரும் தற்காலிகச் சேமிப்பகப் பழைமை | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
-| அடுக்கு இடைமுகம்                               | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| விளம்பரப்படுத்தப்பட்ட அடையாளங்கள்              | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| சோதனைகள்                                       | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| அடுக்கு இடைமுகம்                         | `open-sse/services/autoCombo/suffixComposition.ts`  |
+| விளம்பரப்படுத்தப்பட்ட அடையாளங்கள்             | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| சோதனைகள்                                | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

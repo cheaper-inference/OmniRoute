@@ -4,16 +4,11 @@
 
 ---
 
-OmniRoute skenira odgovore o greškama uzvodnih pružalaca usluga tražeći signale koji ukazuju na to da je **račun trajno neaktivan** (suspendovan / deaktiviran / blokiran zbog kršenja Uslova korištenja) i, kada pronađe podudaranje, premješta tu vezu u **terminalno stanje `banned`** kako više ne bi bila odabrana za zahtjeve. Ovo se konfigurira na kartici postavki **Sigurnost → Zabranjene ključne riječi** („Dodatne ključne riječi koje pokreću detekciju trajne zabrane računa. Ugrađene ključne riječi uvijek se primjenjuju.“).
+OmniRoute skenira upstream odgovore na greške u potrazi za signalima koji ukazuju na provajdera** račun je trajno mrtav** (suspendovano / deaktivirano / ToS-zabranjeno) i, kada se podudara, premješta tu vezu u** terminal `banned` stanje** tako da više nije odabran za zahtjeve. Ovo je ono što je** Postavke → Otpornost → Zabranjene ključne riječi** kartica postavki konfigurira ("Dodatne ključne riječi koje pokreću detekciju trajne zabrane računa. Ugrađene ključne riječi uvijek vrijede.").
 
-Ova stranica dokumentira ugrađenu listu, tok detekcije, njen opseg, način sigurnog dodavanja prilagođenih ključnih riječi i način oporavka označene veze. Samo terminalno stanje dio je modela otpornosti — pogledajte
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) („Terminalna stanja“).
+Ova stranica dokumentira ugrađenu listu, tok detekcije, njegov opseg, kako sigurno dodati prilagođene ključne riječi i kako oporaviti označenu vezu. Samo terminalno stanje je dio modela otpornosti — vidi [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Terminalna stanja").
 
-**Izvor istine:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-kao i `open-sse/services/errorClassifier.ts` za neterminalnu klasu verifikacije
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) i za
-403 granu koja je koristi.
+**Izvor istine:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), plus `open-sse/services/errorClassifier.ts` za neterminalnu verifikacionu klasu (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) i za granu 403 koja ga koristi.
 
 ## Ugrađene ključne riječi
 
@@ -52,7 +47,9 @@ Napomena: uobičajene prolazne fraze poput**`rate limit`** / `429` se rukuje put
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -63,37 +60,40 @@ upstream error response
 ```
 
 - Utakmica je a** podniz bez obzira na velika i mala slova** potražite odgovor** tijelo** (`isAccountDeactivated`, `accountFallback.ts`).
-- Trajna `banned` terminalizacija se aktivira na tijelo zabranjenog signala u bilo kojem HTTP statusu** osim 408, 429 i 5xx** (prolazni status koji samo citira frazu zabrane nije ban), preko `markAccountUnavailable` → `checkFallbackError`. Što je uži**`deactivated`** oznaka (`isActive=false` kada veza nema rezervnih API ključeva) je napisana inline `chatCore.ts` putanjom na**HTTP 401 / 403** (klasifikovano preko `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Imajte na umu da `markAccountUnavailable()` staza upisuje _različiti_ status terminala —**`expired`** — za isti `ACCOUNT_DEACTIVATED` signal (preko `resolveTerminalConnectionStatus`), tako da se ista zabrana može pojaviti kao `deactivated` ili `expired` ovisno o tome koja je putanja obradila odgovor. (Stariji komentar koda kaže "kada tijelo 401 sadrži ove nizove" — koji potcjenjuje trenutno ponašanje.)
+- A** ugrađen** ključna riječ se računa samo u vlastitim riječima provajdera. HTML stranica dolazi od proxyja ili CDN ispred provajdera, tako da to nije presuda. Ključna riječ koju greška ponavlja samo između navodnika (`Unknown value: '...'`) također nije jedna.** Custom** ključne riječi nemaju nijedan izuzetak.
+- Trajna `banned` terminalizacija se aktivira na tijelo zabranjenog signala u bilo kojem HTTP statusu** osim 408, 429 i 5xx** (prolazni status koji samo citira frazu zabrane nije ban), preko `markAccountUnavailable` → `checkFallbackError`. Što je uži**`deactivated`** oznaka je napisana inline `chatCore.ts` putanjom na**HTTP 401 / 403** (klasifikovano preko `classifyProviderError` → `ACCOUNT_DEACTIVATED`) kada veza nema rezervnih API ključeva i gornja postavka ga isključuje. Sa isključenim podešavanjem ili izvan njegovog opsega, ta staza upisuje `banned` i ostavlja `isActive` kakav jeste. Imajte na umu da `markAccountUnavailable()` staza upisuje _različiti_ status terminala —**`expired`** — za isti `ACCOUNT_DEACTIVATED` signal (preko `resolveTerminalConnectionStatus`), tako da se ista zabrana može pojaviti kao `deactivated` ili `expired` ovisno o tome koja je putanja obrađivala odgovor. (Komentar starijeg koda kaže "kada tijelo 401 sadrži ove nizove" — koji potcjenjuje trenutno ponašanje.)
 - `banned` veza je isključena iz odabira svuda gdje su statusi terminala filtrirani (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Opseg — koji provajderi se skeniraju
+## Opseg — koji se provajderi skeniraju
 
-**Svi provajderi.** Provjera se pokreće u generičkom cjevovodu za rukovanje greškama kroz koji prolazi svaki neuspjeli uzvodni zahtjev — ona **nije** ograničena na OAuth/subscription scrapere. Rezultirajuće terminalno stanje je po **konekciji**, a ne po provajderu.
+**Svi provajderi.** Provjera se izvodi u generičkom cjevovodu za rukovanje greškama da svaki neuspjeli zahtjev uzvodno teče kroz —.** ne** od vrata do OAuth/subscription strugača. Rezultirajuće stanje terminala je per** vezu** , ne po provajderu.
 
-Ipak, ugrađeni _stringovi_ su orijentisani ka subscription/OAuth provajderima sa stvarnim rizikom od zabrane (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Provajder sa API ključem će aktivirati detektor samo ako tijelo njegove greške doslovno sadrži jedan od podstringova.
+Uz to, ugrađeni _strings_ su orijentisani na subscription/OAuth provajdere sa stvarnim rizikom od zabrane (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Dobavljač API ključeva će isključiti detektor samo ako njegovo tijelo greške doslovno sadrži jedan od podnizova.
 
-`autoDisableBannedScope` (`all` | `subscription`, zadano `all`) kontroliše da li podudaranje takođe mijenja `isActive=false`. `subscription` znači mjesta u stilu prijave (plaćene pretplate i besplatni nalozi, uključujući web-cookie sesije). I dalje bilježi `testStatus=banned` za prepaid API ključeve, ali ih ostavlja u routing pool-u. Trajni dizajn je nadjačavanje po provajderu i po nalogu; globalni enum je prvi korak.
+`autoDisableBannedScope` (`all` | `subscription`, default `all`) kontrolira da li se podudaranje također okreće `isActive=false`. `subscription` znači sjedišta u stilu prijave (plaćene pretplate i besplatni nalozi, uključujući sesije web-kolačića). I dalje snima `testStatus=banned` za prepaid API ključeve, ali ih ostavlja u grupi za usmjeravanje. Izdržljiv dizajn je zamjena po dobavljaču i po računu; globalni enum je prvi rez.
+
+Kada je `autoDisableBannedAccounts` isključen (podrazumevano) ili izvan opsega, odbijeni nalog zadržava `isActive=true`. I dalje nema saobraćaja, jer ga sam status `banned` isključuje iz selekcije, a periodični test zdravlja akreditiva ga preskače: prolazni test akreditiva ne dokazuje da je uzvodno ukinuo odbijanje. Pozadinski poslovi koji sami pozivaju upstream (sinhronizacija modela, provjera stanja modela, pingovi kvote i buđenja, resetovanje kredita, dnevna prijava) također preskaču `banned` nalog. Osvježavanje tokena, neuspješan test veze ili novo hlađenje ne zamjenjuje `banned` status naloga koji je ostao uključen.
 
 ## Prilagođene zabranjene ključne riječi
 
-Dodajte ili uklonite ključne riječi u **Security → Banned Keywords** (sačuvano kao globalna `customBannedSignals` postavka putem `PATCH /api/settings`). One se **dodaju** na ugrađenu listu — nikada kao zamjena — i hot-reloaduju se prilikom čuvanja (i pri pokretanju) putem `setCustomBannedSignals()`. Svaka ključna riječ je ograničena na 200 karaktera; ne postoji ograničenje dužine niza.
+Dodajte ili uklonite ključne riječi u** Postavke → Otpornost → Zabranjene ključne riječi** (zadržao se kao globalna `customBannedSignals` postavka preko `PATCH /api/settings`). Jesu** dodano u** ugrađena lista — nikada nije zamjena — i vruće ponovno učitavanje pri spremanju (i pri pokretanju) preko `setCustomBannedSignals()`. Svaka ključna riječ je ograničena na 200 znakova; ne postoji ograničenje dužine niza.
 
-**⚠ Rizik od lažno pozitivnih rezultata — odaberite specifične fraze.** Detekcija je sirovo podudaranje podstringa na cijelom tijelu odgovora, a podudaranje je **trajno** (1-godišnji cooldown, ručni oporavak). Široka ključna riječ može zabraniti savršeno zdravu konekciju:
+**⚠ Lažno pozitivan rizik — odaberite određene fraze.** Detekcija je sirovo podudaranje podniza na cijelom tijelu odgovora, a podudaranje jest** trajno** (1-godišnje hlađenje, ručni oporavak). Široka ključna riječ može zabraniti savršeno zdravu vezu:
 
-- **Loše:** `quota`, `limit`, `error`, `denied` — pojavljuju se u mnogim prolaznim greškama.
-- **Dobro:** pune rečenice o zabrani, npr. `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
+- **Loše:** `quota`, `limit`, `error`, `denied` — se pojavljuju u mnogim prolaznim greškama.
+- **dobro:** pune zabrane rečenice, npr. `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-Preferirajte najdužu nedvosmislenu frazu koju provajder vraća pri stvarnoj zabrani. Kada ste u nedoumici, prvo pratite `lastError` konekcije, a zatim dodajte tačnu formulaciju.
+Preferirajte najdužu nedvosmislenu frazu koju provajder vraća na stvarnu zabranu. Kada ste u nedoumici, prvo pogledajte `lastError` veze, a zatim dodajte tačan tekst.
 
-## Oporavak označene konekcije
+## Oporavak označene veze
 
-Terminalna `banned` / `deactivated` stanja se **nikada ne oporavljaju automatski** (isključena su iz proaktivnog tick-a za oporavak — samo se `unavailable` cooldown-ovi oporavljaju sami). Operator ih mora eksplicitno očistiti:
+Terminalna `banned` / `deactivated` stanja** nikada automatski oporavak** (oni su isključeni iz proaktivnog oporavka tick — samo `unavailable` hlađenja oporavljaju sami). Operater ih mora eksplicitno obrisati:
 
-1. **Ponovo testirajte konekciju** — dashboard **Test** akcija (`POST /api/providers/{id}/test`); uspješna provjera resetuje `testStatus` na `active` i briše polja greške.
-2. **Ponovo se autentifikujte / uredite akreditive** — za OAuth provajdere, ponovo pokrenite tok prijave / osvježavanja; rute za kreiranje/uvoz provajdera postavljaju `isActive = true`.
-3. **Ponovo omogućite konekciju** — ako je auto-disable postavio `isActive = false` (opseg `all`, ili `subscription` za OAuth/cookie/session konekciju), uključite je ponovo nakon popravke naloga.
+1. **Ponovo testirajte vezu** — kontrolnu tablu** Test** akcija (`POST /api/providers/{id}/test`); uspješna sonda resetuje `testStatus` na `active` i briše polja greške.
+2. **Ponovo potvrdite / uredite vjerodajnice** — za OAuth provajdere, prijavite se ponovo; za dobavljače API ključeva, spremite novi ključ. Dobavljač create/import rute postavlja `isActive = true`. Samo osvježavanje tokena ne briše račun koji je ostavljen uključen.
+3. **Ponovo omogućite vezu** — ako automatski onemogućite set `isActive = false` (opseg `all` ili `subscription` za OAuth/cookie/session vezu), ponovo ga uključite nakon što popravite račun. Ako je račun ostavljen uključen, isključite ga i ponovo uključite. U svakom slučaju, sljedeći periodični test vjerodajnica može obrisati status, osim na Kimi nalozima za kodiranje, čija odbijanja nijedan test veze ne briše.
 
-Ne postoji posebno dugme "ukloni oznaku zabrane" — oporavak je ponovno testiranje, ponovna autentifikacija ili ponovno omogućavanje, što odgovara opštem pravilu terminalnog stanja u [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+Ne postoji odvojeno dugme "očisti zastavu zabrane" — oporavak je ponovno testiranje, ponovna autentizacija ili ponovno omogućavanje, što odgovara opštem pravilu terminalnog stanja u [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Izolacija probe (model test-all)
 

@@ -41,7 +41,7 @@ Allolevad käsud on minimaalsed keskendunud kontrollid, mitte luba jätta vahele
 
 - Pakkuja määratlus `src/shared/constants/providers/` ja selle koostis `src/shared/constants/providers.ts`.
 - Mudelid ja võimalused `open-sse/config/providerRegistry.ts` või selle ekstraktitud registrifailides.
-- Executor/translator valik, OAuth või API-võtme konfiguratsioon ja armatuurlaua varad. Ärge rakendage uuesti genereeritud `docs/reference/PROVIDER_REFERENCE.md` või README -diagramme: väljalaske värskendamine kirjutab need ümber (`check:pr-derived-paths` ebaõnnestub neid kandvas funktsioonis PR ).
+- Executor/translator valik, OAuth või API-võtme konfiguratsioon ja armatuurlaua varad. Ärge rakendage uuesti genereeritud `docs/reference/PROVIDER_REFERENCE.md` või README-diagramme: väljalaske värskendamine kirjutab need ümber (`check:pr-derived-paths` ebaõnnestub neid kandvas funktsioonis PR ).
 - Avalikud volikirjad peavad kasutama `resolvePublicCred()`; veavastused peavad kasutama jagatud puhastatud veaabistajaid. Vaadake jaotisi `docs/security/PUBLIC_CREDS.md` (git; ei ole kompileeritud `/docs`) ja [Error Sanitization](../security/ERROR_SANITIZATION.md).
 
 **Fokuseeritud silmus**
@@ -49,8 +49,8 @@ Allolevad käsud on minimaalsed keskendunud kontrollid, mitte luba jätta vahele
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -69,7 +69,7 @@ Testige ka kõiki mõjutatud päringuperekondi: vestlust, vastuseid, pilte, manu
 **Fokuseeritud silmus**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -88,7 +88,7 @@ Kasutage kohapeal deterministlikke pilkavaid ülesvoolu teste. Reaalajas kombine
 **Fokuseeritud silmus**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -126,14 +126,14 @@ See on juhis olemasoleva süsteemi jaoks, mitte üleskutse selle tööriistade v
 
 **Lepingud**
 
-- Avalikud käsud ja lipud `bin/cli/`, loodud API -käsud, väljumiskoodid, stdout/stderr ja JSON -väljundi kujundid, config/environment -käitumine ja pakendatud failid.
+- Avalikud käsud ja lipud `bin/cli/`, loodud API-käsud, väljumiskoodid, stdout/stderr ja JSON-väljundi kujundid, config/environment-käitumine ja pakendatud failid.
 - CLI kasutajale suunatud stringid peavad kasutama CLI i18n kihti (`t()` klahvid, mis eksisteerivad `bin/cli/locales/en.json`). Funktsioon PR muudab ainult `en.json`; `pt-BR` ja teised lokaadid valmivad väljalaskmisel.
 - Säilitage sõlm toetatud käituskeskkonnana ja avaldatud kahendlepinguna.
 
 **Fokuseeritud silmus**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -155,25 +155,25 @@ Kasutage täpset käsku ajutises andmekataloogis, kui käitumine sõltub sõelum
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-Migratsiooni lisamisel testige nii värsket andmebaasi kui ka varasemat skeemi täiendamist. Andmebaasi testid peavad puhastamise ajal sulgema käepidemed ja kutsuma `resetDbInstance()`. Käivitage `npm run test:bun:db` ainult siis, kui muutub parima Bun -adapteri tee; Sõlm jääb autoriteetseks.
+Migratsiooni lisamisel testige nii värsket andmebaasi kui ka varasemat skeemi täiendamist. Andmebaasi testid peavad puhastamise ajal sulgema käepidemed ja kutsuma `resetDbInstance()`. Käivitage `npm run test:bun:db` ainult siis, kui muutub parima Bun-adapteri tee; Sõlm jääb autoriteetseks.
 
 ### Ehitage / juurutage
 
 **Lepingud**
 
 - Juur- ja tööruum manifests/lockfile, `scripts/build/`, Next.js iseseisev koost, `dist/` paketi sisu, Electron platvormi metaandmed, CI töövood ja juurutamise valvurid.
-- Toetatud sõlmede vahemikud ja lubatud Bun -kasutus `CLAUDE.md` peavad jääma puutumatuks.
+- Toetatud sõlmede vahemikud ja lubatud Bun-kasutus `CLAUDE.md` peavad jääma puutumatuks.
 - Ehitusartefaktid jäävad jälgimata; kehtivad sõltuvuse, litsentsi, töövoo ja paketipoliitikad.
 
 **Fokuseeritud silmus**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

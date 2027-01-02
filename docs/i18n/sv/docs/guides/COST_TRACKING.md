@@ -42,20 +42,21 @@ Eftersom siffran är en uppskattning:
 
 Kostnaderna kommer från den sammanslagna pristabellen i [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts), i denna prioritetsordning (** högst först** ):
 
-1. **Användaren åsidosätter** — priser som anges i instrumentpanelen eller via `PATCH /api/pricing` (namnområdet `pricing` ).
-2. **models.dev sync** — -prissättning hämtad från `https://models.dev/api.json` ( `models_dev_pricing` namnområdet).
-3. **LiteLLM synk** — priser hämtade från LiteLLM offentliga `model_prices_and_context_window.json` (namnområdet `pricing_synced` ).
-4. **Hårdkodade standardinställningar** — priser skickas i [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+1. **Användaren åsidosätter** — priser som anges i instrumentpanelen eller via `PATCH /api/pricing` (namnrymden `pricing` ).
+2. **Leverantörskatalog** — priset som en leverantör publicerar för sin egen modell i `/v1/models`, lagrat med modelllistan när den importeras eller synkroniseras. Endast för leverantörer vars registerpost anger `catalogPricing`, eftersom kataloger inte är överens om enheten. Idag är det FreeTheAi. När konton ser olika priser för en modell används den högsta kursen av varje slag.
+3. **models.dev sync** —-prissättning hämtad från `https://models.dev/api.json` ( `models_dev_pricing` namnområdet).
+4. **LiteLLM synk** — priser hämtade från LiteLLM offentliga `model_prices_and_context_window.json` (namnområdet `pricing_synced` ).
+5. **Hårdkodade standardinställningar** — priser skickas i [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-För samma provider/model skriver värden från högre prioriterade lager över matchande fält i lägre lager; fält som saknas i ett övre lager kan fortfarande komma från ett lägre lager. Ordningen är fast även när båda oberoende synkroniseringsjobben körs samtidigt. `GET /api/pricing?includeSources=1` returnerar `pricing` och `sourceMap`, vars etiketter per modell (`user`, `modelsDev`, `litellm`, `default`) identifierar det högsta prioriterade lagret som innehåller den modellen.
+För samma provider/model skriver värden från högre prioriterade lager över matchande fält i lägre lager; fält som saknas i ett övre lager kan fortfarande komma från ett lägre lager. Ordningen är fast även när båda oberoende synkroniseringsjobben körs samtidigt. `GET /api/pricing?includeSources=1` returnerar `pricing` och `sourceMap`, vars etiketter per modell (`user`, `catalog`, `modelsDev`, `litellm`, `default`) identifierar det högsta prioriterade lagret som innehåller den modellen.
 
 **LiteLLM synk** är opt-in, inaktiverad som standard. Dess miljövariabler (se [`.env.example`](../../.env.example) ) är:
 
-| Env var                 | Standard  | Ändamål                                                                         |
-| ----------------------- | --------- | ------------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Aktivera bakgrundssynkronisering av LiteLLM prissättning.                       |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Synkintervall i sekunder (dagligen).                                            |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Källval endast för denna synkronisering; för närvarande stöds endast `litellm`. |
+| Env var                 | Standard  | Ändamål                                                                   |
+| ----------------------- | --------- | ------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Aktivera bakgrundssynkronisering av LiteLLM prissättning.                 |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Synkintervall i sekunder (dagligen).                                      |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Källval endast för denna synkronisering; `litellm` och `freetheai` stöds. |
 
 **models.dev sync** är separat från LiteLLM synkroniseringen och är också inaktiverad som standard. Aktivera det i Inställningar (models.dev sync) eller använd dessa variabler:
 
@@ -74,7 +75,7 @@ Kostnaden beräknas per begäran från token-antal och per miljon token-priser i
 - **Cachelästa tokens** × `cached` hastighet (faller tillbaka till inmatningshastigheten).
 - **Cache-skapande tokens** × `cache_creation` hastighet (faller tillbaka till inmatningshastigheten).
 - **Utdatapolletter** × `output` hastighet.
-- **Resonerande tokens** × `reasoning` rate (faller tillbaka till output rate).
+- **Resonerande tokens** × `reasoning` hastighet (faller tillbaka till utgångshastigheten).
 
 Alla priser tolkas som USD per 1 000 000 tokens. En Codex "snabb"/"prioritet"- eller "flex"-tjänstnivå tillämpar en kostnadsmultiplikator (`getCodexFastCostMultiplier`) — t.ex. flex faktureras med 50 % tokenrabatt, visas som** flex besparingar** i instrumentpanelen.
 
@@ -82,7 +83,7 @@ Modellnamn normaliseras först (leverantörssökvägsprefix som `openai/` eller 
 
 ### Hur utgifterna registreras
 
-- Kostnaden per förfrågan beräknas när begäran slutförs. Konsumtion av delad kvot schemaläggs vid nästa evenemangsslinga via [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
+- Kostnaden per förfrågan beräknas när begäran är klar. Konsumtion av delad kvot schemaläggs vid nästa evenemangsslinga via [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
 - API-nyckelutgifter buffras och rensas i omgångar av [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (standard 60-tals spolningsintervall, 1 000 ingångars buffert). Kan justeras via:
 
   | Env var                             | Standard | Ändamål                             |
@@ -94,67 +95,53 @@ Kostnader föredrar en exakt leverantörsrapporterad debitering (`provider_cost_
 
 ### OCR och inbäddningar
 
-- Lyckade `/v1/ocr` -förfrågningar använder uppströms `usage_info.pages_processed`, inte det begärda sidintervallet eller antalet returnerade sidobjekt. Uppskattningen är sidor × `ocr_cost_per_page` (absolut USD/page,** inte** USD/million).
+- Lyckade `/v1/ocr`-förfrågningar använder uppströms `usage_info.pages_processed`, inte det begärda sidintervallet eller antalet returnerade sidobjekt. Uppskattningen är sidor × `ocr_cost_per_page` (absolut USD/page,** inte** USD/million).
 - Förfrågningar med dokument- eller begränsningsrutakommentarer kräver en separat `ocr_cost_per_annotated_page` taxa. Utan det förblir kostnaden okänd; den vanliga OCR tariffen ersätts inte tyst.
-- LiteLLM sync mappar dess uppströms `annotation_cost_per_page` fält till `ocr_cost_per_annotated_page`, och behåller det absoluta USD/page värdet och endast anteckningsposter, inklusive explicit noll. Ett tillhandahållet kanoniskt fält har företräde; ogiltiga aliasvärden ignoreras. Åsidosättande av användarprissättning behåller sin normala prioritet. Se [LiteLLMOCR -prisnycklar](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
-- OCR -användning lagrar sidantal, enhetspris, beräknad USD kostnad, API -nyckel och vald anslutning. Sidor representeras aldrig som tokens. Samtalsloggar innehåller faktureringsmetadata, inte dokument URLs, PDF byte eller extraherad text.
-- Framgångsrika `/v1/embeddings` -förfrågningar registrerar en användningsrad per fysisk batch, inklusive separata batcher som slutförs på samma millisekund. Leverantörsrapporterade avgifter har företräde framför tokenuppskattningar; Kombinerade omslag tillför ingen avgift.
-- Användningshistorik, kostnadsanalys, provider/account -fönster, utgiftsgränser för API-nyckel, reskontra för förfrågningar och daglig användning inkluderar dessa avgifter. No-log-nycklar behåller numerisk redovisning utan att behålla källtext.
-- Saknade användning eller tariffer är** okänd** , inte gratis: svarskostnadshuvudet utelämnas, och den befintliga policyn för oprissatt användning gäller för begränsade API nycklar. Explicit konfigurerade nollpriser förblir giltig nollkostnadsanvändning.
+- LiteLLM sync mappar dess uppströms `annotation_cost_per_page` fält till `ocr_cost_per_annotated_page`, och behåller det absoluta USD/page värdet och endast anteckningsposter, inklusive explicit noll. Ett tillhandahållet kanoniskt fält har företräde; ogiltiga aliasvärden ignoreras. Åsidosättande av användarprissättning behåller sin normala prioritet. Se [LiteLLM OCR-prisnycklar](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
+- OCR-användning lagrar sidantal, enhetspris, beräknad USD kostnad, API-nyckel och vald anslutning. Sidor representeras aldrig som tokens. Samtalsloggar innehåller faktureringsmetadata, inte dokument URLs, PDF byte eller extraherad text.
+- Lyckade `/v1/embeddings`-förfrågningar registrerar en användningsrad per fysisk batch, inklusive separata batcher som slutförs på samma millisekund. Leverantörsrapporterade avgifter har företräde framför tokenuppskattningar; Kombinerade omslag tillför ingen avgift.
+- Användningshistorik, kostnadsanalysen, provider/account-fönster, utgiftsgränser för API-nyckel, reskontra för förfrågningar och daglig användning inkluderar dessa avgifter. No-log-nycklar behåller numerisk redovisning utan att behålla källtext.
+- Saknade användning eller tariffer är** okänd** , inte gratis: svarskostnadshuvudet utelämnas och den befintliga policyn för oprissatt användning gäller för begränsade API nycklar. Explicit konfigurerade nollpriser förblir giltig nollkostnadsanvändning.
 
-Detta är enbart forward-redovisning. Gamla OCR/embedding -anrop som aldrig skrev användningshistorik kan inte rekonstrueras från denna migration. Kataloguppskattningar är USD -uppskattningar, inte en faktura, och inkluderar inte valutaomvandling, skatt eller rabatter.
+Detta är enbart forward-redovisning. Gamla OCR/embedding-anrop som aldrig skrev användningshistorik kan inte rekonstrueras från denna migrering. Kataloguppskattningar är USD-uppskattningar, inte en faktura, och inkluderar inte valutaomvandling, skatt eller rabatter.
 
 ### Tal och bilder
 
 - Framgångsrika försök med `/v1/audio/transcriptions`, `/v1/audio/speech` och bildgenerering delar numerisk redovisning. Direkt- och kombinationssamtal bär uppringarens API nyckel och den valda anslutningen; ett kombinerat omslag lägger aldrig till en andra debitering.
-- Leverantörsrapporterad USD vinner över en kataloguppskattning, inklusive en explicit nollavgift. OpenRouterJSON `usage.cost` är normaliserad till `cost_usd`. Annars använder uppmätta tokens tokenpriser, transkriptionssekunder använder priser per sekund, talinmatning använder Unicode-teckenantal och fastprisbilder använder det antal som faktiskt returneras, inte den begärda `n`.
-- Binär OpenRouter TTS har ingen JSON användningskropp. När ljudet är klart eller den som ringer avbryter, frågar OmniRoute dess generation ID på** samma** konfigurerat OpenRouter ursprung. En EU förfrågan faller aldrig tillbaka till det globala ursprunget. Detta är en avgränsad, skrivskyddad uppslagning; syntes inte omförsöks för redovisning. Faktureringsposter kan visas efter att ljudet har avslutats: uppslagsförsök körs i bakgrunden i upp till cirka 52 sekunder, inklusive nätverksdeadlines.
+- Leverantörsrapporterad USD vinner över en kataloguppskattning, inklusive en explicit nollavgift. OpenRouter JSON `usage.cost` är normaliserad till `cost_usd`. Annars använder uppmätta tokens tokenpriser, transkriptionssekunder använder priser per sekund, talinmatning använder Unicode-teckenantal och schablonprisbilder använder det antal som faktiskt returneras, inte den begärda `n`.
+- Binär OpenRouter TTS har ingen JSON användningskropp. Efter att ljudet är klart eller den som ringer avbryter, frågar OmniRoute dess generation ID på** samma** konfigurerat OpenRouter ursprung. En EU förfrågan faller aldrig tillbaka till det globala ursprunget. Detta är en avgränsad, skrivskyddad uppslagning; syntes inte omförsöks för redovisning. Faktureringsposter kan visas efter att ljudet har avslutats: uppslagsförsök körs i bakgrunden i upp till cirka 52 sekunder, inklusive nätverksdeadlines.
 - Under den uppslagningen har ljudsvaret `X-OmniRoute-Cost-Status: pending` och ingen svarskostnadshuvud. Dess slutliga laddning visas i användningshistorik, analyser och nyckelboken efter avstämning. Om metadata inte är tillgänglig används en konfigurerad tariffögonblicksbild; annars förblir kostnaden okänd.
-- Sekunder, tecken och bildräkningar har separata faktureringsenhetsfält, aldrig falska tokenräkningar. Redovisning behåller endast numerisk användning, inte taltext, utskrifter eller bildbytes. Befintliga undantag för oprissatta bilder är oförändrade: en tariff för bilder som verkligen saknas låser inte en ny begränsad nyckel, och svaret utelämnar kostnadsrubriken snarare än att samtalet förklaras fritt. Ett misslyckande i prissättningsbutiken behåller fortfarande användningsbevis för felstängd verkställighet.
+- Sekunder, tecken och bildantal har separata faktureringsenhetsfält, aldrig falska tokenräkningar. Redovisning behåller endast numerisk användning, inte taltext, utskrifter eller bildbytes. Befintliga undantag för oprissatta bilder är oförändrade: en tariff för bilder som verkligen saknas låser inte en ny begränsad nyckel, och svaret utelämnar kostnadsrubriken snarare än att samtalet förklaras fritt. Ett misslyckande i prissättningsbutiken behåller fortfarande användningsbevis för felstängd verkställighet.
 
 Ingen historisk speech/image laddning är uppfunnen eller återfylld. Leverantörsdebitering förblir referensen för fakturor och för samtal vars debitering inte har rapporterats.
 
 ---
 
-## Instrumentpanel: sidan Kostnader
+## Dashboard: sidan Kostnader
 
-Sidan **Kostnader** finns på `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Dess huvudvy är fliken **Kostnadsöversikt**
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-som läser in allt från `GET /api/usage/analytics`.
+De** Kostnader** sidan bor på `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Dess huvudvy är** Kostnadsöversikt** tab (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), som laddar allt från `GET /api/usage/analytics`.
 
-Det här visas:
+Vad det visar:
 
-- **Utgiftspaneler** — uppskattade utgifter för _I dag (1d)_, _7d_, _30d_ och det valda
-  intervallet. Intervallväljare: `7d`, `30d`, `90d`, `all`.
-- **Övergripande mätvärden** — förfrågningar under intervallet, aktiva leverantörer, aktiva modeller och genomsnittlig
-  kostnad per förfrågan.
-- **Kostnadsutforskaren** — en sorterbar och filtrerbar tabell grupperad efter **leverantör**, **modell**,
-  **API-nyckel**, **konto** eller **tjänstenivå**, med kostnad, förfrågningar, tokens, genomsnittlig
-  kostnad/förfrågan och procentuell andel av totalen.
-- **Tokenanvändning** — totalt antal tokens samt antal indata- och utdatokens, och förhållandet indata:utdata.
-- **Routningseffektivitet** — antal reservväxlingar, reservväxlingsfrekvens och täckning för begärda modeller.
-- **Månadsprognos** — beräknar utgifterna vid månadens slut utifrån det senaste dagsgenomsnittet.
-- **Periodjämförelse** — procentuell förändring mellan intervallets första och andra hälft.
-- **Diagram** — daglig kostnadstrend, leverantörsandel (cirkeldiagram), främsta leverantörer, främsta modeller, kostnad
-  per API-nyckel, kostnad per konto, veckovis användningsmönster och en aktivitetsvärmekarta.
-- **Export** — ladda ned det aktuella intervallet som **CSV** eller **JSON** (knapparna visas
-  när det finns kostnadsdata som inte är noll).
+- **Spendera brickor** — uppskattade utgifter för _Idag (1d)_, _7d_, _30d_ och det valda fönstret. Områdesväljare: `7d`, `30d`, `90d`, `all`.
+- **Rubrikstatistik** —-förfrågningar i fönstret, aktiva leverantörer, aktiva modeller, genomsnittlig kostnad per förfrågan.
+- **Kostnadsutforskare** — en sortable/filterable tabell grupperad efter** leverantör** ,** modell** ,**API nyckel** ,** konto** , eller** servicenivå** , med kostnad, förfrågningar, tokens, avg cost/request och andel av totalt %.
+- **Tokenanvändning** — total / input / output tokens och input:output-förhållande.
+- **Routing effektivitet** — reservantal, reservfrekvens och efterfrågad modelltäckning.
+- **Månadsprognos** — utgifterna för den här månaden hittills, plus det senaste dagliga genomsnittet för varje dag som återstår av månaden.
+- **Period jämförelse** — % förändring mellan första och andra halvan av fönstret.
+- **Diagram** — daglig kostnadstrend, leverantörsandel (paj), toppleverantörer, toppmodeller, kostnad per API nyckel, kostnad per konto, veckovis användningsmönster och en aktivitetsvärmekarta.
+- **Exportera** — ladda ner det aktuella fönstret som**CSV** eller**JSON** (knapparna visas när det finns kostnadsdata som inte är noll).
 
-När det inte finns någon prissatt trafik visas raderna med etiketten ”Äldre/gratis” i stället för `$0`,
-vilket återspeglar modellen för besparingsspårning.
+När det inte finns någon prissatt trafik renderas rader som en "Legacy / Free"-etikett istället för `$0`, vilket återspeglar sparspårningsmodellen.
 
-### Relaterade undersidor för Kostnader
+### Undersidor för relaterade kostnader
 
-Området Kostnader innehåller även följande (alla under `/dashboard/costs/`):
+Kostnadsområdet innehåller också (alla under `/dashboard/costs/`):
 
-- **Prissättning** (`/dashboard/costs/pricing`) — visa och åsidosätt priser per modell (renderar
-  den delade fliken Prissättning).
-- **Budget** (`/dashboard/costs/budget`) — ange utgiftsgränser per omfång (renderar den delade
-  fliken Budget).
-- **Kvotdelning** (`/dashboard/costs/quota-share`) — pooler med delade kvoter och vyer över
-  förbrukningstakt.
+- **Prissättning** (`/dashboard/costs/pricing`) — visa och åsidosätta priser per modell (återger den delade prisfliken).
+- **Budget** (`/dashboard/costs/budget`) — ange utgiftsgränser per omfattning (återger den delade budgetfliken).
+- **Kvotandel** (`/dashboard/costs/quota-share`) — pooler med delad kvot och vyer med burn-rate.
 
 ---
 
@@ -164,37 +151,39 @@ Alla dessa kräver hanteringsbehörighet (loopback/JWT, via `requireManagementAu
 
 ### Användnings- och kostnadsanalys
 
-| Metod | Slutpunkt                | Ändamål                                                                                                                                                               |
-| ----- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET` | `/api/usage/analytics`   | Fullständig cost/usage -analys: sammanfattning, daglig trend, av provider/model/API key/account/tier. Fråga: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET` | `/api/usage/utilization` | Per leverantörs kvotanvändning över tid. Fråga: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                          |
-| `GET` | `/api/usage/history`     | Rader för rå användningshistorik.                                                                                                                                     |
-| `GET` | `/api/usage/call-logs`   | Samtalsloggar per begäran (modell, tokens, kostnad, latens, status).                                                                                                  |
-| `GET` | `/api/usage/quota`       | Leverantörskvotstatus.                                                                                                                                                |
-| `GET` | `/api/usage/proxy-logs`  | Loggar för proxyförfrågningar.                                                                                                                                        |
+| Metod | Slutpunkt                | Ändamål                                                                                                                                                                             |
+| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` | `/api/usage/analytics`   | Fullständig cost/usage-analys: sammanfattning, daglig trend, av provider/model/API key/account/tier. Fråga: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET` | `/api/usage/utilization` | Per leverantörs kvotanvändning över tid. Fråga: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                                        |
+| `GET` | `/api/usage/history`     | Rader för rå användningshistorik.                                                                                                                                                   |
+| `GET` | `/api/usage/call-logs`   | Samtalsloggar per begäran (modell, tokens, kostnad, latens, status).                                                                                                                |
+| `GET` | `/api/usage/quota`       | Leverantörskvotstatus.                                                                                                                                                              |
+| `GET` | `/api/usage/proxy-logs`  | Loggar för proxyförfrågningar.                                                                                                                                                      |
+
+`billingType` är `all` (standard), `api` eller `subscription`, och Analytics-sidan har samma val. `subscription` täcker schablonbelopp, webbsessioner, OAuth-inloggningar och ClinePass. `api` täcker allt annat, inklusive Cline och Kilo Code, som spenderar förbetalda krediter även efter att du har loggat in. Arkiverade dagar har ingen anslutning, så de klassificeras enbart av leverantören: trafik från en API nyckel på Codex räknas som `api` tills dess dag arkiveras, och som `subscription` efter det.
 
 ### Budgetar
 
-| Metod  | Slutpunkt                | Ändamål                                                                             |
-| ------ | ------------------------ | ----------------------------------------------------------------------------------- |
-| `GET`  | `/api/usage/budget`      | Kostnadsöversikt + budgetkontroll för en API nyckel (`apiKeyId` -frågeparam krävs). |
-| `POST` | `/api/usage/budget`      | Ställ in daily/weekly/monthly USD gränser + varningströskeln för en API nyckel.     |
-| `GET`  | `/api/usage/budget/bulk` | Massbudgetsammanfattningar över API nycklar.                                        |
+| Metod  | Slutpunkt                | Ändamål                                                                            |
+| ------ | ------------------------ | ---------------------------------------------------------------------------------- |
+| `GET`  | `/api/usage/budget`      | Kostnadsöversikt + budgetkontroll för en API nyckel (`apiKeyId`-frågeparam krävs). |
+| `POST` | `/api/usage/budget`      | Ställ in daily/weekly/monthly USD gränser + varningströskeln för en API nyckel.    |
+| `GET`  | `/api/usage/budget/bulk` | Massbudgetsammanfattningar över API nycklar.                                       |
 
 > Budgeten API är omfattning per**API nyckel** (`apiKeyId`). Gränser som returneras av `GET /api/usage/budget` inkluderar `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, a `warningThreshold` och löpande summor (`totalCostToday`, `totalCostMonth`, …).
 
 ### Prissättning
 
-| Metod    | Slutpunkt               | Ändamål                                                                                                                                                      |
-| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/pricing`          | Sammanslagen prissättning i fyra lager (användare, models.dev, LiteLLM, standardvärden). `?includeSources=1` returnerar `pricing` + `sourceMap`.             |
-| `PATCH`  | `/api/pricing`          | Åsidosätt prissättning för `{ provider: { model: { input, output, cached, … } } }`.                                                                          |
-| `DELETE` | `/api/pricing`          | Ta bort åsidosättningar av användarpriser (valfritt omfång av `?provider=&model=`); synkroniserade priser eller inbyggda standardvärden kvarstår som reserv. |
-| `GET`    | `/api/pricing/defaults` | Visa förinställda per-1M reservfrekvenser.                                                                                                                   |
-| `GET`    | `/api/pricing/models`   | Priset styrs efter modell.                                                                                                                                   |
-| `POST`   | `/api/pricing/sync`     | Utlösa en manuell synkronisering från externa källor (LiteLLM).                                                                                              |
-| `GET`    | `/api/pricing/sync`     | Aktuell synkroniseringsstatus.                                                                                                                               |
-| `DELETE` | `/api/pricing/sync`     | Rensa endast LiteLLM-synkroniserad prissättning (`pricing_synced`); models.dev-data är separata.                                                             |
+| Metod    | Slutpunkt               | Ändamål                                                                                                                                                             |
+| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | Sammanslagen prissättning i fem lager (användare, leverantörskatalog, models.dev, LiteLLM, standardvärden). `?includeSources=1` returnerar `pricing` + `sourceMap`. |
+| `PATCH`  | `/api/pricing`          | Åsidosätt prissättning för `{ provider: { model: { input, output, cached, … } } }`.                                                                                 |
+| `DELETE` | `/api/pricing`          | Ta bort åsidosättningar av användarpriser (valfritt omfång av `?provider=&model=`); synkroniserade priser eller inbyggda standardvärden kvarstår som reserv.        |
+| `GET`    | `/api/pricing/defaults` | Visa förinställda per-1M reservfrekvenser.                                                                                                                          |
+| `GET`    | `/api/pricing/models`   | Priset styrs efter modell.                                                                                                                                          |
+| `POST`   | `/api/pricing/sync`     | Utlösa en manuell synkronisering från externa källor (LiteLLM).                                                                                                     |
+| `GET`    | `/api/pricing/sync`     | Aktuell synkroniseringsstatus.                                                                                                                                      |
+| `DELETE` | `/api/pricing/sync`     | Rensa endast LiteLLM-synkroniserad prissättning (`pricing_synced`); models.dev-data är separata.                                                                    |
 
 ### Andra kostnadsrelevanta slutpunkter
 
@@ -207,7 +196,7 @@ Alla dessa kräver hanteringsbehörighet (loopback/JWT, via `requireManagementAu
 
 ## CLI
 
-OmniRouteCLI visar kommandon för kostnad, användning och prissättning (registrerade i [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
+OmniRoute CLI visar kommandon för kostnad, användning och prissättning (registrerade i [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
@@ -218,30 +207,34 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` och `--until` tar ett datum eller en UTC-tidsstämpel som `2026-06-13T12:00:00Z`. Enbart ett datum i `--until` inkluderar hela dagen, i UTC: `--until 2026-06-13` löper till slutet av den 13 juni. `endDate` parametern för `/api/usage/analytics` och `/api/usage/requests-by-provider-date` fungerar på samma sätt.
+
 Kolumner: grupp, förfrågningar, tokens in/out, kostnad (USD) och % av totalt. En total rad skrivs ut i slutet (undertryckt med `--quiet` eller `--output json`).
+
+`--group-by combo` läser samtalsloggen, så den täcker bara förfrågningar som gick igenom en kombination och som fortfarande finns kvar i samtalsloggen.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
-Kör `omniroute usage agy` på maskinen där du loggar in på Antigravity CLI. Den vidarebefordrar [den ursprungliga kvotrapporten](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) från `agy usage`. Både `--json` och `--output json` returnerar det ursprungliga JSON svaret. Rapporten tillhör kontot som är inloggat på den lokala CLI. För köpta saldon öppnar du den inbyggda [`/credits` panelen](https://antigravity.google/docs/cli/commands/credits/). Kreditanvändning är opt-in. Aktivera [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) i Antigravity CLI -inställningarna för ett kvalificerat personligt konto att spendera krediter efter att din plankvot tar slut.
+Kör `omniroute usage agy` på maskinen där du loggar in på Antigravity CLI. Den vidarebefordrar [den ursprungliga kvotrapporten](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) från `agy usage`. Både `--json` och `--output json` returnerar det ursprungliga JSON svaret. Rapporten tillhör kontot som är inloggat på den lokala CLI. För köpta saldon öppnar du den inbyggda [`/credits` panelen](https://antigravity.google/docs/cli/commands/credits/). Kreditanvändning är opt-in. Aktivera [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) i Antigravity CLI-inställningarna för ett kvalificerat personligt konto att spendera krediter efter att din plankvot tar slut.
 
 ### `omniroute pricing`
 
@@ -251,9 +244,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` matchar `--provider` med id eller alias och `--model` med en del av modell-id. `pricing diff` skriver bara ut de priser du ändrade, bredvid priset uppströms.
+>
 > `pricing defaults show` läser `GET /api/pricing/defaults`. För att redigera individuella modellpriser istället, använd** Prissättning** instrumentpanelsida eller `PATCH /api/pricing`.
 
 ---
@@ -272,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 För information om hur detta passar in i den övergripande dashboarden, se [Användarhandboken](./USER_GUIDE.md) och
 [Funktionsgalleriet](./FEATURES.md).
+
+## Billigare Inference PAYG balans
+
+Leverantörsgränser kan visa Cheaper Inference-kontots tillgängliga och reserverade USD belopp.
+
+1. Öppna [Cheaper Inference API Keys](https://api.cheaperinference.com/dashboard/keys) och redigera den befintliga nyckeln som används av OmniRoute.
+2. Aktivera** Läs kontodata** (`account:read`) och spara. Hålla** Kör slutledning** aktiverad om den här nyckeln också tjänar modellförfrågningar.
+3. I OmniRoute, öppna** Leverantörskvot → Leverantörsgränser** och uppdatera** Billigare slutledning** . Om leverantören utfärdade ett ersättningsnyckelvärde, uppdatera den sparade leverantörsanslutningen innan du uppdaterar.
+
+Kortet använder spendable `available_usd` för** Tillgänglig** och visar alla lastrum under flygningen** Reserverad** .

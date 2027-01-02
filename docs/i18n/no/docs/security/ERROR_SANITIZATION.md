@@ -132,39 +132,40 @@ konstruere meldinger som avslører topologi i utgangspunktet.
 
 `tests/unit/error-message-sanitization.test.ts` håndhever:
 
-- Hver rute under `/api/model-combo-mappings/*` returnerer sanerte svartekster ved 4xx/5xx.
-- `sanitizeErrorMessage` fjerner flerlinjede stakkspor.
-- `sanitizeErrorMessage` erstatter absolutte POSIX- og Windows-baner med `<path>`.
-- `sanitizeErrorMessage` håndterer inndata av typen `null`/`undefined`/`Error` på en trygg måte.
-- `buildErrorBody` eksponerer aldri stakkspor i `message`-feltet.
+- Hver rute under `/api/model-combo-mappings/*` returnerer desinfiserte kropper på 4xx/5xx.
+- `sanitizeErrorMessage` striper flerlinjers stabelspor.
+- `sanitizeErrorMessage` erstatter POSIX og Windows absolutte baner med `<path>`.
+- `sanitizeErrorMessage` håndterer `null`/`undefined`/`Error`-forekomstinnganger trygt.
+- `buildErrorBody` avslører aldri stabelspor i `message` feltet.
 
-Når du legger til en ny rute eller eksekveringskomponent, kopierer du kontrollmønsteret fra denne filen. Dekningsporten (`npm run test:coverage`) håndhever ≥60 % dekning for setninger/linjer/funksjoner/grener — feilbaner må være dekket.
+Når du legger til en ny rute eller utfører, kopier påstandsmønsteret fra denne filen. Dekningsporten (`npm run test:coverage`) håndhever ≥ 60 % statements/lines/functions/branches — feilbaner må dekkes.
 
 ### Den statiske porten: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` skanner `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` og hver `src/app/api/**/route.ts` etter en rå fanget feil (`err.message` / `err.stack`) eller en rå oppstrøms `body.error.message` som når en klientvendt svartekst.
+`scripts/check/check-error-helper.mjs` skanner `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` og hver `src/app/api/**/route.ts` for en rå fanget feil (`err.message` / `err.stack`) eller en rå oppstrøms `body.error.message` som når en klientvendt kropp.
 
-**Tillit gjelder per kall, aldri per fil** (G-03, #15159). Porten pleide å hoppe over en hel fil så snart den oppdaget en import fra en `utils/error`-bane — et unntak på filnivå anvendt på en fare på kallnivå. Én korrekt `import { sanitizeErrorMessage }` fritok permanent alle andre utgangspunkter i filen, og det var slik en reell lekkasje ble sendt ut med grønn status. Nå er en linje bare klarert når den faktisk går gjennom en godkjent bygger eller saneringsfunksjon:
+**Tillit er call-scoped, aldri fil-scoped** (G-03, #15159). Porten pleide å hoppe over en hel fil i det øyeblikket den så en import fra en `utils/error` bane — et filomfanget unntak som ble brukt på en anropsomfanget fare. En riktig `import { sanitizeErrorMessage }` unnskyldte permanent annenhver vask i filen, som er hvordan en levende lekkasje ble sendt grønn. Nå er en linje bare klarert når den faktisk går gjennom en godkjent byggherre eller desinficeringsmiddel:
 
-| Linjeform                                                                                                             | Klarert?        |
-| --------------------------------------------------------------------------------------------------------------------- | --------------- |
-| kaller `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                  | ja              |
-| kaller en kanonisk bygger **som denne filen importerer** fra `open-sse/utils/error` eller `src/lib/api/errorResponse` | ja              |
-| en godkjent bygger kalles over **flere linjer**, slik at `message:`-feltet står på en senere linje                    | ja              |
-| kaller en fillokal `function errorResponse(...)` som sanerer i sin egen funksjonskropp                                | ja              |
-| videresender `err.message` / `err.stack` noe annet sted                                                               | **nei — brudd** |
+| Linjeform                                                                                                        | Klarert?          |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------- |
+| kaller `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …             | ja                |
+| kaller en kanonbygger** at denne filen importerer** fra `open-sse/utils/error` eller `src/lib/api/errorResponse` | ja                |
+| en sanksjonert byggherre kalles** flere linjer** , så `message:` feltet sitter på en senere linje                | ja                |
+| kaller en fil-lokal `function errorResponse(...)` hvis egen kropp renser                                         | ja                |
+| videresender `err.message` / `err.stack` andre steder                                                            | **ingen —-brudd** |
 
-To konsekvenser det er verdt å kjenne til:
+To konsekvenser verdt å vite:
 
-- Import av `errorResponse` gir _ikke_ generell tillit. En fil som definerer sin egen `errorResponse`, blir fortsatt markert ved kallstedet, fordi porten avgjør tillit per symbol, ikke per fil. Det samme gjelder `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` etterfulgt av `error: body.error.message` er det **sanerte** mønsteret som brukes i `*-fetch.ts`-eksekveringskomponentene, og blir ikke markert.
+- Import av `errorResponse` er _ikke_ generell tillit. En fil som definerer sin egen `errorResponse` blir fortsatt flagget på anropsstedet, fordi porten løser tillit per symbol, ikke per fil. Det samme gjelder for `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` etterfulgt av `error: body.error.message` er** renset** idiom brukt på tvers av `*-fetch.ts`-utførerne og er ikke flagget.
 
-Begge de godkjente byggermodulene teller: `open-sse/utils/error.ts` og `src/lib/api/errorResponse.ts`. Den andre er den som brukes av de ~54 rutebehandlerne utenfor `open-sse`, og den sanerer begge eksportene sine.
+Begge godkjente byggmestermoduler teller: `open-sse/utils/error.ts` og `src/lib/api/errorResponse.ts`. Den andre er hva ~ 54-rutebehandlerne utenfor `open-sse` bruker, og den renser begge sine eksporter.
 
-To former som **ikke** er brudd, men som porten tidligere rapporterte som lekkasjer:
+To former som er** ikke** brudd, som begge porten en gang rapporterte som lekkasjer:
 
-- en rå feil i en **revisjonsrad** — `saveCallLog({ error: err.message })`, `logToolCall(...)` eller en logger som tar en melding først (`log.error("BATCHES", "sweep failed", { error: err.message })`). Det klientvendte svaret på de neste linjene kan godt være en statisk `buildErrorBody`.
-- et **flerlinjet** kall til en godkjent bygger, der `message:`-feltet ikke nevner noen bygger:
+- en rå feil inne i en** revisjonsrad** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, eller en logger som tar en melding først (`log.error("BATCHES", "sweep failed", { error: err.message })`). Det klientvendte svaret på de neste linjene kan godt være en statisk `buildErrorBody`.
+- en** flere linjer** sanksjonert byggherreanrop, der `message:` feltet ikke navngir noen byggherre i det hele tatt:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ To former som **ikke** er brudd, men som porten tidligere rapporterte som lekkas
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` fryser eksisterende brudd, slik at porten bare blokkerer _nye_ brudd. `assertNoStale` fjerner en oppføring automatisk når bruddet er rettet, slik at frysingen ikke kan stivne. Regresjonsvern: `tests/unit/check-error-helper.test.ts` og `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` fryser allerede eksisterende brudd slik at porten bare blokkerer _nye_. `assertNoStale` dropper en oppføring automatisk når bruddet er rettet, slik at frysingen ikke kan forbenes. Regresjonsvakter: `tests/unit/check-error-helper.test.ts` og `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Relaterte kontroller
 

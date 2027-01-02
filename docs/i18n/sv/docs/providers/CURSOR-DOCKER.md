@@ -118,8 +118,8 @@ Om du inte kan slutföra inloggningen i webbläsaren:
 Import med enbart åtkomsttoken fungerar fortfarande, men upphör att gälla utan
 en uppdateringstoken — importera på nytt när chatten returnerar autentiseringsfel.
 
-## Relaterat
+## Släkt
 
-- Docker-vägledning för Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referens för Cursor-inloggning i OpenCodex (extern):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker vägledning: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor inloggningsreferens (extern):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

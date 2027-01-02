@@ -12,11 +12,11 @@
 
 OmniRoute ପୂର୍ବରୁ ଦୁଇଟି ଖର୍ଚ୍ଚ-ସମ୍ବନ୍ଧୀୟ ପ୍ରଶ୍ନର ଉତ୍ତର ଦିଏ, କିନ୍ତୁ ଅଧିକାଂଶ ଅପରେଟର୍ ପଚାରୁଥିବା ପ୍ରଶ୍ନ ସେଗୁଡ଼ିକ ମଧ୍ୟରୁ କୌଣସିଟି ନୁହେଁ।
 
-| ବିଦ୍ୟମାନ ବ୍ୟବସ୍ଥା                                        | ଯାହାର ଉତ୍ତର ଦିଏ                                           |
-| -------------------------------------------------------- | --------------------------------------------------------- |
-| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "ଏହି ମଡେଲ୍ଟି କ୍ୟାଟାଲଗ୍ରେ ମାଗଣା ଭାବେ ତାଲିକାଭୁକ୍ତ କି?"      |
-| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "ଏହି କନେକ୍ସନ୍ କେବେ ମୋତେ ବିଲ୍ କରିପାରିବ କି?"                |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "ଏହି କନେକ୍ସନ୍ ତାହାର ସୀମା ନିକଟରେ ଅଛି କି?"                  |
+| ବିଦ୍ୟମାନ ବ୍ୟବସ୍ଥା                                            | ଯାହାର ଉତ୍ତର ଦିଏ                                |
+| -------------------------------------------------------- | -------------------------------------------- |
+| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "ଏହି ମଡେଲ୍ଟି କ୍ୟାଟାଲଗ୍ରେ ମାଗଣା ଭାବେ ତାଲିକାଭୁକ୍ତ କି?"  |
+| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "ଏହି କନେକ୍ସନ୍ କେବେ ମୋତେ ବିଲ୍ କରିପାରିବ କି?"           |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "ଏହି କନେକ୍ସନ୍ ତାହାର ସୀମା ନିକଟରେ ଅଛି କି?"           |
 | `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ଖର୍ଚ୍ଚ ସୀମିତ କରନ୍ତୁ, ସବୁଠାରୁ ଶସ୍ତା ବିକଳ୍ପକୁ ଅବନତ କରନ୍ତୁ" |
 
 ପ୍ରତ୍ୟେକ କେବଳ-ମାଗଣା ବ୍ୟବସ୍ଥା **ବନ୍ଦ ଅବସ୍ଥାରେ ବିଫଳ ହୁଏ** — ନିଃଶେଷ ହୋଇଥିବା ମାଗଣା ପୁଲ୍ ହେଉଛି ଏକ ଖାଲି ପୁଲ୍, କେବେ ମଧ୍ୟ
@@ -54,13 +54,13 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 ଉନ୍ନତି କ୍ରମରେ ପାଞ୍ଚଟି ସ୍ତର। ସେଗୁଡ଼ିକ କେବଳ ମୂଲ୍ୟରେ ନୁହେଁ, ଅଧିକ କିଛିରେ ଭିନ୍ନ — ପ୍ରତ୍ୟେକର **ନିଜସ୍ୱ**
 ନିଃଶେଷ ସଙ୍କେତ ରହିଛି, ଏହି କାରଣରୁ ଏହା କେବଳ ଏକ ସଜାଇବା ପ୍ରକ୍ରିୟା ନୁହେଁ।
 
-| #   | ସ୍ତର           | ସଦସ୍ୟତା                                                | ଯେତେବେଳେ ନିଃଶେଷ ହୁଏ              |
-| --- | -------------- | ------------------------------------------------------ | -------------------------------- |
-| 0   | `subscription` | କ୍ୟୁରେଟ୍ କରାଯାଇଥିବା `billing: "subscription"`          | କୋଟା ୱିଣ୍ଡୋ cutoff ଠାରେ/ତଳେ ଥିଲେ |
-| 1   | `keyless`      | କୃତ୍ରିମ no-auth ପଥ                                     | କନେକ୍ସନ୍ cooldown / breaker      |
-| 2   | `free`         | ମିଟର୍ ହୋଇଥିବା କନେକ୍ସନ୍, `classifyTier() === "free"`    | ମାଗଣା ଭତ୍ତା ନିଃଶେଷ ହେଲେ          |
-| 3   | `cheap`        | ମିଟର୍ ହୋଇଥିବା କନେକ୍ସନ୍, `classifyTier() === "cheap"`   | ପ୍ରତି-ସ୍ତର ବଜେଟ୍ ବ୍ୟୟ ହୋଇଗଲେ     |
-| 4   | `premium`      | ମିଟର୍ ହୋଇଥିବା କନେକ୍ସନ୍, `classifyTier() === "premium"` | ପ୍ରତି-ସ୍ତର ବଜେଟ୍ ବ୍ୟୟ ହୋଇଗଲେ     |
+| #   | ସ୍ତର            | ସଦସ୍ୟତା                                            | ଯେତେବେଳେ ନିଃଶେଷ ହୁଏ             |
+| --- | -------------- | ------------------------------------------------- | ----------------------------- |
+| 0   | `subscription` | କ୍ୟୁରେଟ୍ କରାଯାଇଥିବା `billing: "subscription"`         | କୋଟା ୱିଣ୍ଡୋ cutoff ଠାରେ/ତଳେ ଥିଲେ |
+| 1   | `keyless`      | କୃତ୍ରିମ no-auth ପଥ                                   | କନେକ୍ସନ୍ cooldown / breaker     |
+| 2   | `free`         | ମିଟର୍ ହୋଇଥିବା କନେକ୍ସନ୍, `classifyTier() === "free"`    | ମାଗଣା ଭତ୍ତା ନିଃଶେଷ ହେଲେ         |
+| 3   | `cheap`        | ମିଟର୍ ହୋଇଥିବା କନେକ୍ସନ୍, `classifyTier() === "cheap"`   | ପ୍ରତି-ସ୍ତର ବଜେଟ୍ ବ୍ୟୟ ହୋଇଗଲେ       |
+| 4   | `premium`      | ମିଟର୍ ହୋଇଥିବା କନେକ୍ସନ୍, `classifyTier() === "premium"` | ପ୍ରତି-ସ୍ତର ବଜେଟ୍ ବ୍ୟୟ ହୋଇଗଲେ       |
 
 ସ୍ତର 0-2 **କୋଟା** ଆଧାରରେ ନିଃଶେଷ ହୁଏ, ଯାହା ପର୍ଯ୍ୟବେକ୍ଷଣଯୋଗ୍ୟ ଏବଂ ପୂର୍ବରୁ ଟ୍ରାକ୍ କରାଯାଉଛି। ସ୍ତର 3-4 ରେ କୌଣସି
 କୋଟା ନାହିଁ — ଏକ ଶୁଳ୍କଯୁକ୍ତ କନେକ୍ସନ୍ ସଦାକାଳ ସେବା ଯୋଗାଇପାରେ — ତେଣୁ ସେଗୁଡ଼ିକର ଏକମାତ୍ର ଯୁକ୍ତିସଙ୍ଗତ ନିଃଶେଷ ସଙ୍କେତ ହେଉଛି ପ୍ରତି-ସ୍ତର
@@ -119,24 +119,21 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 ସ୍କିମା ଗ୍ରହଣ କରେ, କିନ୍ତୁ ଏପର୍ଯ୍ୟନ୍ତ ଏହା ବାଧ୍ୟତାମୂଳକ ଭାବେ ପ୍ରୟୋଗ ହୋଇନାହିଁ — ଏହାକୁ ଏକ ସକ୍ରିୟ ବ୍ୟୟ ସୀମା ଭାବେ ନୁହେଁ, ସଂରକ୍ଷିତ ବିନ୍ୟାସ ଭାବେ ବିବେଚନା କରନ୍ତୁ। ସୋପାନ କ୍ରମବିନ୍ୟାସ, କୋଟା-ଆଧାରିତ ନିଃଶେଷତା ଏବଂ ରିସେଟ୍ ପରେ ପୁନଃ-ପ୍ରବେଶ—ସବୁ
 ଏହା ବିନା କାମ କରେ।
 
-## ସଂଯୋଜନ
+## ରଚନା
 
-`subscription` ଏବଂ `thrifty` ହେଉଛି `AutoTier` ମୂଲ୍ୟ, ତେଣୁ ସେଗୁଡ଼ିକ ପ୍ରତ୍ୟେକ ବର୍ଗ ସହିତ ସଂଯୋଜିତ ହୁଏ:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, ଇତ୍ୟାଦି। ଦୁଇଟି ଫ୍ଲାଟ୍ id
-(`auto/subscription`, `auto/thrifty`)କୁ `/v1/models` ଏବଂ ଡ୍ୟାସ୍ବୋର୍ଡରେ ପ୍ରଦର୍ଶିତ କରାଯାଏ।
+`subscription` ଏବଂ `thrifty` ହେଉଛି `AutoTier` ମୂଲ୍ୟ, ତେଣୁ ସେମାନେ ପ୍ରତ୍ୟେକ ବର୍ଗ ଏବଂ ପ୍ରତ୍ୟେକ [ମଡେଲ ପରିବାର](./AUTO-COMBO.md#model-families-and-tiers) ସହିତ ରଚନା କରନ୍ତି: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, ଇତ୍ୟାଦି। ଦୁଇଟି ଫ୍ଲାଟ id (`auto/subscription`, `auto/thrifty`) `/v1/models` ଏବଂ ଡ୍ୟାସବୋର୍ଡରେ ବିଜ୍ଞାପନ କରାଯାଏ।
 
-କୌଣସି id ଶୁଳ୍କଯୁକ୍ତ-ସ୍ତରର ନୁହେଁ, ତେଣୁ `isPaidTierAutoId()` ଉଭୟ ପାଇଁ `false` ଫେରାଏ ଏବଂ
-`auto/subscription`, `hidePaidModels` ସକ୍ରିୟ ଥିଲେ ମଧ୍ୟ ଉପଲବ୍ଧ ରହେ।
+କ id ଣସି id ପେଡ୍-ପର୍ଯ୍ୟାୟ ନୁହେଁ, ତେଣୁ `isPaidTierAutoId()` ଉଭୟ ପାଇଁ `false` ଫେରସ୍ତ କରେ ଏବଂ `auto/subscription` `hidePaidModels` ବଞ୍ଚିଥାଏ।
 
 ## କୋଡ୍ କେଉଁଠାରେ ଅଛି
 
-| ବିଷୟ                              | ଫାଇଲ୍                                               |
-| --------------------------------- | --------------------------------------------------- |
-| ବଛାଯାଇଥିବା ବିଲିଂ ତଥ୍ୟ             | `open-sse/config/connectionBillingCatalog.ts`       |
-| ବର୍ଗୀକରଣକାରୀ                      | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| ବିଷୟ                            | ଫାଇଲ୍                                                |
+| ------------------------------ | --------------------------------------------------- |
+| ବଛାଯାଇଥିବା ବିଲିଂ ତଥ୍ୟ              | `open-sse/config/connectionBillingCatalog.ts`       |
+| ବର୍ଗୀକରଣକାରୀ                    | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | ସୋପାନ, ଉଭୟ ଗୋଷ୍ଠୀକରଣ, ପୁନଃ-ପ୍ରବେଶ | `open-sse/services/autoCombo/subscriptionLadder.ts` |
-| ପ୍ରାର୍ଥୀ ପୁଲ୍ରେ ସଂଯୋଗ             | `open-sse/services/autoCombo/virtualFactory.ts`     |
-| ରିସେଟ୍-ସଚେତନ କ୍ୟାଶ୍ ଅପ୍ରଚଳିତତା    | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
+| ପ୍ରାର୍ଥୀ ପୁଲ୍ରେ ସଂଯୋଗ              | `open-sse/services/autoCombo/virtualFactory.ts`     |
+| ରିସେଟ୍-ସଚେତନ କ୍ୟାଶ୍ ଅପ୍ରଚଳିତତା       | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
 | ସ୍ତର ପୃଷ୍ଠ                        | `open-sse/services/autoCombo/suffixComposition.ts`  |
 | ପ୍ରଦର୍ଶିତ id                      | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| ପରୀକ୍ଷଣ                           | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| ପରୀକ୍ଷଣ                         | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

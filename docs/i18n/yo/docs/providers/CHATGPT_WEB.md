@@ -1,25 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Yorùbá)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Yorùbá)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (orúkọ àfirọ́pò `cgpt-codex`) ń so àwọn ìyípadà Codex Responses pọ̀ nípasẹ̀
-ìgbà aṣàwákiri ChatGPT tí a ti fìdí ìdánimọ̀ rẹ̀ múlẹ̀. Ó dá dúró lọ́tọ̀ sí olùpèsè gbogbogbò
-`chatgpt-web` tí a ti yọ lẹ́nu iṣẹ́, ó sì ń lo ìmúṣẹ tó ní àkíyèsí MIT lábẹ́
-`open-sse/vendor/codex-chatgpt-web/`, tí a sọ di tuntun sí commit v4.0.7 láti upstream
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Yíyọ olùpèsè gbogbogbò lẹ́nu iṣẹ́
+Olupese `chatgpt-web` ti nṣiṣe lọwọ jẹ oluyipada iwiregbe aṣawakiri ominira ti a mu pada ni [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Awọn ibeere iwiregbe lasan rẹ le pẹlu awọn aworan ati awọn faili. Awọn ipe ohun elo alabara yato si awọn ohun elo abinibi ChatGPT. Iran aworan, awọn atunṣe aworan, ati awọn abajade Iwadi Jin abinibi nilo awọn ọna ifijiṣẹ tiwọn. Jeki ẹtọ akọọlẹ ati igbanilaaye adaṣiṣẹ lọtọ lati atilẹyin ohun ti nmu badọgba. [ChatGPT awọn ofin](https://openai.com/policies/terms-of-use/)
 
-Àwọn ID olùpèsè gbogbogbò tẹ́lẹ̀ rí `chatgpt-web` àti `cgpt-web` kò sí nínú ìkójọpọ̀ mọ́ nítorí pé
-a kò lè fìdí orísun ìmúṣẹ pre-key/proof-of-work wọn múlẹ̀. Àwọn ìbéèrè pàtó sí èyíkéyìí nínú àwọn ID náà, pẹ̀lú àwọn ID awoṣe tí slash wà níwájú àti àwọn orúkọ àfirọ́pò tí a ti tọ́jú, yóò
-kùnà láìfi àyè sílẹ̀ pẹ̀lú HTTP `410` àti kóòdù **PROVIDER_RETIRED** kí ìbéèrè upstream kankan tó wáyé.
+Lati gbe faili kan lẹhin ti ilu okeere, gbejade faili ti o yan si `POST /v1/files` ki o gba awọn baiti rẹ pada lati `GET /v1/files/{id}/content` ni lilo bọtini API kanna. Irùsókè naa wa ni ipamọ labẹ bọtini yẹn bi faili ti olumulo ti pese.
 
-Ìṣíkiri `168_retire_chatgpt_web.sql` máa ń samisi àwọn ìsopọ̀ olùpèsè tó bá mu gẹ́gẹ́ bí èyí tí a ti yọ kúrò,
-ó sì ń sọ àwọn lease ìgbà aṣàmúlò wọn tó ṣì ń ṣiṣẹ́ di asán. Ó ń pa ìtàn ìsopọ̀ àti àwọn allowlist API-key mọ́;
-kò fi ààyè ìráàyèsí àfirọ́pò kún allowlist. Yíyọ yìí kò kan olùpèsè Codex àti
-àwọn ìsopọ̀ rẹ̀.
+### Awọn ifilelẹ aṣawakiri aṣawakiri agbegbe
+
+Awọn ipa ọna iwiregbe ti nṣiṣe lọwọ fun `chatgpt-web` ati `gemini-web` ṣe afihan `adapter_limits` ni `GET /v1/models` ati ninu iwe akọọlẹ dasibodu. Awọn iye wọnyi ṣe apejuwe mimu ibeere nipasẹ OmniRoute. Awọn aaye ami si tun ṣe apejuwe ipo awoṣe ati awọn opin iṣeto. Aaye `account_context_window` lọtọ jẹ `null` nitori katalogi ko le jẹrisi window ọrọ ọrọ ti akọọlẹ ti o wọle.
+
+- ChatGPT Web ngbaradi to 24,000 awọn koodu UTF-16 nipasẹ aiyipada. Ṣeto `CHATGPT_WEB_MAX_PROMPT_CHARS` si iye kan lati 4,000 si 200,000 lati yi opin pada; aaye `max_prepared_prompt_characters` ṣe ijabọ iye ti o wa ni lilo. Ifiranṣẹ olumulo nikan ti o tobi ju ni a kọ ati pe awọn iyipada ti o dagba ni awọn itan-akọọlẹ ti o tobi julọ le ṣepọ. Ohun ti nmu badọgba ṣe ayẹwo awọn asomọ kọja itan ti a fi silẹ. O gba to awọn asomọ 10, 20 MiB fun aworan kan, 50 MiB fun faili miiran, ati 50 MiB lapapọ.
+- Gemini Web (`gweb`) gba awọn asomọ lati ifiranṣẹ olumulo to kẹhin. Ohun ti nmu badọgba fi ifiranṣẹ ranṣẹ ni awọn asomọ 10, 100 MiB fun faili ti kii ṣe fidio ati 2 GiB fun fidio. Aaye `max_total_video_seconds` n ṣe ijabọ eto `GEMINI_WEB_MAX_VIDEO_SECONDS` agbegbe, eyiti o ṣe aipe si awọn aaya 300. O kan MP4, MOV (QuickTime) ati 3GP (3GPP), awọn ọna kika ti a ṣe akojọ si ni `video_duration_limit_mime_types`. Ohun ti nmu badọgba kọ awọn faili ni awọn ọna kika wọnyi ti ko ba le ka iye akoko wọn. Fi asomọ iṣaaju ranṣẹ ti atẹle ba nilo awọn akoonu rẹ.
+
+### Wọpọ olupese feyinti
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) ti fẹyìntì imuse ti o wọpọ tẹlẹ nitori pe a ko le ṣe imukuro rẹ. Iṣilọ `168_retire_chatgpt_web.sql` tombstones awọn asopọ ti tẹlẹ ati pe o sọ awọn iyalo igba ti nṣiṣe lọwọ wọn di alaimọ lakoko ti o tọju itan-akọọlẹ asopọ ati awọn atokọ gbigba bọtini API. Awọn ibeere `cgpt-web` ti o fojuhan, pẹlu awoṣe-isọtẹlẹ IDs ati awọn inagijẹ ti o duro, ṣi kuna pẹlu HTTP `410` ati koodu**PROVIDER_RETIRED** ṣaaju eyikeyi ibeere oke.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (inagijẹ `cgpt-codex`) awọn afara Codex Awọn idahun yipada nipasẹ igba aṣawakiri ChatGPT ti o jẹri. O jẹ ominira lati ohun ti nmu badọgba `chatgpt-web` ti o wọpọ ati pe o nlo imuse akiyesi MIT labẹ `open-sse/vendor/codex-chatgpt-web/`, ti a tun mu pada nipasẹ v4.0.7 ṣe `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Àwọn ohun àkọ́kọ́ tí a nílò
 
@@ -121,9 +125,9 @@ Nígbà tí combo kan bá ní ChatGPT Web (Codex), afárá Responses WebSocket m
 ọ̀nà àfẹ́yìntì HTTP/SSE ṣáájú kíkàn sí upstream. Ìgbérafẹ́ náà yóò sì gba
 `/v1/responses` kọjá.
 
-## Ìjẹ́rìísí
+## Ijerisi
 
-Ṣe àwọn ìṣàkóso olùpèsè náà láì pe olùpèsè tí a ti fi sílẹ̀:
+Ṣiṣe awọn iṣakoso olupese laisi pipe olupese ti fẹyìntì:
 
 ```bash
 node --import tsx/esm --test \\
@@ -132,7 +136,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Àwọn olùṣọ́ àyípadà-padà lẹ́yìn fífi sílẹ̀ wà nínú:
+Awọn oluso ifẹhinti ifẹhinti n gbe ni:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

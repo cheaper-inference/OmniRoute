@@ -297,6 +297,8 @@ Uygulama başladıktan sonra canlı katalog güncellemeleri, promosyonlar, tekli
 2. Görüntülenen kodu [github.com/login/device](https://github.com/login/device) girin ve cihazı yetkilendirin. GitHub cihaz akışı hiçbir OAuth kapsamı istemez.
 3. OmniRoute jetonu Radar yayın sunucusuna gönderir. Radar yıldızınızı kontrol eder ve imzalı bir geçiş verir. Kontrol başarılı olduğunda ve senkronizasyon etkinleştirildiğinde kontrol paneli senkronizasyonu yeniden dener. Radar yıldızı bulamazsa, depoya yıldız ekleyin ve** Tekrar kontrol edin** veya depolanan jetonu yeniden kullanmak için `--recheck` kullanın.
 
+Son `GET /health` `mode` `off` olarak bildirdiğinde yıldıza gerek yoktur. `omniroute radar star` ve `--recheck` bunu söylüyor ve GitHub girişi yapmadan veya Radar'a istekte bulunmadan 0 koduyla çıkıyor.
+
 OmniRoute kodu istemek için `POST https://github.com/login/device/code` ve belirteci yoklamak için `POST https://github.com/login/oauth/access_token` çağırır. Radar, veri havuzu yıldız kontrolünü kendi yayın sunucusunda gerçekleştirir. Senkronizasyon sırasında OmniRoute, süresi dolmak üzere olan veya feed'in süresinin dolduğunu bildirdikten sonra bir geçişi yenilemeye çalışır.
 
 ### Depolama ve kaldırma
@@ -320,12 +322,14 @@ Yetkilendirmeyi kaldırmak için `omniroute radar star --forget` çalıştırın
 
 Bu rotalar, kimlik doğrulama ve etkinleştirilmiş bir `RADAR_ENABLED` bayrağı gerektirir.
 
-| Yöntem   | Rota                      | Davranış                                                            |
-| -------- | ------------------------- | ------------------------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Cihaz yetkilendirmesini başlatın ve kullanıcı kodunu geri gönderin. |
-| `POST`   | `/api/radar/star/poll`    | Yetkilendirme için anket yapın ve yıldızı doğrulayın.               |
-| `POST`   | `/api/radar/star/recheck` | Kaydedilen jetonu kullanarak yıldızı doğrulayın.                    |
-| `DELETE` | `/api/radar/star`         | Kaydedilen yetkilendirmeyi temizleyin.                              |
+| Yöntem   | Rota                      | Davranış                                                       |
+| -------- | ------------------------- | -------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Cihaz yetkilendirmesini başlatın ve kullanıcı kodunu döndürün. |
+| `POST`   | `/api/radar/star/poll`    | Yetkilendirme için anket yapın ve yıldızı doğrulayın.          |
+| `POST`   | `/api/radar/star/recheck` | Kaydedilen jetonu kullanarak yıldızı doğrulayın.               |
+| `DELETE` | `/api/radar/star`         | Kaydedilen yetkilendirmeyi temizleyin.                         |
+
+`start` ve `recheck` son bildirilen `mode` `off` olduğunda `409` `star_not_required` koduyla yanıt verir.
 
 ---
 

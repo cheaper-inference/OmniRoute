@@ -292,15 +292,15 @@ v3.8.27 のインシデントは、これが lint/typecheck だけでなく**決
 
 ---
 
-## 出典（業界のベストプラクティス）
+## 情報源 (業界のベストプラクティス)
 
-- OWASP DevSecOps成熟度モデル（DSOMM）— https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube「Clean as You Code」— https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- 品質ラチェット（LeadDev）— https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- ラチェットを用いた継続的なコード改善（Greiner）— https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- ミューテーションテストのベストプラクティス（Stryker）— https://stryker-mutator.io
-- アンチパターンとしてのカバレッジ（グッドハートの法則）— https://www.industriallogic.com/blog/code-coverage-complications/
-- LLMアプリケーション向けOWASP Top 10（2025）— https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- コントラクトテスト（oasdiff/schemathesis）— https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps成熟度モデル (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSFスコアカード / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube 「コーディングどおりにクリーン」 — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- 高品質ラチェット (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- ラチェットを使用した継続的なコード改善 (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>の状態
+- ミューテーション テストのベスト プラクティス (Stryker) — <https://stryker-mutator.io>
+- アンチパターンとしてのカバレッジ (グッドハート) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP LLMアプリケーションのトップ 10 (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- 契約テスト (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

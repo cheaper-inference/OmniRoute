@@ -51,21 +51,37 @@ behövs.
 
 1. Lägg till en anslutning för i instrumentpanelen**OpenAI Codex (App-server)** . Ingen API nyckel eller token krävs (det är en no-auth-leverantör — sidovagnen äger auth).
 2. Om sidovagnens Codex CLI är** ännu inte inloggad** , rapporterar anslutningshälsokontrollen _"kör men inte inloggad"_ (inte ett rött autentiseringsfel). Använda** Logga in med ChatGPT** : detta kör standard Codex device-OAuth i din webbläsare och skriver sedan `~/.codex/auth.json` till den delade volymen via** Tillämpa autentisering** (samma inloggning tjänar både `codex` och `codex-app-server` leverantörerna).
-3. Kör anslutningstestet efter inloggning. Det kräver att `/readyz` returnerar HTTP 200 och OmniRouteWebSocket transport för att vara tillgänglig. Den undersöker `account/read` och rapporterar ett inloggningskrav om CLI är känt för att vara utloggad. En ofullständig kontosond kan fortfarande lämna testet grönt.
+3. Kör anslutningstestet efter att ha loggat in. Det kräver att `/readyz` returnerar HTTP 200 och OmniRoute WebSocket transport för att vara tillgänglig. Den undersöker `account/read` och rapporterar ett inloggningskrav om CLI är känt för att vara utloggad. En ofullständig kontosond kan fortfarande lämna testet grönt.
 
 Instrumentpanelen klipper aldrig en hälsosam existerande `~/.codex/auth.json` — den skriver bara när filen saknas eller dess token är inaktuell (en säkerhetskopia tas alltid).
 
 ### Kontoanvändning och krediter
 
-Öppna** Användningsgränser för → leverantörer** för att se det inloggade Codex App Server-kontots användningsfönster, betalda kreditsaldo och bankåterställningskrediter när de tillhandahålls av Codex. Detta fungerar även för Codex -anslutningar som uttryckligen konfigurerats för att använda App Server-transporten. Logga in på instrumentpanelen, välj och bekräfta sedan en bankkredit i kreditväljaren för att återställa appserverkontots användningsgränser. API -klienter behöver en hanteringsuppgifter för att lista eller lösa in bankkrediter. Appserverversioner eller konton som utelämnar återställningskreditinformation kan visa en räkning utan att erbjuda en återställning.
+Öppna** Användningsgränser för → leverantörer** för att se det inloggade Codex App Server-kontots användningsfönster, betalda kreditsaldo och bankåterställningskrediter när de tillhandahålls av Codex. Detta fungerar även för Codex-anslutningar som uttryckligen konfigurerats för att använda App Server-transporten. Logga in på instrumentpanelen, välj och bekräfta sedan en bankkredit i kreditväljaren för att återställa appserverkontots användningsgränser. API-klienter behöver en hanteringsinformation för att lista eller lösa in bankkrediter. Appserverversioner eller konton som utelämnar återställningskreditinformation kan visa en räkning utan att erbjuda en återställning.
 
-En bekräftad återställning rensar inte OmniRoute lokala kvotnedkylning för anslutningen som standard: nedkylningen löper till slutet. Slå på `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -funktionsflaggan för att rensa den, och anslutningens Codex -kvotfamiljemodell låser, så snart en ny läsning från samma demon och konto rapporterar att vanlig användning är tillåten igen.
+En bekräftad återställning rensar inte OmniRoute lokala kvotnedkylning för anslutningen som standard: nedkylningen löper till slutet. Slå på `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`-funktionsflaggan för att rensa den, och anslutningens Codex-kvotfamiljemodell låser, så snart en ny läsning från samma demon och konto rapporterar att vanlig användning är tillåten igen.
 
-### Beständigt läge
+### Kommandon som körs av Codex själv
 
-Skicka `persistent_mode: true` (eller `reasoning.effort: "persistent"`) till `POST /v1/responses` för att låta en sväng pågå i upp till 24 timmar. App-servern måste köra Codex CLI 0.178.0 eller nyare, vara inloggad och lista `persistent` bland modellens stödda insatser. Annars misslyckas begäran med en `persistent_*` felkod innan svängen börjar.
+Som standard kör Codex inte kommandon på app-servervärden: OmniRoute startar varje tråd utan en exekveringsmiljö, så Codex kan inte köra sina egna kommandon, redigera filer eller öppna bilder där. Verktygen för din klient fungerar som vanligt. Detta behöver Codex CLI 0.125.0 eller senare på app-servern. En äldre CLI ignorerar inställningen och håller sina egna verktyg tillgängliga. Inställningen styr inte MCP servrar som du lägger till app-serverns egna `config.toml`.
 
-På en icke-strömmande begäran, lägg till `background: true` för att få tillbaka ett svars-ID medan turen fortsätter. Använd det id:t för att läsa status, avbryta svängen eller styra den. Se [Bakgrund och ihållande svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
+För att låta Codex köra kommandon där, ställ in `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, eller `codexAppServerAllowCommands: "true"` i anslutningens `providerSpecificData`. Varje klient som kan använda denna leverantör kan sedan köra kommandon, så kör app-servern som en användare som bara kan läsa vad dessa kommandon behöver.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (eller `codexAppServerSandbox`) sätter gränserna för dessa kommandon. Det slår inte på eller av dem:
+
+| Värde                          | Vad kommandon kan göra                                                                               |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `read-only`                    | Läs varje fil som app-serveranvändaren kan läsa. Skriv ingenting.                                    |
+| `workspace-write` _(standard)_ | Samma läser och skriver i arbetskatalogen (`OMNIROUTE_CODEX_APPSERVER_CWD`) och temporära kataloger. |
+| `danger-full-access`           | Ingen sandlåda.                                                                                      |
+
+Trådar är tillfälliga: Codex sparar dem inte på app-serverns disk, så `codex resume` hittar dem inte. Trådar som sparats av en tidigare OmniRoute version stannar på den disken.
+
+### Ihållande läge
+
+Skicka `persistent_mode: true` (eller `reasoning.effort: "persistent"`) till `POST /v1/responses` för att låta en sväng pågå i upp till 24 timmar. App-servern måste köra Codex CLI 0.178.0 eller senare, vara inloggad och lista `persistent` bland modellens stödda insatser. Annars misslyckas begäran med en `persistent_*` felkod innan svängen börjar.
+
+Skicka förfrågan med `stream: true`. En icke-strömmande begäran med `background: true` misslyckas med 502 medan svängen fortsätter att köras, och en löpande sväng kan inte läsas, avbrytas eller styras av id ännu. Se [Bakgrund och ihållande svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Installationsscenarier
 

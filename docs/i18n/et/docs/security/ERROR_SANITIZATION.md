@@ -130,43 +130,44 @@ const safe = String(err).split("\n")[0];
 Puhastaja eemaldab süvakaitseks absoluutsed teed, kuid kutsujad ei tohi
 topoloogiat paljastavaid teateid üldse koostada.
 
-## Katvus CI-s
+## Katvus CI keeles
 
-`tests/unit/error-message-sanitization.test.ts` tagab järgmise:
+`tests/unit/error-message-sanitization.test.ts` jõustab:
 
-- Kõik marsruudid asukohas `/api/model-combo-mappings/*` tagastavad 4xx/5xx korral puhastatud kehad.
-- `sanitizeErrorMessage` eemaldab mitmerealised pinujäljed.
-- `sanitizeErrorMessage` asendab POSIX-i ja Windowsi absoluutsed teed väärtusega `<path>`.
-- `sanitizeErrorMessage` töötleb `null`/`undefined`/`Error`-eksemplari sisendeid ohutult.
-- `buildErrorBody` ei avalda kunagi oma väljal `message` pinujälgi.
+- Iga `/api/model-combo-mappings/*` alla kuuluv marsruut tagastab 4xx/5xx.-le desinfitseeritud kehad
+- `sanitizeErrorMessage` ribad mitmerealised virnajäljed.
+- `sanitizeErrorMessage` asendab POSIX ja Windows absoluutsed teed `<path>`.
+- `sanitizeErrorMessage` käsitleb `null`/`undefined`/`Error` eksemplari sisendeid ohutult.
+- `buildErrorBody` ei paljasta kunagi oma `message` väljal virna jälgi.
 
-Uue marsruudi või käivitaja lisamisel kopeerige sellest failist väidete muster. Katvuse lävi (`npm run test:coverage`) nõuab lausete/ridade/funktsioonide/harude katvust ≥60% — veateed peavad olema kaetud.
+Uue marsruudi või täitja lisamisel kopeerige kinnitusmuster sellest failist. Katvusvärav (`npm run test:coverage`) jõustab ≥ 60% statements/lines/functions/branches — veateed peavad olema kaetud.
 
-### Staatiline kontroll: `npm run check:error-helper`
+### Staatiline värav: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` skannib katalooge `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` ja kõiki faile `src/app/api/**/route.ts`, et tuvastada kliendile saadetavasse kehasse jõudev töötlemata püütud viga (`err.message` / `err.stack`) või töötlemata ülesvoolu `body.error.message`.
+`scripts/check/check-error-helper.mjs` otsib `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` ja iga `src/app/api/**/route.ts` toorelt tabatud viga (`err.message` / `err.stack`) või töötlemata ülesvoolu `body.error.message` mis jõuab kliendipoolsesse kehasse.
 
-**Usaldus kehtib kutse, mitte faili ulatuses** (G-03, #15159). Varem jättis kontroll terve faili vahele kohe, kui tuvastas impordi mõnelt `utils/error` teelt — failiülest erandit rakendati kutsepõhisele ohule. Üks korrektne `import { sanitizeErrorMessage }` vabastas jäädavalt faili kõik teised väljundkohad kontrollist, mistõttu jõudis reaalne leke edukast kontrollist hoolimata väljalaskesse. Nüüd usaldatakse rida ainult siis, kui see läbib tegelikult heakskiidetud koostaja või puhastaja:
+**Usaldus on kõneulatusega, mitte kunagi failide ulatusega** (G-03, #15159). Värav jättis kogu faili vahele hetkel, kui nägi `utils/error`-teelt importimist — faili ulatusega erandit, mida rakendati kõne ulatusega ohule. Üks õige `import { sanitizeErrorMessage }` vabandas jäädavalt iga teise kraanikaussi failis, mistõttu levis leke roheliselt. Nüüd usaldatakse liini ainult siis, kui see tegelikult läbib sanktsioneeritud ehitaja või desinfitseerija:
 
-| Rea kuju                                                                                                                   | Usaldatud?         |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| kutsub `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                       | jah                |
-| kutsub kanoonilist koostajat, **mille see fail impordib** asukohast `open-sse/utils/error` või `src/lib/api/errorResponse` | jah                |
-| heakskiidetud koostajat kutsutakse **mitmel real**, mistõttu väli `message:` asub hilisemal real                           | jah                |
-| kutsub faili lokaalset `function errorResponse(...)`, mille enda keha puhastab                                             | jah                |
-| edastab `err.message` / `err.stack` mis tahes mujal                                                                        | **ei — rikkumine** |
+| Joone kuju                                                                                                          | Usaldusväärne?       |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| kutsub `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                | jah                  |
+| kutsub kanooniline ehitaja** mida see fail impordib** alates `open-sse/utils/error` või `src/lib/api/errorResponse` | jah                  |
+| kutsutakse sanktsioneeritud ehitaja** mitmerealine** , nii et `message:` väli asub hilisemal real                   | jah                  |
+| kutsub faili kohalikku `function errorResponse(...)`, mille enda keha desinfitseerib                                | jah                  |
+| edastab `err.message` / `err.stack` mujale                                                                          | **— rikkumist pole** |
 
-Kaks olulist tagajärge:
+Kaks tagajärge, mida tasub teada:
 
-- `errorResponse` importimine _ei_ tähenda üldist usaldust. Fail, mis defineerib omaenda `errorResponse`, märgitakse kutsumiskohas ikkagi ära, sest kontroll lahendab usalduse sümboli-, mitte failipõhiselt. Sama kehtib `createErrorResponse` kohta.
-- Konstruktsioon `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`, millele järgneb `error: body.error.message`, on kõigis `*-fetch.ts` käivitajates kasutatav **puhastatud** idiom ja seda ei märgita.
+- `errorResponse` importimine _ei ole_ üldine usaldus. Fail, mis määratleb oma `errorResponse` märgistatakse kõne saidil endiselt lipuga, kuna värav lahendab usalduse sümboli, mitte faili järgi. Sama kehtib ka `createErrorResponse` kohta.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` millele järgneb `error: body.error.message` on** desinfitseeritud** idioomi kasutatakse `*-fetch.ts` täitjates ja seda ei märgita.
 
-Arvesse lähevad mõlemad heakskiidetud koostajamoodulid: `open-sse/utils/error.ts` ja `src/lib/api/errorResponse.ts`. Teist kasutavad ligikaudu 54 marsruudikäitlejat väljaspool `open-sse`-d ning see puhastab mõlema ekspordi väljundi.
+Arvesse lähevad mõlemad sanktsioneeritud ehitajamoodulid: `open-sse/utils/error.ts` ja `src/lib/api/errorResponse.ts`. Teine on see, mida ~ 54 marsruudi töötlejad väljaspool `open-sse` kasutavad ja see desinfitseerib mõlemad oma ekspordid.
 
-Kaks kuju, mis **ei ole** rikkumised, kuigi kontroll on mõlemat varem lekkeks pidanud:
+Kaks kuju, mis on** mitte** rikkumised, millest mõlemat värav kunagi leketena teatas:
 
-- töötlemata viga **auditireal** — `saveCallLog({ error: err.message })`, `logToolCall(...)` või logija, mis võtab kõigepealt vastu sõnumi (`log.error("BATCHES", "sweep failed", { error: err.message })`). Järgmiste ridade kliendile suunatud vastus võib vabalt olla staatiline `buildErrorBody`.
-- **mitmerealine** heakskiidetud koostaja kutse, mille väljal `message:` pole ühtegi koostajat nimetatud:
+- toores viga an** auditi rida** — `saveCallLog({ error: err.message })`, `logToolCall(...)` või logija, mis võtab sõnumi esimesena (`log.error("BATCHES", "sweep failed", { error: err.message })`). Kliendile suunatud vastus järgmistel ridadel võib olla staatiline `buildErrorBody`.
+- a** mitmerealine** sanktsioneeritud ehitaja kutse, kus `message:` väljal pole ühtegi ehitajat nimetada:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -174,7 +175,7 @@ Kaks kuju, mis **ei ole** rikkumised, kuigi kontroll on mõlemat varem lekkeks p
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` fikseerib olemasolevad rikkumised, et kontroll blokeeriks ainult _uued_. `assertNoStale` eemaldab kirje automaatselt kohe, kui selle rikkumine parandatakse, mistõttu fikseeritud loend ei saa kivistuda. Regressioonikaitsed: `tests/unit/check-error-helper.test.ts` ja `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` külmutab olemasolevad rikkumised, nii et värav blokeerib ainult _uued_ rikkumised. `assertNoStale` jätab kirje automaatselt maha, kui selle rikkumine on fikseeritud, nii et külmutamine ei saa luustuda. Regressioonikaitsed: `tests/unit/check-error-helper.test.ts` ja `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Seotud kontrollimeetmed
 

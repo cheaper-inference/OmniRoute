@@ -40,13 +40,13 @@
 ملف التعريف + نظام التشغيل + الوكيل المحلول، بينما يستخدم كل طلب `cookieMode: "ephemeral"`. لذلك
 تتشارك الحسابات والطلبات الاتصالات على مستوى النقل، لكنها لا تتشارك أبدًا جلسة wreq أو مخزن ملفات تعريف الارتباط.
 
-| الموفّر    | ملف التعريف   | نظام التشغيل المُحاكى | سياسة نهاية تدفق EOF                         |
-| ---------- | ------------- | --------------------- | -------------------------------------------- |
-| Claude     | `chrome_146`  | Linux                 | تضمين `[DONE]`                               |
-| Perplexity | `firefox_151` | macOS                 | تضمين `event: end_of_stream`                 |
-| Grok       | `chrome_146`  | Linux                 | استبعاد `[DONE]`                             |
-| Notion     | `chrome_146`  | Windows               | تضمين `[DONE]`                               |
-| LMArena    | `chrome_146`  | Windows               | لا توجد علامة ختامية؛ الإغلاق عند EOF الأصلي |
+| الموفّر     | ملف التعريف   | نظام التشغيل المُحاكى | سياسة نهاية تدفق EOF                         |
+| ---------- | ------------- | -------------------- | -------------------------------------------- |
+| Claude     | `chrome_146`  | Linux                | تضمين `[DONE]`                               |
+| Perplexity | `firefox_151` | macOS                | تضمين `event: end_of_stream`                 |
+| Grok       | `chrome_146`  | Linux                | استبعاد `[DONE]`                             |
+| Notion     | `chrome_146`  | Windows              | تضمين `[DONE]`                               |
+| LMArena    | `chrome_146`  | Windows              | لا توجد علامة ختامية؛ الإغلاق عند EOF الأصلي |
 
 - يستهلك البث `ReadableStream` الخاص بالاستجابة الأصلية مباشرةً؛ ولا يُنشأ أي ملف مؤقت أو عملية
   جانبية.
@@ -238,51 +238,51 @@ interface CliFingerprint {
 
 ---
 
-## وكيل MITM ‏(Antigravity، وLinux/macOS/Windows)
+## وكيل MITM (Antigravity، Linux/macOS/Windows)
 
-بالنسبة إلى أدوات CLI التي لا يمكن إعادة توجيه ملفاتها التنفيذية عبر `OPENAI_BASE_URL`، يشغّل OmniRoute وكيلًا محليًا ينهي اتصال TLS. توجد نقاط النهاية ضمن `src/app/api/cli-tools/antigravity-mitm/`.
+بالنسبة إلى CLIs التي لا يمكن إعادة توجيه ثنائياتها عبر `OPENAI_BASE_URL`، يقوم OmniRoute بتشغيل وكيل محلي لإنهاء TLS. نقاط النهاية تعيش تحت `src/app/api/cli-tools/antigravity-mitm/`.
 
-| الطريقة | نقطة النهاية                            | الغرض                                            |
-| ------- | --------------------------------------- | ------------------------------------------------ |
-| GET     | `/api/cli-tools/antigravity-mitm`       | الحالة — التشغيل، pid، dnsConfigured، certExists |
-| POST    | `/api/cli-tools/antigravity-mitm`       | بدء MITM (يتطلب `apiKey` + `sudoPassword`)       |
-| DELETE  | `/api/cli-tools/antigravity-mitm`       | إيقاف MITM                                       |
-| GET     | `/api/cli-tools/antigravity-mitm/alias` | عرض الأسماء البديلة للنماذج                      |
-| PUT     | `/api/cli-tools/antigravity-mitm/alias` | حفظ الأسماء البديلة للنماذج لأداة                |
+| طريقة  | نقطة النهاية                            | غاية                                         |
+| ------ | --------------------------------------- | -------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | حالة تشغيل —، pid، dnsConfigured، certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | بدء MITM (يتطلب `apiKey` + `sudoPassword`)   |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | توقف MITM                                    |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | قائمة الأسماء المستعارة للنموذج              |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | حفظ الأسماء المستعارة للنموذج للأداة         |
 
-المضيف المستهدف اعتراضه: **`daily-cloudcode-pa.googleapis.com`** (الخادم الرئيسي لـ Antigravity).
+المضيف الذي تم اعتراضه:**`daily-cloudcode-pa.googleapis.com`** (Antigravity المنبع).
 
-### تسلسل البدء (`src/mitm/manager.ts::startMitm`)
+### تسلسل البداية (`src/mitm/manager.ts::startMitm`)
 
-1. إنشاء شهادة موقّعة ذاتيًا عبر `selfsigned` ‏(RSA-2048، SHA-256، سنة واحدة) — `cert/generate.ts`
-2. تثبيت الشهادة في مخزن الثقة الخاص بالنظام — `cert/install.ts`
+1. إنشاء شهادة موقعة ذاتيًا عبر `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. تثبيت الشهادة على متجر ثقة النظام — `cert/install.ts`
 3. إضافة إدخال المضيفين `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. تشغيل `src/mitm/server.cjs` مع `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (القيمة الافتراضية `443`)
-5. حفظ PID في `<DATA_DIR>/mitm/.mitm.pid`
+4. تفرخ `src/mitm/server.cjs` مع `ROUTER_API_KEY` + `MITM_LOCAL_PORT` ( `443` دائمًا)
+5. استمرار PID إلى `<DATA_DIR>/mitm/.mitm.pid`
 
-### الاكتشاف الديناميكي لمخزن الثقة في Linux — `cert/install.ts`
+### Linux الكشف الديناميكي عن مخزن الثقة — `cert/install.ts`
 
-تمرّ الدالة `getLinuxCertConfig()` عبر قائمة أولويات وتختار أول دليل موجود:
+`getLinuxCertConfig()` يمشي في قائمة الأولويات ويختار أول دليل موجود:
 
-| عائلة التوزيعة           | الدليل                                      | أمر التحديث              |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| عائلة التوزيعة            | دليل                                        | أمر التحديث              |
+| ------------------------- | ------------------------------------------- | ------------------------ |
+| ديبيان / أوبونتو          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| القوس / CachyOS / مانجارو | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| فيدورا / RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                  | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-اسم ملف الشهادة: `omniroute-mitm.crt`. تتم مطابقة البصمة عبر `getCertFingerprint()` ‏(SHA-1 لبيانات DER).
+اسم ملف الشهادة: `omniroute-mitm.crt`. مطابقة بصمة الإصبع عبر `getCertFingerprint()` (SHA-1 of DER).
 
-بالإضافة إلى ذلك، تثبّت `updateNssDatabases()` الشهادة في قواعد بيانات NSS الخاصة بكل مستخدم عندما تكون `certutil` متاحة: `~/.pki/nssdb`، و`~/snap/chromium/.../nssdb`، وجميع ملفات تعريف Firefox (بما فيها snap)، تحت الاسم المستعار **`OmniRoute MITM Root CA`**.
+بالإضافة إلى ذلك، يتم تثبيت `updateNssDatabases()` في NSS DBs لكل مستخدم عندما يكون `certutil` متاحًا: `~/.pki/nssdb` و `~/snap/chromium/.../nssdb` وجميع ملفات تعريف Firefox (بما في ذلك snap)، تحت الاسم المستعار**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
-- **macOS:** ‏`security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** ‏PowerShell بصلاحيات مرتفعة → `certutil -addstore Root`
+- **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
+- **Windows:** مرتفعة PowerShell → `certutil -addstore Root`
 
-### المصادقة
+### مصادقة
 
-تتطلب جميع نقاط نهاية MITM مصادقة إدارية (`requireCliToolsAuth`). تُخزّن كلمة مرور sudo مؤقتًا ضمن نطاق الوحدة (وليس في `globalThis` مطلقًا)، وتُمسح عند استدعاء `stopMitm()`.
+تتطلب جميع نقاط النهاية MITM مصادقة الإدارة (`requireCliToolsAuth`). يتم تخزين كلمة مرور Sudo مؤقتًا في نطاق الوحدة النمطية (لا يوجد `globalThis` أبدًا ) ويتم مسحها على `stopMitm()`.
 
 ---
 

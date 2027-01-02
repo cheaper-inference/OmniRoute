@@ -10,20 +10,21 @@
 
 ## 什麼是提供者？
 
-可以將提供者想像成**電信業者**。就像您需要電信業者才能撥打電話一樣，您需要 AI 提供者才能使用 AI 模型。OmniRoute 就像一支適用於**所有電信業者**的手機——您可以在它們之間自動切換。
+將提供者視為**電話運營商**。就像您需要電話業者才能撥打電話一樣，您也需要AI提供者才能使用AI模型。 OmniRoute就像一部可以使用的電話**所有營運商**—你可以在它們之間自動切換。
 
 ### 提供者類型
 
-| 類型           | 說明                   | 範例                            | 費用               |
-| -------------- | ---------------------- | ------------------------------- | ------------------ |
-| **免費**       | 無須付款               | Kiro, Pollinations              | $0                 |
-| **API 金鑰**   | 您需要 API 金鑰        | OpenAI, Anthropic, Google       | 按用量付費         |
-| **OAuth**      | 使用您的帳戶登入       | Claude Code, GitHub Copilot     | 訂閱制             |
-| **Web Cookie** | 使用您的瀏覽器工作階段 | ChatGPT Web (Codex), Gemini Web | $0（使用您的帳戶） |
+| 類型           | 它是什麼           | 範例                            | 成本               |
+| -------------- | ------------------ | ------------------------------- | ------------------ |
+| **自由的**     | 無需付款           | Kiro                            | $0                 |
+| **API密鑰**    | 您需要一個API密鑰  | OpenAI, Anthropic, Google       | 按使用付費         |
+| **OAuth**      | 使用您的帳號登入   | Claude Code, GitHub Copilot     | 訂閱               |
+| **網路cookie** | 使用您的瀏覽器會話 | ChatGPT Web (Codex), Gemini Web | $0（使用您的帳戶） |
 
-### Web Cookie 提供者
+### Web Cookie Providers
 
-如需一般設定指示、限制、疑難排解及提供者專屬的驗證指南，請參閱 **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**。
+看**[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**有關一般設定說明、限制、故障排除和特定於提供者的身份驗證指南。
+
 ---
 
 ## Kimi API相容性
@@ -43,118 +44,119 @@ Kimi程式碼和Kimi程式碼 API 金鑰連線也可以使用Kimi的回應端點
 - **LunaRoute** （`lunaroute/`或`lr/`）涵蓋聊天、回應、訊息、嵌入、重新排名、音訊轉錄、圖像生成和一鍵圖像編輯。例如， `lunaroute/glm-5.3-flash`適用於`/v1/chat/completions`。影像編輯最多接受 4 個參考影像。其決策模型列在[Typed Decisions](../reference/API_REFERENCE.md#typed-decisions)下。
 - **ScaleDown** (`scaledown/`) 在`/v1/chat/completions`上提供`scaledown/summarize`和`scaledown/extract` 。
 
-## 快速開始：連接您的第一個提供者
+## 快速入門：連接您的第一個提供者
 
-### 可選的首次執行免費提供者設定
+### 可選的首次運行免費提供者設置
 
-首次執行精靈會提供一張明確的 **設定免費提供者** 卡片。它會根據 OmniRoute 的免驗證提供者登錄檔產生目前符合資格的清單，然後讓您在確認前檢視並取消選取各個提供者。OmniRoute 會顯示提供者的注意事項及其網站連結，讓您可以先查看第三方條款、隱私權、可用性和速率限制。
+首次運行嚮導提供了明確的**設定免費提供者**卡片。它從OmniRoute的無身份驗證提供者註冊表中獲取當前符合條件的列表，然後讓您在確認之前查看並取消選擇每個提供者。 OmniRoute顯示提供者的警告通知及其網站連結，以便您可以先查看第三方條款、隱私、可用性和速率限制。
 
-此操作為可選：完成精靈絕不會在未告知您的情況下建立免費提供者連線。它只會建立仍未設定的提供者，保留現有的自訂連線不變，並個別回報已建立、已設定及失敗的提供者。若只完成部分操作，您可以安全地只重試失敗的項目。
+此操作是可選的：完成精靈絕不會默默地創建免費提供者連線。它僅建立仍然缺少的提供程序，保持現有的自訂連接不變，並分別建立已建立的、已配置的和失敗的提供程序的報告。您可以安全地僅重試部分結果後的失敗。
 
-### 選項 A：免費提供者（不需信用卡）
+### 選項 A：免費提供者（無信用卡）
 
-1. 在 `http://localhost:20128` 開啟儀表板
-2. 前往 **提供者** → **新增提供者**
-3. 選取以下其中一個免費提供者：
-   - **Kiro AI** — 免費 Claude 模型（不需驗證）
-   - **Pollinations** — 免費 GPT-5、Claude、Gemini（不需金鑰）
-   - **LongCat** — 免費 1,000 萬個權杖（一次性額度，需要帳戶與 KYC）
-   - **Cloudflare AI** — 50 多個模型，每日 10K 個神經元
-   - **MLX Gemma 26B** — 本機 Apple Silicon 模型（約 38.5 tok/s、約 15.9GB RAM）
-   - **MLX Qwen 3.8 27B** — 本機 Apple Silicon 模型（約 9.1 tok/s、約 13.1GB RAM）
-4. 按一下 **連接**
-5. 完成！您現在可以免費使用 AI。
+1. 打開`http://localhost:20128`的儀表板
+2. 前往**提供者**→**新增提供者**
+3. 選擇以下免費提供者之一：
+   - **Kiro AI** —免費Claude模型（無授權）
+   - **授粉**—免費GPT-5、 Claude、 Gemini （無需金鑰）
+   - **LongCat** — 10M 代幣免費（一次性授予，需要帳戶+ KYC）
+   - **Cloudflare AI** — 50 +型號，10K neurons/day
+   - **MLX傑瑪26B** —本地 Apple Silicon 型號（~ 38.5 tok/s、 ~ 15.9GB RAM）
+   - **MLX Qwen 3.8 27B** —本地 Apple Silicon 型號（~ 9.1 tok/s、 ~ 13.1GB RAM）
+4. 點選**連接**
+5. 完畢！您現在可以免費訪問AI。
 
-### 選項 B：API 金鑰提供者（付費）
+### 選項 B： API金鑰提供者（付費）
 
-1. 從提供者的網站取得 API 金鑰：
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. 在 `http://localhost:20128` 開啟儀表板
-3. 前往 **提供者** → **新增提供者**
-4. 選取您的提供者
-5. 貼上您的 API 金鑰
-6. 按一下 **連接**
-7. 完成！您現在可以使用該提供者的模型。
+1. 從提供者的網站取得API金鑰：
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. 打開`http://localhost:20128`的儀表板
+3. 前往**提供者**→**新增提供者**
+4. 選擇您的提供者
+5. 貼上您的API鑰
+6. 點選**連接**
+7. 完畢！您現在可以存取該提供者的模型。
 
-### 選項 C：OAuth 提供者（訂閱）
+### 選項 C： OAuth提供者（訂閱）
 
-1. 在 `http://localhost:20128` 開啟儀表板
-2. 前往 **提供者** → **新增提供者**
-3. 選取您的提供者（例如 Claude Code、GitHub Copilot）
-4. 按一下 **使用 OAuth 連接**
-5. 使用您的帳戶登入
-6. 完成！您現在可以使用訂閱方案中的模型。
+1. 打開`http://localhost:20128`的儀表板
+2. 前往**提供者**→**新增提供者**
+3. 選擇您的提供者（例如Claude Code、 GitHub Copilot）
+4. 點選**與OAuth聯繫**
+5. 使用您的帳號登入
+6. 完畢！現在您可以存取您的訂閱模型。
 
-### 選項 D：本機 MLX 模型（Apple Silicon）
+### 選項 D：本地MLX模型（Apple Silicon）
 
-對於配備統一記憶體的 Apple Silicon Mac，OmniRoute 支援將透過 `mlx-lm.server` 執行的本機 MLX 模型，連接為一般與 OpenAI 相容的本機提供者。
+對於具有統一記憶體的 Apple Silicon Mac， OmniRoute支援連接到透過`mlx-lm.server`作為常規 OpenAI 相容本地提供者運行的本地MLX模型。
 
-#### 必要條件
+#### 先決條件
 
-- **Apple Silicon Mac**（M1/M2/M3/M4），建議配備 24GB 以上統一記憶體
-- **uv** 套件管理器：`curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**：`uv pip install mlx-lm`
+- **蘋果矽Mac** (M1/M2/M3/M4) 建議使用 24GB +統一記憶體
+- **紫外線**套件管理器： `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **MLX-LM** ： `uv pip install mlx-lm`
 
-#### 快速開始
+#### 快速入門
 
-1. **安裝相依套件**：
+1. **安裝依賴項**:
 
    ```bash
-   # 如果尚未安裝 uv，請先安裝
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # 安裝 mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **手動啟動 MLX 伺服器**（在不同的終端機中）：
+2. **手動啟動MLX伺服器**（在單獨的航站樓）：
 
    ```bash
-   # 終端機 1：Gemma 4 26B A4B IT-QAT（連接埠 11435）
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # 終端機 2：Qwen 3.8 27B MLX Mixed（連接埠 11436）
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **在 OmniRoute 儀表板中連接**：
-   - 前往 **提供者** → **新增提供者**
-   - 選取 **MLX Gemma 26B** 或 **MLX Qwen 3.8 27B**
-   - 按一下 **連接**（不需 API 金鑰）
+3. **在OmniRoute儀表板中連接**:
+   - 前往**提供者**→**新增提供者**
+   - 選擇**MLX傑瑪26B**或者**MLX Qwen 3.8 27B**
+   - 點選**連接**（不需要API密鑰）
 
-4. **搭配 OpenCode 使用**：
+4. **與OpenCode一起使用**:
+
    ```bash
-   # 設定 OpenCode 使用 OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # 使用 MLX 模型
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### 記憶體管理
 
-**重要**：若使用 24GB 統一記憶體，同一時間只能執行 **一個大型 MLX 模型**。
+**重要的**：配備24GB統一記憶體，僅**一次可以運行一個大型MLX模型**。
 
-- Gemma 26B：約 15.9GB 峰值記憶體
-- Qwen 3.8 27B：約 13.1GB 峰值記憶體
+- Gemma 26B： ~ 15.9GB 峰值記憶體
+- Qwen 3.8 27B： ~ 13.1GB峰值記憶體
 
-您必須手動管理：
+您必須手動管理它：
 
-- 同一時間只執行一個 MLX 伺服器，或
-- 在不同電腦上分別執行兩者，或
-- 在啟動另一個之前先停止其中一個
+- 一次只運行一台MLX伺服器，或者
+- 在不同的機器上運行兩者，或者
+- 先停止一個，然後再啟動另一個
 
-OmniRoute 不會自動管理 MLX 伺服器處理程序，而只會將請求路由至您設定的 OpenAI 相容端點。
+OmniRoute不會自動管理MLX伺服器進程—它僅將請求路由到您配置的 OpenAI 相容端點。
 
-#### 工具呼叫支援
+#### 工具呼叫支持
 
-兩個模型都支援與 OpenAI 相容的工具呼叫。使用以下內容測試：
+兩種模型都支援 OpenAI 相容的工具呼叫。測試：
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -167,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### 疑難排解
+#### 故障排除
 
-| 問題           | 解決方案                                                       |
-| -------------- | -------------------------------------------------------------- |
-| 伺服器無法啟動 | 檢查 `uv run mlx_lm.server --help` 並驗證模型 ID               |
-| 記憶體不足     | 確認只有一個模型正在執行；關閉其他應用程式；檢查「活動監視器」 |
-| 連線遭拒       | 確認伺服器正在正確的連接埠（11435/11436）上執行                |
-| 回應速度緩慢   | 第一次請求會將模型載入記憶體（約 30-60 秒）；後續請求會很快    |
-| 工具呼叫失敗   | 確認模型支援工具；檢查 OmniRoute 記錄中的轉譯錯誤              |
+| 問題           | 解決方案                                                 |
+| -------------- | -------------------------------------------------------- |
+| 伺服器無法啟動 | 檢查`uv run mlx_lm.server --help`並驗證型號IDs           |
+| 記憶體不足     | 確保只有一種模型運行；關閉其他應用程式；檢查活動監視器   |
+| 連線被拒絕     | 驗證伺服器正在正確的連接埠上執行 (11435/11436)           |
+| 反應慢         | 第一個請求將模型載入到記憶體中（~ 30-60s）；後續請求很快 |
+| 工具呼叫失敗   | 確保模型支援工具；檢查OmniRoute日誌中是否有翻譯錯誤      |
 
 ---
 
@@ -266,58 +268,56 @@ OmniRoute 搭配**多個提供者**時效果最佳。這能為您提供：
 
 ---
 
-## 提供者特定設定
+## 特定於提供者的設置
 
 ### OpenAI
 
-1. 取得 API 金鑰：https://platform.openai.com/api-keys
-2. 在 OmniRoute 中：提供者 → 新增提供者 → OpenAI
-3. 貼上 API 金鑰 → 連線
+1. 取得API金鑰： <https://platform.openai.com/api-keys>
+2. 在OmniRoute：提供者→新增提供者→ OpenAI
+3. 貼上API密鑰→連接
 
 ### Anthropic
 
-1. 取得 API 金鑰：https://console.anthropic.com/
-2. 在 OmniRoute 中：提供者 → 新增提供者 → Anthropic
-3. 貼上 API 金鑰 → 連線
+1. 取得API金鑰： <https://console.anthropic.com/>
+2. 在OmniRoute：提供者→新增提供者→ Anthropic
+3. 貼上API密鑰→連接
 
 ### Google (Gemini)
 
-1. 取得 API 金鑰：https://aistudio.google.com/apikey
-2. 在 OmniRoute 中：提供者 → 新增提供者 → Gemini
-3. 貼上 API 金鑰 → 連線
+1. 取得API金鑰： <https://aistudio.google.com/apikey>
+2. 在OmniRoute：提供者→新增提供者→ Gemini
+3. 貼上API密鑰→連接
 
 ### DeepSeek
 
-1. 取得 API 金鑰：https://platform.deepseek.com/
-2. 在 OmniRoute 中：提供者 → 新增提供者 → DeepSeek
-3. 貼上 API 金鑰 → 連線
+1. 取得API金鑰： <https://platform.deepseek.com/>
+2. 在OmniRoute：提供者→新增提供者→ DeepSeek
+3. 貼上API密鑰→連接
 
-### Qoder：選擇憑證傳輸方式
+### Qoder：選擇憑證傳輸
 
-Qoder 需要憑證。其兩種傳輸方式具備不同的功能；僅憑模型名稱，無法判斷特定連線能執行哪些操作。
+Qoder需要憑證。它的兩種傳輸具有不同的功能；模型名稱本身並不能識別特定連接的功能。
 
-| 憑證                       | OmniRoute 傳輸方式                     | 呼叫端工具呼叫                 | 串流                                      |
-| -------------------------- | -------------------------------------- | ------------------------------ | ----------------------------------------- |
-| 以 `pt-` 開頭的 PAT        | OmniRoute 主機上的本機 `qodercli` 程序 | 不支援                         | 緩衝：僅在 CLI 傳回完整回覆後才會發出 SSE |
-| 非 PAT 存取權杖或 API 金鑰 | 與 DashScope OpenAI 相容的 HTTP 端點   | 直接傳遞，取決於上游模型／金鑰 | 上游 HTTP/SSE 路徑                        |
+| 憑證                   | OmniRoute運輸                       | 呼叫者工具呼叫            | 串流媒體                             |
+| ---------------------- | ----------------------------------- | ------------------------- | ------------------------------------ |
+| PAT以`pt-`開頭         | OmniRoute主機上的本機`qodercli`進程 | 不支援                    | 緩衝：僅在CLI回傳完整回覆後才發出SSE |
+| 非 PAT 存取權杖或API鑰 | DashScope OpenAI 相容HTTP端點       | 通過，以上游model/key為準 | 上游HTTP/SSE路徑                     |
 
-若使用 PAT，請在與 OmniRoute 相同的主機或容器上安裝 Qoder CLI。系統必須能以 `qodercli` 找到該執行檔，否則請將 `CLI_QODER_BIN` 設為其執行檔路徑。僅安裝在 Docker 主機上的 CLI 不會自動出現在容器中。若缺少二進位檔，系統會產生明確錯誤，引導您進行安裝或設定路徑。
+對於PAT，請在與OmniRoute相同的主機或容器上安裝Qoder CLI。可執行檔必須可作為`qodercli`發現，或將`CLI_QODER_BIN`設定為其可執行路徑。僅安裝在Docker主機上的CLI不會自動出現在容器中。缺少二進位檔案會產生明確的錯誤，引導您進行安裝或路徑設定。
 
-PAT 聊天路徑的程序逾時時間為 45 秒。它會將對話扁平化為提示詞，並以非串流列印模式叫用 CLI。要求 `stream: true` 會將回應封裝格式變更為 SSE；這不會提供上游權杖的增量傳遞。CLI 驗證／模型清單使用獨立的 20 秒逾時。這些是目前的程式碼預設值，無法在儀表板中設定。
+PAT聊天路徑有 45 秒的處理逾時。它將對話扁平化為提示並在非串流列印模式下呼叫CLI。請求`stream: true`將回應信封更改為SSE；它不提供增量上游令牌傳遞。 CLI validation/model清單使用單獨的 20 秒逾時。這些是當前代碼預設值，不是可配置的儀表板設定。
 
-請將 PAT 連線用於一般聊天。攜帶 `tools` 或舊版 `functions` 的代理程式請求，會在選取憑證時排除 PAT 帳戶，包括已固定的組合目標。混合式 Qoder 集區仍可選取其 HTTP 帳戶。直接呼叫 PAT 執行器時，也會在啟動 CLI 前明確失敗，而不是默默捨棄工具定義。此限制針對 API 呼叫端提供的工具，而不是 Qoder CLI 本身可能使用的任何內部工具。HTTP 金鑰無法保證每個模型都支援工具；一般的模型功能檢查仍然適用。
+使用PAT連線進行簡單聊天。攜帶`tools`或舊版`functions`代理請求在憑證選擇期間排除PAT帳戶，包括固定的組合目標。混合Qoder池仍然可以選擇其HTTP帳戶。在啟動CLI之前，對PAT執行器的直接呼叫也會明確失敗，而不是默默地刪除工具定義。此限制涉及API呼叫者提供的工具，而不是Qoder CLI可能使用自身的任何內部工具。 HTTP密鑰並不能保證每個模型都支援工具；正常模型能力檢查仍然適用。
 
-只有當管理員設定全部五項設定時，才能使用瀏覽器 OAuth：`QODER_OAUTH_AUTHORIZE_URL`、`QODER_OAUTH_TOKEN_URL`、`QODER_OAUTH_USERINFO_URL`、`QODER_OAUTH_CLIENT_ID` 和 `QODER_OAUTH_CLIENT_SECRET`。這些設定預設為空；未設定的安裝環境應使用受支援的憑證匯入方式，而不應假設瀏覽器登入流程已準備就緒。
+只有當管理員配置了所有五個設定時，瀏覽器OAuth才可用： `QODER_OAUTH_AUTHORIZE_URL`、 `QODER_OAUTH_TOKEN_URL`、 `QODER_OAUTH_USERINFO_URL`、 `QODER_OAUTH_CLIENT_ID`和`QODER_OAUTH_CLIENT_SECRET`。它們預設為空；未配置的安裝應使用受支援的憑證匯入，而不是假設瀏覽器登入流程已準備就緒。
 
-實作參考：[Qoder 執行器](../../open-sse/executors/qoder.ts)、
-[CLI 執行階段](../../open-sse/services/qoderCli.ts)和
-[OAuth 設定](../../src/lib/oauth/constants/oauth.ts)。增量 PAT 串流和可設定的逾時屬於個別的增強功能；此行為並不承諾提供這些功能。
+實作參考： [Qoder執行器](../../open-sse/executors/qoder.ts)、 [CLI運行時](../../open-sse/services/qoderCli.ts)和[OAuth配置](../../src/lib/oauth/constants/oauth.ts)。增量PAT流和可設定超時是單獨的增強功能；這種行為並沒有向他們做出承諾。
 
 ### Groq
 
-1. 取得 API 金鑰：https://console.groq.com/
-2. 在 OmniRoute 中：提供者 → 新增提供者 → Groq
-3. 貼上 API 金鑰 → 連線
+1. 取得API金鑰： <https://console.groq.com/>
+2. 在OmniRoute：提供者→新增提供者→ Groq
+3. 貼上API密鑰→連接
 
 ---
 

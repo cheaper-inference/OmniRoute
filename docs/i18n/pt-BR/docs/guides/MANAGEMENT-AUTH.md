@@ -27,32 +27,34 @@ Relacionado: [Modo Remoto](./REMOTE-MODE.md) (como `oma_live_…` é cunhado par
 
 ## Matrizes de escopo
 
-Os escopos de gerenciamento de chave de API e os escopos de token de acesso são vocabulários diferentes.
-Os escopos da ferramenta MCP são um terceiro vocabulário, verificado com `scopeMatches` em vez de
-qualquer uma das funções nas tabelas abaixo. Lado a lado:
-[Três namespaces de escopo](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Os escopos de gerenciamento de chaves de API e os escopos de token de acesso são vocabulários diferentes. Os escopos da ferramenta MCP são um terceiro vocabulário, verificado com `scopeMatches` em vez de qualquer uma das funções nas tabelas abaixo. Lado a lado: [três namespaces de escopo](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Escopos de Token de Acesso (`oma_live_…`)
+### Escopos de token de acesso (`oma_live_…`)
 
-| Escopo  | Operações típicas                                                           |
-| ------- | --------------------------------------------------------------------------- |
-| `read`  | GETs de lista/status que o token tem permissão para ver                     |
-| `write` | Mutações (criar/atualizar/excluir) abaixo de admin                          |
-| `admin` | CLI remota completa / token de conexão (padrões de bootstrap de senha aqui) |
+| Escopo  | Operações típicas                                                               |
+| ------- | ------------------------------------------------------------------------------- |
+| `read`  | List/status GETs que o token pode ver                                           |
+| `write` | Mutações (create/update/delete) abaixo de admin                                 |
+| `admin` | CLI remoto completo / token de conexão (padrões de inicialização de senha aqui) |
 
-Um token com `read` não pode chamar uma rota `write`. Formato da mensagem em tempo de execução:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Um token com `read` não pode chamar uma rota `write`. Formato da mensagem de tempo de execução: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Escopos de gerenciamento de chave de API
+Essas mudanças precisam `admin` (`src/server/authz/accessScopes.ts` tem a lista completa):
 
-| Escopo   | Significado                                                                            |
-| -------- | -------------------------------------------------------------------------------------- |
-| (nenhum) | Apenas inferência. As rotas de gerenciamento retornam 403.                             |
-| `manage` | API de gerenciamento (mesmo gate que o branch de chave de API `requireManagementAuth`) |
-| `admin`  | Também satisfaz `hasManageScope` (tratado como capaz de gerenciamento)                 |
+- conexões de provedor (`/api/providers`) e nós de provedor customizados (`/api/provider-nodes`);
+- chaves API (`/api/keys`);
+- configuração CLI escrita no host do servidor (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` e `backups`);
+- um novo endereço para um proxy ou destino de exportação de log que mantém sua credencial salva. Com `write`, envie a credencial novamente na mesma solicitação. Um relé sempre mantém seu token, portanto, um novo endereço precisa de `admin`.
 
-Habilite `manage` na chave na UI de Chaves de API / Gerenciador de API. Não reutilize uma
-chave de cliente de chat para automação, a menos que você tenha concedido deliberadamente esse escopo.
+### Escopos de gerenciamento de chaves de API
+
+| Escopo   | Significado                                                                              |
+| -------- | ---------------------------------------------------------------------------------------- |
+| (nenhum) | Apenas inferência. As rotas de gerenciamento retornam 403.                               |
+| `manage` | Gerenciamento API (mesmo portão da ramificação da chave de API `requireManagementAuth` ) |
+| `admin`  | Também satisfaz `hasManageScope` (tratado como capaz de gerenciamento)                   |
+
+Habilite `manage` na chave no API Keys/ API Manager UI. Não reutilize uma chave de cliente de chat para automação, a menos que você tenha concedido esse escopo deliberadamente.
 
 ---
 
@@ -126,17 +128,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Erros de tempo de execução atuais (não exiba segredos)
+## Erros atuais de tempo de execução (não ecoar segredos)
 
-| Situação                                                 | Status típico | Mensagem (sanitizada)                                                                 |
-| :------------------------------------------------------- | :------------ | :------------------------------------------------------------------------------------ |
-| Nenhuma credencial                                       | 401           | `Authentication required`                                                             |
-| `oma_live_…` inválido/expirado                           | 401           | `Invalid or expired access token`                                                     |
-| Chave de API válida sem `manage`/`admin`                 | 403           | `A chave de API não possui o escopo 'manage'. Habilite-o no painel de Chaves de API.` |
-| Chave de API comum inválida em uma rota de gerenciamento | 403           | `Invalid management token`                                                            |
-| Escopo do Token de Acesso muito baixo                    | 403           | `O escopo do token de acesso '<have>' é insuficiente; '<need>' é necessário.`         |
+| Situação                                              | Status típico | Mensagem (higienizada)                                               |
+| ----------------------------------------------------- | ------------- | -------------------------------------------------------------------- |
+| Sem credencial                                        | 401           | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`                          | 401           | `Invalid or expired access token`                                    |
+| Chave API válida sem `manage`/`admin`                 | 403           | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Chave API comum inválida em uma rota de gerenciamento | 403           | `Invalid management token`                                           |
+| Escopo do token de acesso muito baixo                 | 403           | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-"Invalid management token" significa que o portador **não** foi aceito como uma credencial de gerenciamento. Isso **não** informa qual família gerar. Use a tabela acima: chaves de inferência precisam do escopo `manage`; a CLI remota precisa de `oma_live_…`; o painel usa o cookie de sessão.
+"Token de gerenciamento inválido" significa que o portador foi** não** aceito como uma credencial de gerenciamento. Isso acontece** não** dizer qual família cunhar. Use a tabela acima: as chaves de inferência precisam do escopo `manage` ; CLI remoto precisa `oma_live_…`; o painel usa o cookie de sessão.
 
 ---
 

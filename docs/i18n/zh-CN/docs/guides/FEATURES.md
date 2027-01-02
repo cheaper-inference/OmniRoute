@@ -12,36 +12,36 @@ OmniRoute 控制面板各个部分的可视化指南。
 
 ## ✨ v3.8.0 亮点
 
-v3.7.x → v3.8.0 版本周期新增了零配置自动路由、新提供者、OAuth 流程、更强的韧性，以及功能丰富得多的 CLI 体验。主要功能如下——完整详情请参阅本文档后续内容及链接的规范。
+v3.7.x → v3.8.0 周期添加了零配置自动路由、新提供者、 OAuth流、更深的弹性和更丰富的CLI体验。 —标题下方包含文档和链接规格中的详细详细信息。
 
-- 🤖 **自动组合 / 零配置自动路由** — 使用前缀 `auto/coding`、`auto/fast`、`auto/cheap`、`auto/offline`、`auto/smart`、`auto/lkgp`、`auto/chaos`。由 16 因子评分引擎和 6 个精选的**模式包**（快速交付、成本节省、质量优先、离线友好、可靠性优先、混沌模式）提供支持
-- 🆕 **Command Code 提供者** (#2199) — 支持模型目录和配额跟踪的一等注册机制
-- 🆕 **Z.AI 提供者** — 带配额标签的新免费套餐提供者
-- 🎬 **KIE 媒体功能扩展** — 扩展了模型目录，包括视频生成模型
-- 🔐 **Devin 身份验证** — Desktop 可导入现有的 Devin API 密钥；CLI 使用本地 `devin auth login` 凭据
-- 🆓 **8 个新的免费提供者** — LLM7、Lepton、UncloseAI、BazaarLink、Completions、Enally、FreeTheAi、Command Code
-- 🎯 **感知清单的 W1–W4 分层路由** — 提供者清单驱动加权层级选择
-- 🎨 **Cursor 与 OpenAI 功能完全对等** — 端到端支持工具调用、流式传输和会话管理
-- 📊 **Cursor Pro 套餐用量** — 在提供者限制仪表板中显示配额和周期数据
-- ⚡ **服务层级明细 / Codex 快速层级分析** — 查看各层级的消耗情况
-- 📌 **按会话粘性路由** — Codex 会话在多轮交互期间固定使用同一账户
-- 🔊 **Inworld TTS 增强** — 改进语音目录、流式传输和延迟
-- 🔑 **Kiro 无头身份验证** — 通过本地 `kiro-cli` SQLite 存储登录，无需浏览器
-- 📉 **DeepSeek 配额和限制监控** — 通过仪表板显示每日/每月用量
-- 🔄 **感知重置时间的路由策略** — 组合现在会优先选择配额窗口最早重置的账户
-- ⏱️ **`fallbackDelayMs`** 和**动态工具限制检测** — 更精细的回退时机控制，以及按提供者设置的工具数量限制
-- 🔧 **后台模式降级（Responses API）** — 当上游不支持后台轮询时，回退到同步模式并发出结构化警告
-- 🚦 **按提供者进行 429 分类** + `useUpstream429BreakerHints` 开关 — 利用上游限流提示实现更精细的断路器行为
-- 🩺 **模型冷却仪表板** — 查看各模型的锁定状态，并从 UI 手动重新启用
-- 🔒 **MITM 动态 Linux 证书检测** — 适用于 Debian/Ubuntu、Fedora/RHEL、Arch 及其他发行版
-- 💻 **CLI 增强套件** — 包含 20 多个命令，包括 `omniroute providers`、`omniroute combos`、`omniroute doctor`、`omniroute setup`
-- 🔍 **Qdrant 嵌入模型发现** — 自动探测向量存储模型
-- 🔑 **具有 `manage` 作用域的 API 密钥 / Bearer 密钥** — 通过 API 以编程方式执行管理操作
-- 🏥 **组合目标健康状况分析** + **结构化组合构建器** — 针对每个目标的健康状况，以及用于组装 `(provider, model, connection)` 步骤的 UI 构建器
-- 🤝 **GitLab Duo OAuth 提供者** — 使用 GitLab 凭据登录
-- 🧠 **推理重放缓存** — 采用内存与 SQLite 混合方式持久化推理轨迹
+- 🤖**自动组合/零配置自动路由**—使用前缀`auto/coding`、 `auto/fast`、 `auto/cheap`、 `auto/offline`、 `auto/smart`、 `auto/lkgp`、 `auto/chaos`。由 16 个评分引擎和 6 个策划引擎支持**模式包**（快速发货、节省成本、质量第一、离线友好、可靠性第一、混沌模式）
+- 🆕**命令代码提供者**(#2199) —一级注册，型号目录，配额跟踪
+- 🆕**AI提供者**—带有配额标签的新免费套餐提供者
+- 🎬**KIE媒体扩展**—扩展目录，包括视频生成模型
+- 🔐**Devin认证**— Desktop 导入现有的Devin API密钥； CLI使用本地`devin auth login`凭证
+- 🆓** 8 个新的免费提供者**— LLM7、轻子、 UncloseAI、 BazaarLink、完成、Enally、 FreeTheAi、命令代码
+- 🎯**清单感知层路由 W1–W4** —提供者清单驱动加权层选择
+- 🎨**Cursor完整OpenAI奇偶校验**—工具调用、流式传输、端到端会话管理
+- 📊**Cursor Pro计划使用**—配额和周期数据显示在提供者限制仪表板中
+- ⚡**服务层级细分/ Codex快速层级分析**—每层消费可见性
+- 📌**每会话粘性路由**— Codex会话在轮次之间固定到同一帐户
+- 🔊** Inworld TTS增强功能**—语音目录、流媒体和延迟改进
+- 🔑**Kiro无头身份验证**—通过本地`kiro-cli` SQLite商店登录，无需浏览器
+- 📉**DeepSeek配额及限额监控**— daily/monthly使用情况通过仪表板公开
+- 🔄**重置感知路由策略**—组合现在更喜欢配额窗口重置最快的帐户
+- ⏱️**`fallbackDelayMs`**和**动态刀限检测**—更精细的回退计时+每个提供者的工具计数限制
+- 🔧**后台模式降级 (Responses API)**当请求完成聊天时， —会删除`background: true`并同步应答，并记录警告
+- 🚦**按提供者 429 分类**+ `useUpstream429BreakerHints`使用上游速率限制提示切换—更精细的断路器行为
+- 🩺**模型冷却时间仪表板**—观察每个模型的锁定并从UI手动重新启用
+- 🔒**MITM动态Linux证书检测**—可跨Debian/Ubuntu、 Fedora/RHEL、Arch 和其他发行版工作
+- 💻**CLI增强套件**— 20 +命令，包括`omniroute providers`、 `omniroute combos`、 `omniroute doctor`、 `omniroute setup`
+- 🔍**Qdrant嵌入模型发现**—自动向量存储模型探针
+- 🔑**API密钥/具有`manage`范围的承载密钥**—通过API以编程方式执行管理操作
+- 🏥**组合目标健康分析**+**结构化组合构建器**—每目标运行状况和UI构建器，用于组装`(provider, model, connection)`步骤
+- 🤝**GitLab Duo OAuth提供者**使用GitLab凭证登录—
+- 🧠**推理重放缓存**—混合内存+ SQLite推理痕迹持久化
 
-📚 **相关文档：** [技能框架](../frameworks/SKILLS.md) · [记忆系统](../frameworks/MEMORY.md) · [云端代理](../frameworks/CLOUD_AGENT.md) · [Webhook](../frameworks/WEBHOOKS.md) · [推理重放缓存](../routing/REASONING_REPLAY.md)
+📚**相关文档：**[技能框架](../frameworks/SKILLS.md)·[内存系统](../frameworks/MEMORY.md)·[云代理](../frameworks/CLOUD_AGENT.md)· [Webhooks](../frameworks/WEBHOOKS.md) ·[推理重放缓存](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ OpenRouter 连接可以在高级设置中存储每个连接专属的 `preset`。
 
 ---
 
-## 🎮 模型调试平台 _(v2.0.9+)_
+## 🎮模型游乐场_(v2.0.9 +)_
 
-直接从仪表板测试任意模型。选择提供者、模型和端点，使用 Monaco Editor 编写提示词，实时流式传输响应，可在传输过程中中止，并查看计时指标。
+直接从仪表板测试任何模型。选择提供者、模型和端点，使用 Monaco 编辑器编写提示、实时流式传输响应、中止中流以及查看计时指标。
+
+### 预览本地文件
+
+打开**Playground →预览文件**在包含查看器的仪表板版本中。浏览器仅读取您选择的文件。预览它永远不会将其发送给提供者或将其附加到请求中。不需要额外的服务或本地目录访问。
+
+- 打开ZIP文件夹并选择一个成员来检查它。查看器接受每个存档最多 8 个MiB、256 个条目、每个成员 2 个MiB、总共 16 个MiB声明的扩展以及最大 100 倍的压缩比。可以打开一个嵌套的存档。不支持加密、分割、 ZIP64、损坏或不安全的存档。
+- 之间切换**桌子**和**来源**对于CSV和TSV文件。两种视图都是只读的。文本文件必须使用UTF-8或UTF-16以及UTF-16的字节顺序标记。
+- 对于 Markdown，请使用**编辑**， 然后**保存副本**。副本保留原始编码、字节顺序标记和现有行结尾。新行使用文件中结尾的第一行。在您选择目的地之前，预览会检查副本。限制为 262,144 个UTF-16代码单元，将CRLF计算为 2。如果浏览器开始下载，请在丢弃草稿之前检查下载的副本。取消或失败的保存会使原始内容和您的编辑保持不变。只有 Markdown 查看首选项仍然存在。清除站点的本地存储密钥`omniroute.playground.markdown-view`以重置该首选项。
+- PDF和HTML显示可搜索、可选择的文本。观看者会跳过活动内容和嵌入媒体。 PDF预览限制为 80 页和 500,000 个字符。仅图像扫描需要外部查看器。关闭预览以释放文件。
+
+### 查看网络图像参考
+
+在**游乐场→ API** ， 选择**回应**、您的型号和授权连接。仅当所选路线支持时才使用图像搜索。编辑器不会自动启用搜索。提供者可能会收取搜索费用。对于受支持的请求，请保留现有模型和输入并使用这些[记录的字段](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results)。
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+图像链接、可用标题和源页面显示在原始响应上方。打开链接会联系该网站。纯文本路由可能不返回图像。删除图像选项和结果包括停止请求它们。对于具有明确请求的`original`详细信息的图像输入，当提供程序识别相同的输入并报告更改时，仪表板会报告不同的详细信息。如果没有这些证据，实际细节仍然未知。这两个功能都没有确定特定订阅支持的内容。
 
 ---
 

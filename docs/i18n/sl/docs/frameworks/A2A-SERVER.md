@@ -45,9 +45,9 @@ A2A se upravlja s preklopnim stikalom **Endpoints → A2A** in je privzeto onemo
 
 ## Metode JSON-RPC 2.0
 
-### `message/send` — Sinhrono izvajanje
+### `message/send` — sinhrono izvajanje
 
-Pošlje sporočilo veščini in počaka na celoten odgovor.
+Pošlje sporočilo veščini in počaka na popoln odgovor.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Za `smart-routing` je `metadata.combo` izrecna preglasitev vrednosti
-`metadata.model` za zahtevo prehodu; poslana je kot dejanski `model`,
-ne kot prezrto polje JSON `x-combo`. Še vedno veljajo običajni ključ API prehoda in
-pooblastila za posamezen cilj. Neveljavna ali prazna kombinacija je zavrnjena.
+Za `smart-routing` je `metadata.combo` eksplicitna preglasitev `metadata.model` za zahtevo prehoda; poslano je kot pravi `model`, ne kot prezrto polje `x-combo` JSON. Še vedno velja običajni ključ API-ja in avtorizacija za cilj. Neveljavna ali prazna kombinacija je zavrnjena.
 
-Rezultat vsebuje `requested_combo` (namen klicatelja), `dispatched_model`
-(dejansko zahtevo prehodu), `response_model` (odgovor prehoda) in
-`confirmed_combo`. Zadnje polje je `null`, razen če prehod izrecno
-identificira kombinacijo. Dnevniki odločitev A2A pripišejo izvajanje samo
-potrjeni kombinaciji, nepotrjeno zahtevo pa ohranijo kot `requestedCombo`.
+Rezultat razkrije `requested_combo` (namen klicatelja), `dispatched_model` (dejanska zahteva prehoda), `response_model` (odziv prehoda) in `confirmed_combo`. Zadnje polje je `null` razen če prehod izrecno identificira kombinacijo. dnevniki odločitev A2A pripisujejo izvedbo le potrjeni kombinaciji, pri čemer ohranijo nepotrjeno zahtevo kot `requestedCombo`.
 
-**Odgovor:**
+**odgovor:**
 
 ```json
 {
@@ -101,9 +94,43 @@ potrjeni kombinaciji, nepotrjeno zahtevo pa ohranijo kot `requestedCombo`.
 }
 ```
 
-### `message/stream` — Pretakanje SSE
+#### Neblokirni način — `configuration.returnImmediately`
 
-Enako kot `message/send`, vendar vrača dogodke, ki jih pošilja strežnik, za pretakanje v realnem času.
+`message/send` privzeto čaka na spretnost. Z `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; sprejeto je tudi proto ime `return_immediately` ) se odgovor vrne takoj, ko je naloga ustvarjena, medtem ko se spretnost nadaljuje. Sledite nalogi z `tasks/get` dokler njeno stanje ni `completed` (artefakti so na nalogi), `failed` (spretnost, ki ne uspe, pusti en artefakt `error` ki nosi sporočilo; naloga, ki preživi svoj TTL ima prazno polje `artifacts` in njen zadnji vnos `events` nosi sporočilo, `Task expired` ali `TTL expired`) ali `cancelled`. Rezultat spretnosti `metadata` (za `smart-routing`: razlaga usmerjanja, ovojnica stroškov, razsodba pravilnika) ni shranjen v nalogi: `tasks/get` vrne artefakte in samo blokirajoči odgovor ali tok nosi te metapodatke.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**odgovor:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Ista zahteva, imenovana kot `SendMessage`, odgovarja `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Odjemalec A2A 1.0 nato sledi nalogi z `GetTask` in jo ustavi z `CancelTask`.
+
+Naloga živi 5 minut: ena, ki se še vedno izvaja, ko poteče njena TTL je označena `failed`. Spretnost `smart-routing` prav tako omejuje svoj klic navzgor, privzeto 30 s; nastavite `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` za daljše zahteve.
+
+### `message/stream` — SSE Pretakanje
+
+Enako kot `message/send`, vendar vrne dogodke, poslane s strežnika, za pretakanje v realnem času.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Dogodki SSE:**
+**SSE dogodki:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Poizvedba o stanju opravila
+### `tasks/get` — Status opravila poizvedbe
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Ime A2A 1.0 je `GetTask` z nalogo v `params.id`. Njegov rezultat je naloga sama, brez ovoja `task` : stanje je v `status.state` (`"TASK_STATE_COMPLETED"`), besedilo dokončane naloge je v `artifacts` in v `status.message`, neuspela naloga pa pove zakaj v `status.message`.
 
 ### `tasks/cancel` — Preklic opravila
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Ime A2A 1.0 je `CancelTask`. Nalogo vrne tako, kot to počne `GetTask`, s stanjem `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute razkriva 6 veščin A2A, povezanih z `src/lib/a2a/taskExecution.ts::A2
 | Zdravstveno poročilo | `health-report`      | Odklopnik agregatov, ohlajanje, stanje zaklepanja na ponudnika                                                                                                    | zdravje, odpornost         | "Pokaži zdravstveno stanje vseh ponudnikov" |
 | Seznam zmogljivosti  | `list-capabilities`  | Vrne celoten katalog spretnosti agenta s 45 vnosi (konfiguracija 23 API + 21 CLI + 1) kot tabelo označevanja z neobdelanim SKILL.md URLs za vstavljanje konteksta | katalog, odkritje, veščine | "Seznam vseh zmogljivosti OmniRoute "       |
 
-> Kartica agenta mora biti usklajena z aktivnim katalogom ponudnikov 590; število ponudnikov in metapodatki free/no-auth izvirajo iz registra izvajalnega okolja.
+> Kartica agenta mora biti usklajena s katalogom 590 ponudnikov v živo; število ponudnikov in metapodatki free/no-auth izvirajo iz registra izvajalnega okolja.
 
 ### `list-capabilities` podrobnosti spretnosti
 

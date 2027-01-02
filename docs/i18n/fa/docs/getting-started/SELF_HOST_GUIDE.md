@@ -4,13 +4,15 @@
 
 ---
 
-> **TL;DR** — سه دستور، یک نقطه پایان محلی، هزینه ماهانه صفر. بدون صورتحساب SaaS ، بدون جداسازی چند مستاجر، بدون هاپ پردازش سریع میزبانی شده. درخواستهای شما مستقیماً به ارائهدهندهای که انتخاب میکنید میرود.
+> **TL;DR** — سه دستور، یک نقطه پایان محلی، هزینه ماهانه صفر. بدون صورتحساب SaaS، بدون جداسازی چند مستاجر، بدون هاپ پردازش سریع میزبانی شده. درخواستهای شما مستقیماً به ارائهدهندهای که انتخاب میکنید میرود.
+
+<!-- -->
 
 > **یادداشت نسخه:** این جریان از** نسخه 3.8.51** در دو فایلی که استفاده می کند (`docker-compose.selfhost.yml` و `.env.selfhost.example`) در نسخه 3.8.50 یا هر تگ قبلی نیست. در نسخه 3.8.50، به جای آن [از جریان `docker run` تک کانتینری در راهنمای Docker](../guides/DOCKER_GUIDE.md#quick-run) استفاده کنید.
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -39,27 +41,27 @@ OmniRoute یک `docker-compose.yml` پیچیده را با مشخصات (`base`�
 
 - Docker Engine 24 + (یا Docker Desktop 4.30 +) با افزونه Compose v2.
 - ~ 2 GB RAM رایگان (به [اندازهبندی](#sizing-the-container) مراجعه کنید).
-- یک کلید API ارائهدهنده از هر ارائهدهنده پشتیبانیشده (OpenAI، Anthropic، Google، یا یکی از [۷۸ ارائهدهنده با دسترسی رایگان](./FREE-TIERS-GUIDE.md) ).
+- یک کلید API ارائهدهنده از هر ارائهدهنده پشتیبانی شده (OpenAI، Anthropic، Google، یا یکی از [۷۹ ارائهدهنده با دسترسی رایگان](./FREE-TIERS-GUIDE.md) ).
 
-بدون ساخت ابزار، بدون Node، بدون نیاز به کلون git: شما دو فایل (فایل نوشتن و قالب env، مرحله 1) را دانلود میکنید و تصویر کشیده میشود.
+بدون ساخت ابزار، بدون Node، بدون git clone : شما دو فایل (فایل نوشتن و قالب env، مرحله 1) را دانلود میکنید و تصویر کشیده میشود.
 
 ---
 
 ## مرحله 1 پیکربندی — (1 دقیقه)
 
-دو فایل خود میزبان را در یک پوشه خالی که به برچسب انتشار پین شده است دانلود کنید و `.env` خود را از الگو ایجاد کنید:
+دو فایل خود میزبان را در یک پوشه خالی دانلود کنید و `.env` خود را از قالب ایجاد کنید. شعبه `main` آخرین نسخه را دارد:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(از یک کلون git نسخه 3.8.51 یا بالاتر کار می کنید؟ هر دو فایل در ریشه مخزن هستند؛ فقط `cp` را اجرا کنید.)
+(از git clone نسخه 3.8.51 یا بالاتر کار می کنید؟ هر دو فایل در ریشه مخزن هستند؛ فقط `cp` را اجرا کنید.)
 
-فایل نوشتن خوانده می شود**`./.env` در کنار `docker-compose.selfhost.yml`** (`env_file: .env`). این کار را انجام می دهد** نه** خواندن `~/.omniroute/.env`: آن فایل به نصب npm CLI تعلق دارد (فرمان `omniroute` ، به [ساخت باینری محلی](#local-binary-build-optional) مراجعه کنید) و تاثیری بر جریان Docker ندارد.
+فایل نوشتن خوانده می شود**`./.env` در کنار `docker-compose.selfhost.yml`** (`env_file: .env`). این کار را انجام می دهد** نه** خواندن `~/.omniroute/.env`: آن فایل متعلق به npm CLI install است (فرمان `omniroute`، به [ساخت باینری محلی](#local-binary-build-optional) مراجعه کنید) و هیچ تاثیری بر جریان Docker ندارد.
 
 دقیقا ویرایش کنید** دو** خطوط در `.env`:
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` باعث میشود درخواستهای `/v1` به یک کلید API نیاز داشته باشند (یک جلسه داشبورد وارد شده نیز کار میکند)، و داشبورد پس از وجود رمز عبور نیاز به ورود به سیستم دارد. در اولین بازدید، رمز ورود به سیستم را در جادوگر ورود داشبورد ایجاد میکنید. رد شدن از این مرحله، ورود به داشبورد را حتی با `REQUIRE_API_KEY=true` غیرفعال میکند. حمل و نقل پورت Docker باعث می شود مرورگر شما در کانتینر غیرمحلی به نظر برسد، بنابراین پس از ارسال رمز عبور، جادوگر یک توکن بوت استرپ یک بار مصرف می خواهد که ظرف در آن لحظه در گزارش خود چاپ می کند:
+`REQUIRE_API_KEY=true` باعث میشود درخواستهای `/v1` به یک کلید API نیاز داشته باشند (یک جلسه داشبورد وارد شده نیز کار میکند)، و داشبورد پس از وجود رمز عبور نیاز به ورود به سیستم دارد. در اولین بازدید، رمز ورود به سیستم را در جادوگر ورودی داشبورد ایجاد میکنید. رد شدن از این مرحله، ورود به داشبورد را حتی با `REQUIRE_API_KEY=true` غیرفعال میکند. حمل و نقل پورت Docker باعث می شود مرورگر شما در کانتینر غیرمحلی به نظر برسد، بنابراین پس از ارسال رمز عبور، جادوگر یک توکن بوت استرپ یک بار مصرف می خواهد که ظرف در آن لحظه در گزارش خود چاپ می کند:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (چند قوس AMD64 + ARM64، ~ 530 MB فشرده) و `redis:8.8.5-alpine` را میکشد، هر دو را شروع میکند و قبل از بوت شدن برنامه منتظر میماند تا Redis سالم باشد.
+`cheaperinference/omniroute:latest` (چند قوس AMD64 + ARM64، ~ 530 MB فشرده) و `redis:8.8.6-alpine` را میکشد، هر دو را شروع میکند و قبل از بوت شدن برنامه منتظر میماند تا Redis سالم باشد.
 
 ### مرحله 3 تأیید — (30 ثانیه)
 
@@ -128,7 +130,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-برای انتخاب ارائهدهنده، به [راهنمای ردیفهای رایگان](./FREE-TIERS-GUIDE.md) مراجعه کنید. — OmniRoute 78 ارائهدهنده با دسترسی رایگان را پشت یک نقطه پایانی قرار میدهد، بنابراین میتوانید `model: "auto"` برای انتخاب بهترین گزینه رایگان در هر درخواست اجرا کنید.
+برای انتخاب ارائهدهنده، به [راهنمای ردیفهای رایگان](./FREE-TIERS-GUIDE.md) مراجعه کنید. — OmniRoute 79 ارائهدهنده با دسترسی رایگان را پشت یک نقطه پایانی قرار میدهد، بنابراین میتوانید `model: "auto"` برای انتخاب بهترین گزینه رایگان در هر درخواست اجرا کنید.
 
 ---
 
@@ -151,11 +153,11 @@ OMNIROUTE_MEMORY_MB=4096
 باینری را به Docker ترجیح می دهید؟ بسته npm همان کد است:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-این سرور مستقل Next.js را مستقیماً روی هاست شما و روی همان پورت ها اجرا می کند. دادهها و `.env` خود را بهطور پیشفرض در `~/.omniroute` نگه میدارد (زمانی که `~/.omniroute` وجود ندارد: `%APPDATA%\omniroute` در Windows، یا `$XDG_CONFIG_HOME/omniroute` وقتی آن متغیر تنظیم شده است؛ `$DATA_DIR` همه اینها را لغو میکند)، نه در فهرست `./data` جریان Docker نصب میشود. زمانی که نمی توانید Docker را اجرا کنید از آن استفاده کنید (مثلاً یک VM قفل شده). مسیر کانتینر بالا پیشفرض توصیهشده است، زیرا زمان اجرای دقیق تصویر با آن آزمایش شده است.
+این سرور مستقل Next.js را مستقیماً روی هاست شما، روی همان پورت ها اجرا می کند. دادهها و `.env` خود را بهطور پیشفرض در `~/.omniroute` نگه میدارد (زمانی که `~/.omniroute` وجود ندارد: `%APPDATA%\omniroute` در Windows، یا `$XDG_CONFIG_HOME/omniroute` وقتی آن متغیر تنظیم شده است؛ `$DATA_DIR` همه اینها را لغو میکند)، نه در فهرست `./data` جریان Docker نصب میشود. زمانی که نمی توانید Docker را اجرا کنید از آن استفاده کنید (مثلاً یک VM قفل شده). مسیر کانتینر بالا، پیشفرض توصیهشده است، زیرا زمان اجرای دقیق تصویر با آن آزمایش شده را در بستهبندی میکند.
 
 از منبع (توسعه فقط — نه یک مسیر استقرار):
 
@@ -172,8 +174,8 @@ npm run build && npm start
 
 **نکن** تلنگر `APP_BIND_HOST=0.0.0.0` در حالی که `REQUIRE_API_KEY=false`. که یک پروکسی باز `/v1` در هر رابط LAN/WAN منتشر می کند — هر کسی در شبکه می تواند سهمیه های ارائه دهنده شما را بسوزاند. دستور ثابت است:
 
-1. تنظیم `REQUIRE_API_KEY=true` در `.env`.
-2. رمز ورود به سیستم را در جادوگر ورود ایجاد کنید (به بالا مراجعه کنید) و وارد شوید.
+1. `REQUIRE_API_KEY=true` در `.env` تنظیم کنید، سپس OmniRoute را مجددا راه اندازی کنید: آن فایل را فقط زمانی که شروع می شود می خواند. با Docker Compose، دوباره `docker compose -f docker-compose.selfhost.yml up -d` را اجرا کنید، زیرا `docker restart` مقدار قدیمی را حفظ می کند.
+2. رمز ورود به سیستم را در ویزارد ورود ایجاد کنید (به بالا مراجعه کنید) و وارد شوید.
 3. _Only then_ `APP_BIND_HOST=0.0.0.0` را تنظیم کنید (یا یک پراکسی معکوس تأیید اعتبار را در جلو قرار دهید و Loopback را نگه دارید).
 
 برای TLS / یک دامنه، Caddy یا Traefik را در جلو اجرا کنید و `APP_BIND_HOST` در `127.0.0.1` بگذارید. برای تنظیمات کپی-پیست معکوس پروکسی، به بخشهای [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) و [Cloudflare Quick Tunnel](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) مراجعه کنید.
@@ -183,19 +185,43 @@ npm run build && npm start
 ## داده ها، پشتیبان گیری و تنظیم مجدد
 
 - **دیتا کارگردان** : `./data` (پیوند به `/app/data`). همه SQLite DBs، مهاجرتها، مسیر حسابرسی، و کلیدهای ارائهدهنده رمزگذاریشده در اینجا زندگی میکنند.
-- **پشتیبان گیری** : پشتیبان گیری خودکار SQLite به طور پیش فرض روشن است (`DISABLE_SQLITE_AUTO_BACKUP` تنظیم نشده → فعال است). برای یک عکس فوری دستی:
+- **پشتیبان گیری** : پشتیبان گیری خودکار SQLite به طور پیش فرض روشن است (`DISABLE_SQLITE_AUTO_BACKUP` تنظیم نشده → فعال است). برای پشتیبانگیری دستی، باز کنید** تنظیمات** →** ژنرال** →** ذخیره سازی** در داشبورد و کلیک کنید** اکنون پشتیبان گیری کنید** .** مشاهده نسخه های پشتیبان** در همان کارت یکی را بازیابی می کند و** صادرات پایگاه داده** یک کپی را دانلود می کند تا در دستگاه دیگری نگهداری شود.** وارد کردن پایگاه داده** بارگیری می شود که کپی می کند.
+
+  کپی به تنهایی اعتبار ارائه دهنده شما را بازیابی نمی کند. آنها رمزگذاری شده اند و کلید در `./data/server.env` است که OmniRoute در اولین شروع ایجاد می کند. آن فایل را همراه با کپی، در یک مکان خصوصی نگه دارید، زیرا قفل اعتبار را باز می کند. اگر `STORAGE_ENCRYPTION_KEY` در `.env` تنظیم کرده اید، در عوض آن مقدار را نگه دارید.
+
+  اگر Compose را از یک کلون مخزن اجرا کنید، دو اسکریپت از هاست پشتیبان گیری و بازیابی می شوند. قبل از اجرای هر کدام از آنها OmniRoute متوقف کنید:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  بازیابی با `./bin/restore-data.sh`.
-- **رمز عبور داشبورد را بازنشانی کنید** :
+
+  برای پشتیبان گیری:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  برای بازیابی:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  سپس دوباره OmniRoute شروع کنید:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  اگر برای اسکریپت ها `sudo` نیاز داشتید، قبل از شروع `sudo chown -R 1000:1000 ./data` آن را اجرا کنید (به ورودی `EACCES` در [مسائل رایج](#common-issues) مراجعه کنید).
+
+- **رمز عبور داشبورد را بازنشانی کنید** (نسخه 3.8.57 یا جدیدتر):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **بازنشانی سیاست ها** (routing/failover/quota به پیش فرض های کارخانه):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  چند ثانیه بعد می توانید با رمز عبور جدید وارد شوید. برای تصاویر قدیمی تر، npm و برنامه دسکتاپ، [گذرواژه داشبورد را فراموش کرده اید](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-فایل های خود میزبان در فهرست فعلی شما نیستند. ابتدا آنها را دانلود کنید ( [مرحله 1](#step-1--configure-1-min) را ببینید). آنها از نسخه 3.8.51 به بعد ارسال می شوند، بنابراین URLs تگ پین شده برای نسخه 3.8.50 یا قبل از آن وجود ندارد. در نسخه 3.8.50 از [جریان `docker run`](../guides/DOCKER_GUIDE.md#quick-run) استفاده کنید.
+فایل های خود میزبان در فهرست فعلی شما نیستند. ابتدا آنها را دانلود کنید ( [مرحله 1](#step-1--configure-1-min) را ببینید). آنها برای نسخه 3.8.51 و بالاتر هستند. در نسخه 3.8.50 از [جریان `docker run`](../guides/DOCKER_GUIDE.md#quick-run) استفاده کنید.
 </details>
 
 <details>
@@ -216,7 +242,7 @@ npm run build && npm start
 <details>
 <summary><code>docker compose up</code> فقط Redis را شروع می کند</summary>
 
-شما در حال اجرا هستید** پر** `docker-compose.yml`، که سرویس های برنامه آن دارای نمایه هستند. برای مسیر تک دستوری از فایل self-host استفاده کنید:
+شما در حال اجرا هستید** کامل** `docker-compose.yml`، که سرویس های برنامه آن دارای نمایه هستند. برای مسیر تک دستوری از فایل self-host استفاده کنید:
 
 ```bash
 docker compose -f docker-compose.selfhost.yml up -d
@@ -247,10 +273,10 @@ docker compose -f docker-compose.selfhost.yml up -d
 
 دو راه برای رفع آن، بدون تغییر پیش فرض مستند:
 
-- **`chown` کارگردان میزبان** به کاربر کانتینر، بنابراین mount bind قابل نوشتن است. تصویر به عنوان کاربر `node` اجرا می شود (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
+- **`chown` کارگردان میزبان** به کاربر کانتینر، بنابراین پایه اتصال قابل نوشتن است. تصویر به عنوان کاربر `node` اجرا می شود (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **انتخاب یک حجم با نام مدیریت شده توسط Docker** به جای پایه اتصال: در `docker-compose.selfhost.yml`، خط `- ./data:/app/data` را کامنت کنید و جایگزین `- omniroute-data:/app/data` را درست در زیر آن، به اضافه ورودی `omniroute-data:` زیر `volumes:` سطح بالا، از نظر خارج کنید. توجه داشته باشید که محل زندگی داده های شما را تغییر می دهد:
   - یک جلد جدید با نام شروع می شود** خالی** — در یک نصب موجود، ابتدا `./data` در آن کپی کنید، یا OmniRoute به عنوان یک نمونه جدید بوت می شود.
-  - `bin/snapshot-data.sh` و `bin/restore-data.sh` read/write `./data` مستقیماً روی هاست، بنابراین محتویات یک جلد نامگذاری شده را نخواهند دید مگر اینکه به طور جداگانه از آن نسخه پشتیبان تهیه کنید، به عنوان مثال:
+  - `bin/snapshot-data.sh` و `bin/restore-data.sh` روی دایرکتوری میزبان کار می کنند، بنابراین حجم نامگذاری شده را نمی بینند. به طور جداگانه از آن نسخه پشتیبان تهیه کنید، به عنوان مثال:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,7 +328,7 @@ docker compose --profile web up -d
 - [ ] `APP_BIND_HOST` در `127.0.0.1` _ مگر اینکه پشت پراکسی تایید کننده اعتبار باقی بماند
 - [ ] TLS با Caddy/Traefik/Cloudflare در جلو خاتمه می یابد (هرگز HTTP ساده روی WAN نباشد)
 - [ ] Redis برای میزبان منتشر نشده است (نوشتن میزبان خود از قبل این را اعمال می کند)
-- [ ] حجم `./data` به طور منظم پشتیبانگیری میشود (`bin/snapshot-data.sh`)
+- [ ] `./data` به طور منظم با کلید رمزگذاری خود پشتیبانگیری میشود (به [دادهها، پشتیبانگیری و بازنشانی](#data-backups-and-resets) مراجعه کنید)
 - [ ] کلیدهای ارائه دهنده بر اساس خط مشی خود ارائه دهنده چرخانده شدند
 
 برای بعد حسابرسی کامل زنجیره تامین / تصویر / وابستگی، [SECURITY.md](../../SECURITY.md) و [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md) را ببینید.
@@ -311,8 +337,8 @@ docker compose --profile web up -d
 
 ## مرتبط
 
-- [راهنمای Docker](../guides/DOCKER_GUIDE.md) پروفایل های — ، Caddy HTTPS، تونل ها، برچسب های تصویر
+- [راهنمای Docker](../guides/DOCKER_GUIDE.md) پروفایل های —، Caddy HTTPS، تونل ها، برچسب های تصویر
 - [راه اندازی سریع](./QUICK-START.md) — مسیر 3 دقیقه ای برای اولین بار
-- ارائه دهندگان — 78 [راهنمای ردیف های رایگان](./FREE-TIERS-GUIDE.md) با دسترسی رایگان
+- ارائه دهندگان — 79 [راهنمای ردیف های رایگان](./FREE-TIERS-GUIDE.md) با دسترسی رایگان
 - [ارائه دهندگان](./PROVIDERS-GUIDE.md) — برای اتصال و پیکربندی ارائه دهندگان راهنمایی می کنند
-- [عیب یابی](../guides/TROUBLESHOOTING.md) حل مشکل عمیق تر —
+- [عیب یابی](../guides/TROUBLESHOOTING.md) حل مشکل — عمیق تر

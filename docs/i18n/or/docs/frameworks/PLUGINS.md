@@ -75,18 +75,20 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` ଏବଂ `--api-key` ହେଉଛି `omniroute` ର ବିକଳ୍ପ। ତୁମ ଆଦେଶରେ ସେମାନଙ୍କୁ ପୁନର୍ବାର ଘୋଷଣା କର ନାହିଁ: ଉପରୋକ୍ତ ପରି ସେମାନଙ୍କୁ `cmd.optsWithGlobals()` ରୁ ପ read।
+
 ## ପ୍ଲଗିନ୍ କଣ୍ଟେକ୍ସ୍ଟ API
 
 `register(program, ctx)`-କୁ ପାସ୍ କରାଯାଉଥିବା `ctx` ଅବଜେକ୍ଟ:
 
-| ଗୁଣଧର୍ମ                      | ପ୍ରକାର           | ବର୍ଣ୍ଣନା                                               |
-| ---------------------------- | ---------------- | ------------------------------------------------------ |
-| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute ସର୍ଭରକୁ ପ୍ରମାଣିତ fetch                       |
+| ଗୁଣଧର୍ମ                        | ପ୍ରକାର            | ବର୍ଣ୍ଣନା                                            |
+| ---------------------------- | ---------------- | ------------------------------------------------- |
+| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute ସର୍ଭରକୁ ପ୍ରମାଣିତ fetch                      |
 | `ctx.emit(data, opts)`       | `function`       | `--output` ଫ୍ଲାଗ୍ ଅନୁଯାୟୀ table/json/jsonl/csv ଆଉଟପୁଟ୍ |
-| `ctx.t(key)`                 | `async function` | i18n ଅନୁବାଦ ସନ୍ଧାନ                                     |
-| `ctx.withSpinner(label, fn)` | `async function` | async fn-କୁ ora spinner ସହିତ ଆବୃତ କରେ                  |
-| `ctx.baseUrl`                | `string`         | ସମାଧାନ କରାଯାଇଥିବା ମୂଳ URL                              |
-| `ctx.apiKey`                 | `string \| null` | ପ୍ରଦାନ କରାଯାଇଥିଲେ API କୀ                               |
+| `ctx.t(key)`                 | `async function` | i18n ଅନୁବାଦ ସନ୍ଧାନ                                  |
+| `ctx.withSpinner(label, fn)` | `async function` | async fn-କୁ ora spinner ସହିତ ଆବୃତ କରେ                |
+| `ctx.baseUrl`                | `string`         | ସମାଧାନ କରାଯାଇଥିବା ମୂଳ URL                           |
+| `ctx.apiKey`                 | `string \| null` | ପ୍ରଦାନ କରାଯାଇଥିଲେ API କୀ                            |
 
 ## ଆବିଷ୍କାର।
 

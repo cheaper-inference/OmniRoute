@@ -64,7 +64,7 @@ Kaip ir kiti šio puslapio sąrašai, jis keičia tik reklamą: kiekvienas pasl�
 
 ## Modelių pavadinimų teikėjas (`catalogProviderInName`)
 
-Pasirenkama loginė vertė, pagal numatytuosius nustatymus `false`, skirta klientams, kurie rodo tik modelio `name`, todėl negali pasakyti, į kurį tiekėją nukreipia eilutė (#20369, #4516). Kai yra `true`, kiekvienos teikėjo eilutės `name` viešajame sąraše baigiasi ` · <Provider>`, pavyzdžiui `Claude Haiku 5.5 · OpenRouter`. Šiai etiketei reikia įjungti `MODEL_CATALOG_INCLUDE_NAMES` vėliavėlę, kuri yra numatytoji. Kai ši vėliavėlė išjungta, sąrašas pašalina `name` iš kiekvienos eilutės, todėl priesaga nerodoma net tada, kai `catalogProviderInName` yra tiesa.
+Pasirenkama loginė vertė, pagal numatytuosius nustatymus `false`, skirta klientams, kurie rodo tik modelio `name`, todėl negali pasakyti, į kurį tiekėją nukreipia eilutė (#20369, #4516). Kai jis yra `true`, kiekvienos teikėjo eilutės `name` viešajame sąraše baigiasi tarpu, po kurio yra `· <Provider>`, pavyzdžiui `Claude Haiku 5.5 · OpenRouter`. Šiai etiketei reikia įjungti `MODEL_CATALOG_INCLUDE_NAMES` vėliavėlę, kuri yra numatytoji. Kai ši vėliavėlė išjungta, sąrašas pašalina `name` iš kiekvienos eilutės, todėl priesaga nerodoma net tada, kai `catalogProviderInName` yra tiesa.
 
 Įjunkite** Nustatymai → Maršrutas → Modeliai API sąrašas** , arba su `PATCH /api/settings {"catalogProviderInName": true}`.
 

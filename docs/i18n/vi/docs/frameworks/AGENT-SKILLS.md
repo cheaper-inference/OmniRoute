@@ -85,23 +85,25 @@ Trình tạo giữ nguyên nội dung nằm giữa `<!-- skill:custom-start -->`
 
 ---
 
-## Khám phá REST API
+## khám REST API
 
-| Điểm cuối                    | Phương thức | Mô tả                                                                | Xác thực |
-| :--------------------------- | :---------- | :------------------------------------------------------------------- | :------- |
-| `/api/agent-skills`          | GET         | Liệt kê danh mục (tùy chọn `?category=api\|cli\|config&area=<area>`) | không    |
-| `/api/agent-skills/{id}`     | GET         | Lấy siêu dữ liệu của một kỹ năng                                     | không    |
-| `/api/agent-skills/{id}/raw` | GET         | Truy xuất SKILL.md dưới dạng `text/markdown`                         | không    |
-| `/api/agent-skills/coverage` | GET         | Thống kê độ bao phủ (có bao nhiêu tệp SKILL.md)                      | không    |
-| `/api/agent-skills/generate` | POST        | Kích hoạt trình tạo (dryRun/prune/onlyIds)                           | quản trị |
+| Điểm cuối                    | Phương pháp | Sự miêu tả                                                              | Xác thực   |
+| :--------------------------- | :---------- | :---------------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET         | Danh sách danh mục ( `?category=api\|cli\|config&area=<area>` tùy chọn) | sự quản lý |
+| `/api/agent-skills/{id}`     | GET         | Nhận siêu dữ liệu kỹ năng duy nhất                                      | sự quản lý |
+| `/api/agent-skills/{id}/raw` | GET         | Tìm nạp SKILL.md dưới dạng `text/markdown`                              | sự quản lý |
+| `/api/agent-skills/coverage` | GET         | Số liệu thống kê về mức độ phù hợp (có bao nhiêu tệp SKILL.md )         | sự quản lý |
+| `/api/agent-skills/generate` | POST        | Trình tạo kích hoạt (dryRun/prune/onlyIds)                              | sự quản lý |
 
-Ví dụ — liệt kê tất cả kỹ năng API:
+Khi tắt đăng nhập trang tổng quan, bốn tuyến GET sẽ mở và `generate` vẫn yêu cầu xác thực. Khi đăng nhập được bật, hãy thêm `-H "Authorization: Bearer YOUR_KEY"` vào các ví dụ `GET /api/agent-skills` trong hướng dẫn này, bằng khóa API có phạm vi `manage`. Ví dụ GitHub không cần khóa. Chỉ gửi chìa khóa đến máy khác qua HTTPS.
+
+Ví dụ — liệt kê tất cả các kỹ năng API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Ví dụ — truy xuất một SKILL.md:
+Ví dụ — tìm nạp một SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Xem [A2A-SERVER.md](./A2A-SERVER.md) để biết chi tiết giao thức.
 
 ### Kỹ năng API (23)
 
-| ID                     | Khu vực                 | Điểm vào                                    |
-| :--------------------- | :---------------------- | :------------------------------------------ |
-| `omni-auth`            | xác thực                | Quản lý phiên +                             |
-| `omni-providers`       | nhà cung cấp            | Quản lý kết nối nhà cung cấp                |
-| `omni-models`          | mô hình                 | Danh mục mô hình và khả năng                |
-| `omni-combos-routing`  | định tuyến kết hợp      | Chiến lược định tuyến kết hợp               |
-| `omni-api-keys`        | phím api                | quản lý khóa API                            |
-| `omni-usage-logs`      | nhật ký sử dụng         | Nhật ký sử dụng và chi phí                  |
-| `omni-budget`          | ngân sách               | Người bảo vệ ngân sách                      |
-| `omni-settings`        | cài đặt                 | Cài đặt chung                               |
-| `omni-proxies`         | proxy                   | Quản lý nhóm proxy                          |
-| `omni-cache`           | bộ nhớ đệm              | Bộ đệm nhắc + ngữ nghĩa                     |
-| `omni-compression`     | nén                     | Công cụ nén bối cảnh                        |
-| `omni-context-rtk`     | bối cảnh-rtk            | RTK                                         |
-| `omni-resilience`      | khả năng phục hồi       | Bộ ngắt mạch thời gian hồi chiêu +          |
-| `omni-cli-tools`       | công cụ cli             | công cụ CLI proxy REST                      |
-| `omni-tunnels`         | đường hầm               | Quản lý đường hầm                           |
-| `omni-sync-cloud`      | đồng bộ hóa đám mây     | Đồng bộ đám mây                             |
-| `omni-db-backups`      | sao lưu db              | Sao lưu cơ sở dữ liệu                       |
-| `omni-webhooks`        | webhook                 | Người điều phối sự kiện Webhook             |
-| `omni-mcp`             | mcp                     | máy chủ MCP (110 công cụ, 3 lần vận chuyển) |
-| `omni-agents-a2a`      | agents-a2a              | giao thức đại lý A2A                        |
-| `omni-version-manager` | trình quản lý phiên bản | Quản lý phiên bản và cập nhật               |
-| `omni-inference`       | suy luận                | Suy luận/hoàn thành trực tiếp               |
+| ID                     | Khu vực                 | Điểm vào                              |
+| :--------------------- | :---------------------- | :------------------------------------ |
+| `omni-auth`            | xác thực                | Quản lý phiên +                       |
+| `omni-providers`       | nhà cung cấp            | Quản lý kết nối nhà cung cấp          |
+| `omni-models`          | mô hình                 | Danh mục mô hình và khả năng          |
+| `omni-combos-routing`  | định tuyến kết hợp      | Chiến lược định tuyến kết hợp         |
+| `omni-api-keys`        | phím api                | quản lý khóa API                      |
+| `omni-usage-logs`      | nhật ký sử dụng         | Nhật ký sử dụng và chi phí            |
+| `omni-budget`          | ngân sách               | Người bảo vệ ngân sách                |
+| `omni-settings`        | cài đặt                 | Cài đặt chung                         |
+| `omni-proxies`         | proxy                   | Quản lý nhóm proxy                    |
+| `omni-cache`           | bộ nhớ đệm              | Bộ đệm nhắc + ngữ nghĩa               |
+| `omni-compression`     | nén                     | Công cụ nén bối cảnh                  |
+| `omni-context-rtk`     | bối cảnh-rtk            | RTK                                   |
+| `omni-resilience`      | khả năng phục hồi       | Bộ ngắt mạch thời gian hồi chiêu +    |
+| `omni-cli-tools`       | công cụ cli             | công cụ CLI proxy REST                |
+| `omni-tunnels`         | đường hầm               | Quản lý đường hầm                     |
+| `omni-sync-cloud`      | đồng bộ hóa đám mây     | Đồng bộ đám mây                       |
+| `omni-db-backups`      | sao lưu db              | Sao lưu cơ sở dữ liệu                 |
+| `omni-webhooks`        | webhook                 | Người điều phối sự kiện Webhook       |
+| `omni-mcp`             | mcp                     | máy chủ MCP (luồng stdio, SSE, HTTP ) |
+| `omni-agents-a2a`      | agents-a2a              | giao thức đại lý A2A                  |
+| `omni-version-manager` | trình quản lý phiên bản | Quản lý phiên bản và cập nhật         |
+| `omni-inference`       | suy luận                | Suy luận/hoàn thành trực tiếp         |
 
 ### Kỹ năng CLI (21)
 
@@ -212,10 +214,10 @@ Xem [A2A-SERVER.md](./A2A-SERVER.md) để biết chi tiết giao thức.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Khám phá qua MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

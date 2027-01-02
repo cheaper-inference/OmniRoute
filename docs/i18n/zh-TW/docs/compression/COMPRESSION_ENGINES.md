@@ -9,33 +9,33 @@ OmniRoute 壓縮以引擎契約為核心。每種模式可以直接執行單一�
 
 ## 模式
 
-| 模式         | 引擎路徑                                                                              | 預期輸入                             |
-| ------------ | ------------------------------------------------------------------------------------- | ------------------------------------ |
-| `off`        | none                                                                                  | 精確的提示詞保留                     |
-| `lite`       | Caveman lite helpers                                                                  | 低風險的常駐清理                     |
-| `standard`   | Caveman                                                                               | 自然語言提示詞濃縮                   |
-| `aggressive` | Caveman + history/tool summarizers                                                    | 長時間聊天會話                       |
-| `ultra`      | Caveman + pruning helpers                                                             | 上下文限制恢復                       |
-| `rtk`        | RTK                                                                                   | 終端機、shell、建置、測試和 Git 輸出 |
-| `omniglyph`  | OmniGlyph                                                                             | 在原生提供者線路上的上下文作為圖像   |
-| `stacked`    | Pipeline. The request default is `session-dedup -> lite`. `rtk -> caveman` is opt-in. | 混合工具日誌和散文，最大化節省       |
+| 模式         | 發動機路徑                                                    | 預期輸入                           |
+| ------------ | ------------------------------------------------------------- | ---------------------------------- |
+| `off`        | 沒有任何                                                      | 準確提示保存                       |
+| `lite`       | 穴居人精簡版助手                                              | 低風險、始終在線的清理             |
+| `standard`   | 穴居人                                                        | 自然語言提示凝結                   |
+| `aggressive` | 穴居人+ history/tool總結                                      | 長時間的聊天會話                   |
+| `ultra`      | 穴居人+修剪助手                                               | 上下文限制恢復                     |
+| `rtk`        | RTK                                                           | 終端、shell、建置、測試和 git 輸出 |
+| `omniglyph`  | OmniGlyph                                                     | 本機提供者線路上的上下文即影像     |
+| `stacked`    | 配置好的管道。種子標準儲蓄設定檔使用`session-dedup -> lite`。 | 混合工具日誌和散文，最大限度節省   |
 
-### OmniGlyph 壓縮設定檔
+### OmniGlyph壓縮設定檔
 
-`omniglyph` 引擎（套件 `omniglyph`，1.4.0+）接受一個命名的語義設定檔，可以透過壓縮設定中的 `omniglyph.profile` 全域設定，或透過堆疊管線的步驟配置為每個步驟設定：
+`omniglyph`引擎（包`omniglyph`、 1.4.0 +）接受命名語義配置文件，透過壓縮設定中的`omniglyph.profile`全域設定或透過堆疊管道的步驟配置按步驟設定：
 
-| 設定檔        | 邊界                                                            |
-| ------------- | --------------------------------------------------------------- |
-| `aggressive`  | 預設。已發布收據所衡量的策略 — 圖像系統、工具文件和密集歷史記錄 |
-| `balanced`    | 保持即時狀態原生，保護最後 8 輪，折疊較舊的已關閉歷史記錄       |
-| `coding-safe` | 保持權限、工具模式和即時工具輸出原生，保護最後 12 輪            |
-| `passthrough` | 不轉換地路由；引擎被跳過                                        |
+| 輪廓          | 邊界                                                           |
+| ------------- | -------------------------------------------------------------- |
+| `aggressive`  | 預設.已發布收據的政策衡量了—影像系統、工具文件和豐富的歷史記錄 |
+| `balanced`    | 保持原生狀態，保護最後 8 個回合，崩潰舊的封閉歷史              |
+| `coding-safe` | 保持權限、工具模式和即時工具輸出本機，保護最後 12 個回合       |
+| `passthrough` | 無需轉換的路線；引擎被跳過                                     |
 
-此設定檔是**上限，而非下限**：套件中的 `mergeCompressionProfileOptions` 拒絕讓呼叫者覆寫重新開啟設定檔已關閉的有損通道，因此在 `coding-safe` 下，每個步驟的 `preserveSystemPrompt: false` 無法重新啟用系統壓縮。
+該設定檔是一個**天花板，不是地板**：套件中的`mergeCompressionProfileOptions`拒絕讓呼叫者重寫重新開啟設定檔關閉的有損通道，因此每步驟`preserveSystemPrompt: false`無法在`coding-safe`下重新啟用系統壓縮。
 
-在此程式碼庫上測量：`coding-safe` 和 `balanced` 將 `minCompressChars` 提高到最大值，並保持系統、工具模式和工具結果原生，因此尚未累積歷史記錄的會話會在 `below_min_chars` 處停止，並且引擎不會進行任何轉換。這就是為什麼預設是 `aggressive` 而不是最安全的設定檔。
+在此程式碼庫上測量： `coding-safe`和`balanced`將`minCompressChars`提升到最大值，並保持系統、工具模式和工具結果本機，因此尚未累積歷史記錄的會話仍會在`below_min_chars`處停止，並且引擎不會進行任何轉換。這就是為什麼預設是`aggressive`而不是最安全的設定檔。
 
-該套件從其環境配置中解析自己的模型範圍和設定檔。OmniRoute 從不委派決策：轉接器將模型閘門固定到套件最嚴格的範圍，因此主機環境設定只能縮小允許列表，而不能將其擴大超出 OmniRoute 測量的收據。
+該套件從其環境配置中解析其自己的模型範圍和配置文件。 OmniRoute永遠不會委託決策：適配器將模型閘固定到程式包最嚴格的範圍，因此主機環境設定只能縮小允許清單的範圍，而永遠不會將其擴大到超過OmniRoute的測量收據。
 
 ## 引擎註冊表
 
@@ -47,13 +47,13 @@ OmniRoute 壓縮以引擎契約為核心。每種模式可以直接執行單一�
 - `getConfigSchema()`：傳回有效配置的類似 JSON 模式的形狀
 - `validateConfig(config)`：返回`{ valid, errors[] }`
 
-註冊使用`registerCompressionEngine(engine)` （或高級情況下的`registerEngine` ），它在接受之前呼叫`assertValidEngine()`和`validateConfig(defaultConfig)` 。使用`unregisterCompressionEngine(id)`在運行時刪除引擎。
+註冊使用`registerCompressionEngine(engine)` （或高級情況下的`registerEngine` ），它在接受之前呼叫`assertValidEngine()`和`validateConfig(defaultConfig)`。使用`unregisterCompressionEngine(id)`在運行時刪除引擎。
 
 `strategySelector.ts`在壓縮運轉之前註冊內建引擎。這使得預覽、運行時壓縮、堆疊模式、測試和未來的引擎可以使用相同的執行路徑。
 
 ### MCP描述壓縮（相關）
 
-單獨的註冊表在註冊表層級壓縮MCP工具描述元資料—請參閱`open-sse/mcp-server/descriptionCompressor.ts`和[MCP-SERVER.md](../frameworks/MCP-SERVER.md) 。它重複使用穴居人規則，但對工具元資料進行操作，而不是請求有效負載。
+單獨的註冊表在註冊表層級壓縮MCP工具描述元資料—請參閱`open-sse/mcp-server/descriptionCompressor.ts`和[MCP-SERVER.md](../frameworks/MCP-SERVER.md)。它重複使用穴居人規則，但對工具元資料進行操作，而不是請求有效負載。
 
 ### 額外的內置引擎
 
@@ -67,24 +67,25 @@ OmniRoute 壓縮以引擎契約為核心。每種模式可以直接執行單一�
 | 會話重複資料刪除 | `session-dedup`  | 內容尋址的跨回合重複資料刪除（受 TokenMizer 啟發）：消除在同一會話的早期回合中已經看到的文字。                               |
 | 讀取生命週期     | `read-lifecycle` | 選擇加入，預設為關閉。一旦嚴格稍後的Read/Write觸及相同路徑，將讀取工具結果折疊為短存根。有損和語義：它重寫了先前發送的訊息。 |
 
-**CCR檢索協定指令 (#8033):** CCR第一次替換請求中的≥ 1 區塊時，引擎會在前面加上一個冪等`system`訊息（以`[CCR protocol]`哨兵開頭），向呼叫者傳授標記→工具合約： `[CCR retrieve hash=<24hex> chars=N]`標記的意思是什麼，必須逐字複製雜湊值（所有 24個十六進製字元—錯誤複製的雜湊值可能是“未找到區塊”遺漏的原因），而`[dedup:ref sha=...]`標記的含義是“回頭看”在歷史中”，而不是“呼叫工具”。註解被注入**只有當呼叫者通告的`tools[]`證明它確實可以到達`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —沒有該工具的普通 OpenAI 相容呼叫者永遠不會收到呼叫其無法到達的內容的指令。冪等性是透過在註入之前掃描哨兵的訊息歷史記錄來強制執行的，因此多輪請求（重播先前的訊息）不會每輪堆疊一次註解。
+**CCR檢索協定指令 (#8033):**當壓縮在請求、訊息或Claude `tool_result`中留下標記時，管道會加入單一冪等系統註解（以`[CCR protocol]`標記開頭）。 Claude Messages主體在頂級`system`字段的末尾獲取它；其他機構收到了領先的`system`訊息。因此，會話中的第一個標記會更改提示的開始並導致一次提示快取未命中。該註釋向呼叫者介紹了標記→工具合約： `[CCR retrieve hash=<24hex> chars=N]`標記意味著什麼，必須逐字複製雜湊（所有 24 個十六進製字元—錯誤複製的雜湊可能是“未找到區塊”遺漏的原因），並且`[dedup:ref sha=...]`標記意味著“回顧歷史”，而不是“呼叫工具”。註釋被注入**只有當呼叫者廣告的`tools[]`證明它確實可以到達`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —一個普通的 OpenAI 相容呼叫者，如果沒有該工具，永遠不會收到呼叫它無法到達的東西的指令。冪等性是透過在註入之前掃描哨兵的訊息歷史記錄來強制執行的，因此多輪請求（重播先前的訊息）不會每輪堆疊一次註解。
 
 ### 關聯
 
-預設情況下， `compressToolResults`步驟設定為關閉。這種有損選擇加入對純文字OpenAI聊天和Anthropic工具結果的評分至少為 1,000 個字符，與最新的用戶文字輪流相比。它保留標記為錯誤的結果和看起來像原始碼完整的輸出。空白行、Markdown 標題、內聯程式碼、隔離程式碼區塊以及帶有數字、路徑、 URLs、錯誤前綴、堆疊幀或`key=value`對的行都保留在字元預算之外。
+預設情況下， `compressToolResults`步驟設定為關閉。這種有損選擇加入對純文字OpenAI聊天和Anthropic工具結果的得分至少為 1,000 個字符，與最新的用戶文字輪流相比。它保留標記為錯誤的結果和看起來像原始碼完整的輸出。空白行、Markdown 標題、內聯程式碼、隔離程式碼區塊以及帶有數字、路徑、 URLs、錯誤前綴、堆疊幀或`key=value`對的行都保留在字元預算之外。
 
 ## 穴居人
 
 穴居人模式著重於普通散文的語意濃縮：
 
 - 保留受隔離的程式碼區塊、 URLs、 JSON、路徑和結構化資料；只有當絕大多數行看起來像程式碼（`caveman.ts:241`）時，不受防護的多行程式碼才會受到保護
-- 刪除填充物、對沖、重複的上下文和冗長的連接短語
+- 刪除填充物、禮貌的框架、重複的上下文和冗長的連接短語
+- 保留疑問詞（「可能」、「我認為」）並僅保留否定詞後的詞，冠詞和縮寫除外
 - 支援`open-sse/services/compression/rules/`中的語言感知檔案規則包
 - 透過舊版`standard`、 `aggressive`和`ultra`模式仍然可用
 
 儀表板表面是`Dashboard -> Context & Cache -> Caveman`。
 
-Caveman 上游報告`~75%`更少的輸出令牌、 `65%`在具有`22-87%`範圍的基準中平均輸出節省以及`~46%`輸入壓縮工具。 OmniRoute在記錄堆積的prompt/context儲蓄時使用 Caveman 輸入端編號；穴居人輸出模式仍然是一個單獨的回應行為特徵。
+Caveman 上游報告了`~75%`更少的輸出令牌、 `65%`在具有`22-87%`範圍的基準中平均輸出節省以及`~46%`輸入壓縮工具。 OmniRoute在記錄堆積的prompt/context儲蓄時使用 Caveman 輸入端編號；穴居人輸出模式仍然是一個單獨的回應行為特徵。
 
 ## RTK
 
@@ -111,33 +112,36 @@ RTK上游報告`60-90%`用於命令輸出壓縮的節省。其README範例顯示
 
 LLMLingua-2模式執行**語意標記修剪**在散文上使用小型ONNX標記分類器，補充基於規則的 Caveman 和RTK引擎：
 
-- compresses prose in non-system messages only; fenced code blocks and other preserved constructs are never altered
+- 僅壓縮非系統訊息中的散文；受保護的程式碼區塊和其他保留的結構永遠不會改變
 - 在工作執行緒中執行`@atjsh/llmlingua-2`後端（ONNX透過`@huggingface/transformers`），因此模型推理永遠不會阻塞請求事件循環
-- 是**可堆疊**(`stackPriority` 35): in a stacked pipeline it runs after the structural engines (CCR, session-dedup, headroom, Caveman) but before `ultra`, since semantic pruning is most effective on already-structurally-compressed text — eg `rtk -> caveman -> llmlingua`
+- 是**可堆疊**（`stackPriority` 35）：在堆疊管道中，它在結構引擎（CCR、 session-dedup 、 headroom 、 Caveman ）之後運行，但在`ultra`之前運行，因為語義修剪對於已經結構壓縮的文本—例如`rtk -> caveman -> llmlingua`最為有效
 - **出現任何錯誤時失敗打開**（缺少可選的 deps、worker spawn、模型加載、推理或超時） →原始文本原封不動地返回，從不出現錯誤
 
 引擎位置： `open-sse/services/compression/engines/llmlingua/`。儀表板表面是`Dashboard -> Context & Cache -> LLMLingua`。
 
 ### 型號
 
-預設模型是**TinyBERT** （`atjsh/llmlingua-2-js-tinybert-meetingbank`、 ~ 57 MB，快）。更高的準確度**BERT基礎**model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) is available via the engine config `model` field. `@huggingface/transformers` downloads the selected model lazily from the HuggingFace Hub into `${DATA_DIR}/models/llmlingua` on the first call (`modelStore.ts`); a `modelPath` config override points it at a local copy instead (offline / air-gapped installs).
+預設模型是**TinyBERT** （`atjsh/llmlingua-2-js-tinybert-meetingbank`、 ~ 57 MB，快）。更高的準確度**BERT基礎**型號（`Arcoldd/llmlingua4j-bert-base-onnx`、 ~ 710 MB）可透過引擎配置`model`欄位取得。 `@huggingface/transformers`在第一次呼叫 (`modelStore.ts`) 時將所選模型從HuggingFace Hub 延遲下載到`${DATA_DIR}/models/llmlingua`中； `modelPath`配置覆蓋將其指向本地副本（離線/氣隙安裝）。
 
 ### 可選依賴項和按需安裝
 
-可修剪的LLMLingua運行時對等堆疊是**選修的**。兩個包在`package.json`中聲明為`optionalDependencies`並保留**外部的**透過生產構建（`scripts/build/prepublish.ts`不捆綁它們）：
+LLMLingua運行時堆疊是**選修的**。三個包在`package.json`中聲明為`optionalDependencies`並保留**外部的**透過生產構建（`scripts/build/prepublish.ts`不捆綁它們）：
 
-| 包裹                 | 版本（引腳） | 筆記                     |
-| -------------------- | ------------ | ------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`      | 入門包；聲明其他人為同伴 |
-| `js-tiktoken`        | `^1.0.20`    | 分詞器                   |
+| 包裹                        | 版本      | 筆記                     |
+| --------------------------- | --------- | ------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | 入門包；聲明其他人為同伴 |
+| `@huggingface/transformers` | `^4.3.2`  | 載入並運行ONNX模型       |
+| `js-tiktoken`               | `^1.0.20` | 分詞器                   |
 
-`@huggingface/transformers` is pinned at `^4.2.0` (shared with the local embeddings path and also traced into the standalone bundle); `@atjsh/llmlingua-2@2.0.5` peers on it with `"^3.5.2 || ^4.0.0"`, so both Transformers.js v3 and v4 are supported. Since 2.0.4, `@atjsh/llmlingua-2` no longer requires `@tensorflow/tfjs`, which removed the largest single contributor (TensorFlow.js) from the SLM stack. Only the two packages above are prunable SLM peers. A standard `npm install` (dev) installs the optional stack automatically unless optional dependencies are omitted.
+`@huggingface/transformers`與本地嵌入路徑共享，並且也追蹤到獨立包中。 `@atjsh/llmlingua-2@3.0.0`與`^4.2.0`對等，因此它不再支援Transformers.js v3。從 2.0.4 開始， `@atjsh/llmlingua-2`不再需要`@tensorflow/tfjs`，這從SLM堆疊中刪除了最大的單一貢獻者 (TensorFlow.js)。標準`npm install` (dev) 會自動安裝可選堆疊，除非省略可選依賴項。
 
-**為什麼按需：** npm 發布的包、獨立包和Docker鏡像**沒有**這些部門保持苗條。当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失敗時靜默打開**— selecting LLMLingua becomes a no-op (text returned unchanged, no error logged). To activate it in a pruned environment, install the optional stack:
+**Where they come from:** the published Docker image includes these packages. The npm package does not carry them inside: npm installs them next to OmniRoute, unless optional dependencies are omitted. A standalone build copies them from the root `node_modules` when they are installed there.
+
+當它們不存在時，工作人員的依賴閘門（ `worker.ts`中的`@atjsh/llmlingua-2`解析探針）將失敗並且引擎**失敗時靜默打開**—選擇LLMLingua變成無操作（文字回傳不變，沒有記錄錯誤）。要在修剪的環境中啟動它，請安裝可選堆疊：
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs`刪除 (2.0.4 +) 消除了先前占主導地位的~ 800 MB貢獻者—剩餘的足跡是transformers.js + onnxruntime-node 運行時，加上第一次使用時下載的TinyBERT模型 (~ 57 MB) (不是透過 npm)。
@@ -145,26 +149,26 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 每個環境：
 
 - **開發/ `npm install`**除非您透過`--omit=optional` （或`--no-optional`），否則—會自動安裝。無需採取任何行動。
-- **全域 npm (`npm i -g omniroute`) / 獨立**—在已安裝的軟體包目錄中執行上面的安裝命令，或重新安裝而不省略可選的 deps。
-- **Docker** —在衍生鏡像層新增install指令；所發佈的影像在設計上顯得很薄。
+- **全球npm install / 獨立**—在已安裝的軟體包目錄中執行上面的安裝命令，或重新安裝而不省略可選的 deps。
+- **Docker** —發布的映像包含軟體包，因此無需安裝任何內容。首次使用時仍會從HuggingFace Hub 下載模型，除非`modelPath`指向本機副本。
 - **VPS (PM2)** —安裝到應用程式的`node_modules`中，然後重新啟動進程，以便工作人員重新探測門。
-- **Next.js獨立 (`npm run build` → `.build/next/standalone/server.js`)** 。该命令检查本机依赖项，构建Next.js，然后在构建成功后运行`scripts/build/colocate-standalone.mjs` 。托管脚本将工作线程与 esbuild 捆绑在一起，并将其可选依赖项复制到独立树中，因为Next.js跟踪忽略了它们。托管是幂等的，当其依赖项不存在时，引擎将无法打开。
+- **Next.js獨立 (`npm run build` → `.build/next/standalone/server.js`)** 。此命令檢查本機依賴項，建置Next.js，然後在建置成功後執行`scripts/build/colocate-standalone.mjs`。託管腳本將工作執行緒與 esbuild 捆綁在一起，並將其可選依賴項複製到獨立樹中，因為Next.js追蹤忽略了它們。託管是冪等的，當其依賴項不存在時，引擎將無法開啟。
 
-**驗證它是否處於活動狀態：**选择LLMLingua后，真正的散文实际上会缩小（引擎停止故障打开），并且第一个请求会触发模型下载到`${DATA_DIR}/models/llmlingua`中。門有意僅探測`@atjsh/llmlingua-2` —其他對等點僅支援 ESM，即使存在— ， `require.resolve`也會向它們拋出異常，因此，如果在`import()`時間確實缺少任何對等點，則工作線程仍會失敗打開。
+**驗證它是否處於活動狀態：**選擇LLMLingua後，真正的散文實際上會縮小（引擎停止故障打開），並且第一個請求會觸發模型下載到`${DATA_DIR}/models/llmlingua`。門有意僅探測`@atjsh/llmlingua-2` —其他對等點僅支援 ESM，即使存在—， `require.resolve`也會向它們拋出異常，因此，如果在`import()`時間確實缺少任何對等點，則工作線程仍會失敗打開。
 
-## 堆疊式管線
+## 堆疊管道
 
-堆疊模式會依序執行管線步驟。預設為：
+堆疊模式依管道順序運行符合條件的步驟。種子的**標準儲蓄**設定檔使用`session-dedup -> lite`。有損步驟需要[請求覆蓋或儀表板選擇加入](COMPRESSION_GUIDE.md#per-request-override)。對於與冗長的散文混合的嘈雜日誌，範例堆疊是：
 
 ```txt
 rtk -> caveman
 ```
 
-此模式適用於提示中結合命令輸出與人類或助理文字的程式設計代理工作階段。RTK 會先減少冗長的工具日誌，接著由 Caveman 壓縮其餘自然語言。
+將此用於編碼代理會話，其中提示將命令輸出與人類或助理散文結合。 RTK先減少吵雜的工具日誌，然後 Caveman 壓縮剩餘的自然語言。
 
-管線步驟可透過壓縮設定中的 `stackedPipeline` 或壓縮組合進行設定。
+管道步驟在壓縮設定中使用`stackedPipeline`或透過壓縮組合進行配置。
 
-當兩個引擎都縮減同一個符合條件的承載內容時，節省效果會疊加：
+當兩個引擎減少相同的合格有效負載時，節省的費用會增加：
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

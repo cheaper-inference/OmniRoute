@@ -36,9 +36,18 @@ npm run test:e2e           # valfritt men rekommenderas
 
 `npm-publish.yml` publicerar genom** npm Trusted Publishing (OIDC)** som standard: `stage-npm` jobbet (github-värd) byter ut GitHub id-token mot en kortlivad npm-referens för den körningen — ingen långlivad npm-token i förvarets hemligheter, ingen 2FA-prompt, härkomst bifogad. Det är sanktionerna för förbigång av npm nu när tokens som hoppar över 2FA tas bort; det återställer det helautomatiska flödet som projektet hade upp till v3.8.48 samtidigt som WS1.3-garantin bibehålls (en läckt token kan inte publicera ensam — det finns ingen token).
 
-**Engångsinstallation (ägare):** npmjs.com → -paket `omniroute` → Inställningar → _Trusted Publisher_ → GitHub: ägare `diegosouzapw`, repo `OmniRoute`, arbetsflöde `npm-publish.yml` (miljö: ingen). Tills det finns, misslyckas det automatiska steget med `ENEEDAUTH`: återsändning med `publish_mode=staged` (nedan) eller `direct`.
+**Engångsinstallation (ägare):** npmjs.com →-paket `omniroute` → Inställningar → _Trusted Publisher_ → GitHub: ägare `diegosouzapw`, repo `OmniRoute`, arbetsflöde `npm-publish.yml` (miljö: ingen). Tills det finns, misslyckas det automatiska steget med `ENEEDAUTH`: återsändning med `publish_mode=staged` (nedan) eller `direct`.
 
-Skicka `npm-publish.yml` på kandidatreferen med `dry_run=true` för att validera dess tarball och installera matris utan att publicera. Körsammanfattningen registrerar SHA-256.
+**Krävs före varje tagg:** skicka `npm-publish.yml` med `dry_run=true` på den sista commit. Den bygger, packar, startar och installerar tarballen på det sätt som publiceringen gör, utan att publicera; körningssammanfattningen registrerar SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Grön** betyder att `publish` och varje `validate-npm-install`-ben lyckades och att publiceringsjobben hoppades över.
+- **Röd** betyder ingen tagg: fixa släppgrenen och repetera det nya huvudet.
+- Repetera igen när en skickad fil ändrades sedan repetitionen, eller när den är mer än 24 timmar gammal: `npm install` löser beroendeintervall den dag den körs.
+- Taggen går på en commit av `main`. Kör `git fetch origin main`. Om `git diff --name-only <rehearsed commit> origin/main` listar en fil som skickas, repetera `main` också (`--ref main`).
 
 ### Scened publicering (på begäran — `publish_mode=staged`)
 
@@ -57,9 +66,9 @@ npm-publish-arbetsflödet publicerar inte längre direkt: det startar den packad
 
 **Spelbok med trasiga artefakter (oförändrad):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` som standardreflex (minuter, reversibel); `npm unpublish` endast i 72h/no-dependents fönstret och aldrig som första drag. Docker: skriv aldrig om en versionstagg — rollback pekar om `latest` till den sista bra sammanfattningen.
 
-**Docker Hub `latest` (krävs för varje stabil SemVer publicering):** `docker-publish` -arbetsflödet måste tagga** både** `X.Y.Z` och, när `should-promote-latest.sh` överensstämmer är detta den högsta stabila SemVer, `:latest` med** samma sammandrag** . Efter jobbet: Hub `latest` digest är lika med den nya SemVer digest och `last_updated` flyttad. Lämna inte `:latest` på en äldre version medan release notes talar om fixar som bara finns på git. Skriv snabbstarter använd `:latest`; GitOps ska fortsätta att fästa `X.Y.Z`. Se [Docker release-kanaler](../guides/DOCKER_GUIDE.md#release-channels) och #10317.
+**Docker Hub `latest` (krävs för varje stabil SemVer publicering):** `docker-publish`-arbetsflödet måste tagga** både** `X.Y.Z` och, när `should-promote-latest.sh` överensstämmer är detta den högsta stabila SemVer, `:latest` med** samma sammandrag** . Efter jobbet: Hub `latest` digest är lika med den nya SemVer digest och `last_updated` flyttad. Lämna inte `:latest` på en äldre version medan release notes talar om fixar som bara finns på git. Skriv snabbstarter använd `:latest`; GitOps ska fortsätta att fästa `X.Y.Z`. Se [Docker release-kanaler](../guides/DOCKER_GUIDE.md#release-channels) och #10317.
 
-**Docker Hub organisationsförråd (`cheaperinference/omniroute`):** Docker Hub kan inte flytta ett arkiv mellan namnområden, så `diegosouzapw/omniroute` behåller sin pull-historik och varje release, och `mirror-org-dockerhub` -jobbet för `docker-publish` kopierar varje släppt version (och `:latest` när den marknadsförs) från `ghcr.io/cheaper-inference/omniroute` till organisationens arkiv. Den behöver `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -hemligheterna; utan dem förblir jobbet grönt med varningen "Docker Hub org mirror skipped" och de andra registren publicerar normalt. För att publicera en släppt version där senare, kör** Åtgärder → Spegla Docker -bilden till Docker Hub org → Kör arbetsflöde** med `version=X.Y.Z` (och `promote_latest` för den högsta stabila versionen): den kopierar befintliga bilder, ingen ombyggnad. Förvarets Docker Hub-översikt ställs in för hand: de API som redigerar det avvisar organisationens åtkomsttokens. Klistra in innehållet i `deploy/dockerhub/README.md`, samma fil som publiceringsarbetsflödet skickar till `diegosouzapw/omniroute`.
+**Docker Hub organisationsförråd (`cheaperinference/omniroute`):** Docker Hub kan inte flytta ett arkiv mellan namnområden, så `diegosouzapw/omniroute` behåller sin pull-historik och varje release, och `mirror-org-dockerhub`-jobbet för `docker-publish` kopierar varje släppt version (och `:latest` när den marknadsförs) från `ghcr.io/cheaper-inference/omniroute` till organisationens arkiv. Den behöver `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`-hemligheterna; utan dem förblir jobbet grönt med varningen "Docker Hub org mirror skipped" och de andra registren publicerar normalt. För att publicera en släppt version där senare, kör** Åtgärder → Spegla Docker-bilden till Docker Hub org → Kör arbetsflöde** med `version=X.Y.Z` (och `promote_latest` för den högsta stabila versionen): den kopierar befintliga bilder, ingen ombyggnad. Förvarets Docker Hub-översikt ställs in för hand: API som redigerar det avvisar organisationens åtkomsttokens. Klistra in innehållet i `deploy/dockerhub/README.md`, samma fil som publiceringsarbetsflödet skickar till `diegosouzapw/omniroute`.
 
 Samma arbetsflöde kopierar också varje utgåva till det äldre GHCR paketet `ghcr.io/diegosouzapw/omniroute` fram till 2027-06-30, så installationer som fortfarande är fästa på det uppdateras kontinuerligt; dess index har en beskrivning av "flyttad till `ghcr.io/cheaper-inference/omniroute`". Den behöver `GHCR_LEGACY_TOKEN` hemligheten (en klassisk personlig åtkomsttoken för `diegosouzapw` med `write:packages`); utan det hoppar jobbet över med en "Legacy GHCR mirror skipped"-varning.
 
@@ -69,9 +78,9 @@ Samma arbetsflöde kopierar också varje utgåva till det äldre GHCR paketet `g
 
 ### DigitalOcean Marketplace-bild
 
-När arbetsflödet når standardgrenen kan [DigitalOcean Marketplace-bildarbetsflödet](../../.github/workflows/digitalocean-marketplace.yml) följa ett framgångsrikt** Publicera till Docker Hub** kör för en stabil tagg. Förvarsvariabeln `DO_MARKETPLACE_AUTO` är standardinställd på manuell sändning endast när den inte är inställd eller `off`. Använd `build` för ögonblicksbilden och HTTPS röktestet eller `submit` för att även skicka den testade ögonblicksbilden för granskning. Automatisk körs hoppa över versioner med en befintlig ögonblicksbild.
+När arbetsflödet når standardgrenen kan [DigitalOcean Marketplace-bildarbetsflödet](../../.github/workflows/digitalocean-marketplace.yml) följa ett framgångsrikt** Publicera till Docker Hub** kör för en stabil tagg. Förvarsvariabeln `DO_MARKETPLACE_AUTO` är standardinställd på manuell sändning endast när den inte är inställd eller `off`. Använd `build` för ögonblicksbilden och HTTPS röktestet eller `submit` för att även skicka den testade ögonblicksbilden för granskning. Kör automatiskt hoppa över versioner med en befintlig ögonblicksbild.
 
-Skicka manuellt med releaseversionen för att bygga om. Standard `submit=false` -byggen och röktester; `submit=true` lämnar också in. Båda triggarna kräver matchande sammandrag för release-taggen och `cheaperinference/omniroute:latest`. Se [bildpaketet](../../deploy/digitalocean/README.md) för autentiseringsuppgifter och listverifiering.
+Skicka manuellt med releaseversionen för att bygga om. Standard `submit=false`-byggen och röktester; `submit=true` lämnar också in. Båda triggarna kräver matchande sammandrag för release-taggen och `cheaperinference/omniroute:latest`. Se [bildpaketet](../../deploy/digitalocean/README.md) för autentiseringsuppgifter och listverifiering.
 
 ## Snabbspår för hotfixar (etiketten `hotfix`)
 
@@ -107,14 +116,14 @@ matrisen utan någon etikett.
 
 ### Version & Ändringslogg
 
-- [ ] Kör `/version-bump-cc <patch|minor|major>` (Claude -kodfärdighet)
+- [ ] Kör `/version-bump-cc <patch|minor|major>` (Claude Code färdighet)
   - Bump `package.json`, `electron/package.json`
   - Återskapar `CHANGELOG.md` från git-commits sedan senaste taggen
-  - Uppdaterar README.md -märken
+  - Uppdaterar README.md-märken
 - [ ] Granska CHANGELOG.md manuellt och rensa upp commit-meddelanden om det behövs
-- [ ] Se till att den senaste semver-sektionen i `CHANGELOG.md` är lika med `package.json` -versionen
+- [ ] Se till att den senaste semver-sektionen i `CHANGELOG.md` är lika med `package.json`-versionen
 - [ ] Behåll `## [Unreleased]` som den första ändringsloggsektionen för kommande arbete
-- [ ] Uppdatera `docs/openapi.yaml` → `info.version` måste vara lika med `package.json` -versionen
+- [ ] Uppdatera `docs/openapi.yaml` → `info.version` måste vara lika med `package.json`-versionen
 
 ### Kodkvalitet
 
@@ -144,7 +153,7 @@ matrisen utan någon etikett.
 Husky hooks bor i `.husky/` och körs automatiskt på git-operationer.
 
 - **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** snabba deterministiska grindar — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktiverad 2026-06-13). Utesluter avsiktligt `test:unit` (långsam; täcks av CI `test-unit` -jobbet).
+- **pre-push:** snabba deterministiska grindar — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktiverad 2026-06-13). Utesluter avsiktligt `test:unit` (långsam; täcks av CI `test-unit`-jobbet).
   - Kör `npm run test:unit` manuellt innan du trycker på frigöringsgrenar.
 
 Om en krok misslyckas: fixa det underliggande problemet, gå inte förbi med `--no-verify`.
@@ -161,7 +170,7 @@ Bryta ändringar: lägg till `BREAKING CHANGE:` sidfot eller `!` efter omfånget
 
 ### Dokumentation
 
-- [ ] `npm run check:docs-sync` -pass (autokörning av pre-commit)
+- [ ] `npm run check:docs-sync`-pass (autokörning av pre-commit)
 - [ ] `npm run check:docs-all` passerar. Dess rådgivande `check:deprecated-versions` flaggar versioner som uttryckligen tillskrivs OmniRoute (3.6.x och tidigare) och ignorerar datum.
 - [ ] `npm run check:env-doc-sync` exit 0 — kod ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env kontrakt är intakt
 - [ ] `npm run check:doc-links` går ut 0 — inga trasiga interna markdown-referenser efter omstrukturering
@@ -175,7 +184,7 @@ Bryta ändringar: lägg till `BREAKING CHANGE:` sidfot eller `!` efter omfånget
 
 ### i18n
 
-- [ ] `npm run i18n:check` avslutar 0 — -översättningstillstånd (`.i18n-state.json`) synkroniserat med källdokument (inga avvikande källor i strikt läge; varningslägesrådgivning är acceptabelt för uppdateringar i sista minuten, men bör vara 0 innan taggning)
+- [ ] `npm run i18n:check` avslutar 0 —-översättningstillstånd (`.i18n-state.json`) synkroniserat med källdokument (inga avvikande källor i strikt läge; varningslägesrådgivning är acceptabelt för uppdateringar i sista minuten, men bör vara 0 innan taggning)
 - [ ] `npm run i18n:check-ui-coverage` lämnar 0 — varje UI lokal vid eller över 80 % täckningsgolv
 - [ ] `npm run i18n:sync-ui:dry` rapporterar 0 saknade nycklar över alla 66 mållokaler (varje språk utom `en` källan)
 - [ ] Om engelska källdokument har ändrats, kör `npm run i18n:run` (kräver `OMNIROUTE_TRANSLATION_API_KEY` i `.env`) innan taggning
@@ -200,7 +209,7 @@ Bryta ändringar: lägg till `BREAKING CHANGE:` sidfot eller `!` efter omfånget
 - [ ] Om ny leverantör lagts till: motsvarande executor i `open-sse/executors/`
 - [ ] Om formatet inte är OpenAI: översättare i `open-sse/translator/`
 - [ ] Modeller registrerade i `open-sse/config/providerRegistry.ts`
-- [ ] Enhetstester i klassificering och routing av `tests/unit/` -skyddsleverantörer
+- [ ] Enhetstester i klassificering och routing av `tests/unit/`-skyddsleverantörer
 
 ### Desktop (Electron)
 
@@ -222,7 +231,7 @@ Förvaret använder tre distinkta utdatakataloger — blanda aldrig ihop dem:
 | `.build/` | Bygg mellanprodukter — `next build` output (`distDir`)    | Nej (gitignored) |
 | `dist/`   | Leveransbart npm-paket — monterat av `assembleStandalone` | Nej (gitignored) |
 
-> **Operatörens anmärkning:** den fjärranslutna VPS -bildkatalogen förblir `/usr/lib/node_modules/omniroute/app/`. Endast den** i repo** byggutgång flyttad (`app/` → `dist/`). Deploy skills rsync `dist/` innehåll till fjärrkontrollen `app/` dir — inga VPS -vägändringar krävs.
+> **Operatörens anmärkning:** den fjärranslutna VPS-bildkatalogen förblir `/usr/lib/node_modules/omniroute/app/`. Endast den** i repo** byggutgång flyttad (`app/` → `dist/`). Deploy skills rsync `dist/` innehåll till fjärrkontrollen `app/` dir — inga VPS-vägändringar krävs.
 
 **Enkelbyggt flöde:**
 
@@ -243,19 +252,38 @@ Kör NOT `npm run build` följt av en separat `npm run build:cli` för att distr
 - [ ] `dist/server.js` finns efter build
 - [ ] Valfri lokal paketerad runtime smoke: `npm run dev:candidate -- validate` efter att `npm run dev:candidate -- build` startar den packade tarballen på en isolerad `DATA_DIR` och kontrollerar `/api/health` + `/v1/models` (se [Bidrag Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Taggning & Release
 
-- [ ] Kör `/generate-release-cc` (Claude Code skicklighet):
+- [ ] Innan du slår samman releasen PR: varje ben av**Docker installationsvalidering** lyckades på huvudet. Om du stänger en PR avbryts de körningar som den fortfarande har i kö eller pågår
+- [ ] Före taggen: `npm-publish.yml`-repetitionen (`dry_run=true`) är grön för commit to tag ( [detaljer](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] På release PR huvud avslutades `Lint`, `Build` och `Unit Tests` jobben som `success`. `Gate / CI` passerar också när de hoppades över
+- [ ] Efter sammanslagningen, kör `git fetch origin main` och jämför filerna: `git diff --name-only <release PR head> origin/main`. Ingen utdata betyder att `main` har samma filer som PR. Innan taggen, vänta på varje jobb i `main`-körningen, eftersom vissa körs bara där, som `Ecosystem E2E` och `Electron Package Smoke`. Undantagen är `Unit Tests`, som redan skickat vidare PR, och jobben som behöver dem: `Coverage`, `SonarQube`, `Gate / CI` och `CI Dashboard`. Läs dem när körningen är slut. Ett rött jobb stoppar taggen tills någon läser den. Varje utgång innebär att vänta på hela körningen. Hur som helst, npm-repetitionen och Docker installationerna ovan förblir nödvändiga
+- [ ] Kör `/generate-release-cc` (Claude Code färdighet):
   - Skapar tagg `vX.Y.Z`
   - Trycker tag och gren
   - Öppnar GitHub Release med ändringsloggkropp
   - Bifogar Electron installatörer (om byggda)
+
+Utgivningsstatistiken kommer från taggens `CHANGELOG.md`, så kontrollera dess totala värde innan taggning. Ett organ som utarbetats före den senaste avstämningen kan ha andra punkter. Återge båda filerna tillsammans** efter taggning** , och stoppa om renderingen misslyckas. Den fullständiga huvudboken kan överskrida GitHub 125 000-teckens textgräns, så den hamnar i bilagan och kroppen behåller det kurerade utkastet med den taggade statistiken.
+
 - [ ] Eller manuellt:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Det tredje argumentet är det kurerade Markdown-utkastet: uppgraderingsanteckningar, höjdpunkter och krediter. Utan den har kroppen bara den taggade statistiken och en pekare till bilagan.
+
+Använd en ny utdatakatalog. Utkastet måste innehålla en `Release by the numbers` sektion med båda bidragsgivarraderna. Om dess intilliggande `Entries by type` etikett finns måste den följas av dess tabell. Renderaren ersätter de genererade tabellerna med den taggade versionen och behåller de omgivande höjdpunkterna; den läser aldrig ändringsloggen för arbetsträdet eller räknar om bidragsgivarens totaler. Inspektera den renderade kroppen och tillgången innan du publicerar eller uppdaterar en GitHub version. Publicera inte det tidigare utkastet.
 
 ### Distribuera
 
@@ -269,13 +297,14 @@ Distribuera färdigheter använd det lätta rsync-flödet — no `npm pack`, no 
 - [ ] Build måste köras där `node_modules` är verklig (huvudutcheckning eller `npm ci`'d worktree — NOT ett symlinked worktree)
 - [ ] Utplacerad instans av röktest:
   - Öppna `/dashboard/health` → kontrollera version sträng matchar release
-  - Kör en `/v1/chat/completions` -förfrågan mot en känd leverantör
-  - Verifiera att `/api/monitoring/health` returnerar `CLOSED` -kretsbrytare
+  - Kör en `/v1/chat/completions`-förfrågan mot en känd leverantör
+  - Verifiera att `/api/monitoring/health` returnerar `CLOSED`-kretsbrytare
   - Bekräfta att MCP transports svarar (`/mcp` HTTP, `/mcp-sse` SSE)
 
 ### Post-release
 
-- [ ] Kör `/capture-release-evidences-cc` (Claude -kodfärdighet)
+- [ ] Innan du öppnar PR som för `main` tillbaka till nästa utgivningsgren, kör katalogregeln som PR kommer att möta. Kör den på PR:ns egen gren (på releasegrenen skriver den ut `SKIP`), med `BASE_SHA` inställd på spetsen av releasegrenen: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, sedan igen med `--catalog=cli`. Öppna PR redo för granskning, inte som ett utkast
+- [ ] Kör `/capture-release-evidences-cc` (Claude Code färdighet)
   - Fångar WebP screenshots/recordings av nya funktioner
   - Bifogar till release notes/blogginlägg
 - [ ] Uppdatera GitHub Discussions / Discord med releasemeddelande
@@ -335,34 +364,25 @@ Innan en version som innehåller ändringar i inbäddade tjänster släpps, veri
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` returnerar `403 LOCAL_ONLY`
 - [ ] Felsvar från `/api/services/*` innehåller inte `err.stack` eller absoluta filsökvägar
 
-## Kontroller för v3.8.0+
+## v3.8.0 +-kontroller
 
-Innan en v3.8.x-version släpps, verifiera även följande:
+Innan du skickar någon version av v3.8.x, verifiera dessa ytterligare objekt:
 
-- [ ] `omniroute --tray` startar på macOS (systray2 installerat i `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` startar på Linux (kräver DISPLAY; tydligt fel om det inte är inställt)
-- [ ] `omniroute --tray` startar på Windows (PowerShell NotifyIcon, inga extra binärfiler)
-- [ ] `omniroute config tray enable` skapar en autostartpost; inaktivering tar bort den
-- [ ] `npm install -g omniroute@<this-version>` kör postinstall utan att avslutas med ett allvarligt fel
-- [ ] Uppdateringssökvägen behåller valfria beroenden: `omniroute update --apply` och den automatiska uppdateraren
-      kör `npm install -g … --include=optional` så att `optionalDependencies` (better-sqlite3,
-      keytar, tls-client och llmlinguas SLM-stack: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) finns kvar efter en uppdatering. SLM-nivån ultra med `modelPath` behöver även
-      tinybert-modellen, som automatiskt hämtas till `${DATA_DIR}/models/llmlingua` vid första användningen. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) placerar sedan den valfria SLM-beroendekedjan tillsammans i
-      `dist/node_modules` så att workern använder EN ENDA instans av `@huggingface/transformers` ^4.2.0
-      — den fristående spårningen paketerar endast transformers, inte de dynamiskt importerade
-      valfria beroendena, så utan detta skulle workern läsa in llmlingua-2 mot rotens transformers
-      och SLM-nivån skulle omärkligt återgå till standardbeteendet.
-- [ ] `omniroute status` fungerar utan `.env` (CLI-tokensökväg, endast loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` returnerar 401 (alltid skyddad route)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` returnerar 401 (loopback-skydd)
-- [ ] SQLite-körmiljön matchar `bundled` vid första körningen (den paketerade binärfilen är giltig för plattformen)
-- [ ] SQLite-körmiljön återgår till `runtime` när `node_modules/better-sqlite3` tas bort
-- [ ] Det smarta MCP-filtret komprimerar verkliga utdata från `playwright-mcp browser_snapshot` (≥50 % minskning)
-- [ ] Alla 10 `skills/omniroute*/SKILL.md`-filer är offentligt tillgängliga via råa GitHub-URL:er
-- [ ] Introduktionsguiden visar genomgångssteget "Så fungerar det" för nivåerna vid en ny installation
-- [ ] Widgeten för nivåtäckning på startpanelen visar antal konfigurerade/aktiva
+- [ ] `omniroute --tray` boots på macOS (systray2 installerad i `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` stövlar på Linux (kräver DISPLAY; graciöst fel om inte inställt)
+- [ ] `omniroute --tray` boots på Windows (PowerShell NotifyIcon, inga extra binärer)
+- [ ] `omniroute config tray enable` skapar autostartpost; inaktivera tar bort det
+- [ ] `npm install -g omniroute@<this-version>` körs efter installationen utan dödlig utgång
+- [ ] Uppdateringssökvägen behåller valfria deps: `omniroute update --apply` och auto-updater kör `npm install -g … --include=optional` så `optionalDependencies` (better-sqlite3, keytar och llmlingua SLM stacken: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) överlever en uppdatering. Ultra `modelPath` SLM nivån behöver också tinybert-modellen, automatisk nedladdad till `${DATA_DIR}/models/llmlingua` vid första användningen. Postinstall (`scripts/build/colocateOptionals.mjs`) samlokaliserar sedan den valfria SLM-stängningen i `dist/node_modules` så att arbetaren löser en SINGLE `@huggingface/transformers` ^4.3.2-instans — den fristående spårningen buntar bara transformatorer, inte de dynamiskt importerade tillvalen, så utan detta skulle arbetaren ladda llmlingua-2 mot rotens fail-tier och skulle-öppna SLM.
+- [ ] `omniroute status` fungerar utan `.env` (CLI tokensökväg, endast loopback)
+- [ ] `curl http://localhost:20128/api/shutdown` returnerar 401 (alltid skyddad rutt)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` returnerar 401 (loopback guard)
+- [ ] SQLite runtime löser sig till `bundled` vid första körning (buntad binär giltig för plattform)
+- [ ] SQLite runtime faller tillbaka till `runtime` när `node_modules/better-sqlite3` raderas
+- [ ] Smart MCP filter komprimerar verklig `playwright-mcp browser_snapshot`-utgång (≥ 50 % minskning)
+- [ ] Alla 10 `skills/omniroute*/SKILL.md`-filer kan hämtas offentligt via rå GitHub URL
+- [ ] Introduktionsguiden visar "How It Works" turnésteget på en ny installation
+- [ ] Widget för täckning av nivåer för hempanel visar configured/active-antal
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Körningen gör `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packar tarballen, kör `npm run check:pack-boot` (falska hemligheter, ephemeral data dir), packar om och misslyckas såvida inte sammandraget är identiskt, registrerar sedan `artifact-identity.json` (head SHA, base SHA, lockfile-hash, plattform, arch, node ABI, build zq-ball, tar — `scripts/release/artifact-identity.mjs`) ett separat jobb. Att främja en förhandsvisning innebär att du installerar den där tarballen: bygg aldrig om från källan.
+Körningen gör `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, packar tarballen, kör `npm run check:pack-boot` (falska hemligheter, flyktiga data dir), packar om och misslyckas om inte sammanfattningen är identisk, registrerar sedan `artifact-identity.json` (head SHA, base SHA, lockfile-hash, platform, buildi ABI, — `scripts/release/artifact-identity.mjs`) intygar tarballen i ett separat jobb. Att främja en förhandsvisning innebär att du installerar den där tarballen: bygg aldrig om från källan.
 
 ### Snittet (3.9.0, efter GO)
 

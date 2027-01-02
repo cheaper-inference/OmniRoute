@@ -49,7 +49,7 @@ comhroinnte `codex-appserver-token`) agus léann an aip an comhartha céanna tr�
 ## 3. Ceangail + síniú isteach
 
 1. Sa deais, cuir nasc le haghaidh**OpenAI Codex (App-Freastalaí)** . Níl aon eochair nó comhartha API ag teastáil (is soláthraí gan údarás é — is leis an taobhcharr é).
-2. Má tá Codex CLI an sidecar** gan síniú isteach fós** , tuairiscíonn an tseiceáil sláinte nasctha _"ag rith ach níl sé sínithe isteach"_ (ní earráid dhearg údar). Úsáid** Sínigh isteach le ChatGPT** : ritheann sé seo an gléas caighdeánach Codex -OAuth i do bhrabhsálaí agus ansin scríobhann sé `~/.codex/auth.json` isteach san imleabhar roinnte trí** Cuir iarratas isteach údar** (Freastalaíonn an logáil isteach céanna ar na soláthraithe `codex` agus `codex-app-server` araon).
+2. Má tá Codex CLI an sidecar** gan síniú isteach fós** , tuairiscíonn an tseiceáil sláinte nasctha _"ag rith ach níl sé sínithe isteach"_ (ní earráid dhearg í). Úsáid** Sínigh isteach le ChatGPT** : ritheann sé seo an gléas caighdeánach Codex-OAuth i do bhrabhsálaí agus ansin scríobhann sé `~/.codex/auth.json` isteach san imleabhar roinnte trí** Cuir iarratas isteach údar** (Freastalaíonn an logáil isteach céanna ar na soláthraithe `codex` agus `codex-app-server` araon).
 3. Rith an tástáil nasctha tar éis duit síniú isteach. Ní mór `/readyz` HTTP 200 a thabhairt ar ais agus iompar OmniRoute' WebSocket a bheith ar fáil. Scrúdaíonn sé `account/read` agus tuairiscíonn sé riachtanas síniú isteach más eol go bhfuil an CLI logáilte amach. Féadfaidh taiscéalaí cuntais neamhchonclúideach an tástáil a fhágáil glas fós.
 
 Ní chlobbann an deais riamh `~/.codex/auth.json` — sláintiúil atá ann cheana féin a scríobhann sé ach amháin nuair a bhíonn an comhad as láthair nó nuair a bhíonn an comhartha sean (tógtar cúltaca i gcónaí).
@@ -60,11 +60,27 @@ Oscail** Teorainneacha Úsáide Soláthraí →** chun fuinneoga úsáide an chu
 
 Ní ghlanann athshocrú deimhnithe fuarú cuóta áitiúil OmniRoute don nasc de réir réamhshocraithe: ritheann an chuimhniú go dtí deireadh an chuóta. Cuir bratach na gné `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` ar siúl chun é a ghlanadh, agus glas samhail cuóta-teaghlaigh Codex an cheangail, chomh luath agus a thuairiscíonn léamh úr ón ndeamhan céanna agus ón gcuntas céanna go gceadaítear gnáthúsáid arís.
 
+### Orduithe á reáchtáil ag Codex féin
+
+De réir réamhshocraithe ní ritheann Codex orduithe ar an ósta feidhmchlár-fhreastalaí: tosaíonn OmniRoute gach snáithe gan timpeallacht fhorghníomhaithe, mar sin ní féidir le Codex a chuid orduithe féin a rith, comhaid a chur in eagar nó íomhánna a oscailt ann. Oibríonn uirlisí do chliant mar is gnách. Teastaíonn Codex CLI 0.125.0 nó níos nuaí ar an aip-fhreastalaí chuige seo. Déanann CLI níos sine neamhaird den socrú agus coimeádann sé a chuid uirlisí féin ar fáil. Ní rialaítear leis an socrú na freastalaithe MCP a chuireann tú le `config.toml` an aip-fhreastalaí féin .
+
+Chun ligean Codex orduithe a rith ansin, socraigh `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, nó `codexAppServerAllowCommands: "true"` i `providerSpecificData`. Is féidir le gach cliant ar féidir leis an soláthraí seo a úsáid orduithe a rith ansin, mar sin rith an feidhmchlár mar úsáideoir nach féidir ach na horduithe sin a léamh.
+
+Socraíonn `OMNIROUTE_CODEX_APPSERVER_SANDBOX` (nó `codexAppServerSandbox`) teorainneacha na n-orduithe sin. Ní chuireann sé ar siúl nó as iad:
+
+| Luach                                 | Cad is féidir orduithe a dhéanamh                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `read-only`                           | Léigh gach comhad is féidir leis an úsáideoir app-freastalaí a léamh. Scríobh rud ar bith.                         |
+| `workspace-write` _(réamhshocraithe)_ | Léann an rud céanna, agus scríobh san eolaire oibre (`OMNIROUTE_CODEX_APPSERVER_CWD`) agus san eolairí sealadacha. |
+| `danger-full-access`                  | Gan bosca gainimh.                                                                                                 |
+
+Tá snáitheanna gearrshaolacha: ní shábhálann Codex iad ar dhiosca an fhreastalaí app, mar sin ní aimsíonn `codex resume` iad. Fanann snáitheanna arna sábháil ag leagan OmniRoute níos luaithe ar an diosca sin.
+
 ### Modh marthanach
 
 Seol `persistent_mode: true` (nó `reasoning.effort: "persistent"`) chuig `POST /v1/responses` chun ligean do sheal rith ar feadh suas le 24 uair. Ní mór don aip-fhreastalaí Codex CLI 0.178.0 nó níos nuaí a rith, a bheith sínithe isteach, agus `persistent` a liostú i measc iarrachtaí tacaithe an mhúnla. Seachas sin ní theipeann ar an iarratas le cód earráide `persistent_*` sula dtosaíonn an casadh.
 
-Ar iarratas neamh-sruthaithe, cuir `background: true` leis chun aitheantas freagartha a fháil ar ais fad a leanann an cas ar aghaidh. Úsáid an t-aitheantas sin chun an stádas a léamh, cuir an casadh ar ceal nó chun é a stiúradh. Féach [Cúlra agus Freagraí Seasta](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Seol an t-iarratas le `stream: true`. Theipeann ar iarratas neamh-sruthaithe le `background: true` le 502 agus an cas ag dul i gcónaí, agus ní féidir cas reatha a léamh, a chealú ná a stiúradh le haitheantas fós. Féach [Cúlra agus Freagraí Seasta](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Cásanna imlonnaithe
 

@@ -18,7 +18,7 @@ Ninu ẹda itaja Microsoft, eto imulo iṣakoso kan `LOCAL_ONLY` ni akọkọ, l
 
 Awọn ipa-ọna wọnyi nfa awọn ilana ọmọ tabi ṣiṣẹ koodu asiko. Ṣiṣafihan wọn si ijabọ ti kii ṣe loopback yoo gba ikọlu ti o gba JWT to wulo (fun apẹẹrẹ, nipasẹ oju eefin Cloudflared/Ngrok ) lati ṣe okunfa ilana spawning — kilasi CVE ti a mọ ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Kini GHSA-fhh6-4qxv-rpqj jẹ (kilasi ikọlu):** olupin management/agent kan ṣafihan aaye ipari kan ti o ṣe ifilọlẹ ilana abẹlẹ kan (`npm install`, `node`, aṣawakiri kan, aṣoju, `git`, `tar`,…). Ti aaye ipari yẹn ba le de ọdọ — -olugbalejo nitori oniṣẹ fi OmniRoute si ẹhin eefin nginx/Cloudflare/Tailscale ati JWT kan ti jo, tabi auth ti jẹ ṣiṣatunṣe — olukolu naa yi “pe API kan” sinu “Ṣiṣe aṣẹ kan lori agbalejo” (imuṣiṣẹ koodu latọna jijin). OmniRoute tilekun eyi nipa imuse a** loopback ogun ṣayẹwo lainidi, ṣaaju ayẹwo eyikeyi auth** , lori gbogbo ipa-ọna ti o ni agbara-spawn: ami ti o jo lori oju eefin kan ṣi ko le de ọdọ spawn.
+**Kini GHSA-fhh6-4qxv-rpqj jẹ (kilasi ikọlu):** olupin management/agent kan ṣafihan aaye ipari kan ti o ṣe ifilọlẹ ilana abẹlẹ kan (`npm install`, `node`, aṣawakiri kan, aṣoju, `git`, `tar`,…). Ti aaye ipari yẹn ba le de ọdọ —-olugbalejo nitori oniṣẹ fi OmniRoute si ẹhin eefin nginx/Cloudflare/Tailscale ati JWT kan ti jo, tabi auth ti jẹ ṣiṣatunṣe — olukolu naa yi “pe API kan” sinu “Ṣiṣe aṣẹ kan lori agbalejo” (imuṣiṣẹ koodu latọna jijin). OmniRoute tilekun eyi nipa imuse a** loopback ogun ṣayẹwo lainidi, ṣaaju ayẹwo eyikeyi auth** , lori gbogbo ipa-ọna ti o ni agbara-spawn: ami ti o jo lori oju eefin kan ṣi ko le de ọdọ spawn.
 
 **Eto LOCAL_ONLY ni kikun.** Orisun alaṣẹ ni `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ni `src/server/authz/routeGuard.ts`; tabili ni isalẹ digi awọn ti isiyi ipo. Ẹnu-ọna `check-route-guard-membership` n ṣe alaye gbogbo `route.ts` labẹ awọn ami-iṣaaju ti o ni agbara spawn ati kuna CI ti eyikeyi ko ba ni ipin agbegbe-nikan.
 
@@ -102,7 +102,7 @@ Ti o ba ṣiṣẹ OmniRoute lẹhin aṣoju iyipada tabi oju eefin (nginx, Cadd
 
 #### Awọn ipa ọna ti o le de ọdọ jijin pẹlu ẹnu-ọna iwadii aaye ipe kan
 
-Diẹ ninu awọn ipa-ọna gbọdọ wa ni arọwọto lati dasibodu jijin ṣugbọn ṣiṣe iwadii ẹgbẹ-ogun (`which <binary>`, `<binary> --version`, `tailscale status --json`) fun awọn olupe agbegbe. Nwpn ko LOCAL_ONLY fun `GET`; dipo olutọju naa ka idajọ ẹlẹgbẹ ti o gbẹkẹle pẹlu `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ati pe o nṣiṣẹ iwadi nikan fun awọn olupe `loopback` / `lan`. Olupe `remote` kan n gba apẹrẹ esi kanna ti a ṣe lati awọn orisun ti kii-spawing (ipinle ti o tẹsiwaju, awọn eto, awọn sọwedowo fs), `probed: false` ti asia.
+Diẹ ninu awọn ipa-ọna gbọdọ wa ni wiwa lati dasibodu latọna jijin ṣugbọn ṣiṣe iwadii ẹgbẹ-ogun (`which <binary>`, `<binary> --version`, `tailscale status --json`) fun awọn olupe agbegbe. Nwpn ko LOCAL_ONLY fun `GET`; dipo olutọju naa ka idajọ ẹlẹgbẹ ti o gbẹkẹle pẹlu `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ati pe o nṣiṣẹ iwadi nikan fun awọn olupe `loopback` / `lan`. Olupe `remote` kan n gba apẹrẹ idahun kanna ti a ṣe lati awọn orisun ti kii-spawing (ipinle ti o tẹsiwaju, awọn eto, awọn sọwedowo fs), `probed: false` ti asia.
 
 | Ona                                                              | Iwadi skipped fun awọn olupe latọna jijin                         |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -131,19 +131,20 @@ Awọn ipa-ọna wọnyi jẹ apanirun tabi ti ko le yipada. Gbigba wọn laaye 
 | `/api/providers/health-autopilot/actions` | Ṣiṣẹ awọn iṣẹ atunṣe autopilot                                    |
 | `/api/settings/obsidian`                  | Mints reusable WebDAV creds fun eyikeyi vault root                |
 | `/api/relay/tokens`                       | Mints, awọn atokọ, awọn atunṣe ati awọn ifasilẹ awọn ami isọdọtun |
+| `/api/cli/tokens`                         | Ṣẹda, ṣe atokọ ati fagile awọn ami iraye si CLI                   |
 | `/api/agent-skills/generate`              | Kọ ati ki o prunes olorijori awọn folda lori ogun                 |
 | `/api/skills/marketplace/install`         | Fi imọ-ẹrọ agbaye sori ẹrọ fun bọtini kọọkan                      |
 | `/api/skills/skillssh/install`            | Fi imọ-ẹrọ agbaye sori ẹrọ fun bọtini kọọkan                      |
 | `/api/cli-tools/apply`                    | Tun atunto CLI agbalejo onišẹ ṣe                                  |
 | `/api/cli-tools/guide-settings`           | Kọ awọn faili atunto CLI ti o dari itọsọna                        |
-| `/api/cli-tools/hermes-agent-settings`    | Kọ Hermes oluranlowo konfigi                                      |
+| `/api/cli-tools/hermes-agent-settings`    | Kọ atunto aṣoju Hermes                                            |
 | `/api/cli-tools/backups`                  | Mu pada ati paarẹ awọn afẹyinti atunto atunto CLI                 |
 | `/api/log-export`                         | Awọn ọkọ oju omi pe awọn akọọlẹ si ibi ti a ṣeto                  |
 | `/api/restart`                            | Tun ilana olupin bẹrẹ                                             |
 
 **Idahun lori irufin:** `401 Authentication required`
 
-`/api/settings/obsidian` bo ọmọ `/webdav` rẹ: `POST` tọkasi iṣẹ faili WebDAV — ti a nṣe nipasẹ aṣa Node Layer ṣaaju Next.js, ni ita opo gigun ti epo — ni gbongbo olupe ti o yan ati ṣe atunwi awọn iwe-ẹri Ipilẹ ti a ṣẹṣẹ tuntun, `DELETE` yi wọn pada, ati pe obi `POST` tọju ami Obsidian REST API. GHSA-62vw nikan boju boju-boju ọrọ igbaniwọle `GET` ; ipinfunni naa tun wa lori ipele ṣiṣi-ikuna (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ni afikun kọ ifinkan kan ti o jẹ, joko inu, tabi ni iwe ilana data ninu.
+`/api/settings/obsidian` bo ọmọ `/webdav` rẹ: `POST` tọkasi iṣẹ faili WebDAV — ti a nṣe nipasẹ aṣa Node Layer ṣaaju Next.js, ni ita opo gigun ti epo — ni gbongbo olupe ti o yan ati ṣe atunwi awọn iwe-ẹri Ipilẹ ti a ṣẹṣẹ tuntun, `DELETE` yi wọn pada, ati pe obi `POST` tọju ami Obsidian REST API. GHSA-62vw nikan ni o boju mu ifihan ọrọ igbaniwọle `GET` ; ipinfunni naa tun wa lori ipele ṣiṣi-ikuna (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ni afikun kọ ifinkan kan ti o jẹ, joko inu, tabi ni iwe ilana data ninu.
 
 #### Awọn ọja okeere ti ijẹrisi ati imupadabọ jẹ oniṣẹ ẹrọ nikan
 
@@ -152,6 +153,16 @@ Ipele ti o wa loke nikan pinnu boya o nilo ijẹrisi _some_. Awọn ipa-ọna ti
 ### Ti fi sori ẹrọ bootstrap tuntun jẹ loopback-nikan — nipasẹ ẹlẹgbẹ gidi, kii ṣe `Host`
 
 Pẹlu ko si ọrọ igbaniwọle iṣakoso ti tunto (ko si `INITIAL_PASSWORD`), `isAuthRequired()` ni `src/shared/utils/apiAuth.ts` jẹ ki bata bata ailorukọ ṣii ṣii** nikan fun loopback ẹlẹgbẹ** . Loopback ti pinnu lati awọn ifihan agbara ẹlẹgbẹ ti o ni igbẹkẹle, ni ibere: ami-ami ti o ni aami-ami TCP ẹlẹgbẹ (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kini eto imulo naa rii), idajo `AUTHZ_HEADER_PEER_LOCALITY` ti opo gigun ti ara (kini awọn olutọju ipa ọna wo, ti o gbẹkẹle nikan nigba ti `OMNIROUTE_PEER_STAMP_TOKEN` ti ṣeto), tabi ẹlẹgbẹ iho gidi fun awọn olupe taara. `Host` / `nextUrl.hostname` ko ni ijumọsọrọpọ rara, ati pe ọrọ igbaniwọle akọkọ kọ (`POST /api/settings/require-login`) wa labẹ ihamọ kanna dipo ṣiṣi si gbogbo ẹlẹgbẹ nẹtiwọki (GHSA-7pq4-8pvv-rx7r). `managementPolicy` gba idajo `peerContext` tirẹ silẹ ni kedere, nitorinaa awọn akọle ibeere ORIGINAL (ṣaaju-rinho) ko pinnu rẹ rara.
+
+### Awọn ibeere olupin naa firanṣẹ si ararẹ
+
+Ipe lati ọdọ olupin si ọkan ninu awọn ipa ọna iṣakoso tirẹ nilo ami inu, eyiti ohun elo naa ṣafikun funrararẹ. Laisi ami naa, gbogbo ipele ayafi ti onibara API ka ipe naa si ọna jijin:
+
+- `scripts/dev/peer-stamp.mjs` mọ awọn asopọ ti ilana yii ṣi silẹ o si tẹ ibeere naa tẹ pẹlu `OWN_PROCESS_HEADER`, ni aabo nipasẹ ami-ila-ilana kanna bi `PEER_IP_HEADER`. `peerContext.ts` lẹhinna dahun "kii ṣe loopback, kii ṣe LAN".
+- Koodu ohun elo ti o pe ọkan ninu awọn ipa ọna iṣakoso tirẹ ṣafikun `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), eyiti o jẹ ami naa, ati pe o tọju idajọ agbegbe. Maṣe fi kun si ibeere ti adirẹsi rẹ ti olupe le ṣeto. Oluwadi API naa ṣafikun rẹ: ibeere rẹ lọ si olupin yii o si gbe adirẹsi ti olupe naa. Aami naa wa fun loopback ati awọn adirẹsi IP ti ẹrọ yii: nigbati `OMNIROUTE_BASE_URL` ba ni orukọ agbalejo, ipe naa ka bi latọna jijin.
+- Ọna API onibara ti o le bẹrẹ ilana agbegbe kan ka `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Aaye titẹsi kanna yọ awọn akọle ti opo gigun ti authz nikan kọ, o si dahun 400 si ọna kan pẹlu `.` tabi apa `..`, gangan tabi idawọle ogorun. Awọn atunko ni `next.config.mjs` fun `/anthropic`, `/openai`, `/metrics`, `/debug` ati `/.env` lo ibi ti o wa titi.
 
 ### Ipele 3 — MANAGEMENT (aiyipada)
 
@@ -207,14 +218,15 @@ DB tí ó ti parí má bàa dín kù ní ìdákẹ́jẹ sí “kọ̀”.
    tí kì í ṣe manage (403), àti ìdánwò ìpadàsẹ́yìn fún ìbẹ̀rẹ̀ kọ̀ọ̀kan pé
    `/api/cli-tools/runtime/*` ṣì jẹ́ strict-loopback àní pẹ̀lú Bearer manage.
 
-## Àwọn fáìlì
+## Awọn faili
 
-| Fáìlì                                        | Ète                                       |
-| -------------------------------------------- | ----------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Àwọn constant àti iṣẹ́ olùrànlọ́wọ́          |
-| `src/server/authz/policies/management.ts`    | Ìlànà ìṣàyẹ̀wò                             |
-| `tests/unit/authz/routeGuard.test.ts`        | Àwọn ìdánwò unit fún àwọn olùrànlọ́wọ́ tier |
-| `tests/unit/authz/management-policy.test.ts` | Àwọn ìdánwò unit fún evaluate()           |
+| Faili                                        | Idi                                        |
+| -------------------------------------------- | ------------------------------------------ |
+| `src/server/authz/routeGuard.ts`             | Constant ati awọn iṣẹ oluranlọwọ           |
+| `src/server/authz/policies/management.ts`    | Imoye igbelewọn                            |
+| `scripts/dev/peer-stamp.mjs`                 | Awọn ontẹ ti o gbẹkẹle ni titẹsi           |
+| `tests/unit/authz/routeGuard.test.ts`        | Awọn idanwo ẹgbẹ fun awọn oluranlọwọ ipele |
+| `tests/unit/authz/management-policy.test.ts` | Awọn idanwo apakan fun iṣiro ()            |
 
 ## Iwe akosile Aabo Tiers ni OpenAPI
 

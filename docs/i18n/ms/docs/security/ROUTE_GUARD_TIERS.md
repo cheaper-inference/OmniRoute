@@ -62,7 +62,7 @@ Laluan ini menghasilkan proses anak atau melaksanakan kod masa jalan. Mendedahka
 | `/api/providers/{id}/refresh-cursor` (regex)                                                             | Pembaharuan sesi Cursor manual — menyenggol `cursor-agent`                                                    |
 | `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Mendiagnosis pemasangan Codex CLI setempat (menimbulkan binari)                                               |
 
-**Jawapan mengenai pelanggaran:** `403 LOCAL_ONLY`
+**Respons mengenai pelanggaran:** `403 LOCAL_ONLY`
 
 #### Urus-skop ukiran-keluar
 
@@ -131,6 +131,7 @@ Laluan ini merosakkan atau tidak dapat dipulihkan. Membenarkan mereka dalam pema
 | `/api/providers/health-autopilot/actions` | Melaksanakan tindakan pemulihan autopilot                              |
 | `/api/settings/obsidian`                  | Pudina boleh diguna semula WebDAV creds untuk mana-mana akar peti besi |
 | `/api/relay/tokens`                       | Mencetak, menyenaraikan, mengedit dan membatalkan token geganti        |
+| `/api/cli/tokens`                         | Mencipta, menyenaraikan dan membatalkan token akses CLI                |
 | `/api/agent-skills/generate`              | Menulis dan mencantas folder kemahiran pada hos                        |
 | `/api/skills/marketplace/install`         | Memasang kemahiran global untuk setiap kunci                           |
 | `/api/skills/skillssh/install`            | Memasang kemahiran global untuk setiap kunci                           |
@@ -141,7 +142,7 @@ Laluan ini merosakkan atau tidak dapat dipulihkan. Membenarkan mereka dalam pema
 | `/api/log-export`                         | Menghantar log panggilan ke destinasi yang dikonfigurasikan            |
 | `/api/restart`                            | Memulakan semula proses pelayan                                        |
 
-**Jawapan mengenai pelanggaran:** `401 Authentication required`
+**Respons mengenai pelanggaran:** `401 Authentication required`
 
 `/api/settings/obsidian` meliputi anak `/webdav` : `POST` menunjuk perkhidmatan fail WebDAV — yang disampaikan oleh lapisan Nod tersuai sebelum Next.js, di luar saluran paip ini — pada akar pilihan pemanggil dan menggemakan kelayakan Asas yang baru dicetak, `DELETE` memutarkannya dan `POST` induk menyimpan token Obsidian REST API. GHSA-62vw hanya menyembunyikan kata laluan `GET` ; terbitan masih pada peringkat gagal terbuka (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` juga menolak peti besi yang terletak di dalam atau mengandungi direktori data.
 
@@ -152,6 +153,16 @@ Peringkat di atas hanya memutuskan sama ada _beberapa_ kelayakan diperlukan. Lal
 ### Tali but pemasangan baharu ialah — gelung balik sahaja oleh rakan setara sebenar, bukan `Host`
 
 Tanpa kata laluan pengurusan yang dikonfigurasikan (dan tiada `INITIAL_PASSWORD`), `isAuthRequired()` dalam `src/shared/utils/apiAuth.ts` memastikan bootstrap tanpa nama terbuka** hanya untuk rakan sebaya loopback** . Loopback diputuskan daripada isyarat rakan yang dipercayai, mengikut urutan: rakan TCP sebenar bercop token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, perkara yang dilihat oleh polisi), keputusan `AUTHZ_HEADER_PEER_LOCALITY` saluran paip itu sendiri (apa yang dilihat pengendali laluan, dipercayai hanya semasa `OMNIROUTE_PEER_STAMP_TOKEN` ditetapkan), atau rakan soket sebenar untuk pemanggil langsung. `Host` / `nextUrl.hostname` tidak pernah dirujuk, dan tulis kata laluan pertama (`POST /api/settings/require-login`) berada di bawah kekangan yang sama dan bukannya terbuka kepada setiap rakan rangkaian (GHSA-7pq4-8pvv-rx7r). `managementPolicy` melepaskan keputusan `peerContext` sendiri secara eksplisit, jadi pengepala permintaan ORIGINAL (pra-strip) tidak pernah memutuskannya.
+
+### Meminta pelayan menghantar kepada dirinya sendiri
+
+Panggilan daripada pelayan ke salah satu laluan pengurusannya sendiri memerlukan tanda dalaman, yang ditambahkan oleh apl itu dengan sendirinya. Tanpa tanda, setiap peringkat kecuali pelanggan API mengira panggilan sebagai jauh:
+
+- `scripts/dev/peer-stamp.mjs` mengenali sambungan yang dibuka oleh proses ini dan mengecap permintaan dengan `OWN_PROCESS_HEADER`, dilindungi oleh token setiap proses yang sama seperti `PEER_IP_HEADER`. `peerContext.ts` kemudian menjawab "bukan loopback, bukan LAN".
+- Kod apl yang memanggil salah satu laluan pengurusannya sendiri menambah `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), yang merupakan tanda dan mengekalkan keputusan tempatan. Jangan sekali-kali menambahkannya pada permintaan yang alamatnya boleh ditetapkan oleh pemanggil. Penjelajah API juga menambahkannya: permintaannya pergi ke pelayan ini dan membawa alamat pemanggil. Tandanya adalah untuk gelung balik dan alamat IP mesin ini: apabila `OMNIROUTE_BASE_URL` mempunyai nama hos, panggilan dikira sebagai jauh.
+- Laluan API pelanggan yang boleh memulakan proses setempat berbunyi `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Titik masuk yang sama mengalih keluar pengepala yang hanya ditulis oleh saluran paip authz, dan menjawab 400 kepada laluan dengan segmen `.` atau `..`, literal atau berkod peratus. Tulisan semula dalam `next.config.mjs` untuk `/anthropic`, `/openai`, `/metrics`, `/debug` dan `/.env` menggunakan destinasi tetap.
 
 ### Peringkat 3 — MANAGEMENT (lalai)
 
@@ -212,8 +223,9 @@ DB yang telah luput tidak diturunkan taraf secara senyap kepada "tolak".
 | -------------------------------------------- | ----------------------------------- |
 | `src/server/authz/routeGuard.ts`             | Pemalar dan fungsi pembantu         |
 | `src/server/authz/policies/management.ts`    | Logik penilaian                     |
+| `scripts/dev/peer-stamp.mjs`                 | Setem yang dipercayai pada entri    |
 | `tests/unit/authz/routeGuard.test.ts`        | Ujian unit untuk pembantu peringkat |
-| `tests/unit/authz/management-policy.test.ts` | Ujian unit untuk evaluate()         |
+| `tests/unit/authz/management-policy.test.ts` | Ujian unit untuk menilai()          |
 
 ## Mendokumentasikan Tahap Keselamatan dalam OpenAPI
 

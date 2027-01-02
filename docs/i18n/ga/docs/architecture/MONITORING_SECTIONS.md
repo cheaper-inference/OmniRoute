@@ -30,13 +30,12 @@ Monatóireacht     ← ATHEAGRAITHE (Grúpa B, plean 16)
 
 Réimír conair: `/dashboard/costs/`
 
-| Mír                  | URL                                  | Cur síos                                           |
-| -------------------- | ------------------------------------ | -------------------------------------------------- |
-| Forbhreathnú         | `/dashboard/costs`                   | Painéal na gcostas comhiomlán (bogtha ó Analytics) |
-| Praghsáil            | `/dashboard/costs/pricing`           | Tábla praghsála in aghaidh an mhúnla               |
-| Buiséad              | `/dashboard/costs/budget`            | Foláirimh + tairseacha buiséid                     |
-| Comhroinnt Cuóta     | `/dashboard/costs/quota-share`       | Cuóta Comhroinn linnte úsáid +                     |
-| Cumraíocht an Phlean | `/dashboard/costs/quota-share/plans` | Sáraítear plean in aghaidh an tsoláthraí           |
+| Mír              | URL                            | Cur síos                                              |
+| ---------------- | ------------------------------ | ----------------------------------------------------- |
+| Forbhreathnú     | `/dashboard/costs`             | Painéal na gcostas comhiomlán (bogtha ó Analytics)    |
+| Praghsáil        | `/dashboard/costs/pricing`     | Tábla praghsála in aghaidh an mhúnla                  |
+| Buiséad          | `/dashboard/costs/budget`      | Foláirimh + tairseacha buiséid                        |
+| Comhroinnt Cuóta | `/dashboard/costs/quota-share` | Comhthiomsuithe Cuóta, teorainneacha plean agus úsáid |
 
 **Réasúnaíocht** : Bhí Praghsáil, Buiséad, agus Roinnt Cuóta faoi `Monitoring > Costs Parameters` roimhe seo. Nuair a bhogtar iad chuig rannóg tiomnaithe barrleibhéil is féidir iad a aimsiú gan dul trí uirlisí inbhraite.
 

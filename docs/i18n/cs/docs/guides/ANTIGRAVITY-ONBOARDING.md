@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI pro přesměrování OAuth
+## 4. OAuth Přesměrování URI
 
 ### Problém
 
-Google OAuth vyžaduje platný identifikátor URI pro přesměrování. OmniRoute ve výchozím nastavení používá `http://127.0.0.1:20128/callback` (loopback). To funguje pro lokální sestavení, ale **selhává u vzdálených nasazení** (např. u serveru přístupného přes IP adresu v síti LAN).
+Google OAuth vyžaduje platné přesměrování URI. Výchozí OmniRoute používá `http://127.0.0.1:20128/callback` (loopback). To funguje pro místní sestavení, ale** selže pro vzdálená nasazení** (např. server přístupný přes LAN IP).
 
-Google odmítá identifikátory URI pro přesměrování, které:
+Google odmítá přesměrování URIs, které:
 
-- Používají IP adresy (musí jít o doménu končící na `.com`, `.org` atd.)
-- Se neshodují s registrovanými identifikátory URI pro přesměrování v konfiguraci klienta OAuth
+- Použijte adresy IP (musí to být doména končící na `.com`, `.org` atd.)
+- Neodpovídají registrovanému přesměrování URIs v konfiguraci klienta OAuth
 
 ### Řešení
 
-**Možnost A: Použít vestavěný tok OAuth (výchozí)**
+**Možnost A: Použijte vestavěný tok OAuth (výchozí)**
 
-- Funguje, když k OmniRoute přistupujete z `localhost` nebo `127.0.0.1`
-- Není nutná žádná konfigurace
+- Funguje, když přistupujete OmniRoute z `localhost` nebo `127.0.0.1`
+- Není potřeba žádná konfigurace
 
 **Možnost B: Vlastní přihlašovací údaje OAuth**
 
-- Nastavte ve svém prostředí `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
-- Zadejte vlastní přihlašovací údaje Google OAuth:
+- Nastavte `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` ve svém prostředí
+- Zadejte své vlastní přihlašovací údaje Google OAuth :
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Zaregistrujte `https://your-domain.com/callback` jako autorizovaný identifikátor URI pro přesměrování v Google Cloud Console
 
-**Možnost C: Použít agy CLI pro počáteční přihlášení**
+- Zaregistrujte `https://your-domain.com/callback` jako autorizované přesměrování URI v Google Cloud Console
+
+**Možnost C: Pro počáteční přihlášení použijte agy CLI**
 
 - Spusťte `agy login` na počítači, který bude přistupovat k OmniRoute
-- Tok OAuth se dokončí lokálně a tokeny se uloží
-- Importujte připojení do OmniRoute prostřednictvím řídicího panelu
+- Tok OAuth se dokončí lokálně, tokeny se uloží
+- Importujte připojení do OmniRoute přes Dashboard
 
 ### Omezení
 
-- Vlastní přihlašovací údaje OAuth vyžadují název domény (Google nepřijímá IP adresy jako identifikátory URI pro přesměrování)
-- Pokud doménu nemáte, použijte místo toho možnost A nebo C
+- Vlastní pověření OAuth vyžadují název domény (Google nepřijímá adresy IP jako přesměrování URIs)
+- Pokud nemáte doménu, použijte místo toho možnost A nebo C
 
 ---
 

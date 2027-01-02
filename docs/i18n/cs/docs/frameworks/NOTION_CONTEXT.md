@@ -32,35 +32,27 @@ Integrace je tenkou, robustně zabezpečenou obálkou nad oficiálním REST API 
 
 ## Nastavení
 
-Pro token Notion **neexistuje žádná proměnná prostředí** — ukládá se do tabulky SQLite
-`key_value` (jmenný prostor `notion`, klíč `integration_token`) prostřednictvím
-`src/lib/db/notion.ts`. Nakonfigurujte jej na kartě **Zdroje kontextu** v ovládacím panelu
-koncového bodu (`NotionSourceCard`, který je sourozencem `ObsidianSourceCard`), nebo prostřednictvím REST API nastavení.
+Existuje** žádná proměnná prostředí** pro token Notion — je uložen v tabulce SQLite `key_value` (jmenný prostor `notion`, klíč `integration_token`) prostřednictvím `src/lib/db/notion.ts`. Nakonfigurujte jej z** Kontextové zdroje** na kartě Endpoint dashboard (sourozenec `ObsidianSourceCard` `NotionSourceCard`), nebo prostřednictvím nastavení REST API.
 
 > [!NOTE]
-> Token je **token interní integrace Notion**. Vytvořte integraci na adrese
-> <https://www.notion.com/my-integrations> a poté s touto integrací sdílejte stránky/databáze, ke kterým má mít
-> OmniRoute přístup (model oprávnění Notion je založen na sdílení,
-> nikoli na přístupu k celému pracovnímu prostoru).
+> Token je a**Notion interní integrační token** . Vytvořte integraci na <https://www.notion.com/my-integrations> a poté sdílejte pages/databases ke kterému má OmniRoute přistupovat s touto integrací (model oprávnění Notion je založen na sdílení, nikoli na celém pracovním prostoru).
 
-### Konfigurace prostřednictvím REST
+### Konfigurace přes REST
 
 ```bash
-# Uložení a ověření tokenu integrace (POST provede ověření pomocí testovacího vyhledávání)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Kontrola stavu připojení
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Odpojení (vymaže uložený token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Všechny tři metody vyžadují ověření v ovládacím panelu (`isAuthenticated`). Při požadavku `POST`
-OmniRoute uloží token a okamžitě spustí testovací vyhledávání s 1 výsledkem; pokud Notion
-vrátí chybový objekt, token se vymaže a volání selže se stavem `400`.
+Všechny tři metody vyžadují ověření řídicího panelu (`isAuthenticated`). Na `POST` OmniRoute nejprve spustí testovací vyhledávání s 1 výsledkem s novým tokenem. Pokud jej Notion odmítne nebo jej nelze zastihnout, volání selže se `400` a již uložený token zůstane na svém místě. Platný token pak nahradí uložený; pokud jej nelze uložit, hovor selže s `500`.
 
 ## nástroje MCP (6)
 

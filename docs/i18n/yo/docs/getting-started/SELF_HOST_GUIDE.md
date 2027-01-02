@@ -6,11 +6,13 @@
 
 > **TL;DR** — awọn aṣẹ mẹta, aaye ipari agbegbe kan, awọn idiyele oṣooṣu odo. Ko si ìdíyelé SaaS, ko si iyasọtọ olona-pupọ, ko si hop ṣiṣe-ṣiṣe ti o gbalejo. Awọn ibeere rẹ lọ taara si olupese ti o yan.
 
+<!-- -->
+
 > **Akọsilẹ ẹya:** sisan yi kan lati** v3.8.51** lori. Awọn faili meji ti o nlo (`docker-compose.selfhost.yml` ati `.env.selfhost.example`) ko si ni v3.8.50 tabi eyikeyi ami ami iṣaaju. Lori v3.8.50, lo [ṣiṣan `docker run` apo-ẹyọkan ni Itọsọna Docker](../guides/DOCKER_GUIDE.md#quick-run) dipo.
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,17 +49,17 @@ Ko si ohun elo irinṣẹ kọ, ko si Node, ko si git clone ti o nilo: o ṣe ig
 
 ## Igbesẹ 1 — Tunto (iṣẹju 1)
 
-Ṣe igbasilẹ awọn faili agbalejo ti ara ẹni meji sinu itọsọna ofo, ti a fi si aami itusilẹ, ki o ṣẹda `.env` rẹ lati inu awoṣe:
+Ṣe igbasilẹ awọn faili agbalejo ara-ẹni meji sinu itọsọna ofo ki o ṣẹda `.env` rẹ lati inu awoṣe naa. Ẹka `main` di itusilẹ tuntun mu:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Nṣiṣẹ lati git oniye ti v3.8.51 tabi nigbamii? Awọn faili mejeeji wa ni gbongbo repo; kan ṣiṣe `cp` naa.)
+(Nṣiṣẹ lati git clone ti v3.8.51 tabi nigbamii? Awọn faili mejeeji wa ni gbongbo repo; kan ṣiṣe `cp` naa.)
 
 Faili ti o ṣajọ ka**`./.env` tókàn si `docker-compose.selfhost.yml`** (`env_file: .env`). O ṣe** kii ṣe** ka `~/.omniroute/.env`: faili yẹn jẹ ti npm CLI fi sori ẹrọ (aṣẹ `omniroute`, wo [Kọ alakomeji Agbegbe](#local-binary-build-optional) ) ati pe ko ni ipa lori ṣiṣan Docker.
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` jẹ ki awọn ibeere `/v1` nilo bọtini API kan (akoko dasibodu ti o wọle tun ṣiṣẹ), ati pe dasibodu nilo wiwọle ni kete ti ọrọ igbaniwọle kan wa. Ni abẹwo akọkọ o ṣẹda ọrọ igbaniwọle iwọle ninu oluṣeto lori wiwọ dasibodu; Sisẹ igbesẹ yẹn sọ iwọle dasibodu kuro, paapaa pẹlu `REQUIRE_API_KEY=true`. Gbigbe ibudo Docker jẹ ki aṣawakiri rẹ dabi ti kii ṣe agbegbe si apo eiyan, nitorinaa lẹhin ti o ba fi ọrọ igbaniwọle silẹ oluṣeto naa beere fun ami-ami bootstrap-ọkan kan, eyiti apoti naa tẹ sita si akọọlẹ rẹ ni akoko yẹn:
+`REQUIRE_API_KEY=true` jẹ ki awọn ibeere `/v1` nilo bọtini API kan (akoko dasibodu ti o wọle tun ṣiṣẹ), ati pe dasibodu nilo wiwọle ni kete ti ọrọ igbaniwọle kan wa. Ni abẹwo akọkọ o ṣẹda ọrọ igbaniwọle iwọle ninu oluṣeto lori wiwọ dasibodu; Sisẹ igbesẹ yẹn sọ iwọle dasibodu kuro, paapaa pẹlu `REQUIRE_API_KEY=true`. Gbigbe ibudo Docker jẹ ki aṣawakiri rẹ dabi ti kii ṣe agbegbe si apo eiyan, nitorinaa lẹhin ti o ba fi ọrọ igbaniwọle silẹ oluṣeto naa beere fun ami-ami bootstrap akoko kan, eyiti eiyan naa ṣe tẹjade si akọọlẹ rẹ ni akoko yẹn:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ Awọn oniyipada miiran (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUT
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Fa `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB fisinuirindigbindigbin) ati `redis:8.8.5-alpine`, bẹrẹ mejeeji, o si duro fun Redis lati wa ni ilera ṣaaju ki awọn app bata bata.
+Fa `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB fisinuirindigbindigbin) ati `redis:8.8.6-alpine`, bẹrẹ mejeeji, o si duro fun Redis lati wa ni ilera ṣaaju ki awọn app bata bata.
 
 ### Igbesẹ 3 — Jẹri (awọn iṣẹju 30)
 
@@ -151,11 +153,11 @@ Iranti jẹ aja òkiti V8; awọn buffers abinibi (SQLite, ONNX, better-sqlite3)
 Ṣe o fẹ alakomeji lori Docker? Apo npm jẹ koodu kanna:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Eyi nṣiṣẹ olupin standalone Next.js taara lori agbalejo rẹ, lori awọn ebute oko oju omi kanna. O tọju data rẹ ati `.env` rẹ ni `~/.omniroute` nipasẹ aiyipada (nigbati `~/.omniroute` ko si: `%APPDATA%\omniroute` lori Windows, tabi `$XDG_CONFIG_HOME/omniroute` nigbati a ṣeto oniyipada yẹn; `$DATA_DIR` bori gbogbo awọn wọnyi), kii ṣe ninu itọsọna `./data` awọn gbigbe ṣiṣan Docker. Lo nigbati o ko ba le ṣiṣe Docker (fun apẹẹrẹ VM titii pa). Ọna eiyan ti o wa loke jẹ aiyipada iṣeduro ti a ṣeduro nitori pe o ṣajọpọ akoko asiko-ṣiṣe gangan ti a ṣe idanwo aworan pẹlu.
+Eyi nṣiṣẹ olupin standalone Next.js taara lori agbalejo rẹ, lori awọn ebute oko oju omi kanna. O tọju data rẹ ati `.env` rẹ ni `~/.omniroute` nipasẹ aiyipada (nigbati `~/.omniroute` ko si: `%APPDATA%\omniroute` lori Windows, tabi `$XDG_CONFIG_HOME/omniroute` nigbati a ṣeto oniyipada yẹn; `$DATA_DIR` bori gbogbo awọn wọnyi), kii ṣe ninu itọsọna `./data` awọn gbigbe ṣiṣan Docker. Lo nigbati o ko ba le ṣiṣe Docker (fun apẹẹrẹ VM titii pa). Ọna eiyan ti o wa loke jẹ aiyipada iṣeduro ti a ṣe iṣeduro nitori pe o ṣajọpọ akoko asiko-ṣiṣe gangan ti a ṣe idanwo aworan pẹlu.
 
 Lati orisun (idagbasoke nikan — kii ṣe ọna imuṣiṣẹ):
 
@@ -170,10 +172,10 @@ npm run build && npm start
 
 ## Ṣiṣafihan kọja localhost
 
-**Maṣe ṣe** isipade `APP_BIND_HOST=0.0.0.0` nigba ti `REQUIRE_API_KEY=false`. Iyẹn ṣe atẹjade aṣoju `/v1` ṣiṣi sori gbogbo LAN/WAN ni wiwo — ẹnikẹni lori nẹtiwọọki le sun awọn ipin olupese rẹ. Ilana naa wa titi:
+**Maṣe ṣe** isipade `APP_BIND_HOST=0.0.0.0` nigba ti `REQUIRE_API_KEY=false`. Iyẹn ṣe atẹjade aṣoju `/v1` ṣiṣi sori gbogbo wiwo LAN/WAN — ẹnikẹni lori nẹtiwọọki le sun awọn ipin olupese rẹ. Ilana naa wa titi:
 
-1. Ṣeto `REQUIRE_API_KEY=true` ni `.env`.
-2. Ṣẹda ọrọ igbaniwọle iwọle ninu oluṣeto lori ọkọ (wo loke) ati wọle.
+1. Ṣeto `REQUIRE_API_KEY=true` ni `.env`, lẹhinna tun bẹrẹ OmniRoute: o ka faili yẹn nikan nigbati o bẹrẹ. Pẹlu Docker Ṣajọ, ṣiṣẹ `docker compose -f docker-compose.selfhost.yml up -d` lẹẹkansi, nitori `docker restart` ntọju iye atijọ.
+2. Ṣẹda ọrọ igbaniwọle iwọle ninu oluṣeto lori ọkọ (wo loke) ki o wọle.
 3. _Nikan lẹhinna_ ṣeto `APP_BIND_HOST=0.0.0.0` (tabi fi aṣoju-aṣoju ipadasẹhin si iwaju ki o tọju loopback).
 
 Fun TLS / agbegbe kan, ṣiṣe Caddy tabi Traefik ni iwaju ki o fi `APP_BIND_HOST` silẹ ni `127.0.0.1`. Wo [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) ati awọn apakan [Eefin Yiyara Cloudflare](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) fun ẹda-lẹẹmọ awọn atunto aṣoju-aṣoju.
@@ -183,19 +185,43 @@ Fun TLS / agbegbe kan, ṣiṣe Caddy tabi Traefik ni iwaju ki o fi `APP_BIND_HO
 ## Data, awọn afẹyinti, ati awọn atunto
 
 - **Data dir** : `./data` (di-agesin si `/app/data`). Gbogbo SQLite DBs, awọn iṣiwa, itọpa iṣayẹwo, ati awọn bọtini olupese ti paroko n gbe nibi.
-- **Awọn afẹyinti** : Afẹyinti aifọwọyi SQLite ti wa ni titan nipasẹ aiyipada (`DISABLE_SQLITE_AUTO_BACKUP` jẹ ṣiṣiṣẹ → ṣiṣẹ). Fun aworan afọwọṣe:
+- **Awọn afẹyinti** : Afẹyinti aifọwọyi SQLite ti wa ni titan nipasẹ aiyipada (`DISABLE_SQLITE_AUTO_BACKUP` jẹ ṣiṣiṣẹ → ṣiṣẹ). Fun afẹyinti afọwọṣe, ṣii** Eto** →** Gbogboogbo** →** Ibi ipamọ** ninu awọn Dasibodu ki o si tẹ** Afẹyinti Bayi** .** Wo Awọn Afẹyinti** lori kanna kaadi restores ọkan, ati** Gbejade aaye data** ṣe igbasilẹ ẹda kan lati tọju sori ẹrọ miiran.** Gbe aaye data wọle** èyà ti o daakọ pada.
+
+  Ẹda naa nikan ko gba awọn ẹri olupese rẹ pada. Wọn ti paroko, ati bọtini wa ni `./data/server.env`, eyiti OmniRoute ṣẹda ni ibẹrẹ akọkọ. Tọju faili yẹn pẹlu ẹda naa, ni aaye ikọkọ, nitori pe o ṣii awọn iwe-ẹri naa. Ti o ba ṣeto `STORAGE_ENCRYPTION_KEY` ni `.env`, tọju iye yẹn dipo.
+
+  Ti o ba ṣiṣẹ Ṣajọ lati ẹda oniye ti ibi ipamọ, awọn iwe afọwọkọ meji ṣe afẹyinti ati mu pada lati ọdọ agbalejo naa. Duro OmniRoute ṣaaju ṣiṣe boya ọkan:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Mu pada pẹlu `./bin/restore-data.sh`.
-- **Tun ọrọ igbaniwọle dasibodu pada** :
+
+  Lati ṣe afẹyinti:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Lati mu pada:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Lẹhinna bẹrẹ OmniRoute lẹẹkansi:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Ti o ba nilo `sudo` fun awọn iwe afọwọkọ, ṣiṣe `sudo chown -R 1000:1000 ./data` ṣaaju ki o to bẹrẹ (wo `EACCES` titẹsi ni [Awọn oran wọpọ](#common-issues) ).
+
+- **Tun ọrọ igbaniwọle dasibodu pada** (v3.8.57 tabi nigbamii):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Awọn eto imulo tunto** (routing/failover/quota si awọn aiyipada ile-iṣẹ):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Ni iṣẹju diẹ lẹhinna o le wọle pẹlu ọrọ igbaniwọle tuntun. Fun awọn aworan agbalagba, npm ati ohun elo tabili tabili, wo [Gbagbe Ọrọigbaniwọle Dasibodu naa](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Fun TLS / agbegbe kan, ṣiṣe Caddy tabi Traefik ni iwaju ki o fi `APP_BIND_HO
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Awọn faili agbalejo ara-ẹni ko si ninu ilana ilana lọwọlọwọ rẹ. Ṣe igbasilẹ wọn ni akọkọ (wo [Igbesẹ 1](#step-1--configure-1-min) ); wọn ọkọ lati v3.8.51 lori, ki awọn tag-pinned URLs ko tẹlẹ fun v3.8.50 tabi sẹyìn. Lori v3.8.50 lo [sisan `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Awọn faili agbalejo ara-ẹni ko si ninu ilana ilana lọwọlọwọ rẹ. Ṣe igbasilẹ wọn ni akọkọ (wo [Igbesẹ 1](#step-1--configure-1-min) ). Wọn wa fun v3.8.51 ati nigbamii. Lori v3.8.50 lo [sisan `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Awọn ọna meji lati ṣe atunṣe, laisi iyipada aiyipada ti o ni akọsilẹ
 - **`chown` ogun dir** to eiyan ká olumulo ki awọn dè òke ni writable. Aworan naa nṣiṣẹ bi olumulo `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Jade sinu iwọn didun ti a nṣakoso Docker kan** dipo òke dipọ: ni `docker-compose.selfhost.yml`, sọ asọye laini `- ./data:/app/data` ki o ṣe asọye `- omniroute-data:/app/data` yiyan ni isalẹ rẹ, pẹlu titẹ sii `omniroute-data:` labẹ `volumes:` ipele oke. Ṣe akiyesi pe eyi yipada nibiti data rẹ n gbe:
   - iwọn didun ti a npè ni titun bẹrẹ** ofo** — lori fifi sori ẹrọ ti o wa tẹlẹ, daakọ `./data` sinu rẹ akọkọ, tabi OmniRoute yoo bata bi apẹẹrẹ tuntun;
-  - `bin/snapshot-data.sh` ati `bin/restore-data.sh` read/write `./data` lori agbalejo taara, nitorinaa wọn kii yoo rii awọn akoonu iwọn didun ti a darukọ ayafi ti o ba ṣe afẹyinti lọtọ, fun apẹẹrẹ:
+  - `bin/snapshot-data.sh` ati `bin/restore-data.sh` ṣiṣẹ lori itọsọna ti agbalejo, nitorinaa wọn ko rii iwọn didun ti a npè ni. Ṣe afẹyinti ni lọtọ, fun apẹẹrẹ:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -298,11 +324,11 @@ O jẹ a** funfun agbegbe ara-ogun** ti ngbe — ohun ti o rọrun julọ ti o j
 Ṣaaju ki o to ṣafihan kọja loopback:
 
 - [ ] `REQUIRE_API_KEY=true` ninu `.env`
-- [ ] Ọrọigbaniwọle iwọle Dasibodu ti a ṣeto sinu oluṣeto wiwọ si agbara, iye alailẹgbẹ
-- [ ] `APP_BIND_HOST` fi silẹ ni `127.0.0.1` _ayafi_ lẹhin aṣoju ti o fi agbara mulẹ
+- [ ] Ọrọ igbaniwọle iwọle Dasibodu ti a ṣeto sinu oluṣeto lori wiwọ si iye to lagbara, alailẹgbẹ
+- [ ] `APP_BIND_HOST` fi silẹ ni `127.0.0.1` _ayafi_ lẹhin aṣoju-ifọwọsi aṣoju
 - [ ] TLS fopin si nipasẹ Caddy/Traefik/Cloudflare ni iwaju (ma ṣe pẹtẹlẹ HTTP lori WAN)
-- [ ] Redis ko ṣe atẹjade si agbalejo (olugbalejo funrararẹ ti fi agbara mu eyi tẹlẹ)
-- [ ] iwọn `./data` ṣe afẹyinti nigbagbogbo (`bin/snapshot-data.sh`)
+- [ ] Redis ko ṣe atẹjade si agbalejo (olugbalejo ti ara ẹni ti fi agbara mu eyi tẹlẹ)
+- [ ] `./data` ṣe afẹyinti nigbagbogbo, pẹlu bọtini fifi ẹnọ kọ nkan (wo [Data, awọn afẹyinti, ati awọn atunto](#data-backups-and-resets) )
 - [ ] Awọn bọtini olupese yiyi fun eto imulo ti olupese
 
 Fun titobi ipese-pq / aworan / iwọn iṣayẹwo igbẹkẹle, wo [SECURITY.md](../../SECURITY.md) ati [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
@@ -311,7 +337,7 @@ Fun titobi ipese-pq / aworan / iwọn iṣayẹwo igbẹkẹle, wo [SECURITY.md]
 
 ## Jẹmọ
 
-- [Docker Itọsọna](../guides/DOCKER_GUIDE.md) — profaili, Caddy HTTPS, tunnels, aworan afi
+- [Docker Itọsọna](../guides/DOCKER_GUIDE.md) — awọn profaili, Caddy HTTPS, tunnels, aworan afi
 - [Ibẹrẹ kiakia](./QUICK-START.md) — ọna iṣẹju 3 fun awọn olumulo akoko akọkọ
 - Awọn olupese [Itọsọna Tiers ọfẹ](./FREE-TIERS-GUIDE.md) — 79 pẹlu iraye si ọfẹ
 - [Awọn olupese Itọsọna](./PROVIDERS-GUIDE.md) — sisopọ ati atunto awọn olupese

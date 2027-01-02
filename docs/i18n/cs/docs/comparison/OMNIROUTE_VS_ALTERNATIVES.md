@@ -19,7 +19,7 @@ Objektivní srovnání funkcí vs populární open-source AI routery.
 | **Tier 1/2/3 záložní (předplatné → levné → zdarma)** |                     ✅ + UI                     |       manuál       |        n/a        |    manuál    |
 | **Komprese tokenu**                                  | 12motorový zásobník (RTK + Caveman + LLMLingua) |       žádný        |       žádný       |    žádný     |
 | **Multimodální generace (speech/music/video)**       |                       ✅                        |         ❌         |     průchozí      |      ❌      |
-| **Vestavěný server MCP**                             |         ✅ 110 nástrojů, 33 zaměřovačů          |         ❌         |        ❌         |      ❌      |
+| **Vestavěný server MCP**                             |              ✅ s rozsahy na klíč               |         ❌         |        ❌         |      ❌      |
 | **protokol A2A**                                     |                 dovednosti ✅ 6                 |         ❌         |        ❌         |      ❌      |
 | **Paměť (FTS5 + vektor)**                            |                       ✅                        |         ❌         |        ❌         |      ❌      |
 | **Zábradlí (PII, injekce, vidění)**                  |                       ✅                        |      částečný      |        ❌         | ✅ zaplaceno |
@@ -40,9 +40,9 @@ Objektivní srovnání funkcí vs populární open-source AI routery.
 
 - Jste self-hostitel a chcete** maximální pokrytí poskytovatelem** (590 poskytovatelů, 79 s volným přístupem)
 - Potřebujete a** vestavěný server MCP** (nástroje LLM, paměť, dovednosti vystavené jako nástroje)
-- Potřebujete** protokol A2A** pro pracovní postupy mezi agenty
+- potřebuješ** protokol A2A** pro pracovní postupy agent-agent
 - chcete** tajnost otisků prstů** (JA3/JA4), aby se zabránilo detekci proti proudu CAPTCHAs
-- Potřebujete** podnikové funkce** (zábradlí, evals, audit trail) bez účtu SaaS
+- potřebuješ** podnikové funkce** (zábradlí, evals, audit trail) bez účtu SaaS
 
 ## Kdy zvolit LiteLLM
 

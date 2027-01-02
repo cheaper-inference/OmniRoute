@@ -85,23 +85,25 @@ Jenereta huhifadhi maudhui yaliyo kati ya `<!-- skill:custom-start -->` na `<!--
 
 ---
 
-## Ugunduzi wa REST API
+## REST API Ugunduzi
 
-| Endpoint                     | Mbinu | Maelezo                                                                | Uthibitishaji |
-| :--------------------------- | :---- | :--------------------------------------------------------------------- | :------------ |
-| `/api/agent-skills`          | GET   | Orodhesha katalogi (`?category=api\|cli\|config&area=<area>` ni hiari) | hakuna        |
-| `/api/agent-skills/{id}`     | GET   | Pata metadata ya ujuzi mmoja                                           | hakuna        |
-| `/api/agent-skills/{id}/raw` | GET   | Pakua SKILL.md kama `text/markdown`                                    | hakuna        |
-| `/api/agent-skills/coverage` | GET   | Takwimu za ufunikaji (idadi ya faili za SKILL.md zilizopo)             | hakuna        |
-| `/api/agent-skills/generate` | POST  | Anzisha jenereta (dryRun/prune/onlyIds)                                | usimamizi     |
+| Mwisho                       | Mbinu | Maelezo                                                              | Auth      |
+| :--------------------------- | :---- | :------------------------------------------------------------------- | :-------- |
+| `/api/agent-skills`          | GET   | Orodha ya orodha (ya hiari `?category=api\|cli\|config&area=<area>`) | usimamizi |
+| `/api/agent-skills/{id}`     | GET   | Pata metadata ya ustadi mmoja                                        | usimamizi |
+| `/api/agent-skills/{id}/raw` | GET   | Leta SKILL.md kama `text/markdown`                                   | usimamizi |
+| `/api/agent-skills/coverage` | GET   | Takwimu za huduma (ni faili ngapi SKILL.md )                         | usimamizi |
+| `/api/agent-skills/generate` | POST  | Jenereta ya kuchochea (dryRun/prune/onlyIds)                         | usimamizi |
 
-Mfano — orodhesha ujuzi wote wa API:
+Wakati kuingia kwenye dashibodi kumezimwa, njia nne GET zimefunguliwa na `generate` bado inahitaji uthibitishaji. Wakati kuingia kumewashwa, ongeza `-H "Authorization: Bearer YOUR_KEY"` kwa mifano ya `GET /api/agent-skills` kwenye mwongozo huu, na kitufe cha API ambacho kina upeo wa `manage`. Mfano wa GitHub hauitaji ufunguo. Tuma ufunguo kwa mashine nyingine zaidi ya HTTPS.
+
+Mfano — orodhesha ujuzi wote API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Mfano — pakua SKILL.md moja:
+Mfano — leta SKILL.md moja :
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Tazama [A2A-SERVER.md](./A2A-SERVER.md) kwa maelezo ya itifaki.
 
 ### Ujuzi wa API (23)
 
-| ID                     | Eneo               | Sehemu ya Kuingia                      |
-| :--------------------- | :----------------- | :------------------------------------- |
-| `omni-auth`            | mwandishi          | Auth + kikao cha usimamizi             |
-| `omni-providers`       | watoa huduma       | Usimamizi wa uunganisho wa mtoaji      |
-| `omni-models`          | mifano             | Katalogi ya mfano na uwezo             |
-| `omni-combos-routing`  | combos-routing     | Mikakati ya uelekezaji wa Combo        |
-| `omni-api-keys`        | funguo za api      | API usimamizi muhimu                   |
-| `omni-usage-logs`      | magogo ya matumizi | Kumbukumbu za matumizi na gharama      |
-| `omni-budget`          | bajeti             | Walinzi wa bajeti                      |
-| `omni-settings`        | mipangilio         | Mipangilio ya kimataifa                |
-| `omni-proxies`         | wakala             | Usimamizi wa bwawa la wakala           |
-| `omni-cache`           | akiba              | Semantic + kache ya haraka             |
-| `omni-compression`     | mgandamizo         | Injini za ukandamizaji wa muktadha     |
-| `omni-context-rtk`     | muktadha-rtk       | RTK compression                        |
-| `omni-resilience`      | uthabiti           | Wavunjaji wa mzunguko + baridi         |
-| `omni-cli-tools`       | cli-zana           | CLI REST wakala                        |
-| `omni-tunnels`         | vichuguu           | Usimamizi wa handaki                   |
-| `omni-sync-cloud`      | kusawazisha-wingu  | Usawazishaji wa wingu                  |
-| `omni-db-backups`      | db-chelezo         | Hifadhi hifadhidata                    |
-| `omni-webhooks`        | vijiti vya wavuti  | Mtangazaji wa tukio la Webhook         |
-| `omni-mcp`             | mcp                | seva ya MCP (zana 110, usafirishaji 3) |
-| `omni-agents-a2a`      | agents-a2a         | itifaki ya wakala A2A                  |
-| `omni-version-manager` | meneja wa toleo    | Toleo na usimamizi wa sasisho          |
-| `omni-inference`       | makisio            | Maoni ya moja kwa moja / kukamilika    |
+| ID                     | Eneo               | Sehemu ya Kuingia                         |
+| :--------------------- | :----------------- | :---------------------------------------- |
+| `omni-auth`            | mwandishi          | Auth + kikao cha usimamizi                |
+| `omni-providers`       | watoa huduma       | Usimamizi wa uunganisho wa mtoaji         |
+| `omni-models`          | mifano             | Katalogi ya mfano na uwezo                |
+| `omni-combos-routing`  | combos-routing     | Mikakati ya uelekezaji wa Combo           |
+| `omni-api-keys`        | funguo za api      | API usimamizi muhimu                      |
+| `omni-usage-logs`      | magogo ya matumizi | Kumbukumbu za matumizi na gharama         |
+| `omni-budget`          | bajeti             | Walinzi wa bajeti                         |
+| `omni-settings`        | mipangilio         | Mipangilio ya kimataifa                   |
+| `omni-proxies`         | wakala             | Usimamizi wa bwawa la wakala              |
+| `omni-cache`           | akiba              | Semantic + kache ya haraka                |
+| `omni-compression`     | mgandamizo         | Injini za ukandamizaji wa muktadha        |
+| `omni-context-rtk`     | muktadha-rtk       | RTK compression                           |
+| `omni-resilience`      | uthabiti           | Wavunjaji wa mzunguko + baridi            |
+| `omni-cli-tools`       | cli-zana           | CLI REST wakala                           |
+| `omni-tunnels`         | vichuguu           | Usimamizi wa handaki                      |
+| `omni-sync-cloud`      | kusawazisha-wingu  | Usawazishaji wa wingu                     |
+| `omni-db-backups`      | db-chelezo         | Hifadhi hifadhidata                       |
+| `omni-webhooks`        | vijiti vya wavuti  | Mtangazaji wa tukio la Webhook            |
+| `omni-mcp`             | mcp                | seva ya MCP (stdio, SSE, mkondo wa HTTP ) |
+| `omni-agents-a2a`      | agents-a2a         | itifaki ya wakala A2A                     |
+| `omni-version-manager` | meneja wa toleo    | Toleo na usimamizi wa sasisho             |
+| `omni-inference`       | makisio            | Maoni ya moja kwa moja / kukamilika       |
 
 ### Ujuzi wa CLI (21)
 
@@ -212,10 +214,10 @@ Tazama [A2A-SERVER.md](./A2A-SERVER.md) kwa maelezo ya itifaki.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Ugunduzi kupitia MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

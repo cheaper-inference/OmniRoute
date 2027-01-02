@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`، `--context` و `--api-key` گزینه های `omniroute` هستند. آنها را دوباره در دستور خود اعلام نکنید: آنها را از `cmd.optsWithGlobals()` مانند بالا بخوانید.
+
 ## API زمینهٔ افزونه
 
 شیء `ctx` که به `register(program, ctx)` ارسال میشود:
@@ -83,9 +85,9 @@ export function register(program, ctx) {
 | ---------------------------- | ---------------- | ---------------------------------------------------------- |
 | `ctx.apiFetch(path, opts)`   | `async function` | درخواست احراز هویتشده به سرور OmniRoute                    |
 | `ctx.emit(data, opts)`       | `function`       | خروجی در قالب table/json/jsonl/csv بر اساس پرچم `--output` |
-| `ctx.t(key)`                 | `async function` | جستوجوی ترجمهٔ i18n                                        |
+| `ctx.t(key)`                 | `async function` | جستوجوی ترجمهٔ i18n                                         |
 | `ctx.withSpinner(label, fn)` | `async function` | اجرای تابع ناهمگام `fn` همراه با نشانگر چرخان ora          |
-| `ctx.baseUrl`                | `string`         | URL پایهٔ نهاییشده                                         |
+| `ctx.baseUrl`                | `string`         | URL پایهٔ نهاییشده                                          |
 | `ctx.apiKey`                 | `string \| null` | کلید API، در صورت ارائه                                    |
 
 ## کشف

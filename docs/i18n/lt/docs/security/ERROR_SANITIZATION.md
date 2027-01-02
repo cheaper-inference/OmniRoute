@@ -129,43 +129,44 @@ const safe = String(err).split("\n")[0];
 į klaidų pranešimus. Valymo funkcija pašalina absoliučiuosius kelius kaip papildomą apsaugos lygį, tačiau iškviečiantis kodas pirmiausia neturi
 kurti infrastruktūros topologiją atskleidžiančių pranešimų.
 
-## Aprėptis CI aplinkoje
+## Aprėptis CI
 
-`tests/unit/error-message-sanitization.test.ts` užtikrina:
+`tests/unit/error-message-sanitization.test.ts` įgyvendina:
 
-- Kiekvienas maršrutas, esantis `/api/model-combo-mappings/*`, 4xx/5xx atsakymuose grąžina išvalytus turinius.
-- `sanitizeErrorMessage` pašalina kelių eilučių dėklo pėdsakus.
-- `sanitizeErrorMessage` pakeičia absoliučiuosius POSIX ir Windows kelius į `<path>`.
-- `sanitizeErrorMessage` saugiai apdoroja `null` / `undefined` / `Error` egzempliorių įvestis.
-- `buildErrorBody` savo `message` lauke niekada neatskleidžia dėklo pėdsakų.
+- Kiekvienas maršrutas pagal `/api/model-combo-mappings/*` grąžina dezinfekuotus kūnus 4xx/5xx.
+- `sanitizeErrorMessage` juostelės kelių eilučių kamino pėdsakus.
+- `sanitizeErrorMessage` pakeičia POSIX ir Windows absoliučiuosius kelius `<path>`.
+- `sanitizeErrorMessage` saugiai tvarko `null`/`undefined`/`Error` egzempliorių įvestis.
+- `buildErrorBody` niekada neatskleidžia krūvos pėdsakų savo `message` lauke.
 
-Pridėdami naują maršrutą ar vykdyklę, nukopijuokite teiginių šabloną iš šio failo. Aprėpties barjeras (`npm run test:coverage`) reikalauja ≥60 % sakinių / eilučių / funkcijų / šakų aprėpties — klaidų scenarijai privalo būti aprėpti.
+Pridėdami naują maršrutą arba vykdytoją, nukopijuokite tvirtinimo šabloną iš šio failo. Aprėpties vartai (`npm run test:coverage`) užtikrina ≥ 60 % statements/lines/functions/branches — klaidų keliai turi būti padengti.
 
-### Statinis barjeras: `npm run check:error-helper`
+### Statiniai vartai: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` nuskaito `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` ir kiekvieną `src/app/api/**/route.ts`, ieškodamas neapdorotos pagautos klaidos (`err.message` / `err.stack`) arba neapdoroto iš aukštesnio lygmens gauto `body.error.message`, patenkančio į klientui skirtą turinį.
+`scripts/check/check-error-helper.mjs` nuskaito `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` ir kiekvieną `src/app/api/**/route.ts` ir ieško neapdorotos užgautos klaidos (`err.message` / `err.stack`) arba neapdoroto prieš srovę `body.error.message` pasiekiančio kliento korpusą.
 
-**Pasitikėjimas taikomas iškvietimui, o ne failui** (G-03, #15159). Anksčiau barjeras praleisdavo visą failą vos aptikęs bet kokį importą iš `utils/error` kelio — failo lygmens išimtis buvo taikoma iškvietimo lygmens pavojui. Vienas teisingas `import { sanitizeErrorMessage }` visam laikui pateisindavo visas kitas duomenų išvesties vietas faile, todėl realus nutekėjimas pateko į leidimą, nors patikra buvo sėkminga. Dabar eilutė laikoma patikima tik tuomet, kai ji iš tiesų nukreipia duomenis per patvirtintą kūrimo funkciją arba valymo priemonę:
+**Pasitikėjimas priklauso nuo skambučių, o ne failų** (G-03, #15159). Vartai praleisdavo visą failą tą akimirką, kai pamatydavo bet kokį importavimą iš `utils/error` kelio — failo apimties išimtis, taikoma skambučių apimties pavojui. Vienas teisingas `import { sanitizeErrorMessage }` visam laikui atleido kas antrą kriauklę faile, todėl tiesioginis nuotėkis buvo išsiųstas žaliai. Dabar linija pasitikima tik tada, kai ji iš tikrųjų nukreipiama per statybininką ar dezinfekavimo priemonę, kuriai taikoma sankcija:
 
-| Eilutės forma                                                                                                                  | Patikima?           |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| iškviečia `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                        | taip                |
-| iškviečia kanoninę kūrimo funkciją, **kurią šis failas importuoja** iš `open-sse/utils/error` arba `src/lib/api/errorResponse` | taip                |
-| patvirtinta kūrimo funkcija iškviečiama **per kelias eilutes**, todėl `message:` laukas yra vėlesnėje eilutėje                 | taip                |
-| iškviečia faile apibrėžtą `function errorResponse(...)`, kurios pačios turinys atlieka valymą                                  | taip                |
-| perduoda `err.message` / `err.stack` bet kur kitur                                                                             | **ne — pažeidimas** |
+| Linijos forma                                                                                                         | Patikimas?            |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| skambina `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                | taip                  |
+| vadina kanoninį statytoją** kad šis failas importuojamas** iš `open-sse/utils/error` arba `src/lib/api/errorResponse` | taip                  |
+| iškviečiamas sankcionuotas statybininkas** kelių eilučių** , todėl `message:` laukas yra vėlesnėje eilutėje           | taip                  |
+| vadina failą vietiniu `function errorResponse(...)`, kurio kūnas dezinfekuojamas                                      | taip                  |
+| persiunčia `err.message` / `err.stack` bet kur kitur                                                                  | **jokio — pažeidimo** |
 
 Verta žinoti dvi pasekmes:
 
-- `errorResponse` importavimas nesuteikia _visuotinio_ pasitikėjimo. Failas, apibrėžiantis savo `errorResponse`, vis tiek pažymimas iškvietimo vietoje, nes barjeras pasitikėjimą nustato pagal simbolį, o ne pagal failą. Tas pats taikoma `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`, po kurio eina `error: body.error.message`, yra **išvalytas** šablonas, naudojamas `*-fetch.ts` vykdyklėse, todėl jis nėra žymimas.
+- `errorResponse` importavimas _nėra_ visiškas pasitikėjimas. Failas, apibrėžiantis savo `errorResponse` vis tiek pažymimas skambučio vietoje, nes vartai nustato pasitikėjimą pagal simbolį, o ne pagal failą. Tas pats pasakytina ir apie `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ir `error: body.error.message` yra** dezinfekuoti** idioma, naudojama `*-fetch.ts` vykdytojams ir nėra pažymėta.
 
-Atsižvelgiama į abu patvirtintų kūrimo funkcijų modulius: `open-sse/utils/error.ts` ir `src/lib/api/errorResponse.ts`. Antrąjį naudoja maždaug 54 maršrutų apdorojimo funkcijos už `open-sse` ribų, ir jis išvalo abiejų savo eksportuojamų elementų duomenis.
+Skaičiuojami abu sankcionuoti konstruktoriaus moduliai: `open-sse/utils/error.ts` ir `src/lib/api/errorResponse.ts`. Antrasis yra tai, ką naudoja ~ 54 maršrutų tvarkytojai, esantys už `open-sse` ribų, ir jis dezinfekuoja abu savo eksportus.
 
-Dvi formos, kurios **nėra** pažeidimai, nors barjeras anksčiau jas nurodydavo kaip nutekėjimus:
+Dvi formos, kurios yra** ne** pažeidimai, apie kuriuos „gate“ kadaise buvo pranešta kaip apie nutekėjimą:
 
-- neapdorota klaida **audito įraše** — `saveCallLog({ error: err.message })`, `logToolCall(...)` arba žurnalo funkcija, kuri pirmiausia priima pranešimą (`log.error("BATCHES", "sweep failed", { error: err.message })`). Tolesnėse eilutėse esantis klientui skirtas atsakymas gali būti statinis `buildErrorBody`.
-- **kelių eilučių** patvirtintos kūrimo funkcijos iškvietimas, kurio `message:` lauke apskritai nenurodyta jokia kūrimo funkcija:
+- neapdorota klaida viduje** audito eilutė** — `saveCallLog({ error: err.message })`, `logToolCall(...)` arba registratorius, kuris pirmiausia priima pranešimą (`log.error("BATCHES", "sweep failed", { error: err.message })`). Klientui skirtas atsakymas kitose eilutėse gali būti statinis `buildErrorBody`.
+- a** kelių eilučių** sankcionuotas statybininko iškvietimas, kur `message:` lauke iš viso nenurodomas joks statybininkas:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Dvi formos, kurios **nėra** pažeidimai, nors barjeras anksčiau jas nurodydavo
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` įšaldo jau egzistuojančius pažeidimus, kad barjeras blokuotų tik _naujus_. `assertNoStale` automatiškai pašalina įrašą, kai jo pažeidimas ištaisomas, todėl įšaldytas sąrašas negali sustabarėti. Regresijos apsaugos: `tests/unit/check-error-helper.test.ts` ir `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` užšaldo jau esamus pažeidimus, todėl vartai blokuoja tik _naujus_. `assertNoStale` automatiškai pašalina įrašą, kai jo pažeidimas yra ištaisytas, todėl užšalimas negali sukaulėti. Regresijos apsauga: `tests/unit/check-error-helper.test.ts` ir `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Susijusios kontrolės priemonės
 

@@ -405,24 +405,26 @@ Các chuyển đổi phổ biến:
 
 ---
 
-## Máy chủ MCP
+## máy chủ MCP
 
-`open-sse/mcp-server/` triển khai máy chủ **Model Context Protocol**:
+`open-sse/mcp-server/` thực hiện** Giao thức bối cảnh mô hình** máy chủ:
 
-- **110 công cụ** (quản lý nhà cung cấp, tổ hợp, bộ nhớ, bộ nhớ đệm, nén, proxy, kỹ năng, trò chơi hóa, plugin, Notion, Obsidian, kho ngữ liệu cục bộ)
-- **3 phương thức truyền tải**: stdio, SSE, Streamable HTTP
-- **33 phạm vi** để phân quyền chi tiết
+- **Công cụ** (quản lý nhà cung cấp, combo, bộ nhớ, bộ đệm, nén, proxy, kỹ năng, gamification, plugin, Notion, Obsidian, kho dữ liệu cục bộ)
+- **3 vận chuyển** : stdio, SSE, HTTP có thể phát trực tuyến
+- **Phạm vi** để được cấp phép chi tiết
+
+[MCP-SERVER.md](MCP-SERVER.md) có số lượng công cụ hiện tại.
 
 ### Đăng ký công cụ
 
-Các công cụ được đăng ký dưới dạng tệp độc lập trong `open-sse/mcp-server/tools/`, mỗi tệp xuất ra tên, schema, trình xử lý và phạm vi:
+Các công cụ được đăng ký dưới dạng tệp độc lập trong `open-sse/mcp-server/tools/`, mỗi tệp xuất một tên, lược đồ, trình xử lý và phạm vi:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Lấy ảnh chụp nhanh về tình trạng hệ thống",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Các phương thức truyền tải
+### Vận chuyển
 
 ```ts
-// stdio (sử dụng qua CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (truyền phát dựa trên HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP hiện đại)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Phân quyền
+### Ủy quyền
 
-Mọi lệnh gọi công cụ đều trải qua quá trình kiểm tra phạm vi (`open-sse/mcp-server/auth/`):
+Mọi lệnh gọi công cụ đều trải qua kiểm tra phạm vi (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Không đủ phạm vi quyền hạn");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -490,7 +492,7 @@ Bộ biến đổi này xử lý:
 
 | Tài liệu                        | Mục đích                                                  |
 | ------------------------------- | --------------------------------------------------------- |
-| `providerRegistry.ts`           | Đăng ký mô hình trò chuyện trên danh mục nhà cung cấp 590 |
+| `providerRegistry.ts`           | Đăng ký mô hình trò chuyện trên danh mục 590 nhà cung cấp |
 | `providerModels.ts`             | Bí danh mô hình, ánh xạ định dạng                         |
 | `constants.ts`                  | Thời gian chờ, giới hạn, mã trạng thái                    |
 | `defaultThinkingSignature.ts`   | Chữ ký tư duy Claude mặc định                             |

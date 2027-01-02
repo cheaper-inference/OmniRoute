@@ -30,37 +30,29 @@ OmniRoute میتواند به یک فضای کاری **Notion** بهعنوان *
   `NotionTimeoutError`.
 - **پاکسازی پیامها** که پیش از نمایش، قطعههای شبیه به ردپای پشته را حذف میکند.
 
-## راهاندازی
+## راه اندازی
 
-برای توکن Notion **هیچ متغیر محیطیای وجود ندارد** — این توکن از طریق
-`src/lib/db/notion.ts` در جدول SQLite با نام `key_value` (فضای نام `notion`، کلید
-`integration_token`) ذخیره میشود. آن را از زبانه **Context Sources** در داشبورد Endpoint
-(`NotionSourceCard` در کنار `ObsidianSourceCard`) یا از طریق API تنظیمات REST پیکربندی کنید.
+وجود دارد** بدون متغیر محیطی** برای رمز Notion — در جدول SQLite `key_value` (فضای نام `notion`، کلید `integration_token`) از طریق `src/lib/db/notion.ts` ذخیره میشود. پیکربندی آن را از** منابع زمینه** برگه داشبورد Endpoint (`ObsidianSourceCard` برادر `NotionSourceCard`)، یا از طریق تنظیمات REST API.
 
 > [!NOTE]
-> این توکن، یک **توکن یکپارچهسازی داخلی Notion** است. یک یکپارچهسازی در
-> <https://www.notion.com/my-integrations> ایجاد کنید، سپس صفحات/پایگاههای دادهای را که میخواهید
-> OmniRoute به آنها دسترسی داشته باشد با آن یکپارچهسازی به اشتراک بگذارید (مدل مجوزدهی Notion
-> مبتنی بر اشتراکگذاری است، نه کل فضای کاری).
+> نشانه یک است** رمز ادغام داخلی Notion** . یک ادغام در <https://www.notion.com/my-integrations> ایجاد کنید، سپس pages/databases را که میخواهید OmniRoute به آن دسترسی داشته باشد را با آن ادغام به اشتراک بگذارید (مدل مجوز Notion مبتنی بر اشتراک است، نه در فضای کار).
 
-### پیکربندی از طریق REST
+### از طریق REST پیکربندی کنید
 
 ```bash
-# ذخیره و اعتبارسنجی توکن یکپارچهسازی (POST با اجرای یک جستوجوی آزمایشی اعتبارسنجی میکند)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# بررسی وضعیت اتصال
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# قطع اتصال (توکن ذخیرهشده را پاک میکند)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-هر سه متد به احراز هویت داشبورد (`isAuthenticated`) نیاز دارند. در `POST`،
-OmniRoute توکن را ذخیره میکند و بلافاصله یک جستوجوی آزمایشی با ۱ نتیجه اجرا میکند؛ اگر Notion
-یک شیء خطا بازگرداند، توکن پاک میشود و فراخوانی با `400` شکست میخورد.
+هر سه روش نیاز به احراز هویت داشبورد (`isAuthenticated`) دارند. در `POST`، OmniRoute ابتدا یک جستجوی آزمایشی 1 نتیجهای را با توکن جدید اجرا میکند. اگر Notion آن را رد کند، یا نتوان به آن دسترسی پیدا کرد، تماس با `400` ناموفق میشود و توکن ذخیره شده در جای خود باقی میماند. سپس یک نشانه معتبر جایگزین رمز ذخیره شده می شود. اگر نتوان آن را ذخیره کرد، تماس با `500` ناموفق است.
 
 ## ابزار MCP (6)
 

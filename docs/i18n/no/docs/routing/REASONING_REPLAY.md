@@ -36,11 +36,11 @@ Turn N+1 (client sends follow-up):
   → upstream sees consistent history → no 400
 ```
 
-Opptak skjer i `open-sse/handlers/chatCore.ts` (to steder, på de to `cacheReasoningFromAssistantMessage` -anropsstedene). Replay skjer i `open-sse/translator/index.ts` etter skjematvang, men før utsendelse.
+Opptak skjer i `open-sse/handlers/chatCore.ts` (to steder, på de to `cacheReasoningFromAssistantMessage`-anropsstedene). Replay skjer i `open-sse/translator/index.ts` etter skjematvang, men før utsendelse.
 
 Verktøyanropsoppføringer lagres under `buildToolCallCacheKey()`, en sammendrag av forespørselsomfanget, leverandøren og modellen og verktøykallings-IDen, så den samme id-en som brukes av en annen API nøkkel, -sesjon eller -mål velger eller overskriver oppføringen. Omfanget kommer fra `buildReasoningCacheScope()`: API nøkkel-IDen, pluss øktnøkkelen når forespørselen har en. `tool_call_id` kolonnen og dashbordet viser derfor denne sammendraget for disse oppføringene. Capture og replay bruker begge den forespurte provider/model identiteten, før livssyklusaliaser eller normalisering av innsatsvarianter endrer oppstrømsmodellen, slik at begge sider nøkler og validerer den samme oppføringen.
 
-Vanlige (ikke-verktøy-anrop) assistentsvinger tastes annerledes: `buildAssistantMessageCacheKey()` fordøyer øktomfanget, leverandøren og modellen, pluss det normaliserte OpenAI-formattranskripsjonen frem til den svingen, fordi DeepSeek krever resonnementet fra _hver_ forrige sving når `tools` er til stede. For Responses-API-mål (for eksempel `opencode-go/deepseek-v4-flash`, rutet til `/responses`) bærer oppstrømskroppen `input`, ikke `messages`, så `translateRequest()` (`open-sse/translator/index.ts`) rapporterer pivot-transkriptet den fordøyde gjennom et tilbakeringingsalternativ og fangststedene fordøyer det samme transkripsjonen. Responses-replay-passet kjører på OpenAI pivoten for hvert kildeformat, så Anthropic Messages-klienter (Claude → OpenAI → Responses) spilles også på nytt.
+Vanlige (ikke-verktøy-anrop) assistentsvinger tastes annerledes: `buildAssistantMessageCacheKey()` fordøyer øktomfanget, leverandøren og modellen, pluss det normaliserte OpenAI-formattranskripsjonen frem til den svingen, fordi DeepSeek krever resonnementet fra _hver_ forrige sving når `tools` er til stede. For Responses-API-mål (for eksempel `opencode-go/deepseek-v4-flash`, rutet til `/responses`) bærer oppstrømskroppen `input`, ikke `messages`, så `translateRequest()` (`open-sse/translator/index.ts`) rapporterer pivot-transkriptet den fordøyde gjennom et tilbakeringingsalternativ og fangststedene fordøyer det samme transkripsjonen. Responses-replay-passet kjører på OpenAI pivoten for hvert kildeformat, så Anthropic Messages klienter (Claude → OpenAI → Responses) spilles også på nytt.
 
 ## Lagring — Hybrid Minne + SQLite
 
@@ -104,7 +104,8 @@ Replay er aktivert når `requiresReasoningReplay(provider, model)` returnerer `t
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` varianter forblir ekskludert)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -157,11 +158,12 @@ Cachen viser to endepunkter under `src/app/api/cache/reasoning/route.ts`. Begge 
 ## Driftsnotater
 
 - **Opprydding:** `cleanupReasoningCache()` renser utløpte minneoppføringer og kjører `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Helsesjekkarbeidere ringer dette med jevne mellomrom.
-- **Krasjgjenoppretting:** Etter en omstart er minnet tomt, men DB har fortsatt uutløpte oppføringer. Det første oppslaget for en gitt `tool_call_id` er et DB -treff; påfølgende oppslag er minnetreff.
+- **Krasjgjenoppretting:** Etter en omstart er minnet tomt, men DB har fortsatt uutløpte oppføringer. Det første oppslaget for en gitt `tool_call_id` er et DB-treff; påfølgende oppslag er minnetreff.
 - **Oppgraderingsmerknad:** oppføringer vedvarte før provider/model navneområdet endret bruker forrige sammendrag og samsvarer ikke lenger; de forblir i SQLite til deres 2 h TTL utløper og blir deretter ryddet opp.
 - **Ingen resonnement, ingen cache:** `cacheReasoningFromAssistantMessage` returnerer `0` når assistentmeldingen ikke har noe `reasoning_content` / `reasoning` felt, så ikke-tenkende svar koster ingenting.
 - **Skriv er også inngjerdet:** begge kallestedene i `chatCore.ts` (ikke-streaming og streaming) kaller bare `cacheReasoningFromAssistantMessage()` når `requiresReasoningReplay(provider, model)` er `true` — det samme predikatet som lesesiden sjekker. Installasjoner som aldri berører en replay-leverandør slutter å betale for skrivingen, indeksoppdateringen og try/catch for hvert resonnementbærende svar.
-- **Ikke-strenge leverandører:** Når `requiresReasoningReplay` er `false` og målformatet er OpenAI, oversetteren** strimler** ethvert `reasoning_content` felt fra utgående meldinger — OpenAI Chatfullføringer godtar det ikke.
+- **Ikke-strenge leverandører:** Når `requiresReasoningReplay` er `false` og målformatet er OpenAI, oversetteren** strimler** ethvert `reasoning_content` felt fra utgående meldinger — OpenAI Chat Completions godtar det ikke.
+- **Qwen4 opportunistisk bevaring:** Qwen4s `preserve_thinking` standard er på, og NVIDIA/Inferway aksepterer `reasoning_content` ekkoet tilbake ved oppfølgingsverktøysvinger. Disse modellene beholder ekte client/translated eller fanget resonnement på verktøyhistorikk i OpenAI-format og spiller av bufret tenkning på Claude-målverktøyhistorikk, mens `-nothink` varianter forblir ekskluderte og ikke-strenge verter ikke mottar noen syntetisk plassholder på en cache-miss for noen av målformatene.
 
 ## Muse Opaque-Reasoning Eierskap
 
