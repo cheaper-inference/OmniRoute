@@ -226,6 +226,10 @@ const EMBEDDED_DEFAULTS = {
     17, 17, 12, 74, 69, 69, 6, 84, 14, 18, 95, 69, 83, 90, 6, 93, 95, 68, 91, 31, 90, 4, 93, 0, 6,
     76, 11, 6, 12, 74, 26, 84, 26, 30, 11, 27, 17, 0, 27, 0, 0, 67, 4, 91, 1, 3, 4,
   ],
+  // Alibaba Cloud Model Studio CLI (modelstudioai/cli) — public OAuth client ids (PKCE, no secret)
+  // of the international and the China console login.
+  model_studio_intl_id: [91, 92, 94, 91, 65, 89, 76, 70, 92, 24, 68, 69, 80, 95, 80, 82, 21, 66, 3],
+  model_studio_cn_id: [91, 93, 94, 88, 75, 90, 77, 65, 92, 24, 68, 69, 80, 95, 81, 80, 27, 78, 0],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;

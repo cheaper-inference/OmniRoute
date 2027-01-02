@@ -2,11 +2,11 @@
  * usage/qwen-token-plan.ts — Qwen Cloud / Alibaba Model Studio personal Token Plan
  * usage leaf (issue #9603).
  *
- * Delegates to qwenTokenPlanQuotaFetcher (cookie-authenticated console gateway) and
- * shapes the 5-hour / weekly / monthly windows into the standard usage response. The
- * inference API key cannot read this quota — the connection needs a console session
- * cookie in providerSpecificData (qwenCloudCookie / alibabaConsoleCookie / cookie)
- * or the QWEN_CLOUD_COOKIE env var.
+ * Delegates to qwenTokenPlanQuotaFetcher (console gateway) and shapes the 5-hour / weekly /
+ * monthly windows into the standard usage response. The inference API key cannot read this
+ * quota — the connection needs a console login (qwenTokenPlanLogin.ts), or a console session
+ * cookie in providerSpecificData (qwenCloudCookie / alibabaConsoleCookie / cookie) or in the
+ * QWEN_CLOUD_COOKIE env var.
  */
 
 import {
@@ -54,19 +54,11 @@ export async function getQwenTokenPlanUsage(
     });
 
     if (!quota) {
-      // The plan is sold through two consoles. Each one has its own portal, gateway host and login
-      // ticket, and the fetcher reads the console from the ticket in the cookie.
       return {
         message:
-          "Qwen (Alibaba) Token Plan connected. Quota needs a console session cookie — the inference " +
-          "API key cannot read it. Log in to the console where you bought the plan: F12 › " +
-          "Network, reload, filter by api.json and copy the whole Cookie value from Request " +
-          "Headers. At modelstudio.console.alibabacloud.com, take it from a request to " +
-          "bailian-singapore-cs.alibabacloud.com (it contains login_aliyunid_ticket). At " +
-          "home.qwencloud.com, take it from a request to cs-data.qwencloud.com (it contains " +
-          "login_qwencloud_ticket). Paste it into the connection's " +
-          "'Qwen / Model Studio console cookie' field, or set QWEN_CLOUD_COOKIE. " +
-          "The cookie expires with the browser session — re-paste it when this message returns.",
+          "The API key cannot read the quota of this plan. Log in on the provider page with the " +
+          "account that bought it. If you already did, the login has ended or the console does " +
+          "not answer right now.",
       };
     }
 

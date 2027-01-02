@@ -121,6 +121,20 @@ OmniRoute. Wan and HappyHorse entries belong to the separate image and video gen
 The plan is for interactive use in coding tools. Its terms exclude scripts, batch jobs and
 application backends.
 
+### Quota of the personal Token Plan
+
+The inference API key cannot read the quota of a personal plan. "Log in for quota" on the connection
+opens the login page of Alibaba Cloud (the international site for Singapore, the China site for
+Beijing). After the login, `open-sse/services/modelStudioConsole.ts` exchanges the code for a token
+pair, as the official Model Studio CLI does, and `open-sse/services/qwenTokenPlanLogin.ts` renews it
+when it ends. The tokens are encrypted on the connection and used for the usage, tier limits and
+subscription of the plan only.
+
+The login page sends the browser back to `127.0.0.1`. When OmniRoute runs on another machine, the
+operator pastes the address of that page into the login window. A console cookie in the connection
+settings or `QWEN_CLOUD_COOKIE` still works, and is read when no login answers. It ends with the
+browser session.
+
 The regular Qwen Cloud chat catalog is intentionally narrower than the full live text response. Its
 maintained allowlist lives in `open-sse/config/providers/registry/qwen-cloud/index.ts`; live
 discovery only returns IDs present in both the upstream response and that registry list.

@@ -1200,6 +1200,7 @@ export default function EditConnectionModal({
           onChange={(patch) => setFormData({ ...formData, ...patch })}
           t={t}
           editMode
+          connectionId={connection?.id}
         />
         {isAntigravityFamily && (
           <Card.Section className="flex flex-col gap-4">

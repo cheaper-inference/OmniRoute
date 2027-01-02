@@ -13,6 +13,19 @@ import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 /** Providers whose quota lives behind the Qwen/Model Studio console gateway (#9603). */
 export const QWEN_TOKEN_PLAN_PROVIDERS = new Set(["qwen-cloud-token-plan"]);
 
+/**
+ * The plan is sold through two consoles. Each one has its own portal, gateway host and login ticket,
+ * and the quota reader takes the console from the ticket in the cookie.
+ */
+export const qwenCloudCookieHint = (isEdit: boolean) =>
+  (isEdit ? "Leave blank to keep the stored cookie. " : "") +
+  "Copy it from the console where you bought the plan: log in, press F12 › Network, reload the " +
+  "page, filter by api.json and copy the WHOLE Cookie value from Request Headers. At " +
+  "modelstudio.console.alibabacloud.com, take it from a request to " +
+  "bailian-singapore-cs.alibabacloud.com (it contains login_aliyunid_ticket). At " +
+  "home.qwencloud.com, take it from a request to cs-data.qwencloud.com (it contains " +
+  "login_qwencloud_ticket). It expires with the browser session.";
+
 /** Providers whose quota lives behind the Volcano Engine console gateway. */
 export const VOLCENGINE_PLAN_PROVIDERS = new Set([
   "volcengine-coding-plan",

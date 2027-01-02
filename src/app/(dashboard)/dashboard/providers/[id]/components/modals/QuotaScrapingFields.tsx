@@ -5,12 +5,14 @@ import { Input, Toggle } from "@/shared/components";
 import { MISTRAL_PROVIDERS } from "@/lib/providers/mistralPayAsYouGo";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 import { providerText, type ProviderMessageTranslator } from "../../providerPageHelpers";
+import { TokenPlanQuotaLoginSetting } from "../TokenPlanQuotaLogin";
 
 import {
   assignQuotaScrapingProviderData,
   EMPTY_QUOTA_SCRAPING_FIELDS,
   MUSE_CODE_PROVIDERS,
   QWEN_TOKEN_PLAN_PROVIDERS,
+  qwenCloudCookieHint,
   storedQuotaScrapingFields,
   VOLCENGINE_PLAN_PROVIDERS,
   XIAOMI_MIMO_PROVIDERS,
@@ -27,6 +29,8 @@ type QuotaScrapingFieldsProps = {
   onChange: (patch: Partial<QuotaScrapingFieldValues>) => void;
   t: ProviderMessageTranslator;
   editMode?: boolean;
+  /** Set for a saved connection. */
+  connectionId?: string;
 };
 
 export default function QuotaScrapingFields(props: QuotaScrapingFieldsProps) {
@@ -145,6 +149,7 @@ function ConsoleSessionQuotaFields({
   onChange,
   t,
   editMode = false,
+  connectionId,
 }: QuotaScrapingFieldsProps) {
   if (provider === "ollama-cloud") {
     return (
@@ -223,44 +228,42 @@ function ConsoleSessionQuotaFields({
   if (QWEN_TOKEN_PLAN_PROVIDERS.has(provider ?? "")) {
     return (
       <Card.Section className="flex flex-col gap-3">
-        <Input
-          label={providerText(t, "qwenCloudCookieLabel", "Qwen / Model Studio console cookie")}
-          name="qwenCloudCookie"
-          type="password"
-          value={values.qwenCloudCookie}
-          onChange={(e) => onChange({ qwenCloudCookie: e.target.value })}
-          placeholder="cna=...; login_qwencloud_ticket=...; ..."
-          hint={providerText(
-            t,
-            "qwenCloudCookieHint",
-            (editMode ? "Leave blank to keep the stored cookie. " : "") +
-              "Required for Token Plan quota — the inference API key cannot read it. " +
-              "How to get it: open home.qwencloud.com › Billing › Subscription while logged in, " +
-              "press F12 › Network, reload the page, filter by api.json, click any request to " +
-              "cs-data.qwencloud.com, then under Request Headers copy the WHOLE Cookie value " +
-              "(it contains login_qwencloud_ticket). It expires with the browser session — " +
-              "re-paste it when the quota reports an expired session."
-          )}
-          autoComplete="off"
-          spellCheck={false}
-          autoCapitalize="off"
-        />
-        <Input
-          label={providerText(t, "qwenCloudSecTokenLabel", "Qwen console sec_token (optional)")}
-          name="qwenCloudSecToken"
-          type="password"
-          value={values.qwenCloudSecToken}
-          onChange={(e) => onChange({ qwenCloudSecToken: e.target.value })}
-          placeholder="GjRV..."
-          hint={providerText(
-            t,
-            "qwenCloudSecTokenHint",
-            "Optional — resolved automatically from the dashboard. Set it only if quota sync reports a permission error."
-          )}
-          autoComplete="off"
-          spellCheck={false}
-          autoCapitalize="off"
-        />
+        <TokenPlanQuotaLoginSetting connectionId={connectionId} />
+        <details>
+          <summary className="cursor-pointer text-xs text-text-muted">
+            {providerText(t, "quotaLogin.useCookie", "Use a console cookie instead")}
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
+            <Input
+              label={providerText(t, "qwenCloudCookieLabel", "Qwen / Model Studio console cookie")}
+              name="qwenCloudCookie"
+              type="password"
+              value={values.qwenCloudCookie}
+              onChange={(e) => onChange({ qwenCloudCookie: e.target.value })}
+              placeholder="cna=...; login_qwencloud_ticket=...; ..."
+              hint={providerText(t, "qwenCloudCookieHint", qwenCloudCookieHint(editMode))}
+              autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+            <Input
+              label={providerText(t, "qwenCloudSecTokenLabel", "Qwen console sec_token (optional)")}
+              name="qwenCloudSecToken"
+              type="password"
+              value={values.qwenCloudSecToken}
+              onChange={(e) => onChange({ qwenCloudSecToken: e.target.value })}
+              placeholder="GjRV..."
+              hint={providerText(
+                t,
+                "qwenCloudSecTokenHint",
+                "Optional — resolved automatically from the dashboard. Set it only if quota sync reports a permission error."
+              )}
+              autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+          </div>
+        </details>
       </Card.Section>
     );
   }
