@@ -130,3 +130,16 @@ test("missing clientRawRequest → empty endpointPath", () => {
   const r = resolveChatCoreRequestFormat({ ...base, clientRawRequest: null });
   assert.equal(r.endpointPath, "");
 });
+
+test("OpenCode matches its header prefix or user-agent in both header representations", () => {
+  for (const [fields, expected] of [
+    [{ "X-OpenCode-Client": "cli" }, true],
+    [{ "User-Agent": "OpenCode/1" }, true],
+    [{ "X-Client": "OpenCode/1" }, false],
+  ] as const) {
+    for (const headers of [fields, new Headers(fields)]) {
+      const result = resolveChatCoreRequestFormat({ ...base, clientRawRequest: { headers } });
+      assert.equal(result.isOpencodeClient, expected);
+    }
+  }
+});
