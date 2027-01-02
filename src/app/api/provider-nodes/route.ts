@@ -70,7 +70,7 @@ async function registerMoonshotFetchersForCreatedNode(node: {
         baseUrl: typeof node.baseUrl === "string" ? node.baseUrl : null,
       },
     ]);
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn("Moonshot fetcher register after node create skipped:", error);
   }
 }
@@ -113,7 +113,7 @@ export async function GET(request?: Request) {
       total,
       ccCompatibleProviderEnabled: isCcCompatibleProviderEnabled(),
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.log("Error fetching provider nodes:", error);
     return NextResponse.json({ error: "Failed to fetch provider nodes" }, { status: 500 });
   }
@@ -146,7 +146,7 @@ async function createSystemOneNode(
 
 // POST /api/provider-nodes - Create provider node
 export async function POST(request: Request) {
-  let rawBody;
+  let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
@@ -286,7 +286,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: "Invalid provider node type" }, { status: 400 });
-  } catch (error) {
+  } catch (error: unknown) {
     if (isProviderNodeIdConflictError(error)) {
       return createErrorResponse({ status: 409, message: error.message, type: "conflict" });
     }
