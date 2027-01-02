@@ -86,6 +86,8 @@ export function ChatGptUsageLimitNotice() {
   );
 }
 
+export type LocalUsageCounters = Pick<ConnectionLocalUsage, "requests" | "tokens" | "activeDays">;
+
 export function ChatGptUsageSummary({
   limitReached = false,
   usage,
@@ -94,7 +96,7 @@ export function ChatGptUsageSummary({
   onRefresh,
 }: {
   limitReached?: boolean;
-  usage?: ConnectionLocalUsage;
+  usage?: LocalUsageCounters;
   loading?: boolean;
   error?: boolean;
   onRefresh?: () => void;
