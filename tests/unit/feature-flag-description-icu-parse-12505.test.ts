@@ -17,15 +17,25 @@ const messagesDir = join(import.meta.dirname, "../../src/i18n/messages");
  *
  * Same class as #12302 (`ccOnboardingKeyPlaceholder`).
  */
-const localeFiles = readdirSync(messagesDir).filter((f) => f.endsWith(".json"));
+const localeFiles = readdirSync(messagesDir).filter((f: string) => f.endsWith(".json"));
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readDefinitions(file: string): unknown {
+  const parsed: unknown = JSON.parse(readFileSync(join(messagesDir, file), "utf8"));
+  if (!isRecord(parsed) || !isRecord(parsed.featureFlags)) return undefined;
+  return parsed.featureFlags.definitions;
+}
 
 function flatten(node: unknown, prefix: string, out: Map<string, string>): void {
   if (typeof node === "string") {
     out.set(prefix, node);
     return;
   }
-  if (!node || typeof node !== "object" || Array.isArray(node)) return;
-  for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+  if (!isRecord(node)) return;
+  for (const [key, value] of Object.entries(node)) {
     flatten(value, prefix ? `${prefix}.${key}` : key, out);
   }
 }
@@ -35,16 +45,17 @@ test("every featureFlags.definitions message compiles as ICU in every locale", (
 
   const failures: string[] = [];
   for (const file of localeFiles) {
-    const parsed = JSON.parse(readFileSync(join(messagesDir, file), "utf8"));
     const flat = new Map<string, string>();
-    flatten(parsed?.featureFlags?.definitions, "", flat);
+    flatten(readDefinitions(file), "", flat);
 
     for (const [key, value] of flat) {
       try {
         // Compilation is what next-intl does on render; a raw <tag> throws here.
         new IntlMessageFormat(value, "en");
-      } catch (err) {
-        failures.push(`${file} → featureFlags.definitions.${key}: ${(err as Error).message}`);
+      } catch (err: unknown) {
+        failures.push(
+          `${file} → featureFlags.definitions.${key}: ${err instanceof Error ? err.message : String(err)}`
+        );
       }
     }
   }
@@ -54,14 +65,16 @@ test("every featureFlags.definitions message compiles as ICU in every locale", (
 
 test("the OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES path placeholder renders literally", () => {
   for (const file of localeFiles) {
-    const parsed = JSON.parse(readFileSync(join(messagesDir, file), "utf8"));
-    const value = parsed?.featureFlags?.definitions?.OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES
-      ?.description as string | undefined;
+    const definitions = readDefinitions(file);
+    if (!isRecord(definitions)) continue;
+    const profile = definitions.OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES;
+    if (!isRecord(profile)) continue;
+    const value = profile.description;
     if (typeof value !== "string" || !value.includes("settings.json")) continue;
 
-    const rendered = new IntlMessageFormat(value, "en").format() as string;
+    const rendered = new IntlMessageFormat(value, "en").format();
     assert.ok(
-      rendered.includes("<name>"),
+      rendered !== undefined && rendered.includes("<name>"),
       `${file}: the escaped placeholder must render as a literal <name>, got: ${rendered}`
     );
   }
