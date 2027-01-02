@@ -408,8 +408,8 @@ export function buildTwinmindQuery(body: JsonRecord): string {
   const tools = isList(body.tools) && body.tools.length > 0 ? body.tools : null;
   const traffic = messagesHaveTwinmindToolTraffic(messages);
   if (toolChoiceForbidsCalls(body.tool_choice)) {
-    // No catalog and no format to copy. The results of earlier turns stay in the history.
-    if (traffic) return flattenTwinmindMessages(messages);
+    // No catalog and no format to copy. The earlier turns stay in the history.
+    if (tools || traffic) return flattenTwinmindMessages(messages);
   } else if (tools || traffic) {
     const catalog = tools ? formatTwinmindToolDefs(tools) : TOOL_INSTRUCTIONS;
     const history = flattenTwinmindMessages(messages, true);

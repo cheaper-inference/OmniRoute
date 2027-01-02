@@ -49,6 +49,7 @@ import {
 } from "../utils/cursorAgentCliVersion.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { generateToolCallId } from "../translator/helpers/toolCallHelper.ts";
+import { toolChoiceForbidsCalls } from "../translator/webTools.ts";
 import {
   parseComposerToolCalls,
   createStreamingState,
@@ -1413,7 +1414,8 @@ export class CursorExecutor extends BaseExecutor {
       ? openAIToolsToMcpDefs(body.tools as OpenAITool[])
       : undefined;
     const mcpTools = selectCursorBridgeTools(declaredMcpTools, body.tool_choice);
-    const mayCallTools = Boolean(mcpTools?.length);
+    const mayCallTools =
+      Boolean(declaredMcpTools?.length) && !toolChoiceForbidsCalls(body.tool_choice);
     const clientPlatform = inferCursorClientPlatform(messages);
     const todoHistory = extractLatestTodoHistory(messages);
 

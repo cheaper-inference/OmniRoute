@@ -62,6 +62,36 @@ const AFTER_TOOL = [
   ...ASK,
 ];
 
+/** A conversation with no tool call in it yet. */
+const EARLIER_TURNS = [
+  { role: "system", content: "Answer in one line." },
+  { role: "user", content: "My cat is called Mia." },
+  { role: "assistant", content: "Nice name." },
+  ...ASK,
+];
+/** Each `tool_choice` that lets the model call `read_file`. */
+const CHOICES_THAT_ALLOW_A_CALL = [
+  undefined,
+  null,
+  "auto",
+  "required",
+  "any",
+  { type: "auto" },
+  { type: "any" },
+  { type: "required" },
+  { type: "function", function: { name: "read_file" } },
+  { type: "function", name: "read_file" },
+  { type: "tool", name: "read_file" },
+  {
+    type: "allowed_tools",
+    allowed_tools: {
+      mode: "auto",
+      tools: [{ type: "function", function: { name: "read_file" } }],
+    },
+  },
+  { type: "allowed_tools", mode: "auto", tools: [{ type: "function", name: "read_file" }] },
+];
+
 const JWT = `eyJhbGciOiJub25lIn0.${Buffer.from(
   JSON.stringify({ sub: "1", exp: Math.floor(Date.now() / 1000) + 3600 })
 ).toString("base64url")}.x`;
@@ -213,6 +243,17 @@ for (const stream of [true, false]) {
     assert.deepEqual([answer.calls, answer.finish], [["read_file"], "tool_calls"]);
     assert.equal(answer.text, "The page says:\nThat is the example.");
   });
+  for (const choice of CHOICES_THAT_ALLOW_A_CALL) {
+    test(`Cursor, ${mode}, tool_choice ${JSON.stringify(choice)}: both forms are a call`, async () => {
+      const body = { messages: ASK, tools: [TOOL], tool_choice: choice };
+      for (const answer of [
+        await composer(body, stream, [COMPOSER_REPLY]),
+        await narrated(body, stream, [NARRATED_REPLY]),
+      ]) {
+        assert.deepEqual([answer.calls, answer.finish], [["read_file"], "tool_calls"]);
+      }
+    });
+  }
 }
 
 // ─── Antigravity, collected reply ───────────────────────────────────────────
@@ -421,10 +462,18 @@ for (const [provider, ask, block, contract] of [
       assert.match(prompt, /the notes say hello/);
       assert.match(prompt, /Show me the example from the page\./);
     });
-    test(`${provider}, ${mode}, declared tool: the block is a call`, async () => {
-      const { answer, prompt } = await ask({ messages: ASK, tools: [TOOL] }, stream, reply);
-      assert.deepEqual([answer.calls, answer.finish], [["read_file"], "tool_calls"]);
-      assert.match(prompt, contract);
+    test(`${provider}, ${mode}, tool_choice none before any tool turn: the whole conversation is sent`, async () => {
+      const body = { messages: EARLIER_TURNS, tools: [TOOL], tool_choice: "none" };
+      const { prompt } = await ask(body, stream, reply);
+      for (const { content } of EARLIER_TURNS) assert.ok(prompt.includes(content), content);
     });
+    for (const choice of CHOICES_THAT_ALLOW_A_CALL) {
+      test(`${provider}, ${mode}, tool_choice ${JSON.stringify(choice)}: the block is a call`, async () => {
+        const body = { messages: ASK, tools: [TOOL], tool_choice: choice };
+        const { answer, prompt } = await ask(body, stream, reply);
+        assert.deepEqual([answer.calls, answer.finish], [["read_file"], "tool_calls"]);
+        assert.match(prompt, contract);
+      });
+    }
   }
 }
