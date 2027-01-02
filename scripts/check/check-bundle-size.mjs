@@ -42,7 +42,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { isMainModule } from "../lib/is-main-module.mjs";
 import {
   resolveLocalBinEntry,

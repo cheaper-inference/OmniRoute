@@ -27,7 +27,7 @@
 //   - OR an inline `code span` that matches common test-runner patterns
 //     (e.g. "passing", "failed 0", "✓", "PASS", "ok").
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isMainModule } from "../lib/is-main-module.mjs";
