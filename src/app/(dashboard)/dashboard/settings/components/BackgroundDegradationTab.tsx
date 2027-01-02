@@ -1,65 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ScopeChip } from "@omniroute/ui-kit/scope-chip";
 import { Button, Card, Collapsible, Input, ModelSelectField, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
-import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { useTabSettings } from "./useTabSettings";
 
 export default function BackgroundDegradationTab() {
-  const { schedule } = useResetTimeout();
-  const [config, setConfig] = useState({
-    enabled: false,
-    degradationMap: {},
-    detectionPatterns: [],
-    stats: { detected: 0, tokensSaved: 0 },
-  });
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState("");
+  const { config, loading, saving, status, save } = useTabSettings(
+    "/api/settings/background-degradation",
+    {
+      enabled: false,
+      degradationMap: {},
+      detectionPatterns: [],
+      stats: { detected: 0, tokensSaved: 0 },
+    },
+    { toPayload: ({ stats: _stats, ...persistable }) => persistable, useSavedResponse: true }
+  );
   const [newFrom, setNewFrom] = useState("");
   const [newTo, setNewTo] = useState("");
   const [newPattern, setNewPattern] = useState("");
   const t = useTranslations("settings");
-
-  useEffect(() => {
-    fetch("/api/settings/background-degradation")
-      .then((res) => res.json())
-      .then((data) => {
-        setConfig(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
-
-  const save = async (updates) => {
-    const newConfig = { ...config, ...updates };
-    setConfig(newConfig);
-    setSaving(true);
-    setStatus("");
-    try {
-      const { stats, ...persistable } = newConfig;
-      const res = await fetch("/api/settings/background-degradation", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(persistable),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setConfig(data);
-        setStatus("saved");
-        schedule(() => setStatus(""), 2000);
-      } else {
-        setStatus("error");
-      }
-    } catch {
-      setStatus("error");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const addMapping = () => {
     if (!newFrom.trim() || !newTo.trim()) return;
