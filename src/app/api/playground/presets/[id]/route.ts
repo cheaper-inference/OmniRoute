@@ -15,6 +15,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { getPlaygroundPresetRepository } from "@/lib/db/playgroundPresets";
 import { checkPlaygroundPresetAuth } from "@/lib/api/playgroundPresetAuth";
 import { PlaygroundPresetUpdateSchema } from "@/shared/schemas/playground";
+import { readPresetBody } from "../presetBody";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS",
@@ -98,23 +99,8 @@ export async function PUT(
   if (validation.valid === false) return validation.error;
   const { id } = validation;
 
-  // Parse JSON body
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return errorResp(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
-
-  // Validate body (Hard Rule #7)
-  const parsed = PlaygroundPresetUpdateSchema.safeParse(rawBody);
-  if (parsed.success === false) {
-    const firstIssue = parsed.error.issues[0];
-    const message = firstIssue
-      ? `${firstIssue.path.join(".") || "body"}: ${firstIssue.message}`
-      : "Invalid request body";
-    return errorResp(HTTP_STATUS.BAD_REQUEST, message);
-  }
+  const parsed = await readPresetBody(request, PlaygroundPresetUpdateSchema);
+  if (parsed.success === false) return errorResp(HTTP_STATUS.BAD_REQUEST, parsed.message);
   const patch = parsed.data;
 
   try {
