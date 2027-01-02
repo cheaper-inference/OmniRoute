@@ -402,7 +402,7 @@ export function OAuthManualInputPanel({
             value={callbackUrl}
             onChange={(event) => onCallbackUrlChange(event.target.value)}
             placeholder={
-              provider === "claude" || provider === "cline"
+              provider === "claude"
                 ? "code#state or /callback?code=..."
                 : provider === "zed-hosted"
                   ? "http://127.0.0.1:<port>/?user_id=...&access_token=..."

@@ -221,8 +221,9 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
 // Mistral Vibe (#21601, prov4 train) adds one more, "mistral-vibe" (34 → 35).
 // Hermes Ultra adds one more, "google-ai-ultra-hermes" (35 → 36).
 // megabrain is retired at its operator's request (36 → 35), and so is renderhour (35 → 34).
-test("OAuth catalog includes 34 providers, including both QwenWork editions and Hermes Ultra", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 34);
+// cline and clinepass are retired: the service ends on 2027-01-15 (34 → 32).
+test("OAuth catalog includes 32 providers, including both QwenWork editions and Hermes Ultra", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 32);
   assert.ok(P.OAUTH_PROVIDERS["inf-code"], "inf-code must be in the OAuth catalog");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");

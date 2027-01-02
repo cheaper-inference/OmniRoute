@@ -3,7 +3,7 @@ import { normalizeOpenAIChatUrl } from "@omniroute/open-sse/executors/default/ur
 import { normalizeBaseUrl } from "./urlHelpers.ts";
 import { buildBearerHeaders } from "./headers.ts";
 import { validateDirectChatProvider } from "./directChatProbe.ts";
-import { resolveKilocodeValidationModel } from "@/lib/providers/clineKilocodeValidationModel";
+import { resolveKilocodeValidationModel } from "@/lib/providers/kilocodeValidationModel";
 
 /**
  * Resolve the Kilo Code chat endpoint for a configured base URL.
@@ -52,9 +52,8 @@ export async function validateKilocodeProvider({
 
   // The probe model must be one every account can serve. Selecting the registry's
   // FIRST model happened to be the free router for Kilo, but the rule was catalog
-  // ORDER rather than availability — the same rule picked Cline's paid model and
-  // reported valid keys as invalid (402). Pin the free router explicitly.
-  // See src/lib/providers/clineKilocodeValidationModel.ts.
+  // ORDER rather than availability. Pin the free router explicitly.
+  // See src/lib/providers/kilocodeValidationModel.ts.
   const model = resolveKilocodeValidationModel(providerSpecificData);
 
   return validateDirectChatProvider({

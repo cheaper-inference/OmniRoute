@@ -35,22 +35,22 @@ function probeSpy() {
   return { calls, probe: probe as never };
 }
 
-const CLINE = { provider: "cline", authType: "oauth" };
+const QODER = { provider: "qoder", authType: "apikey" };
 
 test("a remote caller's connection test never spawns the local CLI probe", async () => {
   const { calls, probe } = probeSpy();
-  const runtime = await getProviderRuntimeStatus(CLINE, { allowLocalRuntimeProbe: false, probe });
+  const runtime = await getProviderRuntimeStatus(QODER, { allowLocalRuntimeProbe: false, probe });
   assert.equal(runtime, null, "no runtime diagnosis for a remote caller");
   assert.deepEqual(calls, []);
 });
 
 test("a local caller (and the scheduler default) still gets the probe", async () => {
   const { calls, probe } = probeSpy();
-  await getProviderRuntimeStatus(CLINE, { allowLocalRuntimeProbe: true, probe });
+  await getProviderRuntimeStatus(QODER, { allowLocalRuntimeProbe: true, probe });
   const spy2 = probeSpy();
-  await getProviderRuntimeStatus(CLINE, { probe: spy2.probe });
-  assert.deepEqual(calls, ["cline"]);
-  assert.deepEqual(spy2.calls, ["cline"]);
+  await getProviderRuntimeStatus(QODER, { probe: spy2.probe });
+  assert.deepEqual(calls, ["qoder"]);
+  assert.deepEqual(spy2.calls, ["qoder"]);
 });
 
 test("getRequestPeerLocality keeps the LAN verdict and fails closed to remote", () => {

@@ -65,60 +65,6 @@ async function rows(f: ReturnType<typeof fixture>) {
   return logs.getCallLogs({ correlationId: f.id, limit: 100 });
 }
 
-test("ClinePass retry envelope error selects the adopted retry send", async () => {
-  const f = fixture();
-  let sends = 0;
-  const outcome = await runWithCapture(f.capture, () =>
-    runNonStreamingProviderLeg(
-      baseInput({
-        provider: "clinepass",
-        connectionId: "account-wire",
-        sleep: async () => {},
-        executeProviderRequest: async () => {
-          const response = await observeProviderHttpSend(
-            {
-              provider: "clinepass",
-              model: "test-model",
-              connectionId: "account-wire",
-              endpoint: "chat_completions",
-            },
-            async () =>
-              Response.json({
-                success: false,
-                error: ++sends === 1 ? "empty content" : "retry envelope rejected",
-              })
-          );
-          return {
-            response,
-            upstreamHttpSelection: selectHttpResponse(response),
-            url: "https://provider.example/chat",
-            headers: {},
-            transformedBody: {},
-          };
-        },
-      })
-    )
-  );
-  assert.equal(outcome.kind, "error");
-  assert.equal(sends, 2);
-  if (outcome.kind !== "error") return;
-  assert.match(outcome.result.error, /retry envelope rejected/);
-  persistAttemptLogs(
-    { status: outcome.result.status, upstreamHttpSelection: outcome.upstreamHttpSelection },
-    f.context
-  );
-  const saved = await rows(f);
-  assert.equal(saved.length, 2);
-  assert.equal(
-    saved.find((row) => row.requestType !== "upstream_http_attempt")?.upstreamHttp?.send?.ordinal,
-    2
-  );
-  assert.equal(
-    saved.find((row) => row.requestType === "upstream_http_attempt")?.upstreamHttp?.send?.ordinal,
-    1
-  );
-});
-
 test("Base metadata stays JSON-byte bounded for control characters and selected-earlier overflow", async () => {
   const f = fixture();
   const wireModel = "\u0000".repeat(128);
@@ -834,61 +780,6 @@ test("a deduplicated rejection belongs only to the invocation that sent HTTP", a
     Object.values(getStats()).every((entry) => entry.running === 0 && entry.queued === 0),
     true
   );
-});
-
-test("a swallowed ClinePass read failure preserves the original outcome and cannot taint a later local failure", async () => {
-  const { executeProviderRequest } =
-    await import("../../open-sse/handlers/chatCore/executeProviderRequest.ts");
-  const f = fixture();
-  let sends = 0;
-  const failure = Object.freeze(new Error("retry body failed"));
-  const deps = await bodyReadDeps(f, async () => {
-    sends++;
-    if (sends === 1) return Response.json({ success: false, error: "empty content" });
-    return bodyOnRead((controller) => controller.error(failure));
-  });
-  const result = await runNonStreamingProviderLeg(
-    baseInput({
-      provider: "clinepass",
-      sleep: async () => {},
-      executeProviderRequest: async (model, allowDedup, _policy, rejection) => {
-        const result = await executeProviderRequest(deps, model, allowDedup, rejection);
-        return {
-          ...result,
-          url: result.url ?? "",
-          headers: result.headers ?? {},
-          transformedBody: result.body ?? {},
-        };
-      },
-    })
-  );
-  assert.equal(result.kind, "error");
-  if (result.kind !== "error") return;
-  assert.match(result.result.error, /empty content/);
-  persistAttemptLogs(
-    { status: result.result.status, upstreamHttpSelection: result.upstreamHttpSelection },
-    f.context
-  );
-  const saved = await rows(f);
-  assert.equal(sends, 2);
-  assert.equal(saved.length, 2);
-  assert.equal(
-    saved.find((row) => row.requestType !== "upstream_http_attempt")?.upstreamHttp?.send?.ordinal,
-    1
-  );
-  assert.equal(
-    saved.find((row) => row.requestType === "upstream_http_attempt")?.upstreamHttp?.send?.ordinal,
-    2
-  );
-  const local = await runNonStreamingProviderLeg(
-    baseInput({
-      executeProviderRequest: async () => {
-        throw failure;
-      },
-    })
-  );
-  assert.equal(local.kind, "error");
-  assert.equal(local.upstreamHttpSelection, null);
 });
 
 test("a client abort during the body read stays unassociated despite observed HTTP200", async () => {

@@ -13,7 +13,6 @@ import {
   fetchGheCopilotModels,
 } from "../../open-sse/services/githubCopilotModels";
 import { fetchKiroAvailableModels, clearKiroModelCache } from "../../open-sse/services/kiroModels";
-import { resolveClineModels } from "../../open-sse/services/clinepassModels";
 
 /**
  * A model discovery that falls back to a built-in catalog must tell WHY it
@@ -178,20 +177,6 @@ test("the kiro discovery reports why it fell back to the static catalog", async 
   });
   assert.equal(live.source, "api");
   assert.equal(live.failure, undefined);
-});
-
-test("the cline discovery reports why the catalog could not be resolved", async () => {
-  const unauthorized = await resolveClineModels(async () => new Response("nope", { status: 502 }));
-  assert.deepEqual(unauthorized.failure, { status: 502 });
-  assert.deepEqual(unauthorized.models, []);
-
-  const unusable = await resolveClineModels(async () => Response.json({ unexpected: true }));
-  assert.deepEqual(unusable.failure, UPSTREAM_ERROR);
-
-  const broken = await resolveClineModels(async () => {
-    throw new Error("network down");
-  });
-  assert.deepEqual(broken.failure, UPSTREAM_ERROR);
 });
 
 test("the codex live discovery reports why it found no model", async () => {

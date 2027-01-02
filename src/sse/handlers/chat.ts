@@ -2675,7 +2675,7 @@ async function handleSingleModelChat(
         effectiveModel !== model ? { ...body, model: `${provider}/${effectiveModel}` } : body;
       // If the combo explicitly overrode the provider to a passthrough provider, we
       // must preserve the original unstripped modelStr so that proxy providers
-      // (e.g., cline, kilocode) get the exact string they expect.
+      // (e.g., kilocode) get the exact string they expect.
       if (provider !== resolvedProvider && getPassthroughProviders().has(provider)) {
         effectiveModel = modelStr;
         requestBody = { ...body, model: modelStr };

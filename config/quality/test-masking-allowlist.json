@@ -425,6 +425,103 @@
     "tests/unit/ainetcafe-provider.test.ts": {
       "sourceRemoved": ["open-sse/config/providers/registry/ainetcafe/index.ts"],
       "reason": "The API address of ainetcafe does not answer anymore, so the provider is retired in this PR. The deleted file only checked its catalog and registry entries, and both are gone. tests/unit/ainetcafe-retirement.test.ts and tests/unit/migration-retire-ainetcafe.test.ts pin the retirement."
+    },
+    "tests/unit/cline-401-oauth-12594.test.ts": {
+      "sourceRemoved": ["open-sse/services/tokenRefresh/providers/cline.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-catalog-models-3321.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/cline/index.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-daily-free-limit-retry-hint.test.ts": {
+      "sourceRemoved": ["open-sse/services/accountFallback/clineTryAgainIn.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-force-stream.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/cline/index.ts",
+        "open-sse/config/providers/registry/clinepass/index.ts"
+      ],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-free-bucket-15136.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/cline/index.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-free-zero-price.test.ts": {
+      "sourceRemoved": ["open-sse/config/providers/registry/cline/index.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-model-format-11099.test.ts": {
+      "sourceRemoved": ["open-sse/services/clinepassModels.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-models-discovery-route-15136.test.ts": {
+      "sourceRemoved": ["open-sse/services/clinepassModels.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-product-surface-403.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/cline/index.ts",
+        "open-sse/config/providers/registry/clinepass/index.ts"
+      ],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-response-envelope-usage.test.ts": {
+      "sourceRemoved": ["open-sse/handlers/chatCore/clineResponseEnvelope.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-response-envelope.test.ts": {
+      "sourceRemoved": ["open-sse/handlers/chatCore/clineResponseEnvelope.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-sunset-notice.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/cline/index.ts",
+        "open-sse/config/providers/registry/clinepass/index.ts"
+      ],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-workos-auth-token-shape.test.ts": {
+      "sourceRemoved": ["src/shared/utils/clineAuth.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/clinepass-catalog-shapes.test.ts": {
+      "sourceRemoved": ["open-sse/services/clinepassModels.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/clinepass-partial-envelope.test.ts": {
+      "sourceRemoved": ["open-sse/utils/clinepassEnvelope.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/clinepass-provider.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/clinepass/index.ts",
+        "open-sse/services/clinepassModels.ts",
+        "open-sse/utils/clinepassEnvelope.ts"
+      ],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/clinepass-usage.test.ts": {
+      "sourceRemoved": ["open-sse/services/usage/clinepass.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/refactor-buildHeaders-cline.test.ts": {
+      "sourceRemoved": ["src/shared/utils/clineAuth.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/nonstream-leg-retry-errors.test.ts": {
+      "sourceRemoved": ["open-sse/utils/clinepassEnvelope.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/integration/cline-task-id-propagation.test.ts": {
+      "sourceRemoved": ["src/shared/utils/clineAuth.ts"],
+      "reason": "Cline credits, ClinePass and Cline sign-in end on 2027-01-15 (docs.cline.bot/joining-replit), so the cline and clinepass providers are retired in this PR; the code this file tested is deleted with them, so it has nothing left to cover. tests/unit/cline-retirement.test.ts and tests/unit/migration-retire-cline.test.ts pin the retirement."
+    },
+    "tests/unit/cline-kilocode-validation-url-model.test.ts": {
+      "replacement": "tests/unit/kilocode-validation-url-model.test.ts",
+      "reason": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit). The Kilo Code cases moved unchanged to the replacement; only the Cline and ClinePass cases were removed, because their validator is deleted in the same PR."
     }
   },
   "tests/unit/catalog-updates-v3x.test.ts": "v3.8.45 #6248: fix(providers) remove deprecated MiMo V2 entries — os 5 asserts removidos pinavam specs de modelos mimo-v2-* que deixaram de existir no catálogo (54→49). Asserts seguem a remoção dos modelos, não enfraquecimento. Verificado legítimo. Prune após v3.8.45 mergear para main.",
@@ -497,5 +594,18 @@
   "tests/unit/cli-usage.test.ts": "PR #24160: the two mocked budget tests were removed (19 to 13 asserts). They pinned scope, limit and amount, fields the budget API neither returns nor accepts, so they passed while the commands were broken. tests/unit/cli-usage-budget.test.ts replaces them with 10 tests (43 asserts) that run the commands against the real route handlers. Replaced, not weakened. Prune after v3.8.57 merges to main.",
   "tests/unit/ui/dashboard-structured-route-errors.test.tsx": "PR #24176: expectReason() and its one assertion moved to tests/helpers/refusedRequests.tsx, unchanged, so that the new tests/unit/ui/dashboard-refusal-text.test.tsx can share it (2 to 1 here). Every case of this file still calls it. No case, skip or tautology was added or removed.",
   "tests/unit/opencode-go-effort-aliases-6922.test.ts": "MiMo V2.5 is retired and OpenCode Go lists no effort values for MiMo, so the mimo-v2.5-high and mimo-v2.5-max aliases were removed from EFFORT_TIERS and the opencode-go registry. The three cases that pinned those aliases went with them (19 to 14 asserts); the DeepSeek and GLM cases are unchanged. opencode-go-effort-aliases-8353.test.ts now checks that MiMo V2.6 has no effort tier. Retired model surface removed, not weakened.",
-  "tests/unit/opencode-go-mimo-reasoning-effort-clamp.test.ts": "MiMo V2.5 is retired and OpenCode Go lists no effort values for MiMo, so the mimo-v2.5-high and mimo-v2.5-max aliases were removed from EFFORT_TIERS and the opencode-go registry. The one case that forwarded mimo-v2.5-max went with them (30 to 28 asserts); every flat reasoning_effort clamp case is unchanged. Retired model surface removed, not weakened."
+  "tests/unit/opencode-go-mimo-reasoning-effort-clamp.test.ts": "MiMo V2.5 is retired and OpenCode Go lists no effort values for MiMo, so the mimo-v2.5-high and mimo-v2.5-max aliases were removed from EFFORT_TIERS and the opencode-go registry. The one case that forwarded mimo-v2.5-max went with them (30 to 28 asserts); every flat reasoning_effort clamp case is unchanged. Retired model surface removed, not weakened.",
+  "tests/unit/kilocode-dual-auth.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): renamed from cline-kilocode-dual-auth.test.ts. The four cases that validated a Cline key and the Cline half of the shared cases went with the provider; every Kilo Code case stays, and the Kilo Code key case now also checks the free probe model and the chat path. Retired provider surface removed, not weakened.",
+  "tests/unit/characterization-oauth.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the one assert that clinepass reuses the cline sign-in module went with both modules (78 to 77); the list of sign-in providers is still exact. Retired provider surface removed, not weakened.",
+  "tests/unit/discovery-helper-failures.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the one case that tested resolveClineModels went with that function (47 to 43); the cases of the other discovery helpers are unchanged. Retired provider surface removed, not weakened.",
+  "tests/unit/internal-test-mark-trust.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the one case that read the Cline X-CLIENT-TYPE header went with that header (21 to 19); the cases that check when the mark is trusted are unchanged. Retired provider surface removed, not weakened.",
+  "tests/unit/non-streaming-provider-leg.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the five cases of the ClinePass envelope retry went with that code (161 to 139); the lease, fallback and parsing cases are unchanged. Retired provider surface removed, not weakened.",
+  "tests/unit/oauth-callback-state.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): Cline was the only provider that could not accept a relayed sign-in callback, so the manual-only path and its two cases went with it (22 to 16); the state checks and the Zed Hosted cases are unchanged. Retired provider surface removed, not weakened.",
+  "tests/unit/oauth-refresh-error-resilience.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the refreshClineToken cases went with that function (27 to 26); the embedded-code parsing they relied on is still tested through extractOAuthErrorCode. Retired provider surface removed, not weakened.",
+  "tests/unit/providers-test-route-cli-map.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the one assert for the cline row went with the row (3 to 2); the qoder and kilocode asserts are unchanged. Retired provider surface removed, not weakened.",
+  "tests/unit/refresh-error-log-redaction-providers.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the refreshClineToken rows went with that function (6 to 5); the generic, Qoder, CodeBuddy, WorkBuddy and Openference rows are unchanged. Retired provider surface removed, not weakened.",
+  "tests/unit/service-token-refresh.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the one assert that cline supports token refresh went with the provider (43 to 42). Retired provider surface removed, not weakened.",
+  "tests/unit/token-refresh-service.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the one refreshClineToken case went with that function (126 to 121). Retired provider surface removed, not weakened.",
+  "tests/unit/ui/oauth-response-contracts.test.tsx": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the one case that opened the Cline sign-in tab without an opener went with the manual-only path (6 to 5). Retired provider surface removed, not weakened.",
+  "tests/unit/upstream-http-edge-selection.test.ts": "The cline and clinepass providers are retired in this PR (the service ends on 2027-01-15, docs.cline.bot/joining-replit): the two cases of the ClinePass retry send went with that retry (101 to 87); the selection cases of the other paths are unchanged. Retired provider surface removed, not weakened."
 }

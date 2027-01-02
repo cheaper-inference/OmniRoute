@@ -6,7 +6,6 @@
     "open-sse/services/tokenRefresh.ts",
     "open-sse/services/tokenRefresh/circuitBreaker.ts",
     "open-sse/services/tokenRefresh/providers/claudeOAuth.ts",
-    "open-sse/services/tokenRefresh/providers/cline.ts",
     "open-sse/services/tokenRefresh/providers/codex.ts",
     "open-sse/services/tokenRefresh/providers/copilot.ts",
     "open-sse/services/tokenRefresh/providers/github.ts",

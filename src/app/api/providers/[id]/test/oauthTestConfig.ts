@@ -180,13 +180,6 @@ export function buildCodexProbe(
   return { url: CODEX_PROBE_URL, method: "POST", headers, body: CODEX_PROBE_BODY };
 }
 
-const CLINE_OAUTH_TEST_CONFIG = {
-  // Cline does not expose a stable lightweight auth probe. Validate token
-  // presence/expiry here; real connectivity is exercised by chat requests.
-  checkExpiry: true,
-  refreshable: true,
-};
-
 // Shared api.x.ai Responses probe for apikey `xai` and OAuth `xai-oauth` / alias `xao`.
 const XAI_RESPONSES_TEST_CONFIG = {
   url: "https://api.x.ai/v1/responses",
@@ -380,10 +373,6 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     // exercised by chat requests through the ZedHostedExecutor.
     checkExpiry: true,
   },
-  cline: CLINE_OAUTH_TEST_CONFIG,
-  // cline API key connections (dual-auth path) use the default live-probe.
-  // ClinePass reuses the same WorkOS OAuth flow and token lifecycle as Cline.
-  clinepass: CLINE_OAUTH_TEST_CONFIG,
   kiro: {
     checkExpiry: true,
     refreshable: true,
@@ -456,7 +445,7 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     // below. Grok Build's cli-chat-proxy endpoint doesn't expose a lightweight
     // userinfo probe, and it enforces cli-specific headers (see
     // GrokCliExecutor.buildHeaders) that this shared prober doesn't send — so
-    // mirror cline/kilocode's checkExpiry pattern instead of a live probe.
+    // mirror kilocode's checkExpiry pattern instead of a live probe.
     // Real connectivity is still validated on every chat/completions request.
     checkExpiry: true,
     refreshable: true,

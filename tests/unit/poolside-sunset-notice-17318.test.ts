@@ -13,7 +13,7 @@ test("#17318 direct Poolside setup warns about the announced shutdown date", () 
 
 test("#17318 a first-party shutdown does not retire independent gateway listings", () => {
   const model = "poolside/laguna-m.1:free";
-  assert.ok(getRegistryEntry("cline")?.models.some(({ id }) => id === model));
+  assert.ok(getRegistryEntry("routeway")?.models.some(({ id }) => id === "laguna-m.1:free"));
 
   // Kilo's own catalog dropped these IDs on 2026-12-02.
   const entries = FREE_MODEL_BUDGETS.filter(

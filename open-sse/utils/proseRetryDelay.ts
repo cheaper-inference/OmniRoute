@@ -40,7 +40,7 @@ const MAX_PROSE_RETRY_MS = 24 * 60 * 60 * 1000;
  * "Try again in N <unit>" (#20533): SAP and OpenAI-style 429 prose such as "Try again in 42
  * seconds", "Please try again in 6ms", "try again in 1.5s" or "try again in 7m12s". The number is
  * required, so "try again in a moment" never matches. Units are milliseconds, seconds and minutes
- * (minutes may carry trailing seconds); hour countdowns stay with the Cline-gated parser. Every
+ * (minutes may carry trailing seconds); hour countdowns are not matched. Every
  * quantifier is bounded (ReDoS, AGENTS.md → PII 1).
  */
 const TRY_AGAIN_IN_RE =

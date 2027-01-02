@@ -294,7 +294,8 @@ describe("ProviderIcon — unresolved local asset provenance", () => {
 });
 
 describe("ProviderIcon — retired providers", () => {
-  it.each([...RUNTIME_RETIRED_PROVIDER_IDS])(
+  // "cline" keeps its local logo (see "local SVG dimensions"): the coding tool is still supported.
+  it.each([...RUNTIME_RETIRED_PROVIDER_IDS].filter((id) => id !== "cline"))(
     "renders the internal generic icon for %s without contacting an icon CDN",
     async (providerId) => {
       const container = renderIcon({ providerId });

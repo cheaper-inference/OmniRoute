@@ -84,7 +84,6 @@ test("oauth constants (src/lib/oauth/constants/oauth.ts) export exactly this sur
     "ANTIGRAVITY_CONFIG",
     "AWS_REGION_PATTERN",
     "CLAUDE_CONFIG",
-    "CLINE_CONFIG",
     "CODEBUDDY_CN_CONFIG",
     "CODEBUDDY_CN_USER_AGENT",
     "CODEBUDDY_INTL_CONFIG",
@@ -142,8 +141,6 @@ test("OAuth provider registry: ids and flow types", () => {
     cursor: "import_token",
     trae: "import_token",
     kilocode: "device_code",
-    cline: "authorization_code",
-    clinepass: "authorization_code",
     "devin-desktop": "import_token",
     "devin-cli": "import_token",
     "grok-cli": "device_code",
@@ -164,7 +161,6 @@ test("OAuth provider registry: ids and flow types", () => {
   });
   // Aliases share the same module object.
   assert.equal(registry.PROVIDERS["amazon-q"], registry.PROVIDERS.kiro);
-  assert.equal(registry.PROVIDERS.clinepass, registry.PROVIDERS.cline);
   // contract changed by the Devin CLI browser sign-in: devin-cli no longer aliases the
   // devin-desktop module (which gained supportsBrowserPkce) but still shares its token config.
   assert.equal(registry.PROVIDERS["devin-cli"].config, registry.PROVIDERS["devin-desktop"].config);

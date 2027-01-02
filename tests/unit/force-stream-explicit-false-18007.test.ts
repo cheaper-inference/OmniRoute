@@ -18,7 +18,7 @@ describe("forceStream provider + explicit stream:false in client body (#18007)",
     assert.equal(REGISTRY.workbuddy.forceStream, true);
   });
 
-  for (const provider of ["workbuddy", "cline", "kimi"]) {
+  for (const provider of ["workbuddy", "pareto", "kimi"]) {
     it(`${provider}: executor stream=true forced + body.stream:false -> upstream body has stream:true`, async () => {
       const executor = await getExecutor(provider);
       const out = (await executor.transformRequest(

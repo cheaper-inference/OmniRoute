@@ -22,7 +22,6 @@ const {
   trustedInternalTestMark,
 } = await import("../../open-sse/utils/selfHop.ts");
 const { createRequestLogger } = await import("../../open-sse/utils/requestLogger.ts");
-const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 
 const MARK = { "X-Internal-Test": "combo-health-check" };
 const CHAT_URL = "http://localhost/v1/chat/completions";
@@ -194,22 +193,6 @@ test("the client header record keeps a trusted mark and never holds the token", 
 
   assert.equal(raw.headers["x-internal-test"], "combo-health-check");
   assert.equal(raw.headers[SELF_HOP_HEADER], undefined);
-});
-
-test("Cline upstream traffic only gets the health-check label on a trusted mark", () => {
-  const executor = new DefaultExecutor("cline");
-  const clientType = (headers: Record<string, string>) =>
-    executor.buildHeaders(
-      { apiKey: "tok-abc" },
-      true,
-      buildClientRawRequest(chatRequest(headers), {}).headers
-    )["X-CLIENT-TYPE"];
-
-  assert.equal(clientType(MARK), "omniroute");
-  assert.equal(
-    clientType({ ...MARK, [SELF_HOP_HEADER]: ownListenerSelfHopToken() }),
-    "omniroute-internal-health-check"
-  );
 });
 
 test("the mark is only read next to the process token", () => {

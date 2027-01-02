@@ -156,9 +156,8 @@ export function applyReasoningBufferToBody(
  * below REASONING_BUFFER_MIN_TRIGGER targeting a reasoning-capable model — e.g.
  * Claude Code's `/model` capability check sends `max_tokens: 1`. Reasoning
  * models burn the whole probe on thinking, so the upstream produces no visible
- * content; some upstreams (e.g. api.cline.bot for deepseek-v4-flash) answer the
- * non-streaming probe with an HTTP 5xx (`"empty response content"`) instead of
- * a truncated 200. See #10281.
+ * content; some upstreams answer the non-streaming probe with an HTTP 5xx
+ * (`"empty response content"`) instead of a truncated 200. See #10281.
  */
 export function isTinyBudgetReasoningProbe(opts: { model: string; body: unknown }): boolean {
   const body = (opts.body ?? {}) as Record<string, unknown>;

@@ -11,8 +11,7 @@ import {
 /**
  * Zed Hosted Models OAuth provider.
  *
- * flowType "authorization_code" (mirrors `cline`'s non-PKCE authorization_code
- * shape), but with a twist: `buildAuthUrl` returns `{ authUrl, codeVerifier }`
+ * flowType "authorization_code" (without PKCE), but with a twist: `buildAuthUrl` returns `{ authUrl, codeVerifier }`
  * instead of a bare string — `codeVerifier` here carries the *RSA private key
  * verifier* (see zedAuth.ts::encodeZedPrivateKeyVerifier), reusing the
  * existing PKCE `codeVerifier` plumbing (generateAuthData → OAuthModal →

@@ -28,7 +28,6 @@ const {
   ANTIGRAVITY_CONFIG,
   AGY_CONFIG,
   CLAUDE_CONFIG,
-  CLINE_CONFIG,
   CODEX_CONFIG,
   CODEBUDDY_CN_CONFIG,
   FREEBUFF_CONFIG,
@@ -86,8 +85,6 @@ const EXPECTED_PROVIDER_KEYS = [
   "cursor",
   "trae",
   "kilocode",
-  "cline",
-  "clinepass",
   "devin-desktop",
   "devin-cli",
   "grok-cli",
@@ -130,8 +127,6 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "amazon-q": KIRO_CONFIG,
   cursor: CURSOR_CONFIG,
   kilocode: KILOCODE_CONFIG,
-  cline: CLINE_CONFIG,
-  clinepass: CLINE_CONFIG, // reuses the Cline WorkOS flow (clinepass: cline in providers/index.ts)
   "devin-desktop": DEVIN_DESKTOP_CONFIG,
   "devin-cli": DEVIN_DESKTOP_CONFIG,
   trae: TRAE_CONFIG,
@@ -186,8 +181,6 @@ const REQUIRED_FIELDS_BY_PROVIDER = {
   "amazon-q": KIRO_REQUIRED_FIELDS,
   cursor: ["apiEndpoint", "api3Endpoint", "agentEndpoint", "agentNonPrivacyEndpoint", "dbKeys"],
   kilocode: ["apiBaseUrl", "initiateUrl", "pollUrlBase"],
-  cline: ["appBaseUrl", "apiBaseUrl", "authorizeUrl", "tokenExchangeUrl", "refreshUrl"],
-  clinepass: ["appBaseUrl", "apiBaseUrl", "authorizeUrl", "tokenExchangeUrl", "refreshUrl"],
   "devin-desktop": ["apiServerUrl", "inferenceUrl", "ideName", "defaultVersion"],
   "devin-cli": ["apiServerUrl", "inferenceUrl", "ideName", "defaultVersion"],
   trae: ["apiEndpoint", "chatEndpoint", "webUrl"],
@@ -387,14 +380,12 @@ test("browser-based providers expose buildAuthUrl and return provider-specific a
   const antigravityUrl = new URL(
     PROVIDERS.antigravity.buildAuthUrl(ANTIGRAVITY_CONFIG, redirectUri, state)
   );
-  const clineUrl = new URL(PROVIDERS.cline.buildAuthUrl(CLINE_CONFIG, redirectUri));
 
   assert.equal(claudeUrl.origin, "https://claude.ai");
   assert.equal(claudeUrl.searchParams.get("client_id"), CLAUDE_CONFIG.clientId);
   assert.equal(codexUrl.origin, "https://auth.openai.com");
   assert.equal(codexUrl.searchParams.get("code_challenge"), codeChallenge);
   assert.equal(antigravityUrl.origin, "https://accounts.google.com");
-  assert.equal(clineUrl.origin, "https://api.cline.bot");
 });
 
 test("zed-hosted buildAuthUrl returns {authUrl, codeVerifier, redirectUri} carrying a fresh RSA keypair", () => {
@@ -418,11 +409,11 @@ test("generateAuthData honors an object-returning buildAuthUrl (zed-hosted) with
   assert.ok(zedAuthData.codeVerifier.startsWith("zed-rsa-pkcs1:"));
   assert.ok(zedAuthData.redirectUri.startsWith("http://127.0.0.1:"));
 
-  const clineAuthData = oauthHelpers.generateAuthData("cline", "http://localhost:20128/callback");
-  assert.equal(typeof clineAuthData.authUrl, "string");
-  assert.equal(clineAuthData.redirectUri, "http://localhost:20128/callback");
-  assert.ok(clineAuthData.codeVerifier);
-  assert.ok(!clineAuthData.codeVerifier.startsWith("zed-rsa-pkcs1:"));
+  const claudeAuthData = oauthHelpers.generateAuthData("claude", "http://localhost:20128/callback");
+  assert.equal(typeof claudeAuthData.authUrl, "string");
+  assert.equal(claudeAuthData.redirectUri, "http://localhost:20128/callback");
+  assert.ok(claudeAuthData.codeVerifier);
+  assert.ok(!claudeAuthData.codeVerifier.startsWith("zed-rsa-pkcs1:"));
 });
 
 test("gitlab-duo buildAuthUrl returns null (not throw) when client_id is unconfigured (#3861)", () => {
@@ -602,27 +593,6 @@ test("Codex parses id_token metadata and prefers a team workspace when the JWT o
   assert.equal(mapped.email, "dev@example.com");
   assert.equal(mapped.providerSpecificData.workspaceId, "team-workspace");
   assert.equal(mapped.providerSpecificData.workspacePlanType, "team");
-});
-
-test("Cline decodes embedded callback payloads without using the network", async () => {
-  const encodedCode = Buffer.from(
-    JSON.stringify({
-      accessToken: "cline-access",
-      refreshToken: "cline-refresh",
-      email: "cline@example.com",
-      firstName: "Cline",
-      lastName: "Bot",
-      expiresAt: "2030-01-01T00:00:00.000Z",
-    })
-  ).toString("base64");
-
-  const tokens = await PROVIDERS.cline.exchangeToken(CLINE_CONFIG, encodedCode, "http://localhost");
-  const mapped = PROVIDERS.cline.mapTokens(tokens);
-
-  assert.equal(tokens.access_token, "cline-access");
-  assert.equal(mapped.accessToken, "cline-access");
-  assert.equal(mapped.email, "cline@example.com");
-  assert.equal(mapped.name, "Cline Bot");
 });
 
 test("Antigravity runs mocked browser OAuth exchanges and post-exchange enrichment", async () => {

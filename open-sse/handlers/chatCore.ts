@@ -1474,11 +1474,11 @@ async function handleChatCoreInner({
   // sourceFormat="claude" applies the Anthropic Messages spec default (stream=false
   // when body omits stream), preventing STREAM_EARLY_EOF on /v1/messages when
   // clients send Accept: */* without an explicit stream flag.
-  // providerRequiresStreaming: providers with forceStream:true (cline/clinepass)
-  // only implement upstream streaming — a non-streaming request returns
-  // "generateText is not implemented" / an empty body. This flag forces the
-  // UPSTREAM request to stream (see `upstreamStream` below), but it MUST NOT
-  // force the client-facing `stream` flag: a stream:false client (e.g. the
+  // providerRequiresStreaming: providers with forceStream:true (e.g. pareto)
+  // only implement upstream streaming — a non-streaming request is refused or
+  // returns an empty body. This flag forces the UPSTREAM request to stream (see
+  // `upstreamStream` below), but it MUST NOT force the client-facing `stream`
+  // flag: a stream:false client (e.g. the
   // model-test button, plain JSON API callers) still expects a JSON response.
   // The client-side `if (!stream)` branch drains the forced upstream SSE and
   // converts it back to JSON via readNonStreamingResponseBody. Passing this
@@ -2806,11 +2806,10 @@ async function handleChatCoreInner({
     headers: clientRawRequest?.headers,
     userAgent,
   });
-  // `forceStream` providers (e.g. Cline / ClinePass) only implement upstream
-  // streaming — a non-streaming request returns "generateText is not implemented"
-  // / an empty body. Force the upstream request to stream even when the client
-  // wants JSON; the non-streaming branch below accumulates the SSE and converts
-  // it back to JSON (same mechanism already used for Claude-Code-compatible
+  // `forceStream` providers (e.g. Pareto) only implement upstream
+  // streaming — a non-streaming request is refused or returns an empty body.
+  // Force the upstream request to stream even when the client wants JSON; the
+  // non-streaming branch below accumulates the SSE and converts it back to JSON (same mechanism already used for Claude-Code-compatible
   // providers via isClaudeCodeCompatible). A non-streamed combo target streams too, so its
   // first output can stop the per-target timer (combo/nonStreamFirstOutput.ts).
   const comboFirstOutput = getComboFirstOutputHook(clientRawRequest);

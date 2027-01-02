@@ -234,6 +234,9 @@ const LOCAL_SVG_ALIASES: Record<string, string> = {
   "qwenwork-enterprise": "qwen",
 };
 
+// Cline the coding tool keeps its dashboard cards after the hosted `cline` provider was retired.
+const RETIRED_IDS_WITH_ICON: ReadonlySet<string> = new Set(["cline"]);
+
 // These provider IDs remain fully available, but their former bundled logos are not shipped
 // until source, license, and trademark provenance can be demonstrated. Keep this guard before
 // every local/npm/CDN logo tier: silently fetching a similarly named third-party image would
@@ -385,7 +388,7 @@ const ProviderIcon = memo(function ProviderIcon({
   const usesGenericIcon =
     GENERIC_PROVIDER_IDS.has(normalizedId) ||
     GENERIC_PROVIDER_IDS.has(localSvgId) ||
-    isRuntimeRetiredProviderId(normalizedId);
+    (isRuntimeRetiredProviderId(normalizedId) && !RETIRED_IDS_WITH_ICON.has(normalizedId));
   const themedSvg = Object.hasOwn(THEMED_SVGS, normalizedId)
     ? THEMED_SVGS[normalizedId]
     : undefined;

@@ -45,7 +45,6 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "minimax-cn",
   "mistral",
   "mistral-vibe",
-  "clinepass",
   "nanogpt",
   "nan",
   // EVREN account-wide token windows (GET /v1/quota).

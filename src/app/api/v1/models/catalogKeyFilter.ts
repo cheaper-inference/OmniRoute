@@ -15,9 +15,9 @@ type CatalogKeyFilterDeps = {
  * The row's `id` is the authoritative identifier. Its `root` is also consulted so a
  * bare allowlist entry (e.g. `gpt-4o`) keeps matching `openai/gpt-4o` (#781) — but
  * only when the root is bare. `root` is a raw upstream string with no owning-provider
- * namespace: an aggregator row such as `cline/deepseek/deepseek-v4-flash` carries
+ * namespace: an aggregator row such as `kilocode/deepseek/deepseek-v4-flash` carries
  * `root = deepseek/deepseek-v4-flash`, which the permission check would read as the
- * deepseek provider's model and list for a key that never allowed cline (#15409).
+ * deepseek provider's model and list for a key that never allowed kilocode (#15409).
  * A row whose `id` is blocked is never brought back through its root.
  *
  * The root fallback also requires a bare allowlist entry that matches the root. The

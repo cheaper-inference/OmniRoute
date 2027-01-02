@@ -60,7 +60,6 @@ import { resolveNodeHelixChatUrl } from "../config/providers/registry/nodehelix/
 import { buildMaritalkChatUrl } from "../config/maritalk.ts";
 import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
-import { applyClineAuthHeaders } from "@/shared/utils/clineAuth";
 import {
   normalizeHerokuChatUrl,
   normalizeDatabricksChatUrl,
@@ -605,16 +604,6 @@ export class DefaultExecutor extends BaseExecutor {
           headers["x-api-key"] = effectiveKey || credentials.accessToken;
         }
         break;
-      case "clinepass": // dual-auth (OAuth or BYOK) — see applyClineAuthHeaders()
-      case "cline":
-        // buildClinepassHeaders() (called below via isClinepass=true) is the single
-        // source of truth for the OAuth-vs-BYOK decision, keyed off
-        // credentials.accessToken — do not re-decide it here off credentials.authType,
-        // which can diverge from the real credential shape (#11828 review).
-        // OAuth token vs BYOK API key handled inside applyClineAuthHeaders
-        // (keyed off credentials.accessToken); no duplicate decision needed here.
-        applyClineAuthHeaders(headers, credentials, effectiveKey, clientHeaders, true);
-        break;
       default:
         if (this.usesClaudeCodeProtocol(credentials)) {
           const ccRequestDefaults = getClaudeCodeCompatibleRequestDefaults(
@@ -1133,7 +1122,7 @@ export class DefaultExecutor extends BaseExecutor {
     return applyRegistryBodyRepairs(this.provider, withDefaults, credentials?.providerSpecificData);
   }
 
-  // Reasoning models (ClinePass, OpenRouter, etc.) leave content empty when the reasoning
+  // Reasoning models (OpenRouter, etc.) leave content empty when the reasoning
   // budget consumes all of max_tokens; bump max_tokens to a safe minimum when undersized.
   ensureThinkingBudget(body: Record<string, unknown>, model: string): Record<string, unknown> {
     if (!body) return body;

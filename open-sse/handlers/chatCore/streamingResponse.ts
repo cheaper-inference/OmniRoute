@@ -1222,8 +1222,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
 
     // #10281 — tiny-budget reasoning probes (e.g. Claude Code's `/model` check
     // sends `max_tokens: 1`): the model burns the whole budget on thinking, and
-    // some upstreams (e.g. api.cline.bot for deepseek-v4-flash) answer the empty
-    // outcome with a 5xx ("empty response content") instead of a truncated 200.
+    // some upstreams answer the empty outcome with a 5xx ("empty response content")
+    // instead of a truncated 200.
     // Answer such probes with a valid truncated response rather than relaying the
     // upstream failure — which would also mark the connection unavailable and
     // poison fallback/cooldown bookkeeping for a request that is only a probe.

@@ -323,15 +323,6 @@ export const KILOCODE_CONFIG = {
   pollUrlBase: "https://api.kilo.ai/api/device-auth/codes",
 };
 
-// Cline OAuth Configuration (Local Callback Flow via app.cline.bot)
-export const CLINE_CONFIG = {
-  appBaseUrl: "https://app.cline.bot",
-  apiBaseUrl: "https://api.cline.bot",
-  authorizeUrl: "https://api.cline.bot/api/v1/auth/authorize",
-  tokenExchangeUrl: "https://api.cline.bot/api/v1/auth/token",
-  refreshUrl: "https://api.cline.bot/api/v1/auth/refresh",
-};
-
 // Antigravity OAuth Configuration (Standard OAuth2 with Google)
 // clientId/clientSecret are public values shipped in the Antigravity CLI;
 // resolved through resolvePublicCred so they don't appear as literals here.
@@ -671,8 +662,6 @@ export const PROVIDERS = {
   AMAZON_Q: "amazon-q",
   CURSOR: "cursor",
   KILOCODE: "kilocode",
-  CLINE: "cline",
-  CLINEPASS: "clinepass",
   DEVIN_DESKTOP: "devin-desktop",
   DEVIN_CLI: "devin-cli",
   TRAE: "trae",

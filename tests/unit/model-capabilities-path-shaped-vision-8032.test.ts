@@ -1,5 +1,5 @@
 /**
- * #8032 — path-shaped custom/routed multimodal ids (e.g. `cp/cline-pass/kimi-k3`)
+ * #8032 — path-shaped custom/routed multimodal ids (e.g. `novita/moonshotai/kimi-k3`)
  * must resolve supportsVision=true from leaf static/registry metadata even when
  * models.dev sync stores attachment=false with empty modalities for that key.
  *
@@ -56,10 +56,10 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("#8032 cp/cline-pass/kimi-k3: attachment=false empty modalities → vision via leaf/registry", () => {
+test("#8032 novita/moonshotai/kimi-k3: attachment=false empty modalities → vision via leaf/registry", () => {
   modelsDevSync.saveModelsDevCapabilities({
-    clinepass: {
-      "cline-pass/kimi-k3": buildCapability({
+    novita: {
+      "moonshotai/kimi-k3": buildCapability({
         attachment: false,
         modalities_input: JSON.stringify(["text"]),
         modalities_output: JSON.stringify(["text"]),
@@ -69,13 +69,13 @@ test("#8032 cp/cline-pass/kimi-k3: attachment=false empty modalities → vision 
     },
   });
 
-  const caps = modelCapabilities.getResolvedModelCapabilities("cp/cline-pass/kimi-k3");
+  const caps = modelCapabilities.getResolvedModelCapabilities("novita/moonshotai/kimi-k3");
   assert.equal(caps.supportsVision, true);
 });
 
-test("#8032 leaf fallback: cline-pass/kimi-k3 resolves MODEL_SPECS kimi-k3 vision", () => {
+test("#8032 leaf fallback: moonshotai/kimi-k3 resolves MODEL_SPECS kimi-k3 vision", () => {
   // No synced row — leaf static spec + registry must still confirm vision.
-  const caps = modelCapabilities.getResolvedModelCapabilities("cline-pass/kimi-k3");
+  const caps = modelCapabilities.getResolvedModelCapabilities("moonshotai/kimi-k3");
   assert.equal(caps.supportsVision, true);
 });
 
@@ -108,10 +108,10 @@ test("#8032 #4071 text-only override still wins over path-shaped sync noise", ()
   assert.equal(caps.supportsVision, false);
 });
 
-test("#8032 Vision Bridge skips describe/reroute for cp/cline-pass/kimi-k3 with image", async () => {
+test("#8032 Vision Bridge skips describe/reroute for novita/moonshotai/kimi-k3 with image", async () => {
   modelsDevSync.saveModelsDevCapabilities({
-    clinepass: {
-      "cline-pass/kimi-k3": buildCapability({
+    novita: {
+      "moonshotai/kimi-k3": buildCapability({
         attachment: false,
         modalities_input: JSON.stringify(["text"]),
         modalities_output: JSON.stringify(["text"]),
@@ -120,7 +120,7 @@ test("#8032 Vision Bridge skips describe/reroute for cp/cline-pass/kimi-k3 with 
     },
   });
 
-  const model = "cp/cline-pass/kimi-k3";
+  const model = "novita/moonshotai/kimi-k3";
   assert.equal(modelCapabilities.getResolvedModelCapabilities(model).supportsVision, true);
 
   const { VisionBridgeGuardrail } = await import("../../src/lib/guardrails/visionBridge.ts");

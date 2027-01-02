@@ -47,7 +47,6 @@ export const SUPPORTED_WIZARD_OAUTH_PROVIDER_IDS = new Set([
   "amazon-q",
   "cursor",
   "kilocode",
-  "cline",
 ]);
 
 function toProviderOption(

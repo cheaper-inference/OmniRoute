@@ -24,7 +24,6 @@ import { kiro } from "./kiro";
 import { cursor } from "./cursor";
 import { trae } from "./trae";
 import { kilocode } from "./kilocode";
-import { cline } from "./cline";
 import { devinCli, devinDesktop } from "./devin-desktop";
 import { grokCli } from "./grok-cli";
 import { xaiOauth } from "./xai-oauth";
@@ -59,11 +58,6 @@ export const PROVIDERS = {
   cursor,
   trae,
   kilocode,
-  cline,
-  // clinepass reuses the Cline WorkOS OAuth flow 1:1 (same api.cline.bot host, same token
-  // type) — it is a separate catalog entry advertising the cline-pass/* (ClinePass
-  // subscription) models. See registry/clinepass/index.ts.
-  clinepass: cline,
   "devin-desktop": devinDesktop,
   // Devin CLI shares the imported token format and config, but not the browser sign-in.
   "devin-cli": devinCli,

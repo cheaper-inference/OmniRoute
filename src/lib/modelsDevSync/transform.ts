@@ -174,7 +174,6 @@ export const MODELS_DEV_PROVIDER_MAP: Record<string, string[]> = {
   scaleway: ["scw"],
   ollama: ["ollamacloud", "ollama-cloud"],
   blackbox: ["bb", "blackbox"],
-  cline: ["cl", "cline"],
   cursor: ["cu", "cursor"],
   github: ["gh", "github"],
   // Fallback: if no mapping exists, use the models.dev ID as-is

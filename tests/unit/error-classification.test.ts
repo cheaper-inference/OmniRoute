@@ -18,7 +18,7 @@ test("getProviderCategory: OAuth providers return 'oauth'", () => {
   assert.equal(getProviderCategory("antigravity"), "oauth");
   assert.equal(getProviderCategory("cursor"), "oauth");
   assert.equal(getProviderCategory("kiro"), "oauth");
-  assert.equal(getProviderCategory("cline"), "oauth");
+  assert.equal(getProviderCategory("kilocode"), "oauth");
 });
 
 test("getProviderCategory: API key providers return 'apikey'", () => {

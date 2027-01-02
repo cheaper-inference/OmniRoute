@@ -47,7 +47,8 @@ const EXTRA_SUBSCRIPTION_PROVIDER_IDS: ReadonlySet<string> = new Set([
 
 /**
  * Plans that stay a subscription however the connection signs in: the flat-rate set, every
- * web session, and ClinePass, whose fixed monthly plan also takes an API key.
+ * web session, and ClinePass, whose fixed monthly plan also took an API key. ClinePass and Cline
+ * are retired, and stay in these two sets so that past usage keeps its billing type.
  */
 const ALWAYS_SUBSCRIPTION_PROVIDER_IDS: ReadonlySet<string> = new Set([
   ...FLAT_RATE_SUBSCRIPTION_PROVIDER_IDS,

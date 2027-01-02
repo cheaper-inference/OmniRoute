@@ -11,8 +11,6 @@ export const HARDCODED_MODELS_CONFIG_IDS: ReadonlySet<string> = new Set([
   "chatplayground",
   "chutes",
   "claude",
-  "cline",
-  "clinepass",
   "cloudflare-ai",
   "codebuddy-cn",
   "cohere",

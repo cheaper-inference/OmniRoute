@@ -13,7 +13,7 @@ import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
  *
  * The IDs here are the ones the live catalog returns — `poolside/laguna-xs-2.1`,
  * not the `laguna-xs.2` form carried by third-party listings and by the
- * aggregator catalogs in this repo (routeway, cline), whose IDs are namespaced by
+ * aggregator catalogs in this repo (routeway), whose IDs are namespaced by
  * the aggregator and do not address this host. Both models are text-only, report
  * `tools` and `reasoning`, and are free during Preview. `passthroughModels` stays
  * on so live discovery keeps admitting models the Preview adds later; upstream

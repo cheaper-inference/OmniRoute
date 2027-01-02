@@ -19,7 +19,7 @@ import { getRegistryModelThinkingEfforts } from "../../open-sse/config/providerR
  *   Bedrock's effort table is a subset (xhigh listed for Opus 5 / 4.8 / 4.7, not 4.6).
  *   This registry follows Anthropic's per-model table so a suffixed combo id folds
  *   the same way as the first-party claude/anthropic entries. Relays that speak
- *   Anthropic Messages (agentrouter, tabitoken, uc-direct, poe, cline, orcarouter,
+ *   Anthropic Messages (agentrouter, tabitoken, uc-direct, poe, orcarouter,
  *   gitlab-duo, dit, kie, blackbox, freebuff, freeaiapikey, zenmux) inherit
  *   the same mapping. Claude 3.7 / 3.5 / opus-4 (t3-web, coze, api-airforce,
  *   token-kiosk) stay without an array: they only accept budget_tokens.
@@ -32,7 +32,6 @@ const FIVE_TIER: Array<[string, string]> = [
   ["agentrouter", "claude-opus-4-8"],
   ["agentrouter", "claude-opus-5"],
   ["blackbox", "claude-fable-5"],
-  ["cline", "anthropic/claude-opus-4.8"],
   ["freebuff", "anthropic/claude-fable-5"],
   ["kie", "claude-fable-5"],
   ["kiro", "claude-sonnet-5"],

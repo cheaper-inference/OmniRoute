@@ -100,12 +100,13 @@ function readDetailMessage(detail: unknown): string | null {
 /**
  * JSON error-field reader for parseUpstreamError: OpenAI-shaped fields first,
  * then Tencent/CodeBuddy envelope fallbacks. Lives here so frozen error.ts
- * does not grow. `envelopeMessage` is the ClinePass unwrap, when present.
+ * does not grow.
  */
-export function extractJsonErrorFields(
-  json: unknown,
-  envelopeMessage?: string | null
-): { message: unknown; errorCode: unknown; errorType: unknown } {
+export function extractJsonErrorFields(json: unknown): {
+  message: unknown;
+  errorCode: unknown;
+  errorType: unknown;
+} {
   const record = asRecord(json) ?? {};
   const tencent = unwrapTencentEnvelope(record);
   const rootError = asRecord(record.error);
@@ -116,7 +117,6 @@ export function extractJsonErrorFields(
       : asRecord(asRecord(record.response)?.error);
   return {
     message:
-      envelopeMessage ||
       errorObj?.message ||
       record.message ||
       readDetailMessage(record.detail) ||
