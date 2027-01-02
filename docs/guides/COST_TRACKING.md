@@ -243,7 +243,7 @@ noted.
 | ------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/api/usage/analytics`   | Full cost/usage analytics: summary, daily trend, by provider/model/API key/account/tier. Query: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
 | `GET`  | `/api/usage/utilization` | Per-provider quota utilization over time. Query: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                           |
-| `GET`  | `/api/usage/history`     | Raw usage history rows.                                                                                                                                                 |
+| `GET`  | `/api/usage/history`     | Totals of the recorded usage: by provider, model, account, key.                                                                                                         |
 | `GET`  | `/api/usage/call-logs`   | Per-request call logs (model, tokens, cost, latency, status).                                                                                                           |
 | `GET`  | `/api/usage/quota`       | Provider quota status.                                                                                                                                                  |
 | `GET`  | `/api/usage/proxy-logs`  | Proxy request logs.                                                                                                                                                     |
@@ -324,7 +324,7 @@ omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
 omniroute usage utilization
-omniroute usage history [--limit 100]
+omniroute usage history [--limit 100]   # models used, the last one first, with their total usage
 omniroute usage proxy-logs [--limit 100]
 
 # Budgets: each one belongs to an API key, <key> is its name or ID

@@ -242,8 +242,8 @@
       "description": "Show API key utilization metrics"
     },
     "history": {
-      "description": "Show request history",
-      "limit": "Number of history entries (default: 100)"
+      "description": "Show the models used, the last one first, with their total usage",
+      "limit": "Number of models to show (default: 100)"
     },
     "proxy_logs": {
       "description": "Show proxy-level request logs",
