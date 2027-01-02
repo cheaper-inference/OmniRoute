@@ -111,10 +111,9 @@ describe("catalog nested combo refs", () => {
       assert.deepEqual(res, { models: 2, combos: 2 });
       const parent = c.models.get("omniroute/Parent");
       assert.ok(parent);
-      assert.partialDeepStrictEqual(parent, {
-        limit: { context: 50000, output: 2000 },
-        capabilities: { tools: true },
-      });
+      assert.partialDeepStrictEqual(parent.limit, { context: 50000 });
+      assert.partialDeepStrictEqual(parent.limit, { output: 2000 });
+      assert.partialDeepStrictEqual(parent.capabilities, { tools: true });
     } finally {
       c.restore();
     }
