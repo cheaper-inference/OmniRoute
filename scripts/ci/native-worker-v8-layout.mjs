@@ -17,6 +17,7 @@ const nativeSources = new Set(
     "src/lib/db/logicalCallSql.ts",
     "src/shared/constants/providers/noauth.ts",
     "src/lib/db/multiTurnConversationSql.ts",
+    "src/lib/db/cacheMetricsSql.ts",
     "src/lib/usage/callLogArtifacts.ts",
     "src/lib/dataPaths.ts",
     "src/lib/logEnv.ts",

@@ -9,7 +9,9 @@ import {
 } from "@/lib/semanticCache";
 import { getIdempotencyStats } from "@/lib/idempotencyLayer";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
-import { getCacheMetrics, getCacheTrend } from "@/lib/db/settings";
+import { createSharedRead } from "@/lib/db/readQueryOffThread";
+import type { CacheTrendPoint } from "@/lib/db/settings/cacheMetrics";
+import { getCacheMetrics, getCacheTrend } from "@/lib/db/settings/cacheMetricsOffThread";
 import { getCachedSettings } from "@/lib/db/readCache";
 import {
   getCacheMetricsMinComputeMs,
@@ -25,6 +27,24 @@ import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
 
 /** Key prefix of the opt-in history entries in the shared analytics response cache. */
 const CACHE_METRICS_KEY_PREFIX = "cache-metrics?";
+
+const sharedCacheMetrics = createSharedRead<Awaited<ReturnType<typeof getCacheMetrics>>>();
+const sharedCacheTrends = new Map<number, ReturnType<typeof createSharedRead<CacheTrendPoint[]>>>();
+
+function getSharedCacheTrend(hours: number) {
+  let reader = sharedCacheTrends.get(hours);
+  if (!reader) {
+    if (sharedCacheTrends.size >= 16) {
+      const oldest = sharedCacheTrends.keys().next().value;
+      if (oldest !== undefined) sharedCacheTrends.delete(oldest);
+    }
+    reader = createSharedRead<CacheTrendPoint[]>();
+    sharedCacheTrends.set(hours, reader);
+  }
+  return reader;
+}
+
+const SHARED_READ_OPTIONS = { staleAfterMs: 2_000, maxAgeMs: 60_000 };
 
 function errorMessage(error: unknown): string {
   return sanitizeErrorMessage(error);
@@ -56,8 +76,15 @@ export async function GET(req: NextRequest) {
     // which is safe for this read-only stats endpoint.
     const [idempotencyStats, promptCacheMetrics, trend, settings] = await Promise.all([
       getIdempotencyStats(),
-      history ? history.body.promptCache : getCacheMetrics(),
-      history ? history.body.trend : getCacheTrend(trendHours),
+      history
+        ? history.body.promptCache
+        : sharedCacheMetrics.read(() => getCacheMetrics(), SHARED_READ_OPTIONS),
+      history
+        ? history.body.trend
+        : getSharedCacheTrend(trendHours).read(
+            () => getCacheTrend(trendHours),
+            SHARED_READ_OPTIONS
+          ),
       getCachedSettings().catch((): Record<string, unknown> => ({})),
     ]);
 
@@ -152,8 +179,8 @@ async function readCachedHistory(
     `${CACHE_METRICS_KEY_PREFIX}trendHours=${trendHours}`,
     async () => {
       const [promptCache, trend] = await Promise.all([
-        getCacheMetrics(),
-        getCacheTrend(trendHours),
+        sharedCacheMetrics.read(() => getCacheMetrics(), SHARED_READ_OPTIONS),
+        getSharedCacheTrend(trendHours).read(() => getCacheTrend(trendHours), SHARED_READ_OPTIONS),
       ]);
       return NextResponse.json({ promptCache, trend });
     },

@@ -3,6 +3,13 @@
  * Loaded natively in worker_threads without tsx: import only leaf modules with explicit .ts.
  */
 import { NOAUTH_PROVIDERS } from "../../shared/constants/providers/noauth.ts";
+import {
+  CACHE_ALL_REQUESTS_SQL,
+  CACHE_BY_PROVIDER_SQL,
+  CACHE_BY_STRATEGY_SQL,
+  CACHE_TOTALS_SQL,
+  cacheTrendSql,
+} from "./cacheMetricsSql.ts";
 import { logicalCallSql } from "./logicalCallSql.ts";
 import { MULTI_TURN_CONVERSATION_COUNT_SQL } from "./multiTurnConversationSql.ts";
 
@@ -93,6 +100,11 @@ export const READ_QUERIES = {
     AND COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL
     AND ${LIMITED_KEY_SQL}
     AND (LOWER(u.provider) || '/' || LOWER(u.model)) IN (SELECT value FROM json_each(@labels))`,
+  cacheTotals: CACHE_TOTALS_SQL,
+  cacheAllRequests: CACHE_ALL_REQUESTS_SQL,
+  cacheByProvider: CACHE_BY_PROVIDER_SQL,
+  cacheByStrategy: CACHE_BY_STRATEGY_SQL,
+  cacheTrend: cacheTrendSql("@windowOffset"),
 } as const;
 
 export type ReadQueryName = keyof typeof READ_QUERIES;
