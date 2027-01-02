@@ -8,23 +8,9 @@
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { getDbInstance } from "./core";
 
-interface StatementLike<TRow> {
-  get: (...params: unknown[]) => TRow | undefined;
-  all: (...params: unknown[]) => TRow[];
-  run: (...params: unknown[]) => { changes: number };
-}
-
-interface DbLike {
-  prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
-}
-
-function getDb(): DbLike {
-  return getDbInstance() as unknown as DbLike;
-}
-
 /** True only when the pool exists and its stored flag is 1. */
 export function getPoolMemberBreakdown(poolId: string): boolean {
-  const row = getDb()
+  const row = getDbInstance()
     .prepare<{ member_breakdown: number }>("SELECT member_breakdown FROM quota_pools WHERE id = ?")
     .get(poolId);
   return row?.member_breakdown === 1;
@@ -32,7 +18,7 @@ export function getPoolMemberBreakdown(poolId: string): boolean {
 
 /** Stores the flag. Returns true when the pool exists. */
 export function setPoolMemberBreakdown(poolId: string, enabled: boolean): boolean {
-  const result = getDb()
+  const result = getDbInstance()
     .prepare("UPDATE quota_pools SET member_breakdown = ? WHERE id = ?")
     .run(enabled ? 1 : 0, poolId);
   return result.changes > 0;
@@ -49,7 +35,7 @@ export function countUsablePoolKeys(poolId: string, nowMs: number): number {
   ensureApiKeyFallbackColumns(
     getDbInstance() as unknown as Parameters<typeof ensureApiKeyFallbackColumns>[0]
   );
-  const row = getDb()
+  const row = getDbInstance()
     .prepare<{ n: number }>(
       `SELECT COUNT(DISTINCT a.api_key_id) AS n FROM quota_allocations a
        INNER JOIN api_keys k ON k.id = a.api_key_id
@@ -65,7 +51,7 @@ export function withMemberBreakdown<T extends { id: string }>(
   pools: T[]
 ): Array<T & { memberBreakdown: boolean }> {
   if (pools.length === 0) return [];
-  const rows = getDb()
+  const rows = getDbInstance()
     .prepare<{ id: string }>("SELECT id FROM quota_pools WHERE member_breakdown = 1")
     .all();
   const enabled = new Set(rows.map((row) => row.id));
