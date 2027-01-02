@@ -3,6 +3,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+
+const successfulPing = z.object({
+  status: z.literal("ok"),
+  timestamp: z.iso.datetime(),
+  latencyMs: z.number().nonnegative(),
+});
+
+async function readPing(res: Response) {
+  assert.equal(res.status, 200, "expected HTTP 200");
+  return successfulPing.parse(await res.json());
+}
 
 // Isolated data dir so the test does not touch the user's real DB.
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-health-ping-"));
@@ -22,14 +34,11 @@ test.after(() => {
 
 test("GET /api/health/ping returns 200 with status ok and ISO timestamp", async () => {
   const res = await routeModule.GET();
-  assert.equal(res.status, 200, "expected HTTP 200");
-
-  const body = await res.json();
+  const body = await readPing(res);
   assert.equal(body.status, "ok");
-  assert.ok(typeof body.timestamp === "string", "timestamp must be a string");
+  assert.equal(typeof body.timestamp, "string");
+  assert.equal(new Date(body.timestamp).toISOString(), body.timestamp);
   assert.ok(!Number.isNaN(Date.parse(body.timestamp)), "timestamp must be ISO parseable");
-  assert.ok(typeof body.latencyMs === "number", "latencyMs must be a number");
-  assert.ok(body.latencyMs >= 0, "latencyMs must be non-negative");
 });
 
 test("GET /api/health/ping sets no-store cache headers", async () => {
@@ -43,7 +52,9 @@ test("GET /api/health/ping is fast (under 500ms for trivial SELECT 1)", async ()
   // Warmup so the first-call cost (better-sqlite3 native binding init) is amortized.
   await routeModule.GET();
   const res = await routeModule.GET();
-  const body = await res.json();
+  const body = await readPing(res);
+  assert.ok(Number.isFinite(body.latencyMs));
+  assert.ok(body.latencyMs >= 0);
   assert.ok(
     body.latencyMs < 500,
     `expected latencyMs < 500, got ${body.latencyMs}ms — endpoint is no longer lightweight`
