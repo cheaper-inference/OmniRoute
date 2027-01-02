@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+
+const keyOptionSchema = z.strictObject({
+  id: z.string(),
+  name: z.string().nullable(),
+  teamId: z.string().nullable(),
+  teamName: z.string().nullable(),
+});
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "team-dashboard-read-"));
 process.env.DATA_DIR = dir;
@@ -90,20 +98,20 @@ test("safe projection has all keys, nullable names and only active ownership; de
       "fixture",
       new Date().toISOString()
     );
-  const defaultBody = await (await listRoute.GET(req("/api/teams", admin.key))).json();
-  assert.deepEqual(Object.keys(defaultBody), ["teams"]);
-  const body = await (
+  const defaultBody: unknown = await (await listRoute.GET(req("/api/teams", admin.key))).json();
+  z.strictObject({ teams: z.array(z.unknown()) }).parse(defaultBody);
+  const body: unknown = await (
     await listRoute.GET(req("/api/teams?includeKeyOptions=true", admin.key))
   ).json();
-  assert.equal(body.keyOptions.length, 207);
-  for (const option of body.keyOptions)
-    assert.deepEqual(Object.keys(option).sort(), ["id", "name", "teamId", "teamName"]);
+  const { keyOptions } = z.object({ keyOptions: z.array(keyOptionSchema) }).parse(body);
+  assert.equal(keyOptions.length, 207);
   assert.deepEqual(
-    body.keyOptions.find((option: { id: string }) => option.id === key.id),
+    keyOptions.find((option) => option.id === key.id),
     { id: key.id, name: key.name, teamId: team.id, teamName: "Owner" }
   );
   teams.archiveTeam(team.id);
-  const option = teams.listTeamKeyOptions().find((item) => item.id === key.id)!;
+  const option = teams.listTeamKeyOptions().find((item) => item.id === key.id);
+  assert.ok(option);
   assert.equal(option.teamId, null);
   assert.equal(option.teamName, null);
   assert.ok(!JSON.stringify(body).includes(admin.key));
@@ -141,9 +149,10 @@ test("zero-member team retains successful historical budget, report includes fai
   assert.equal((await analytics.getTeamUsageReport(team.id)).summary.estimatedListCostUsd, 2);
   const response = await detailRoute.GET(req("/api/teams/" + team.id, admin.key), params(team.id));
   assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.members.length, 0);
-  assert.equal(body.budgetStatus.estimatedListCostUsd, 1);
+  const body: unknown = await response.json();
+  assert.ok(body !== null && typeof body === "object" && "members" in body);
+  assert.deepEqual(body.members, []);
+  assert.partialDeepStrictEqual(body, { budgetStatus: { estimatedListCostUsd: 1 } });
   teams.archiveTeam(team.id);
   assert.equal(await budgets.getTeamUsageLimitStatusForTeam(team.id, at), null);
 });
