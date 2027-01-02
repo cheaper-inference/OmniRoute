@@ -139,7 +139,7 @@ function sleepOrAbort(ms: number, signal: AbortSignal | null): Promise<void> {
     if (signal) {
       onAbort = () => {
         clearTimeout(timer);
-        const reason = signal.reason;
+        const reason: unknown = signal.reason;
         const err =
           reason instanceof Error
             ? reason
