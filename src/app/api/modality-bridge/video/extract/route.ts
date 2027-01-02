@@ -73,9 +73,7 @@ function hasFrameOnlyParams(url: URL): boolean {
 
 function parseFrameCount(url: URL): number | null {
   if (
-    [...url.searchParams.keys()].some(
-      (key) => !["mode", ...FRAME_ONLY_QUERY_KEYS].includes(key)
-    )
+    [...url.searchParams.keys()].some((key) => !["mode", ...FRAME_ONLY_QUERY_KEYS].includes(key))
   ) {
     return null;
   }
@@ -197,18 +195,19 @@ function mapBrokerExtractionError(
     error instanceof VideoExtractionQueueError && error.code === "QUEUE_CAPACITY";
   const clientAborted = context.request.signal.aborted;
   const deadlineExceeded = !clientAborted && context.deadline.aborted;
+
+  // The log prioritizes queue capacity over a simultaneous deadline, unlike the HTTP response.
+  function extractionLogCode() {
+    if (clientAborted) return "CLIENT_ABORTED";
+    if (queueCapacity) return "QUEUE_CAPACITY";
+    if (deadlineExceeded) return "DEADLINE_EXCEEDED";
+    return unavailable ? "RUNTIME_UNAVAILABLE" : "EXTRACTION_FAILED";
+  }
+
   log.warn(
     {
       aborted: clientAborted,
-      code: clientAborted
-        ? "CLIENT_ABORTED"
-        : queueCapacity
-          ? "QUEUE_CAPACITY"
-          : deadlineExceeded
-            ? "DEADLINE_EXCEEDED"
-            : unavailable
-              ? "RUNTIME_UNAVAILABLE"
-              : "EXTRACTION_FAILED",
+      code: extractionLogCode(),
       inputBytes: context.inputBytes,
       mode: context.mode,
     },
@@ -350,12 +349,8 @@ export async function handleVideoExtractionBrokerRequest(
         headers: { "Cache-Control": "no-store" },
       });
     } catch (error) {
-      return mapBrokerExtractionError(error, {
-        deadline,
-        inputBytes: bytes.byteLength,
-        mode,
-        request,
-      });
+      const inputBytes = bytes.byteLength;
+      return mapBrokerExtractionError(error, { deadline, inputBytes, mode, request });
     }
   }
 
@@ -389,7 +384,8 @@ export async function handleVideoExtractionBrokerRequest(
     );
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return mapBrokerExtractionError(error, { deadline, inputBytes: bytes.byteLength, mode, request });
+    const inputBytes = bytes.byteLength;
+    return mapBrokerExtractionError(error, { deadline, inputBytes, mode, request });
   }
 }
 
