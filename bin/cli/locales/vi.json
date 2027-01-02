@@ -313,6 +313,7 @@
     "description": "Tạo bản sao lưu dữ liệu OmniRoute",
     "creating": "Đang tạo bản sao lưu...",
     "done": "Bản sao lưu đã được lưu vào {path}",
+    "keyNotIncluded": "Khóa mã hóa lưu trữ không có trong bản sao lưu này. Giữ một bản sao của {path} ở một nơi an toàn riêng biệt.",
     "noFiles": "Không có tệp nào để sao lưu (cơ sở dữ liệu chưa được khởi tạo)",
     "failed": "Sao lưu thất bại: {error}",
     "restoring": "Đang khôi phục từ {path}...",

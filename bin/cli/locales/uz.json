@@ -313,6 +313,7 @@
     "description": "OmniRoute ma’lumotlarining zaxira nusxasini yaratish",
     "creating": "Zaxira nusxasi yaratilmoqda...",
     "done": "Zaxira nusxasi {path} manziliga saqlandi",
+    "keyNotIncluded": "Saqlash shifrlash kaliti bu zaxirada yo'q. {path} nusxasini alohida xavfsiz joyda saqlang.",
     "noFiles": "Zaxiralash uchun fayllar yo‘q (ma’lumotlar bazasi ishga tayyorlanmagan)",
     "failed": "Zaxiralash amalga oshmadi: {error}",
     "restoring": "{path} manzilidan tiklanmoqda...",

@@ -313,6 +313,7 @@
     "description": "Buat cadangan data OmniRoute",
     "creating": "Membuat cadangan...",
     "done": "Cadangan disimpan ke {path}",
+    "keyNotIncluded": "Kunci enkripsi penyimpanan tidak ada dalam cadangan ini. Simpan salinan {path} di tempat aman terpisah.",
     "noFiles": "Tidak ada file untuk dicadangkan (basis data belum diinisialisasi)",
     "failed": "Pencadangan gagal: {error}",
     "restoring": "Memulihkan dari {path}...",

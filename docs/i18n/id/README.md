@@ -12,11 +12,11 @@
 
 **Dibuat oleh [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Jangan pernah berhenti menulis kode. Setiap alat AI → 590 penyedia — 140+ dengan penawaran gratis — melalui satu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ke Claude / GPT / Gemini GRATIS dengan fallback otomatis. Kompresi bertingkat RTK + Caveman menghemat 15–95% token (rata-rata ~89%) — jangan pernah mencapai batas. 590 penyedia AI · 140+ dengan penawaran gratis · 22 strategi routing · $0 untuk memulai. ~11,8B token gratis per bulan dengan menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Jangan pernah berhenti menulis kode. Setiap alat AI → 587 penyedia — 140+ dengan penawaran gratis — melalui satu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ke Claude / GPT / Gemini GRATIS dengan fallback otomatis. Kompresi bertingkat RTK + Caveman menghemat 15–95% token (rata-rata ~89%) — jangan pernah mencapai batas. 587 penyedia AI · 140+ dengan penawaran gratis · 22 strategi routing · $0 untuk memulai. ~11,8B token gratis per bulan dengan menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir"/>
 
 <br/>
 
-**~11,8B\* token gratis per bulan. 590 penyedia, 78 dengan akses gratis. 312 model gratis yang berbeda.**
+**~11,8B\* token gratis per bulan. 587 penyedia, 78 dengan akses gratis. 311 model gratis yang berbeda.**
 
 OmniRoute menempatkan tier gratis dari lusinan penyedia AI di balik satu API `/v1`, bersama kunci berbayar Anda dan endpoint OpenAI-compatible atau Anthropic kustom apa pun. OmniRoute memilih rute untuk setiap permintaan dan berpindah ke penyedia berikutnya ketika salah satunya mencapai batasnya. OmniRoute melacak setiap kuota, sehingga Anda tahu sisa yang tersedia, dan kompresi prompt membuat setiap kuota bertahan lebih lama. Semuanya gratis dan bersifat open source.
 
@@ -55,7 +55,7 @@ OmniRoute menempatkan tier gratis dari lusinan penyedia AI di balik satu API `/v
 
 ## ~11,8B\* Token Gratis / Bulan di Seluruh Tier Gratis Pihak Ketiga
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kartu anggaran tier gratis OmniRoute. ~11,8B token gratis per bulan dengan menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir; ~135M per bulan jika setiap kuota bersama dihitung satu kali. Hingga ~266M pada bulan pertama Anda dengan kredit pendaftaran satu kali. 34 pool dengan kuota yang dipublikasikan dan 370 baris katalog dengan akses gratis di balik satu endpoint, katalog diaudit pada 2026-12-16. Bilah menunjukkan asal angka sebenarnya, satu segmen untuk setiap pool. Kredit pendaftaran dan penyedia gratis tanpa batas token tercantum secara terpisah dan tidak pernah ditambahkan ke dalamnya. Token yang telah digunakan dan tersisa secara langsung tersedia di /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kartu anggaran tier gratis OmniRoute. ~11,8B token gratis per bulan dengan menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir; ~135M per bulan jika setiap kuota bersama dihitung satu kali. Hingga ~266M pada bulan pertama Anda dengan kredit pendaftaran satu kali. 34 pool dengan kuota yang dipublikasikan dan 369 baris katalog dengan akses gratis di balik satu endpoint, katalog diaudit pada 2026-12-16. Bilah menunjukkan asal angka sebenarnya, satu segmen untuk setiap pool. Kredit pendaftaran dan penyedia gratis tanpa batas token tercantum secara terpisah dan tidak pernah ditambahkan ke dalamnya. Token yang telah digunakan dan tersisa secara langsung tersedia di /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Janji Kami
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Satu endpoint dan 590 penyedia. Fallback otomatis menjaga perutean selama target sehat lainnya tersedia. Enam pilar: fallback tangguh di 590 penyedia · penghematan token hingga 95% pada beban kerja yang memenuhi syarat · mulai dari $0 dengan 140+ penyedia yang menawarkan layanan gratis dan 60 penyedia gratis selamanya tanpa kunci · 39 integrasi CLI/agen melalui satu konfigurasi · kompatibilitas dengan OpenAI, Claude, Gemini, dan Responses API di /v1 · kontrol produksi termasuk circuit breaker, stealth TLS, MCP dengan 133 alat, A2A, memori, guardrail, evaluasi, dan 65.000+ deklarasi pengujian statis di lebih dari 9.500 file pengujian yang dilacak."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Satu endpoint dan 587 penyedia. Fallback otomatis menjaga perutean selama target sehat lainnya tersedia. Enam pilar: fallback tangguh di 587 penyedia · penghematan token hingga 95% pada beban kerja yang memenuhi syarat · mulai dari $0 dengan 140+ penyedia yang menawarkan layanan gratis dan 60 penyedia gratis selamanya tanpa kunci · 39 integrasi CLI/agen melalui satu konfigurasi · kompatibilitas dengan OpenAI, Claude, Gemini, dan Responses API di /v1 · kontrol produksi termasuk circuit breaker, stealth TLS, MCP dengan 133 alat, A2A, memori, guardrail, evaluasi, dan 65.000+ deklarasi pengujian statis di lebih dari 9.500 file pengujian yang dilacak."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Koneksi yang dilarang, kedaluwarsa, dan kehabisan kredit merupakan status termin
 
 ## Apa yang Membedakan OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Yang membedakan OmniRoute — snapshot fitur bertanggal dibandingkan dengan 9router, OpenRouter, CLIProxyAPI, dan LiteLLM di 13 kapabilitas. OmniRoute: 590 penyedia, 140+ penyedia dengan tawaran gratis, 22 strategi perutean, kompresi token dengan 13 engine, server MCP bawaan dengan 133 alat, protokol agen A2A, memori persisten, guardrail, agen cloud, stealth sidik jari TLS, Desktop/Termux/PWA, dan 67 lokal UI i18n. OmniRoute berlisensi MIT dan dapat di-host sendiri. Kapabilitas dan jumlah kompetitor dapat berubah; lihat metodologi yang ditautkan."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Yang membedakan OmniRoute — snapshot fitur bertanggal dibandingkan dengan 9router, OpenRouter, CLIProxyAPI, dan LiteLLM di 13 kapabilitas. OmniRoute: 587 penyedia, 140+ penyedia dengan tawaran gratis, 22 strategi perutean, kompresi token dengan 13 engine, server MCP bawaan dengan 133 alat, protokol agen A2A, memori persisten, guardrail, agen cloud, stealth sidik jari TLS, Desktop/Termux/PWA, dan 67 lokal UI i18n. OmniRoute berlisensi MIT dan dapat di-host sendiri. Kapabilitas dan jumlah kompetitor dapat berubah; lihat metodologi yang ditautkan."/>
 
 <sub>📊 Metodologi lengkap &amp; detail per fitur vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai dan Zoo Code tidak ada dalam katalog atau manifes CLI. Konfigurasikan k
 
 <a id="ai-providers"></a>
 
-## 590 Penyedia AI, 78 Dengan Akses Gratis
+## 587 Penyedia AI, 78 Dengan Akses Gratis
 
 Setiap angka menghitung hal yang berbeda. Tidak ada satu pun yang dijumlahkan dengan angka lainnya.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Apa yang dihitung oleh setiap angka. 590 provider terdaftar. 140+ ditandai memiliki penawaran gratis. 78 memiliki akses gratis: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akun alat, dan 0 melalui chat web. 370 baris katalog dengan akses gratis, 312 model gratis yang berbeda, 40 provider berulang atau tanpa kunci, dan 34 pool dengan kuota yang dipublikasikan. ~11,8B token gratis per bulan jika menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir; ~135M per bulan jika setiap kuota bersama dihitung satu kali."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Apa yang dihitung oleh setiap angka. 587 provider terdaftar. 140+ ditandai memiliki penawaran gratis. 78 memiliki akses gratis: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akun alat, dan 0 melalui chat web. 369 baris katalog dengan akses gratis, 311 model gratis yang berbeda, 40 provider berulang atau tanpa kunci, dan 34 pool dengan kuota yang dipublikasikan. ~11,8B token gratis per bulan jika menjumlahkan setiap baris katalog, termasuk penawaran yang telah berakhir; ~135M per bulan jika setiap kuota bersama dihitung satu kali."/>
 
 <sub>Katalog obrolan: daftar model statis dari 255 penyedia, 3.335 pasangan penyedia/model, 1.614 ID model mentah yang berbeda.</sub>
 
@@ -769,7 +769,7 @@ Setiap angka menghitung hal yang berbeda. Tidak ada satu pun yang dijumlahkan de
   </tr>
 </table>
 
-<sub>18 dari 590 penyedia terdaftar ditampilkan. Lihat semuanya di [Referensi Penyedia](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 dari 587 penyedia terdaftar ditampilkan. Lihat semuanya di [Referensi Penyedia](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -870,7 +870,7 @@ Dikumpulkan pada 2026-12-23.
 | Semua unduhan aset rilis GitHub     |   775.000+ | Penginstal serta manifes pembaruan, arsip sumber, SBOM, dan paket opsional                        |
 | Anggota Discord                     |      2.572 | Anggota server Discord proyek                                                                     |
 | Anggota Telegram                    |      2.410 | Anggota grup Telegram proyek                                                                      |
-| Pengikut WhatsApp                   |        379 | Pengikut kanal WhatsApp proyek tersebut                                                           |
+| Pengikut WhatsApp                   |        400 | Pengikut kanal WhatsApp proyek tersebut                                                           |
 | Unduhan npm sejak publikasi pertama | 1.450.000+ | `omniroute`, 14 Februari – 15 November 2026                                                       |
 | Pull Docker, image historis         |  2.167.893 | `diegosouzapw/omniroute`, Februari – 29 November 2026                                             |
 | Pull Docker, image organisasi       |      7.906 | `cheaperinference/omniroute`, image resmi, 16 – 29 November 2026                                  |
@@ -1428,12 +1428,12 @@ Judul dan keterangan creator adalah milik mereka sendiri. Beberapa menjanjikan l
 
 | <img width="2000" height="0" alt=""> Platform |     Video | Tayangan yang diketahui |
 | --------------------------------------------- | --------: | ----------------------: |
-| YouTube                                       |     2,547 |              17,527,377 |
-| Instagram                                     |       680 |              18,210,203 |
-| TikTok                                        |       838 |              13,668,846 |
-| **Total**                                     | **4,065** |          **49,406,426** |
+| YouTube                                       |     2,714 |              17,527,377 |
+| Instagram                                     |       696 |              18,210,203 |
+| TikTok                                        |       913 |              13,668,846 |
+| **Total**                                     | **4,323** |          **49,406,426** |
 
-Cuplikan per 2026-12-23: **4,065 video unik** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 tayangan yang diketahui**, **2,505 kanal dan profil**. Duplikat digabung berdasarkan URL kanonis, dengan mempertahankan jumlah tertinggi; video yang belum memiliki jumlah tayangan tidak dihitung. Waktu pengumpulan berbeda-beda menurut platform.
+Cuplikan per 2026-12-23: **4,323 video unik** (YouTube 2,714 · TikTok 913 · Instagram 696), **49,406,426 tayangan yang diketahui**, **2,674 kanal dan profil**. Duplikat digabung berdasarkan URL kanonis, dengan mempertahankan jumlah tertinggi; video yang belum memiliki jumlah tayangan tidak dihitung. Waktu pengumpulan berbeda-beda menurut platform.
 
 ### Jika Anda membuat video
 
@@ -1484,7 +1484,7 @@ Teknologi yang digunakan untuk membangun OmniRoute, sebagaimana dideklarasikan d
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mulai dari 22.22.2, dan 24.x hingga 26.x). Bun 1.4.5 dikunci versinya hanya untuk menjalankan beberapa skrip build dan jalur kompatibilitas dengan upaya terbaik; bukan runtime yang didukung</td></tr>
   <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6 untuk aplikasi dan mesin streaming (<code>src/</code> dan <code>open-sse/</code>); CLI <code>omniroute</code> di <code>bin/</code> adalah JavaScript modul ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, dengan Keak CI UI Kit yang disertakan vendornya (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 231 modul di <code>src/lib/db/</code>, 291 migrasi</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 232 modul di <code>src/lib/db/</code>, 294 migrasi</td></tr>
   <tr><td nowrap><b>Memori</b></td><td>Pencarian teks lengkap SQLite FTS5 + embedding vektor terkuantisasi int8 dengan peluruhan bertipe; Qdrant opsional</td></tr>
   <tr><td nowrap><b>Skema</b></td><td>Zod 4 — kontrak API dan validasi input/output alat MCP</td></tr>
   <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan kompatibilitas klien A2A v1.0</td></tr>
@@ -1631,7 +1631,7 @@ Estimasi biaya, pelacakan kuota, anggaran tim, dan data free-tier. Subjek: **Pen
 | [Templat Kunci](../../guides/KEY-TEMPLATES.md)                          | Snapshot pengaturan kunci API yang dapat digunakan kembali dan bebas rahasia       | `docs/guides/KEY-TEMPLATES.md`             |
 | [Pelaporan input yang di-cache](../../ops/CACHED_INPUT_REPORTING.md)    | Cara token pembacaan cache ditampilkan dalam analitik                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetri Kuota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                    | Telemetri kuota penyedia dibandingkan dengan akuntansi                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Tingkat Gratis & Anggaran Token Gratis](docs/reference/FREE_TIERS.md)  | 34 pool dengan kuota yang dipublikasikan dan 370 baris katalog dengan akses gratis | `docs/reference/FREE_TIERS.md`             |
+| [Tingkat Gratis & Anggaran Token Gratis](docs/reference/FREE_TIERS.md)  | 34 pool dengan kuota yang dipublikasikan dan 369 baris katalog dengan akses gratis | `docs/reference/FREE_TIERS.md`             |
 | [Peringkat Penyedia Gratis](docs/guides/FREE_PROVIDER_RANKINGS.md)      | Peringkat Arena ELO dan keandalan lalu lintas nyata untuk penyedia gratis          | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Pemantauan & Observabilitas](docs/ops/MONITORING_GUIDE.md)             | Endpoint kesehatan, metrik, dan log                                                | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigasi Pemantauan & Biaya](docs/architecture/MONITORING_SECTIONS.md) | Struktur halaman pemantauan dan biaya                                              | `docs/architecture/MONITORING_SECTIONS.md` |

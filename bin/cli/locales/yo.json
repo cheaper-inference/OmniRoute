@@ -313,6 +313,7 @@
     "description": "Ṣẹ̀dá afẹ́yìntì dátà OmniRoute",
     "creating": "Ń ṣẹ̀dá afẹ́yìntì...",
     "done": "A ti fi afẹ́yìntì pamọ́ sí {path}",
+    "keyNotIncluded": "Bọtini fifi ẹnọ kọ nkan ipamọ ko si ninu afẹyinti yii. Tọju ẹda {path} kan si aaye ailewu lọtọ.",
     "noFiles": "Kò sí fáìlì láti ṣe afẹ́yìntì (a kò tíì ṣe ìbẹ̀rẹ̀ dátábéèsì)",
     "failed": "Afẹ́yìntì kùnà: {error}",
     "restoring": "Ń mú padà láti {path}...",

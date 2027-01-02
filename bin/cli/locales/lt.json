@@ -313,6 +313,7 @@
     "description": "Sukurti OmniRoute duomenų atsarginę kopiją",
     "creating": "Kuriama atsarginė kopija...",
     "done": "Atsarginė kopija išsaugota adresu {path}",
+    "keyNotIncluded": "Saugyklos šifravimo rakto nėra šioje atsarginėje kopijoje. Laikykite {path} kopiją atskiroje saugioje vietoje.",
     "noFiles": "Nėra failų, kurių atsarginę kopiją būtų galima sukurti (duomenų bazė neinicijuota)",
     "failed": "Nepavyko sukurti atsarginės kopijos: {error}",
     "restoring": "Atkuriama iš {path}...",

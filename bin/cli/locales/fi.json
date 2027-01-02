@@ -313,6 +313,7 @@
     "description": "Luo OmniRoute-tiedoista varmuuskopio",
     "creating": "Luodaan varmuuskopiota...",
     "done": "Varmuuskopio tallennettu polkuun {path}",
+    "keyNotIncluded": "Tallennuksen salausavain ei ole tässä varmuuskopiossa. Säilytä {path} kopiota erillisessä turvallisessa paikassa.",
     "noFiles": "Ei varmuuskopioitavia tiedostoja (tietokantaa ei ole alustettu)",
     "failed": "Varmuuskopiointi epäonnistui: {error}",
     "restoring": "Palautetaan polusta {path}...",

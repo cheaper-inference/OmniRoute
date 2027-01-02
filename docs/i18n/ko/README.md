@@ -12,11 +12,11 @@
 
 **[Diego Souza](https://github.com/diegosouzapw)가 제작**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — 코딩을 멈추지 마세요. 모든 AI 도구 → 590개 제공업체 — 140개 이상이 무료 혜택 제공 — 를 하나의 엔드포인트로 연결합니다. Claude Code, Codex, Cursor, Cline, Copilot 및 Antigravity를 자동 폴백을 지원하는 무료 Claude / GPT / Gemini로 연결합니다. RTK + Caveman 스택 압축으로 토큰을 15–95% 절약(~89% 평균)하여 한도에 도달하지 않습니다. 590개 AI 제공업체 · 140개 이상이 무료 혜택 제공 · 22개 라우팅 전략 · $0부터 시작. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — 코딩을 멈추지 마세요. 모든 AI 도구 → 587개 제공업체 — 140개 이상이 무료 혜택 제공 — 를 하나의 엔드포인트로 연결합니다. Claude Code, Codex, Cursor, Cline, Copilot 및 Antigravity를 자동 폴백을 지원하는 무료 Claude / GPT / Gemini로 연결합니다. RTK + Caveman 스택 압축으로 토큰을 15–95% 절약(~89% 평균)하여 한도에 도달하지 않습니다. 587개 AI 제공업체 · 140개 이상이 무료 혜택 제공 · 22개 라우팅 전략 · $0부터 시작. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함"/>
 
 <br/>
 
-**월 ~11.8B\* 무료 토큰. 590개 제공업체, 78개는 무료 액세스 제공. 312개의 고유 무료 모델.**
+**월 ~11.8B\* 무료 토큰. 587개 제공업체, 78개는 무료 액세스 제공. 311개의 고유 무료 모델.**
 
 OmniRoute는 수십 개 AI 제공업체의 무료 티어를 단일 `/v1` API 뒤에서 제공하며, 유료 키와 사용자 지정 OpenAI 호환 또는 Anthropic 엔드포인트도 함께 사용할 수 있습니다. 각 요청에 대한 라우트를 선택하고, 한 제공업체가 한도에 도달하면 다음 제공업체로 이동합니다. 모든 할당량을 추적하므로 남은 양을 확인할 수 있으며, 프롬프트 압축으로 각 할당량을 더 오래 사용할 수 있습니다. 이 모든 기능은 무료이며 오픈 소스입니다.
 
@@ -55,7 +55,7 @@ OmniRoute는 수십 개 AI 제공업체의 무료 티어를 단일 `/v1` API 뒤
 
 ## 타사 무료 요금제 전체에서 월 약 11.8B\*개의 무료 토큰
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute 무료 티어 예산 카드. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함; 공유 할당량을 한 번씩만 계산하면 월 ~135M. 일회성 가입 크레딧을 포함하면 첫 달 최대 ~266M. 게시된 할당량이 있는 34개 풀과 무료 액세스를 제공하는 370개 카탈로그 행을 하나의 엔드포인트 뒤에서 사용할 수 있으며, 카탈로그는 2026-12-16에 감사되었습니다. 막대는 실제 수치가 어디에서 나오는지 보여주며, 풀마다 하나의 세그먼트로 표시됩니다. 가입 크레딧과 토큰 상한이 없는 무료 제공업체는 별도로 표시하며 수치에 절대 합산하지 않습니다. /dashboard/free-tiers에서 실시간 사용량 및 잔여 토큰을 확인할 수 있습니다."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute 무료 티어 예산 카드. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함; 공유 할당량을 한 번씩만 계산하면 월 ~135M. 일회성 가입 크레딧을 포함하면 첫 달 최대 ~266M. 게시된 할당량이 있는 34개 풀과 무료 액세스를 제공하는 369개 카탈로그 행을 하나의 엔드포인트 뒤에서 사용할 수 있으며, 카탈로그는 2026-12-16에 감사되었습니다. 막대는 실제 수치가 어디에서 나오는지 보여주며, 풀마다 하나의 세그먼트로 표시됩니다. 가입 크레딧과 토큰 상한이 없는 무료 제공업체는 별도로 표시하며 수치에 절대 합산하지 않습니다. /dashboard/free-tiers에서 실시간 사용량 및 잔여 토큰을 확인할 수 있습니다."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # 약속
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="약속 — 하나의 엔드포인트와 590개의 제공자. 다른 정상 대상이 사용 가능한 동안 자동 폴백이 라우팅을 유지합니다. 여섯 가지 핵심 요소: 590개 제공자에 걸친 복원력 있는 폴백 · 적합한 워크로드에서 최대 95% 토큰 절감 · 무료 혜택을 제공하는 140개 이상의 제공자와 무료로 영구 사용 가능한 60개의 반복/키리스 제공자를 통해 $0로 시작 · 하나의 구성으로 39개의 CLI/에이전트 통합 · /v1에서 OpenAI, Claude, Gemini 및 Responses API 호환 · 회로 차단기, TLS 스텔스, MCP 133개 도구, A2A, 메모리, 가드레일, 평가, 9,500개 이상의 추적 테스트 파일에 걸친 65,000개 이상의 정적 테스트 선언을 포함한 프로덕션 제어 기능."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="약속 — 하나의 엔드포인트와 587개의 제공자. 다른 정상 대상이 사용 가능한 동안 자동 폴백이 라우팅을 유지합니다. 여섯 가지 핵심 요소: 587개 제공자에 걸친 복원력 있는 폴백 · 적합한 워크로드에서 최대 95% 토큰 절감 · 무료 혜택을 제공하는 140개 이상의 제공자와 무료로 영구 사용 가능한 60개의 반복/키리스 제공자를 통해 $0로 시작 · 하나의 구성으로 39개의 CLI/에이전트 통합 · /v1에서 OpenAI, Claude, Gemini 및 Responses API 호환 · 회로 차단기, TLS 스텔스, MCP 133개 도구, A2A, 메모리, 가드레일, 평가, 9,500개 이상의 추적 테스트 파일에 걸친 65,000개 이상의 정적 테스트 선언을 포함한 프로덕션 제어 기능."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ CLI는 22가지 전략 중 15가지를 지원합니다. 대시보드와 콤보 A
 
 ## OmniRoute를 차별화하는 요소
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute를 차별화하는 요소 — 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과 13개 기능을 비교한 시점별 기능 스냅샷. OmniRoute: 590개 제공업체, 무료 혜택을 제공하는 140개 이상의 제공업체, 22가지 라우팅 전략, 13개 엔진 토큰 압축, 133개 도구가 내장된 MCP 서버, A2A 에이전트 프로토콜, 영구 메모리, 가드레일, 클라우드 에이전트, TLS 지문 스텔스, Desktop/Termux/PWA 및 67개 i18n UI 로케일. OmniRoute는 MIT 라이선스를 따르며 자체 호스팅할 수 있습니다. 경쟁 제품의 기능과 수는 변경될 수 있으므로, 링크된 방법론을 참조하세요."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute를 차별화하는 요소 — 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과 13개 기능을 비교한 시점별 기능 스냅샷. OmniRoute: 587개 제공업체, 무료 혜택을 제공하는 140개 이상의 제공업체, 22가지 라우팅 전략, 13개 엔진 토큰 압축, 133개 도구가 내장된 MCP 서버, A2A 에이전트 프로토콜, 영구 메모리, 가드레일, 클라우드 에이전트, TLS 지문 스텔스, Desktop/Termux/PWA 및 67개 i18n UI 로케일. OmniRoute는 MIT 라이선스를 따르며 자체 호스팅할 수 있습니다. 경쟁 제품의 기능과 수는 변경될 수 있으므로, 링크된 방법론을 참조하세요."/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과의 전체 방법론 및 기능별 상세 비교 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
 
 <a id="ai-providers"></a>
 
-## 590개의 AI 제공업체, 무료 액세스가 가능한 78곳
+## 587개의 AI 제공업체, 무료 액세스가 가능한 78곳
 
 각 숫자는 서로 다른 항목을 집계합니다. 어느 숫자도 다른 숫자에 더해지지 않습니다.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="각 숫자가 집계하는 항목. 등록된 제공업체 590곳. 무료 혜택이 표시된 곳 140곳 이상. 무료 액세스가 가능한 곳 78곳: API 키가 필요한 곳 75곳, 키가 필요 없는 곳 1곳, 도구 계정을 통한 곳 2곳, 웹 채팅을 통한 곳 0곳. 무료 액세스가 가능한 카탈로그 행 370개, 서로 다른 무료 모델 312개, 반복 제공 또는 키가 필요 없는 제공업체 40곳, 게시된 할당량이 있는 풀 34개. 종료된 혜택을 포함해 모든 카탈로그 행을 합산한 월간 무료 토큰 약 11.8B개; 공유 할당량을 한 번씩만 계산한 월간 약 135M개."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="각 숫자가 집계하는 항목. 등록된 제공업체 587곳. 무료 혜택이 표시된 곳 140곳 이상. 무료 액세스가 가능한 곳 78곳: API 키가 필요한 곳 75곳, 키가 필요 없는 곳 1곳, 도구 계정을 통한 곳 2곳, 웹 채팅을 통한 곳 0곳. 무료 액세스가 가능한 카탈로그 행 369개, 서로 다른 무료 모델 311개, 반복 제공 또는 키가 필요 없는 제공업체 40곳, 게시된 할당량이 있는 풀 34개. 종료된 혜택을 포함해 모든 카탈로그 행을 합산한 월간 무료 토큰 약 11.8B개; 공유 할당량을 한 번씩만 계산한 월간 약 135M개."/>
 
 <sub>채팅 카탈로그: 255개 제공업체의 정적 모델 목록, 3,335개의 제공업체/모델 쌍, 1,614개의 서로 다른 원시 모델 ID.</sub>
 
@@ -769,7 +769,7 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
   </tr>
 </table>
 
-<sub>등록된 제공업체 590곳 중 18곳이 표시되어 있습니다. 전체 목록은 [제공업체 참조](docs/reference/PROVIDER_REFERENCE.md)에서 확인하세요.</sub>
+<sub>등록된 제공업체 587곳 중 18곳이 표시되어 있습니다. 전체 목록은 [제공업체 참조](docs/reference/PROVIDER_REFERENCE.md)에서 확인하세요.</sub>
 
 </div>
 
@@ -868,9 +868,9 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
 | 최근 30일간 npm 다운로드         |   249,000+ | `omniroute`, 수집일 이전 30일                                                                     |
 | Docker 풀, 두 이미지 모두        | 2,688,000+ | `diegosouzapw/omniroute` 및 `cheaperinference/omniroute`, 2026년 2월부터                          |
 | 모든 GitHub 릴리스 자산 다운로드 |   775,000+ | 설치 프로그램 및 업데이트 매니페스트, 소스 아카이브, SBOM 및 선택적 팩                            |
-| Discord 멤버                     |      2,578 | 프로젝트의 Discord 서버 멤버                                                                      |
-| Telegram 멤버                    |      2,414 | 프로젝트의 Telegram 그룹 멤버                                                                     |
-| WhatsApp 팔로워                  |        379 | 프로젝트의 WhatsApp 채널 팔로워                                                                   |
+| Discord 멤버                     |      2,571 | 프로젝트의 Discord 서버 멤버                                                                      |
+| Telegram 멤버                    |      2,417 | 프로젝트의 Telegram 그룹 멤버                                                                     |
+| WhatsApp 팔로워                  |        400 | 프로젝트의 WhatsApp 채널 팔로워                                                                   |
 | 최초 게시 이후 npm 다운로드      | 1,450,000+ | `omniroute`, 2026년 2월 14일 – 11월 15일                                                          |
 | Docker 풀, 기존 이미지           |  2,167,893 | `diegosouzapw/omniroute`, 2026년 2월 – 11월 29일                                                  |
 | Docker 풀, 조직 이미지           |      7,906 | `cheaperinference/omniroute`, 공식 이미지, 2026년 11월 16일 – 29일                                |
@@ -1426,12 +1426,12 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
 
 | <img width="2000" height="0" alt=""> 플랫폼 |    동영상 |  확인된 조회수 |
 | ------------------------------------------- | --------: | -------------: |
-| YouTube                                     |     2,547 |     17,527,377 |
-| Instagram                                   |       680 |     18,210,203 |
-| TikTok                                      |       838 |     13,668,846 |
-| **합계**                                    | **4,065** | **49,406,426** |
+| YouTube                                     |     2,714 |     17,527,377 |
+| Instagram                                   |       696 |     18,210,203 |
+| TikTok                                      |       913 |     13,668,846 |
+| **합계**                                    | **4,323** | **49,406,426** |
 
-2026-12-23 기준 스냅샷: **고유 동영상 4,065개**(YouTube 2,547 · TikTok 838 · Instagram 680), **확인된 조회수 49,406,426회**, **채널 및 프로필 2,505개**입니다. 중복 항목은 표준 URL을 기준으로 통합하며, 가장 높은 조회수를 유지합니다. 아직 조회수가 집계되지 않은 동영상은 포함되지 않습니다. 수집 시간은 플랫폼마다 다릅니다.
+2026-12-23 기준 스냅샷: **고유 동영상 4,323개**(YouTube 2,714 · TikTok 913 · Instagram 696), **확인된 조회수 49,406,426회**, **채널 및 프로필 2,674개**입니다. 중복 항목은 표준 URL을 기준으로 통합하며, 가장 높은 조회수를 유지합니다. 아직 조회수가 집계되지 않은 동영상은 포함되지 않습니다. 수집 시간은 플랫폼마다 다릅니다.
 
 ### 동영상을 제작했다면
 
@@ -1482,7 +1482,7 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
   <tr><td nowrap><b>런타임</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x는 22.22.2부터, 24.x는 26.x까지). Bun 1.4.5는 일부 빌드 스크립트와 최선의 호환성 경로를 실행하는 용도로만 고정되어 있으며, 지원되는 런타임이 아닙니다</td></tr>
   <tr><td nowrap><b>언어</b></td><td>앱과 스트리밍 엔진(<code>src/</code> 및 <code>open-sse/</code>)에는 TypeScript 6을 사용하며, <code>bin/</code>의 <code>omniroute</code> CLI는 ES 모듈 JavaScript입니다</td></tr>
   <tr><td nowrap><b>프레임워크</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, 벤더링된 Keak CI UI Kit(<code>packages/ui-kit</code>) 포함</td></tr>
-  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 231개 모듈, 291개 마이그레이션</td></tr>
+  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 232개 모듈, 294개 마이그레이션</td></tr>
   <tr><td nowrap><b>메모리</b></td><td>SQLite FTS5 전문 검색 + 타입이 지정된 감쇠 기능을 사용하는 int8 양자화 벡터 임베딩; 선택 사항인 Qdrant</td></tr>
   <tr><td nowrap><b>스키마</b></td><td>Zod 4 — API 계약 및 MCP 도구 입력/출력 검증</td></tr>
   <tr><td nowrap><b>프로토콜</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133개 도구) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 클라이언트 호환성 지원</td></tr>
@@ -1629,7 +1629,7 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
 | [키 템플릿](../../guides/KEY-TEMPLATES.md)                        | 재사용 가능한 비밀 정보가 없는 API 키 설정 스냅샷                     | `docs/guides/KEY-TEMPLATES.md`             |
 | [캐시된 입력 보고](../../ops/CACHED_INPUT_REPORTING.md)           | 캐시 읽기 토큰이 분석에 표시되는 방식                                 | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [할당량 텔레메트리](docs/OMNIROUTE_QUOTA_TELEMETRY.md)            | 제공업체 할당량 텔레메트리와 회계 처리의 차이                         | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [무료 티어 및 무료 토큰 예산](docs/reference/FREE_TIERS.md)       | 게시된 할당량이 있는 34개 풀과 무료 액세스가 가능한 카탈로그 행 370개 | `docs/reference/FREE_TIERS.md`             |
+| [무료 티어 및 무료 토큰 예산](docs/reference/FREE_TIERS.md)       | 게시된 할당량이 있는 34개 풀과 무료 액세스가 가능한 카탈로그 행 369개 | `docs/reference/FREE_TIERS.md`             |
 | [무료 제공업체 순위](docs/guides/FREE_PROVIDER_RANKINGS.md)       | 무료 제공업체의 Arena ELO 순위 및 실제 트래픽 안정성                  | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [모니터링 및 관찰 가능성](docs/ops/MONITORING_GUIDE.md)           | 상태 엔드포인트, 메트릭 및 로그                                       | `docs/ops/MONITORING_GUIDE.md`             |
 | [모니터링 및 비용 탐색](docs/architecture/MONITORING_SECTIONS.md) | 모니터링 및 비용 페이지의 구조                                        | `docs/architecture/MONITORING_SECTIONS.md` |

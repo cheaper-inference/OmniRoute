@@ -313,6 +313,7 @@
     "description": "Cruthaigh cúltaca de shonraí OmniRoute",
     "creating": "Ag cruthú cúltaca...",
     "done": "Cúltaca shábháilte go {path}",
+    "keyNotIncluded": "Níl an eochair criptithe stórála sa chúltaca seo. Coinnigh cóip de {path} in áit shábháilte ar leith.",
     "noFiles": "Níl aon chomhaid le cúltaca (níl an bunachar sonraí cumasaithe)",
     "failed": "Theip ar an gcúltaca: {error}",
     "restoring": "Ag athchóiriú ó {path}...",

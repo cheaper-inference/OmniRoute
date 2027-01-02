@@ -313,6 +313,7 @@
     "description": "Oħloq reżerv tal-data ta' OmniRoute",
     "creating": "Qed jinħoloq reżerv...",
     "done": "Reżerv salvagardjat fi {path}",
+    "keyNotIncluded": "Iċ-ċavetta tal-kriptaġġ tal-ħażna mhix f'dan il-backup. Żomm kopja ta’ {path} f’post sigur separat.",
     "noFiles": "Ebda fajls x'jittella' reżerv (database mhux initjalizzat)",
     "failed": "Reżerv falla: {error}",
     "restoring": "Qed jiġi restawrat minn {path}...",

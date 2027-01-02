@@ -313,6 +313,7 @@
     "description": "建立 OmniRoute 資料備份",
     "creating": "正在建立備份...",
     "done": "備份已儲存至 {path}",
+    "keyNotIncluded": "儲存加密金鑰不在此備份中。將{path}的副本保存在單獨的安全位置。",
     "noFiles": "沒有可備份的檔案（資料庫未初始化）",
     "failed": "備份失敗：{error}",
     "restoring": "正在從 {path} 恢復...",

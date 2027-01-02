@@ -313,6 +313,7 @@
     "description": "OmniRoute 데이터 백업 생성",
     "creating": "백업을 생성하는 중...",
     "done": "백업이 {path}에 저장되었습니다.",
+    "keyNotIncluded": "이 백업에는 스토리지 암호화 키가 없습니다. 별도의 안전한 장소에 {path} 사본을 보관하세요.",
     "noFiles": "백업할 파일이 없습니다(데이터베이스가 초기화되지 않음)",
     "failed": "백업 실패: {error}",
     "restoring": "{path}에서 복원하는 중...",

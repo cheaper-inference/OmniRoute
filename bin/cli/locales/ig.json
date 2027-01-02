@@ -313,6 +313,7 @@
     "description": "Mepụta ndabere nke data OmniRoute",
     "creating": "Na-emepụta ndabere...",
     "done": "Echekwara ndabere na {path}",
+    "keyNotIncluded": "Igodo mkpuchi nchekwa adịghị na nkwado ndabere a. Debe oyiri {path} na ebe nchekwa dị iche.",
     "noFiles": "Enweghị faịlụ a ga-etinye na ndabere (ebidobeghị ọdụ data)",
     "failed": "Ịmepụta ndabere dara: {error}",
     "restoring": "Na-eweghachi site na {path}...",

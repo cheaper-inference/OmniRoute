@@ -313,6 +313,7 @@
     "description": "Unda nakala rudufu ya data ya OmniRoute",
     "creating": "Inaunda nakala rudufu...",
     "done": "Nakala rudufu imehifadhiwa kwenye {path}",
+    "keyNotIncluded": "Ufunguo wa usimbaji fiche wa hifadhi hauko kwenye nakala hii. Weka nakala ya {path} katika sehemu salama tofauti.",
     "noFiles": "Hakuna faili za kuhifadhi katika nakala rudufu (hifadhidata haijaanzishwa)",
     "failed": "Uundaji wa nakala rudufu umeshindikana: {error}",
     "restoring": "Inarejesha kutoka {path}...",

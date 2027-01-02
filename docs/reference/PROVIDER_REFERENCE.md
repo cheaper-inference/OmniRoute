@@ -1,16 +1,16 @@
 ---
 title: "Provider Reference"
-version: 3.8.57
-lastUpdated: 2027-01-01
+version: 3.8.58
+lastUpdated: 2027-01-02
 ---
 
 # Provider Reference
 
 > **Auto-generated** from `src/shared/constants/providers.ts` — do not edit by hand.
 > Regenerate with: `npm run gen:provider-reference`
-> **Last generated:** 2027-01-01
+> **Last generated:** 2027-01-02
 
-Total providers: **590**. See category breakdown below.
+Total providers: **587**. See category breakdown below.
 
 ## Categories
 
@@ -129,7 +129,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `zai-web` | `zw` | Z.ai Web | Web cookie | [chat.z.ai](https://chat.z.ai) | Copy the "token" value from chat.z.ai → DevTools → Application → Local Storage. Do not copy cookies; OmniRoute handles the per-request CAPTCHA through its browser transport. | — |
 | `zenmux-free` | `zmf` | ZenMux Free (Web) | Web cookie | [zenmux.ai](https://zenmux.ai) | Login at zenmux.ai, then export all cookies using EditThisCookie or Cookie-Editor and paste the full Cookie header string here. Refresh every ~30 days. | — |
 
-## API Key Providers (paid / paid-with-free-credits) (422)
+## API Key Providers (paid / paid-with-free-credits) (419)
 
 | ID | Alias | Name | Tags | Website | Notes | Tool calling |
 |----|-------|------|------|---------|-------|--------------|
@@ -200,7 +200,6 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `cheapaimodel` | `cheapaimodel` | cheapaimodel | API key, aggregator | [cheapaimodel.ai](https://cheapaimodel.ai) | — | — |
 | `cheaperinference` | `cinf` | Cheaper Inference | API key | [cheaperinference.com](https://cheaperinference.com/?utm_source=omniroute) | Wallet funding starts at $25. Selected models are listed at zero cost. | — |
 | `cheapllm-shop` | `cheapllm-shop` | CheapLLM.shop | API key | [cheapllm.shop](https://cheapllm.shop) | After beta, personal accounts keep at least 5,000 input and 1,000 output tokens per rolling hour without a card. CheapLLM.shop bars sharing free access through a proxy, router, or key pool with people who lack their own account. | — |
-| `chenzk` | `chenzk` | Chenzk API | API key | [chenzk.top](https://chenzk.top) | ⚠️ **DEPRECATED.** The chenzk.top domain expired (it now points to the registrar's expired-domain page) after the operator announced its retirement for 2026-10-31 (checked 2026-12-07). | — |
 | `cherryin` | `cherryin` | CherryIN | API key, aggregator | [cherryin.net](https://cherryin.net) | Models marked free are available to paying users after their first payment. | — |
 | `chutes` | `chutes` | Chutes.ai | API key, aggregator | [chutes.ai](https://chutes.ai) | Bearer API key for the Chutes OpenAI-compatible gateway. | — |
 | `clfaigateway` | `clfaigateway` | CLF AI Gateway | API key, aggregator | [clfaigateway.dev](https://clfaigateway.dev) | Sign-up needs no card, but inference is prepaid and billed per token. No free usage is published (checked 2026-12-13) | — |
@@ -344,7 +343,6 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `lightning-ai` | `lightning-ai` | Lightning AI | API key | [lightning.ai](https://lightning.ai/) | The 5 signup credits are shared across compute, storage, and tokens. | — |
 | `liquid` | `liquid` | Liquid AI | API key | [liquid.ai](https://liquid.ai) | Create an API key at console.liquid.ai. | — |
 | `literouter` | `literouter` | LiteRouter | API key, aggregator | [literouter.com](https://literouter.com) | LiteRouter reserves free and credit-based models for interactive personal use. Eqlyx may limit accounts to pay-as-you-go models if they run scripted pipelines or share access. | — |
-| `llamagate` | `llamagate` | LlamaGate | API key | [llamagate.ai](https://llamagate.ai) | ⚠️ **DEPRECATED.** llamagate.ai no longer exists and llamagate.dev did not answer (checked 2026-12-25). | — |
 | `llamaparse` | `llamaparse` | LlamaParse | API key | [llamaindex.ai](https://www.llamaindex.ai) | Create an API key in LlamaCloud. | — |
 | `llm-kiwi` | `llmkiwi` | LLM.Kiwi | API key, aggregator | [llm.kiwi](https://llm.kiwi) | The auto route is free without a card and subject to rate limits. LLM.Kiwi does not name its legal operator in its terms. | — |
 | `llm7` | `llm7` | LLM7.io | API key | [llm7.io](https://llm7.io) | Use any non-empty key (for example 'unused'). If older built-in models return model_unavailable, use Available Models → Import from /models or Auto-Sync; verified live model: gemini-3.1-flash-lite. | — |
@@ -376,7 +374,6 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `modapi` | `modapi` | ModAPI | API key, aggregator | [modapi.ai](https://modapi.ai) | — | — |
 | `modelscope` | `ms` | ModelScope | API key | [modelscope.cn](https://modelscope.cn) | Free tier via ModelScope API-Inference — Alibaba account required. | — |
 | `modelverse` | `modelverse` | ModelVerse | API key, aggregator | [compshare.cn](https://www.compshare.cn/) | No free text quota. Image models list 5 free images per model. | — |
-| `monsterapi` | `monster` | MonsterAPI | API key | [monsterapi.ai](https://monsterapi.ai) | ⚠️ **DEPRECATED.** Monster API shuttered operations on 2026-06-30. Use alternative OpenAI-compatible providers. | — |
 | `moondream` | `moondream` | Moondream | API key | [moondream.ai](https://moondream.ai) | Each workspace gets $5 of credit every month (checked 2026-12-25) | — |
 | `morph` | `morph` | Morph | API key | [morphllm.com](https://morphllm.com) | Free tier: 250K credits/month, $0 | — |
 | `munito` | `munito` | Munito | API key | [munito.ai](https://munito.ai) | A verified phone number unlocks daily token limits per chat model on spare capacity. OmniRoute does not count this offer yet. The operator, Munito AI France SAS, was founded in October 2026 (checked 2026-12-13) | — |

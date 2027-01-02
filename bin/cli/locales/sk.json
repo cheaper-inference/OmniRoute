@@ -313,6 +313,7 @@
     "description": "Vytvoriť zálohu údajov OmniRoute",
     "creating": "Vytvára sa záloha...",
     "done": "Záloha bola uložená do {path}",
+    "keyNotIncluded": "V tejto zálohe nie je šifrovací kľúč úložiska. Uschovajte kópiu {path} na samostatnom bezpečnom mieste.",
     "noFiles": "Žiadne súbory na zálohovanie (databáza nebola inicializovaná)",
     "failed": "Zálohovanie zlyhalo: {error}",
     "restoring": "Obnovuje sa z {path}...",

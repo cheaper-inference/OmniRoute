@@ -313,6 +313,7 @@
     "description": "Utwórz kopię zapasową danych OmniRoute",
     "creating": "Tworzenie kopii zapasowej...",
     "done": "Kopia zapasowa została zapisana w {path}",
+    "keyNotIncluded": "Klucz szyfrowania magazynu nie znajduje się w tej kopii zapasowej. Przechowuj kopię {path} w oddzielnym, bezpiecznym miejscu.",
     "noFiles": "Brak plików do utworzenia kopii zapasowej (baza danych nie została zainicjalizowana)",
     "failed": "Tworzenie kopii zapasowej nie powiodło się: {error}",
     "restoring": "Przywracanie z {path}...",
