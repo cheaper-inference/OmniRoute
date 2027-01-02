@@ -738,7 +738,9 @@
     "agent": {
       "description": "Manage {agent} cloud agent tasks",
       "auth": {
-        "description": "Authorize {agent} via OAuth"
+        "description": "Authorize {agent} via OAuth",
+        "api_key_description": "Show how to add the {agent} API key",
+        "api_key": "{agent} signs in with an API key, not with OAuth. To add the key, run: omniroute providers add {agent}"
       }
     },
     "task": {
