@@ -1,0 +1,1 @@
+- **fix(translator):** a provider that answers a non-stream Claude (`/v1/messages`) request with an event stream, sends a tool call and ends with `finish_reason: "error"` now gives a 502. Before, the client got the tool call as a finished turn. Chat, Responses and Gemini clients get the same reply as before ([#25519](https://github.com/cheaper-inference/OmniRoute/pull/25519))

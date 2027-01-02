@@ -1,0 +1,1 @@
+- **fix(translator):** a refusal from an OpenAI-format provider now also reaches a Gemini (`/v1beta`) or Antigravity client as text when the reply is not streamed. Before, that reply was empty. ([#25480](https://github.com/cheaper-inference/OmniRoute/pull/25480)) — thanks @serenity-X

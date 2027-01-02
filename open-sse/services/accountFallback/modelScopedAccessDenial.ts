@@ -48,6 +48,30 @@ export function isCloudCodeModelNotAvailable(
   );
 }
 
+const ANTHROPIC_PROVIDERS = new Set(["claude", "anthropic"]);
+const ANTHROPIC_MODEL_REFUSAL_MESSAGE =
+  /^(?:model: \S|Access to this model requires an access grant)/i;
+
+/**
+ * Anthropic refuses one model with a 403 `permission_error`: the message starts with
+ * `model: <id>`, or it asks for an access grant. The credential still serves the other models.
+ */
+function isAnthropicModelRefusal(
+  provider: string | null | undefined,
+  status: number,
+  bodies: unknown[]
+): boolean {
+  if (status !== 403 || !provider || !ANTHROPIC_PROVIDERS.has(resolveProviderId(provider)))
+    return false;
+  return bodies.some((body) => {
+    const error = asRecord(asRecord(body)?.error);
+    return (
+      error?.type === "permission_error" &&
+      ANTHROPIC_MODEL_REFUSAL_MESSAGE.test(String(error.message ?? "").trim())
+    );
+  });
+}
+
 export function isModelScopedAccessDenial(
   provider: string | null | undefined,
   status: number,
@@ -62,6 +86,7 @@ export function isModelScopedAccessDenial(
   const kimiScope = kimiRefusalScope(provider, status, errorText);
   if (kimiScope === "model" || kimiScope === "context") return true;
   if (isHetznerModelDenial(provider, status, errorText)) return true;
+  if (isAnthropicModelRefusal(provider, status, [errorText, upstreamErrorBody])) return true;
   return isInvalidModelAccessDenial(status, errorText, structuredError);
 }
 

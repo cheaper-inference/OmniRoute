@@ -3,6 +3,7 @@ const DEFAULT_QDRANT_SYNC_TIMEOUT_MS = 60_000;
 const DEFAULT_QDRANT_WAIT_TIMEOUT_MS = 5_000;
 const DEFAULT_QDRANT_DELETE_TIMEOUT_MS = 5_000;
 const DEFAULT_QDRANT_RECONCILE_DELAY_MS = 2_000;
+const DEFAULT_QDRANT_LATE_CLEANUP_MS = 60_000;
 const MIN_QDRANT_SYNC_TIMEOUT_MS = 1_000;
 const MAX_QDRANT_SYNC_TIMEOUT_MS = 600_000;
 const MAX_QDRANT_ERROR_BODY_BYTES = 4096;
@@ -23,6 +24,7 @@ export interface QdrantTimeoutOverrides {
   waitMs?: number;
   deleteMs?: number;
   reconcileDelayMs?: number;
+  lateCleanupMs?: number;
 }
 
 export interface QdrantSyncTimeouts {
@@ -31,6 +33,7 @@ export interface QdrantSyncTimeouts {
   waitMs: number;
   deleteMs: number;
   reconcileDelayMs: number;
+  lateCleanupMs: number;
 }
 
 export type QdrantWriteMode = "upsert" | "payload" | "delete";
@@ -89,6 +92,7 @@ export function getQdrantSyncTimeouts(): QdrantSyncTimeouts {
     deleteMs: _qdrantTimeoutOverrides?.deleteMs ?? DEFAULT_QDRANT_DELETE_TIMEOUT_MS,
     reconcileDelayMs:
       _qdrantTimeoutOverrides?.reconcileDelayMs ?? DEFAULT_QDRANT_RECONCILE_DELAY_MS,
+    lateCleanupMs: _qdrantTimeoutOverrides?.lateCleanupMs ?? DEFAULT_QDRANT_LATE_CLEANUP_MS,
   };
 }
 

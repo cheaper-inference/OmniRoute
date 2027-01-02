@@ -11,6 +11,7 @@ import {
   steerBodySchema,
   steerPersistentResponse,
 } from "@/lib/responses/persistentLifecycle";
+import { filterStoredResponse } from "@/lib/responses/storedResponseFilters";
 
 let initialized = false;
 
@@ -44,7 +45,8 @@ async function getHandler(request: Request) {
   }
 
   const owner = await resolveVerifiedResponseOwner(request);
-  return await retrievePersistentResponse(parsed.responseId, owner.ownerKeyId);
+  const response = await retrievePersistentResponse(parsed.responseId, owner.ownerKeyId);
+  return await filterStoredResponse(response, request);
 }
 
 /**
@@ -61,7 +63,8 @@ async function postHandler(request: Request) {
   const parsed = parseResponsesLifecycleSubpath(request.url);
   if (parsed.kind === "cancel") {
     const owner = await resolveVerifiedResponseOwner(request);
-    return await cancelPersistentResponse(parsed.responseId, owner.ownerKeyId);
+    const response = await cancelPersistentResponse(parsed.responseId, owner.ownerKeyId);
+    return await filterStoredResponse(response, request);
   }
   if (parsed.kind === "steer") {
     const owner = await resolveVerifiedResponseOwner(request);
@@ -78,7 +81,12 @@ async function postHandler(request: Request) {
         "Invalid steer payload: expected non-empty `input` string or item array."
       );
     }
-    return await steerPersistentResponse(parsed.responseId, owner.ownerKeyId, validated.data);
+    const response = await steerPersistentResponse(
+      parsed.responseId,
+      owner.ownerKeyId,
+      validated.data
+    );
+    return await filterStoredResponse(response, request);
   }
 
   await ensureInitialized();

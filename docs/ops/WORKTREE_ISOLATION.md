@@ -117,17 +117,21 @@ are runs seen on a branch starting with `omni-queue/`. The budget is 12 requests
 `--repo` to skip the lookup.
 
 - `go` (exit `0`) requires that all five lists and every candidate's jobs page pass the checks
-  behind the `could not read` reasons below (counts that match the page, statuses that match the
-  list, no repeated ID), the sum of the first four list totals (`queuedRuns` in JSON) below the
-  limit, and every candidate in `in_progress` with no job in `requested`, `pending`, `waiting`,
-  or `queued`.
+  behind the `could not read` reasons below (statuses that match the list, no repeated ID), the
+  number of queued runs below the limit, and every candidate in `in_progress` with no job in
+  `requested`, `pending`, `waiting`, or `queued`.
+- The number of queued runs is the sum of the first four lists (`queuedRuns` in JSON) plus the
+  `in_progress` runs that the API counts but leaves out of the page. For each list the check uses
+  the higher of the API's count and the number of runs on the page. `unlistedRuns` in JSON, and
+  the end of the `go` line, give the runs missing from all five lists.
 - `wait` (exit `3`) applies if any of those conditions fails.
 - Exit `2` indicates a usage error.
 
 The reason appears after `wait:` in plain text or in the `reason` field with `--json`.
 
 - `at least <N> candidate runs seen, only 6 read`
-- `<N> queued runs (limit <N>)`
+- `<N> queued runs (limit <N>)`, or
+  `<N> queued runs and <N> in-progress runs missing from the list (limit <N>)`
 - `candidate run <N> on <branch> is <status>`
 - `<N> candidate jobs queued in <branch>` (branches are comma-separated)
 - `could not read all <status> workflow runs: only the first 100 requested`
@@ -136,7 +140,7 @@ The reason appears after `wait:` in plain text or in the `reason` field with `--
   The `<error>` text can be `gh executable unavailable`, `gh exited with status <N>`,
   `gh command failed`, `invalid JSON`, `missing or invalid nameWithOwner`,
   `missing or invalid total_count`, `missing or invalid workflow_runs array`,
-  `expected <N> workflow runs, received <N>`, `run <N> reports another status`,
+  `runs page is larger than the page size`, `run <N> reports another status`,
   `run <N> listed twice`, `run <N> has no readable head_branch` (the ID may be `<unknown>` in
   all three `run <N>` messages),
   `invalid candidate id or created_at`,
@@ -151,8 +155,8 @@ are read one after another at different times, so the check can miss a run creat
 or a run whose status changes against the reading order. Each candidate's jobs page is read
 after the lists, at yet another time, so the check misses a job queued after its page was read.
 The result reflects what the check observed at the time and provides no guarantee.
-If the reason includes `expected <N> workflow runs, received <N>`, the API's count and its page
-disagreed. This can happen briefly while a run changes status, so run the check again.
+The API's count and its page can disagree while runs change status. The check cannot see the branch
+of a run missing from the page, so it can miss a candidate there.
 
 ## Sync-back landings are merge commits, never squash
 

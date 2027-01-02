@@ -31,11 +31,14 @@ export function makeFixtureTarball(
   }
 }
 
-/** A throwaway "repo root" that passes the gates' dist/server.js precondition. */
+/** A throwaway "repo root" that a gate can pack: dist/server.js and an idle command generator. */
 export function makeFakeRoot(manifest: Record<string, unknown>): string {
   const root = mkdtempSync(path.join(os.tmpdir(), "packed-tarball-fake-root-"));
   mkdirSync(path.join(root, "dist"), { recursive: true });
   writeFileSync(path.join(root, "dist", "server.js"), "// not a real server\n");
+  mkdirSync(path.join(root, "bin", "cli", "api-commands"), { recursive: true });
+  mkdirSync(path.join(root, "scripts", "cli"), { recursive: true });
+  writeFileSync(path.join(root, "scripts", "cli", "generate-api-commands.mjs"), "");
   writeFileSync(path.join(root, "package.json"), JSON.stringify(manifest));
   return root;
 }

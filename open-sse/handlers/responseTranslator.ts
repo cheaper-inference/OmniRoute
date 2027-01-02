@@ -5,6 +5,7 @@ import {
 } from "../translator/helpers/toolCallShim.ts";
 import type { TextualToolGate } from "../translator/helpers/textualToolGate.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { refusalParts } from "../translator/response/openai-to-gemini-sse.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
 import { applyCacheWriteAlias, cacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { readCacheReadCounter } from "../utils/usageEvidence.ts";
@@ -32,6 +33,7 @@ import {
 } from "../translator/helpers/toolCallHelper.ts";
 import { restoreDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { extractReplayableResponsesReasoningText } from "../services/reasoningInputPolicy.ts";
+import { geminiUrlCitations } from "../translator/helpers/geminiUrlCitations.ts";
 import { sanitizeToolId } from "../translator/helpers/schemaCoercion.ts";
 import { stripGeminiPlaceholderArgs } from "../translator/helpers/geminiPlaceholderArgs.ts";
 import {
@@ -596,6 +598,11 @@ export function translateNonStreamingResponse(
               if (!message.content && !message.tool_calls) {
                 message.content = "";
               }
+              const annotations = geminiUrlCitations(
+                candidate.groundingMetadata ?? candidate.grounding_metadata,
+                textContent
+              );
+              if (annotations.length > 0) message.annotations = annotations;
 
               let finishReason = normalizeOpenAICompatibleFinishReasonString(
                 toString(candidate.finishReason, "stop")
@@ -1116,6 +1123,7 @@ function convertOpenAINonStreamingToGeminiFamily(openaiResponse: JsonRecord): Js
   if (typeof messageObj.content === "string" && messageObj.content.length > 0) {
     parts.push({ text: messageObj.content });
   }
+  parts.push(...refusalParts(messageObj));
   const toolCalls = Array.isArray(messageObj.tool_calls) ? messageObj.tool_calls : [];
   let malformedCall = false;
   for (const toolCall of toolCalls) {

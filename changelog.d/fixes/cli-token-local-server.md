@@ -1,0 +1,1 @@
+- **fix(cli):** the CLI recognises the OmniRoute server of this machine on whatever port it runs on, and signs in to it by itself; for any other address, pass an API key or use a context ([#25524](https://github.com/cheaper-inference/OmniRoute/pull/25524))

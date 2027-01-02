@@ -144,7 +144,7 @@ test("capXaiRequestHistory caps messages and input independently", () => {
   assert.equal((out.input as { content: { text: string }[] }[]).at(-1)?.content[0].text, "800");
 });
 
-test("XaiExecutor caps Chat Completions history before grok-4.3 leaves the executor", () => {
+test("XaiExecutor caps translated grok-4.3 input and preserves system instructions", () => {
   const executor = new XaiExecutor();
   const messages = [
     { role: "system", content: "sys" },
@@ -156,10 +156,11 @@ test("XaiExecutor caps Chat Completions history before grok-4.3 leaves the execu
     false,
     credentials
   ) as Record<string, unknown>;
-  assert.ok(Array.isArray(out.messages));
-  assert.ok((out.messages as unknown[]).length <= 800);
-  assert.equal((out.messages as { content: string }[])[0].content, "sys");
-  assert.equal((out.messages as { content: string }[]).at(-1)?.content, "a449");
+  assert.equal(out.messages, undefined);
+  assert.equal(out.instructions, "sys");
+  assert.ok(Array.isArray(out.input));
+  assert.equal(out.input.length, 800);
+  assert.equal(out.input.at(-1).content[0].text, "a449");
 });
 
 test("XaiExecutor caps Responses input after expanding a long chat history", () => {

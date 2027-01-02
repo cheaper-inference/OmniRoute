@@ -122,7 +122,6 @@ import { upstageProvider } from "./registry/upstage/index.ts";
 import { nebiusProvider } from "./registry/nebius/index.ts";
 import { fireworksProvider } from "./registry/fireworks/index.ts";
 import { freebuffProvider } from "./registry/freebuff/index.ts";
-import { llamagateProvider } from "./registry/llamagate/index.ts";
 import { glmProvider } from "./registry/glm/index.ts";
 import { glmtProvider } from "./registry/glm/t/index.ts";
 import { glm_cnProvider } from "./registry/glm/cn/index.ts";
@@ -210,7 +209,6 @@ import { zenmuxProvider } from "./registry/zenmux/index.ts";
 import { leonardoProvider } from "./registry/leonardo/index.ts";
 import { grok_webProvider } from "./registry/grok-web/index.ts";
 import { kieProvider } from "./registry/kie/index.ts";
-import { monsterapiProvider } from "./registry/monsterapi/index.ts";
 import { modelscopeProvider } from "./registry/modelscope/index.ts";
 import { sensenovaProvider } from "./registry/sensenova/index.ts";
 import { hyperbolicProvider } from "./registry/hyperbolic/index.ts";
@@ -300,7 +298,6 @@ import { devin_cliProvider } from "./registry/devin-cli/index.ts";
 import { devin_cli_agenticProvider } from "./registry/devin-cli-agentic/index.ts";
 import { auggieProvider } from "./registry/auggie/index.ts";
 import { chutesProvider } from "./registry/chutes/index.ts";
-import { chenzkProvider } from "./registry/chenzk/index.ts";
 import { factoryProvider } from "./registry/factory/index.ts";
 import { databricksProvider } from "./registry/databricks/index.ts";
 import { rekaProvider } from "./registry/reka/index.ts";
@@ -377,7 +374,6 @@ import { lyceumProvider } from "./registry/lyceum/index.ts";
 import { llmKiwiProvider } from "./registry/llm-kiwi/index.ts";
 import { literouterProvider } from "./registry/literouter/index.ts";
 import { greenptProvider } from "./registry/greenpt/index.ts";
-import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
 import { evrenProvider } from "./registry/evren/index.ts";
 import { cheapaimodelProvider } from "./registry/cheapaimodel/index.ts";
 import { hengpanProvider } from "./registry/hengpan/index.ts";
@@ -474,7 +470,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nebius: nebiusProvider,
   fireworks: fireworksProvider,
   freebuff: freebuffProvider,
-  llamagate: llamagateProvider,
   glm: glmProvider,
   glmt: glmtProvider,
   "glm-cn": glm_cnProvider,
@@ -561,7 +556,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   leonardo: leonardoProvider,
   "grok-web": grok_webProvider,
   kie: kieProvider,
-  monsterapi: monsterapiProvider,
   modelscope: modelscopeProvider,
   sensenova: sensenovaProvider,
   hyperbolic: hyperbolicProvider,
@@ -654,7 +648,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   auggie: auggieProvider,
   rosebud: rosebudProvider,
   chutes: chutesProvider,
-  chenzk: chenzkProvider,
   factory: factoryProvider,
   databricks: databricksProvider,
   reka: rekaProvider,
@@ -837,7 +830,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "llm-kiwi": llmKiwiProvider,
   literouter: literouterProvider,
   greenpt: greenptProvider,
-  ainetcafe: ainetcafeProvider,
   evren: evrenProvider,
   cheapaimodel: cheapaimodelProvider,
   hengpan: hengpanProvider,

@@ -93,7 +93,6 @@ const PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE = [
   "lemonade",
   "linkup-search",
   "llamafile",
-  "llamagate",
   "maritalk",
   "nanobot",
   "nanogpt",
@@ -276,9 +275,10 @@ describe("ProviderIcon — unresolved local asset provenance", () => {
   it("covers the complete provider and alias inventory", () => {
     // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78.
     // Clarifai and PlayHT, retired after their shutdown, were two of the 77.
-    // Empower, retired because its API address does not answer anymore, was one of the 75.
-    expect(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE).toHaveLength(74);
-    expect(new Set(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE)).toHaveLength(74);
+    // LlamaGate, retired because its API domain is not registered anymore, was one of the 75.
+    // Empower, retired because its API address does not answer anymore, was one of the 74.
+    expect(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE).toHaveLength(73);
+    expect(new Set(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE)).toHaveLength(73);
   });
 
   it.each(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE)(

@@ -22,7 +22,8 @@ import {
   getApiKeyImportColumns,
   isReservedSystemApiKeyImport,
 } from "./jsonMigration/apiKeysImport";
-import { runMigrations } from "./migrationRunner";
+import { hasPendingMigrations, runMigrations } from "./migrationRunner";
+import { acquireMigrationLock } from "./migrationRunner/migrationLock";
 import { runDbHealthCheck, getPagerCorruption, type DbHealthCheckResult } from "./healthCheck";
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
@@ -1373,6 +1374,7 @@ export function getDbInstance(): SqliteDatabase {
   }
 
   const db = openSqliteDatabase(sqliteFile);
+  let releaseMigrationLock = () => {};
   try {
     // Emit the same "[DB] Driver: ..." line openDatabaseAsync() prints so the
     // packaged-app smoke guard (#7592) can assert the native driver was
@@ -1390,6 +1392,9 @@ export function getDbInstance(): SqliteDatabase {
     // file EXCLUSIVE (checkpoint + WAL delete); node:sqlite opens with busy timeout 0, so with
     // the pragmas in the other order that window surfaced as `database is locked` at startup.
     db.pragma("busy_timeout = 2000");
+    // Another process (the server, `omniroute --mcp`, the CLI) may be creating or migrating this
+    // database. Wait before the journal mode below: on a new file that switch does not wait.
+    if (hasPendingMigrations(db)) releaseMigrationLock = acquireMigrationLock(sqliteFile);
     // auto_vacuum only takes effect before the first page is written; `journal_mode = WAL` writes
     // the header, so set it first and only on an empty file. Migration 046 seeds INCREMENTAL, so a
     // new database starts in the mode it is configured for and never needs a conversion VACUUM.
@@ -1499,6 +1504,8 @@ export function getDbInstance(): SqliteDatabase {
       /* ignore */
     }
     throw error;
+  } finally {
+    releaseMigrationLock();
   }
 
   if (shouldRunStartupDbHealthCheck()) {

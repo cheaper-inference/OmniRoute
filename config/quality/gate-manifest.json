@@ -209,6 +209,11 @@
       "disposition": "separately-invoked"
     },
     {
+      "name": "check:fresh-install-natives",
+      "command": "node scripts/check/check-fresh-install-natives.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
       "name": "check:forgotten-sibling-tests",
       "command": "node scripts/check/check-forgotten-sibling-tests.mjs",
       "disposition": "separately-invoked"

@@ -18,6 +18,7 @@ import { canonicalKimiModel } from "@omniroute/open-sse/config/kimiProvider.ts";
  * Signals the TypeScript relay route as the fallback (via the
  * `X-Bifrost-Fallback: /api/v1/relay/chat/completions` response header) when:
  *   - BIFROST_BASE_URL is unset (503)
+ *   - A redaction switch is on, or the agent guard would refuse the client (503)
  *   - The Go sidecar is unreachable or times out (502/504)
  * The caller is expected to retry against that path; this route does not proxy
  * the fallback itself (it would defeat the point of skipping the Node handler).
@@ -33,6 +34,7 @@ import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { stripSensitiveResponseHeaders } from "@omniroute/open-sse/utils/upstreamResponseHeaders";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { wouldRefuseAgent } from "@/lib/guardrails/agentGuard/enforcement";
+import { isRedactionOn } from "@/shared/services/bifrost/redactionSwitches";
 import * as log from "@/sse/utils/logger";
 import { getRelayTokenByHash, checkRateLimit, recordRelayUsage } from "@/lib/db/relayProxies";
 import {
@@ -77,6 +79,14 @@ const BIFROST_ENABLED = process.env.BIFROST_ENABLED !== "0";
 const injectionGuard = createInjectionGuard();
 
 type RelayUsageRecorder = (status: "success" | "error", statusCode: number) => void;
+
+/**
+ * True when only the TS path can serve the request: it decides on a refused client by the provider
+ * the request resolves to, and it runs the redaction guardrails.
+ */
+async function needsTsPath(request: Request): Promise<boolean> {
+  return wouldRefuseAgent({ headers: request.headers, log }) || (await isRedactionOn());
+}
 
 export async function OPTIONS() {
   return handleCorsOptions();
@@ -162,8 +172,7 @@ export async function POST(request: Request) {
       });
     }
 
-    if (wouldRefuseAgent({ headers: request.headers, log })) {
-      // The TS path decides on the provider the request resolves to.
+    if (await needsTsPath(request)) {
       return new Response(
         JSON.stringify(
           buildErrorBody(

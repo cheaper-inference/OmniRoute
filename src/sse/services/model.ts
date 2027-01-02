@@ -37,6 +37,7 @@ import {
   stripContextWindowSuffix,
   resolveProviderAlias,
   isKnownCatalogModelId,
+  type AllowedConnections,
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -662,8 +663,11 @@ async function lookupModelMeta(
 
 /**
  * Get full model info (parse or resolve)
+ *
+ * `allowedConnections` is what a key limited to some connections may use. It narrows only
+ * the choice of a provider for a bare model id; see `AllowedConnections`.
  */
-export async function getModelInfo(modelStr) {
+export async function getModelInfo(modelStr, allowedConnections: AllowedConnections = null) {
   // Reject the raw common-provider identity before compatible-node lookup or
   // stripModelPrefix can erase/remap it. Ordinary bare model aliases remain
   // operator-owned; the two retired bare ids are intentionally blocked.
@@ -777,7 +781,11 @@ export async function getModelInfo(modelStr) {
     try {
       const settings = await getCachedSettings();
       if (settings.stripModelPrefix === true) {
-        const strippedResult = await getModelInfoCore(parsed.model, getCombinedModelAliases);
+        const strippedResult = await getModelInfoCore(
+          parsed.model,
+          getCombinedModelAliases,
+          allowedConnections
+        );
         return assertResolvedModelAvailable({ ...strippedResult, extendedContext });
       }
     } catch {
@@ -786,15 +794,20 @@ export async function getModelInfo(modelStr) {
   }
 
   if (!parsed.isAlias) {
-    return await attachRuntimeModelMeta(await getModelInfoCore(modelStr, null));
+    return await attachRuntimeModelMeta(await getModelInfoCore(modelStr, null, allowedConnections));
   }
 
-  return await attachRuntimeModelMeta(await getModelInfoCore(modelStr, getCombinedModelAliases));
+  return await attachRuntimeModelMeta(
+    await getModelInfoCore(modelStr, getCombinedModelAliases, allowedConnections)
+  );
 }
 
-export async function getModelInfoOrRetirementResponse(modelId: string) {
+export async function getModelInfoOrRetirementResponse(
+  modelId: string,
+  allowedConnections: AllowedConnections = null
+) {
   try {
-    return await getModelInfo(modelId);
+    return await getModelInfo(modelId, allowedConnections);
   } catch (error) {
     if (isMicrosoftDesignerWebProviderRetiredError(error)) {
       return { error: errorResponse(HTTP_STATUS.GONE, error.message) };

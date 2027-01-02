@@ -1,0 +1,1 @@
+- **fix(responses):** `GET /v1/responses/{id}` and its `cancel` and `steer` actions apply the same output filters as a direct response. While a filter can change the text, a response that is still being written is returned without its text. ([#25523](https://github.com/cheaper-inference/OmniRoute/pull/25523))

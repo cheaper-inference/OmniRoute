@@ -526,9 +526,9 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packs the
-tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and
-fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base
+The run does `npm ci`, `npm run build:cli-api`, `npm run build:release`,
+`npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets,
+ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base
 SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
 `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting
 a preview means installing that tarball: never rebuild from source.

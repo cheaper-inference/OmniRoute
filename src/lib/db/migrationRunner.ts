@@ -951,6 +951,17 @@ function runImmediateTransaction<T>(db: SqliteAdapter, fn: () => T): T {
 }
 
 /**
+ * Whether opening this database would migrate it. Read-only, so an up-to-date database is
+ * opened without waiting for anyone.
+ */
+export function hasPendingMigrations(db: SqliteAdapter): boolean {
+  if (!hasPhysicalTable(db, "_omniroute_migrations")) return true;
+  const files = filterSupersededDuplicateMigrations(getMigrationFiles());
+  const applied = getAppliedVersions(db);
+  return files.some((file) => !applied.has(file.version)) || hasLedgerRepairCandidates(db, files);
+}
+
+/**
  * Run all pending migrations in order.
  * Returns the number of migrations applied.
  *
@@ -1067,8 +1078,8 @@ function runMigrationsLeased(
     }
   }
 
-  // Hold SQLite's native writer lock through snapshot selection, compatibility repairs,
-  // and the mass-safety decision. Native adapters open a separate read-only connection
+  // Hold SQLite's native writer lock through compatibility repairs, the mass-safety decision
+  // and snapshot selection. Native adapters open a separate read-only connection
   // for VACUUM INTO while competing writers remain blocked. The outer transaction then
   // commits before migrations so the repository's one-transaction-per-file contract stays
   // intact: an earlier successful migration remains committed if a later file fails.
@@ -1088,22 +1099,6 @@ function runMigrationsLeased(
         preliminaryActionable.length > 0 || hasLedgerRepairCandidates(db, files);
       const needsSnapshot =
         mayWriteExistingDatabase && db.name !== ":memory:" && databaseExistedBeforeInitialization;
-
-      if (needsSnapshot && !preMigrationBackup) {
-        if (db.driver === "sql.js") {
-          throw new Error(
-            "[Migration] sql.js safety state changed after its pre-transaction snapshot preflight; " +
-              "refusing to export from inside the rollback savepoint."
-          );
-        }
-        preMigrationBackup = leasePreMigrationBackup(db, lease, createPreMigrationBackup(db));
-        if (!preMigrationBackup) {
-          throw new Error(
-            "[Migration] Refusing to migrate an existing database without a durable snapshot. " +
-              "The DATA_DIR filesystem must support atomic hard-link publication."
-          );
-        }
-      }
 
       rehomeLegacyVersionSlotMigrations(db, files);
       reconcileRenumberedMigrations(db, files);
@@ -1130,15 +1125,6 @@ function runMigrationsLeased(
         actionablePending.length > 0 &&
         db.name !== ":memory:" &&
         databaseExistedBeforeInitialization;
-
-      // Recompute under the same writer transaction as repairs and fail before any
-      // ledger mutation can commit if the durable-snapshot requirement is not met.
-      if (requiresDurableBackup && !preMigrationBackup) {
-        throw new Error(
-          "[Migration] Refusing to migrate an existing database without a durable snapshot. " +
-            "The DATA_DIR filesystem must support atomic hard-link publication."
-        );
-      }
 
       const isTestEnvironment = isAutomatedTestProcess();
       const maxPendingMigrations = resolveMaxPendingMigrations();
@@ -1193,6 +1179,34 @@ function runMigrationsLeased(
           memoizedSafetyAbort = new MigrationSafetyAbortError(msg);
           throw memoizedSafetyAbort;
         }
+      }
+
+      // After the safety check: a refused upgrade changes nothing, and a copy for each refused
+      // start and request would fill the disk. The snapshot reads through its own connection, so
+      // it holds the state from before the repairs above.
+      if (needsSnapshot && !preMigrationBackup) {
+        if (db.driver === "sql.js") {
+          throw new Error(
+            "[Migration] sql.js safety state changed after its pre-transaction snapshot preflight; " +
+              "refusing to export from inside the rollback savepoint."
+          );
+        }
+        preMigrationBackup = leasePreMigrationBackup(db, lease, createPreMigrationBackup(db));
+        if (!preMigrationBackup) {
+          throw new Error(
+            "[Migration] Refusing to migrate an existing database without a durable snapshot. " +
+              "The DATA_DIR filesystem must support atomic hard-link publication."
+          );
+        }
+      }
+
+      // Recompute under the same writer transaction as repairs and fail before any
+      // ledger mutation can commit if the durable-snapshot requirement is not met.
+      if (requiresDurableBackup && !preMigrationBackup) {
+        throw new Error(
+          "[Migration] Refusing to migrate an existing database without a durable snapshot. " +
+            "The DATA_DIR filesystem must support atomic hard-link publication."
+        );
       }
 
       if (

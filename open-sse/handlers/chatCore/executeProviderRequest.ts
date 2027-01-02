@@ -144,6 +144,7 @@ export type TrustedEffortContext = {
   requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
+  hasClaudeRouteEffort?: boolean;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;

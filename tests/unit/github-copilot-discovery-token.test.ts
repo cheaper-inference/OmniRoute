@@ -43,7 +43,7 @@ test("fetchGitHubCopilotModels sends the given token as Authorization: Bearer", 
         data: [
           { id: "gpt-5.6", capabilities: { type: "chat" } },
           // grok/mai are /responses-only; they must survive discovery.
-          { id: "grok-4.6", capabilities: { type: "chat" }, supported_endpoints: ["/responses"] },
+          { id: "grok-4.7", capabilities: { type: "chat" }, supported_endpoints: ["/responses"] },
           { id: "mai-code-2-flash", supported_endpoints: ["/responses"] },
         ],
       });
@@ -64,7 +64,7 @@ test("fetchGitHubCopilotModels keeps /responses-only entitled models (grok/mai)"
     fetchImpl: (async () =>
       jsonResponse({
         data: [
-          { id: "grok-4.6", capabilities: { type: "chat" }, supported_endpoints: ["/responses"] },
+          { id: "grok-4.7", capabilities: { type: "chat" }, supported_endpoints: ["/responses"] },
           { id: "mai-code-2-flash", supported_endpoints: ["/responses"] },
         ],
       })) as typeof fetch,
@@ -72,6 +72,6 @@ test("fetchGitHubCopilotModels keeps /responses-only entitled models (grok/mai)"
 
   assert.equal(result.source, "api");
   const ids = new Set(result.models.map((m) => m.id));
-  assert.ok(ids.has("grok-4.6"), "grok-4.6 must survive discovery");
+  assert.ok(ids.has("grok-4.7"), "grok-4.7 must survive discovery");
   assert.ok(ids.has("mai-code-2-flash"), "mai-code must survive discovery");
 });

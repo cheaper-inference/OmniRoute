@@ -147,7 +147,13 @@ const completion = (finish: string) => ({
   usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
 });
 
-async function postMessages(finish: string) {
+async function postMessages(
+  finish: string,
+  upstream = () =>
+    new Response(JSON.stringify(completion(finish)), {
+      headers: { "Content-Type": "application/json" },
+    })
+) {
   await harness.resetStorage();
   const { id } = await harness.seedConnection("openai", {
     apiKey: ["sk", "test", "0000"].join("-"),
@@ -155,9 +161,7 @@ async function postMessages(finish: string) {
   let sends = 0;
   globalThis.fetch = (async () => {
     sends += 1;
-    return new Response(JSON.stringify(completion(finish)), {
-      headers: { "Content-Type": "application/json" },
-    });
+    return upstream();
   }) as typeof fetch;
   const response = await messagesRoute.POST(
     harness.buildRequest({
@@ -206,3 +210,53 @@ for (const [finish, stopReason] of [
     assert.equal(body.stop_reason, stopReason);
   });
 }
+
+// A provider can answer a non-stream request with an event stream, which is buffered first.
+const toolCall = {
+  index: 0,
+  id: "call_1",
+  type: "function",
+  function: { name: "read_file", arguments: '{"path":"a"}' },
+};
+const bufferedToolCall = (finish: string) => () =>
+  new Response(
+    [chunk({ role: "assistant", content: null, tool_calls: [toolCall] }, null), chunk({}, finish)]
+      .map((item) => `data: ${JSON.stringify(item)}\n\n`)
+      .join("") + "data: [DONE]\n\n",
+    { headers: { "Content-Type": "text/event-stream" } }
+  );
+
+test("Claude non-stream, event-stream reply: a tool call with finish_reason error fails with a 502", async () => {
+  const { status, body, sends } = await postMessages("error", bufferedToolCall("error"));
+  assert.equal(status, 502, JSON.stringify(body));
+  assert.equal(body.content, undefined);
+  assert.equal(sends, 1);
+});
+
+test("Claude non-stream, event-stream reply: a finished tool call is still a tool_use turn", async () => {
+  const { status, body } = await postMessages("stop", bufferedToolCall("stop"));
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.stop_reason, "tool_use");
+  assert.equal(body.content[0].name, "read_file");
+});
+
+test("Chat non-stream, event-stream reply: a tool call with finish_reason error keeps tool_calls", async () => {
+  await harness.resetStorage();
+  await harness.seedConnection("openai");
+  globalThis.fetch = (async () => bufferedToolCall("error")()) as typeof fetch;
+  const response = await harness.handleChat(
+    harness.buildRequest({
+      url: "http://localhost/v1/chat/completions",
+      headers: { "x-omniroute-no-cache": "true" },
+      body: {
+        model: "openai/gpt-4o-mini",
+        stream: false,
+        messages: [{ role: "user", content: "Read a" }],
+      },
+    })
+  );
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.choices[0].finish_reason, "tool_calls");
+  assert.equal(body.choices[0].message.tool_calls[0].function.name, "read_file");
+});

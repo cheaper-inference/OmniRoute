@@ -13,6 +13,7 @@ import { sanitizeErrorMessage } from "./error.ts";
 import { claudeServerToolUseSchema, claudeWebToolResultSchema } from "./claudeServerToolUse.ts";
 import { classifyFakeSuccessBody } from "../services/errorClassifier.ts";
 import { isDeliberateEmptyResponsesTerminal } from "../translator/helpers/responsesTerminalStatus.ts";
+import { geminiReplyHasOutput, geminiReplyOf } from "./geminiJsonOutput.ts";
 import {
   buildSyntheticResponsesFailureId,
   SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
@@ -346,8 +347,12 @@ export function detectMalformedNonStream(
     return "empty_choices";
   }
 
-  // ── Chat Completions shape ──
+  // ── Gemini shape, bare or inside the Antigravity `response` ──
   const choices = body.choices;
+  const geminiReply = Array.isArray(choices) ? null : geminiReplyOf(body);
+  if (geminiReply) return geminiReplyHasOutput(geminiReply) ? null : "empty_choices";
+
+  // ── Chat Completions shape ──
   if (!Array.isArray(choices) || choices.length === 0) return "empty_choices";
 
   const anyHasOutput = choices.some((choice) => {

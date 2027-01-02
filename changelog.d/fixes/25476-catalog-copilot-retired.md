@@ -1,0 +1,1 @@
+- **fix(providers):** `claude-opus-5` and `gpt-5.6-terra` leave the GitHub Copilot model list. GitHub retired both on 2026-11-16. A live or fallback refresh no longer brings them back.
