@@ -313,6 +313,7 @@
     "description": "Crear una copia de seguridad de los datos de OmniRoute",
     "creating": "Creando copia de seguridad...",
     "done": "Copia de seguridad guardada en {path}",
+    "keyNotIncluded": "La clave de cifrado de almacenamiento no se encuentra en esta copia de seguridad. Guarde una copia de {path} en un lugar seguro aparte.",
     "noFiles": "No hay archivos de los que hacer una copia de seguridad (la base de datos no está inicializada)",
     "failed": "Error al crear la copia de seguridad: {error}",
     "restoring": "Restaurando desde {path}...",

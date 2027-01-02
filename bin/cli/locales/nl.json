@@ -313,6 +313,7 @@
     "description": "Een back-up van OmniRoute-gegevens maken",
     "creating": "Back-up wordt gemaakt...",
     "done": "Back-up opgeslagen in {path}",
+    "keyNotIncluded": "De opslagversleutelingssleutel bevindt zich niet in deze back-up. Bewaar een kopie van {path} op een aparte veilige plaats.",
     "noFiles": "Geen bestanden om een back-up van te maken (database niet geïnitialiseerd)",
     "failed": "Back-up mislukt: {error}",
     "restoring": "Herstellen vanaf {path}...",

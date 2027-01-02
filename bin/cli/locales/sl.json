@@ -313,6 +313,7 @@
     "description": "Ustvari varnostno kopijo podatkov OmniRoute",
     "creating": "Ustvarjanje varnostne kopije ...",
     "done": "Varnostna kopija je shranjena: {path}",
+    "keyNotIncluded": "Šifrirnega ključa za shranjevanje ni v tej varnostni kopiji. Kopijo {path} hranite na ločenem varnem mestu.",
     "noFiles": "Ni datotek za varnostno kopiranje (podatkovna zbirka ni inicializirana)",
     "failed": "Varnostno kopiranje ni uspelo: {error}",
     "restoring": "Obnavljanje iz {path} ...",

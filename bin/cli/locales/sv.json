@@ -313,6 +313,7 @@
     "description": "Skapa en säkerhetskopia av OmniRoute-data",
     "creating": "Skapar säkerhetskopia...",
     "done": "Säkerhetskopian sparades i {path}",
+    "keyNotIncluded": "Lagringskrypteringsnyckeln finns inte i denna säkerhetskopia. Förvara en kopia av {path} på en separat säker plats.",
     "noFiles": "Inga filer att säkerhetskopiera (databasen har inte initierats)",
     "failed": "Säkerhetskopieringen misslyckades: {error}",
     "restoring": "Återställer från {path}...",

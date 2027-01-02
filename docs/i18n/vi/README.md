@@ -12,11 +12,11 @@
 
 **Được tạo bởi [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Không bao giờ ngừng viết mã. Mọi công cụ AI → 590 nhà cung cấp — hơn 140 nhà cung cấp có ưu đãi miễn phí — thông qua một endpoint duy nhất. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity kết nối với Claude / GPT / Gemini MIỄN PHÍ cùng cơ chế tự động chuyển dự phòng. Nén chồng RTK + Caveman tiết kiệm 15–95% token (~89% trung bình) — không bao giờ chạm giới hạn. 590 nhà cung cấp AI · hơn 140 nhà cung cấp có ưu đãi miễn phí · 22 chiến lược định tuyến · bắt đầu từ $0. ~11,8B token miễn phí mỗi tháng, cộng dồn từ mọi dòng trong danh mục, bao gồm cả các ưu đãi đã kết thúc"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Không bao giờ ngừng viết mã. Mọi công cụ AI → 587 nhà cung cấp — hơn 140 nhà cung cấp có ưu đãi miễn phí — thông qua một endpoint duy nhất. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity kết nối với Claude / GPT / Gemini MIỄN PHÍ cùng cơ chế tự động chuyển dự phòng. Nén chồng RTK + Caveman tiết kiệm 15–95% token (~89% trung bình) — không bao giờ chạm giới hạn. 587 nhà cung cấp AI · hơn 140 nhà cung cấp có ưu đãi miễn phí · 22 chiến lược định tuyến · bắt đầu từ $0. ~11,8B token miễn phí mỗi tháng, cộng dồn từ mọi dòng trong danh mục, bao gồm cả các ưu đãi đã kết thúc"/>
 
 <br/>
 
-**~11,8B\* token miễn phí mỗi tháng. 590 nhà cung cấp, 78 nhà cung cấp có quyền truy cập miễn phí. 312 model miễn phí riêng biệt.**
+**~11,8B\* token miễn phí mỗi tháng. 587 nhà cung cấp, 78 nhà cung cấp có quyền truy cập miễn phí. 311 model miễn phí riêng biệt.**
 
 OmniRoute đưa các gói miễn phí của hàng chục nhà cung cấp AI vào phía sau một API `/v1` duy nhất, cùng với các khóa trả phí của bạn và mọi endpoint tùy chỉnh tương thích với OpenAI hoặc Anthropic. OmniRoute chọn một tuyến cho mỗi yêu cầu và chuyển sang nhà cung cấp tiếp theo khi một nhà cung cấp đạt giới hạn. OmniRoute theo dõi mọi hạn mức để bạn biết còn lại bao nhiêu, đồng thời tính năng nén prompt giúp mỗi hạn mức sử dụng được lâu hơn. Tất cả đều miễn phí và là mã nguồn mở.
 
@@ -55,7 +55,7 @@ OmniRoute đưa các gói miễn phí của hàng chục nhà cung cấp AI vào
 
 ## ~11,8B\* Token Miễn phí / Tháng Trên Các Gói Miễn phí Của Bên Thứ Ba
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Thẻ ngân sách gói miễn phí của OmniRoute. ~11,8B token miễn phí mỗi tháng, cộng dồn từ mọi dòng trong danh mục, bao gồm cả các ưu đãi đã kết thúc; ~135M mỗi tháng khi tính mỗi hạn mức dùng chung một lần. Lên đến ~266M trong tháng đầu tiên với các khoản tín dụng đăng ký dùng một lần. 34 nhóm có hạn mức được công bố và 370 dòng danh mục có quyền truy cập miễn phí phía sau một endpoint duy nhất, danh mục được kiểm tra vào ngày 2026-12-16. Thanh hiển thị nguồn hình thành con số thực, mỗi đoạn tương ứng với một nhóm. Tín dụng đăng ký và các nhà cung cấp miễn phí không có giới hạn token được liệt kê riêng và không bao giờ được cộng vào con số này. Token đã dùng và còn lại được cập nhật trực tiếp tại /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Thẻ ngân sách gói miễn phí của OmniRoute. ~11,8B token miễn phí mỗi tháng, cộng dồn từ mọi dòng trong danh mục, bao gồm cả các ưu đãi đã kết thúc; ~135M mỗi tháng khi tính mỗi hạn mức dùng chung một lần. Lên đến ~266M trong tháng đầu tiên với các khoản tín dụng đăng ký dùng một lần. 34 nhóm có hạn mức được công bố và 369 dòng danh mục có quyền truy cập miễn phí phía sau một endpoint duy nhất, danh mục được kiểm tra vào ngày 2026-12-16. Thanh hiển thị nguồn hình thành con số thực, mỗi đoạn tương ứng với một nhóm. Tín dụng đăng ký và các nhà cung cấp miễn phí không có giới hạn token được liệt kê riêng và không bao giờ được cộng vào con số này. Token đã dùng và còn lại được cập nhật trực tiếp tại /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Lời hứa
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Lời hứa — Một endpoint và 590 nhà cung cấp. Tự động chuyển dự phòng duy trì việc định tuyến khi còn một mục tiêu lành mạnh khác. Sáu trụ cột: chuyển dự phòng linh hoạt giữa 590 nhà cung cấp · tiết kiệm tối đa 95% token trên các workload đủ điều kiện · bắt đầu với $0 cùng hơn 140 nhà cung cấp có ưu đãi miễn phí và 60 nhà cung cấp miễn phí vĩnh viễn định kỳ/không cần khóa · 39 tích hợp CLI/agent thông qua một cấu hình · khả năng tương thích với OpenAI, Claude, Gemini và Responses API tại /v1 · các tính năng kiểm soát production bao gồm circuit breaker, TLS stealth, 133 công cụ MCP, A2A, bộ nhớ, guardrail, eval và hơn 65.000 khai báo kiểm thử tĩnh trên hơn 9.500 tệp kiểm thử được theo dõi."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Lời hứa — Một endpoint và 587 nhà cung cấp. Tự động chuyển dự phòng duy trì việc định tuyến khi còn một mục tiêu lành mạnh khác. Sáu trụ cột: chuyển dự phòng linh hoạt giữa 587 nhà cung cấp · tiết kiệm tối đa 95% token trên các workload đủ điều kiện · bắt đầu với $0 cùng hơn 140 nhà cung cấp có ưu đãi miễn phí và 60 nhà cung cấp miễn phí vĩnh viễn định kỳ/không cần khóa · 39 tích hợp CLI/agent thông qua một cấu hình · khả năng tương thích với OpenAI, Claude, Gemini và Responses API tại /v1 · các tính năng kiểm soát production bao gồm circuit breaker, TLS stealth, 133 công cụ MCP, A2A, bộ nhớ, guardrail, eval và hơn 65.000 khai báo kiểm thử tĩnh trên hơn 9.500 tệp kiểm thử được theo dõi."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Các kết nối bị cấm, hết hạn và hết tín dụng là trạng thái
 
 ## Điều gì làm OmniRoute khác biệt
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Điểm khác biệt của OmniRoute — Ảnh chụp tính năng có ghi ngày tháng so với 9router, OpenRouter, CLIProxyAPI và LiteLLM trên 13 khả năng. OmniRoute: 590 nhà cung cấp, hơn 140 nhà cung cấp có ưu đãi miễn phí, 22 chiến lược định tuyến, tính năng nén token 13 engine, máy chủ MCP tích hợp với 133 công cụ, giao thức agent A2A, bộ nhớ bền vững, guardrail, cloud agent, TLS fingerprint stealth, Desktop/Termux/PWA và 67 locale giao diện i18n. OmniRoute được cấp phép MIT và có thể tự host. Các khả năng và số lượng của đối thủ có thể thay đổi; xem phương pháp luận được liên kết."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Điểm khác biệt của OmniRoute — Ảnh chụp tính năng có ghi ngày tháng so với 9router, OpenRouter, CLIProxyAPI và LiteLLM trên 13 khả năng. OmniRoute: 587 nhà cung cấp, hơn 140 nhà cung cấp có ưu đãi miễn phí, 22 chiến lược định tuyến, tính năng nén token 13 engine, máy chủ MCP tích hợp với 133 công cụ, giao thức agent A2A, bộ nhớ bền vững, guardrail, cloud agent, TLS fingerprint stealth, Desktop/Termux/PWA và 67 locale giao diện i18n. OmniRoute được cấp phép MIT và có thể tự host. Các khả năng và số lượng của đối thủ có thể thay đổi; xem phương pháp luận được liên kết."/>
 
 <sub>📊 Phương pháp luận đầy đủ &amp; chi tiết từng tính năng so với 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai và Zoo Code không có trong danh mục hoặc bản kê khai CLI. Hã
 
 <a id="ai-providers"></a>
 
-## 590 Nhà cung cấp AI, 78 nhà cung cấp có quyền truy cập miễn phí
+## 587 Nhà cung cấp AI, 78 nhà cung cấp có quyền truy cập miễn phí
 
 Mỗi con số đếm một khía cạnh khác nhau. Không có con số nào được cộng vào con số khác.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Mỗi con số đếm gì. 590 provider đã đăng ký. Hơn 140 provider được đánh dấu có ưu đãi miễn phí. 78 provider có quyền truy cập miễn phí: 75 provider yêu cầu API key, 1 provider không yêu cầu key, 2 provider thông qua tài khoản công cụ và 0 provider thông qua web chat. 370 hàng trong catalog có quyền truy cập miễn phí, 312 model miễn phí riêng biệt, 40 provider định kỳ hoặc không cần key, và 34 pool có quota được công bố. Khoảng 11,8 tỷ token miễn phí mỗi tháng khi cộng mọi hàng trong catalog, bao gồm cả các ưu đãi đã kết thúc; khoảng 135 triệu mỗi tháng khi chỉ tính mỗi quota dùng chung một lần."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Mỗi con số đếm gì. 587 provider đã đăng ký. Hơn 140 provider được đánh dấu có ưu đãi miễn phí. 78 provider có quyền truy cập miễn phí: 75 provider yêu cầu API key, 1 provider không yêu cầu key, 2 provider thông qua tài khoản công cụ và 0 provider thông qua web chat. 369 hàng trong catalog có quyền truy cập miễn phí, 311 model miễn phí riêng biệt, 40 provider định kỳ hoặc không cần key, và 34 pool có quota được công bố. Khoảng 11,8 tỷ token miễn phí mỗi tháng khi cộng mọi hàng trong catalog, bao gồm cả các ưu đãi đã kết thúc; khoảng 135 triệu mỗi tháng khi chỉ tính mỗi quota dùng chung một lần."/>
 
 <sub>Danh mục trò chuyện: danh sách mô hình tĩnh từ 255 trong số các nhà cung cấp, 3.335 cặp nhà cung cấp/mô hình, 1.614 ID mô hình thô riêng biệt.</sub>
 
@@ -769,7 +769,7 @@ Mỗi con số đếm một khía cạnh khác nhau. Không có con số nào đ
   </tr>
 </table>
 
-<sub>Đã hiển thị 18 trong số 590 nhà cung cấp đã đăng ký. Xem tất cả trong [Tài liệu tham khảo về nhà cung cấp](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Đã hiển thị 18 trong số 587 nhà cung cấp đã đăng ký. Xem tất cả trong [Tài liệu tham khảo về nhà cung cấp](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,9 +868,9 @@ Thu thập vào 2026-12-23.
 | lượt tải npm trong 30 ngày qua                |   249,000+ | `omniroute`, 30 ngày trước ngày thu thập                                                                                         |
 | Lượt pull Docker, cả hai image                | 2,688,000+ | `diegosouzapw/omniroute` và `cheaperinference/omniroute`, kể từ tháng 2 năm 2026                                                 |
 | Tổng lượt tải các asset phát hành trên GitHub |   775,000+ | Trình cài đặt cùng manifest cập nhật, kho lưu trữ mã nguồn, SBOM và các gói tùy chọn                                             |
-| Thành viên Discord                            |      2,578 | Thành viên máy chủ Discord của dự án                                                                                             |
-| Thành viên Telegram                           |      2,414 | Thành viên nhóm Telegram của dự án                                                                                               |
-| Người theo dõi WhatsApp                       |        379 | Người theo dõi kênh WhatsApp của dự án                                                                                           |
+| Thành viên Discord                            |      2,571 | Thành viên máy chủ Discord của dự án                                                                                             |
+| Thành viên Telegram                           |      2,417 | Thành viên nhóm Telegram của dự án                                                                                               |
+| Người theo dõi WhatsApp                       |        400 | Người theo dõi kênh WhatsApp của dự án                                                                                           |
 | lượt tải npm kể từ lần phát hành đầu tiên     | 1,450,000+ | `omniroute`, 14 tháng 2 – 15 tháng 11 năm 2026                                                                                   |
 | lượt kéo Docker, image lịch sử                |  2,167,893 | `diegosouzapw/omniroute`, tháng 2 – 29 tháng 11 năm 2026                                                                         |
 | lượt kéo Docker, image của tổ chức            |      7,906 | `cheaperinference/omniroute`, image chính thức, 16 – 29 tháng 11 năm 2026                                                        |
@@ -1428,12 +1428,12 @@ Tiêu đề và chú thích của người sáng tạo là nội dung riêng c�
 
 | <img width="2000" height="0" alt=""> Nền tảng |     Video | Lượt xem đã biết |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,547 |       17,527,377 |
-| Instagram                                     |       680 |       18,210,203 |
-| TikTok                                        |       838 |       13,668,846 |
-| **Tổng**                                      | **4,065** |   **49,406,426** |
+| YouTube                                       |     2,714 |       17,527,377 |
+| Instagram                                     |       696 |       18,210,203 |
+| TikTok                                        |       913 |       13,668,846 |
+| **Tổng**                                      | **4,323** |   **49,406,426** |
 
-Ảnh chụp dữ liệu ngày 2026-12-23: **4,065 video duy nhất** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 lượt xem đã biết**, **2,505 kênh và hồ sơ**. Các mục trùng lặp được hợp nhất theo URL chuẩn, giữ lại số lượt xem cao nhất; những video chưa có số lượt xem chưa được tính. Thời điểm thu thập dữ liệu khác nhau tùy nền tảng.
+Ảnh chụp dữ liệu ngày 2026-12-23: **4,323 video duy nhất** (YouTube 2,714 · TikTok 913 · Instagram 696), **49,406,426 lượt xem đã biết**, **2,674 kênh và hồ sơ**. Các mục trùng lặp được hợp nhất theo URL chuẩn, giữ lại số lượt xem cao nhất; những video chưa có số lượt xem chưa được tính. Thời điểm thu thập dữ liệu khác nhau tùy nền tảng.
 
 ### Nếu bạn đã tạo một video
 
@@ -1484,7 +1484,7 @@ OmniRoute được xây dựng bằng những công nghệ sau, như được kh
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x từ 22.22.2 và 24.x đến 26.x). Bun 1.4.5 chỉ được ghim để chạy một vài tập lệnh build và một nhánh tương thích ở mức cố gắng tối đa; đây không phải là runtime được hỗ trợ</td></tr>
   <tr><td nowrap><b>Ngôn ngữ</b></td><td>TypeScript 6 cho ứng dụng và streaming engine (<code>src/</code> và <code>open-sse/</code>); CLI <code>omniroute</code> trong <code>bin/</code> là JavaScript dạng ES module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, cùng với Keak CI UI Kit được vendored (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Cơ sở dữ liệu</b></td><td>SQLite với cơ chế ghi nhật ký WAL thông qua better-sqlite3, cùng chuỗi dự phòng trình điều khiển — 231 mô-đun trong <code>src/lib/db/</code>, 291 bản di chuyển</td></tr>
+  <tr><td nowrap><b>Cơ sở dữ liệu</b></td><td>SQLite với cơ chế ghi nhật ký WAL thông qua better-sqlite3, cùng chuỗi dự phòng trình điều khiển — 232 mô-đun trong <code>src/lib/db/</code>, 294 bản di chuyển</td></tr>
   <tr><td nowrap><b>Bộ nhớ</b></td><td>Tìm kiếm toàn văn SQLite FTS5 + vector embedding được lượng tử hóa int8 với typed decay; Qdrant tùy chọn</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — hợp đồng API và xác thực đầu vào/đầu ra của công cụ MCP</td></tr>
   <tr><td nowrap><b>Giao thức</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 công cụ) + A2A v0.3 (JSON-RPC 2.0 + SSE) với khả năng tương thích client A2A v1.0</td></tr>
@@ -1631,7 +1631,7 @@ Các tổ hợp, chiến lược, phương án dự phòng và ba cơ chế kh�
 | [Mẫu khóa](../../guides/KEY-TEMPLATES.md)                                        | Các bản chụp cài đặt khóa API có thể tái sử dụng và không chứa bí mật                 | `docs/guides/KEY-TEMPLATES.md`             |
 | [Báo cáo đầu vào được lưu trong bộ nhớ đệm](../../ops/CACHED_INPUT_REPORTING.md) | Cách các token đọc từ bộ nhớ đệm được hiển thị trong phần phân tích                   | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetry hạn ngạch](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | Telemetry hạn ngạch của nhà cung cấp so với hoạt động ghi nhận                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Các gói miễn phí & ngân sách token miễn phí](docs/reference/FREE_TIERS.md)      | 34 nhóm có hạn ngạch được công bố và 370 hàng danh mục có quyền truy cập miễn phí     | `docs/reference/FREE_TIERS.md`             |
+| [Các gói miễn phí & ngân sách token miễn phí](docs/reference/FREE_TIERS.md)      | 34 nhóm có hạn ngạch được công bố và 369 hàng danh mục có quyền truy cập miễn phí     | `docs/reference/FREE_TIERS.md`             |
 | [Xếp hạng nhà cung cấp miễn phí](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Xếp hạng Arena ELO và độ tin cậy theo lưu lượng thực tế của các nhà cung cấp miễn phí | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Giám sát & khả năng quan sát](docs/ops/MONITORING_GUIDE.md)                     | Các endpoint tình trạng, chỉ số và nhật ký                                            | `docs/ops/MONITORING_GUIDE.md`             |
 | [Điều hướng Giám sát & Chi phí](docs/architecture/MONITORING_SECTIONS.md)        | Cấu trúc của các trang giám sát và chi phí                                            | `docs/architecture/MONITORING_SECTIONS.md` |

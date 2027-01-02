@@ -313,6 +313,7 @@
     "description": "Izrada sigurnosne kopije podataka OmniRoute",
     "creating": "Izrada sigurnosne kopije...",
     "done": "Sigurnosna kopija spremljena u {path}",
+    "keyNotIncluded": "Ključ za šifriranje pohrane nije u ovoj sigurnosnoj kopiji. Kopiju {path} čuvajte na posebnom sigurnom mjestu.",
     "noFiles": "Nema datoteka za sigurnosno kopiranje (baza podataka nije inicijalizirana)",
     "failed": "Sigurnosno kopiranje nije uspjelo: {error}",
     "restoring": "Vraćanje iz {path}...",

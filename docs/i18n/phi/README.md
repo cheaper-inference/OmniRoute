@@ -12,11 +12,11 @@
 
 **Ginawa ni [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Huwag tumigil sa pag-code. Bawat AI tool → 590 provider — 140+ na may libreng alok — sa pamamagitan ng isang endpoint. Claude Code, Codex, Cursor, Cline, Copilot at Antigravity patungo sa LIBRENG Claude / GPT / Gemini na may awtomatikong fallback. Ang pinagsamang compression ng RTK + Caveman ay nakakatipid ng 15–95% ng mga token (~89% karaniwan) — hindi kailanman maaabot ang mga limitasyon. 590 AI provider · 140+ na may libreng alok · 22 routing strategy · $0 para magsimula. ~11.8B libreng token bawat buwan na pinagsasama-sama ang bawat row ng catalog, kasama ang mga natapos nang alok"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Huwag tumigil sa pag-code. Bawat AI tool → 587 provider — 140+ na may libreng alok — sa pamamagitan ng isang endpoint. Claude Code, Codex, Cursor, Cline, Copilot at Antigravity patungo sa LIBRENG Claude / GPT / Gemini na may awtomatikong fallback. Ang pinagsamang compression ng RTK + Caveman ay nakakatipid ng 15–95% ng mga token (~89% karaniwan) — hindi kailanman maaabot ang mga limitasyon. 587 AI provider · 140+ na may libreng alok · 22 routing strategy · $0 para magsimula. ~11.8B libreng token bawat buwan na pinagsasama-sama ang bawat row ng catalog, kasama ang mga natapos nang alok"/>
 
 <br/>
 
-**~11.8B\* libreng token bawat buwan. 590 provider, 78 na may libreng access. 312 magkakaibang libreng modelo.**
+**~11.8B\* libreng token bawat buwan. 587 provider, 78 na may libreng access. 311 magkakaibang libreng modelo.**
 
 Inilalagay ng OmniRoute ang mga libreng tier ng dose-dosenang AI provider sa likod ng iisang `/v1` API, kasama ang iyong mga bayad na key at anumang custom na OpenAI-compatible o Anthropic endpoint. Pumipili ito ng route para sa bawat request at lumilipat sa susunod na provider kapag naabot ng isa ang limitasyon nito. Sinusubaybayan nito ang bawat quota para malaman mo kung ano ang natitira, at pinatatagal ng prompt compression ang bawat quota. Libre at open source ang lahat ng ito.
 
@@ -55,7 +55,7 @@ Inilalagay ng OmniRoute ang mga libreng tier ng dose-dosenang AI provider sa lik
 
 ## ~11.8B\* Libreng Token / Buwan sa Mga Libreng Tier ng Third-Party
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Card ng libreng-tier budget ng OmniRoute. ~11.8B libreng token bawat buwan na pinagsasama-sama ang bawat row ng catalog, kasama ang mga natapos nang alok; ~135M bawat buwan kapag binibilang ang bawat shared quota nang isang beses. Hanggang ~266M sa iyong unang buwan gamit ang isang beses na signup credit. 34 pool na may inilathalang quota at 370 catalog row na may libreng access sa likod ng isang endpoint, na-audit ang catalog noong 2026-12-16. Ipinapakita ng bar kung saan nanggagaling ang aktuwal na bilang, isang segment para sa bawat pool. Nakalista nang hiwalay ang mga signup credit at mga libreng provider na walang limitasyon sa token, at hindi kailanman isinasama sa bilang. Mga token na kasalukuyang nagamit at natitira sa /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Card ng libreng-tier budget ng OmniRoute. ~11.8B libreng token bawat buwan na pinagsasama-sama ang bawat row ng catalog, kasama ang mga natapos nang alok; ~135M bawat buwan kapag binibilang ang bawat shared quota nang isang beses. Hanggang ~266M sa iyong unang buwan gamit ang isang beses na signup credit. 34 pool na may inilathalang quota at 369 catalog row na may libreng access sa likod ng isang endpoint, na-audit ang catalog noong 2026-12-16. Ipinapakita ng bar kung saan nanggagaling ang aktuwal na bilang, isang segment para sa bawat pool. Nakalista nang hiwalay ang mga signup credit at mga libreng provider na walang limitasyon sa token, at hindi kailanman isinasama sa bilang. Mga token na kasalukuyang nagamit at natitira sa /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Ang Pangako
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Ang Pangako — Isang endpoint at 590 provider. Pinananatili ng awtomatikong fallback ang routing habang may isa pang malusog na target na available. Anim na haligi: matatag na fallback sa 590 provider · hanggang 95% pagtitipid sa token para sa mga kwalipikadong workload · $0 para magsimula na may mahigit 140 provider na may libreng alok at 60 umuulit/keyless na libreng provider magpakailanman · 39 CLI/agent integration sa pamamagitan ng isang config · compatibility sa OpenAI, Claude, Gemini at Responses API sa /v1 · mga production control kabilang ang circuit breaker, TLS stealth, MCP na may 133 tool, A2A, memory, guardrail, eval at mahigit 65,000 static test declaration sa mahigit 9,500 sinusubaybayang test file."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Ang Pangako — Isang endpoint at 587 provider. Pinananatili ng awtomatikong fallback ang routing habang may isa pang malusog na target na available. Anim na haligi: matatag na fallback sa 587 provider · hanggang 95% pagtitipid sa token para sa mga kwalipikadong workload · $0 para magsimula na may mahigit 140 provider na may libreng alok at 60 umuulit/keyless na libreng provider magpakailanman · 39 CLI/agent integration sa pamamagitan ng isang config · compatibility sa OpenAI, Claude, Gemini at Responses API sa /v1 · mga production control kabilang ang circuit breaker, TLS stealth, MCP na may 133 tool, A2A, memory, guardrail, eval at mahigit 65,000 static test declaration sa mahigit 9,500 sinusubaybayang test file."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Ang mga koneksyong banned, expired at ubos ang credit ay mga terminal state, hin
 
 ## Ano ang Nagpapaiba sa OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ano ang nagtatangi sa OmniRoute — isang snapshot ng mga feature ayon sa petsa kumpara sa 9router, OpenRouter, CLIProxyAPI at LiteLLM sa 13 kakayahan. OmniRoute: 590 provider, 140+ provider na may libreng alok, 22 estratehiya sa routing, 13-engine na compression ng token, built-in na MCP server na may 133 tool, A2A agent protocol, persistent memory, guardrail, cloud agent, stealth na TLS fingerprint, Desktop/Termux/PWA at 67 i18n UI locale. Lisensyado ang OmniRoute sa ilalim ng MIT at maaaring i-self-host. Maaaring magbago ang mga kakayahan at bilang ng mga competitor; tingnan ang naka-link na methodology."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ano ang nagtatangi sa OmniRoute — isang snapshot ng mga feature ayon sa petsa kumpara sa 9router, OpenRouter, CLIProxyAPI at LiteLLM sa 13 kakayahan. OmniRoute: 587 provider, 140+ provider na may libreng alok, 22 estratehiya sa routing, 13-engine na compression ng token, built-in na MCP server na may 133 tool, A2A agent protocol, persistent memory, guardrail, cloud agent, stealth na TLS fingerprint, Desktop/Termux/PWA at 67 i18n UI locale. Lisensyado ang OmniRoute sa ilalim ng MIT at maaaring i-self-host. Maaaring magbago ang mga kakayahan at bilang ng mga competitor; tingnan ang naka-link na methodology."/>
 
 <sub>📊 Buong methodology at detalye sa bawat feature kumpara sa 9router, OpenRouter, CLIProxyAPI at LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ Ang deyin.ai at Zoo Code ay wala sa katalogo o manifest ng CLI. I-configure ang 
 
 <a id="ai-providers"></a>
 
-## 590 AI Provider, 78 May Libreng Access
+## 587 AI Provider, 78 May Libreng Access
 
 Magkakaiba ang binibilang ng bawat numero. Walang idinadagdag sa isa pang numero.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Kung ano ang binibilang ng bawat numero. 590 nakarehistrong provider. 140+ na may alok na libre. 78 na may libreng access: 75 na may API key, 1 na walang key, 2 sa pamamagitan ng tool account at 0 sa pamamagitan ng web chat. 370 na catalog row na may libreng access, 312 natatanging libreng modelo, 40 umuulit o walang-key na provider, at 34 pool na may nailathalang quota. ~11.8B libreng token bawat buwan kapag pinagsama ang bawat catalog row, kasama ang mga natapos nang alok; ~135M bawat buwan kapag binilang ang bawat shared quota nang isang beses."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Kung ano ang binibilang ng bawat numero. 587 nakarehistrong provider. 140+ na may alok na libre. 78 na may libreng access: 75 na may API key, 1 na walang key, 2 sa pamamagitan ng tool account at 0 sa pamamagitan ng web chat. 369 na catalog row na may libreng access, 311 natatanging libreng modelo, 40 umuulit o walang-key na provider, at 34 pool na may nailathalang quota. ~11.8B libreng token bawat buwan kapag pinagsama ang bawat catalog row, kasama ang mga natapos nang alok; ~135M bawat buwan kapag binilang ang bawat shared quota nang isang beses."/>
 
 <sub>Chat catalog: mga static na listahan ng modelo mula sa 255 sa mga provider, 3,335 pares ng provider/modelo, 1,614 natatanging raw model ID.</sub>
 
@@ -769,7 +769,7 @@ Magkakaiba ang binibilang ng bawat numero. Walang idinadagdag sa isa pang numero
   </tr>
 </table>
 
-<sub>18 sa 590 nakarehistrong provider ang ipinapakita. Tingnan silang lahat sa [Sanggunian ng Provider](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 sa 587 nakarehistrong provider ang ipinapakita. Tingnan silang lahat sa [Sanggunian ng Provider](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,9 +868,9 @@ Nakolekta noong 2026-12-23.
 | Mga pag-download sa npm, nakaraang 30 araw          |   249,000+ | `omniroute`, ang 30 araw bago ang petsa ng pangongolekta                                                      |
 | Mga Docker pull, parehong image                     | 2,688,000+ | `diegosouzapw/omniroute` at `cheaperinference/omniroute`, mula Pebrero 2026                                   |
 | Lahat ng pag-download ng asset ng release sa GitHub |   775,000+ | Mga installer kasama ang mga manifest ng update, source archive, SBOM at opsyonal na pack                     |
-| Mga miyembro sa Discord                             |      2,578 | Mga miyembro ng Discord server ng proyekto                                                                    |
-| Mga miyembro sa Telegram                            |      2,414 | Mga miyembro ng Telegram group ng proyekto                                                                    |
-| Mga follower sa WhatsApp                            |        379 | Mga follower ng WhatsApp channel ng proyekto                                                                  |
+| Mga miyembro sa Discord                             |      2,571 | Mga miyembro ng Discord server ng proyekto                                                                    |
+| Mga miyembro sa Telegram                            |      2,417 | Mga miyembro ng Telegram group ng proyekto                                                                    |
+| Mga follower sa WhatsApp                            |        400 | Mga follower ng WhatsApp channel ng proyekto                                                                  |
 | Mga pag-download sa npm mula sa unang pag-publish   | 1,450,000+ | `omniroute`, 14 Pebrero – 15 Nobyembre 2026                                                                   |
 | Mga Docker pull, makasaysayang image                |  2,167,893 | `diegosouzapw/omniroute`, Pebrero – 29 Nobyembre 2026                                                         |
 | Mga Docker pull, image ng organisasyon              |      7,906 | `cheaperinference/omniroute`, ang opisyal na image, 16 – 29 Nobyembre 2026                                    |
@@ -1428,12 +1428,12 @@ Ang mga pamagat at caption ng tagalikha ay sa kanila. May ilan na nangangako ng 
 
 | <img width="2000" height="0" alt=""> Platform | Mga video | Mga kilalang view |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,547 |        17,527,377 |
-| Instagram                                     |       680 |        18,210,203 |
-| TikTok                                        |       838 |        13,668,846 |
-| **Kabuuan**                                   | **4,065** |    **49,406,426** |
+| YouTube                                       |     2,714 |        17,527,377 |
+| Instagram                                     |       696 |        18,210,203 |
+| TikTok                                        |       913 |        13,668,846 |
+| **Kabuuan**                                   | **4,323** |    **49,406,426** |
 
-Snapshot noong 2026-12-23: **4,065 natatanging video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 kilalang view**, **2,505 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
+Snapshot noong 2026-12-23: **4,323 natatanging video** (YouTube 2,714 · TikTok 913 · Instagram 696), **49,406,426 kilalang view**, **2,674 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
 
 ### Kung gumawa ka ng video
 
@@ -1482,7 +1482,7 @@ Ang mga teknolohiyang ginamit sa pagbuo ng OmniRoute, ayon sa nakasaad sa [`pack
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mula 22.22.2, at 24.x hanggang 26.x). Naka-pin ang Bun 1.4.5 para lamang magpatakbo ng ilang build script at isang best-effort na compatibility path; hindi ito suportadong runtime</td></tr>
   <tr><td nowrap><b>Wika</b></td><td>TypeScript 6 para sa app at streaming engine (<code>src/</code> at <code>open-sse/</code>); ang <code>omniroute</code> CLI sa <code>bin/</code> ay ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, kasama ang vendored na Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may driver fallback chain — 231 module sa <code>src/lib/db/</code>, 291 migration</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may driver fallback chain — 232 module sa <code>src/lib/db/</code>, 294 migration</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>Full-text search na SQLite FTS5 + int8-quantized vector embedding na may typed decay; opsyonal ang Qdrant</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — mga kontrata ng API at validation ng input/output ng MCP tool</td></tr>
   <tr><td nowrap><b>Protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 tool) + A2A v0.3 (JSON-RPC 2.0 + SSE) na may compatibility ng A2A v1.0 client</td></tr>
@@ -1629,7 +1629,7 @@ Pagtatantiya ng gastos, pagsubaybay sa quota, mga budget ng team at data ng free
 | [Mga Template ng Key](../../guides/KEY-TEMPLATES.md)                                   | Mga magagamit muli at walang lihim na snapshot ng mga setting ng API key                                | `docs/guides/KEY-TEMPLATES.md`             |
 | [Pag-uulat ng naka-cache na input](../../ops/CACHED_INPUT_REPORTING.md)                | Paano ipinapakita sa analytics ang mga token na nabasa mula sa cache                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetry ng Quota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                                | Telemetry ng quota ng provider kumpara sa accounting                                                    | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Mga Libreng Tier at Budget para sa Libreng Token](docs/reference/FREE_TIERS.md)       | 34 pool na may inilathalang quota at 370 row sa catalog na may libreng access                           | `docs/reference/FREE_TIERS.md`             |
+| [Mga Libreng Tier at Budget para sa Libreng Token](docs/reference/FREE_TIERS.md)       | 34 pool na may inilathalang quota at 369 row sa catalog na may libreng access                           | `docs/reference/FREE_TIERS.md`             |
 | [Mga Ranking ng Libreng Provider](docs/guides/FREE_PROVIDER_RANKINGS.md)               | Mga ranking ng Arena ELO at pagiging maaasahan batay sa aktuwal na trapiko para sa mga libreng provider | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Pagmomonitor at Observability](docs/ops/MONITORING_GUIDE.md)                          | Mga health endpoint, metric, at log                                                                     | `docs/ops/MONITORING_GUIDE.md`             |
 | [Pag-navigate sa Pagmomonitor at mga Gastos](docs/architecture/MONITORING_SECTIONS.md) | Estruktura ng mga pahina para sa pagmomonitor at gastos                                                 | `docs/architecture/MONITORING_SECTIONS.md` |

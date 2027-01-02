@@ -313,6 +313,7 @@
     "description": "Creează o copie de rezervă a datelor OmniRoute",
     "creating": "Se creează copia de rezervă...",
     "done": "Copia de rezervă a fost salvată în {path}",
+    "keyNotIncluded": "Cheia de criptare pentru stocare nu se află în această copie de rezervă. Păstrați o copie a {path} într-un loc sigur separat.",
     "noFiles": "Nu există fișiere pentru copia de rezervă (baza de date nu este inițializată)",
     "failed": "Crearea copiei de rezervă a eșuat: {error}",
     "restoring": "Se restaurează din {path}...",

@@ -313,6 +313,7 @@
     "description": "Eine Sicherung der OmniRoute-Daten erstellen",
     "creating": "Sicherung wird erstellt ...",
     "done": "Sicherung unter {path} gespeichert",
+    "keyNotIncluded": "Der Speicherverschlüsselungsschlüssel ist nicht in dieser Sicherung enthalten. Bewahren Sie eine Kopie von {path} an einem separaten, sicheren Ort auf.",
     "noFiles": "Keine Dateien zu sichern (Datenbank nicht initialisiert)",
     "failed": "Sicherung fehlgeschlagen: {error}",
     "restoring": "Wiederherstellung aus {path} läuft ...",

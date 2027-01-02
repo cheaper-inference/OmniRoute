@@ -313,6 +313,7 @@
     "description": "Ƙirƙiri ajiyar madadin bayanan OmniRoute",
     "creating": "Ana ƙirƙirar ajiyar madadin...",
     "done": "An adana ajiyar madadin zuwa {path}",
+    "keyNotIncluded": "Maɓallin boye-boye ba ya cikin wannan madadin. Ajiye kwafin {path} a wani wuri na daban.",
     "noFiles": "Babu fayilolin da za a yi wa ajiyar madadin (ba a fara amfani da ma'ajiyar bayanai ba)",
     "failed": "Ajiyar madadin ta gaza: {error}",
     "restoring": "Ana maidowa daga {path}...",

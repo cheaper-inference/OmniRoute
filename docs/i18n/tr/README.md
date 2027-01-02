@@ -12,11 +12,11 @@
 
 **[Diego Souza](https://github.com/diegosouzapw) tarafından oluşturuldu**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kodlamayı asla durdurmayın. Her AI aracı → 590 sağlayıcı — 140+ tanesinde ücretsiz teklif — tek bir uç nokta üzerinden. Claude Code, Codex, Cursor, Cline, Copilot ve Antigravity'yi otomatik geri dönüşle ÜCRETSİZ Claude / GPT / Gemini'ye bağlayın. RTK + Caveman katmanlı sıkıştırması %15–95 token tasarrufu sağlar (ortalama ~%89) — limitlere asla takılmayın. 590 AI sağlayıcısı · 140+ tanesinde ücretsiz teklif · 22 yönlendirme stratejisi · Başlamak için $0. Katalogdaki her satır toplanarak ayda ~11,8 milyar ücretsiz token — sona eren teklifler dahil"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kodlamayı asla durdurmayın. Her AI aracı → 587 sağlayıcı — 140+ tanesinde ücretsiz teklif — tek bir uç nokta üzerinden. Claude Code, Codex, Cursor, Cline, Copilot ve Antigravity'yi otomatik geri dönüşle ÜCRETSİZ Claude / GPT / Gemini'ye bağlayın. RTK + Caveman katmanlı sıkıştırması %15–95 token tasarrufu sağlar (ortalama ~%89) — limitlere asla takılmayın. 587 AI sağlayıcısı · 140+ tanesinde ücretsiz teklif · 22 yönlendirme stratejisi · Başlamak için $0. Katalogdaki her satır toplanarak ayda ~11,8 milyar ücretsiz token — sona eren teklifler dahil"/>
 
 <br/>
 
-**Ayda ~11,8 milyar\* ücretsiz token. 590 sağlayıcı, ücretsiz erişime sahip 78 sağlayıcı. 312 farklı ücretsiz model.**
+**Ayda ~11,8 milyar\* ücretsiz token. 587 sağlayıcı, ücretsiz erişime sahip 78 sağlayıcı. 311 farklı ücretsiz model.**
 
 OmniRoute, düzinelerce AI sağlayıcısının ücretsiz katmanlarını, ücretli anahtarlarınızla ve özel OpenAI uyumlu veya Anthropic uç noktanızla birlikte tek bir `/v1` API'sinin arkasında toplar. Her istek için bir rota seçer ve bir sağlayıcı limitine ulaştığında sonraki sağlayıcıya geçer. Her kotayı takip ederek ne kadar kaldığını bilmenizi sağlar; istem sıkıştırması da her kotanın daha uzun süre dayanmasına yardımcı olur. Bunların tamamı ücretsiz ve açık kaynaklıdır.
 
@@ -55,7 +55,7 @@ OmniRoute, düzinelerce AI sağlayıcısının ücretsiz katmanlarını, ücretl
 
 ## Üçüncü Taraf Ücretsiz Katmanlarında Ayda ~11,8 Milyar\* Ücretsiz Token
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute ücretsiz katman bütçesi kartı. Katalogdaki her satır toplanarak ayda ~11,8 milyar ücretsiz token — sona eren teklifler dahil; her paylaşılan kota yalnızca bir kez sayıldığında ayda ~135 milyon. Tek seferlik kayıt kredileriyle ilk ayınızda ~266 milyona kadar. Yayımlanmış kotaya sahip 34 havuz ve tek bir uç noktanın arkasında ücretsiz erişime sahip 370 katalog satırı; katalog 2026-12-16 tarihinde denetlendi. Çubuk, gerçek rakamın nereden geldiğini gösterir; havuz başına bir segment. Kayıt kredileri ve token sınırı olmayan ücretsiz sağlayıcılar ayrı listelenir ve bu toplama hiçbir zaman eklenmez. /dashboard/free-tiers adresinde kullanılan ve kalan tokenları canlı olarak görüntüleyin."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute ücretsiz katman bütçesi kartı. Katalogdaki her satır toplanarak ayda ~11,8 milyar ücretsiz token — sona eren teklifler dahil; her paylaşılan kota yalnızca bir kez sayıldığında ayda ~135 milyon. Tek seferlik kayıt kredileriyle ilk ayınızda ~266 milyona kadar. Yayımlanmış kotaya sahip 34 havuz ve tek bir uç noktanın arkasında ücretsiz erişime sahip 369 katalog satırı; katalog 2026-12-16 tarihinde denetlendi. Çubuk, gerçek rakamın nereden geldiğini gösterir; havuz başına bir segment. Kayıt kredileri ve token sınırı olmayan ücretsiz sağlayıcılar ayrı listelenir ve bu toplama hiçbir zaman eklenmez. /dashboard/free-tiers adresinde kullanılan ve kalan tokenları canlı olarak görüntüleyin."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Vaat
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Promise — Bir uç nokta ve 590 sağlayıcı. Otomatik geri dönüş, başka bir sağlıklı hedef kullanılabilir durumdayken yönlendirmeyi sürdürür. Altı temel: 590 sağlayıcı genelinde dayanıklı geri dönüş · uygun iş yüklerinde %95'e varan token tasarrufu · ücretsiz teklif sunan 140'tan fazla sağlayıcı ve sonsuza kadar ücretsiz 60 yinelenen/anahtarsız sağlayıcıyla başlamak için $0 · tek bir yapılandırma üzerinden 39 CLI/agent entegrasyonu · /v1 adresinde OpenAI, Claude, Gemini ve Responses API uyumluluğu · devre kesiciler, TLS gizliliği, 133 MCP aracı, A2A, bellek, güvenlik korkulukları, değerlendirmeler ve 9.500'den fazla takip edilen test dosyasında 65.000'den fazla statik test bildirimi dahil üretim kontrolleri."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Promise — Bir uç nokta ve 587 sağlayıcı. Otomatik geri dönüş, başka bir sağlıklı hedef kullanılabilir durumdayken yönlendirmeyi sürdürür. Altı temel: 587 sağlayıcı genelinde dayanıklı geri dönüş · uygun iş yüklerinde %95'e varan token tasarrufu · ücretsiz teklif sunan 140'tan fazla sağlayıcı ve sonsuza kadar ücretsiz 60 yinelenen/anahtarsız sağlayıcıyla başlamak için $0 · tek bir yapılandırma üzerinden 39 CLI/agent entegrasyonu · /v1 adresinde OpenAI, Claude, Gemini ve Responses API uyumluluğu · devre kesiciler, TLS gizliliği, 133 MCP aracı, A2A, bellek, güvenlik korkulukları, değerlendirmeler ve 9.500'den fazla takip edilen test dosyasında 65.000'den fazla statik test bildirimi dahil üretim kontrolleri."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Yasaklanmış, süresi dolmuş ve kredisi tükenmiş bağlantılar bekleme süre
 
 ## OmniRoute'u Farklı Kılanlar
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute'u farklı kılan nedir — 13 yetenek genelinde 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tarihli bir özellik anlık görüntüsü. OmniRoute: 590 sağlayıcı, ücretsiz teklif sunan 140'tan fazla sağlayıcı, 22 yönlendirme stratejisi, 13 motorlu token sıkıştırma, 133 araç içeren yerleşik MCP sunucusu, A2A agent protokolü, kalıcı bellek, güvenlik korkulukları, bulut agent'ları, TLS parmak izi gizliliği, Desktop/Termux/PWA ve 67 i18n arayüz yereli. OmniRoute MIT lisanslıdır ve kendi sunucunuzda barındırılabilir. Rakiplerin yetenekleri ve sayıları değişebilir; bağlantılı metodolojiye bakın."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute'u farklı kılan nedir — 13 yetenek genelinde 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tarihli bir özellik anlık görüntüsü. OmniRoute: 587 sağlayıcı, ücretsiz teklif sunan 140'tan fazla sağlayıcı, 22 yönlendirme stratejisi, 13 motorlu token sıkıştırma, 133 araç içeren yerleşik MCP sunucusu, A2A agent protokolü, kalıcı bellek, güvenlik korkulukları, bulut agent'ları, TLS parmak izi gizliliği, Desktop/Termux/PWA ve 67 i18n arayüz yereli. OmniRoute MIT lisanslıdır ve kendi sunucunuzda barındırılabilir. Rakiplerin yetenekleri ve sayıları değişebilir; bağlantılı metodolojiye bakın."/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tam yöntem ve özellik bazında ayrıntılı karşılaştırma → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai ve Zoo Code katalogda veya CLI bildiriminde yer almamaktadır. Bunları
 
 <a id="ai-providers"></a>
 
-## 590 Yapay Zekâ Sağlayıcısı, 78'si Ücretsiz Erişim Sunuyor
+## 587 Yapay Zekâ Sağlayıcısı, 78'si Ücretsiz Erişim Sunuyor
 
 Her sayı farklı bir şeyi sayar. Hiçbiri diğerine eklenmez.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Her sayının neyi saydığı. 590 kayıtlı sağlayıcı. 140+ tanesi ücretsiz teklif olarak işaretlendi. 78 tanesine ücretsiz erişim: 75'i API anahtarıyla, 1'i anahtarsız, 2'si bir araç hesabı üzerinden ve 0'ı web sohbeti üzerinden. Ücretsiz erişime sahip 370 katalog satırı, 312 benzersiz ücretsiz model, 40 yinelenen veya anahtarsız sağlayıcı ve yayımlanmış kotaya sahip 34 havuz. Sona eren teklifler dahil olmak üzere her katalog satırı toplandığında ayda yaklaşık 11,8 milyar ücretsiz belirteç; her paylaşılan kota yalnızca bir kez sayıldığında ayda yaklaşık 135 milyon."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Her sayının neyi saydığı. 587 kayıtlı sağlayıcı. 140+ tanesi ücretsiz teklif olarak işaretlendi. 78 tanesine ücretsiz erişim: 75'i API anahtarıyla, 1'i anahtarsız, 2'si bir araç hesabı üzerinden ve 0'ı web sohbeti üzerinden. Ücretsiz erişime sahip 369 katalog satırı, 311 benzersiz ücretsiz model, 40 yinelenen veya anahtarsız sağlayıcı ve yayımlanmış kotaya sahip 34 havuz. Sona eren teklifler dahil olmak üzere her katalog satırı toplandığında ayda yaklaşık 11,8 milyar ücretsiz belirteç; her paylaşılan kota yalnızca bir kez sayıldığında ayda yaklaşık 135 milyon."/>
 
 <sub>Sohbet kataloğu: 255 sağlayıcıdan statik model listeleri, 3.335 sağlayıcı/model çifti, 1.614 farklı ham model kimliği.</sub>
 
@@ -769,7 +769,7 @@ Her sayı farklı bir şeyi sayar. Hiçbiri diğerine eklenmez.
   </tr>
 </table>
 
-<sub>Kayıtlı 590 sağlayıcının 18'i gösteriliyor. Tümünü [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md) içinde görün.</sub>
+<sub>Kayıtlı 587 sağlayıcının 18'i gösteriliyor. Tümünü [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md) içinde görün.</sub>
 
 </div>
 
@@ -868,9 +868,9 @@ Sağlayıcı sınırları ve uygunluk koşulları değişebilir; bir kotaya güv
 | npm indirmeleri, son 30 gün          |   249,000+ | `omniroute`, toplama tarihinden önceki 30 gün                                                           |
 | Docker çekmeleri, her iki imaj       | 2,688,000+ | `diegosouzapw/omniroute` ve `cheaperinference/omniroute`, Şubat 2026'dan beri                           |
 | Tüm GitHub sürüm varlığı indirmeleri |   775,000+ | Yükleyiciler ile güncelleme manifestoları, kaynak arşivleri, SBOM'ler ve isteğe bağlı paketler          |
-| Discord üyeleri                      |      2,578 | Projenin Discord sunucusunun üyeleri                                                                    |
-| Telegram üyeleri                     |      2,414 | Projenin Telegram grubunun üyeleri                                                                      |
-| WhatsApp takipçileri                 |        379 | Projenin WhatsApp kanalının takipçileri                                                                 |
+| Discord üyeleri                      |      2,571 | Projenin Discord sunucusunun üyeleri                                                                    |
+| Telegram üyeleri                     |      2,417 | Projenin Telegram grubunun üyeleri                                                                      |
+| WhatsApp takipçileri                 |        400 | Projenin WhatsApp kanalının takipçileri                                                                 |
 | İlk yayımdan bu yana npm indirmeleri | 1.450.000+ | `omniroute`, 14 Şubat – 15 Kasım 2026                                                                   |
 | Docker çekmeleri, geçmiş imaj        |  2.167.893 | `diegosouzapw/omniroute`, Şubat – 29 Kasım 2026                                                         |
 | Docker çekmeleri, kuruluş imajı      |      7.906 | `cheaperinference/omniroute`, resmi imaj, 16 – 29 Kasım 2026                                            |
@@ -1426,12 +1426,12 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
 
 | <img width="2000" height="0" alt=""> Platform |  Videolar | Bilinen görüntülenme |
 | --------------------------------------------- | --------: | -------------------: |
-| YouTube                                       |     2,547 |           17,527,377 |
-| Instagram                                     |       680 |           18,210,203 |
-| TikTok                                        |       838 |           13,668,846 |
-| **Toplam**                                    | **4,065** |       **49,406,426** |
+| YouTube                                       |     2,714 |           17,527,377 |
+| Instagram                                     |       696 |           18,210,203 |
+| TikTok                                        |       913 |           13,668,846 |
+| **Toplam**                                    | **4,323** |       **49,406,426** |
 
-2026-12-23 tarihli anlık görüntü: **4,065 benzersiz video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 bilinen görüntülenme**, **2,505 kanal ve profil**. Yinelenenler kurallı URL'ye göre birleştirilir ve en yüksek sayı korunur; henüz görüntülenme sayısı olmayan videolar hesaba katılmaz. Derleme zamanları platforma göre değişir.
+2026-12-23 tarihli anlık görüntü: **4,323 benzersiz video** (YouTube 2,714 · TikTok 913 · Instagram 696), **49,406,426 bilinen görüntülenme**, **2,674 kanal ve profil**. Yinelenenler kurallı URL'ye göre birleştirilir ve en yüksek sayı korunur; henüz görüntülenme sayısı olmayan videolar hesaba katılmaz. Derleme zamanları platforma göre değişir.
 
 ### Bir video hazırladıysanız
 
@@ -1482,7 +1482,7 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
   <tr><td nowrap><b>Çalışma zamanı</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2’den itibaren; 24.x–26.x arası). Bun 1.4.5 yalnızca birkaç derleme betiğini ve en iyi çaba uyumluluk yolunu çalıştırmak için sabitlenmiştir; desteklenen bir çalışma zamanı değildir</td></tr>
   <tr><td nowrap><b>Dil</b></td><td>Uygulama ve akış motoru için TypeScript 6 (<code>src/</code> ve <code>open-sse/</code>); <code>bin/</code> içindeki <code>omniroute</code> CLI’ı ES modülü JavaScript’tir</td></tr>
   <tr><td nowrap><b>Çatı</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ve projeye dahil edilmiş Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Veritabanı</b></td><td>better-sqlite3 aracılığıyla WAL günlükleme kullanan SQLite; sürücü geri dönüş zinciriyle birlikte — <code>src/lib/db/</code> içinde 231 modül, 291 geçiş</td></tr>
+  <tr><td nowrap><b>Veritabanı</b></td><td>better-sqlite3 aracılığıyla WAL günlükleme kullanan SQLite; sürücü geri dönüş zinciriyle birlikte — <code>src/lib/db/</code> içinde 232 modül, 294 geçiş</td></tr>
   <tr><td nowrap><b>Bellek</b></td><td>SQLite FTS5 tam metin araması + tür tabanlı azalmaya sahip int8 nicelemeli vektör gömmeleri; isteğe bağlı Qdrant</td></tr>
   <tr><td nowrap><b>Şemalar</b></td><td>Zod 4 — API sözleşmeleri ve MCP araçlarının girdi/çıktı doğrulaması</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 araç) + A2A v0.3 (JSON-RPC 2.0 + SSE) ve A2A v1.0 istemci uyumluluğu</td></tr>
@@ -1629,7 +1629,7 @@ Maliyet tahmini, kota izleme, ekip bütçeleri ve ücretsiz katman verileri. Kon
 | [Anahtar Şablonları](../../guides/KEY-TEMPLATES.md)                             | API anahtarı ayarlarının yeniden kullanılabilir, gizli bilgi içermeyen anlık görüntüleri | `docs/guides/KEY-TEMPLATES.md`             |
 | [Önbelleğe Alınmış Girdi Raporlaması](../../ops/CACHED_INPUT_REPORTING.md)      | Önbellekten okunan belirteçlerin analizlerde nasıl gösterildiği                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kota Telemetrisi](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Sağlayıcı kotası telemetrisi ile muhasebeleştirme arasındaki fark                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Ücretsiz Katmanlar ve Ücretsiz Belirteç Bütçesi](docs/reference/FREE_TIERS.md) | Yayınlanmış kotaya sahip 34 havuz ve ücretsiz erişim sunan katalogdaki 370 satır         | `docs/reference/FREE_TIERS.md`             |
+| [Ücretsiz Katmanlar ve Ücretsiz Belirteç Bütçesi](docs/reference/FREE_TIERS.md) | Yayınlanmış kotaya sahip 34 havuz ve ücretsiz erişim sunan katalogdaki 369 satır         | `docs/reference/FREE_TIERS.md`             |
 | [Ücretsiz Sağlayıcı Sıralamaları](docs/guides/FREE_PROVIDER_RANKINGS.md)        | Ücretsiz sağlayıcılar için Arena ELO sıralamaları ve gerçek trafik güvenilirliği         | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [İzleme ve Gözlemlenebilirlik](docs/ops/MONITORING_GUIDE.md)                    | Durum uç noktaları, ölçümler ve günlükler                                                | `docs/ops/MONITORING_GUIDE.md`             |
 | [İzleme ve Maliyet Gezinmesi](docs/architecture/MONITORING_SECTIONS.md)         | İzleme ve maliyet sayfalarının yapısı                                                    | `docs/architecture/MONITORING_SECTIONS.md` |

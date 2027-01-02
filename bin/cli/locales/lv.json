@@ -313,6 +313,7 @@
     "description": "Izveidot OmniRoute datu dublējumu",
     "creating": "Veido dublējumu...",
     "done": "Dublējums saglabāts {path}",
+    "keyNotIncluded": "Krātuves šifrēšanas atslēga nav šajā dublējumkopijā. Glabājiet {path} kopiju atsevišķā drošā vietā.",
     "noFiles": "Nav failu dublēšanai (datubāze nav inicializēta)",
     "failed": "Dublēšana neizdevās: {error}",
     "restoring": "Atjauno no {path}...",

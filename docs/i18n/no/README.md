@@ -12,11 +12,11 @@
 
 **Opprettet av [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Slutt aldri å kode. Hvert AI-verktøy → 590 leverandører — 140+ med et gratis tilbud — gjennom ett endepunkt. Claude Code, Codex, Cursor, Cline, Copilot og Antigravity til GRATIS Claude / GPT / Gemini med automatisk reserveløsning. RTK + Caveman stablet komprimering sparer 15–95 % tokens (~89 % i gjennomsnitt) — nå aldri grensene. 590 AI-leverandører · 140+ med et gratis tilbud · 22 rutingsstrategier · $0 for å komme i gang. ~11,8B gratis tokens i måneden, summert fra hver katalograd, inkludert avsluttede tilbud"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Slutt aldri å kode. Hvert AI-verktøy → 587 leverandører — 140+ med et gratis tilbud — gjennom ett endepunkt. Claude Code, Codex, Cursor, Cline, Copilot og Antigravity til GRATIS Claude / GPT / Gemini med automatisk reserveløsning. RTK + Caveman stablet komprimering sparer 15–95 % tokens (~89 % i gjennomsnitt) — nå aldri grensene. 587 AI-leverandører · 140+ med et gratis tilbud · 22 rutingsstrategier · $0 for å komme i gang. ~11,8B gratis tokens i måneden, summert fra hver katalograd, inkludert avsluttede tilbud"/>
 
 <br/>
 
-**~11,8B\* gratis tokens i måneden. 590 leverandører, 78 med gratis tilgang. 312 unike gratis modeller.**
+**~11,8B\* gratis tokens i måneden. 587 leverandører, 78 med gratis tilgang. 311 unike gratis modeller.**
 
 OmniRoute samler gratisnivåene til dusinvis av AI-leverandører bak ett enkelt `/v1`-API, sammen med dine betalte nøkler og eventuelle egendefinerte OpenAI-kompatible eller Anthropic-endepunkter. Den velger en rute for hver forespørsel og går videre til neste leverandør når en av dem når grensen sin. Den sporer alle kvoter, slik at du vet hva som gjenstår, og promptkomprimering gjør at hver kvote varer lenger. Alt er gratis og åpen kildekode.
 
@@ -55,7 +55,7 @@ OmniRoute samler gratisnivåene til dusinvis av AI-leverandører bak ett enkelt 
 
 ## ~11,8B\* gratis tokens / måned på tvers av gratisnivåer hos tredjeparter
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-kort for gratisnivåbudsjett. ~11,8B gratis tokens i måneden, summert fra hver katalograd, inkludert avsluttede tilbud; ~135M i måneden når hver delte kvote telles én gang. Opptil ~266M den første måneden med engangsregistreringskreditter. 34 puljer med en publisert kvote og 370 katalograder med gratis tilgang bak ett endepunkt, katalogen ble revidert 2026-12-16. Søylen viser hvor det faktiske tallet kommer fra, med ett segment per pulje. Registreringskreditter og gratisleverandører uten en tokenbegrensning er oppført separat og legges aldri til dette tallet. Aktive brukte og gjenværende tokens på /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-kort for gratisnivåbudsjett. ~11,8B gratis tokens i måneden, summert fra hver katalograd, inkludert avsluttede tilbud; ~135M i måneden når hver delte kvote telles én gang. Opptil ~266M den første måneden med engangsregistreringskreditter. 34 puljer med en publisert kvote og 369 katalograder med gratis tilgang bak ett endepunkt, katalogen ble revidert 2026-12-16. Søylen viser hvor det faktiske tallet kommer fra, med ett segment per pulje. Registreringskreditter og gratisleverandører uten en tokenbegrensning er oppført separat og legges aldri til dette tallet. Aktive brukte og gjenværende tokens på /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Løftet
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — ett endepunkt og 590 leverandører. Automatisk reservekobling opprettholder rutingen så lenge et annet friskt mål er tilgjengelig. Seks grunnpilarer: robust reservekobling på tvers av 590 leverandører · opptil 95 % tokenbesparelse på kvalifiserte arbeidsbelastninger · $0 for å starte med 140+ leverandører med et gratistilbud og 60 tilbakevendende/nøkkelløse leverandører som er gratis for alltid · 39 CLI-/agentintegrasjoner gjennom én konfigurasjon · kompatibilitet med OpenAI, Claude, Gemini og Responses API på /v1 · produksjonskontroller, inkludert kretsbrytere, TLS-stealth, MCP med 133 verktøy, A2A, minne, sikkerhetsregler, evalueringer og 65 000+ statiske testdeklarasjoner på tvers av 9 500+ sporede testfiler."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — ett endepunkt og 587 leverandører. Automatisk reservekobling opprettholder rutingen så lenge et annet friskt mål er tilgjengelig. Seks grunnpilarer: robust reservekobling på tvers av 587 leverandører · opptil 95 % tokenbesparelse på kvalifiserte arbeidsbelastninger · $0 for å starte med 140+ leverandører med et gratistilbud og 60 tilbakevendende/nøkkelløse leverandører som er gratis for alltid · 39 CLI-/agentintegrasjoner gjennom én konfigurasjon · kompatibilitet med OpenAI, Claude, Gemini og Responses API på /v1 · produksjonskontroller, inkludert kretsbrytere, TLS-stealth, MCP med 133 verktøy, A2A, minne, sikkerhetsregler, evalueringer og 65 000+ statiske testdeklarasjoner på tvers av 9 500+ sporede testfiler."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Utestengte, utløpte og kredittomte forbindelser er terminaltilstander, ikke ned
 
 ## Hva skiller OmniRoute fra andre
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Dette skiller OmniRoute fra mengden — et datert funksjonsøyeblikksbilde sammenlignet med 9router, OpenRouter, CLIProxyAPI og LiteLLM på tvers av 13 funksjoner. OmniRoute: 590 leverandører, 140+ leverandører med et gratistilbud, 22 rutingsstrategier, tokenkomprimering med 13 motorer, innebygd MCP-server med 133 verktøy, A2A-agentprotokoll, vedvarende minne, sikkerhetsregler, skyagenter, TLS-fingeravtrykk-stealth, Desktop/Termux/PWA og 67 i18n-grensesnittlokaler. OmniRoute er MIT-lisensiert og kan driftes selv. Konkurrentenes funksjoner og antall kan endres; se den lenkede metoden."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Dette skiller OmniRoute fra mengden — et datert funksjonsøyeblikksbilde sammenlignet med 9router, OpenRouter, CLIProxyAPI og LiteLLM på tvers av 13 funksjoner. OmniRoute: 587 leverandører, 140+ leverandører med et gratistilbud, 22 rutingsstrategier, tokenkomprimering med 13 motorer, innebygd MCP-server med 133 verktøy, A2A-agentprotokoll, vedvarende minne, sikkerhetsregler, skyagenter, TLS-fingeravtrykk-stealth, Desktop/Termux/PWA og 67 i18n-grensesnittlokaler. OmniRoute er MIT-lisensiert og kan driftes selv. Konkurrentenes funksjoner og antall kan endres; se den lenkede metoden."/>
 
 <sub>📊 Full metodikk og detalj per funksjon sammenlignet med 9router, OpenRouter, CLIProxyAPI og LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai og Zoo Code finnes ikke i katalogen eller CLI-manifestet. Konfigurer de
 
 <a id="ai-providers"></a>
 
-## 590 AI-leverandører, 78 med gratis tilgang
+## 587 AI-leverandører, 78 med gratis tilgang
 
 Hvert tall teller noe forskjellig. Ingen av dem legges til et annet.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Hva hvert tall teller. 590 registrerte leverandører. 140+ merket med et gratis tilbud. 78 med gratis tilgang: 75 med en API-nøkkel, 1 uten nøkkel, 2 gjennom en verktøykonto og 0 gjennom en nettchat. 370 katalograder med gratis tilgang, 312 distinkte gratis modeller, 40 tilbakevendende eller nøkkelløse leverandører og 34 puljer med en publisert kvote. ~11.8B gratis tokens per måned når alle katalogradene legges sammen, inkludert avsluttede tilbud; ~135M per måned når hver delte kvote telles én gang."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Hva hvert tall teller. 587 registrerte leverandører. 140+ merket med et gratis tilbud. 78 med gratis tilgang: 75 med en API-nøkkel, 1 uten nøkkel, 2 gjennom en verktøykonto og 0 gjennom en nettchat. 369 katalograder med gratis tilgang, 311 distinkte gratis modeller, 40 tilbakevendende eller nøkkelløse leverandører og 34 puljer med en publisert kvote. ~11.8B gratis tokens per måned når alle katalogradene legges sammen, inkludert avsluttede tilbud; ~135M per måned når hver delte kvote telles én gang."/>
 
 <sub>Chat-katalog: statiske modellister fra 255 av leverandørene, 3,335 leverandør/modell-par, 1,614 distinkte råmodell-ID-er.</sub>
 
@@ -769,7 +769,7 @@ Hvert tall teller noe forskjellig. Ingen av dem legges til et annet.
   </tr>
 </table>
 
-<sub>18 av 590 registrerte leverandører vises. Se alle i [leverandørreferansen](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 av 587 registrerte leverandører vises. Se alle i [leverandørreferansen](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,9 +868,9 @@ Samlet inn 2026-12-23.
 | npm-nedlastinger, siste 30 dager                   |   249,000+ | `omniroute`, de 30 dagene før innsamlingsdatoen                                                                    |
 | Docker-pullinger, begge avbildninger               | 2,688,000+ | `diegosouzapw/omniroute` og `cheaperinference/omniroute`, siden februar 2026                                       |
 | Alle nedlastinger av GitHub-utgivelsesressurser    |   775,000+ | Installasjonsprogrammer samt oppdateringsmanifest, kildearkiver, SBOM-er og valgfrie pakker                        |
-| Discord-medlemmer                                  |      2,578 | Medlemmer av prosjektets Discord-server                                                                            |
-| Telegram-medlemmer                                 |      2,414 | Medlemmer av prosjektets Telegram-gruppe                                                                           |
-| WhatsApp-følgere                                   |        379 | Følgere av prosjektets WhatsApp-kanal                                                                              |
+| Discord-medlemmer                                  |      2,571 | Medlemmer av prosjektets Discord-server                                                                            |
+| Telegram-medlemmer                                 |      2,417 | Medlemmer av prosjektets Telegram-gruppe                                                                           |
+| WhatsApp-følgere                                   |        400 | Følgere av prosjektets WhatsApp-kanal                                                                              |
 | npm-nedlastinger siden første publisering          | 1,450,000+ | `omniroute`, 14. februar–15. november 2026                                                                         |
 | Docker-pullinger, historisk avbildning             |  2,167,893 | `diegosouzapw/omniroute`, februar–29. november 2026                                                                |
 | Docker-pullinger, organisasjonsavbildning          |      7,906 | `cheaperinference/omniroute`, den offisielle avbildningen, 16.–29. november 2026                                   |
@@ -1428,12 +1428,12 @@ Titler og bildetekster er laget av skaperne selv. Noen lover mer enn OmniRoute g
 
 | <img width="2000" height="0" alt=""> Plattform |   Videoer | Kjente visninger |
 | ---------------------------------------------- | --------: | ---------------: |
-| YouTube                                        |     2,547 |       17,527,377 |
-| Instagram                                      |       680 |       18,210,203 |
-| TikTok                                         |       838 |       13,668,846 |
-| **Totalt**                                     | **4,065** |   **49,406,426** |
+| YouTube                                        |     2,714 |       17,527,377 |
+| Instagram                                      |       696 |       18,210,203 |
+| TikTok                                         |       913 |       13,668,846 |
+| **Totalt**                                     | **4,323** |   **49,406,426** |
 
-Øyeblikksbilde per 2026-12-23: **4,065 unike videoer** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 kjente visninger**, **2,505 kanaler og profiler**. Duplikater slås sammen etter kanonisk URL, og det høyeste antallet beholdes; videoer uten visningstall ennå telles ikke med. Innsamlingstidspunktene varierer fra plattform til plattform.
+Øyeblikksbilde per 2026-12-23: **4,323 unike videoer** (YouTube 2,714 · TikTok 913 · Instagram 696), **49,406,426 kjente visninger**, **2,674 kanaler og profiler**. Duplikater slås sammen etter kanonisk URL, og det høyeste antallet beholdes; videoer uten visningstall ennå telles ikke med. Innsamlingstidspunktene varierer fra plattform til plattform.
 
 ### Hvis du har laget en video
 
@@ -1484,7 +1484,7 @@ Hva OmniRoute er bygget med, slik det er angitt i [`package.json`](../../../pack
   <tr><td nowrap><b>Kjøretid</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x fra 22.22.2, og 24.x til 26.x). Bun 1.4.5 er låst kun for å kjøre noen få byggeskript og en best mulig kompatibilitetsbane; det er ikke en støttet kjøretid</td></tr>
   <tr><td nowrap><b>Språk</b></td><td>TypeScript 6 for appen og strømmingsmotoren (<code>src/</code> og <code>open-sse/</code>); <code>omniroute</code>-CLI-en i <code>bin/</code> er ES-modul-JavaScript</td></tr>
   <tr><td nowrap><b>Rammeverk</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, med det leverandørinkluderte Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gjennom better-sqlite3, med en reservekjede for drivere — 231 moduler i <code>src/lib/db/</code>, 291 migreringer</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gjennom better-sqlite3, med en reservekjede for drivere — 232 moduler i <code>src/lib/db/</code>, 294 migreringer</td></tr>
   <tr><td nowrap><b>Minne</b></td><td>SQLite FTS5-fulltekstsøk + int8-kvantisert vektorinndeksering med typet henfall; valgfri Qdrant</td></tr>
   <tr><td nowrap><b>Skjemaer</b></td><td>Zod 4 — API-kontrakter og validering av inndata/utdata for MCP-verktøy</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 verktøy) + A2A v0.3 (JSON-RPC 2.0 + SSE) med klientkompatibilitet for A2A v1.0</td></tr>
@@ -1631,7 +1631,7 @@ Kostnadsestimering, kvotesporing, teambudsjetter og data for gratiskvoter. Emne:
 | [Nøkkelmaler](../../guides/KEY-TEMPLATES.md)                                       | Gjenbrukbare, hemmelighetsfrie øyeblikksbilder av API-nøkkelinnstillinger            | `docs/guides/KEY-TEMPLATES.md`             |
 | [Rapportering av bufret inndata](../../ops/CACHED_INPUT_REPORTING.md)              | Hvordan tokens lest fra hurtigbufferen vises i analysen                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kvote-telemetri](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                               | Leverandørens kvote-telemetri kontra regnskapsføring                                 | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Gratisnivåer og budsjett for gratistokens](docs/reference/FREE_TIERS.md)          | 34 puljer med publisert kvote og 370 katalograder med gratis tilgang                 | `docs/reference/FREE_TIERS.md`             |
+| [Gratisnivåer og budsjett for gratistokens](docs/reference/FREE_TIERS.md)          | 34 puljer med publisert kvote og 369 katalograder med gratis tilgang                 | `docs/reference/FREE_TIERS.md`             |
 | [Rangeringer av gratisleverandører](docs/guides/FREE_PROVIDER_RANKINGS.md)         | Arena ELO-rangeringer og pålitelighet basert på reell trafikk for gratisleverandører | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Overvåking og observerbarhet](docs/ops/MONITORING_GUIDE.md)                       | Helseslutepunkter, måledata og logger                                                | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigasjon for overvåking og kostnader](docs/architecture/MONITORING_SECTIONS.md) | Struktur for sidene om overvåking og kostnader                                       | `docs/architecture/MONITORING_SECTIONS.md` |

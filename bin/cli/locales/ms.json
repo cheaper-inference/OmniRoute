@@ -313,6 +313,7 @@
     "description": "Cipta sandaran data OmniRoute",
     "creating": "Mencipta sandaran...",
     "done": "Sandaran disimpan ke {path}",
+    "keyNotIncluded": "Kunci penyulitan storan tiada dalam sandaran ini. Simpan salinan {path} di tempat selamat yang berasingan.",
     "noFiles": "Tiada fail untuk disandarkan (pangkalan data belum dimulakan)",
     "failed": "Sandaran gagal: {error}",
     "restoring": "Memulihkan daripada {path}...",

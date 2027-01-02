@@ -313,6 +313,7 @@
     "description": "OmniRoute verilerinin yedeğini oluştur",
     "creating": "Yedek oluşturuluyor...",
     "done": "Yedek {path} konumuna kaydedildi",
+    "keyNotIncluded": "Depolama şifreleme anahtarı bu yedeklemede yok. {path} bir kopyasını ayrı ve güvenli bir yerde saklayın.",
     "noFiles": "Yedeklenecek dosya yok (veritabanı başlatılmamış)",
     "failed": "Yedekleme başarısız oldu: {error}",
     "restoring": "{path} konumundan geri yükleniyor...",

@@ -39,7 +39,7 @@ OmniRoute പ്രൊഫൈലുകളുള്ള ഒരു സങ്കീ�
 
 - Docker എഞ്ചിൻ 24 + (അല്ലെങ്കിൽ Docker ഡെസ്ക്ടോപ്പ് 4.30 +) കമ്പോസ് v2 പ്ലഗിൻ ഉപയോഗിച്ച്.
 - ~ 2 GB RAM സൗജന്യം ( [സൈസിംഗ്](#sizing-the-container) കാണുക).
-- പിന്തുണയ്ക്കുന്ന ഏതെങ്കിലും ദാതാവിൽ നിന്നുള്ള ഒരു ദാതാവിൻ്റെ API കീ (OpenAI, Anthropic, Google, അല്ലെങ്കിൽ [സൗജന്യ ആക്സസ് ഉള്ള 79 ദാതാക്കളിൽ](./FREE-TIERS-GUIDE.md) ഒരാൾ).
+- പിന്തുണയ്ക്കുന്ന ഏതെങ്കിലും ദാതാവിൽ നിന്നുള്ള ഒരു ദാതാവിൻ്റെ API കീ (OpenAI, Anthropic, Google, അല്ലെങ്കിൽ [സൗജന്യ ആക്സസ് ഉള്ള 78 ദാതാക്കളിൽ](./FREE-TIERS-GUIDE.md) ഒരാൾ).
 
 ബിൽഡ് ടൂൾചെയിൻ ഇല്ല, നോഡ് ഇല്ല, ജിറ്റ് ക്ലോൺ ആവശ്യമില്ല: നിങ്ങൾ രണ്ട് ഫയലുകൾ ഡൗൺലോഡ് ചെയ്യുന്നു (കംപോസ് ഫയലും എൻവി ടെംപ്ലേറ്റും, ഘട്ടം 1) ചിത്രം വലിക്കുന്നു.
 
@@ -128,7 +128,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-For provider choice, see the [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 79 providers with free access behind one endpoint, so you can run `model: "auto"` to pick the best free option per request.
+For provider choice, see the [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 78 providers with free access behind one endpoint, so you can run `model: "auto"` to pick the best free option per request.
 
 ---
 
@@ -313,6 +313,6 @@ docker compose --profile web up -d
 
 - [Docker ഗൈഡ്](../guides/DOCKER_GUIDE.md) — പ്രൊഫൈലുകൾ, കാഡി HTTPS, ടണലുകൾ, ഇമേജ് ടാഗുകൾ
 - ആദ്യമായി ഉപയോഗിക്കുന്ന ഉപയോക്താക്കൾക്കായി [ദ്രുത ആരംഭ](./QUICK-START.md) — 3-മിനിറ്റ് പാത
-- സൗജന്യ ആക്സസ് ഉള്ള [സൗജന്യ ടയർ ഗൈഡ്](./FREE-TIERS-GUIDE.md) — 79 ദാതാക്കൾ
+- സൗജന്യ ആക്സസ് ഉള്ള [സൗജന്യ ടയർ ഗൈഡ്](./FREE-TIERS-GUIDE.md) — 78 ദാതാക്കൾ
 - ദാതാക്കളെ ബന്ധിപ്പിക്കുന്നതിനും കോൺഫിഗർ ചെയ്യുന്നതിനുമുള്ള [ദാതാക്കളുടെ ഗൈഡ്](./PROVIDERS-GUIDE.md) —
 - — ആഴത്തിലുള്ള പ്രശ്ന പരിഹാരം [ട്രബിൾഷൂട്ട് ചെയ്യുന്നു](../guides/TROUBLESHOOTING.md)

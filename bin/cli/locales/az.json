@@ -313,6 +313,7 @@
     "description": "OmniRoute məlumatlarının ehtiyat nüsxəsini yaradın",
     "creating": "Ehtiyat nüsxə yaradılır...",
     "done": "Ehtiyat nüsxə {path} yolunda saxlanıldı",
+    "keyNotIncluded": "Yaddaş şifrələmə açarı bu ehtiyat nüsxədə deyil. {path} surətini ayrıca təhlükəsiz yerdə saxlayın.",
     "noFiles": "Ehtiyat nüsxəsi çıxarılacaq fayl yoxdur (verilənlər bazası başladılmayıb)",
     "failed": "Ehtiyat nüsxənin yaradılması uğursuz oldu: {error}",
     "restoring": "{path} yolundan bərpa edilir...",

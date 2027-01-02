@@ -313,6 +313,7 @@
     "description": "Criar backup dos dados do OmniRoute",
     "creating": "Criando backup...",
     "done": "Backup salvo em {path}",
+    "keyNotIncluded": "A chave de criptografia de armazenamento não está neste backup. Mantenha uma cópia do {path} em um local seguro e separado.",
     "noFiles": "Nenhum arquivo para backup (banco não inicializado)",
     "failed": "Backup falhou: {error}",
     "restoring": "Restaurando de {path}...",

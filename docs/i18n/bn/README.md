@@ -868,9 +868,9 @@ deyin.ai এবং Zoo Code ক্যাটালগ বা CLI ম্যান�
 | npm downloads, শেষ ৩০ দিন        |   249,000+ | `omniroute`, সংগ্রহের তারিখের আগের ৩০ দিন                                                              |
 | Docker pull, উভয় ইমেজ            | 2,688,000+ | `diegosouzapw/omniroute` এবং `cheaperinference/omniroute`, ফেব্রুয়ারি 2026 থেকে                         |
 | সব GitHub রিলিজ অ্যাসেট ডাউনলোড   |   775,000+ | ইনস্টলার এবং আপডেট ম্যানিফেস্ট, সোর্স আর্কাইভ, SBOM ও ঐচ্ছিক প্যাক                                           |
-| Discord সদস্য                     |      2,578 | প্রকল্পের Discord server-এর সদস্য                                                                        |
-| Telegram সদস্য                    |      2,414 | প্রকল্পের Telegram group-এর সদস্য                                                                        |
-| WhatsApp ফলোয়ার                  |        379 | প্রকল্পের WhatsApp channel-এর follower                                                                  |
+| Discord সদস্য                     |      2,571 | প্রকল্পের Discord server-এর সদস্য                                                                        |
+| Telegram সদস্য                    |      2,417 | প্রকল্পের Telegram group-এর সদস্য                                                                        |
+| WhatsApp ফলোয়ার                  |        400 | প্রকল্পের WhatsApp channel-এর follower                                                                  |
 | প্রথম প্রকাশের পর থেকে npm ডাউনলোড | 1,450,000+ | `omniroute`, 14 ফেব্রুয়ারি – 15 নভেম্বর 2026                                                             |
 | Docker pull, ঐতিহাসিক ইমেজ       |  2,167,893 | `diegosouzapw/omniroute`, ফেব্রুয়ারি – 29 নভেম্বর 2026                                                   |
 | Docker pull, সংস্থার ইমেজ         |      7,906 | `cheaperinference/omniroute`, অফিসিয়াল ইমেজ, 16 – 29 নভেম্বর 2026                                      |
@@ -1425,12 +1425,12 @@ Linux/systemd Quadlet সেটআপ।
 
 | <img width="2000" height="0" alt=""> প্ল্যাটফর্ম |     ভিডিও |       জানা ভিউ |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,547 |     17,527,377 |
-| Instagram                                     |       680 |     18,210,203 |
-| TikTok                                        |       838 |     13,668,846 |
-| **মোট**                                       | **4,065** | **49,406,426** |
+| YouTube                                       |     2,714 |     17,527,377 |
+| Instagram                                     |       696 |     18,210,203 |
+| TikTok                                        |       913 |     13,668,846 |
+| **মোট**                                       | **4,323** | **49,406,426** |
 
-2026-12-23-এর স্ন্যাপশট: **4,065টি অনন্য ভিডিও** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 জানা ভিউ**, **2,505টি চ্যানেল ও প্রোফাইল**। ক্যানোনিকাল URL অনুযায়ী ডুপ্লিকেটগুলো একত্র করা হয়েছে এবং সর্বোচ্চ গণনাটি রাখা হয়েছে; যেসব ভিডিওর ভিউ সংখ্যা এখনও পাওয়া যায়নি, সেগুলো গণনায় অন্তর্ভুক্ত নয়। প্ল্যাটফর্মভেদে সংগ্রহের সময় ভিন্ন হতে পারে।
+2026-12-23-এর স্ন্যাপশট: **4,323টি অনন্য ভিডিও** (YouTube 2,714 · TikTok 913 · Instagram 696), **49,406,426 জানা ভিউ**, **2,674টি চ্যানেল ও প্রোফাইল**। ক্যানোনিকাল URL অনুযায়ী ডুপ্লিকেটগুলো একত্র করা হয়েছে এবং সর্বোচ্চ গণনাটি রাখা হয়েছে; যেসব ভিডিওর ভিউ সংখ্যা এখনও পাওয়া যায়নি, সেগুলো গণনায় অন্তর্ভুক্ত নয়। প্ল্যাটফর্মভেদে সংগ্রহের সময় ভিন্ন হতে পারে।
 
 ### আপনি যদি একটি ভিডিও তৈরি করে থাকেন
 
@@ -1481,7 +1481,7 @@ Linux/systemd Quadlet সেটআপ।
   <tr><td nowrap><b>রানটাইম</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x-এর ক্ষেত্রে 22.22.2 থেকে, এবং 24.x থেকে 26.x পর্যন্ত)। Bun 1.4.5 কেবল কয়েকটি বিল্ড স্ক্রিপ্ট চালানো এবং সর্বোচ্চ প্রচেষ্টার সামঞ্জস্যতা পথের জন্য পিন করা; এটি সমর্থিত রানটাইম নয়</td></tr>
   <tr><td nowrap><b>ভাষা</b></td><td>অ্যাপ এবং স্ট্রিমিং ইঞ্জিনের জন্য TypeScript 6 (<code>src/</code> এবং <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-এ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>ফ্রেমওয়ার্ক</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>)-সহ</td></tr>
-  <tr><td nowrap><b>ডেটাবেস</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ 231টি module, 291টি migration</td></tr>
+  <tr><td nowrap><b>ডেটাবেস</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ 232টি module, 294টি migration</td></tr>
   <tr><td nowrap><b>মেমরি</b></td><td>SQLite FTS5 full-text search + typed decay-সহ int8-quantized vector embeddings; ঐচ্ছিক Qdrant</td></tr>
   <tr><td nowrap><b>স্কিমা</b></td><td>Zod 4 — API contract এবং MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>প্রোটোকল</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133টি টুল) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility-সহ</td></tr>

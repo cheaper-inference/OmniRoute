@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "version": "3.8.58",
-  "providers": 590,
-  "providerReferenceTotal": 590,
-  "migrations": 291,
-  "dbModules": 231,
+  "providers": 587,
+  "providerReferenceTotal": 587,
+  "migrations": 294,
+  "dbModules": 232,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -20,7 +20,7 @@
   "cloudAgents": 4,
   "code": {
     "freeSteady": 134811000,
-    "entries": 739,
+    "entries": 738,
     "freeFirst": 265811000,
     "freeGated": 12016666,
     "freePools": 36,
@@ -30,7 +30,7 @@
     "cliAgent": 11,
     "mcpTools": 133,
     "mcpScopes": 35,
-    "providers": 590,
+    "providers": 587,
     "freeForever": 60,
     "modePacks": [
       "ship-fast",
@@ -40,21 +40,21 @@
       "reliability-first",
       "chaos-mode"
     ],
-    "catalogDate": "2026-12-31",
+    "catalogDate": "2027-01-01",
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
-    "trainsOnPrompts": 67,
-    "freeTierCount": 87,
-    "freeTierReg": 87,
-    "manifestFreeTier": 87,
+    "trainsOnPrompts": 77,
+    "freeTierCount": 86,
+    "freeTierReg": 86,
+    "manifestFreeTier": 86,
     "freeTierBudget": {
       "steady": 134811000,
       "first": 265811000,
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 36,
-      "modelCount": 739,
+      "modelCount": 738,
       "discontinued": 322,
       "avoidProviders": 11,
       "pools": [
@@ -300,16 +300,16 @@
     "rowSumTotal": 11778566666,
     "rowSumRetiredShare": 0.9423,
     "freeProviders": {
-      "total": 79,
-      "apiKey": 76,
+      "total": 78,
+      "apiKey": 75,
       "keyless": 1,
       "toolAccount": 2,
       "webChat": 0
     },
-    "freeModels": 312,
-    "freeAccessRows": 370,
+    "freeModels": 311,
+    "freeAccessRows": 369,
     "freePublishedPools": 34,
-    "hasFreeProviders": 215,
+    "hasFreeProviders": 214,
     "freeSearchProviders": {
       "providers": 18,
       "unit": "requests",
@@ -335,7 +335,7 @@
       "boost": 52800000,
       "gated": 12016666,
       "poolCount": 32,
-      "modelCount": 664,
+      "modelCount": 663,
       "discontinued": 294,
       "avoidProviders": 0,
       "pools": [
@@ -1187,14 +1187,6 @@
         "firstMonthCredit": "—",
         "tos": "unknown",
         "models": "4"
-      },
-      {
-        "provider": "monsterapi",
-        "freeType": "signup credit",
-        "realTokensPerMonth": "—",
-        "firstMonthCredit": "—",
-        "tos": "ambiguous",
-        "models": "1"
       },
       {
         "provider": "publicai",

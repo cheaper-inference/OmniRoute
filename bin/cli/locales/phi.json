@@ -313,6 +313,7 @@
     "description": "Gumawa ng backup ng data ng OmniRoute",
     "creating": "Ginagawa ang backup...",
     "done": "Na-save ang backup sa {path}",
+    "keyNotIncluded": "Ang storage encryption key ay wala sa backup na ito. Magtabi ng kopya ng {path} sa isang hiwalay na ligtas na lugar.",
     "noFiles": "Walang file na iba-backup (hindi pa nasisimulan ang database)",
     "failed": "Nabigo ang backup: {error}",
     "restoring": "Nagre-restore mula sa {path}...",

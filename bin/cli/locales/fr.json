@@ -313,6 +313,7 @@
     "description": "Créer une sauvegarde des données d’OmniRoute",
     "creating": "Création de la sauvegarde...",
     "done": "Sauvegarde enregistrée dans {path}",
+    "keyNotIncluded": "La clé de chiffrement du stockage ne figure pas dans cette sauvegarde. Conservez une copie de {path} dans un endroit sûr séparé.",
     "noFiles": "Aucun fichier à sauvegarder (base de données non initialisée)",
     "failed": "Échec de la sauvegarde : {error}",
     "restoring": "Restauration depuis {path}...",

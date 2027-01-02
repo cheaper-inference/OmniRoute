@@ -313,6 +313,7 @@
     "description": "Loo OmniRoute andmete varukoopia",
     "creating": "Varukoopia loomine...",
     "done": "Varukoopia salvestatud asukohta {path}",
+    "keyNotIncluded": "Salvestusruumi krüpteerimisvõtit pole selles varukoopias. Hoidke {path} koopiat eraldi kindlas kohas.",
     "noFiles": "Varundamiseks ei leitud faile (andmebaas ei ole initsialiseeritud)",
     "failed": "Varundamine ebaõnnestus: {error}",
     "restoring": "Taastamine asukohast {path}...",

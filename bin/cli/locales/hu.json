@@ -313,6 +313,7 @@
     "description": "Biztonsági mentés készítése az OmniRoute adatairól",
     "creating": "Biztonsági mentés készítése...",
     "done": "A biztonsági mentés ide lett mentve: {path}",
+    "keyNotIncluded": "A tárhely titkosítási kulcsa nincs ebben a biztonsági másolatban. {path} egy példányát tartsa külön, biztonságos helyen.",
     "noFiles": "Nincsenek mentendő fájlok (az adatbázis nincs inicializálva)",
     "failed": "A biztonsági mentés sikertelen: {error}",
     "restoring": "Visszaállítás innen: {path}...",

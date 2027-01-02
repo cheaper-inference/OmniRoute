@@ -313,6 +313,7 @@
     "description": "Kreirajte rezervnu kopiju OmniRoute podataka",
     "creating": "Kreiranje rezervne kopije...",
     "done": "Rezervna kopija je sačuvana na {path}",
+    "keyNotIncluded": "Ključ za šifriranje pohrane se ne nalazi u ovoj sigurnosnoj kopiji. Čuvajte kopiju {path} na posebnom sigurnom mjestu.",
     "noFiles": "Nema datoteka za sigurnosnu kopiju (baza podataka nije inicijalizovana)",
     "failed": "Rezervna kopija nije uspjela: {error}",
     "restoring": "Vraćanje iz {path}...",

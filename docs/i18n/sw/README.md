@@ -12,11 +12,11 @@
 
 **Imeundwa na [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Usiache kamwe kuandika msimbo. Kila zana ya AI → watoa huduma 590 — zaidi ya 140 wakiwa na ofa ya bila malipo — kupitia endpoint moja. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity kuingia kwenye Claude / GPT / Gemini za BILA MALIPO zikiwa na fallback otomatiki. Ukandamizaji uliopangwa kwa tabaka wa RTK + Caveman huokoa tokeni 15–95% (~89% kwa wastani) — usifikie vikomo kamwe. Watoa huduma 590 wa AI · zaidi ya 140 wakiwa na ofa ya bila malipo · mikakati 22 ya uelekezaji · $0 kuanza. Takriban tokeni bilioni 11.8 za bila malipo kwa mwezi, zikijumlisha kila safu ya katalogi, ikiwemo ofa zilizoisha"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Usiache kamwe kuandika msimbo. Kila zana ya AI → watoa huduma 587 — zaidi ya 140 wakiwa na ofa ya bila malipo — kupitia endpoint moja. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity kuingia kwenye Claude / GPT / Gemini za BILA MALIPO zikiwa na fallback otomatiki. Ukandamizaji uliopangwa kwa tabaka wa RTK + Caveman huokoa tokeni 15–95% (~89% kwa wastani) — usifikie vikomo kamwe. Watoa huduma 587 wa AI · zaidi ya 140 wakiwa na ofa ya bila malipo · mikakati 22 ya uelekezaji · $0 kuanza. Takriban tokeni bilioni 11.8 za bila malipo kwa mwezi, zikijumlisha kila safu ya katalogi, ikiwemo ofa zilizoisha"/>
 
 <br/>
 
-**Takriban tokeni bilioni 11.8\* za bila malipo kwa mwezi. Watoa huduma 590, 78 wakiwa na ufikiaji wa bila malipo. Miundo 312 tofauti ya bila malipo.**
+**Takriban tokeni bilioni 11.8\* za bila malipo kwa mwezi. Watoa huduma 587, 78 wakiwa na ufikiaji wa bila malipo. Miundo 311 tofauti ya bila malipo.**
 
 OmniRoute huweka viwango vya bila malipo vya watoa huduma kadhaa wa AI nyuma ya API moja ya `/v1`, pamoja na funguo zako za kulipia na endpoint yoyote maalum inayooana na OpenAI au Anthropic. Huchagua njia kwa kila ombi na kuhamia kwa mtoa huduma anayefuata mmoja anapofikia kikomo chake. Hufuatilia kila mgawo, ili ujue kilichosalia, na ukandamizaji wa maelekezo hufanya kila mgawo udumu kwa muda mrefu zaidi. Yote haya ni ya bila malipo na ni programu huria.
 
@@ -55,7 +55,7 @@ OmniRoute huweka viwango vya bila malipo vya watoa huduma kadhaa wa AI nyuma ya 
 
 ## ~11.8B\* Tokeni Bila Malipo / Mwezi Katika Viwango vya Bila Malipo vya Watoa Huduma Wengine
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kadi ya bajeti ya viwango vya bila malipo ya OmniRoute. Takriban tokeni milioni 11,800 za bila malipo kwa mwezi, zikijumlisha kila safu ya katalogi, ikiwemo ofa zilizoisha; takriban tokeni milioni 135 kwa mwezi tukihesabu kila mgawo unaoshirikiwa mara moja. Hadi takriban tokeni milioni 266 katika mwezi wako wa kwanza kwa kutumia salio la usajili la mara moja. Madimbwi 34 yenye mgawo uliochapishwa na safu 370 za katalogi zenye ufikiaji wa bila malipo nyuma ya endpoint moja, katalogi ikikaguliwa tarehe 2026-12-16. Mstari unaonyesha chanzo cha takwimu halisi, ukiwa na sehemu moja kwa kila dimbwi. Salio la usajili na watoa huduma wa bila malipo wasio na kikomo cha tokeni zimeorodheshwa kando na hazijumuishwi kamwe. Tokeni zilizotumika na zilizosalia kwa sasa zinapatikana kwenye /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kadi ya bajeti ya viwango vya bila malipo ya OmniRoute. Takriban tokeni milioni 11,800 za bila malipo kwa mwezi, zikijumlisha kila safu ya katalogi, ikiwemo ofa zilizoisha; takriban tokeni milioni 135 kwa mwezi tukihesabu kila mgawo unaoshirikiwa mara moja. Hadi takriban tokeni milioni 266 katika mwezi wako wa kwanza kwa kutumia salio la usajili la mara moja. Madimbwi 34 yenye mgawo uliochapishwa na safu 369 za katalogi zenye ufikiaji wa bila malipo nyuma ya endpoint moja, katalogi ikikaguliwa tarehe 2026-12-16. Mstari unaonyesha chanzo cha takwimu halisi, ukiwa na sehemu moja kwa kila dimbwi. Salio la usajili na watoa huduma wa bila malipo wasio na kikomo cha tokeni zimeorodheshwa kando na hazijumuishwi kamwe. Tokeni zilizotumika na zilizosalia kwa sasa zinapatikana kwenye /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Ahadi
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Ahadi — Endpointi moja na watoa huduma 590. Urejeshaji wa kiotomatiki huendeleza uelekezaji mradi tu kuna lengo jingine lenye afya. Nguzo sita: urejeshaji thabiti katika watoa huduma 590 · hadi 95% ya uokoaji wa tokeni kwenye mzigo wa kazi unaostahiki · $0 kuanza na watoa huduma zaidi ya 140 wenye ofa ya bure na watoa huduma 60 wa bure milele bila malipo ya mara kwa mara/wasiohitaji ufunguo · miunganisho 39 ya CLI/agent kupitia usanidi mmoja · uoanifu na OpenAI, Claude, Gemini na Responses API katika /v1 · vidhibiti vya uzalishaji vinavyojumuisha vivunja mzunguko, ujanja wa TLS, zana 133 za MCP, A2A, kumbukumbu, ulinzi, tathmini na matamko 65,000+ ya majaribio tuli katika faili 9,500+ za majaribio zinazofuatiliwa."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Ahadi — Endpointi moja na watoa huduma 587. Urejeshaji wa kiotomatiki huendeleza uelekezaji mradi tu kuna lengo jingine lenye afya. Nguzo sita: urejeshaji thabiti katika watoa huduma 587 · hadi 95% ya uokoaji wa tokeni kwenye mzigo wa kazi unaostahiki · $0 kuanza na watoa huduma zaidi ya 140 wenye ofa ya bure na watoa huduma 60 wa bure milele bila malipo ya mara kwa mara/wasiohitaji ufunguo · miunganisho 39 ya CLI/agent kupitia usanidi mmoja · uoanifu na OpenAI, Claude, Gemini na Responses API katika /v1 · vidhibiti vya uzalishaji vinavyojumuisha vivunja mzunguko, ujanja wa TLS, zana 133 za MCP, A2A, kumbukumbu, ulinzi, tathmini na matamko 65,000+ ya majaribio tuli katika faili 9,500+ za majaribio zinazofuatiliwa."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Miunganisho iliyopigwa marufuku, ambayo muda wake umeisha au ambayo salio lake l
 
 ## Kinachoitofautisha OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Kinachoitofautisha OmniRoute — muhtasari wa vipengele uliowekwa tarehe ukilinganisha 9router, OpenRouter, CLIProxyAPI na LiteLLM katika uwezo 13. OmniRoute: watoa huduma 590, watoa huduma zaidi ya 140 wenye ofa ya bure, mikakati 22 ya uelekezaji, ukandamizaji wa tokeni kwa injini 13, seva ya MCP iliyojengewa ndani yenye zana 133, itifaki ya wakala ya A2A, kumbukumbu endelevu, vizuizi vya ulinzi, mawakala wa wingu, ujifichaji wa alama za TLS, Desktop/Termux/PWA na lugha 67 za UI za i18n. OmniRoute ina leseni ya MIT na inaweza kupangishwa na mtumiaji mwenyewe. Uwezo na idadi ya washindani inaweza kubadilika; tazama mbinu iliyounganishwa."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Kinachoitofautisha OmniRoute — muhtasari wa vipengele uliowekwa tarehe ukilinganisha 9router, OpenRouter, CLIProxyAPI na LiteLLM katika uwezo 13. OmniRoute: watoa huduma 587, watoa huduma zaidi ya 140 wenye ofa ya bure, mikakati 22 ya uelekezaji, ukandamizaji wa tokeni kwa injini 13, seva ya MCP iliyojengewa ndani yenye zana 133, itifaki ya wakala ya A2A, kumbukumbu endelevu, vizuizi vya ulinzi, mawakala wa wingu, ujifichaji wa alama za TLS, Desktop/Termux/PWA na lugha 67 za UI za i18n. OmniRoute ina leseni ya MIT na inaweza kupangishwa na mtumiaji mwenyewe. Uwezo na idadi ya washindani inaweza kubadilika; tazama mbinu iliyounganishwa."/>
 
 <sub>📊 Mbinu kamili na maelezo ya kila kipengele dhidi ya 9router, OpenRouter, CLIProxyAPI na LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai na Zoo Code hazipo kwenye katalogi au manifest ya CLI. Zisanidi kama wa
 
 <a id="ai-providers"></a>
 
-## 590 Watoa Huduma wa AI, 78 Wenye Ufikiaji Bila Malipo
+## 587 Watoa Huduma wa AI, 78 Wenye Ufikiaji Bila Malipo
 
 Kila nambari huhesabu kitu tofauti. Hakuna inayoongezwa kwa nyingine.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Kila nambari huhesabu nini. Watoa huduma 590 waliosajiliwa. 140+ walioainishwa kuwa na ofa ya bila malipo. 78 wenye ufikiaji bila malipo: 75 wenye ufunguo wa API, 1 bila ufunguo, 2 kupitia akaunti ya zana na 0 kupitia gumzo la wavuti. Safu 370 za katalogi zenye ufikiaji bila malipo, miundo 312 tofauti ya bila malipo, watoa huduma 40 wa mara kwa mara au wasiohitaji ufunguo, na madimbwi 34 yenye kiwango cha matumizi kilichochapishwa. Takriban tokeni bilioni 11.8 za bila malipo kwa mwezi zikijumlisha kila safu ya katalogi, zikiwemo ofa zilizokwisha; takriban milioni 135 kwa mwezi zikihesabu kila kiwango cha matumizi kinachoshirikiwa mara moja."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Kila nambari huhesabu nini. Watoa huduma 587 waliosajiliwa. 140+ walioainishwa kuwa na ofa ya bila malipo. 78 wenye ufikiaji bila malipo: 75 wenye ufunguo wa API, 1 bila ufunguo, 2 kupitia akaunti ya zana na 0 kupitia gumzo la wavuti. Safu 369 za katalogi zenye ufikiaji bila malipo, miundo 311 tofauti ya bila malipo, watoa huduma 40 wa mara kwa mara au wasiohitaji ufunguo, na madimbwi 34 yenye kiwango cha matumizi kilichochapishwa. Takriban tokeni bilioni 11.8 za bila malipo kwa mwezi zikijumlisha kila safu ya katalogi, zikiwemo ofa zilizokwisha; takriban milioni 135 kwa mwezi zikihesabu kila kiwango cha matumizi kinachoshirikiwa mara moja."/>
 
 <sub>Katalogi ya gumzo: orodha tuli za miundo kutoka kwa watoa huduma 255, jozi 3,335 za mtoa huduma/modeli, vitambulisho 1,614 tofauti vya modeli ghafi.</sub>
 
@@ -769,7 +769,7 @@ Kila nambari huhesabu kitu tofauti. Hakuna inayoongezwa kwa nyingine.
   </tr>
 </table>
 
-<sub>18 kati ya watoa huduma 590 waliosajiliwa wameonyeshwa. Waone wote katika [Marejeleo ya Watoa Huduma](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 kati ya watoa huduma 587 waliosajiliwa wameonyeshwa. Waone wote katika [Marejeleo ya Watoa Huduma](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,9 +868,9 @@ Umekusanywa tarehe 2026-12-23.
 | Upakuaji wa npm, siku 30 zilizopita             |   249,000+ | `omniroute`, siku 30 kabla ya tarehe ya ukusanyaji                                                                |
 | Upakuaji wa Docker, picha zote mbili            | 2,688,000+ | `diegosouzapw/omniroute` na `cheaperinference/omniroute`, tangu Februari 2026                                     |
 | Upakuaji wote wa vipengee vya matoleo ya GitHub |   775,000+ | Visakinishi pamoja na maelezo ya masasisho, kumbukumbu za chanzo, SBOM na vifurushi vya hiari                     |
-| Wanachama wa Discord                            |      2,578 | Wanachama wa seva ya Discord ya mradi                                                                             |
-| Wanachama wa Telegram                           |      2,414 | Wanachama wa kikundi cha Telegram cha mradi                                                                       |
-| Wafuasi wa WhatsApp                             |        379 | Wafuasi wa chaneli ya WhatsApp ya mradi                                                                           |
+| Wanachama wa Discord                            |      2,571 | Wanachama wa seva ya Discord ya mradi                                                                             |
+| Wanachama wa Telegram                           |      2,417 | Wanachama wa kikundi cha Telegram cha mradi                                                                       |
+| Wafuasi wa WhatsApp                             |        400 | Wafuasi wa chaneli ya WhatsApp ya mradi                                                                           |
 | Upakuaji wa npm tangu uchapishaji wa kwanza     | 1,450,000+ | `omniroute`, 14 Februari – 15 Novemba 2026                                                                        |
 | Upakuaji wa Docker, picha ya kihistoria         |  2,167,893 | `diegosouzapw/omniroute`, Februari – 29 Novemba 2026                                                              |
 | Upakuaji wa Docker, picha ya shirika            |      7,906 | `cheaperinference/omniroute`, picha rasmi, 16 – 29 Novemba 2026                                                   |
@@ -1428,12 +1428,12 @@ Majina na maelezo ya video ni yao wenyewe. Baadhi huahidi zaidi ya kile OmniRout
 
 | <img width="2000" height="0" alt=""> Jukwaa |     Video | Mionekano inayojulikana |
 | ------------------------------------------- | --------: | ----------------------: |
-| YouTube                                     |     2,547 |              17,527,377 |
-| Instagram                                   |       680 |              18,210,203 |
-| TikTok                                      |       838 |              13,668,846 |
-| **Jumla**                                   | **4,065** |          **49,406,426** |
+| YouTube                                     |     2,714 |              17,527,377 |
+| Instagram                                   |       696 |              18,210,203 |
+| TikTok                                      |       913 |              13,668,846 |
+| **Jumla**                                   | **4,323** |          **49,406,426** |
 
-Muhtasari wa 2026-12-23: **video 4,065 za kipekee** (YouTube 2,547 · TikTok 838 · Instagram 680), **mionekano 49,406,426 inayojulikana**, **chaneli na wasifu 2,505**. Nakala rudufu huunganishwa kwa URL ya kanoni, huku idadi ya juu zaidi ikihifadhiwa; video ambazo bado hazina idadi ya mionekano hazihesabiwi. Nyakati za ukusanyaji hutofautiana kulingana na jukwaa.
+Muhtasari wa 2026-12-23: **video 4,323 za kipekee** (YouTube 2,714 · TikTok 913 · Instagram 696), **mionekano 49,406,426 inayojulikana**, **chaneli na wasifu 2,674**. Nakala rudufu huunganishwa kwa URL ya kanoni, huku idadi ya juu zaidi ikihifadhiwa; video ambazo bado hazina idadi ya mionekano hazihesabiwi. Nyakati za ukusanyaji hutofautiana kulingana na jukwaa.
 
 ### Ikiwa umetengeneza video
 
@@ -1484,7 +1484,7 @@ OmniRoute imejengwa kwa kutumia teknolojia zifuatazo, kama ilivyotangazwa katika
   <tr><td nowrap><b>Mazingira ya uendeshaji</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x kuanzia 22.22.2, na 24.x hadi 26.x). Bun 1.4.5 imewekwa maalum kwa ajili ya kuendesha hati chache za ujenzi na njia ya uoanifu ya juhudi bora; si mazingira yanayoungwa mkono ya uendeshaji</td></tr>
   <tr><td nowrap><b>Lugha</b></td><td>TypeScript 6 kwa programu na injini ya utiririshaji (<code>src/</code> na <code>open-sse/</code>); CLI ya <code>omniroute</code> iliyo katika <code>bin/</code> ni JavaScript ya ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, pamoja na Keak CI UI Kit iliyojumuishwa (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite yenye uandishi wa WAL kupitia better-sqlite3, ikiwa na mnyororo wa fallback wa driver — moduli 231 katika <code>src/lib/db/</code>, migrations 291</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite yenye uandishi wa WAL kupitia better-sqlite3, ikiwa na mnyororo wa fallback wa driver — moduli 232 katika <code>src/lib/db/</code>, migrations 294</td></tr>
   <tr><td nowrap><b>Kumbukumbu</b></td><td>Utafutaji wa maandishi kamili wa SQLite FTS5 + embeddings za vekta zilizopunguzwa kwa int8 zenye upunguzaji wa aina; Qdrant ni ya hiari</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — mikataba ya API na uthibitishaji wa ingizo/tokeo wa zana za MCP</td></tr>
   <tr><td nowrap><b>Itifaki</b></td><td>MCP (stdio / SSE / Streamable HTTP, zana 133) + A2A v0.3 (JSON-RPC 2.0 + SSE) yenye uoanifu wa mteja wa A2A v1.0</td></tr>
@@ -1631,7 +1631,7 @@ Makadirio ya gharama, ufuatiliaji wa kiwango, bajeti za timu na data ya viwango 
 | [Violezo vya Funguo](../../guides/KEY-TEMPLATES.md)                                 | Picha za mipangilio ya funguo za API zinazoweza kutumiwa tena bila siri                               | `docs/guides/KEY-TEMPLATES.md`             |
 | [Kuripoti ingizo lililohifadhiwa kwenye akiba](../../ops/CACHED_INPUT_REPORTING.md) | Jinsi tokeni za usomaji wa akiba zinavyoonyeshwa kwenye takwimu                                       | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Takwimu za Kiwango cha Matumizi](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | Takwimu za kiwango cha matumizi cha mtoa huduma dhidi ya uhasibu                                      | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Viwango vya Bure na Bajeti ya Tokeni za Bure](docs/reference/FREE_TIERS.md)        | Mabwawa 34 yenye kiwango cha matumizi kilichochapishwa na safu 370 za katalogi zenye ufikiaji wa bure | `docs/reference/FREE_TIERS.md`             |
+| [Viwango vya Bure na Bajeti ya Tokeni za Bure](docs/reference/FREE_TIERS.md)        | Mabwawa 34 yenye kiwango cha matumizi kilichochapishwa na safu 369 za katalogi zenye ufikiaji wa bure | `docs/reference/FREE_TIERS.md`             |
 | [Nafasi za Watoa Huduma wa Bure](docs/guides/FREE_PROVIDER_RANKINGS.md)             | Nafasi za Arena ELO na utegemezi wa trafiki halisi kwa watoa huduma wa bure                           | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Ufuatiliaji na Uangalizi](docs/ops/MONITORING_GUIDE.md)                            | Miisho ya afya, vipimo na kumbukumbu                                                                  | `docs/ops/MONITORING_GUIDE.md`             |
 | [Urambazaji wa Ufuatiliaji na Gharama](docs/architecture/MONITORING_SECTIONS.md)    | Muundo wa kurasa za ufuatiliaji na gharama                                                            | `docs/architecture/MONITORING_SECTIONS.md` |

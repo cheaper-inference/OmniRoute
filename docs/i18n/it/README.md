@@ -12,11 +12,11 @@
 
 **Creato da [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Non smettere mai di programmare. Ogni strumento di IA → 590 provider — 140+ con un'offerta gratuita — tramite un unico endpoint. Claude Code, Codex, Cursor, Cline, Copilot e Antigravity verso Claude / GPT / Gemini GRATUITI con fallback automatico. La compressione a livelli RTK + Caveman consente di risparmiare il 15–95% dei token (~89% in media) — non raggiungere mai i limiti. 590 provider di IA · 140+ con un'offerta gratuita · 22 strategie di routing · $0 per iniziare. ~11,8B di token gratuiti al mese sommando ogni riga del catalogo, comprese le offerte terminate"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Non smettere mai di programmare. Ogni strumento di IA → 587 provider — 140+ con un'offerta gratuita — tramite un unico endpoint. Claude Code, Codex, Cursor, Cline, Copilot e Antigravity verso Claude / GPT / Gemini GRATUITI con fallback automatico. La compressione a livelli RTK + Caveman consente di risparmiare il 15–95% dei token (~89% in media) — non raggiungere mai i limiti. 587 provider di IA · 140+ con un'offerta gratuita · 22 strategie di routing · $0 per iniziare. ~11,8B di token gratuiti al mese sommando ogni riga del catalogo, comprese le offerte terminate"/>
 
 <br/>
 
-**~11,8B\* di token gratuiti al mese. 590 provider, 78 con accesso gratuito. 312 modelli gratuiti distinti.**
+**~11,8B\* di token gratuiti al mese. 587 provider, 78 con accesso gratuito. 311 modelli gratuiti distinti.**
 
 OmniRoute mette i livelli gratuiti di decine di provider di IA dietro un'unica API `/v1`, insieme alle tue chiavi a pagamento e a qualsiasi endpoint personalizzato compatibile con OpenAI o Anthropic. Sceglie un percorso per ogni richiesta e passa al provider successivo quando uno raggiunge il proprio limite. Tiene traccia di ogni quota, così sai quanto resta, e la compressione dei prompt fa durare più a lungo ogni quota. È tutto gratuito e open source.
 
@@ -55,7 +55,7 @@ OmniRoute mette i livelli gratuiti di decine di provider di IA dietro un'unica A
 
 ## ~11,8B\* di token gratuiti al mese tra i livelli gratuiti di provider di terze parti
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Scheda del budget dei livelli gratuiti di OmniRoute. ~11,8B di token gratuiti al mese sommando ogni riga del catalogo, comprese le offerte terminate; ~135M al mese contando ogni quota condivisa una sola volta. Fino a ~266M nel primo mese con i crediti di registrazione una tantum. 34 pool con una quota pubblicata e 370 righe del catalogo con accesso gratuito dietro un unico endpoint, catalogo verificato il 2026-12-16. La barra mostra da dove proviene il dato reale, con un segmento per ogni pool. I crediti di registrazione e i provider gratuiti senza un limite di token sono elencati separatamente e non vengono mai aggiunti al totale. Token utilizzati e rimanenti in tempo reale su /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Scheda del budget dei livelli gratuiti di OmniRoute. ~11,8B di token gratuiti al mese sommando ogni riga del catalogo, comprese le offerte terminate; ~135M al mese contando ogni quota condivisa una sola volta. Fino a ~266M nel primo mese con i crediti di registrazione una tantum. 34 pool con una quota pubblicata e 369 righe del catalogo con accesso gratuito dietro un unico endpoint, catalogo verificato il 2026-12-16. La barra mostra da dove proviene il dato reale, con un segmento per ogni pool. I crediti di registrazione e i provider gratuiti senza un limite di token sono elencati separatamente e non vengono mai aggiunti al totale. Token utilizzati e rimanenti in tempo reale su /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # La promessa
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="La promessa — Un endpoint e 590 provider. Il fallback automatico mantiene il routing mentre è disponibile un altro target integro. Sei pilastri: fallback resiliente tra 590 provider · fino al 95% di risparmio sui token per i carichi di lavoro idonei · $0 per iniziare con oltre 140 provider che offrono un piano gratuito e 60 provider gratuiti per sempre, ricorrenti o senza chiave · 39 integrazioni CLI/agent tramite un'unica configurazione · compatibilità con le API OpenAI, Claude, Gemini e Responses su /v1 · controlli per la produzione, tra cui circuit breaker, stealth TLS, MCP con 133 strumenti, A2A, memoria, guardrail, eval e oltre 65.000 dichiarazioni di test statiche distribuite in oltre 9.500 file di test tracciati."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="La promessa — Un endpoint e 587 provider. Il fallback automatico mantiene il routing mentre è disponibile un altro target integro. Sei pilastri: fallback resiliente tra 587 provider · fino al 95% di risparmio sui token per i carichi di lavoro idonei · $0 per iniziare con oltre 140 provider che offrono un piano gratuito e 60 provider gratuiti per sempre, ricorrenti o senza chiave · 39 integrazioni CLI/agent tramite un'unica configurazione · compatibilità con le API OpenAI, Claude, Gemini e Responses su /v1 · controlli per la produzione, tra cui circuit breaker, stealth TLS, MCP con 133 strumenti, A2A, memoria, guardrail, eval e oltre 65.000 dichiarazioni di test statiche distribuite in oltre 9.500 file di test tracciati."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Le connessioni bannate, scadute o senza crediti sono stati terminali, non period
 
 ## Cosa distingue OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ciò che distingue OmniRoute — Un'istantanea datata delle funzionalità rispetto a 9router, OpenRouter, CLIProxyAPI e LiteLLM in 13 funzionalità. OmniRoute: 590 provider, oltre 140 provider che offrono un piano gratuito, 22 strategie di routing, compressione dei token tramite 13 engine, server MCP integrato con 133 strumenti, protocollo per agent A2A, memoria persistente, guardrail, agent cloud, stealth dell'impronta TLS, Desktop/Termux/PWA e 67 impostazioni locali UI i18n. OmniRoute è distribuito con licenza MIT e può essere self-hosted. Le funzionalità e i conteggi dei concorrenti possono cambiare; consulta la metodologia collegata."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ciò che distingue OmniRoute — Un'istantanea datata delle funzionalità rispetto a 9router, OpenRouter, CLIProxyAPI e LiteLLM in 13 funzionalità. OmniRoute: 587 provider, oltre 140 provider che offrono un piano gratuito, 22 strategie di routing, compressione dei token tramite 13 engine, server MCP integrato con 133 strumenti, protocollo per agent A2A, memoria persistente, guardrail, agent cloud, stealth dell'impronta TLS, Desktop/Termux/PWA e 67 impostazioni locali UI i18n. OmniRoute è distribuito con licenza MIT e può essere self-hosted. Le funzionalità e i conteggi dei concorrenti possono cambiare; consulta la metodologia collegata."/>
 
 <sub>📊 Metodologia completa e dettaglio per funzionalità rispetto a 9router, OpenRouter, CLIProxyAPI e LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai e Zoo Code non sono presenti nel catalogo o nel manifest della CLI. Con
 
 <a id="ai-providers"></a>
 
-## 590 provider di IA, 78 con accesso gratuito
+## 587 provider di IA, 78 con accesso gratuito
 
 Ogni numero conta qualcosa di diverso. Nessuno viene sommato a un altro.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Cosa conta ogni numero. 590 provider registrati. Oltre 140 contrassegnati con un'offerta gratuita. 78 con accesso gratuito: 75 con una chiave API, 1 senza chiave, 2 tramite un account di uno strumento e 0 tramite una chat web. 370 righe del catalogo con accesso gratuito, 312 modelli gratuiti distinti, 40 provider ricorrenti o senza chiave e 34 pool con una quota pubblicata. ~11,8 miliardi di token gratuiti al mese sommando ogni riga del catalogo, incluse le offerte terminate; ~135 milioni al mese contando ogni quota condivisa una sola volta." />
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Cosa conta ogni numero. 587 provider registrati. Oltre 140 contrassegnati con un'offerta gratuita. 78 con accesso gratuito: 75 con una chiave API, 1 senza chiave, 2 tramite un account di uno strumento e 0 tramite una chat web. 369 righe del catalogo con accesso gratuito, 311 modelli gratuiti distinti, 40 provider ricorrenti o senza chiave e 34 pool con una quota pubblicata. ~11,8 miliardi di token gratuiti al mese sommando ogni riga del catalogo, incluse le offerte terminate; ~135 milioni al mese contando ogni quota condivisa una sola volta." />
 
 <sub>Catalogo delle chat: elenchi statici di modelli provenienti da 255 provider, 3.335 coppie provider/modello, 1.614 ID di modelli grezzi distinti.</sub>
 
@@ -769,7 +769,7 @@ Ogni numero conta qualcosa di diverso. Nessuno viene sommato a un altro.
   </tr>
 </table>
 
-<sub>18 dei 590 provider registrati mostrati. Consultali tutti nella [Guida di riferimento dei provider](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 dei 587 provider registrati mostrati. Consultali tutti nella [Guida di riferimento dei provider](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -868,9 +868,9 @@ Raccolta il 2026-12-23.
 | download npm, ultimi 30 giorni                    |   249,000+ | `omniroute`, nei 30 giorni precedenti alla data di raccolta                                                 |
 | download Docker, entrambe le immagini             | 2,688,000+ | `diegosouzapw/omniroute` e `cheaperinference/omniroute`, da febbraio 2026                                   |
 | Tutti i download degli asset delle release GitHub |   775,000+ | Installer, manifest di aggiornamento, archivi del codice sorgente, SBOM e pacchetti opzionali               |
-| Membri Discord                                    |      2,578 | Membri del server Discord del progetto                                                                      |
-| Membri Telegram                                   |      2,414 | Membri del gruppo Telegram del progetto                                                                     |
-| Follower WhatsApp                                 |        379 | Follower del canale WhatsApp del progetto                                                                   |
+| Membri Discord                                    |      2,571 | Membri del server Discord del progetto                                                                      |
+| Membri Telegram                                   |      2,417 | Membri del gruppo Telegram del progetto                                                                     |
+| Follower WhatsApp                                 |        400 | Follower del canale WhatsApp del progetto                                                                   |
 | Download npm dalla prima pubblicazione            | 1.450.000+ | `omniroute`, 14 febbraio – 15 novembre 2026                                                                 |
 | Pull Docker, immagine storica                     |  2.167.893 | `diegosouzapw/omniroute`, febbraio – 29 novembre 2026                                                       |
 | Pull Docker, immagine dell'organizzazione         |      7.906 | `cheaperinference/omniroute`, l'immagine ufficiale, 16 – 29 novembre 2026                                   |
@@ -1427,12 +1427,12 @@ I titoli e le didascalie dei creator sono di loro proprietà. Alcuni promettono 
 
 | <img width="2000" height="0" alt=""> Piattaforma |     Video | Visualizzazioni note |
 | ------------------------------------------------ | --------: | -------------------: |
-| YouTube                                          |     2,547 |           17,527,377 |
-| Instagram                                        |       680 |           18,210,203 |
-| TikTok                                           |       838 |           13,668,846 |
-| **Totale**                                       | **4,065** |       **49,406,426** |
+| YouTube                                          |     2,714 |           17,527,377 |
+| Instagram                                        |       696 |           18,210,203 |
+| TikTok                                           |       913 |           13,668,846 |
+| **Totale**                                       | **4,323** |       **49,406,426** |
 
-istantanea del 2026-12-23: **4,065 video unici** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 visualizzazioni note**, **2,505 canali e profili**. I duplicati vengono uniti in base all'URL canonico, mantenendo il conteggio più alto; i video che non hanno ancora un conteggio delle visualizzazioni non vengono inclusi. I tempi di raccolta variano in base alla piattaforma.
+istantanea del 2026-12-23: **4,323 video unici** (YouTube 2,714 · TikTok 913 · Instagram 696), **49,406,426 visualizzazioni note**, **2,674 canali e profili**. I duplicati vengono uniti in base all'URL canonico, mantenendo il conteggio più alto; i video che non hanno ancora un conteggio delle visualizzazioni non vengono inclusi. I tempi di raccolta variano in base alla piattaforma.
 
 ### Se hai realizzato un video
 
@@ -1483,7 +1483,7 @@ Tecnologie con cui è costruito OmniRoute, come dichiarato in [`package.json`](.
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x dalla versione 22.22.2 e 24.x fino alla 26.x). Bun 1.4.5 è fissato solo per eseguire alcuni script di build e un percorso di compatibilità best-effort; non è un runtime supportato</td></tr>
   <tr><td nowrap><b>Linguaggio</b></td><td>TypeScript 6 per l'app e il motore di streaming (<code>src/</code> e <code>open-sse/</code>); la CLI <code>omniroute</code> in <code>bin/</code> è JavaScript con moduli ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, con il Keak CI UI Kit incluso nel repository (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite con journaling WAL tramite better-sqlite3, con una catena di fallback dei driver — 231 moduli in <code>src/lib/db/</code>, 291 migrazioni</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite con journaling WAL tramite better-sqlite3, con una catena di fallback dei driver — 232 moduli in <code>src/lib/db/</code>, 294 migrazioni</td></tr>
   <tr><td nowrap><b>Memoria</b></td><td>Ricerca full-text SQLite FTS5 + embedding vettoriali quantizzati int8 con decadimento tipizzato; Qdrant opzionale</td></tr>
   <tr><td nowrap><b>Schemi</b></td><td>Zod 4 — contratti API e validazione dell'input/output degli strumenti MCP</td></tr>
   <tr><td nowrap><b>Protocolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 strumenti) + A2A v0.3 (JSON-RPC 2.0 + SSE) con compatibilità client A2A v1.0</td></tr>
@@ -1630,7 +1630,7 @@ Stima dei costi, monitoraggio delle quote, budget del team e dati sui piani grat
 | [Modelli di chiavi](../../guides/KEY-TEMPLATES.md)                                | Istantanee riutilizzabili e prive di segreti delle impostazioni delle chiavi API          | `docs/guides/KEY-TEMPLATES.md`             |
 | [Report degli input memorizzati nella cache](../../ops/CACHED_INPUT_REPORTING.md) | Come vengono mostrati nell'analisi i token letti dalla cache                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetria delle quote](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                       | Telemetria delle quote del provider rispetto alla contabilità                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Livelli gratuiti e budget dei token gratuiti](docs/reference/FREE_TIERS.md)      | 34 pool con una quota pubblicata e 370 righe del catalogo con accesso gratuito            | `docs/reference/FREE_TIERS.md`             |
+| [Livelli gratuiti e budget dei token gratuiti](docs/reference/FREE_TIERS.md)      | 34 pool con una quota pubblicata e 369 righe del catalogo con accesso gratuito            | `docs/reference/FREE_TIERS.md`             |
 | [Classifiche dei provider gratuiti](docs/guides/FREE_PROVIDER_RANKINGS.md)        | Classifiche ELO dell'Arena e affidabilità con traffico reale per i provider gratuiti      | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoraggio e osservabilità](docs/ops/MONITORING_GUIDE.md)                      | Endpoint di stato, metriche e log                                                         | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigazione tra monitoraggio e costi](docs/architecture/MONITORING_SECTIONS.md)  | Struttura delle pagine relative al monitoraggio e ai costi                                | `docs/architecture/MONITORING_SECTIONS.md` |
