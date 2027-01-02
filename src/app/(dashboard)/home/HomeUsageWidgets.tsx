@@ -203,7 +203,7 @@ function TopList({
 }) {
   return (
     <Card className="px-3 py-2">
-      <h3 className="mb-1 text-xs font-medium text-text-muted">{title}</h3>
+      <h3 className="mb-1 text-xs text-text-muted">{title}</h3>
       {rows.length === 0 ? (
         <p className="text-xs italic text-text-muted">{emptyLabel}</p>
       ) : (
@@ -422,7 +422,7 @@ export default function HomeUsageWidgets({
   return (
     <section className="grid grid-cols-1 gap-3 lg:grid-cols-[2fr_1fr]" aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-text-main">{t("usageWidgetsTitle")}</h2>
+        <h2 className="text-base text-text-main">{t("usageWidgetsTitle")}</h2>
         <UsageRangeSelector
           range={range}
           custom={custom}
