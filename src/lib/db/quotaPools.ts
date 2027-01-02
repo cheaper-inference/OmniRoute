@@ -333,6 +333,20 @@ function makeId(): string {
   return crypto.randomUUID();
 }
 
+function readPoolPage(sql: string, params: unknown[], limit?: number, offset?: number): PoolRow[] {
+  if (limit !== undefined && limit > 0) {
+    sql += " LIMIT ?";
+    params.push(limit);
+    if (offset !== undefined) {
+      sql += " OFFSET ?";
+      params.push(offset);
+    }
+  }
+  return getDb()
+    .prepare<PoolRow>(sql)
+    .all(...params);
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -342,20 +356,12 @@ function makeId(): string {
  * Returns an empty array when no pools match the given groupId.
  */
 export function getPoolsByGroup(groupId: string, limit?: number, offset?: number): QuotaPool[] {
-  let sql =
-    "SELECT id, connection_id, name, group_id, created_at, borrow_mode FROM quota_pools WHERE group_id = ? ORDER BY created_at ASC";
-  const params: unknown[] = [groupId];
-  if (limit !== undefined && limit > 0) {
-    sql += " LIMIT ?";
-    params.push(limit);
-    if (offset !== undefined) {
-      sql += " OFFSET ?";
-      params.push(offset);
-    }
-  }
-  const rows = getDb()
-    .prepare<PoolRow>(sql)
-    .all(...params);
+  const rows = readPoolPage(
+    "SELECT id, connection_id, name, group_id, created_at, borrow_mode FROM quota_pools WHERE group_id = ? ORDER BY created_at ASC",
+    [groupId],
+    limit,
+    offset
+  );
   return batchBuildPools(rows);
 }
 
@@ -366,22 +372,12 @@ export function listPools(options?: { limit?: number; offset?: number }): {
   items: QuotaPool[];
   total: number;
 } {
-  const limit = options?.limit;
-  const offset = options?.offset;
-  let sql =
-    "SELECT id, connection_id, name, group_id, created_at, borrow_mode FROM quota_pools ORDER BY created_at ASC";
-  const params: unknown[] = [];
-  if (limit !== undefined && limit > 0) {
-    sql += " LIMIT ?";
-    params.push(limit);
-    if (offset !== undefined) {
-      sql += " OFFSET ?";
-      params.push(offset);
-    }
-  }
-  const rows = getDb()
-    .prepare<PoolRow>(sql)
-    .all(...params);
+  const rows = readPoolPage(
+    "SELECT id, connection_id, name, group_id, created_at, borrow_mode FROM quota_pools ORDER BY created_at ASC",
+    [],
+    options?.limit,
+    options?.offset
+  );
   const totalRow = getDb().prepare("SELECT count(*) as cnt FROM quota_pools").get() as {
     cnt: number;
   };

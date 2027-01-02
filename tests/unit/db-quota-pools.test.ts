@@ -91,6 +91,41 @@ test("listPools returns all pools in creation order", () => {
   assert.equal(pools[1].name, "Second");
 });
 
+test("pool pagination filters before slicing and keeps global totals and allocations", async () => {
+  const { createGroup } = await import("../../src/lib/db/quotaGroups.ts");
+  const { id: groupId } = createGroup("Paged");
+  const first = poolsDb.createPool({ connectionId: "a", name: "First", groupId });
+  const other = poolsDb.createPool({ connectionId: "b", name: "Other" });
+  const last = poolsDb.createPool({
+    connectionId: "c",
+    name: "Last",
+    groupId,
+    allocations: [{ apiKeyId: "key-c", weight: 100, policy: "hard" }],
+  });
+  const timestamp = getDbInstance().prepare("UPDATE quota_pools SET created_at = ? WHERE id = ?");
+  [last, other, first].forEach((pool, i) =>
+    timestamp.run(`2026-01-0${i + 1}T00:00:00.000Z`, pool.id)
+  );
+
+  const page = poolsDb.listPools({ limit: 1, offset: 1 });
+  assert.equal(page.total, 3);
+  assert.deepEqual(
+    page.items.map((pool) => pool.id),
+    [other.id]
+  );
+  assert.deepEqual(
+    poolsDb.getPoolsByGroup(groupId, 1, 1).map((pool) => pool.id),
+    [first.id]
+  );
+  const all = poolsDb.getPoolsByGroup(groupId, 0, 1);
+  assert.deepEqual(
+    all.map((pool) => pool.id),
+    [last.id, first.id]
+  );
+  assert.deepEqual(all[0].allocations, last.allocations);
+  assert.equal(poolsDb.listPools({ offset: 1 }).items.length, 3);
+});
+
 test("getPool returns pool by id", () => {
   const created = poolsDb.createPool({ connectionId: "c3", name: "Findable" });
   const found = poolsDb.getPool(created.id);

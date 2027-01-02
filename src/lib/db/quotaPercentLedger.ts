@@ -12,20 +12,6 @@ import { isStorableLedgerState, storedLedgerKeys } from "@/lib/quota/percentLedg
 import type { LedgerCounter, LedgerKey, LedgerSnapshot, LedgerState } from "@/lib/quota/types";
 import { getDbInstance } from "./core";
 
-interface StatementLike<TRow = unknown> {
-  all: (...params: unknown[]) => TRow[];
-  get: (...params: unknown[]) => TRow | undefined;
-  run: (...params: unknown[]) => { changes: number };
-}
-
-interface DbLike {
-  prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
-}
-
-function getDb(): DbLike {
-  return getDbInstance() as unknown as DbLike;
-}
-
 interface LedgerRow {
   rev: number;
   last_used: number;
@@ -55,7 +41,7 @@ export function addPercentLedgerTokens(
   nowMs: number
 ): void {
   if (!Number.isFinite(tokens) || tokens <= 0) return;
-  getDb()
+  getDbInstance()
     .prepare(
       `INSERT INTO quota_percent_ledger_tokens (pool_id, connection_id, api_key_id, tokens, updated_at)
        VALUES (?, ?, ?, ?, ?)
@@ -90,7 +76,7 @@ function rowToState(row: LedgerRow): LedgerState {
 
 /** The book row of (pool, connection, window), or null, plus every key counter of that pool connection. */
 export function readPercentLedger(key: LedgerKey): LedgerSnapshot {
-  const db = getDb();
+  const db = getDbInstance();
   const row = db
     .prepare<LedgerRow>(
       `SELECT rev, last_used, baseline, reset_at, read_at, keys_json, updated_at
@@ -121,7 +107,7 @@ export function commitPercentLedger(key: LedgerKey, next: LedgerState): boolean 
   // One statement, so the revision check and the write cannot interleave with another writer.
   // The SELECT's WHERE keeps a missing row from being created at a revision other than 1; the
   // DO UPDATE's WHERE leaves an existing row untouched unless its revision is next.rev - 1.
-  const { changes } = getDb()
+  const { changes } = getDbInstance()
     .prepare(
       `INSERT INTO quota_percent_ledger
          (pool_id, connection_id, quota_window, rev, last_used, baseline, reset_at, read_at,

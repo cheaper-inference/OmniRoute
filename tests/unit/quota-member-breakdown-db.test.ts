@@ -161,3 +161,22 @@ test("the count adds the key columns it reads when an older table lacks them", a
   db.exec("ALTER TABLE api_keys DROP COLUMN is_banned");
   assert.equal(countUsablePoolKeys(poolId, NOW_MS), 3);
 });
+
+test("batch breakdown keeps input order, repeated IDs and unknown pools", () => {
+  const rows = [
+    { id: pool.id, index: 0 },
+    { id: "missing", index: 1 },
+    { id: pool.id, index: 2 },
+  ];
+  const previous = getPoolMemberBreakdown(pool.id);
+  try {
+    assert.equal(setPoolMemberBreakdown(pool.id, true), true);
+    assert.deepEqual(withMemberBreakdown(rows), [
+      { id: pool.id, index: 0, memberBreakdown: true },
+      { id: "missing", index: 1, memberBreakdown: false },
+      { id: pool.id, index: 2, memberBreakdown: true },
+    ]);
+  } finally {
+    setPoolMemberBreakdown(pool.id, previous);
+  }
+});
