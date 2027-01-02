@@ -1,6 +1,6 @@
 import type { ExecuteInput } from "./base.ts";
 import { DefaultExecutor } from "./default.ts";
-import { MODAL_BASE_URL_REQUIRED } from "../config/modalBaseUrl.ts";
+import { hasModalBaseUrl, MODAL_BASE_URL_REQUIRED } from "../config/modalBaseUrl.ts";
 import { buildErrorBody } from "../utils/error.ts";
 
 /** Sends requests to the Modal app of the connection. Without its address nothing is sent. */
@@ -15,8 +15,7 @@ export class ModalExecutor extends DefaultExecutor {
    * @executorRecoveryTest tests/unit/modal-executor-base-url.test.ts
    */
   async execute(input: ExecuteInput) {
-    const baseUrl = input.credentials?.providerSpecificData?.baseUrl;
-    if (typeof baseUrl === "string" && baseUrl.trim()) return super.execute(input);
+    if (hasModalBaseUrl(input.credentials?.providerSpecificData)) return super.execute(input);
 
     // A 400 is not a provider failure: no account cooldown and no circuit breaker.
     return {

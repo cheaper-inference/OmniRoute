@@ -159,6 +159,7 @@ import { buildSyntheticModelCooldown, pauseCooldownIfPaused } from "./noAuthMode
 import { isRequestShapeError } from "./requestShape.ts";
 import { getCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
 import { preferAntigravityConnectionsWithStoredProject } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { preferModalConnectionsWithBaseUrl } from "@omniroute/open-sse/config/modalBaseUrl.ts";
 import {
   isAccountUnavailable,
   getUnavailableUntil,
@@ -1389,6 +1390,7 @@ export async function getProviderCredentials(
     if (admissionPin) {
       connections = connections.filter((conn) => conn.id === admissionPin);
     }
+    connections = preferModalConnectionsWithBaseUrl(resolvedId, connections, forcedConnectionId);
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (
       !probeConnectionId &&

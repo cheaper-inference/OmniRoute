@@ -23,22 +23,27 @@ const APP = "https://team--llm.modal.run/v1";
 const originalFetch = globalThis.fetch;
 let sent: string[] = [];
 
-const connect = (provider: string, baseUrl?: string) =>
+const connect = (provider: string, baseUrl?: string, name = provider, extra = {}) =>
   providersDb.createProviderConnection({
     provider,
     authType: "apikey",
-    name: provider,
-    apiKey: `${provider}-fixture`,
+    name,
+    apiKey: `${name}-fixture`,
     isActive: true,
     testStatus: "active",
     ...(baseUrl === undefined ? {} : { providerSpecificData: { baseUrl } }),
+    ...extra,
   }) as Promise<{ id: string }>;
 
-const postChat = (model: string) =>
+const postChat = (model: string, headers: Record<string, string> = {}) =>
   chatRoute.POST(
     new Request("http://localhost/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-OmniRoute-No-Cache": "true" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-OmniRoute-No-Cache": "true",
+        ...headers,
+      },
       body: JSON.stringify({ model, messages: [{ role: "user", content: "hello" }] }),
     })
   );
@@ -125,6 +130,32 @@ test("a combo moves on from a Modal connection without a Base URL", async () => 
     sent.map((url) => new URL(url).host),
     ["api.openai.com"]
   );
+});
+
+test("an account with a Base URL serves when a sibling has none", async () => {
+  const empty = await connect("modal", undefined, "empty", { priority: 1 });
+  await connect("modal", APP, "ready", { priority: 2 });
+  for (let request = 0; request < 2; request++) {
+    assert.equal((await postChat("modal/my-model")).status, 200);
+  }
+  assert.deepEqual(sent, [`${APP}/chat/completions`, `${APP}/chat/completions`]);
+
+  sent = [];
+  const pinned = await postChat("modal/my-model", { "x-omniroute-connection": empty.id });
+  assert.equal(pinned.status, 400, "a request pinned to the account without a Base URL is refused");
+  assert.deepEqual(sent, []);
+});
+
+test("a paused account with a Base URL is not hidden by a sibling without one", async () => {
+  await connect("modal", undefined, "empty", { priority: 1 });
+  await connect("modal", APP, "paused", {
+    priority: 2,
+    rateLimitedUntil: new Date(Date.now() + 600_000).toISOString(),
+  });
+  const response = await postChat("modal/my-model");
+  assert.notEqual(response.status, 400);
+  assert.ok(response.headers.get("retry-after"), "the answer says when to try again");
+  assert.deepEqual(sent, []);
 });
 
 test("the model list of a connection without a Base URL sends nothing", async () => {
