@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { z } from "zod";
+
 import { CloudflareAIExecutor } from "../../open-sse/executors/cloudflare-ai.ts";
 import {
   NonStreamingResponseTooLargeError,
@@ -41,31 +43,48 @@ async function run(
       stream,
       credentials: CREDENTIALS,
     });
-    return (result as { response: Response }).response;
+    assert.ok(!(result instanceof Response), "Expected a wrapped executor response");
+    return result.response;
   } finally {
     globalThis.fetch = originalFetch;
   }
+}
+
+const messageSchema = z.looseObject({
+  content: z.string().nullable(),
+  reasoning: z.string().optional(),
+  reasoning_content: z.string().optional(),
+  tool_calls: z.array(z.unknown()).optional(),
+});
+
+const completionSchema = z.object({
+  choices: z.array(z.object({ message: messageSchema })).min(1),
+  usage: z.record(z.string(), z.unknown()).optional(),
+});
+
+async function readCompletion(response: Response) {
+  const { choices, usage } = completionSchema.parse(await response.json());
+  return { message: choices[0].message, usage };
 }
 
 const REASONING_ONLY = { content: null, reasoning: "42", reasoning_content: "42" };
 
 test("thinking off via reasoning_effort none: the answer moves from reasoning_content to content", async () => {
   const response = await run({ reasoning_effort: "none" }, () => cloudflareReply(REASONING_ONLY));
-  const payload = await response.json();
-  const message = payload.choices[0].message;
+  const { message, usage } = await readCompletion(response);
 
   assert.equal(response.status, 200);
   assert.equal(message.content, "42");
   assert.equal("reasoning_content" in message, false);
   assert.equal("reasoning" in message, false);
-  assert.deepEqual(payload.usage, { prompt_tokens: 27, completion_tokens: 3, total_tokens: 30 });
+  assert.deepEqual(usage, { prompt_tokens: 27, completion_tokens: 3, total_tokens: 30 });
 });
 
 test("thinking off via chat_template_kwargs.enable_thinking false is handled the same way", async () => {
   const response = await run({ chat_template_kwargs: { enable_thinking: false } }, () =>
     cloudflareReply(REASONING_ONLY)
   );
-  const message = (await response.json()).choices[0].message;
+  const message = (await readCompletion(response)).message;
 
   assert.equal(message.content, "42");
 });
@@ -76,7 +95,7 @@ test("thinking off via chat_template_kwargs.enable_thinking false is handled the
 test("thinking on: a reasoning-only reply is left alone", async () => {
   const reply = { content: null, reasoning_content: "Okay, let's see. 17 plus" };
   const response = await run({}, () => cloudflareReply(reply));
-  const message = (await response.json()).choices[0].message;
+  const message = (await readCompletion(response)).message;
 
   assert.equal(message.content, null);
   assert.equal(message.reasoning_content, "Okay, let's see. 17 plus");
@@ -85,9 +104,10 @@ test("thinking on: a reasoning-only reply is left alone", async () => {
 test("a reply that already has content keeps both fields", async () => {
   const reply = { content: "42", reasoning_content: "" };
   const response = await run({ reasoning_effort: "none" }, () => cloudflareReply(reply));
-  const message = (await response.json()).choices[0].message;
+  const message = (await readCompletion(response)).message;
 
   assert.equal(message.content, "42");
+  assert.equal(message.reasoning_content, reply.reasoning_content);
 });
 
 test("a tool-call turn is left alone", async () => {
@@ -96,9 +116,10 @@ test("a tool-call turn is left alone", async () => {
   ];
   const reply = { content: null, reasoning_content: "calling add", tool_calls: toolCalls };
   const response = await run({ reasoning_effort: "none" }, () => cloudflareReply(reply));
-  const message = (await response.json()).choices[0].message;
+  const message = (await readCompletion(response)).message;
 
   assert.equal(message.content, null);
+  assert.equal(message.reasoning_content, reply.reasoning_content);
   assert.deepEqual(message.tool_calls, toolCalls);
 });
 
@@ -151,7 +172,7 @@ test("thinking off: execute returns on headers and the rewrite happens as the bo
   const response = await pending;
 
   assert.ok(beforeBodyEnds, "execute() waited for the whole body");
-  assert.equal((await response.json()).choices[0].message.content, "café");
+  assert.equal((await readCompletion(response)).message.content, "café");
 });
 
 test("thinking off: an over-cap declared Content-Length still reaches the bounded reader", async () => {
@@ -186,7 +207,7 @@ test("none clamped to low for a model that rejects it (#18994) counts as thinkin
     false,
     "@cf/openai/gpt-oss-20b"
   );
-  const message = (await response.json()).choices[0].message;
+  const message = (await readCompletion(response)).message;
 
   assert.equal(message.content, null);
   assert.equal(message.reasoning_content, "We need to add 17 and");
