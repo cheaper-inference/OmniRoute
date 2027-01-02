@@ -34,10 +34,17 @@ function buildNativeMusicBody(model: string, body: Record<string, unknown>) {
 
 async function upstreamErrorMessage(response: Response): Promise<string> {
   const payload: unknown = await response.json().catch(() => null);
-  const detail = (payload as { detail?: { message?: unknown } } | null)?.detail;
-  return typeof detail?.message === "string"
-    ? detail.message
-    : `ElevenLabs music generation failed (${response.status})`;
+  const detail =
+    payload && typeof payload === "object" && "detail" in payload ? payload.detail : null;
+  if (
+    detail &&
+    typeof detail === "object" &&
+    "message" in detail &&
+    typeof detail.message === "string"
+  ) {
+    return detail.message;
+  }
+  return `ElevenLabs music generation failed (${response.status})`;
 }
 
 /** Normalize native binary music to the unified route's base64 JSON contract. */
@@ -114,7 +121,7 @@ export async function handleElevenLabsMusicGeneration({
         data: [{ b64_json: audio.toString("base64"), format }],
       },
     };
-  } catch (error) {
+  } catch (error: unknown) {
     return {
       success: false as const,
       status: 502,
