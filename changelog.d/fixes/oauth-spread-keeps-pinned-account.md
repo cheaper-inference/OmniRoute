@@ -1,1 +1,0 @@
-- **fix(sse):** spreading parallel OAuth sessions over accounts no longer moves a conversation off the account its session affinity or exclusive lease holds, so the prompt cache stays warm. A new conversation is now pinned to the account that serves its first turn. When spreading moves a request, an `AUTH` log line names both accounts by short id.
