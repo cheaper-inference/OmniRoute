@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { after, describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert";
 import { mkdirSync, writeFileSync, rmSync, mkdtempSync } from "fs";
 import { join } from "path";
@@ -14,6 +14,11 @@ const { runPluginDoctor } = await import("../../src/lib/plugins/doctor.ts");
 describe("runPluginDoctor", () => {
   const testDir = join(tmpdir(), `doctor-test-${Date.now()}`);
   const pluginDir = join(testDir, "test-plugin");
+
+  after(() => {
+    resetDbInstance();
+    rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
 
   beforeEach(() => {
     resetDbInstance();
@@ -52,6 +57,24 @@ describe("runPluginDoctor", () => {
     writeFileSync(join(pluginDir, "plugin.json"), "not json");
     const result = await runPluginDoctor(pluginDir, "bad-plugin");
     assert.ok(result.checks.some((c) => c.name === "manifest_valid" && c.status === "fail"));
+  });
+
+  it("reports schema errors and skips checks that depend on a valid manifest", async () => {
+    writeFileSync(
+      join(pluginDir, "plugin.json"),
+      JSON.stringify({ name: "test-plugin", version: 1, main: false })
+    );
+    const result = await runPluginDoctor(pluginDir, "test-plugin");
+    assert.strictEqual(result.overall, "unhealthy");
+    const manifest = result.checks.find((check) => check.name === "manifest_valid");
+    assert.strictEqual(manifest?.status, "fail");
+    assert.match(manifest?.message ?? "", /version:/);
+    assert.match(manifest?.message ?? "", /main:/);
+    for (const name of ["entry_point_exists", "can_spawn"]) {
+      const check = result.checks.find((entry) => entry.name === name);
+      assert.strictEqual(check?.status, "warn");
+      assert.match(check?.message ?? "", /manifest invalid/);
+    }
   });
 
   it("reports missing entry point", async () => {
