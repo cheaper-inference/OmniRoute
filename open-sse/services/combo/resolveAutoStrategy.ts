@@ -35,6 +35,7 @@ import {
   providerSupportsEmulatedToolCalling,
   filterTargetsByRequestCompatibility,
   deriveRequestCompatibilityRequirements,
+  estimateRequestInputTokens,
 } from "./comboStructure.ts";
 import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { hasMediaRequirements, supportsNativeVision } from "./mediaCompatibility.ts";
@@ -82,7 +83,8 @@ type BuildAutoCandidates = (
   resetWindowConfig?: ResetWindowConfig,
   resilienceSettings?: ResilienceSettings | null,
   apiKeyAllowedConnections?: string[] | null,
-  occupancySessionKey?: string | null
+  occupancySessionKey?: string | null,
+  estimatedPricingInputTokens?: number
 ) => Promise<AutoProviderCandidate[]>;
 
 export interface ResolveAutoStrategyDeps {
@@ -142,6 +144,7 @@ export interface EvaluateAutoCandidatesOptions {
   manifestHint?: RoutingHint | null;
   buildAutoCandidates: BuildAutoCandidates;
   apiKeyAllowedConnections?: string[] | null;
+  estimatedPricingInputTokens?: number;
 }
 
 export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOptions) {
@@ -153,7 +156,8 @@ export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOpti
     options.resetWindowConfig,
     options.resilienceSettings,
     options.apiKeyAllowedConnections,
-    occupancySessionKey
+    occupancySessionKey,
+    options.estimatedPricingInputTokens ?? estimateRequestInputTokens(options.body)
   );
   const cacheAffinityScores = calculatePromptCacheAffinityScores(
     builtCandidates,
@@ -385,23 +389,23 @@ export async function resolveAutoStrategyOrder(
   // Estimate input tokens once; exclude candidates whose known context limit is too small.
   // Uses the same 4-chars-per-token heuristic as contextManager.ts::compressContext().
   // Null/unknown limits are treated as "include" to avoid incorrectly dropping valid targets.
-  const estimatedInputTokens = estimateCandidateInputTokens(body.messages);
-  if (estimatedInputTokens > 0) {
+  const estimatedContextInputTokens = estimateCandidateInputTokens(body.messages);
+  if (estimatedContextInputTokens > 0) {
     const filteredByContext = eligibleTargets.filter((target) => {
       const limit = getModelContextLimitForModelString(target.modelStr);
       if (limit === null || limit === undefined) return true; // unknown — include to be safe
-      return limit >= estimatedInputTokens;
+      return limit >= estimatedContextInputTokens;
     });
     if (filteredByContext.length > 0) {
       log.debug?.(
         "COMBO",
-        `Auto strategy: context-window filter kept ${filteredByContext.length}/${eligibleTargets.length} candidates (est. ${estimatedInputTokens} tokens)`
+        `Auto strategy: context-window filter kept ${filteredByContext.length}/${eligibleTargets.length} candidates (est. ${estimatedContextInputTokens} tokens)`
       );
       eligibleTargets = filteredByContext;
     } else {
       log.warn(
         "COMBO",
-        `Auto strategy: all candidates filtered by approximate context-window policy (est. ${estimatedInputTokens} tokens), falling back to full pool`
+        `Auto strategy: all candidates filtered by approximate context-window policy (est. ${estimatedContextInputTokens} tokens), falling back to full pool`
       );
     }
 
@@ -422,6 +426,9 @@ export async function resolveAutoStrategyOrder(
   // Recheck before scoring so unsupported transports cannot consume the retry
   // budget, and retain this pool even when candidate telemetry is unavailable.
   const mediaRequirements = deriveRequestCompatibilityRequirements(body);
+  // Use the same full request estimate for pricing tiers and monetary budget
+  // checks (including Responses instructions), rather than messages alone.
+  const estimatedInputTokens = mediaRequirements.estimatedInputTokens;
   if (hasMediaRequirements(mediaRequirements)) {
     if (
       mediaRequirements.requiresVision &&
@@ -559,6 +566,7 @@ export async function resolveAutoStrategyOrder(
     resilienceSettings: autoCandidateResilienceSettings,
     manifestHint: autoManifestHint,
     buildAutoCandidates,
+    estimatedPricingInputTokens: estimatedInputTokens,
     apiKeyAllowedConnections: deps.apiKeyAllowedConnections ?? null,
   });
   for (let index = 0; index < sourceCandidates.length; index += 1) {
@@ -812,7 +820,8 @@ export async function resolveAutoStrategyOrder(
     familyRecoveryBudget: createComboFamilyBudget(
       strictBudgetCap || (softBudget ? budgetCap : undefined),
       estimatedInputTokens,
-      routableCandidates
+      routableCandidates,
+      estimatedInputTokens
     ),
     candidateToken,
   };
