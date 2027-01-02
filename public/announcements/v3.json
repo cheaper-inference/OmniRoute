@@ -2,6 +2,27 @@
   "schemaVersion": 3,
   "items": [
     {
+      "id": "update-v3-8-57",
+      "active": true,
+      "publishedAt": "2027-01-01T22:00:00.000Z",
+      "severity": "critical",
+      "expiresAt": "2027-04-01T00:00:00.000Z",
+      "text": {
+        "en": {
+          "title": "Update OmniRoute to v3.8.57 now",
+          "message": "Version 3.8.57 fixes serious security problems in v3.8.56 and earlier. At least one of them has already been used against servers open to the internet. If this server runs an earlier version, update it now. If it could be reached from the internet, also replace the credentials saved in it. If you already run v3.8.57 or later, close this notice. If someone else runs this OmniRoute server for you, ask them to confirm it is up to date.",
+          "linkLabel": "How to update"
+        },
+        "pt-BR": {
+          "title": "Atualize o OmniRoute para a v3.8.57 agora",
+          "message": "A versão 3.8.57 corrige falhas graves de segurança da v3.8.56 e das anteriores. Pelo menos uma delas já foi usada contra servidores abertos na internet. Se este servidor roda uma versão anterior, atualize agora. Se ele podia ser alcançado pela internet, troque também as credenciais salvas nele. Se você já usa a v3.8.57 ou uma mais nova, feche este aviso. Se outra pessoa ou empresa cuida deste servidor OmniRoute para você, peça que ela confirme se ele está atualizado.",
+          "linkLabel": "Como atualizar"
+        }
+      },
+      "link": "https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.57",
+      "icon": "new_releases"
+    },
+    {
       "id": "radar-free-2026-11",
       "active": true,
       "publishedAt": "2026-11-24T00:00:00.000Z",
