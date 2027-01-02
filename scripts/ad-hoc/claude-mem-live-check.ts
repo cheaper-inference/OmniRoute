@@ -4,11 +4,16 @@
  *
  *   CLAUDE_MEM_PORT=37799 node --import tsx/esm scripts/ad-hoc/claude-mem-live-check.ts
  */
+import type { MemoryBackend } from "../../src/lib/memory/backend.ts";
 import { ClaudeMemBackend } from "../../src/lib/memory/claudeMemBackend.ts";
 import { MemoryType } from "../../src/lib/memory/types.ts";
 
 const port = Number(process.env.CLAUDE_MEM_PORT ?? "37799");
-const backend = new ClaudeMemBackend({ port, project: "omniroute-live-check", timeoutMs: 10_000 });
+const backend: MemoryBackend = new ClaudeMemBackend({
+  port,
+  project: "omniroute-live-check",
+  timeoutMs: 10_000,
+});
 const marker = `zebra-${Date.now()}`;
 let failures = 0;
 

@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
+import type { MemoryBackend } from "../../../src/lib/memory/backend.ts";
 import {
   ClaudeMemBackend,
   createClaudeMemBackendFromSettings,
@@ -171,7 +172,7 @@ describe("ClaudeMemBackend HTTP contract", () => {
   });
 
   it("update is unsupported and never calls the worker", async () => {
-    const backend = new ClaudeMemBackend({ port: 37701, timeoutMs: 1000 });
+    const backend: MemoryBackend = new ClaudeMemBackend({ port: 37701, timeoutMs: 1000 });
     assert.equal(await backend.update("claude-mem:42", { content: "new" }), false);
     assert.equal(calls.length, 0);
   });
