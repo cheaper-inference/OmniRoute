@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -172,7 +173,8 @@ test("the Node CLI verifies the versioned npm lockfiles in the repository", () =
 });
 
 function cliFixture(t) {
-  const cwd = mkdtempSync(join(dirname(fileURLToPath(import.meta.url)), ".install-scripts-"));
+  // Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+  const cwd = mkdtempSync(join(tmpdir(), "omniroute-install-scripts-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet"], { cwd });
   const put = (file, data) => {

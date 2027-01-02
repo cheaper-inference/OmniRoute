@@ -32,6 +32,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import ts from "typescript";
 
@@ -481,6 +482,9 @@ function findTablesFramedInsideCards(files: string[]): string[] {
   return [...new Set(violations)];
 }
 
+// Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+const makeTempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-datatable-card-"));
+
 test("no table draws a second frame inside a Card", () => {
   const files = SCAN_DIRS.flatMap((dir) => listTsx(path.join(ROOT, dir)));
   assert.ok(files.length > 100, "scan should cover the dashboard sources");
@@ -500,7 +504,7 @@ test("no table draws a second frame inside a Card", () => {
 });
 
 test("the guard detects framed tables and bordered sub-panels in a card", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-datatable-card-"));
+  const tmp = makeTempDir();
   try {
     const bad = path.join(tmp, "Bad.tsx");
     fs.writeFileSync(
@@ -576,7 +580,7 @@ test("the guard detects framed tables and bordered sub-panels in a card", () => 
 });
 
 test("the guard follows a child component rendered inside a parent's Card", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-datatable-card-"));
+  const tmp = makeTempDir();
   try {
     const write = (name: string, body: string) => {
       const file = path.join(tmp, name);
@@ -639,7 +643,7 @@ test("the guard follows a child component rendered inside a parent's Card", () =
 });
 
 test("the cross-file check follows the hosted component, its local helpers and parent panels", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-datatable-card-"));
+  const tmp = makeTempDir();
   try {
     const write = (name: string, body: string) => {
       const file = path.join(tmp, name);
@@ -718,7 +722,7 @@ test("the cross-file check follows the hosted component, its local helpers and p
 });
 
 test("a card made by hand frames its table too", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-datatable-card-"));
+  const tmp = makeTempDir();
   try {
     const bad = path.join(tmp, "Bad.tsx");
     fs.writeFileSync(
@@ -772,7 +776,7 @@ test("a card made by hand frames its table too", () => {
 });
 
 test("a frame reaches the tables of components at any depth below it", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-datatable-card-"));
+  const tmp = makeTempDir();
   try {
     const write = (name: string, lines: string[]) => {
       const file = path.join(tmp, name);

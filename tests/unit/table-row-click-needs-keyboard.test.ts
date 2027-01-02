@@ -13,6 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import ts from "typescript";
 
@@ -148,7 +149,8 @@ test("the pointer-only exception still has its keyboard path", () => {
 });
 
 test("the guard sees a bare onClick and accepts the kit activatable row", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-table-row-click-"));
+  // Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-table-row-click-"));
   try {
     const write = (name: string, lines: string[]) => {
       const file = path.join(tmp, name);
