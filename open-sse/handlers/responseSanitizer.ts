@@ -8,6 +8,7 @@ import {
   hasDotsToolCalls,
   parseDotsToolCalls,
   stripDotsToolCallBlocks,
+  type ParseDotsResult,
 } from "../utils/dotsToolCalls.ts";
 import { stripInternalReasoningPlaceholder } from "../utils/reasoningPlaceholder.ts";
 import {
@@ -164,13 +165,14 @@ function parseTextualToolCallContent(content: unknown): { name: string; args: un
 // "[Tool call: name]\nArguments:" (with optional whitespace).  Using the full
 // header pattern prevents false positives when the model quotes "[Tool call:"
 // in prose, code examples, or terminal output (#3355).
-const TEXTUAL_TOOL_CALL_HEADER = /\[Tool call:[^\]\n]+\]\s*\nArguments:/;
+// A name has no "[", so a run of unclosed headers is read in linear time.
+const TEXTUAL_TOOL_CALL_HEADER = /\[Tool call:([^[\]\n]+)\]\s*\nArguments:/g;
 
-function containsTextualToolCallContent(content: unknown): boolean {
-  return (
-    typeof content === "string" &&
-    TEXTUAL_TOOL_CALL_HEADER.test(stripInternalToolEnvelopeText(content))
-  );
+/** With `may`, only a header whose name it accepts counts. */
+function containsTextualToolCallContent(content: unknown, may?: TextualToolGate["may"]): boolean {
+  if (typeof content !== "string") return false;
+  const headers = stripInternalToolEnvelopeText(content).matchAll(TEXTUAL_TOOL_CALL_HEADER);
+  return [...headers].some(([, name]) => !may || may(name.trim()));
 }
 
 /**
@@ -202,6 +204,25 @@ function copySourceLists(source: JsonRecord, target: JsonRecord): void {
   for (const key of ["citations", "search_results", "related_questions"]) {
     if (Array.isArray(source[key])) target[key] = source[key];
   }
+}
+
+/** `tool_calls` ends a turn that has calls. One whose only call the request refuses has text. */
+function settleToolCallsFinish(
+  choice: JsonRecord,
+  message: JsonRecord,
+  gate?: TextualToolGate | null
+): void {
+  if (isIncompleteFinishReason(choice.finish_reason)) return;
+  if (Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
+    choice.finish_reason = "tool_calls";
+    return;
+  }
+  const { content } = message;
+  const hasRefusedCall =
+    gate && typeof content === "string" && !message.function_call
+      ? hasDotsToolCalls(content) || containsTextualToolCallContent(content)
+      : false;
+  if (hasRefusedCall && choice.finish_reason === "tool_calls") choice.finish_reason = "stop";
 }
 
 export function sanitizeOpenAIResponse(
@@ -238,15 +259,7 @@ export function sanitizeOpenAIResponse(
         textualToolGate: options.textualToolGate,
       });
       const message = toRecord(sanitizedChoice.message);
-      if (
-        message &&
-        Array.isArray(message.tool_calls) &&
-        message.tool_calls.length > 0 &&
-        sanitizedChoice.finish_reason !== "tool_calls" &&
-        !isIncompleteFinishReason(sanitizedChoice.finish_reason)
-      ) {
-        sanitizedChoice.finish_reason = "tool_calls";
-      }
+      if (message) settleToolCallsFinish(sanitizedChoice, message, options.textualToolGate);
       if (stripReasoning && message) {
         deleteOpenAICompatibleReasoningFields(message);
       }
@@ -395,14 +408,20 @@ function sanitizeMessageContent(msgRecord: JsonRecord, options: ParseOptions = {
 function applyTextualToolCallSanitization(
   sanitized: JsonRecord,
   msgRecord: JsonRecord,
-  gate?: TextualToolGate | null
+  gate: TextualToolGate | null | undefined,
+  dotsParts: ParseDotsResult["parts"]
 ): void {
   if (gate?.off) return;
-  const textualToolCall = parseTextualToolCallContent(sanitized.content);
+  // A refused Dots block is text, whatever is written inside it.
+  const textOf = (isRefused: boolean) =>
+    dotsParts.flatMap((part) => (part.isRefused === isRefused ? [part.text] : [])).join("");
+  const refused = textOf(true);
+  const content = refused ? textOf(false) : sanitized.content;
+  const textualToolCall = parseTextualToolCallContent(content);
   // A call the request does not permit stays text.
   if (textualToolCall && gate && !gate.may(textualToolCall.name)) return;
   if (textualToolCall && !msgRecord.tool_calls) {
-    sanitized.content = null;
+    sanitized.content = refused || null;
     sanitized.tool_calls = [
       {
         id: `call_${Date.now()}_0`,
@@ -413,17 +432,25 @@ function applyTextualToolCallSanitization(
         },
       },
     ];
-  } else if (containsTextualToolCallContent(sanitized.content) && !msgRecord.tool_calls) {
-    sanitized.content = null;
+  } else if (containsTextualToolCallContent(content, gate?.may) && !msgRecord.tool_calls) {
+    // A permitted call that cannot be read is dropped.
+    sanitized.content = refused || null;
   }
 }
 
-/** Dots Studio `<dots_function_call>` markup in content (OpenAI leg) becomes structured tool_calls. */
-function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRecord): void {
-  if (typeof sanitized.content !== "string" || !hasDotsToolCalls(sanitized.content)) return;
+/**
+ * Dots Studio `<dots_function_call>` markup in content (OpenAI leg) becomes structured tool_calls.
+ * Returns the content in parts, with the blocks that the request refuses apart.
+ */
+function applyDotsToolCallSanitization(
+  sanitized: JsonRecord,
+  msgRecord: JsonRecord,
+  gate?: TextualToolGate | null
+): ParseDotsResult["parts"] {
+  if (typeof sanitized.content !== "string" || !hasDotsToolCalls(sanitized.content)) return [];
   // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
   // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
-  const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
+  const dotsResult = parseDotsToolCalls(sanitized.content, { final: true, may: gate?.may });
   const visible = dotsResult.content.trim() ? dotsResult.content : null;
   if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
     sanitized.content = visible;
@@ -431,6 +458,7 @@ function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRec
   } else if (dotsResult.content !== sanitized.content) {
     sanitized.content = visible;
   }
+  return dotsResult.parts;
 }
 
 /** Scrub dots blocks from reasoning fields if present. */
@@ -452,11 +480,11 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
 
   Object.assign(sanitized, sanitizeMessageContent(msgRecord, options));
 
-  applyDotsToolCallSanitization(sanitized, msgRecord);
+  const dotsParts = applyDotsToolCallSanitization(sanitized, msgRecord, options.textualToolGate);
   copyOpenAICompatibleReasoningFields(msgRecord, sanitized);
   scrubDotsFromReasoning(sanitized);
   copyUrlCitationAnnotations(msgRecord, sanitized);
-  applyTextualToolCallSanitization(sanitized, msgRecord, options.textualToolGate);
+  applyTextualToolCallSanitization(sanitized, msgRecord, options.textualToolGate, dotsParts);
 
   if (msgRecord.tool_calls) {
     sanitized.tool_calls = Array.isArray(msgRecord.tool_calls)

@@ -295,6 +295,7 @@ export const TRANSLATION_SYSTEM = (englishName, native) =>
     `Preserve placeholders such as {name}, {{count}}, %s, %d, and any HTML tags exactly.`,
     `Keep rich-text tag names (<em>, <prefix>, and any other <tag>) exactly as written — translate the text around them, never the tag names themselves.`,
     `Do NOT translate command names (npm/git/curl/etc), code identifiers, URLs, or environment variable names.`,
+    `Do NOT translate or transliterate product, company, or model names (Claude, Gemini, Cursor, Codex, Copilot, Antigravity, and similar); copy them exactly as written.`,
     `Keep the same casing style (Title Case stays Title Case, sentence case stays sentence case).`,
     `Keep punctuation and trailing whitespace identical to the source.`,
   ].join(" ");

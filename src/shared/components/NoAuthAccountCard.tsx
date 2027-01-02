@@ -11,6 +11,7 @@ import SegmentedControl from "./SegmentedControl";
 import Select from "./Select";
 import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import { cn } from "@/shared/utils/cn";
+import { isSameProxyAddress, REDACTED_SECRET } from "@/shared/utils/proxySecrets";
 import DistributeProxiesButton from "./DistributeProxiesButton";
 import NoAuthProviderToggle from "./NoAuthProviderToggle";
 import { resolveNoAuthBannerDescription } from "./NoAuthProviderCard";
@@ -84,6 +85,20 @@ function getAccountProxies(conn: Connection | undefined): AccountProxyConfig[] {
 
 function getEntryForFingerprint(proxies: AccountProxyConfig[], fp: string) {
   return proxies.find((p) => p.fingerprint === fp) ?? null;
+}
+
+/**
+ * The saved sign-in is shown as a placeholder, which the server takes only for the saved address:
+ * with another address in the form, its fields are empty.
+ */
+function getFormSignIn(
+  saved: InlineProxy | null | undefined,
+  form: { type: string; host: string; port: string; username: string; password: string }
+): string[] {
+  const keeps = !saved || isSameProxyAddress(form, { ...saved });
+  return [form.username, form.password].map((value) =>
+    !keeps && value === REDACTED_SECRET ? "" : value
+  );
 }
 
 /**
@@ -552,6 +567,17 @@ export default function NoAuthAccountCard({
     setProxyAccountId(accountId);
   };
 
+  const [shownUsername, shownPassword] = getFormSignIn(
+    getEntryForFingerprint(accountProxies, proxyAccountId ?? "")?.proxy,
+    {
+      type: proxyType,
+      host: proxyHost,
+      port: proxyPort,
+      username: proxyUsername,
+      password: proxyPassword,
+    }
+  );
+
   const handleSaveProxy = async () => {
     if (!conn || !proxyAccountId) return;
     setSavingProxy(true);
@@ -572,8 +598,8 @@ export default function NoAuthAccountCard({
                 type: proxyType,
                 host: trimmedHost,
                 port: Number(proxyPort) || 1080,
-                ...(proxyUsername.trim() ? { username: proxyUsername.trim() } : {}),
-                ...(proxyPassword.trim() ? { password: proxyPassword.trim() } : {}),
+                ...(shownUsername.trim() ? { username: shownUsername.trim() } : {}),
+                ...(shownPassword.trim() ? { password: shownPassword.trim() } : {}),
               },
             }
           : null;
@@ -898,7 +924,7 @@ export default function NoAuthAccountCard({
                 </div>
                 <Input
                   type="text"
-                  value={proxyUsername}
+                  value={shownUsername}
                   onChange={(e) => setProxyUsername(e.target.value)}
                   placeholder={t("usernameOptional")}
                   aria-label={t("usernameOptional")}
@@ -906,7 +932,7 @@ export default function NoAuthAccountCard({
                 />
                 <Input
                   type="password"
-                  value={proxyPassword}
+                  value={shownPassword}
                   onChange={(e) => setProxyPassword(e.target.value)}
                   placeholder={t("passwordOptional")}
                   aria-label={t("passwordOptional")}

@@ -4,6 +4,7 @@ import { mergeCacheCreationFields, readCacheWriteUsage } from "./cacheWriteUsage
 import { deriveUsageEvidence, usableTokenCounter } from "./usageEvidence.ts";
 import { parseCacheReadCounter } from "./reportedCounter.ts";
 import { finalizeStreamingUsage } from "./finalizeStreamingUsage.ts";
+import { foldClaudeCompactionUsage } from "./claudeCompactionUsage.ts";
 const COUNTERS = [
   "input_tokens",
   "output_tokens",
@@ -16,8 +17,16 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 function eventUsage(event: Record<string, unknown>): Record<string, unknown> | null {
-  if (event.type === "message_start") return asRecord(asRecord(event.message)?.usage);
-  if (event.type === "message_delta") return asRecord(event.usage);
+  // A compaction's tokens are only in usage.iterations. A delta omits a counter to keep the
+  // message_start value, so the fold only raises the counters a delta carries.
+  if (event.type === "message_start") {
+    const usage = asRecord(asRecord(event.message)?.usage);
+    return usage && foldClaudeCompactionUsage(usage, true);
+  }
+  if (event.type === "message_delta") {
+    const usage = asRecord(event.usage);
+    return usage && foldClaudeCompactionUsage(usage, false);
+  }
   return null;
 }
 function copyCounters(counters: UsageLike, usage: Record<string, unknown>): boolean {

@@ -33,6 +33,7 @@ import { getInternalServiceAuthHeaders } from "../../src/lib/api/internalService
 import { resolveOmniRouteBaseUrl } from "../../src/shared/utils/resolveOmniRouteBaseUrl.ts";
 import { mcpFetchTimeoutSignal } from "./fetchTimeout.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { internalCallHeaders } from "../utils/selfHop.ts";
 
 /**
  * Read per-call, never at module load: a snapshot taken at import time silently drops a
@@ -70,6 +71,7 @@ export async function omniRouteFetch(path: string, options: RequestInit = {}): P
     // Authenticate only the server-to-server hop. This does not replace or
     // weaken the caller identity forwarded above.
     ...getInternalServiceAuthHeaders(),
+    ...internalCallHeaders(url),
   };
 
   const signal = options.signal || mcpFetchTimeoutSignal("management");

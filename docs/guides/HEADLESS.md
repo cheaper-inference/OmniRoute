@@ -34,6 +34,9 @@ or an unset variable, keeps the full server. The flag is implemented in
 `bin/cli/commands/serve.mjs`; the single source of truth for the mode is
 `src/lib/system/headless.ts`.
 
+The desktop app is stricter: it needs exactly `true`, set in the environment it is launched from. See
+[Running without a window](./ELECTRON_GUIDE.md#running-without-a-window).
+
 With `--headless` the CLI does not open a browser and the startup banner prints
 `Dashboard: disabled (headless)`. `--headless` cannot be combined with `--tray` (the tray menu
 exists to open the dashboard).

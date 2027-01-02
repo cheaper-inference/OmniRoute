@@ -3,6 +3,7 @@
 // client's own value; with none, derive one from the session identity OmniRoute already reads
 // (session headers, then the request body). The derived value is a hash that includes the
 // connection, so two accounts never share one. No session identity -> no header.
+import { isMistralProvider } from "../../config/mistralProvider.ts";
 import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { resolveOpencodeSessionIdentity } from "../../utils/opencodeSessionIdentity.ts";
 
@@ -21,7 +22,7 @@ export function preserveMistralSessionIdentity(
   headers: Record<string, string>,
   request?: { provider?: string; body?: unknown }
 ): void {
-  if (request?.provider !== "mistral") return;
+  if (!isMistralProvider(request?.provider)) return;
   const session = resolveOpencodeSessionIdentity(headers, request.body);
   if (session) headers[MISTRAL_BODY_SESSION_HEADER] = session;
 }

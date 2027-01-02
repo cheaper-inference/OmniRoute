@@ -36,6 +36,12 @@ const { isStoreEdition } = require("./lib/storeEdition");
 const storeEdition = isStoreEdition();
 const { autoUpdater } = storeEdition ? {} : require("electron-updater");
 const { hasEncryptedCredentials } = require("./sqlite-inspection");
+const {
+  describeLinesNotUsed,
+  mergeEnvLayers,
+  parseEnvFile,
+  readEnvFile,
+} = require("./lib/envFileRules");
 const { killProcessTree } = require("./processTree");
 const { resolveServerEntry } = require("./lib/resolveServerEntry");
 const { resolveDarwinHelperExecutable } = require("./lib/resolveNodeHelper");
@@ -44,6 +50,7 @@ const {
   readPreferences,
   writeRemoteServerUrl,
   writeCloseBehavior,
+  writeHiddenEnvNotice,
 } = require("./lib/remoteServerPreferences");
 const { buildReadinessUrl, probeServer, waitForServer } = require("./lib/serverReadiness");
 const { shouldRestartHealthCheck } = require("./lib/healthWatchdog");
@@ -307,17 +314,28 @@ function hasDatabase(dir) {
   }
 }
 
-function getPreferredEnvFilePath(env = process.env) {
-  const candidates = [];
+let envNoticeShown = false;
 
-  if (env.DATA_DIR?.trim()) {
-    candidates.push(path.join(path.resolve(env.DATA_DIR.trim()), ".env"));
-  }
-
-  candidates.push(path.join(resolveDataDir(null, env), ".env"));
-  candidates.push(path.join(process.cwd(), ".env"));
-
-  return candidates.find((filePath) => fs.existsSync(filePath)) || null;
+/** An app opened from an icon has no terminal, so the lines left out are also named on the screen. */
+function reportEnvLinesNotUsed(envFile, folders) {
+  const notice = describeLinesNotUsed(envFile, folders);
+  console.warn(`[Electron] ${notice.log}`);
+  if (envNoticeShown || isHeadlessMode()) return;
+  envNoticeShown = true;
+  if (readPreferences(REMOTE_SERVER_PREFS_PATH).hiddenEnvNotice === notice.id) return;
+  dialog
+    .showMessageBox({
+      type: "warning",
+      title: "OmniRoute",
+      message: notice.message,
+      detail: notice.detail,
+      buttons: ["OK"],
+      checkboxLabel: "Do not show this again for these lines",
+    })
+    .then(({ checkboxChecked }) => {
+      if (checkboxChecked) writeHiddenEnvNotice(REMOTE_SERVER_PREFS_PATH, notice.id);
+    })
+    .catch((error) => console.warn("[Electron] Could not show the .env message:", error));
 }
 
 // ── Auto-Updater Configuration ──────────────────────────────
@@ -865,24 +883,12 @@ function startNextServer() {
   //   3. Persist back to DATA_DIR/server.env for future restarts
   const crypto = require("crypto");
 
-  // Parse a simple KEY=VALUE file
-  function parseEnvFile(filePath) {
-    if (!fs.existsSync(filePath)) return {};
-    const env = {};
-    for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-      const t = line.trim();
-      if (!t || t.startsWith("#")) continue;
-      const eq = t.indexOf("=");
-      if (eq < 1) continue;
-      env[t.slice(0, eq).trim()] = t.slice(eq + 1).trim();
-    }
-    return env;
-  }
-
-  const preferredEnvPath = getPreferredEnvFilePath(process.env);
-  const preferredEnv = preferredEnvPath ? parseEnvFile(preferredEnvPath) : {};
+  const dataEnvPath = path.join(resolveDataDir(null, process.env), ".env");
+  const envFile = readEnvFile(dataEnvPath, process.cwd(), process.env);
+  const preferredEnv = envFile.env;
   const dataDir = resolveDataDir(null, { ...preferredEnv, ...process.env });
   serverDataDir = dataDir;
+  if (envFile.notUsed.length > 0) reportEnvLinesNotUsed(envFile, { dataDir, dataEnvPath });
   const serverEnvPath = path.join(dataDir, "server.env");
   // GHSA-mh4f-3xj9-4gc4: server.env holds JWT_SECRET / STORAGE_ENCRYPTION_KEY /
   // API_KEY_SECRET. Repair a file an earlier version wrote world-readable (and the
@@ -890,7 +896,7 @@ function startNextServer() {
   // is missing. Best-effort: never block the app on a chmod failure.
   tightenServerEnv(dataDir, serverEnvPath);
   const persisted = parseEnvFile(serverEnvPath);
-  const serverEnv = { ...persisted, ...preferredEnv, ...process.env };
+  const serverEnv = mergeEnvLayers(persisted, preferredEnv, process.env);
   // Only the main process selects the child's edition. Windows env keys are case-insensitive.
   for (const key of Object.keys(serverEnv)) {
     if (key.toUpperCase() === "OMNIROUTE_STORE_EDITION") delete serverEnv[key];
@@ -908,7 +914,7 @@ function startNextServer() {
         `[Electron] Refusing to auto-generate STORAGE_ENCRYPTION_KEY: encrypted credentials already exist in ${path.join(
           dataDir,
           "storage.sqlite"
-        )}. Restore the key via ${preferredEnvPath || "an appropriate .env file"}, ${serverEnvPath}, or process.env.`
+        )}. Restore the key via ${dataEnvPath}, ${serverEnvPath}, or process.env.`
       );
       sendToRenderer("server-status", { status: "error", port: serverPort });
       return;

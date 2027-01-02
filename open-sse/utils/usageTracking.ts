@@ -18,6 +18,7 @@ import {
 } from "@/lib/usage/tokenAccounting";
 import { FORMATS } from "../translator/formats.ts";
 import { positiveReportedTotal } from "./reportedCounter.ts";
+import { claudeCompactionInputTokens } from "./claudeCompactionUsage.ts";
 import { pickCacheCreationTokens } from "./pickCacheCreationTokens.ts";
 import { sharedSymbol } from "@/shared/utils/processSingleton";
 
@@ -633,10 +634,12 @@ function resolveUsageFormat(usage: UsageLike | null | undefined, targetFormat: s
 
 function getReportedInputTokens(usage: UsageLike, format: string): number {
   if (format === FORMATS.CLAUDE) {
+    // A compaction's input is reported only in usage.iterations, with zeros at the top level.
     return (
       tokenNumber(usage.input_tokens) +
       tokenNumber(usage.cache_read_input_tokens) +
-      tokenNumber(usage.cache_creation_input_tokens)
+      tokenNumber(usage.cache_creation_input_tokens) +
+      claudeCompactionInputTokens(usage)
     );
   }
   if (format === FORMATS.GEMINI) {

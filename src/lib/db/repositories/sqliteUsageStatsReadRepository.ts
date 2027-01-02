@@ -55,8 +55,7 @@ function readCacheTotals(db: SqliteAdapter): CacheUsageSnapshot["totals"] {
 function readAllRequests(db: SqliteAdapter): number | null {
   // Get all requests count (including those without cache activity)
   const allRequestsRow = db.prepare(CACHE_ALL_REQUESTS_SQL).get() as
-    | { totalRequests: number }
-    | undefined;
+    { totalRequests: number } | undefined;
 
   return allRequestsRow ? allRequestsRow.totalRequests : null;
 }

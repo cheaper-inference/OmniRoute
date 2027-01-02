@@ -13,6 +13,8 @@
  * the next bare 401 parks it as expired, so a genuinely revoked key converges.
  */
 
+import { isMistralProvider } from "../../config/mistralProvider.ts";
+
 const AUTH_SIGNALS = ["invalid api key", "token invalid", "revoked", "access denied"];
 
 /** Soft cooldowns allowed per connection inside the strike window. */
@@ -25,7 +27,7 @@ export function isMistralAmbiguous401(
   provider: string | null | undefined,
   errorText: string | null | undefined
 ): boolean {
-  if (provider !== "mistral") return false;
+  if (!isMistralProvider(provider)) return false;
   const normalized = String(errorText || "").toLowerCase();
   return !AUTH_SIGNALS.some((signal) => normalized.includes(signal));
 }

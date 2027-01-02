@@ -6,12 +6,31 @@
  * the empty result on failure) exactly as before.
  */
 
-import type { CacheTrendBucket, CacheUsageSnapshot } from "@/domain/persistence/usageStatsReadRepository";
+import type {
+  CacheActivityKnown,
+  CacheReadKnown,
+  CacheTrendBucket,
+  CacheUsageSnapshot,
+} from "@/domain/persistence/usageStatsReadRepository";
 import { getDbInstance } from "../core";
 import { usageStatsRepositories } from "../repositories/usageStatsRepositories";
 
 const AVG_INPUT_PRICE_PER_MILLION = 3;
 const CACHE_DISCOUNT = 0.9;
+
+type KnownCacheCounts = CacheActivityKnown & { [K in keyof CacheReadKnown]: number };
+
+/** What the rates divide by: only the requests that reported their cache counters. */
+function knownCacheCounts(
+  row: (CacheActivityKnown & CacheReadKnown) | undefined
+): KnownCacheCounts {
+  return {
+    cacheReadKnownRequests: row?.cacheReadKnownRequests ?? 0,
+    cacheReadKnownInputTokens: row?.cacheReadKnownInputTokens ?? 0,
+    cacheActivityKnownRequests: row?.cacheActivityKnownRequests ?? 0,
+    cacheActivityKnownCachedRequests: row?.cacheActivityKnownCachedRequests ?? 0,
+  };
+}
 
 export function emptyCacheMetrics() {
   return {
@@ -23,6 +42,7 @@ export function emptyCacheMetrics() {
     totalCacheCreationTokens: null,
     totalCachedTokensComplete: false,
     totalCacheCreationTokensComplete: false,
+    ...knownCacheCounts(undefined),
     savingsComplete: false,
     tokensSaved: null,
     estimatedCostSaved: null,
@@ -38,7 +58,7 @@ export function emptyCacheMetrics() {
         cacheCreationTokens: number | null;
         cachedTokensComplete: boolean;
         cacheCreationTokensComplete: boolean;
-      }
+      } & KnownCacheCounts
     >,
     byStrategy: {} as Record<
       string,
@@ -57,20 +77,14 @@ export function emptyCacheMetrics() {
 }
 
 export function shapeCacheMetrics(snapshot: CacheUsageSnapshot) {
-  const {
-    totals,
-    allRequests,
-    byProvider: byProviderRows,
-    byStrategy: byStrategyRows,
-  } = snapshot;
+  const { totals, allRequests, byProvider: byProviderRows, byStrategy: byStrategyRows } = snapshot;
   const totalsRow = totals ?? undefined;
   const tokensSaved = totalsRow?.totalCachedTokens ?? null;
   const estimatedCostSaved =
     tokensSaved === null
       ? null
-      : Math.round(
-          (tokensSaved / 1_000_000) * AVG_INPUT_PRICE_PER_MILLION * CACHE_DISCOUNT * 100
-        ) / 100;
+      : Math.round((tokensSaved / 1_000_000) * AVG_INPUT_PRICE_PER_MILLION * CACHE_DISCOUNT * 100) /
+        100;
 
   const byProvider: ReturnType<typeof emptyCacheMetrics>["byProvider"] = {};
   for (const row of byProviderRows) {
@@ -84,6 +98,7 @@ export function shapeCacheMetrics(snapshot: CacheUsageSnapshot) {
       cacheCreationTokens: row.cacheCreationTokens,
       cachedTokensComplete: row.cachedTokensComplete,
       cacheCreationTokensComplete: row.cacheCreationTokensComplete,
+      ...knownCacheCounts(row),
     };
   }
 
@@ -109,6 +124,7 @@ export function shapeCacheMetrics(snapshot: CacheUsageSnapshot) {
     totalCacheCreationTokens: totalsRow?.totalCacheCreationTokens ?? null,
     totalCachedTokensComplete: Boolean(totalsRow?.totalCachedTokensComplete),
     totalCacheCreationTokensComplete: Boolean(totalsRow?.totalCacheCreationTokensComplete),
+    ...knownCacheCounts(totalsRow),
     savingsComplete: Boolean(totalsRow?.totalCachedTokensComplete),
     tokensSaved,
     estimatedCostSaved,
@@ -129,6 +145,8 @@ export function shapeCacheTrend(rows: CacheTrendBucket[]): CacheTrendPoint[] {
     cacheCreationTokens: r.cacheCreationTokens,
     cachedTokensComplete: r.cachedTokensComplete,
     cacheCreationTokensComplete: r.cacheCreationTokensComplete,
+    cacheActivityKnownRequests: r.cacheActivityKnownRequests,
+    cacheActivityKnownCachedRequests: r.cacheActivityKnownCachedRequests,
   }));
 }
 
@@ -149,7 +167,7 @@ export async function updateCacheMetrics(_metrics: Record<string, unknown>) {
   return getCacheMetrics();
 }
 
-export interface CacheTrendPoint {
+export interface CacheTrendPoint extends CacheActivityKnown {
   estimated: boolean;
   timestamp: string;
   requests: number;

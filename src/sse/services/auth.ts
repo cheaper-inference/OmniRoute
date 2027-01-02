@@ -2440,7 +2440,6 @@ export async function getProviderCredentials(
     // stickiness already served this session on it. Eligibility gates have run above, so an
     // unavailable pin simply falls through to the preference list and the normal strategy.
     const stickyPreferredConnectionId = options.stickyPreferredConnectionId;
-    let selectedBySessionPin = false;
     if (!connection && stickyPreferredConnectionId) {
       // #22421: the combo reserves the pinned account's slot first. A reservation on a sibling
       // means the pinned account is full, so the request does not go back to wait for it.
@@ -2449,7 +2448,6 @@ export async function getProviderCredentials(
         stickyPreferredConnectionId,
       ]);
       if (connection) {
-        selectedBySessionPin = true;
         log.debug("AUTH", `${provider} session pin selected ${connection.id.slice(0, 8)}...`);
       }
     }
@@ -2483,6 +2481,55 @@ export async function getProviderCredentials(
     // leaves it alone, so a new session is pinned to that account too.
     const keepDeadlinePick =
       strategy === "expiry-first" && isExpiryFirstDeadlineOrder(expiryFirstSettings);
+    // Spread concurrent OAuth sessions over peer accounts — except when expiry-first runs in
+    // deadline order: there the account to spend is chosen on purpose, and spreading moved
+    // every parallel conversation onto the account with the later deadline.
+    // Only for an account the strategy chose: a live pin, lease or key preference is never spread.
+    // `capOnly` is for a live pin: only the opt-in session cap may move it.
+    const spreadOAuthSession = (
+      selected: ProviderConnectionView,
+      pool: ProviderConnectionView[],
+      capOnly = false
+    ) => {
+      if (
+        options.reserveOAuthSession !== true ||
+        selected.authType !== "oauth" ||
+        keepDeadlinePick
+      ) {
+        return selected;
+      }
+      const selectedPriority = selected.priority || 999;
+      const selectedAvailability = getOAuthSessionAvailability(selected.id, options.sessionKey);
+      const isPriorityStrategy =
+        strategy === "fill-first" || strategy === "priority" || strategy === "cost-optimized";
+      const maxAllowedPriority = isPriorityStrategy ? selectedPriority : selectedPriority + 1;
+      // A tier spillover left the saturated tier on purpose: a peer must not pull it back.
+      const minAllowedPriority = spilledToPriority ?? Number.NEGATIVE_INFINITY;
+      const moreAvailablePeer = (capOnly ? [] : [...pool])
+        .filter(
+          (candidate) =>
+            candidate.authType === "oauth" &&
+            (candidate.priority || 999) <= maxAllowedPriority &&
+            (candidate.priority || 999) >= minAllowedPriority
+        )
+        .sort(
+          (a, b) =>
+            getOAuthSessionAvailability(b.id, options.sessionKey) -
+            getOAuthSessionAvailability(a.id, options.sessionKey)
+        )
+        .find(
+          (candidate) =>
+            getOAuthSessionAvailability(candidate.id, options.sessionKey) > selectedAvailability
+        );
+      const spread = applyOAuthSessionCap(moreAvailablePeer ?? selected, pool, options.sessionKey);
+      if (spread.id !== selected.id) {
+        log.info(
+          "AUTH",
+          `${provider} OAuth session spreading: ${selected.id.slice(0, 8)}... -> ${spread.id.slice(0, 8)}...`
+        );
+      }
+      return spread;
+    };
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
     const pickNewSessionAccount = (pool: ProviderConnectionView[]) => {
@@ -2493,9 +2540,13 @@ export async function getProviderCredentials(
     };
     let newSessionPin: ProviderConnectionView | undefined;
     const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
-      newSessionPin = pickNewSessionAccount(pool);
+      const picked = pickNewSessionAccount(pool);
+      newSessionPin =
+        picked &&
+        spreadOAuthSession(picked, skipFullAccounts(provider, pool, providerDefaultConcurrency));
       return newSessionPin;
     };
+    const heldAccount = connection;
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
     // After claim, rejected CAS keeps the claimed account; it never overwrites the shared winner.
     const affinityPlan =
@@ -2568,7 +2619,8 @@ export async function getProviderCredentials(
       else commitUse = commit;
     };
 
-    const chosenByStrategy = !connection || connection === newSessionPin;
+    const routedGlobally = !connection;
+    const chosenByStrategy = routedGlobally || connection === newSessionPin;
     if (connection) {
       // Active lease, API-key preference, or session affinity selected before global routing.
     } else if (strategy === "round-robin") {
@@ -2714,42 +2766,11 @@ export async function getProviderCredentials(
       }
     }
 
-    // Spread concurrent OAuth sessions over peer accounts — except when expiry-first runs in
-    // deadline order: there the account to spend is chosen on purpose, and spreading moved
-    // every parallel conversation onto the account with the later deadline.
-    if (
-      options.reserveOAuthSession === true &&
-      connection?.authType === "oauth" &&
-      !selectedByApiKeyPreference &&
-      !selectedBySessionPin &&
-      !keepDeadlinePick
-    ) {
-      const selectedPriority = connection.priority || 999;
-      const selectedAvailability = getOAuthSessionAvailability(connection.id, options.sessionKey);
-      const isPriorityStrategy =
-        strategy === "fill-first" || strategy === "priority" || strategy === "cost-optimized";
-      const maxAllowedPriority = isPriorityStrategy ? selectedPriority : selectedPriority + 1;
-      // A tier spillover left the saturated tier on purpose: a peer must not pull it back.
-      const minAllowedPriority = spilledToPriority ?? Number.NEGATIVE_INFINITY;
-      const moreAvailablePeer = [...orderedConnections]
-        .filter(
-          (candidate) =>
-            candidate.authType === "oauth" &&
-            (candidate.priority || 999) <= maxAllowedPriority &&
-            (candidate.priority || 999) >= minAllowedPriority
-        )
-        .sort(
-          (a, b) =>
-            getOAuthSessionAvailability(b.id, options.sessionKey) -
-            getOAuthSessionAvailability(a.id, options.sessionKey)
-        )
-        .find(
-          (candidate) =>
-            getOAuthSessionAvailability(candidate.id, options.sessionKey) > selectedAvailability
-        );
-      if (moreAvailablePeer) connection = moreAvailablePeer;
-      connection = applyOAuthSessionCap(connection, orderedConnections, options.sessionKey);
-    }
+    // A new session pin went through this before it was written, so pin and account agree. A live
+    // pin whose account is at the session cap is served elsewhere and kept for when it has room.
+    const livePin = !routedGlobally && !heldAccount && connection !== newSessionPin;
+    if (routedGlobally || livePin)
+      connection = spreadOAuthSession(connection, orderedConnections, livePin);
 
     // Only the strategy's choice moves the slot. A lease, key preference or live session pin
     // keeps its account whatever the load, and waits for it.

@@ -9,8 +9,25 @@
  * left to the callers.
  */
 
+/**
+ * Counts over the rows that reported both cache counters. A rate divides one by the other, so a
+ * row that reported nothing neither blanks the rate nor counts as a miss.
+ */
+export interface CacheActivityKnown {
+  cacheActivityKnownRequests: number;
+  /** Of those rows, the ones with a cache read or cache write. */
+  cacheActivityKnownCachedRequests: number;
+}
+
+/** Counts over the rows that reported cache reads, the divisor of the reuse ratio. */
+export interface CacheReadKnown {
+  cacheReadKnownRequests: number;
+  /** The group's `inputTokens`, over those rows only. */
+  cacheReadKnownInputTokens: number | null;
+}
+
 /** Totals over every `usage_history` row. */
-export interface CacheUsageTotals {
+export interface CacheUsageTotals extends CacheActivityKnown, CacheReadKnown {
   totalRequests: number;
   totalInputTokens: number | null;
   totalCachedTokens: number | null;
@@ -24,7 +41,7 @@ export interface CacheUsageTotals {
 }
 
 /** Per-provider cache totals (rows without a provider are skipped). */
-export interface CacheUsageByProvider {
+export interface CacheUsageByProvider extends CacheActivityKnown, CacheReadKnown {
   provider: string;
   totalRequests: number;
   cachedRequests: number;
@@ -59,7 +76,7 @@ export interface CacheUsageSnapshot {
 }
 
 /** One hourly bucket of the cache trend, oldest bucket first. */
-export interface CacheTrendBucket {
+export interface CacheTrendBucket extends CacheActivityKnown {
   /** Hour start as `YYYY-MM-DDTHH:00:00Z`. */
   hour: string;
   requests: number;

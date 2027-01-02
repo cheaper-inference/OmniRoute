@@ -2,7 +2,11 @@ import http from "node:http";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
 import { createResponsesWsProxy } from "./responses-ws-proxy.mjs";
-import { ensurePeerStampToken, wrapRequestListenerWithPeerStamp } from "./peer-stamp.mjs";
+import {
+  ensurePeerStampToken,
+  trackOwnConnections,
+  wrapRequestListenerWithPeerStamp,
+} from "./peer-stamp.mjs";
 import { maybeHandleWebdav, WEBDAV_PREFIX } from "./webdav-handler.mjs";
 import methodGuard from "./http-method-guard.cjs";
 import headResponseGuard from "./head-response-guard.cjs";
@@ -136,6 +140,7 @@ if (tlsOptions) {
 process.env.OMNIROUTE_WS_BRIDGE_SECRET ||= randomUUID();
 // Per-process secret proving the trusted peer-IP stamp came from this server.
 ensurePeerStampToken();
+trackOwnConnections();
 
 function getPort(server) {
   const address = server.address?.();

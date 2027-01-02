@@ -6,6 +6,8 @@ import {
   resolveProxyForConnection,
 } from "@/lib/db/settings";
 import { getProxyAssignments, getProxyById } from "@/lib/db/proxies";
+import { REDACTED_SECRET, redactProxyValue } from "@/shared/utils/proxySecrets";
+import { readResolvedProxy } from "@/lib/api/resolvedProxyResponse";
 import {
   clearDispatcherCache,
   isSocks5ProxyEnabled,
@@ -26,37 +28,11 @@ type UpdateProxyConfigInput = z.infer<typeof updateProxyConfigSchema>;
 type ProxyConfigInput = NonNullable<UpdateProxyConfigInput["proxy"]>;
 type ProxyMapInput = Record<string, ProxyConfigInput | null>;
 type ApiRouteError = Error & { status?: number; type?: string };
-/** What a stored secret reads as: the same placeholder the proxy registry route returns. */
-const REDACTED_SECRET = "***";
-const PROXY_SECRET_FIELDS = ["username", "password", "relayAuth"] as const;
 const PROXY_MAP_KEYS = ["providers", "combos", "keys"] as const;
 type JsonObject = Record<string, unknown>;
 
 function isJsonObject(value: unknown): value is JsonObject {
   return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function redactProxyUrl(value: string): string {
-  try {
-    const url = new URL(value);
-    if (!url.username && !url.password) return value;
-    if (url.username) url.username = REDACTED_SECRET;
-    if (url.password) url.password = REDACTED_SECRET;
-    return url.toString();
-  } catch {
-    return value;
-  }
-}
-
-/** A proxy value as this route returns it: every stored credential reads as the placeholder. */
-function redactProxyValue(proxy: unknown): unknown {
-  if (typeof proxy === "string") return redactProxyUrl(proxy);
-  if (!isJsonObject(proxy)) return proxy;
-  const out: JsonObject = { ...proxy };
-  for (const field of PROXY_SECRET_FIELDS) {
-    if (out[field]) out[field] = REDACTED_SECRET;
-  }
-  return out;
 }
 
 /** A proxy config (or a level read) with the credentials of every entry redacted. */
@@ -333,14 +309,6 @@ export async function GET(request: Request) {
   if (resolveIds) return resolveProxyBatch(resolveIds);
 
   return readProxyConfig(request);
-}
-
-/** Effective proxy of one connection, credentials redacted. */
-async function readResolvedProxy(resolveId: string): Promise<Response> {
-  const result = await resolveProxyForConnection(resolveId);
-  return Response.json(
-    isJsonObject(result) ? { ...result, proxy: redactProxyValue(result.proxy) } : result
-  );
 }
 
 /** Proxy of one level: the registry assignment first, then the legacy config. */

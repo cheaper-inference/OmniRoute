@@ -3,13 +3,15 @@
  * (either from the synchronous repository or the off-thread read worker).
  */
 import type {
+  CacheActivityKnown,
+  CacheReadKnown,
   CacheTrendBucket,
   CacheUsageByProvider,
   CacheUsageByStrategy,
   CacheUsageSnapshot,
 } from "@/domain/persistence/usageStatsReadRepository";
 
-export type CacheTotalsRow = {
+export interface CacheTotalsRow extends CacheActivityKnown, CacheReadKnown {
   estimated: number;
   cachedRequests: number;
   totalCachedTokensComplete: number;
@@ -18,9 +20,9 @@ export type CacheTotalsRow = {
   totalInputTokens: number | null;
   totalCachedTokens: number | null;
   totalCacheCreationTokens: number | null;
-};
+}
 
-export type CacheByProviderRow = {
+export interface CacheByProviderRow extends CacheActivityKnown, CacheReadKnown {
   provider: string;
   totalRequests: number;
   cachedRequests: number;
@@ -30,7 +32,7 @@ export type CacheByProviderRow = {
   cacheCreationTokens: number | null;
   cachedTokensComplete: number;
   cacheCreationTokensComplete: number;
-};
+}
 
 export type CacheByStrategyRow = {
   strategy: string;
@@ -43,7 +45,7 @@ export type CacheByStrategyRow = {
   cacheCreationTokensComplete: number;
 };
 
-export type CacheTrendRow = {
+export interface CacheTrendRow extends CacheActivityKnown {
   hour: string;
   requests: number;
   cachedRequests: number;
@@ -53,7 +55,7 @@ export type CacheTrendRow = {
   cacheCreationTokens: number | null;
   cachedTokensComplete: number;
   cacheCreationTokensComplete: number;
-};
+}
 
 export function mapCacheTotalsRow(
   totalsRow: CacheTotalsRow | undefined
@@ -68,6 +70,10 @@ export function mapCacheTotalsRow(
         estimated: Boolean(totalsRow.estimated),
         totalCachedTokensComplete: Boolean(totalsRow.totalCachedTokensComplete),
         totalCacheCreationTokensComplete: Boolean(totalsRow.totalCacheCreationTokensComplete),
+        cacheReadKnownRequests: totalsRow.cacheReadKnownRequests,
+        cacheReadKnownInputTokens: totalsRow.cacheReadKnownInputTokens,
+        cacheActivityKnownRequests: totalsRow.cacheActivityKnownRequests,
+        cacheActivityKnownCachedRequests: totalsRow.cacheActivityKnownCachedRequests,
       }
     : null;
 }
@@ -83,6 +89,10 @@ export function mapCacheByProviderRows(rows: CacheByProviderRow[]): CacheUsageBy
     estimated: Boolean(row.estimated),
     cachedTokensComplete: Boolean(row.cachedTokensComplete),
     cacheCreationTokensComplete: Boolean(row.cacheCreationTokensComplete),
+    cacheReadKnownRequests: row.cacheReadKnownRequests,
+    cacheReadKnownInputTokens: row.cacheReadKnownInputTokens,
+    cacheActivityKnownRequests: row.cacheActivityKnownRequests,
+    cacheActivityKnownCachedRequests: row.cacheActivityKnownCachedRequests,
   }));
 }
 
@@ -110,5 +120,7 @@ export function mapCacheTrendRows(rows: CacheTrendRow[]): CacheTrendBucket[] {
     estimated: Boolean(row.estimated),
     cachedTokensComplete: Boolean(row.cachedTokensComplete),
     cacheCreationTokensComplete: Boolean(row.cacheCreationTokensComplete),
+    cacheActivityKnownRequests: row.cacheActivityKnownRequests,
+    cacheActivityKnownCachedRequests: row.cacheActivityKnownCachedRequests,
   }));
 }

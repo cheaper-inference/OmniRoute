@@ -128,7 +128,10 @@ function mergeInTransaction(
     // A patch carrying a declared secret field in plaintext (a quota fetcher refreshing
     // a console cookie, an executor minting a bearer) is enveloped exactly like a
     // full-row write; values already stored as envelopes are left as they are.
-    const stored = encryptConnectionFields({ providerSpecificData: merged }).providerSpecificData;
+    const stored = encryptConnectionFields(
+      { providerSpecificData: merged },
+      { providerSpecificData: existing }
+    ).providerSpecificData;
     if (projectIdColumn === null) {
       db.prepare(
         "UPDATE provider_connections SET provider_specific_data = ?, updated_at = ? WHERE id = ?"

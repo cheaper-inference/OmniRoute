@@ -181,7 +181,7 @@ interface Props {
   cursorModelUsage?: unknown;
 }
 
-function QuotaCreditRow({
+export function QuotaCreditRow({
   quota,
 }: {
   quota: {

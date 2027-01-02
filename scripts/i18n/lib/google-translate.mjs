@@ -118,6 +118,15 @@ const INLINE_PATTERNS = [
   /(?<![\w./<>:~})\]-])\/[A-Za-z](?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)*(?:\/(?:\*(?!\*)|(?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)+))*(?<![.:])/y,
   /(?<![\w-])[\w-]+\.(?:md|mdx|ts|tsx|js|mjs|cjs|json|ya?ml|sh|sql|css|html|txt|toml|env)(?![\w-])/y, // file names
   /(?<![\w-])--?[a-z][\w-]*(?![\w-])/y, // CLI flags
+  // Request fields and error codes written without backticks (`tool_choice`, `metadata.call_source`)
+  /(?<![\w-])(?:[A-Za-z][A-Za-z0-9]{0,40}\.){0,6}[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?:\.\w+)*(?![\w-])/y,
+  /(?<![\w-])X(?:-[A-Z][A-Za-z0-9]*){2,}(?![\w-])/y, // HTTP headers (not `X-axis`)
+  // Product names of several words: with only the first one masked, "Claude Code" left "Code" as a
+  // word to translate. A hyphen may follow ("Claude Code-compatible").
+  /(?<![\w-])(?:Claude (?:Agent SDK|Code|Desktop|Fable|Fast Mode|Haiku|Messages|Opus|Sonnet)|Anthropic (?:Fast Mode|Messages(?: API)?)|Google One(?: AI)?|OpenAI (?:Chat Completions|Responses(?: API)?)|(?:Foundation|Messages|Responses) API|(?:Blackbox|Claude|Gemini|Perplexity) Web|Gemini(?: \d+(?:\.\d+)*)?(?: (?:Argon|Embedding|Flash|Lite|Live|Preview|Pro))+|Antigravity Manager|Blackbox Enterprise|Cloud Code|Tailscale Funnel|Hermes Agent|Factory Droid|Jina Reader)(?![\w/])/y,
+  // Commands in plain prose, whole: with "omniroute radar" alone, "star" became a word to translate.
+  // Only real subcommands: "the npm package" and "the omniroute provider" are phrases to translate.
+  /(?<![\w-])(?:npm (?:ci|install(?: [a-z][a-z0-9]*(?:-[a-z0-9]+)+)?|run [a-z][\w:-]*)|git (?:clone|fetch(?: origin)?|pull)|omniroute (?:launch|serve|setup(?:-[a-z0-9]+)*|(?:auth|combo|config|oauth|providers|radar)(?: (?:add|create|export|lang|list|reconnect|set|star))*))(?![\w/-])/y,
   /&[a-z]+;|&#\d+;/y, // literal entities in the source
   // GitHub issue / PR references: the translator wrote `#15281` as `# 15281` (fa, fr, it, or,
   // pt-BR, ru on #18795). Not an entity (`&#38;`) nor glued to a word (`C#7`); a URL fragment
@@ -203,6 +212,27 @@ export const BRAND_TERMS = [
   "Docker",
   "Playwright",
   "Vitest",
+  // Common words in many languages: 116 UI texts showed Gemini as the zodiac sign.
+  "Gemini",
+  "Claude",
+  "Antigravity",
+  "Anthropic",
+  "OpenAI",
+  "OpenRouter",
+  "OpenCode",
+  "DeepSeek",
+  "Perplexity",
+  "Tailscale",
+  "Hermes",
+  "Crush",
+  "Droid",
+  "Jina",
+  "Blackbox",
+  "Opus",
+  "Sonnet",
+  "Haiku",
+  // The SQL command, which is also in the label of the "Manual VACUUM" button.
+  "VACUUM",
 ];
 
 // Built-in elements, including void and legacy tags that may occur without a closing tag.
@@ -240,9 +270,9 @@ const EMPHASIS = /\*\*|__|~~|\*/y;
  * `restore(translatedHtml)`, which rebuilds markdown or returns null when the answer is
  * unusable (a token went missing, or translator markup survived).
  */
-export function maskInline(text, { protectedTerms = [], pipe = "\\|" } = {}) {
+export function maskInline(text, { protectedTerms = [], pipe = "\\|", spacedHyphen = false } = {}) {
   protectedTerms = [...new Set([...protectedTerms, ...BRAND_TERMS])];
-  const tokens = []; // { raw, spaceBefore, spaceAfter }
+  const tokens = []; // { raw, spaceBefore, spaceAfter, spacedMark }
   let hasProse = false; // any letter left outside the masked tokens and markup
   const links = [];
   const terms = protectedTerms.length
@@ -255,8 +285,8 @@ export function maskInline(text, { protectedTerms = [], pipe = "\\|" } = {}) {
       )
     : null;
 
-  const tokenSpan = (raw, spaceBefore, spaceAfter) => {
-    tokens.push({ raw, spaceBefore, spaceAfter });
+  const tokenSpan = (token) => {
+    tokens.push(token);
     return SPAN(tokenId(tokens.length - 1));
   };
 
@@ -270,11 +300,12 @@ export function maskInline(text, { protectedTerms = [], pipe = "\\|" } = {}) {
     };
     const pushToken = (raw, start, end) => {
       flushPlain();
-      html += tokenSpan(
+      html += tokenSpan({
         raw,
-        start > 0 && /\s/.test(src[start - 1]),
-        end < src.length && /\s/.test(src[end])
-      );
+        spaceBefore: start > 0 && /\s/.test(src[start - 1]),
+        spaceAfter: end < src.length && /\s/.test(src[end]),
+        spacedMark: /^\s+([.,-])/.exec(src.slice(end, end + 8))?.[1],
+      });
     };
     let pos = 0;
     outer: while (pos < src.length) {
@@ -376,8 +407,16 @@ export function maskInline(text, { protectedTerms = [], pipe = "\\|" } = {}) {
       .replace(/[\u200b\u200c\ufeff]/g, "") // zero-width marks the web endpoint injects
       .replace(/[ \t]{2,}/g, " ")
       .trim();
-    // no space between a link / masked token and a following period or comma
-    out = out.replace(/(\]\([^)\s]*\)|[\ue000-\uf8ff])[ \t]+([.,])/g, "$1$2");
+    // No space between a link / masked token and a following mark, or the hyphen of a compound
+    // ("Claude -Modelle"), unless the source has it there ("Tailscale .ts.net", "run -d").
+    out = out.replace(
+      /(\]\([^)\s]*\)|[\ue000-\uf8ff])[ \t]+([.,。、，،।]|-(?=[\p{L}\p{N}]))/gu,
+      (all, left, mark) => {
+        const token = tokens[left.charCodeAt(0) - PUA_BASE];
+        const spaced = mark === "-" && spacedHyphen && /\s/.test(token?.raw ?? "");
+        return spaced || token?.spacedMark === mark ? all : left + mark;
+      }
+    );
     out = out.replace(/(\*\*|__|~~)\s+([^*_~\n]+?)\s+\1/g, "$1$2$1");
     // Every source code span is masked, so a backtick in the translated prose came from the
     // translator (hy renders its comma ՝ as `) and would open a fake code span; a bare pipe
@@ -389,11 +428,13 @@ export function maskInline(text, { protectedTerms = [], pipe = "\\|" } = {}) {
     // locale whose terminator the endpoint writes as `|` (see TRANSLATOR_PIPE).
     out = out.replace(/\s*(?<!\\)\|/g, (m) => (pipe === "\\|" ? m.replace("|", pipe) : pipe));
     // Two tokens the translator glued together (it may drop the comma between them, e.g.
-    // ar) must not touch when either is a code span: `a``b` would parse as ONE span.
+    // ar) must not touch when either is a code span: `a``b` would parse as ONE span. Nor when
+    // both are words ("ClaudeOpus").
     out = out.replace(/([\ue000-\uf8ff])(?=[\ue000-\uf8ff])/g, (ch, _a, offset) => {
       const left = tokens[ch.charCodeAt(0) - PUA_BASE]?.raw ?? "";
       const right = tokens[out.charCodeAt(offset + 1) - PUA_BASE]?.raw ?? "";
-      return left.endsWith("`") || right.startsWith("`") ? ch + " " : ch;
+      const words = /\w$/.test(left) && /^\w/.test(right);
+      return words || left.endsWith("`") || right.startsWith("`") ? ch + " " : ch;
     });
     return out.replace(/[\ue000-\uf8ff]/g, (ch) => tokens[ch.charCodeAt(0) - PUA_BASE]?.raw ?? ch);
   }
@@ -691,6 +732,13 @@ export function planBatches(items, { maxChars = BATCH_CHARS, maxItems = BATCH_IT
 // the danda (।) at every sentence end of a table cell, which then shipped as `\|` (#18795).
 const TRANSLATOR_PIPE = { or: "।" };
 
+// What maskInline() needs to know about the language of the answer. Finnish writes a space before
+// the hyphen when the first part of the compound has several words ("Claude Code -asiakas").
+const answerOptions = (target) => ({
+  pipe: TRANSLATOR_PIPE[target] ?? "\\|",
+  spacedHyphen: target === "fi",
+});
+
 /**
  * Translates one markdown chunk into `localeCode`. Structure (fences, table rows and
  * separators, blank lines, list/heading/quote prefixes, inline code, links, HTML) is
@@ -711,12 +759,12 @@ export async function translateMarkdownWithGoogle(markdown, localeCode, options 
   } = options;
   const target = googleLangFor(localeCode);
   const parts = segmentMarkdown(markdown);
-  const pipe = TRANSLATOR_PIPE[target] ?? "\\|";
+  const answer = answerOptions(target);
 
   const masks = new Map(); // text → mask (deduplicated)
   const want = (text) => {
     if (hasLetters(text) && !masks.has(text)) {
-      masks.set(text, maskInline(text, { protectedTerms, pipe }));
+      masks.set(text, maskInline(text, { protectedTerms, ...answer }));
     }
   };
   for (const p of parts) {
@@ -964,13 +1012,14 @@ export async function translateSegmentsWithGoogle(segments, localeCode, options 
     protectedTerms = [],
   } = options;
   const target = googleLangFor(localeCode);
+  const answer = answerOptions(target);
   const results = segments.map(() => null);
   const pending = [];
   segments.forEach((text, idx) => {
     const lead = text.match(/^\s*/)[0];
     const trail = text.slice(lead.length).match(/\s*$/)[0];
     const core = text.slice(lead.length, text.length - trail.length);
-    const mask = maskInline(core, { protectedTerms });
+    const mask = maskInline(core, { protectedTerms, ...answer });
     if (!mask.hasProse) results[idx] = text;
     else pending.push({ idx, lead, trail, mask });
   });

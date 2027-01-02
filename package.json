@@ -413,7 +413,7 @@
     "ioredis": "^5.10.1",
     "jose": "^6.3.1",
     "jsdom": "^30.0.1",
-    "js-yaml": "^5.6.0",
+    "js-yaml": "^5.7.0",
     "jsonc-parser": "^3.3.1",
     "lucide-react": "^1.94.0",
     "marked": "^18.4.2",
@@ -592,7 +592,7 @@
     "fast-uri": "^3.1.9",
     "body-parser": "^2.4.0",
     "@yarnpkg/parsers": {
-      "js-yaml": "^4.3.2"
+      "js-yaml": "^4.4.1"
     },
     "@openai/codex-security": {
       "smol-toml": "^1.9.0"
@@ -630,13 +630,16 @@
       "minimatch@9": "^11.0.8"
     },
     "@apidevtools/json-schema-ref-parser": {
-      "js-yaml": "^5.6.0"
+      "js-yaml": "^5.7.0"
     },
     "@eslint/eslintrc": {
       "js-yaml": "^4.3.1"
     },
     "lockfile-lint": {
-      "js-yaml": "^4.3.1"
+      "js-yaml": "^4.4.1"
+    },
+    "markdownlint-cli2": {
+      "js-yaml": "^5.7.0"
     },
     "xmlbuilder2": {
       "js-yaml": "^4.3.1"

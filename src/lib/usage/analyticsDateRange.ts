@@ -19,9 +19,13 @@ export function getRangeEndIso(endDate: string | null): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? `${endDate}T23:59:59.999Z` : endDate;
 }
 
-export function getRangeStartIso(range: string, viewerTimeZone: string | null): string | null {
+export function getRangeStartIso(
+  range: string,
+  viewerTimeZone: string | null,
+  at: Date = new Date()
+): string | null {
   const timeZone = viewerTimeZone ?? "UTC";
-  const now = toDisplayDateTime(new Date(), timeZone);
+  const now = toDisplayDateTime(at, timeZone);
   let start: string;
   if (range === "ytd") start = `${now.slice(0, 4)}-01-01T00:00:00.000`;
   else if (range === "mtd") start = `${now.slice(0, 7)}-01T00:00:00.000`;

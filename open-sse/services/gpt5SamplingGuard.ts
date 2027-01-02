@@ -21,6 +21,7 @@
  * Azure Foundry reasoning matrix, openai-python#2072.
  */
 
+import { isMistralProvider, mistralReasoningEffort } from "../config/mistralProvider.ts";
 import { FORMATS } from "../translator/formats.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -28,9 +29,7 @@ type JsonRecord = Record<string, unknown>;
 const SAMPLING_PARAMS = ["temperature", "top_p"] as const;
 // Terra additionally rejects log-probability controls when reasoning is active.
 // With effort "none" all four fields remain eligible for passthrough.
-const TERRA_REASONING_SAMPLING_PARAMS = [
-  ...SAMPLING_PARAMS, "top_logprobs", "logprobs",
-] as const;
+const TERRA_REASONING_SAMPLING_PARAMS = [...SAMPLING_PARAMS, "top_logprobs", "logprobs"] as const;
 // Suffix that encodes an active (non-none) reasoning effort, e.g. `gpt-5.4-high`.
 const ACTIVE_EFFORT_SUFFIX = /-(low|medium|high|xhigh|minimal)$/i;
 // Suffix that encodes the explicit non-reasoning mode, e.g. `gpt-5.4-none`.
@@ -73,8 +72,8 @@ export function stripGpt5SamplingWhenReasoning<T extends Record<string, unknown>
   if (!hasActiveReasoning(record, model)) return body;
 
   const stripped: string[] = [];
-  const params = model.toLowerCase() === "gpt-6.1-terra"
-    ? TERRA_REASONING_SAMPLING_PARAMS : SAMPLING_PARAMS;
+  const params =
+    model.toLowerCase() === "gpt-6.1-terra" ? TERRA_REASONING_SAMPLING_PARAMS : SAMPLING_PARAMS;
   for (const param of params) {
     if (Object.hasOwn(record, param)) stripped.push(param);
   }
@@ -181,9 +180,18 @@ export function stripGpt5ReasoningWhenTools<T extends Record<string, unknown>>(
   return next as T;
 }
 
+function resolveFoldedReasoningEffort(next: JsonRecord, isMistral: boolean): string | null {
+  const reasoning = asRecord(next.reasoning);
+  const nestedEffort = isMistral && reasoning?.enabled === false ? undefined : reasoning?.effort;
+  const effort = next.reasoning_effort ?? nestedEffort;
+  if (typeof effort !== "string") return null;
+  const model = typeof next.model === "string" ? next.model : undefined;
+  return isMistral ? mistralReasoningEffort(model, effort) : effort;
+}
+
 /**
- * `reasoning` is the Responses envelope: raw api.openai.com Chat Completions only
- * documents `reasoning_effort` and answers 400 "Unknown parameter: 'reasoning'" (#18912).
+ * `reasoning` is the Responses envelope: raw api.openai.com and Mistral Chat Completions
+ * only document `reasoning_effort` and reject `reasoning` (HTTP 400/422, #18912).
  * Keep the effort on the supported field, with the precedence the effort readers use:
  * `reasoning_effort` first, then `reasoning.effort`. Compatible providers that accept
  * the object are out of scope, as are Responses targets.
@@ -193,13 +201,16 @@ export function foldReasoningForOpenAIChat<T extends Record<string, unknown>>(
   provider: string | null | undefined,
   targetFormat: string | null | undefined
 ): T {
-  if (provider !== "openai" || targetFormat !== FORMATS.OPENAI) return body;
+  const isMistral = isMistralProvider(provider);
+  if ((provider !== "openai" && !isMistral) || targetFormat !== FORMATS.OPENAI) {
+    return body;
+  }
   const record = asRecord(body);
   if (!record || !Object.hasOwn(record, "reasoning")) return body;
 
   const next: JsonRecord = { ...record };
-  const effort = next.reasoning_effort ?? asRecord(next.reasoning)?.effort;
-  if (typeof effort === "string") next.reasoning_effort = effort;
+  const effort = resolveFoldedReasoningEffort(next, isMistral);
+  if (effort !== null) next.reasoning_effort = effort;
   delete next.reasoning;
   return next as T;
 }

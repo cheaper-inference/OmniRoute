@@ -12,6 +12,7 @@ vi.mock("next-intl", () => ({
       quotaCredits: "{count} credits",
       quotaUnlimited: "unlimited",
       quotaResetIn: "resets in {time}",
+      quotaPercentLeft: "{percent}% left",
       quotaMoreWindows: "{count} more usage windows",
       quotaWindowMonthly: "Monthly",
       quotaWindowSpark: "Spark",
@@ -76,10 +77,50 @@ function panelProps(overrides: Partial<Parameters<typeof ConnectionQuotaPanel>[0
 }
 
 describe("ConnectionQuotaPanel", () => {
-  it("renders window chips (5h/7d used%) from a codex cache entry", () => {
+  it("renders window chips (5h/7d remaining%) from a codex cache entry", () => {
     const el = mount(<ConnectionQuotaPanel {...panelProps()} />);
-    expect(el.textContent).toContain("5h 78%");
-    expect(el.textContent).toContain("7d 57%");
+    expect(el.textContent).toContain("5h 22% left");
+    expect(el.textContent).toContain("7d 43% left");
+  });
+
+  it("shows what is left beside the used amount, also when little is used", () => {
+    const quotas = {
+      monthly: { used: 14, total: 20000, remainingPercentage: 99.9, resetAt: futureReset(700) },
+    };
+    const provider = "qwen-cloud-token-plan";
+    const el = mount(
+      <ConnectionQuotaPanel
+        {...panelProps({
+          providerId: provider,
+          connection: { id: "plan", provider } as ConnectionRowConnection,
+          cache: { quotas } as ProviderQuotaCacheEntry,
+        })}
+      />
+    );
+    expect(el.textContent).toContain("Monthly 99.9% left");
+    act(() => el.querySelector<HTMLButtonElement>("button[aria-label='Usage details']")!.click());
+    expect(el.textContent).toContain("14/20,000 (99.9% left)");
+    expect(el.querySelector("[role='meter']")?.getAttribute("aria-valuenow")).toBe("99.9");
+  });
+
+  it.each([
+    [0, "100%"],
+    [1, "99.9%"],
+    [19_999, "0.1%"],
+    [20_000, "0%"],
+  ])("tells a quota with %i of 20,000 used from a full or an empty one", (used, left) => {
+    const provider = "qwen-cloud-token-plan";
+    const quotas = { monthly: { used, total: 20_000, resetAt: futureReset(700) } };
+    const el = mount(
+      <ConnectionQuotaPanel
+        {...panelProps({
+          providerId: provider,
+          connection: { id: "plan", provider } as ConnectionRowConnection,
+          cache: { quotas } as ProviderQuotaCacheEntry,
+        })}
+      />
+    );
+    expect(el.textContent).toContain(`Monthly ${left} left`);
   });
 
   it("expands to per-window details with reset countdowns", () => {
@@ -122,8 +163,8 @@ describe("ConnectionQuotaPanel", () => {
         })}
       />
     );
-    expect(el.textContent).toContain("5h 70%");
-    expect(el.textContent).toContain("7d 20%");
+    expect(el.textContent).toContain("5h 30% left");
+    expect(el.textContent).toContain("7d 80% left");
   });
 
   it("shows only reported Claude windows and preserves an observed zero", () => {
@@ -147,7 +188,7 @@ describe("ConnectionQuotaPanel", () => {
         })}
       />
     );
-    expect(el.textContent).toContain("7d 0%");
+    expect(el.textContent).toContain("7d 100% left");
     expect(el.textContent).not.toContain("5h");
     expect(el.textContent).not.toContain("sonnet");
     act(() => el.querySelector<HTMLButtonElement>("button[aria-label='Usage details']")!.click());
@@ -187,9 +228,9 @@ describe("ConnectionQuotaPanel", () => {
       />
     );
     // no 5h/7d keys → the 3 most-consumed model windows become chips directly
-    expect(el.textContent).toContain("gemini-3-flash 70%");
-    expect(el.textContent).toContain("gemini-2.5-pro 10%");
-    expect(el.textContent).toContain("claude-4-sonnet 4%");
+    expect(el.textContent).toContain("gemini-3-flash 30% left");
+    expect(el.textContent).toContain("gemini-2.5-pro 90% left");
+    expect(el.textContent).toContain("claude-4-sonnet 96% left");
     // remaining two fold behind +2; credits stay a chip
     expect(el.textContent).toContain("+2");
     expect(el.textContent).toContain("120 credits");
@@ -237,9 +278,9 @@ describe("ConnectionQuotaPanel", () => {
         })}
       />
     );
-    expect(el.textContent).toContain("7d 45%");
+    expect(el.textContent).toContain("7d 55% left");
     // single worst model chip (pro), the rest folded
-    expect(el.textContent).toContain("gemini-2.5-pro 10%");
+    expect(el.textContent).toContain("gemini-2.5-pro 90% left");
     expect(el.textContent).toContain("+1");
   });
 
@@ -381,8 +422,8 @@ describe("ConnectionRow quota gating", () => {
         ),
       } as never)
     );
-    expect(el.textContent).toContain("5h 89%");
-    expect(el.textContent).toContain("7d 23%");
+    expect(el.textContent).toContain("5h 11% left");
+    expect(el.textContent).toContain("7d 77% left");
     expect(el.textContent).toContain("Claude Max");
   });
 
@@ -401,7 +442,7 @@ describe("ConnectionRow quota gating", () => {
         ),
       } as never)
     );
-    expect(el.textContent).not.toContain("5h 89%");
+    expect(el.textContent).not.toContain("5h 11% left");
     expect(el.textContent).not.toContain("Claude Max");
   });
 
@@ -414,6 +455,6 @@ describe("ConnectionRow quota gating", () => {
         ),
       } as never)
     );
-    expect(el.textContent).not.toContain("5h 89%");
+    expect(el.textContent).not.toContain("5h 11% left");
   });
 });
