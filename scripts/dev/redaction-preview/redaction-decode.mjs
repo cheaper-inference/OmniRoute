@@ -108,6 +108,35 @@ export function decodeOffsetConsistent(logits, offsets) {
   }
   return spans;
 }
+/** Fold one scored line into the tally. A line that did not run is not passed here. */
+export function tallyLine(want, got) {
+  const used = new Set();
+  let matched = 0;
+  for (const span of want) {
+    const hit = got.findIndex(
+      (item, index) =>
+        !used.has(index) &&
+        item.type === span.type &&
+        item.start === span.start &&
+        item.end === span.end
+    );
+    if (hit >= 0) {
+      used.add(hit);
+      matched += 1;
+    }
+  }
+  return { matched, predicted: got.length, expected: want.length };
+}
+export function utf16ToCodePoint(text, units) {
+  let seen = 0;
+  let codePoints = 0;
+  for (const char of text) {
+    if (seen === units) return codePoints;
+    seen += char.codePointAt(0) > 0xffff ? 2 : 1;
+    codePoints += 1;
+  }
+  return codePoints;
+}
 export function codePointToUtf16(text, codePoints) {
   let units = 0;
   let seen = 0;

@@ -9,6 +9,8 @@ import {
   codePointToUtf16,
   decodeOffsetConsistent,
   previewRedaction,
+  tallyLine,
+  utf16ToCodePoint,
   RedactionPreview,
   type RedactionRecognizer,
 } from "../../src/lib/guardrails/redactionPreview.ts";
@@ -150,6 +152,29 @@ test("an overlapping hit still masks the part it covers", () => {
   );
   assert.equal(out.text.includes("Ada"), false);
   assert.equal(out.text.includes("Bob"), false);
+});
+
+test("a line that matches counts once and a miss counts as predicted only", () => {
+  const hit = tallyLine(
+    [{ type: "email", start: 0, end: 3 }],
+    [{ type: "email", start: 0, end: 3 }]
+  );
+  assert.deepEqual(hit, { matched: 1, predicted: 1, expected: 1 });
+  const miss = tallyLine(
+    [{ type: "email", start: 0, end: 3 }],
+    [{ type: "email", start: 1, end: 4 }]
+  );
+  assert.deepEqual(miss, { matched: 0, predicted: 1, expected: 1 });
+  const none = tallyLine([], []);
+  assert.deepEqual(none, { matched: 0, predicted: 0, expected: 0 });
+});
+
+test("a UTF-16 offset past an emoji maps back to the code point", () => {
+  const text = "A \u{1f600} B";
+  assert.equal(utf16ToCodePoint(text, 0), 0);
+  assert.equal(utf16ToCodePoint(text, 2), 2);
+  assert.equal(utf16ToCodePoint(text, 4), 3);
+  assert.equal([...text][2], "\u{1f600}");
 });
 
 test("an emoji counts as two UTF-16 units", () => {

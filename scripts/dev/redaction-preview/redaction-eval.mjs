@@ -6,20 +6,10 @@
  * Prints no source text.
  */
 import { readFileSync } from "node:fs";
+import { tallyLine, utf16ToCodePoint } from "../../../src/lib/guardrails/redactionPreview.ts";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-function utf16ToCodePoint(text, units) {
-  let seen = 0;
-  let codePoints = 0;
-  for (const char of text) {
-    if (seen === units) return codePoints;
-    seen += char.codePointAt(0) > 0xffff ? 2 : 1;
-    codePoints += 1;
-  }
-  return codePoints;
-}
 
 const here = dirname(fileURLToPath(import.meta.url));
 const modelDir = process.argv[2];
@@ -69,26 +59,14 @@ for (const line of set.lines) {
       score: Number(score),
     });
   }
-  predicted += got.length;
-  const used = new Set();
-  for (const want of line.spans) {
-    const hit = got.findIndex(
-      (span, index) =>
-        !used.has(index) &&
-        span.type === want.type &&
-        span.start === want.start &&
-        span.end === want.end
-    );
-    if (hit >= 0) {
-      used.add(hit);
-      matched += 1;
-    }
-  }
+  const tally = tallyLine(line.spans, got);
+  matched += tally.matched;
+  predicted += tally.predicted;
   const summary = got
     .map((span) => `${span.type}:${span.start}-${span.end}@${span.score.toFixed(3)}`)
     .join(",");
   process.stdout.write(
-    `${line.id} predicted ${got.length} matched ${[...used].length} ${summary}\n`
+    `${line.id} predicted ${tally.predicted} matched ${tally.matched} ${summary}\n`
   );
 }
 const elapsed = Date.now() - started;
