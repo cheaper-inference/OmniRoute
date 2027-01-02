@@ -1,0 +1,24 @@
+{
+  "note": "scorer checks only, not part of the quality set",
+  "lines": [
+    {
+      "id": "repeat",
+      "text": "Ada met Ada.",
+      "literals": [{ "type": "private_person", "text": "Ada", "n": 2 }],
+      "want": [{ "type": "private_person", "start": 8, "end": 11 }]
+    },
+    {
+      "id": "emoji",
+      "text": "Ada 😀 Lovelace",
+      "literals": [{ "type": "private_person", "text": "Lovelace", "n": 1 }],
+      "want": [{ "type": "private_person", "start": 6, "end": 14 }]
+    },
+    {
+      "id": "wrong-tail",
+      "text": "Mail ada@example.com today.",
+      "predicted": [{ "type": "email", "start": 5, "end": 19 }],
+      "want": [{ "type": "email", "start": 5, "end": 20 }],
+      "expect": "partial"
+    }
+  ]
+}

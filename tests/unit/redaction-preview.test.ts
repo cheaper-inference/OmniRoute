@@ -1,0 +1,160 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  codePointToUtf16,
+  decodeOffsetConsistent,
+  previewRedaction,
+  RedactionPreview,
+  type RedactionRecognizer,
+} from "../../src/lib/guardrails/redactionPreview.ts";
+
+test("rebuilding the decoder matches the committed file", () => {
+  const committed = "scripts/dev/redaction-preview/redaction-decode.mjs";
+  const scratch = mkdtempSync(join(tmpdir(), "redaction-decode-"));
+  const built = join(scratch, "redaction-decode.mjs");
+  try {
+    const run = spawnSync("node", ["scripts/dev/redaction-preview/build-decode.mjs", built], {
+      encoding: "utf8",
+    });
+    assert.equal(run.status, 0);
+    const same = createHash("sha256").update(readFileSync(committed)).digest("hex");
+    const fresh = createHash("sha256").update(readFileSync(built)).digest("hex");
+    assert.equal(fresh, same);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+const sample = "Ada Lovelace lives on Pine Street.";
+
+const names: RedactionRecognizer = (text) => {
+  const at = text.indexOf("Ada Lovelace");
+  return at < 0 ? [] : [{ type: "name", start: at, end: at + "Ada Lovelace".length }];
+};
+
+test("a preview stays empty until it is enabled", () => {
+  const preview = new RedactionPreview();
+  preview.note("email", 2);
+  assert.equal(preview.enabled, false);
+  assert.deepEqual(preview.summary(), []);
+});
+
+test("an enabled preview counts types and drops the text", () => {
+  const preview = new RedactionPreview();
+  preview.enable();
+  preview.note("email", 1);
+  preview.note("email", 2);
+  preview.note("phone", 0);
+  preview.note("", 4);
+  assert.deepEqual(preview.summary(), [{ type: "email", count: 3 }]);
+  assert.equal(JSON.stringify(preview.summary()).includes("@"), false);
+});
+
+test("the count stops at one million", () => {
+  const preview = new RedactionPreview();
+  preview.enable();
+  preview.note("email", 1_000_000);
+  preview.note("email", 5);
+  assert.deepEqual(preview.summary(), [{ type: "email", count: 1_000_000 }]);
+});
+
+function scores(width: number, marks: Array<[number, number]>): number[] {
+  const logits = new Array(width).fill(-40);
+  for (const [index, label] of marks) logits[index] = label;
+  return logits;
+}
+
+test("an overlapping token extends the span to the union end", () => {
+  const logits = scores(42, [
+    [13, 10],
+    [21, 4],
+    [21 + 14, 3],
+  ]);
+  const spans = decodeOffsetConsistent(logits, [
+    [0, 1],
+    [0, 3],
+  ]);
+  assert.deepEqual(
+    spans.map((span) => [span.type, span.start, span.end]),
+    [["common_secret", 0, 3]]
+  );
+});
+
+test("a strong outside score drops the fragment", () => {
+  const logits = scores(42, [
+    [0, 0],
+    [13, 2],
+    [21, 10],
+    [21 + 14, 0],
+  ]);
+  assert.deepEqual(
+    decodeOffsetConsistent(logits, [
+      [0, 1],
+      [0, 4],
+    ]),
+    []
+  );
+});
+
+test("a tied final label keeps the later one and averages the probability", () => {
+  const logits = scores(42, [
+    [1, 0],
+    [21, 0],
+    [21 + 2, 0],
+  ]);
+  const spans = decodeOffsetConsistent(logits, [
+    [0, 2],
+    [2, 4],
+  ]);
+  assert.equal(spans.length, 1);
+  assert.equal(spans[0].type, "email");
+  assert.equal(spans[0].end, 4);
+  assert.ok(Math.abs(spans[0].score - 0.75) < 1e-6);
+});
+
+test("an emoji counts as two UTF-16 units", () => {
+  const text = "Ada 😀 Lovelace";
+  assert.equal(codePointToUtf16(text, 0), 0);
+  assert.equal(codePointToUtf16(text, 4), 4);
+  assert.equal(codePointToUtf16(text, 5), 6);
+  assert.equal(text.slice(4, 6), "😀");
+  assert.equal(codePointToUtf16(text, [...text].length), text.length);
+});
+
+test("a disabled preview returns the sample unchanged", () => {
+  const out = previewRedaction(sample, names, false);
+  assert.equal(out.available, false);
+  assert.equal(out.text, sample);
+  assert.deepEqual(out.counts, []);
+});
+
+test("an enabled preview replaces the name and counts it", () => {
+  const out = previewRedaction(sample, names, true);
+  assert.equal(out.available, true);
+  assert.equal(out.text, "[name] lives on Pine Street.");
+  assert.deepEqual(out.counts, [{ type: "name", count: 1 }]);
+  assert.equal(out.text.includes("Ada"), false);
+});
+
+test("a recogniser that throws leaves the text unchanged", () => {
+  const broken: RedactionRecognizer = () => {
+    throw new Error("recogniser unavailable");
+  };
+  const out = previewRedaction(sample, broken, true);
+  assert.equal(out.available, false);
+  assert.equal(out.text, sample);
+});
+
+test("reset clears the counts and keeps the switch", () => {
+  const preview = new RedactionPreview();
+  preview.enable();
+  preview.note("email", 1);
+  preview.reset();
+  assert.equal(preview.enabled, true);
+  assert.deepEqual(preview.summary(), []);
+});

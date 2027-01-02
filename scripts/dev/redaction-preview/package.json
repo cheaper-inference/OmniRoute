@@ -1,0 +1,17 @@
+{
+  "name": "omniroute-redaction-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Opt-in local preview of OmniRoute redaction. Not part of the server.",
+  "bin": {
+    "redaction-preview": "redaction-preview.mjs"
+  },
+  "files": [
+    "redaction-preview.mjs",
+    "redaction-infer.mjs",
+    "redaction-decode.mjs",
+    "redaction-tokenize.py",
+    "README.md"
+  ]
+}

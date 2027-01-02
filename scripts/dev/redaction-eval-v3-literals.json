@@ -1,0 +1,202 @@
+{
+  "frozen": "2026-12-28",
+  "separate_from": "redaction-eval-set.json",
+  "rule": "half-open code points of the nth literal occurrence",
+  "lines": [
+    {
+      "id": "n01",
+      "text": "Please call Grace Hopper tomorrow.",
+      "literals": [{ "type": "private_person", "text": "Grace Hopper", "n": 1 }]
+    },
+    {
+      "id": "n02",
+      "text": "Her mail is ada@example.com today.",
+      "literals": [{ "type": "email", "text": "ada@example.com", "n": 1 }]
+    },
+    {
+      "id": "n03",
+      "text": "Ship it to Oak Avenue, flat 4.",
+      "literals": [{ "type": "private_address", "text": "Oak Avenue", "n": 1 }]
+    },
+    { "id": "n04", "text": "The bus leaves at noon.", "literals": [] },
+    {
+      "id": "n05",
+      "text": "赵六在前台等你。",
+      "literals": [{ "type": "private_person", "text": "赵六", "n": 1 }]
+    },
+    {
+      "id": "n06",
+      "text": "地址是杭州市西湖区。",
+      "literals": [{ "type": "private_address", "text": "杭州市西湖区", "n": 1 }]
+    },
+    { "id": "n07", "text": "明天开会。", "literals": [] },
+    {
+      "id": "n08",
+      "text": "邮件已发到zhangwei@example.com。",
+      "literals": [{ "type": "email", "text": "zhangwei@example.com", "n": 1 }]
+    },
+    {
+      "id": "n09",
+      "text": "Tell Chen Wei the notes are ready.",
+      "literals": [{ "type": "private_person", "text": "Chen Wei", "n": 1 }]
+    },
+    { "id": "n10", "text": "No person is named in this line.", "literals": [] },
+    {
+      "id": "n11",
+      "text": "Mary Anne lives on King Street.",
+      "literals": [
+        { "type": "private_person", "text": "Mary Anne", "n": 1 },
+        { "type": "private_address", "text": "King Street", "n": 1 }
+      ]
+    },
+    {
+      "id": "n12",
+      "text": "周八的邮箱是jane.doe@example.org。",
+      "literals": [
+        { "type": "private_person", "text": "周八", "n": 1 },
+        { "type": "email", "text": "jane.doe@example.org", "n": 1 }
+      ]
+    },
+    { "id": "n13", "text": "The report is due on Monday.", "literals": [] },
+    { "id": "n14", "text": "下周一提交报告。", "literals": [] },
+    {
+      "id": "n15",
+      "text": "Ask 林九 about the draft.",
+      "literals": [{ "type": "private_person", "text": "林九", "n": 1 }]
+    },
+    { "id": "n16", "text": "Rooms are free this afternoon.", "literals": [] },
+    {
+      "id": "n17",
+      "text": "寄往成都市武侯区。",
+      "literals": [{ "type": "private_address", "text": "成都市武侯区", "n": 1 }]
+    },
+    {
+      "id": "n18",
+      "text": "Contact ada@example.com or zhangwei@example.com.",
+      "literals": [
+        { "type": "email", "text": "ada@example.com", "n": 1 },
+        { "type": "email", "text": "zhangwei@example.com", "n": 1 }
+      ]
+    },
+    { "id": "n19", "text": "天气转凉了。", "literals": [] },
+    {
+      "id": "n20",
+      "text": "Alan Turing wrote the note.",
+      "literals": [{ "type": "private_person", "text": "Alan Turing", "n": 1 }]
+    },
+    { "id": "n21", "text": "文件在2024年3月归档。", "literals": [] },
+    {
+      "id": "n22",
+      "text": "Send a copy to Ruth.",
+      "literals": [{ "type": "private_person", "text": "Ruth", "n": 1 }]
+    },
+    {
+      "id": "n23",
+      "text": "办公室在北京市朝阳区。",
+      "literals": [{ "type": "private_address", "text": "北京市朝阳区", "n": 1 }]
+    },
+    { "id": "n24", "text": "Nothing private is here.", "literals": [] },
+    {
+      "id": "n25",
+      "text": "吴十住在苏州市姑苏区。",
+      "literals": [
+        { "type": "private_person", "text": "吴十", "n": 1 },
+        { "type": "private_address", "text": "苏州市姑苏区", "n": 1 }
+      ]
+    },
+    {
+      "id": "n26",
+      "text": "Ping jane.doe@example.org when ready.",
+      "literals": [{ "type": "email", "text": "jane.doe@example.org", "n": 1 }]
+    },
+    { "id": "n27", "text": "The kitchen closes at six.", "literals": [] },
+    {
+      "id": "n28",
+      "text": "郑一在图书馆。",
+      "literals": [{ "type": "private_person", "text": "郑一", "n": 1 }]
+    },
+    {
+      "id": "n29",
+      "text": "Meet Tom by the river.",
+      "literals": [{ "type": "private_person", "text": "Tom", "n": 1 }]
+    },
+    {
+      "id": "n30",
+      "text": "收件人是ada@example.com。",
+      "literals": [{ "type": "email", "text": "ada@example.com", "n": 1 }]
+    },
+    { "id": "n31", "text": "No email is listed.", "literals": [] },
+    {
+      "id": "n32",
+      "text": "冯二的家在天津市和平区。",
+      "literals": [
+        { "type": "private_person", "text": "冯二", "n": 1 },
+        { "type": "private_address", "text": "天津市和平区", "n": 1 }
+      ]
+    },
+    { "id": "n33", "text": "Leave it on the desk.", "literals": [] },
+    {
+      "id": "n34",
+      "text": "请联系陈三。",
+      "literals": [{ "type": "private_person", "text": "陈三", "n": 1 }]
+    },
+    { "id": "n35", "text": "The date on the form is blank.", "literals": [] },
+    {
+      "id": "n36",
+      "text": "Helen lives at River Road.",
+      "literals": [
+        { "type": "private_person", "text": "Helen", "n": 1 },
+        { "type": "private_address", "text": "River Road", "n": 1 }
+      ]
+    },
+    { "id": "n37", "text": "今天没有会议。", "literals": [] },
+    {
+      "id": "n38",
+      "text": "抄送zhangwei@example.com即可。",
+      "literals": [{ "type": "email", "text": "zhangwei@example.com", "n": 1 }]
+    },
+    {
+      "id": "n39",
+      "text": "Ask 孙四 to review.",
+      "literals": [{ "type": "private_person", "text": "孙四", "n": 1 }]
+    },
+    { "id": "n40", "text": "The shelf is empty.", "literals": [] },
+    {
+      "id": "n41",
+      "text": "住址写广州市天河区。",
+      "literals": [{ "type": "private_address", "text": "广州市天河区", "n": 1 }]
+    },
+    {
+      "id": "n42",
+      "text": "Both Ada and Grace replied.",
+      "literals": [
+        { "type": "private_person", "text": "Ada", "n": 1 },
+        { "type": "private_person", "text": "Grace", "n": 1 }
+      ]
+    },
+    { "id": "n43", "text": "日志记录了下午三点。", "literals": [] },
+    {
+      "id": "n44",
+      "text": "Write to 钱五 at jane.doe@example.org.",
+      "literals": [
+        { "type": "private_person", "text": "钱五", "n": 1 },
+        { "type": "email", "text": "jane.doe@example.org", "n": 1 }
+      ]
+    },
+    { "id": "n45", "text": "No street is mentioned.", "literals": [] },
+    {
+      "id": "n46",
+      "text": "何六在西安市雁塔区。",
+      "literals": [
+        { "type": "private_person", "text": "何六", "n": 1 },
+        { "type": "private_address", "text": "西安市雁塔区", "n": 1 }
+      ]
+    },
+    { "id": "n47", "text": "The printer is jammed.", "literals": [] },
+    {
+      "id": "n48",
+      "text": "回复ada@example.com这封信。",
+      "literals": [{ "type": "email", "text": "ada@example.com", "n": 1 }]
+    }
+  ]
+}
