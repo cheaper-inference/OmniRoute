@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NextRequest } from "next/server";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-xp-audit-cleanup-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -15,18 +16,14 @@ const databaseSettings = await import("../../src/lib/db/databaseSettings.ts");
 const databaseSettingsRoute = await import("../../src/app/api/settings/database/route.ts");
 const cleanup = await import("../../src/lib/db/cleanup.ts");
 
-type CountRow = {
-  count: number;
-};
-
 function resetStorage() {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 }
 
-function makeJsonRequest(method: string, body?: unknown): Request {
-  return new Request("http://localhost/api/settings/database", {
+function makeJsonRequest(method: "GET" | "PATCH", body?: unknown): NextRequest {
+  return new NextRequest("http://localhost/api/settings/database", {
     method,
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -43,7 +40,9 @@ function insertXpAuditLogRow(createdAt: string) {
 
 function countXpAuditLogRows(): number {
   const db = core.getDbInstance();
-  const row = db.prepare("SELECT COUNT(*) AS count FROM xp_audit_log").get() as CountRow;
+  const row: unknown = db.prepare("SELECT COUNT(*) AS count FROM xp_audit_log").get();
+  assert.ok(row !== null && typeof row === "object" && "count" in row);
+  assert.ok(typeof row.count === "number");
   return row.count;
 }
 
@@ -109,16 +108,16 @@ test("PATCH /api/settings/database round-trips retention.xpAuditLog without stri
   const response = await databaseSettingsRoute.PATCH(
     makeJsonRequest("PATCH", {
       retention: { ...current.retention, xpAuditLog: 45 },
-    }) as never
+    })
   );
-  const body = await response.json();
+  const body: unknown = await response.json();
 
   assert.equal(response.status, 200);
-  assert.equal(body.retention.xpAuditLog, 45);
+  assert.partialDeepStrictEqual(body, { retention: { xpAuditLog: 45 } });
 
-  const getResponse = await databaseSettingsRoute.GET(makeJsonRequest("GET") as never);
-  const getBody = await getResponse.json();
+  const getResponse = await databaseSettingsRoute.GET(makeJsonRequest("GET"));
+  const getBody: unknown = await getResponse.json();
 
   assert.equal(getResponse.status, 200);
-  assert.equal(getBody.retention.xpAuditLog, 45);
+  assert.partialDeepStrictEqual(getBody, { retention: { xpAuditLog: 45 } });
 });
