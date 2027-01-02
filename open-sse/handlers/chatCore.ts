@@ -171,6 +171,7 @@ import { summarizeToolSources } from "../utils/toolSources.ts";
 import { applyClaudeEffortVariant, type RouteEffort } from "./chatCore/claudeEffortVariant.ts";
 import { withClaudeRouteEffortFallback } from "./chatCore/claudeRouteEffortFallback.ts";
 import { applyKimiCodingEffortVariant } from "./chatCore/kimiCodingEffortVariant.ts";
+import { applyOllamaThink } from "./chatCore/ollamaThink.ts";
 import {
   getStripTypesForProviderModel,
   stripIncompatibleMessageContent,
@@ -1136,6 +1137,8 @@ async function handleChatCoreInner({
   });
   credentials = wireTarget.credentials;
   const { alias, targetFormat, automaticOpenAIResponses } = wireTarget;
+  const thinkTarget = { provider, model: effectiveModel, targetFormat, resolvedThinkingEffort };
+  body = applyOllamaThink(body, endpointPath, thinkTarget);
   if (checkVisionUrls && hasUnsupportedRemoteVisionImages(provider, targetFormat, body)) {
     return createErrorResult(
       HTTP_STATUS.BAD_REQUEST,

@@ -1,0 +1,1 @@
+- **fix(api):** `/api/chat` turns Ollama's `think: false` into the reasoning effort `none` for models that are known to be able to turn thinking off. Before, Claude, Gemini and Responses models never saw it, and Ollama Cloud models kept thinking. ([#25706](https://github.com/cheaper-inference/OmniRoute/pull/25706))
