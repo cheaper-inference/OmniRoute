@@ -3,29 +3,13 @@ export function findBalancedJsonEnd(text: string, startIndex: number): number {
   if (startIndex < 0 || startIndex >= text.length || text[startIndex] !== "{") return -1;
 
   let depth = 0;
-  let inString = false;
-  let escaped = false;
 
   for (let index = startIndex; index < text.length; index += 1) {
     const char = text[index];
 
-    if (inString) {
-      if (escaped) {
-        escaped = false;
-        continue;
-      }
-      if (char === "\\") {
-        escaped = true;
-        continue;
-      }
-      if (char === '"') {
-        inString = false;
-      }
-      continue;
-    }
-
     if (char === '"') {
-      inString = true;
+      index = findStringEnd(text, index);
+      if (index === -1) return -1;
       continue;
     }
 
@@ -40,5 +24,13 @@ export function findBalancedJsonEnd(text: string, startIndex: number): number {
     }
   }
 
+  return -1;
+}
+
+function findStringEnd(text: string, openingQuote: number): number {
+  for (let index = openingQuote + 1; index < text.length; index += 1) {
+    if (text[index] === '"') return index;
+    if (text[index] === "\\") index += 1;
+  }
   return -1;
 }

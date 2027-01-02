@@ -17,3 +17,13 @@ test("balanced JSON boundary rejects invalid starts and incomplete envelopes", (
   assert.equal(findBalancedJsonEnd('{"text": "unterminated }', 0), -1);
   assert.equal(findBalancedJsonEnd('{"nested": {}', 0), -1);
 });
+
+test("balanced JSON boundary distinguishes even and odd runs of backslashes before quotes", () => {
+  for (let count = 0; count <= 4; count += 1) {
+    const prefix = '{"text":"' + "\\".repeat(count);
+    const content = prefix + '"}still quoted"}';
+    const expected = count % 2 === 0 ? prefix.length + 1 : content.length - 1;
+    assert.equal(findBalancedJsonEnd(content, 0), expected);
+  }
+  assert.equal(findBalancedJsonEnd('{"text":"trailing' + "\\", 0), -1);
+});
