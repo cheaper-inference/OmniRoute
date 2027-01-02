@@ -5,27 +5,27 @@ type BetaDraft = {
   provider: {
     list?: () => unknown[];
     get?: (id: string) => unknown;
-    update: (id: string, fn: (p: Record<string, any>) => void) => void;
+    update: (id: string, fn: (p: Record<string, unknown>) => void) => void;
     remove?: () => void;
   };
   model: {
     get?: (...a: string[]) => unknown;
-    update: (pid: string, mid: string, fn: (m: Record<string, any>) => void) => void;
+    update: (pid: string, mid: string, fn: (m: Record<string, unknown>) => void) => void;
     remove?: () => void;
     default?: { get: () => undefined; set: () => void };
   };
 };
 
 interface Captured {
-  models: Map<string, Record<string, any>>;
+  models: Map<string, Record<string, unknown>>;
   draft: BetaDraft;
   warns: string[];
   restore: () => void;
 }
 
 function fakeDraft(): Captured {
-  const providers = new Map<string, Record<string, any>>();
-  const models = new Map<string, Record<string, any>>();
+  const providers = new Map<string, Record<string, unknown>>();
+  const models = new Map<string, Record<string, unknown>>();
   const warns: string[] = [];
   const origWarn = console.warn;
   console.warn = (...args: unknown[]) => {
@@ -34,9 +34,9 @@ function fakeDraft(): Captured {
   const draft = {
     provider: {
       list: () => [],
-      get: (id: string) => providers.get(id) as never,
-      update: (id: string, fn: (p: Record<string, any>) => void) => {
-        const p = (providers.get(id) ?? { id }) as Record<string, any>;
+      get: (id: string) => providers.get(id),
+      update: (id: string, fn: (p: Record<string, unknown>) => void) => {
+        const p = providers.get(id) ?? { id };
         fn(p);
         providers.set(id, p);
       },
@@ -44,9 +44,9 @@ function fakeDraft(): Captured {
     },
     model: {
       get: () => undefined,
-      update: (pid: string, mid: string, fn: (m: Record<string, any>) => void) => {
+      update: (pid: string, mid: string, fn: (m: Record<string, unknown>) => void) => {
         const k = pid + "/" + mid;
-        const m = (models.get(k) ?? { id: mid, providerID: pid }) as Record<string, any>;
+        const m = models.get(k) ?? { id: mid, providerID: pid };
         fn(m);
         models.set(k, m);
       },
@@ -111,9 +111,9 @@ describe("catalog nested combo refs", () => {
       assert.deepEqual(res, { models: 2, combos: 2 });
       const parent = c.models.get("omniroute/Parent");
       assert.ok(parent);
-      assert.equal(parent?.limit.context, 50000);
-      assert.equal(parent?.limit.output, 2000);
-      assert.equal(parent?.capabilities.tools, true);
+      assert.partialDeepStrictEqual(parent.limit, { context: 50000 });
+      assert.partialDeepStrictEqual(parent.limit, { output: 2000 });
+      assert.partialDeepStrictEqual(parent.capabilities, { tools: true });
     } finally {
       c.restore();
     }
@@ -172,7 +172,7 @@ describe("catalog nested combo refs", () => {
       });
       const top = c.models.get("omniroute/Top");
       assert.ok(top);
-      assert.equal(top?.limit.context, 80000);
+      assert.partialDeepStrictEqual(top, { limit: { context: 80000 } });
     } finally {
       c.restore();
     }
