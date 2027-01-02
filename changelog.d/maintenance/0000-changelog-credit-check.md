@@ -1,1 +1,0 @@
-- **chore(release):** `npm run release:reconcile` now ends with a credit check. It prints how many outside pull requests it checked and lists the ones whose changelog entry does not name their author. It changes no entry and blocks nothing.
