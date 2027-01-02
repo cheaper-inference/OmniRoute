@@ -14,7 +14,21 @@ export interface ConnectionRuntimeState {
   updatedAt: string;
 }
 
-function mapRow(row: any): ConnectionRuntimeState {
+interface ConnectionRuntimeRow {
+  connection_id: string;
+  refresh_circuit_streak: number | null;
+  refresh_circuit_until: string | null;
+  refresh_last_fail_at: string | null;
+  warmup_circuit_streak: number | null;
+  warmup_circuit_until: string | null;
+  warmup_last_fail_at: string | null;
+  last_warmup_at: string | null;
+  last_warmup_result: string | null;
+  warmup_tokens_used: number | null;
+  updated_at: string;
+}
+
+function mapRow(row: ConnectionRuntimeRow): ConnectionRuntimeState {
   return {
     connectionId: row.connection_id,
     refreshCircuitStreak: row.refresh_circuit_streak ?? 0,
@@ -33,7 +47,7 @@ function mapRow(row: any): ConnectionRuntimeState {
 export function getConnectionRuntimeState(connectionId: string): ConnectionRuntimeState | null {
   const db = getDbInstance();
   const row = db
-    .prepare("SELECT * FROM connection_runtime_state WHERE connection_id = ?")
+    .prepare<ConnectionRuntimeRow>("SELECT * FROM connection_runtime_state WHERE connection_id = ?")
     .get(connectionId);
   return row ? mapRow(row) : null;
 }
