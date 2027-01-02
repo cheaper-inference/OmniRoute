@@ -5,17 +5,17 @@ import { toSafeMcpErrorMessage } from "../errorMessage.ts";
 import { omniRouteFetch as apiFetch } from "../internalFetch.ts";
 import { resolveProviderId } from "../../../src/shared/constants/providers.ts";
 import { normalizeQuotaResponse } from "../../../src/shared/contracts/quota.ts";
-import { getComboModelProvider, getComboModelString } from "../../../src/lib/combos/steps.ts";
+import {
+  normalizeSpeedModels,
+  toRecord,
+  toString,
+  type JsonRecord,
+  type SpeedModel,
+} from "../coercions.ts";
 import type { AutoRoutingStrategyValue } from "../../../src/shared/constants/routingStrategies.ts";
 import { rankBySpeed, DEFAULT_SPEED_WEIGHTS } from "../../services/autoCombo/speedRanking.ts";
 import type { SpeedCandidate } from "../../services/autoCombo/speedRanking.ts";
 
-type JsonRecord = Record<string, unknown>;
-interface ComboModel {
-  provider: string;
-  model: string;
-  inputCostPer1M: number;
-}
 interface PickFastestModelArgs {
   comboId?: string;
   /** When true, OPEN-circuit candidates are still scored (sorted to the bottom). */
@@ -45,14 +45,8 @@ interface TelemetrySources {
 function isRecord(value: unknown): value is JsonRecord {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
-function toRecord(value: unknown): JsonRecord {
-  return isRecord(value) ? value : {};
-}
 function toArrayOfRecords(value: unknown): JsonRecord[] {
   return Array.isArray(value) ? value.filter(isRecord) : [];
-}
-function toString(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback;
 }
 function toNumber(value: unknown, fallback = 0): number {
   const parsed =
@@ -62,19 +56,6 @@ function toNumber(value: unknown, fallback = 0): number {
         ? Number(value)
         : Number.NaN;
   return Number.isFinite(parsed) ? parsed : fallback;
-}
-function getComboModels(combo: JsonRecord): ComboModel[] {
-  const directModels = Array.isArray(combo.models) ? combo.models : [];
-  const nestedModels = toRecord(combo.data).models;
-  const sourceModels =
-    directModels.length > 0 ? directModels : Array.isArray(nestedModels) ? nestedModels : [];
-  return sourceModels.flatMap((step) => {
-    const provider = getComboModelProvider(step);
-    const model = getComboModelString(step);
-    return provider && model
-      ? [{ provider, model, inputCostPer1M: toNumber(toRecord(step).inputCostPer1M, 3.0) }]
-      : [];
-  });
 }
 function normalizeCombosResponse(raw: unknown): JsonRecord[] {
   if (Array.isArray(raw)) return raw.filter(isRecord);
@@ -149,7 +130,7 @@ function readSpeedMetrics(latency: JsonRecord | undefined) {
   };
 }
 
-function buildCandidate(model: ComboModel, sources: TelemetrySources): SpeedCandidate {
+function buildCandidate(model: SpeedModel, sources: TelemetrySources): SpeedCandidate {
   const provider = resolveProviderId(model.provider);
   const modelId = resolveTelemetryModelId(model.model, provider);
   const cb = sources.breakers.find(
@@ -168,7 +149,7 @@ function buildCandidate(model: ComboModel, sources: TelemetrySources): SpeedCand
         ? Math.max(0, 100 - (q.quotaUsed / q.quotaTotal) * 100)
         : 100,
     quotaTotal: q?.quotaTotal ?? 100,
-    costPer1MTokens: model.inputCostPer1M ?? 0,
+    costPer1MTokens: toNumber(model.inputCostPer1M, 3.0),
   };
 }
 
@@ -178,7 +159,7 @@ function buildSpeedCandidates(
 ): SpeedCandidate[] {
   const speedCandidates: SpeedCandidate[] = [];
   for (const combo of scopedCombos) {
-    for (const model of getComboModels(combo)) {
+    for (const model of normalizeSpeedModels(combo)) {
       if (model.provider && model.model) speedCandidates.push(buildCandidate(model, sources));
     }
   }

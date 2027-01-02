@@ -12,7 +12,7 @@
  * That is a cycle, and it is exactly the edge M-06 (#15468) removed to close
  * graph cycles 193/194 when it moved the internal hop into `internalFetch.ts`.
  *
- * These are pure functions with no imports at all, so both sides can depend on
+ * These pure functions depend only on the canonical combo step readers, so both sides can depend on
  * this module without either side depending on the other. That property is
  * pinned by tests/unit/mcp-server-handler-extraction-15159.test.ts, which fails
  * if this file ever grows an import of `server.ts`.
@@ -116,5 +116,26 @@ export function normalizeComboModels(
       model: modelString || target || toString(modelRecord.model, "unknown"),
       priority: toFiniteNumber(modelRecord.priority, index + 1),
     };
+  });
+}
+
+export interface SpeedModel {
+  provider: string;
+  model: string;
+  inputCostPer1M: unknown;
+}
+
+/** Only directly addressable steps can be ranked against provider telemetry. */
+export function normalizeSpeedModels(combo: JsonRecord): SpeedModel[] {
+  const directModels = Array.isArray(combo.models) ? combo.models : [];
+  const nestedModels = toRecord(combo.data).models;
+  const sourceModels =
+    directModels.length > 0 ? directModels : Array.isArray(nestedModels) ? nestedModels : [];
+  return sourceModels.flatMap((step) => {
+    const provider = getComboModelProvider(step);
+    const model = getComboModelString(step);
+    return provider && model
+      ? [{ provider, model, inputCostPer1M: toRecord(step).inputCostPer1M }]
+      : [];
   });
 }

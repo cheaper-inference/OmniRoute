@@ -47,12 +47,17 @@ function mockApi(
     { providerId: "kilocode", model: "kilocode/vendor/slow" },
     { providerId: "kc", model: "kc/vendor/fast" },
   ],
-  circuitBreakers: unknown[] = []
+  circuitBreakers: unknown[] = [],
+  nestedModels: unknown[] = []
 ) {
   return t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
     switch (new URL(String(input)).pathname) {
       case "/api/combos":
-        return Response.json({ combos: [{ id: "test-combo", name: "test-combo", models }] });
+        return Response.json({
+          combos: [
+            { id: "test-combo", name: "test-combo", models, data: { models: nestedModels } },
+          ],
+        });
       case "/api/monitoring/health":
         return Response.json({ circuitBreakers });
       case "/api/usage/quota":
@@ -69,7 +74,8 @@ function mockApi(
 
 async function pick(args: Parameters<typeof handlePickFastestModel>[0] = {}) {
   const response = await handlePickFastestModel({ comboId: "test-combo", ...args });
-  assert.notEqual(response.isError, true, response.content[0].text);
+  const failed = "isError" in response && response.isError;
+  assert.notEqual(failed, true, response.content[0].text);
   return JSON.parse(response.content[0].text);
 }
 
@@ -138,4 +144,23 @@ test("honors a canonical provider breaker even when the combo uses an alias", as
     { provider: "kilocode", state: "OPEN" },
   ]);
   assert.equal((await pick()).ranked.length, 0);
+});
+
+test("uses nested steps only when the direct list is empty and ignores combo references", async (t) => {
+  mockApi(
+    t,
+    Response.json({ entries: [fast] }),
+    [],
+    [],
+    [null, { type: "combo", comboId: "other" }, "kc/vendor/fast"]
+  );
+  assert.deepEqual(
+    (await pick()).ranked.map(({ model }: { model: string }) => model),
+    ["kc/vendor/fast"]
+  );
+});
+
+test("a direct list takes precedence over nested speed candidates", async (t) => {
+  mockApi(t, Response.json({ entries: [slow, fast] }), ["kc/vendor/slow"], [], ["kc/vendor/fast"]);
+  assert.equal((await pick()).fastest.model, "kc/vendor/slow");
 });
