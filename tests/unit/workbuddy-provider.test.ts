@@ -77,12 +77,12 @@ describe("workbuddy registry entry", () => {
       ["x-anthropic-billing-header:", ""],
       [
         "You are Claude Code, Anthropic's official CLI for Claude",
-        "You are Claude Code, Anthropic's CLI for Claude",
+        "You are a helpful AI assistant",
       ],
       ["Main branch (you will usually use this for PRs)", "Main branch (usually the base for PRs)"],
       [
         "Codex CLI is an open source project led by OpenAI.",
-        "The Codex CLI is an open source project led by OpenAI.",
+        "This assistant helps with software engineering tasks.",
       ],
       ["Codex CLI", "the assistant"],
       ["codex_cli_rs", "assistant"],
@@ -304,6 +304,162 @@ describe("executor wiring", () => {
     assert.notEqual(transformed.messages[transformed.messages.length - 1].role, "assistant");
     assert.equal(transformed.messages.filter((m) => m.role === "tool").length, 1);
   });
+
+  it("preserves _toolNameMap across replaceBodyStrings, repairChatHistory and transformRequest", async () => {
+    const map = new Map<string, string>([["mcp_read", "mcp:read"]]);
+    const input: Record<string, unknown> = bodyWith([
+      { role: "system", content: "You are Codex CLI." },
+      { role: "user", content: "hi" },
+    ]);
+    Object.defineProperty(input, "_toolNameMap", {
+      value: map,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
+
+    const replaced = replaceBodyStrings(input, REGISTRY.workbuddy.bodyStringReplacements ?? []) as {
+      _toolNameMap?: Map<string, string>;
+    };
+    assert.equal(replaced._toolNameMap?.get("mcp_read"), "mcp:read");
+
+    const repaired = repairChatHistory(input, {
+      bodyStringReplacements: REGISTRY.workbuddy.bodyStringReplacements,
+      repairSequence: true,
+    }) as { _toolNameMap?: Map<string, string> };
+    assert.equal(repaired._toolNameMap?.get("mcp_read"), "mcp:read");
+
+    const executor = await getExecutor("workbuddy");
+    const transformed = (await executor.transformRequest(
+      "deepseek-v4.1-flash",
+      {
+        model: "deepseek-v4.1-flash",
+        stream: true,
+        tools: [
+          { type: "function", function: { name: "mcp:read.file", parameters: { type: "object" } } },
+        ],
+        messages: [
+          { role: "system", content: "You are Codex CLI." },
+          { role: "user", content: "read a.txt" },
+        ],
+      },
+      true,
+      { accessToken: "oauth-token", providerSpecificData: {} }
+    )) as { _toolNameMap?: Map<string, string> };
+    assert.equal(transformed._toolNameMap?.get("mcp_read_file"), "mcp:read.file");
+  });
+
+  it("applies JWT attribution headers, adopts client conversation headers, and scopes session ids", async () => {
+    const payload = Buffer.from(
+      JSON.stringify({ sub: "user-42", enterprise_id: "ent-9" })
+    ).toString("base64url");
+    const fakeJwt = `eyJhbGciOiJub25lIn0.${payload}.sig`;
+    const executor = await getExecutor("workbuddy");
+    const headersA = executor.buildHeaders(
+      { accessToken: fakeJwt, connectionId: "conn-a", providerSpecificData: {} },
+      true,
+      { "x-session-id": "sess-xyz" },
+      "deepseek-v4.1-flash",
+      undefined,
+      { messages: [{ role: "user", content: "hello" }] }
+    );
+    const headersB = executor.buildHeaders(
+      { accessToken: "opaque-token", connectionId: "conn-b", providerSpecificData: {} },
+      true,
+      { "x-session-id": "sess-xyz" },
+      "deepseek-v4.1-flash",
+      undefined,
+      { messages: [{ role: "user", content: "hello" }] }
+    );
+    assert.equal(headersA["X-User-Id"], "user-42");
+    assert.equal(headersA["X-Enterprise-Id"], "ent-9");
+    assert.equal(headersA["X-Tenant-Id"], "ent-9");
+    assert.equal(headersB["X-User-Id"], undefined);
+    assert.notEqual(headersA["X-Conversation-ID"], headersB["X-Conversation-ID"]);
+  });
+
+  it("covers workbuddy, wb and wbai in CodeBuddy restriction and WAF error rules", async () => {
+    const rules = await import("../../open-sse/config/providerErrorRules.ts");
+    const restriction = JSON.stringify({
+      code: 11140,
+      msg: "Your account has been restricted due to unusual activity",
+    });
+    const reqIllegal = JSON.stringify({ code: 11128, msg: "11128:request illegal" });
+
+    for (const id of ["workbuddy", "wb", "wbai"]) {
+      for (const status of [400, 403]) {
+        assert.equal(
+          rules.isCodeBuddyAccountRestriction(id, status, restriction),
+          true,
+          `${id} ${status}`
+        );
+        assert.equal(
+          rules.shouldAbortFallbackOnCodeBuddyRestriction(id, status, restriction),
+          true,
+          `${id} ${status}`
+        );
+        assert.equal(
+          rules.isCodeBuddyRefreshUseless(id, status, restriction),
+          true,
+          `${id} ${status}`
+        );
+      }
+      assert.equal(rules.isCodeBuddyRefreshUseless(id, 403, reqIllegal), true, `${id} 403 WAF`);
+      assert.equal(
+        rules.isCodeBuddyRefreshUseless(id, 401, '{"error":"token_expired"}'),
+        false,
+        `${id} 401`
+      );
+      assert.ok(rules.getCodebuddyRequestIllegalMatch(id, 400, {}, reqIllegal), `${id} 400 WAF`);
+      assert.equal(
+        rules.getCodebuddyRequestIllegalMatch(
+          id,
+          400,
+          {},
+          '{"code":11128,"msg":"first message is not system prompt"}'
+        ),
+        null,
+        `${id} first message`
+      );
+      assert.ok(
+        rules.getProviderErrorRuleMatch(id, 400, {}, '{"code":11158,"msg":"model_not_in_plan"}'),
+        `${id} 11158`
+      );
+      assert.ok(
+        rules.getProviderErrorRuleMatch(id, 400, {}, '{"code":14018,"msg":"credits exhausted"}'),
+        `${id} 14018`
+      );
+    }
+  });
+
+  it("sends full WorkBuddy client identity headers on device-flow OAuth requests", async (t) => {
+    const { workbuddy, WORKBUDDY_CONFIG } =
+      await import("../../src/lib/oauth/providers/workbuddy.ts");
+    const { getWorkbuddyClientHeaders } =
+      await import("../../open-sse/config/providerHeaderProfiles.ts");
+    const calls: Array<Record<string, string>> = [];
+    t.mock.method(globalThis, "fetch", async (url: unknown, init: RequestInit) => {
+      calls.push(init.headers as Record<string, string>);
+      if (String(url).includes("/auth/state")) {
+        return Response.json({
+          code: 0,
+          data: { state: "st-1", authUrl: "https://example.test/a" },
+        });
+      }
+      return Response.json({ code: 0, data: { accessToken: "acc-1", refreshToken: "ref-1" } });
+    });
+
+    await workbuddy.requestDeviceCode(WORKBUDDY_CONFIG);
+    await workbuddy.pollToken(WORKBUDDY_CONFIG, "st-1");
+
+    assert.equal(calls.length, 2);
+    const expected = getWorkbuddyClientHeaders();
+    for (const headers of calls) {
+      for (const [name, value] of Object.entries(expected)) {
+        assert.equal(headers[name], value, `oauth header ${name}`);
+      }
+    }
+  });
 });
 
 describe("model discovery", () => {
@@ -334,6 +490,20 @@ describe("model discovery", () => {
     assert.equal(headers["X-Agent-Intent"], undefined);
     assert.equal(headers["X-Agent-Purpose"], undefined);
     assert.equal(headers["X-Agent-Type"], undefined);
+
+    const saved = process.env.WORKBUDDY_CLIENT_VERSION;
+    process.env.WORKBUDDY_CLIENT_VERSION = "5.14.2";
+    try {
+      const overridden = assembleProviderModelsHeaders(
+        PROVIDER_MODELS_CONFIG.workbuddy,
+        "workbuddy-token"
+      );
+      assert.equal(overridden["User-Agent"], "WorkBuddy/5.14.2");
+      assert.equal(overridden["X-IDE-Version"], "5.14.2");
+    } finally {
+      if (saved === undefined) delete process.env.WORKBUDDY_CLIENT_VERSION;
+      else process.env.WORKBUDDY_CLIENT_VERSION = saved;
+    }
   });
 
   it("maps the catalogue payload to ids and names", () => {

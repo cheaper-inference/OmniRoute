@@ -60,18 +60,14 @@ function readUnverifiedJwtClaims(token: string): Record<string, unknown> | null 
   }
 }
 
-export function buildCodeBuddyOAuthHeaders(
-  provider: CodeBuddyGateway,
-  token: string
-): Record<string, string> {
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-    "X-Domain": CODEBUDDY_GATEWAY_HOSTS[provider],
-  };
-  // Attribution only. The gateway verifies the token and owns authorization; existing
-  // connections can also carry opaque OAuth tokens, which add no attribution headers.
+/**
+ * Attribution-only headers decoded from an unverified JWT access token (`sub`, `enterprise_id`).
+ * Returns an empty object for opaque tokens; the gateway verifies the token itself.
+ */
+export function buildJwtAttributionHeaders(token: string): Record<string, string> {
   const claims = readUnverifiedJwtClaims(token);
-  if (!claims) return headers;
+  if (!claims) return {};
+  const headers: Record<string, string> = {};
   const userId = attributionClaim(claims.sub);
   const enterpriseId = attributionClaim(claims.enterprise_id);
   if (userId) headers["X-User-Id"] = userId;
@@ -80,4 +76,15 @@ export function buildCodeBuddyOAuthHeaders(
     headers["X-Tenant-Id"] = enterpriseId;
   }
   return headers;
+}
+
+export function buildCodeBuddyOAuthHeaders(
+  provider: CodeBuddyGateway,
+  token: string
+): Record<string, string> {
+  return {
+    Authorization: `Bearer ${token}`,
+    "X-Domain": CODEBUDDY_GATEWAY_HOSTS[provider],
+    ...buildJwtAttributionHeaders(token),
+  };
 }

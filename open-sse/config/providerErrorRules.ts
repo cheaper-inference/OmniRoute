@@ -471,7 +471,9 @@ function buildAgentrouterRules(): ProviderErrorRule[] {
 // keeps the generic zero-cooldown 400, so the rule matches the text, never the code.
 const CODEBUDDY_INTL_RULE_FAMILY = ["codebuddy-intl", "cbai"];
 const CODEBUDDY_CN_RULE_FAMILY = ["codebuddy-cn", "cbcn"];
-const CODEBUDDY_RULE_FAMILY = new Set([...CODEBUDDY_CN_RULE_FAMILY, ...CODEBUDDY_INTL_RULE_FAMILY]);
+const WORKBUDDY_RULE_FAMILY = ["workbuddy", "wb", "wbai"];
+const CODEBUDDY_INTL_LIKE_FAMILY = [...CODEBUDDY_INTL_RULE_FAMILY, ...WORKBUDDY_RULE_FAMILY];
+const CODEBUDDY_RULE_FAMILY = new Set([...CODEBUDDY_CN_RULE_FAMILY, ...CODEBUDDY_INTL_LIKE_FAMILY]);
 
 const CODEBUDDY_RESTRICTIONS = [
   {
@@ -587,16 +589,16 @@ export function isCodeBuddyIntlRequestIllegal403(
   body: unknown
 ): boolean {
   if (status !== 403 || !provider) return false;
-  if (!CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase())) return false;
+  if (!CODEBUDDY_INTL_LIKE_FAMILY.includes(provider.toLowerCase())) return false;
   const text = (typeof body === "string" ? body : JSON.stringify(body ?? "")).toLowerCase();
   return text.includes("request illegal") && !text.includes("first message is not system prompt");
 }
 
 /**
- * Whether an explicit CodeBuddy account restriction must immediately halt sibling
- * account rotation and combo fallback (all CodeBuddy Intl 400/403 restrictions, plus
- * HTTP 403 restrictions across the full CodeBuddy family; preserves the existing
- * HTTP 400 30-minute API-key cooldown contract on codebuddy-cn).
+ * Whether an explicit CodeBuddy/WorkBuddy account restriction must immediately halt
+ * sibling account rotation and combo fallback (all CodeBuddy Intl & WorkBuddy 400/403
+ * restrictions, plus HTTP 403 restrictions across the full family; preserves the
+ * existing HTTP 400 30-minute API-key cooldown contract on codebuddy-cn).
  */
 export function shouldAbortFallbackOnCodeBuddyRestriction(
   provider: string | null | undefined,
@@ -606,7 +608,7 @@ export function shouldAbortFallbackOnCodeBuddyRestriction(
 ): boolean {
   if (!isCodeBuddyAccountRestriction(provider, status, body, errorCode)) return false;
   if (status === 403) return true;
-  return Boolean(provider && CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase()));
+  return Boolean(provider && CODEBUDDY_INTL_LIKE_FAMILY.includes(provider.toLowerCase()));
 }
 
 /** Whether the provider is in the CodeBuddy family (CN and Intl, with their aliases). */
@@ -685,7 +687,7 @@ export const providerRuleRegistry = new Map<string, ProviderErrorRule[]>([
     id,
     [codeBuddyRestrictionRule],
   ]),
-  ...CODEBUDDY_INTL_RULE_FAMILY.map((id): [string, ProviderErrorRule[]] => [
+  ...CODEBUDDY_INTL_LIKE_FAMILY.map((id): [string, ProviderErrorRule[]] => [
     id,
     [codeBuddyRestrictionRule, ...buildCodebuddyIntlRules()],
   ]),
@@ -1138,7 +1140,7 @@ export function getCodebuddyRequestIllegalMatch(
   headers: Headers | Record<string, string> | null | undefined,
   errorText: unknown
 ): ProviderErrorRuleMatch | null {
-  if (status !== 400 || !provider || !CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase())) {
+  if (status !== 400 || !provider || !CODEBUDDY_INTL_LIKE_FAMILY.includes(provider.toLowerCase())) {
     return null;
   }
   const match = getProviderErrorRuleMatch(provider, status, headers, errorText);

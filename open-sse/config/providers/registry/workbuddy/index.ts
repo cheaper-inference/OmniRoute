@@ -58,12 +58,12 @@ export const workbuddyProvider: RegistryEntry = {
     ["x-anthropic-billing-header:", ""],
     [
       "You are Claude Code, Anthropic's official CLI for Claude",
-      "You are Claude Code, Anthropic's CLI for Claude",
+      "You are a helpful AI assistant",
     ],
     ["Main branch (you will usually use this for PRs)", "Main branch (usually the base for PRs)"],
     [
       "Codex CLI is an open source project led by OpenAI.",
-      "The Codex CLI is an open source project led by OpenAI.",
+      "This assistant helps with software engineering tasks.",
     ],
     ["Codex CLI", "the assistant"],
     ["codex_cli_rs", "assistant"],

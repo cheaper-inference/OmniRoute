@@ -1,3 +1,5 @@
+import { getWorkbuddyClientHeaders } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
+
 /**
  * WorkBuddy (Tencent — www.workbuddy.ai) OAuth configuration.
  *
@@ -36,9 +38,10 @@ export const WORKBUDDY_CONFIG = {
  * carries its own config and its own headers. Reusing the CodeBuddy module would
  * send the state request to copilot.tencent.com and mint a CodeBuddy credential.
  *
- * Header set is the minimum the gateway documents: `X-Product: SaaS` on every
- * route. CodeBuddy's `X-Domain` / `X-No-Authorization` / `X-No-User-Id` family is
- * intentionally absent — those are CodeBuddy-specific and unverified here.
+ * Header set mirrors the chat and discovery identity (`getWorkbuddyClientHeaders()`)
+ * so login, refresh, discovery and chat never advertise conflicting client versions.
+ * CodeBuddy's `X-No-Authorization` / `X-No-User-Id` family is intentionally absent —
+ * those are CodeBuddy-specific and unverified here.
  *
  * The token is one-shot: the first successful poll returns it and a second poll
  * reverts to 11217, so the response must be consumed once and stored.
@@ -79,7 +82,7 @@ export const workbuddy = {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        "X-Product": "SaaS",
+        ...getWorkbuddyClientHeaders(),
       },
       body: JSON.stringify({ platform: config.platform }),
     });
@@ -117,7 +120,7 @@ export const workbuddy = {
       method: "GET",
       headers: {
         Accept: "application/json",
-        "X-Product": "SaaS",
+        ...getWorkbuddyClientHeaders(),
       },
     });
     if (!response.ok) return { ok: false, data: { error: "request_failed" } };
