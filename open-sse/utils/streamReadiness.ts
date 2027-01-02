@@ -844,6 +844,40 @@ function buildSafetyStopReadiness(
   };
 }
 
+const RATE_LIMIT_FRAME = /^(rate_limit|insufficient_quota)/i;
+
+/**
+ * An error-only first frame on a 200 stream that names a rate limit or a spent quota in its
+ * `type` or `code`. It ends as the 429 the same error has as an HTTP answer, so the account
+ * cools down and the combo moves on. Other error frames stay STREAM_EARLY_EOF.
+ */
+function buildRateLimitReadiness(
+  fields: ProviderSafetyInput | null,
+  failure: { reason: string; classificationReason: string; upstreamDiagnostic?: string }
+): Extract<StreamReadinessResult, { ok: false }> | null {
+  const code = [fields?.code, fields?.type].find(
+    (value): value is string => typeof value === "string" && RATE_LIMIT_FRAME.test(value)
+  );
+  if (!code) return null;
+  const { reason, classificationReason, upstreamDiagnostic } = failure;
+  return {
+    ok: false,
+    reason,
+    classificationReason,
+    ...(upstreamDiagnostic ? { upstreamDiagnostic } : {}),
+    code,
+    type: "rate_limit_error",
+    upstreamFailure: true,
+    response: createErrorResponse(
+      HTTP_STATUS.RATE_LIMITED,
+      classificationReason,
+      code,
+      "rate_limit_error",
+      upstreamDiagnostic
+    ),
+  };
+}
+
 export function prependBufferedChunks(
   chunks: Uint8Array[],
   reader: ReadableStreamDefaultReader<Uint8Array>,
@@ -1344,6 +1378,12 @@ export async function ensureStreamReadiness(
             options
           );
         }
+        const rateLimited = buildRateLimitReadiness(readinessState.upstreamErrorFields, {
+          reason,
+          classificationReason,
+          upstreamDiagnostic,
+        });
+        if (rateLimited) return rateLimited;
         options.log?.warn?.(
           "STREAM",
           `${reason} (${options.provider || "provider"}/${options.model || "unknown"})`
