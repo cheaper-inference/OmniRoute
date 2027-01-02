@@ -220,7 +220,21 @@ test("Kiro -> OpenAI: header-only and empty-string tool start frames stream args
     state
   );
 
-  // Tool 3: zero-arg tool left open until messageStopEvent
+  // Tool 3: zero-arg tool closed via stop:true with whitespace-only input
+  const zeroArgWhitespaceStart = convertKiroToOpenAI(
+    { _eventType: "toolUseEvent", toolUseId: "call_zero_ws", name: "healthcheck" },
+    state
+  );
+  const zeroArgWhitespaceEnd = convertKiroToOpenAI(
+    { _eventType: "toolUseEvent", toolUseId: "call_zero_ws", input: "  ", stop: true },
+    state
+  );
+  const zeroArgWhitespaceStray = convertKiroToOpenAI(
+    { _eventType: "toolUseEvent", toolUseId: "call_zero_ws", input: "extra" },
+    state
+  );
+
+  // Tool 4: zero-arg tool left open until messageStopEvent
   const zeroArgFinishStart = convertKiroToOpenAI(
     { _eventType: "toolUseEvent", toolUseId: "call_zero_eof", name: "get_status" },
     state
@@ -245,11 +259,17 @@ test("Kiro -> OpenAI: header-only and empty-string tool start frames stream args
     { index: 2, function: { arguments: "{}" } },
   ]);
 
-  assert.equal(zeroArgFinishStart.choices[0].delta.tool_calls[0].index, 3);
+  assert.equal(zeroArgWhitespaceStart.choices[0].delta.tool_calls[0].index, 3);
+  assert.deepEqual(zeroArgWhitespaceEnd.choices[0].delta.tool_calls, [
+    { index: 3, function: { arguments: "{}" } },
+  ]);
+  assert.equal(zeroArgWhitespaceStray, null);
+
+  assert.equal(zeroArgFinishStart.choices[0].delta.tool_calls[0].index, 4);
   assert.ok(Array.isArray(finishChunks), "finishStream flushes '{}' before terminal chunk");
   assert.equal(finishChunks.length, 2);
   assert.deepEqual(finishChunks[0].choices[0].delta.tool_calls, [
-    { index: 3, function: { arguments: "{}" } },
+    { index: 4, function: { arguments: "{}" } },
   ]);
   assert.equal(finishChunks[1].choices[0].finish_reason, "tool_calls");
 });

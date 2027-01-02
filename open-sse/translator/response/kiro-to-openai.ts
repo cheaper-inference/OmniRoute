@@ -105,6 +105,13 @@ function emitToolArgDelta(state: KiroStreamState, index: number, args: string) {
   });
 }
 
+function flushZeroArgStop(state: KiroStreamState, toolUseId: string, index: number) {
+  markClosedTool(state, toolUseId);
+  if (hasEmittedToolArgs(state, toolUseId)) return null;
+  markEmittedToolArgs(state, toolUseId);
+  return emitToolArgDelta(state, index, "{}");
+}
+
 function emitStringContinuation(
   state: KiroStreamState,
   toolUseId: string,
@@ -112,6 +119,9 @@ function emitStringContinuation(
   delta: string,
   isStop: boolean
 ) {
+  if (isStop && delta.trim().length === 0 && !hasEmittedToolArgs(state, toolUseId)) {
+    return flushZeroArgStop(state, toolUseId, index);
+  }
   if (delta.trim().length > 0) markEmittedToolArgs(state, toolUseId);
   if (isStop) markClosedTool(state, toolUseId);
   return emitToolArgDelta(state, index, delta);
@@ -124,7 +134,6 @@ function emitToolContinuation(
   toolUse: ToolUse
 ) {
   if (isClosedTool(state, toolUseId)) return null;
-  const alreadyEmitted = hasEmittedToolArgs(state, toolUseId);
   const isStop = toolUse.stop === true;
 
   if (typeof toolUse.input === "string" && toolUse.input.length > 0) {
@@ -132,15 +141,11 @@ function emitToolContinuation(
   }
   if (typeof toolUse.input !== "string" && toolUse.input !== undefined && toolUse.input !== null) {
     markClosedTool(state, toolUseId);
-    if (alreadyEmitted) return null;
+    if (hasEmittedToolArgs(state, toolUseId)) return null;
     markEmittedToolArgs(state, toolUseId);
     return emitToolArgDelta(state, index, JSON.stringify(toolUse.input));
   }
-  if (!isStop) return null;
-  markClosedTool(state, toolUseId);
-  if (alreadyEmitted) return null;
-  markEmittedToolArgs(state, toolUseId);
-  return emitToolArgDelta(state, index, "{}");
+  return isStop ? flushZeroArgStop(state, toolUseId, index) : null;
 }
 
 function resolveInitialStringArgs(
