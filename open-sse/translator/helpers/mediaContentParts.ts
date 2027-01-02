@@ -1,4 +1,5 @@
 import { parseBase64DataUrl } from "../../utils/dataUrl.ts";
+import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 
 function mediaData(part: Record<string, unknown>) {
   const inline = part.inlineData ?? part.inline_data;
@@ -41,13 +42,14 @@ export function videoPartToGemini(part: Record<string, unknown>): Record<string,
   const url = typeof raw === "string" ? raw : (raw as { url?: string } | undefined)?.url;
   if (!url) return null;
   const parsed = parseBase64DataUrl(url);
+  const inferred = inferMediaMimeTypeFromUrl(url, "video/mp4");
   return parsed &&
     parsed.mediaType.startsWith("video/") &&
     parsed.mediaType.length > "video/".length
     ? { inlineData: { mimeType: parsed.mediaType, data: parsed.data } }
     : {
         fileData: {
-          mimeType: /\.webm(?:$|[?#])/i.test(url) ? "video/webm" : "video/mp4",
+          mimeType: inferred.startsWith("video/") ? inferred : "video/mp4",
           fileUri: url,
         },
       };
