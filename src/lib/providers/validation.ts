@@ -3,6 +3,7 @@ import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebud
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
+import { MODAL_BASE_URL_REQUIRED } from "@omniroute/open-sse/config/modalBaseUrl.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
 import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
 import {
@@ -480,10 +481,7 @@ async function dispatchProviderValidation({
       if (!baseUrl) {
         return {
           valid: false,
-          error:
-            "Modal requires a Base URL pointing to your OpenAI-compatible Modal app " +
-            "(e.g. https://<workspace>--<app>.modal.run/v1). " +
-            'Fill in the "Base URL override" field.',
+          error: MODAL_BASE_URL_REQUIRED,
         };
       }
       return validateOpenAILikeProvider({

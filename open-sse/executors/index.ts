@@ -74,6 +74,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   nlpcloud: () => import("./nlpcloud.ts").then((m) => new m.NlpCloudExecutor()),
   replicate: () => import("./replicate.ts").then((m) => new m.ReplicateExecutor()),
   cerebrium: () => import("./cerebrium.ts").then((m) => new m.CerebriumExecutor()),
+  modal: () => import("./modal.ts").then((m) => new m.ModalExecutor()),
   inferbase: () => import("./inferbase.ts").then((m) => new m.InferbaseExecutor()),
   jamaibase: () => import("./jamaibase.ts").then((m) => new m.JamaiBaseExecutor()),
   "coze-cn": () => import("./coze-cn.ts").then((m) => new m.CozeCnExecutor()),

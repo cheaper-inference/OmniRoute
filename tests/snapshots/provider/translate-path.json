@@ -6497,10 +6497,7 @@
         "Content-Type": "application/json"
       }
     },
-    "url": {
-      "nonStream": "https://api.modal.ai/v1/chat/completions",
-      "stream": "https://api.modal.ai/v1/chat/completions"
-    }
+    "url": {}
   },
   "modapi": {
     "format": "openai",
