@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TranslationValues } from "next-intl";
 import UsageAnalytics from "@/shared/components/UsageAnalytics";
 import { ApiKeyTable, ProviderTable } from "@/shared/components/analytics/charts";
 import { ModelTable } from "@/shared/components/analytics/ModelTable";
@@ -20,7 +21,7 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
-const mockTranslate = (key: string, values?: Record<string, any>) => {
+const mockTranslate = (key: string, values?: TranslationValues) => {
   if (key === "tokenDisplayCompact") return "Compact";
   if (key === "tokenDisplayExact") return "Exact";
   if (key === "tokenDisplayMode") return "Token Display Mode";
@@ -100,7 +101,7 @@ describe("Analytics Token Display Mode (Compact vs Exact)", () => {
   let root: Root | undefined;
 
   beforeEach(() => {
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.appendChild(container);
     localStorage.clear();
