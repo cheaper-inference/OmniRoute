@@ -44,6 +44,10 @@ async function postPreview(payload: Record<string, unknown>): Promise<PreviewRes
   if (!res.ok) throw new Error(extractApiErrorMessage(data, "Preview failed"));
   return data as PreviewResponse;
 }
+function previewErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "error";
+}
+
 export async function runPreviewBatch(args: RunPreviewArgs): Promise<PreviewBatch> {
   const {
     messages,
@@ -67,8 +71,8 @@ export async function runPreviewBatch(args: RunPreviewArgs): Promise<PreviewBatc
       try {
         const res = await postPreview({ messages, engineId: engine, ...extra });
         return { engine, run: previewToRunModel(res, engine), error: null };
-      } catch (e) {
-        return { engine, run: null, error: e instanceof Error ? e.message : "error" };
+      } catch (error: unknown) {
+        return { engine, run: null, error: previewErrorMessage(error) };
       }
     })
   );
@@ -84,9 +88,9 @@ export async function runPreviewBatch(args: RunPreviewArgs): Promise<PreviewBatc
       diff = res.diff;
       riskGateStats = res.riskGate ?? null;
       heatmapResult = res.heatmap ?? null;
-    } catch (e) {
+    } catch (error: unknown) {
       combined = null;
-      combinedError = e instanceof Error ? e.message : "error";
+      combinedError = previewErrorMessage(error);
     }
   }
   return { lanes, combined, combinedError, diff, riskGate: riskGateStats, heatmap: heatmapResult };
