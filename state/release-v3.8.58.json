@@ -25,7 +25,7 @@
         "labeledAt": "2027-01-02T00:17:02Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2027-01-02T00:20:25.923Z",
     "attempts": 0,
     "bisect": null,
@@ -178,7 +178,8 @@
         "author": "serenity-X",
         "labeledAt": "2027-01-01T23:49:30Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -1984,9 +1985,24 @@
       ],
       "sha": "8ffbdd393beef5bae2f66898f137282751d48d63",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53222454233"
+    },
+    {
+      "at": "2027-01-02T00:51:38.623Z",
+      "type": "checks-green",
+      "batchId": "b33",
+      "prs": [
+        25490,
+        25536
+      ],
+      "sha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53225528843"
     }
   ],
-  "updatedAt": "2027-01-02T00:46:18.247Z",
+  "updatedAt": "2027-01-02T00:52:11.443Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T00:46:13.287Z"
+  "lastFullReadAt": "2027-01-02T00:46:13.287Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2027-01-02T00:52:11.442Z"
+  }
 }
