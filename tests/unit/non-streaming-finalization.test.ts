@@ -217,3 +217,32 @@ test("finalizeToolLoopError delegates through finalization plan and deps", async
   assert.equal(attemptLogged, true);
   assert.equal(pendingTracked, true);
 });
+
+test("tool-loop cleanup forwards the exact pending identity once without metadata", async () => {
+  const loop: ServerOwnedToolLoopResult = {
+    kind: "error",
+    errorResult: errorResult(),
+    cumulativeUsage: usage(),
+    totalCostUsd: 0,
+    receipts: [],
+    followUps: 0,
+    termination: "provider_error",
+  };
+  for (const pendingRequestId of [{ detailRef: null }, "legacy-id", undefined]) {
+    const calls: unknown[][] = [];
+    await finalizeToolLoopError({
+      loop,
+      model: "gpt-4o",
+      provider: "openai",
+      connectionId: "conn-1",
+      pendingRequestId,
+      persistFailureUsage: () => {},
+      persistAttemptLogs: () => {},
+      trackPendingRequest: (...args) => {
+        calls.push(args);
+      },
+    });
+    assert.deepEqual(calls, [["gpt-4o", "openai", "conn-1", false, undefined, pendingRequestId]]);
+    assert.strictEqual(calls[0][5], pendingRequestId);
+  }
+});
