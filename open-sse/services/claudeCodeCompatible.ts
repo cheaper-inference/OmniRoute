@@ -698,6 +698,16 @@ function containsDefaultSystemSkeleton(blocks: Array<Record<string, unknown>>) {
   );
 }
 
+function parseToolArguments(value: unknown): unknown {
+  if (typeof value !== "string") return readRecord(value) ?? {};
+  if (!value.trim()) return {};
+  try {
+    return JSON.parse(value);
+  } catch {
+    return {};
+  }
+}
+
 // #15229: OpenAI tool loops carry the assistant's calls as `tool_calls` and the
 // results as `role:"tool"` messages. The CC bridge used to drop both, so the
 // upstream re-saw turn 1 on every turn and the loop never converged (silent
@@ -713,17 +723,7 @@ function collectToolUseBlocks(message: MessageLike | null | undefined) {
     if (!fn) continue;
     const name = toNonEmptyString(fn.name);
     if (!name) continue;
-    let input: unknown = {};
-    const rawArguments = fn.arguments;
-    if (typeof rawArguments === "string" && rawArguments.trim()) {
-      try {
-        input = JSON.parse(rawArguments);
-      } catch {
-        input = {};
-      }
-    } else if (readRecord(rawArguments)) {
-      input = rawArguments;
-    }
+    const input = parseToolArguments(fn.arguments);
     blocks.push({
       type: "tool_use",
       id: sanitizeToolId(typeof record.id === "string" ? record.id : String(record.id ?? "")),
