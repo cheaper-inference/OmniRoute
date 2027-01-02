@@ -7,9 +7,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { requireJsonContentType } = await import(
-  "../../src/shared/middleware/requireJsonContentType.ts"
-);
+const { requireJsonContentType } =
+  await import("../../src/shared/middleware/requireJsonContentType.ts");
 
 function makeRequest(method: string, contentType: string | null): Request {
   const headers = new Headers();
@@ -21,19 +20,33 @@ function makeRequest(method: string, contentType: string | null): Request {
   });
 }
 
+async function assertMediaTypeError(response: Response) {
+  assert.equal(response.headers.get("Content-Type"), "application/json");
+  const body: unknown = await response.json();
+  assert.partialDeepStrictEqual(body, {
+    error: {
+      code: "unsupported_media_type",
+      type: "invalid_request_error",
+      message: "Content-Type must be application/json",
+    },
+  });
+}
+
 test("returns 415 for text/plain on POST", async () => {
   const rejection = requireJsonContentType(makeRequest("POST", "text/plain"));
-  assert.ok(rejection, "expected a rejection Response");
+  assert.ok(rejection);
   assert.equal(rejection.status, 415);
-  const body = await rejection.json();
-  assert.equal(body.error.code, "unsupported_media_type");
-  assert.equal(body.error.type, "invalid_request_error");
+  await assertMediaTypeError(rejection);
 });
 
 test("returns 415 when Content-Type header is missing on POST", async () => {
-  const rejection = requireJsonContentType(makeRequest("POST", null));
-  assert.ok(rejection, "missing content-type must be rejected");
+  const request = makeRequest("POST", null);
+  // Request adds text/plain automatically for a string body.
+  request.headers.delete("content-type");
+  const rejection = requireJsonContentType(request);
+  assert.ok(rejection);
   assert.equal(rejection.status, 415);
+  await assertMediaTypeError(rejection);
 });
 
 test("returns 415 for application/x-www-form-urlencoded on POST", async () => {
@@ -42,6 +55,7 @@ test("returns 415 for application/x-www-form-urlencoded on POST", async () => {
   );
   assert.ok(rejection);
   assert.equal(rejection.status, 415);
+  await assertMediaTypeError(rejection);
 });
 
 test("admits application/json", () => {
@@ -71,14 +85,16 @@ test("does not touch OPTIONS preflight", () => {
   assert.equal(requireJsonContentType(makeRequest("OPTIONS", null)), null);
 });
 
-test("guards PUT and PATCH the same as POST", () => {
-  const putRejection = requireJsonContentType(makeRequest("PUT", "text/plain"));
-  assert.ok(putRejection);
-  assert.equal(putRejection.status, 415);
+test("guards PUT and PATCH the same as POST", async () => {
+  const put = requireJsonContentType(makeRequest("PUT", "text/plain"));
+  assert.ok(put);
+  assert.equal(put.status, 415);
+  await assertMediaTypeError(put);
 
-  const patchRejection = requireJsonContentType(makeRequest("PATCH", "text/plain"));
-  assert.ok(patchRejection);
-  assert.equal(patchRejection.status, 415);
+  const patch = requireJsonContentType(makeRequest("PATCH", "text/plain"));
+  assert.ok(patch);
+  assert.equal(patch.status, 415);
+  await assertMediaTypeError(patch);
 });
 
 test("rejection carries CORS + JSON headers", () => {
