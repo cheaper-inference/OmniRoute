@@ -3,7 +3,7 @@
  * providers: Studio (`mistral`) and Vibe CLI (`mistral-vibe`). Zero imports so
  * any layer can depend on this leaf without risking import cycles.
  */
-export function isMistralProvider(provider: string | null | undefined): boolean {
+export function isMistralProvider(provider: unknown): boolean {
   return provider === "mistral" || provider === "mistral-vibe";
 }
 

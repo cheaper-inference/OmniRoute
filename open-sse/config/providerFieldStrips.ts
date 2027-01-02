@@ -57,6 +57,14 @@ function parseJsonObject(bodyText: string): Record<string, unknown> | null {
   }
 }
 
+function extractErrorMessage(
+  record: Record<string, unknown>,
+  err: Record<string, unknown>
+): string {
+  if (typeof err.message === "string") return err.message;
+  return typeof record.message === "string" ? record.message : "";
+}
+
 // Mistral 400s when a reasoning-controlled model receives a non-default sampling param:
 //   "temperature is controlled by reasoning_effort for this model; omit it or use 1.0."
 // Checked BEFORE KNOWN_OFFENDING_FIELDS so `reasoning_effort` inside that message is not matched.
@@ -71,13 +79,8 @@ function findMistralSamplingRefusal(bodyText: string): string | null {
   if (!record) return null;
   const err = asObject(record.error) ?? record;
   if (String(err.code ?? record.code ?? "") !== "3051") return null;
-  const message =
-    typeof err.message === "string"
-      ? err.message
-      : typeof record.message === "string"
-        ? record.message
-        : "";
-  const candidate = `${typeof err.param === "string" ? err.param : ""} ${message}`;
+  const param = typeof err.param === "string" ? err.param : "";
+  const candidate = `${param} ${extractErrorMessage(record, err)}`;
   return /\b(temperature|top_p)\b/i.exec(candidate)?.[1]?.toLowerCase() ?? null;
 }
 
@@ -278,16 +281,22 @@ function detectFlatJsonRejectedTopLevelField(
   ) {
     return null;
   }
-  const message =
-    typeof err.message === "string"
-      ? err.message
-      : typeof record.message === "string"
-        ? record.message
-        : "";
+  const message = extractErrorMessage(record, err);
   return FLAT_EXTRA_FIELD_RE.test(message) ||
     (DROPPABLE_ON_ENUM_ERROR.has(param) && FLAT_ENUM_ERROR_RE.test(message))
     ? param
     : null;
+}
+
+function extractPydanticTopLevelField(item: { type?: unknown; loc?: unknown }): string | null {
+  if (!item || !Array.isArray(item.loc) || item.loc.length !== 2 || item.loc[0] !== "body") {
+    return null;
+  }
+  const name = item.loc[1];
+  if (!isDroppableTopLevelName(name)) return null;
+  const isEnumDrop =
+    (item.type === "enum" || item.type === "literal_error") && DROPPABLE_ON_ENUM_ERROR.has(name);
+  return item.type === "extra_forbidden" || isEnumDrop ? name : null;
 }
 
 /**
@@ -305,18 +314,8 @@ export function detectRejectedTopLevelFields(
   const detail = pydanticDetail(bodyText);
   if (detail.length > 0) {
     for (const item of detail) {
-      if (!item || !Array.isArray(item.loc) || item.loc.length !== 2 || item.loc[0] !== "body") {
-        continue;
-      }
-      const name = item.loc[1];
-      if (!isDroppableTopLevelName(name)) continue;
-      if (
-        item.type === "extra_forbidden" ||
-        ((item.type === "enum" || item.type === "literal_error") &&
-          DROPPABLE_ON_ENUM_ERROR.has(name))
-      ) {
-        fields.add(name);
-      }
+      const name = extractPydanticTopLevelField(item);
+      if (name) fields.add(name);
     }
     return [...fields];
   }

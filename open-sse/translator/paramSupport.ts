@@ -383,17 +383,14 @@ const MISTRAL_MAX_TEMPERATURE = 1.5;
 const MISTRAL_REASONING_CONTROLLED_SAMPLING_MODEL =
   /^(?:mistral-5-(?:flash|nano)|mistral-large-4)/i;
 
-function applyMistralChatNormalization(body: Record<string, unknown>, model: string): void {
-  if (!Array.isArray(body.messages)) return;
-  renameIfAbsent(body, "seed", "random_seed");
-  renameIfAbsent(body, "max_completion_tokens", "max_tokens");
+function foldMistralReasoning(body: Record<string, unknown>, model: string): void {
   if (Object.hasOwn(body, "reasoning")) {
     const r =
       body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
         ? (body.reasoning as Record<string, unknown>)
         : null;
     if (
-      body.reasoning_effort === undefined &&
+      body.reasoning_effort == null &&
       r?.enabled !== false &&
       typeof r?.effort === "string" &&
       !isMistralDisabledEffort(model, r.effort)
@@ -403,7 +400,9 @@ function applyMistralChatNormalization(body: Record<string, unknown>, model: str
     delete body.reasoning;
   }
   if (isMistralDisabledEffort(model, body.reasoning_effort)) delete body.reasoning_effort;
-  for (const key of MISTRAL_CHAT_DROP_FIELDS) delete body[key];
+}
+
+function normalizeMistralSampling(body: Record<string, unknown>, model: string): void {
   if (MISTRAL_REASONING_CONTROLLED_SAMPLING_MODEL.test(model.slice(model.lastIndexOf("/") + 1))) {
     if (body.temperature !== undefined && body.temperature !== 1) delete body.temperature;
     if (body.top_p !== undefined) delete body.top_p;
@@ -411,14 +410,26 @@ function applyMistralChatNormalization(body: Record<string, unknown>, model: str
   if (typeof body.temperature === "number" && body.temperature > MISTRAL_MAX_TEMPERATURE) {
     body.temperature = MISTRAL_MAX_TEMPERATURE;
   }
-  if (body.service_tier !== undefined) {
-    const tier = typeof body.service_tier === "string" ? body.service_tier.toLowerCase() : "";
-    const mapped = Object.hasOwn(MISTRAL_SERVICE_TIER_MAP, tier)
-      ? MISTRAL_SERVICE_TIER_MAP[tier]
-      : undefined;
-    if (mapped) body.service_tier = mapped;
-    else delete body.service_tier;
-  }
+}
+
+function normalizeMistralServiceTier(body: Record<string, unknown>): void {
+  if (body.service_tier === undefined) return;
+  const tier = typeof body.service_tier === "string" ? body.service_tier.toLowerCase() : "";
+  const mapped = Object.hasOwn(MISTRAL_SERVICE_TIER_MAP, tier)
+    ? MISTRAL_SERVICE_TIER_MAP[tier]
+    : undefined;
+  if (mapped) body.service_tier = mapped;
+  else delete body.service_tier;
+}
+
+function applyMistralChatNormalization(body: Record<string, unknown>, model: string): void {
+  if (!Array.isArray(body.messages)) return;
+  renameIfAbsent(body, "seed", "random_seed");
+  renameIfAbsent(body, "max_completion_tokens", "max_tokens");
+  foldMistralReasoning(body, model);
+  for (const key of MISTRAL_CHAT_DROP_FIELDS) delete body[key];
+  normalizeMistralSampling(body, model);
+  normalizeMistralServiceTier(body);
   body.messages = stripMessageFields(body.messages, ["extra_content"]);
 }
 

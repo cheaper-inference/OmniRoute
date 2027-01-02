@@ -180,6 +180,15 @@ export function stripGpt5ReasoningWhenTools<T extends Record<string, unknown>>(
   return next as T;
 }
 
+function resolveFoldedReasoningEffort(next: JsonRecord, isMistral: boolean): string | null {
+  const reasoning = asRecord(next.reasoning);
+  const nestedEffort = isMistral && reasoning?.enabled === false ? undefined : reasoning?.effort;
+  const effort = next.reasoning_effort ?? nestedEffort;
+  if (typeof effort !== "string") return null;
+  const model = typeof next.model === "string" ? next.model : undefined;
+  return isMistral && isMistralDisabledEffort(model, effort) ? null : effort;
+}
+
 /**
  * `reasoning` is the Responses envelope: raw api.openai.com and Mistral Chat Completions
  * only document `reasoning_effort` and reject `reasoning` (HTTP 400/422, #18912).
@@ -192,22 +201,21 @@ export function foldReasoningForOpenAIChat<T extends Record<string, unknown>>(
   provider: string | null | undefined,
   targetFormat: string | null | undefined
 ): T {
-  if ((provider !== "openai" && !isMistralProvider(provider)) || targetFormat !== FORMATS.OPENAI) {
+  const isMistral = isMistralProvider(provider);
+  if ((provider !== "openai" && !isMistral) || targetFormat !== FORMATS.OPENAI) {
     return body;
   }
   const record = asRecord(body);
   if (!record || !Object.hasOwn(record, "reasoning")) return body;
 
   const next: JsonRecord = { ...record };
-  const reasoning = asRecord(next.reasoning);
-  const model = typeof next.model === "string" ? next.model : undefined;
-  const isMistral = isMistralProvider(provider);
-  const effort =
-    next.reasoning_effort ??
-    (isMistral && reasoning?.enabled === false ? undefined : reasoning?.effort);
-  if (typeof effort === "string" && !(isMistral && isMistralDisabledEffort(model, effort))) {
+  const effort = resolveFoldedReasoningEffort(next, isMistral);
+  if (effort !== null) {
     next.reasoning_effort = effort;
-  } else if (isMistral && isMistralDisabledEffort(model, next.reasoning_effort)) {
+  } else if (
+    isMistral &&
+    isMistralDisabledEffort(next.model as string | undefined, next.reasoning_effort)
+  ) {
     delete next.reasoning_effort;
   }
   delete next.reasoning;

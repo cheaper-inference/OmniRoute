@@ -8,9 +8,14 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-mistral-vibe-norm-")
 process.env.DATA_DIR = dataDir;
 
 const core = await import("../../src/lib/db/core.ts");
+const { getModelNormalizeToolCallId } = await import("../../src/lib/db/models.ts");
+const { effectiveNormalizeForProtocol } =
+  await import("../../src/app/(dashboard)/dashboard/providers/[id]/providerPageHelpers.ts");
 const { getParamFilterConfig, setParamFilterConfig } =
   await import("../../src/lib/db/paramFilters.ts");
 const { stripUnsupportedParams } = await import("../../open-sse/translator/paramSupport.ts");
+const { openaiToOpenAIResponsesRequest } =
+  await import("../../open-sse/translator/request/openai-responses/toResponses.ts");
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const { sanitizeReasoningEffortForProvider } =
   await import("../../open-sse/executors/base/reasoningEffort.ts");
@@ -881,5 +886,57 @@ test("HTTP 400 flat/nested unsupported-parameter envelopes preserve auto-learn p
   assert.ok(
     learned.includes("temperature"),
     "HTTP 400 generic temperature must persist temperature"
+  );
+});
+
+test("mistral-vibe parity: null reasoning_effort folds reasoning.effort, Responses stays effort-only, and default tool_call ID normalization is enabled", () => {
+  // 1. reasoning_effort: null treated as unset when folding reasoning.effort
+  const withNull: Record<string, unknown> = {
+    model: "mistral-large-4",
+    messages: [{ role: "user", content: "hi" }],
+    reasoning_effort: null,
+    reasoning: { effort: "high" },
+  };
+  stripUnsupportedParams("mistral-vibe", "mistral-large-4", withNull);
+  assert.equal(withNull.reasoning_effort, "high");
+  assert.equal("reasoning" in withNull, false);
+
+  // Non-null reasoning_effort still wins over reasoning.effort
+  const withExplicit: Record<string, unknown> = {
+    model: "mistral-large-4",
+    messages: [{ role: "user", content: "hi" }],
+    reasoning_effort: "low",
+    reasoning: { effort: "high" },
+  };
+  stripUnsupportedParams("mistral-vibe", "mistral-large-4", withExplicit);
+  assert.equal(withExplicit.reasoning_effort, "low");
+  assert.equal("reasoning" in withExplicit, false);
+
+  // 2. Chat -> Responses translation for mistral-vibe keeps effort-only reasoning (no summary/include)
+  const translated = openaiToOpenAIResponsesRequest(
+    "labs-leanstral-1-5-1",
+    {
+      model: "labs-leanstral-1-5-1",
+      messages: [{ role: "user", content: "hi" }],
+      reasoning_effort: "high",
+      stream: false,
+    },
+    false,
+    { _provider: "mistral-vibe" }
+  ) as Record<string, unknown>;
+  assert.deepEqual(translated.reasoning, { effort: "high" });
+  assert.equal("include" in translated, false);
+
+  // 3. Default tool-call ID normalization matches mistral in both DB query and dashboard helper
+  assert.equal(getModelNormalizeToolCallId("mistral-vibe", "mistral-large-4"), true);
+  assert.equal(
+    effectiveNormalizeForProtocol(
+      "mistral-large-4",
+      "openai",
+      new Map(),
+      new Map(),
+      "mistral-vibe"
+    ),
+    true
   );
 });
