@@ -421,7 +421,9 @@ export async function calculateCostDetailed(
 
   // Short-circuit before any pricing DB lookup when an exact, provider-reported
   // cost is present (xAI ticks or OpenRouter's USD cost — see extractExactCostUsd).
-  const exactCostUsd = extractExactCostUsd(tokens);
+  const reportedCostUsd = extractExactCostUsd(tokens);
+  const exactCostUsd =
+    reportedCostUsd === 0 && isFlatRateProvider(provider) ? null : reportedCostUsd;
   if (exactCostUsd !== null) return { costUsd: exactCostUsd, priced: true };
 
   try {
