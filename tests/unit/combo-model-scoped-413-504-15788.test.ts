@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
+
+const modelRequest = z.object({ model: z.string() });
+const chatResponse = z.object({
+  choices: z.array(z.object({ message: z.object({ content: z.string() }) })).nonempty(),
+});
 
 const harness = await createChatPipelineHarness("model-failure-15788");
 const {
@@ -61,8 +67,8 @@ for (const strategy of ["priority", "round-robin"]) {
           models: ["openai/o3-mini", "openai/gpt-4.1-mini", "groq/llama-3.3-70b-versatile"],
         });
         const calls: string[] = [];
-        globalThis.fetch = async (_url, init = {}) => {
-          const sent = JSON.parse(String(init.body ?? "{}")) as { model: string };
+        globalThis.fetch = async (_url: unknown, init: RequestInit = {}) => {
+          const sent = modelRequest.parse(JSON.parse(String(init.body ?? "{}")));
           calls.push(sent.model);
           if (sent.model !== "o3-mini") return buildOpenAIResponse(`served ${sent.model}`);
           const message =
@@ -83,7 +89,7 @@ for (const strategy of ["priority", "round-robin"]) {
             body: { model: name, stream: false, messages: [{ role: "user", content: "hello" }] },
           })
         );
-        const body = await response.json();
+        const body = chatResponse.parse(await response.json());
         assert.equal(response.status, 200);
         assert.equal(calls[0], "o3-mini");
         assert.equal(calls.includes("gpt-4.1-mini"), scoped, `dispatches: ${calls}`);
