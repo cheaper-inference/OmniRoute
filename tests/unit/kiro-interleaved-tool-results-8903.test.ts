@@ -1,3 +1,4 @@
+import { z } from "zod";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -9,7 +10,52 @@ const CREDENTIALS = {
   region: "us-east-1",
 };
 
-const PARALLEL_TOOL_CALLS = {
+type Message =
+  | { role: "user"; content: string }
+  | { role: "tool"; tool_call_id: string; content: string | { type: "text"; text: string }[] }
+  | {
+      role: "assistant";
+      content: string | null;
+      tool_calls?: {
+        id: string;
+        type: "function";
+        function: { name: string; arguments: string };
+      }[];
+    };
+
+const userMessage = z.object({
+  content: z.string().nullish(),
+  userInputMessageContext: z
+    .object({
+      toolResults: z.array(z.object({ toolUseId: z.string() })).optional(),
+    })
+    .optional(),
+});
+const assistantMessage = z.object({
+  content: z.string().nullish(),
+  toolUses: z
+    .array(
+      z.union([
+        z.object({ toolUseId: z.string() }).transform((use) => use.toolUseId),
+        z.object({ id: z.string() }).transform((use) => use.id),
+      ])
+    )
+    .optional(),
+});
+const conversation = z.object({
+  history: z
+    .array(
+      z.object({
+        userInputMessage: userMessage.optional(),
+        assistantResponseMessage: assistantMessage.optional(),
+      })
+    )
+    .default([]),
+  currentMessage: z.object({ userInputMessage: userMessage }),
+});
+type Conversation = z.infer<typeof conversation>;
+
+const PARALLEL_TOOL_CALLS: Message = {
   role: "assistant",
   content: null,
   tool_calls: [
@@ -18,13 +64,14 @@ const PARALLEL_TOOL_CALLS = {
   ],
 };
 
-function build(messages) {
-  return buildKiroPayload(
+function build(messages: Message[]) {
+  const payload: unknown = buildKiroPayload(
     "claude-sonnet-4.5",
     { model: "claude-sonnet-4.5", messages },
     false,
     CREDENTIALS
   );
+  return z.object({ conversationState: conversation }).parse(payload).conversationState;
 }
 
 /**
@@ -35,30 +82,22 @@ function build(messages) {
  * that are never answered ("Expected toolResult blocks"), so these two sets
  * must match.
  */
-function collectToolIds(payload) {
-  const history = payload?.conversationState?.history ?? [];
-  const advertised = [];
-  const answered = [];
-
-  for (const entry of history) {
-    const toolUses = entry?.assistantResponseMessage?.toolUses;
-    if (Array.isArray(toolUses)) {
-      for (const use of toolUses) advertised.push(use.toolUseId ?? use.id);
-    }
-    const toolResults = entry?.userInputMessage?.userInputMessageContext?.toolResults;
-    if (Array.isArray(toolResults)) {
-      for (const result of toolResults) answered.push(result.toolUseId);
-    }
-  }
-
-  const currentResults =
-    payload?.conversationState?.currentMessage?.userInputMessage?.userInputMessageContext
-      ?.toolResults;
-  if (Array.isArray(currentResults)) {
-    for (const result of currentResults) answered.push(result.toolUseId);
-  }
-
+function collectToolIds({ history, currentMessage }: Conversation) {
+  const advertised = history.flatMap((entry) => entry.assistantResponseMessage?.toolUses ?? []);
+  const answered = [...history, currentMessage].flatMap((entry) =>
+    (entry.userInputMessage?.userInputMessageContext?.toolResults ?? []).map(
+      (result) => result.toolUseId
+    )
+  );
   return { advertised, answered };
+}
+
+interface Turn {
+  role: "user" | "assistant";
+  content: string;
+  current?: boolean;
+  toolResults?: string[];
+  toolUses?: string[];
 }
 
 /**
@@ -68,9 +107,8 @@ function collectToolIds(payload) {
  * toolUseId paired and still silently delete assistant prose or reorder turns.
  * These tests assert content and order too.
  */
-function collectTurns(payload) {
-  const history = payload?.conversationState?.history ?? [];
-  const turns = history.map((entry) => {
+function collectTurns({ history, currentMessage }: Conversation) {
+  const turns = history.map<Turn>((entry) => {
     if (entry?.userInputMessage) {
       return {
         role: "user",
@@ -83,11 +121,11 @@ function collectTurns(payload) {
     return {
       role: "assistant",
       content: String(entry?.assistantResponseMessage?.content ?? ""),
-      toolUses: (entry?.assistantResponseMessage?.toolUses ?? []).map((u) => u.toolUseId ?? u.id),
+      toolUses: entry.assistantResponseMessage?.toolUses ?? [],
     };
   });
 
-  const current = payload?.conversationState?.currentMessage?.userInputMessage;
+  const current = currentMessage.userInputMessage;
   if (current) {
     turns.push({
       role: "user",
@@ -100,7 +138,7 @@ function collectTurns(payload) {
   return turns;
 }
 
-function assistantContents(turns) {
+function assistantContents(turns: Turn[]) {
   return turns.filter((t) => t.role === "assistant").map((t) => t.content);
 }
 
@@ -280,7 +318,7 @@ test("kiro #8903 probe B: deferred assistant text survives AND the tool batch st
 
   // 1. grouping: both results answered from a single turn
   const batchTurn = turns.find((t) => (t.toolResults ?? []).length > 0);
-  assert.ok(batchTurn, "a turn carrying toolResults must exist");
+  assert.ok(batchTurn?.toolResults, "a turn carrying toolResults must exist");
   assert.deepEqual(
     [...batchTurn.toolResults].sort(),
     ["call_A", "call_B"],
