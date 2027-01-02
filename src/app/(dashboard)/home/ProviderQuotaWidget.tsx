@@ -7,19 +7,29 @@ import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import Card from "@/shared/components/Card";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import { useNotificationStore } from "@/store/notificationStore";
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import QuotaMiniBar from "../dashboard/usage/components/ProviderLimits/QuotaMiniBar";
+import {
+  antigravityGroupVisibilityRow,
+  antigravityQuotaBelongsToGroup,
+  resolveAntigravityQuotaGroups,
+} from "../dashboard/usage/components/ProviderLimits/AntigravityQuotaGroups";
 import { PROVIDER_LABEL } from "../dashboard/usage/components/ProviderLimits/constants";
 import { translateUsageOrFallback } from "../dashboard/usage/components/ProviderLimits/i18nFallback";
+import { QuotaCreditRow } from "../dashboard/usage/components/ProviderLimits/parts/QuotaCardExpanded";
 import { parseQuotaData } from "../dashboard/usage/components/ProviderLimits/quotaParsing";
+import { useQuotaVisibility } from "../dashboard/usage/components/ProviderLimits/useQuotaVisibility";
 import {
   ConnectionsAuthError,
   fetchDashboardConnections,
 } from "../dashboard/usage/components/ProviderLimits/fetchConnections";
 import {
+  filterQuotasByVisibility,
   formatCountdown,
   formatQuotaLabel,
   getBarColor,
+  getHiddenQuotaRows,
   getQuotaRemainingPercentage,
 } from "../dashboard/usage/components/ProviderLimits/utils";
 
@@ -44,11 +54,22 @@ interface ProviderQuotaWidgetProps {
 
 function formatUpdatedAt(updatedAt: number | null): string | null {
   if (!updatedAt) return null;
-  return new Date(updatedAt).toLocaleTimeString([], {
+  const date = new Date(updatedAt);
+  const isToday = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString([], {
+    ...(isToday ? {} : { month: "short", day: "numeric" }),
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   });
+}
+
+/** Oldest stored reading among the accounts on the card, which covers all of them. */
+function oldestReadingAt(connections: Connection[], caches: QuotaData): number | null {
+  const times = connections
+    .map(({ id }) => Date.parse(caches[id]?.fetchedAt ?? ""))
+    .filter(Number.isFinite);
+  return times.length > 0 ? Math.min(...times) : null;
 }
 
 function formatAutoRefreshCountdown(ms: number): string {
@@ -56,6 +77,31 @@ function formatAutoRefreshCountdown(ms: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+/** Splits the quota rows of an account by what its operator hid on the Usage page. */
+function splitQuotaRows({ id, provider }: Connection, cache: any) {
+  const scope = { connectionId: id, provider };
+  const rows = parseQuotaData(provider, cache);
+  // Usage hides Antigravity by model group, and this card lists the rows of each group.
+  const hiddenGroups = (
+    provider === "antigravity" || provider === "agy"
+      ? resolveAntigravityQuotaGroups(cache?.quotaGroups, rows)
+      : []
+  ).filter(
+    (group) =>
+      getHiddenQuotaRows(scope, [antigravityGroupVisibilityRow(group)], cache?.quotaVisibility)
+        .length > 0
+  );
+  return {
+    visibleRows: filterQuotasByVisibility(scope, rows, cache?.quotaVisibility).filter(
+      (row) => !hiddenGroups.some((group) => antigravityQuotaBelongsToGroup(row, group))
+    ),
+    hiddenRows: [
+      ...getHiddenQuotaRows(scope, rows, cache?.quotaVisibility),
+      ...hiddenGroups.map(antigravityGroupVisibilityRow),
+    ],
+  };
 }
 
 function RefreshGlyph({ refreshing, scheduled }: { refreshing: boolean; scheduled: boolean }) {
@@ -70,7 +116,9 @@ function QuotaRow({ quota }: { quota: any }) {
   const label = quota.displayName || formatQuotaLabel(quota.name) || quota.name;
   const reset = formatCountdown(quota.resetAt);
 
-  if (quota.isCredits || quota.isResetCredits) {
+  if (quota.isCredits) return <QuotaCreditRow quota={quota} />;
+
+  if (quota.isResetCredits) {
     const amount = Number(quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
       maximumFractionDigits: 2,
     });
@@ -111,9 +159,9 @@ function QuotaRow({ quota }: { quota: any }) {
 function ConnectionQuotas({ connection, cache }: { connection: Connection; cache: any }) {
   const t = useTranslations("usage");
   const [showOptional, setShowOptional] = useState(false);
-  const quotas = useMemo(
-    () => parseQuotaData(connection.provider, cache),
-    [cache, connection.provider]
+  const { visibleRows: quotas, hiddenRows } = useMemo(
+    () => splitQuotaRows(connection, cache),
+    [cache, connection]
   );
   const primaryQuotas = quotas.slice(0, PRIMARY_QUOTA_COUNT);
   const optionalQuotas = quotas.slice(PRIMARY_QUOTA_COUNT);
@@ -124,7 +172,12 @@ function ConnectionQuotas({ connection, cache }: { connection: Connection; cache
       {accountLabel && <p className="mb-1 text-xs text-text-muted truncate">{accountLabel}</p>}
       {quotas.length === 0 ? (
         <p className="py-1.5 text-xs italic text-text-muted">
-          {cache?.message || t("noQuotaData")}
+          {cache?.message ||
+            (hiddenRows.length > 0
+              ? `${t("hiddenQuotaRowsLabel")} ${hiddenRows
+                  .map((quota) => quota.displayName || formatQuotaLabel(quota.name))
+                  .join(", ")}`
+              : t("noQuotaData"))}
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
@@ -175,11 +228,18 @@ export default function ProviderQuotaWidget({
     [t]
   );
   const [connections, setConnections] = useState<Connection[]>([]);
-  const [quotaData, setQuotaData] = useState<QuotaData>({});
+  const [quotaCaches, setQuotaCaches] = useState<QuotaData>({});
+  const { quotaVisibility } = useQuotaVisibility(tr, useNotificationStore());
+  const quotaData = useMemo<QuotaData>(
+    () =>
+      Object.fromEntries(
+        Object.entries(quotaCaches).map(([id, cache]) => [id, { ...cache, quotaVisibility }])
+      ),
+    [quotaCaches, quotaVisibility]
+  );
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [refreshingAll, setRefreshingAll] = useState(false);
-  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const refreshingAllRef = useRef(false);
   // State (not a ref): the countdown renders it, and refs cannot be read during
   // render nor initialized with Date.now() (purity rule).
@@ -210,8 +270,7 @@ export default function ProviderQuotaWidget({
           (connection.authType === "oauth" || connection.authType === "apikey")
       );
       setConnections(relevant);
-      setQuotaData(quotaResponseData.caches || {});
-      setUpdatedAt(Date.now());
+      setQuotaCaches(quotaResponseData.caches || {});
     } finally {
       setLoading(false);
     }
@@ -234,8 +293,7 @@ export default function ProviderQuotaWidget({
       const response = await fetch("/api/usage/provider-limits", { method: "POST" });
       if (!response.ok) throw new Error("Failed to refresh provider quotas");
       const data = await response.json();
-      setQuotaData(data.caches || {});
-      setUpdatedAt(Date.now());
+      setQuotaCaches(data.caches || {});
     } catch (error) {
       console.error("ProviderQuotaWidget refreshAll error:", error);
     } finally {
@@ -284,7 +342,7 @@ export default function ProviderQuotaWidget({
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [connections]);
 
-  const updatedLabel = formatUpdatedAt(updatedAt);
+  const updatedLabel = formatUpdatedAt(oldestReadingAt(connections, quotaCaches));
 
   return (
     <Card className="w-full overflow-hidden">
