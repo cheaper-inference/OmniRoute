@@ -17,7 +17,7 @@
  * @param {unknown} arg
  * @returns {string}
  */
-export function unescapeWindowsShellArg(arg) {
+function unescapeWindowsShellArg(arg) {
   let s = String(arg);
   // 1. undo the two caret passes applied to cmd.exe metacharacters
   s = s.replace(/\^(.)/g, "$1").replace(/\^(.)/g, "$1");
