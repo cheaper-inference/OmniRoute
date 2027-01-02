@@ -27,13 +27,11 @@ import type { Config } from "@opencode-ai/plugin";
 
 import {
   createOmniRouteConfigHook,
-  resolveOmniRoutePluginOptions,
   _resetInflightRefresh,
   type OmniRouteCombosFetcher,
   type OmniRouteCompressionMetaFetcher,
   type OmniRouteEnrichmentEntry,
   type OmniRouteEnrichmentFetcher,
-  type OmniRouteEnrichmentMap,
   type OmniRouteFetchCache,
   type OmniRouteModelsFetcher,
   type OmniRouteProviderConnection,
