@@ -171,6 +171,44 @@ test("a missing model directory is unavailable and prints no input", () => {
   assert.equal(out.includes(line), false);
 });
 
+test("a directory without the model files is unavailable", () => {
+  const dir = mkdtempSync(join(tmpdir(), "redaction-model-"));
+  try {
+    const out = runCli(["--model", dir, "--text", "the quick brown fox"]);
+    assert.match(out, /reason: model directory/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a model directory with a broken tokenizer fails and prints no input", () => {
+  const dir = mkdtempSync(join(tmpdir(), "redaction-model-"));
+  const line = "the quick brown fox";
+  try {
+    for (const name of [
+      "tokenizer.json",
+      "labels.json",
+      "model_int8.onnx",
+      "model_int8.onnx_data",
+    ]) {
+      spawnSync("sh", ["-c", `printf '{}\n' > "$1"`, "sh", join(dir, name)]);
+    }
+    const out = runCli(["--model", dir, "--text", line]);
+    assert.match(out, /reason: tokenizer/);
+    assert.equal(out.includes(line), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("no model counts the copied rules and does not print the input", () => {
+  const line = ["ada", "example.com"].join("@");
+  const out = runCli(["--text", "write to " + line + " today"]);
+  assert.match(out, /^status: ok\n/);
+  assert.match(out, /count: email 1/);
+  assert.equal(out.includes(line), false);
+});
+
 test("a non-numeric model offset fails instead of returning the input", () => {
   const out = previewRedaction(
     "keep hidden",

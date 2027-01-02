@@ -65,7 +65,8 @@ if (modelFlag >= 0) {
     !modelDir.startsWith("--") &&
     existsSync(join(modelDir, "tokenizer.json")) &&
     existsSync(join(modelDir, "labels.json")) &&
-    existsSync(join(modelDir, "model_int8.onnx"));
+    existsSync(join(modelDir, "model_int8.onnx")) &&
+    existsSync(join(modelDir, "model_int8.onnx_data"));
   if (!modelReady) {
     process.stdout.write("status: unavailable\n");
     process.stdout.write("reason: model directory\n");
