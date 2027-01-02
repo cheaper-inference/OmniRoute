@@ -362,15 +362,21 @@ export function applyFingerprint(
 /**
  * Runtime cache for CLI compat providers set via Settings UI.
  * Updated by the settings API when users toggle providers.
+ * On globalThis: the standalone build bundles this module more than once, and the copy that
+ * startup fills is not the one requests read.
  */
-let _cliCompatProviders: Set<string> = new Set();
+const CLI_COMPAT_PROVIDERS_KEY = "__omniroute_cliCompatProviders__";
+const cliCompatProvidersStore = globalThis as unknown as Record<
+  string,
+  ReadonlySet<string> | undefined
+>;
 
 /**
  * Update the runtime cache of CLI-compat-enabled providers.
  * Called from the settings API when cliCompatProviders is updated.
  */
 export function setCliCompatProviders(providers: string[]): void {
-  _cliCompatProviders = new Set(
+  cliCompatProvidersStore[CLI_COMPAT_PROVIDERS_KEY] = new Set(
     (providers || [])
       .map((p) => normalizeCliCompatProviderId(p))
       .filter((provider) => provider in CLI_FINGERPRINTS)
@@ -381,7 +387,7 @@ export function setCliCompatProviders(providers: string[]): void {
  * Get the current list of CLI-compat-enabled providers.
  */
 export function getCliCompatProviders(): string[] {
-  return Array.from(_cliCompatProviders);
+  return Array.from(cliCompatProvidersStore[CLI_COMPAT_PROVIDERS_KEY] ?? []);
 }
 
 /**
@@ -395,7 +401,7 @@ export function isCliCompatEnabled(provider: string): boolean {
 
   // 1. Check runtime cache (set via Settings UI)
   const normalizedProvider = normalizeCliCompatProviderId(provider || "");
-  if (_cliCompatProviders.has(normalizedProvider)) return true;
+  if (cliCompatProvidersStore[CLI_COMPAT_PROVIDERS_KEY]?.has(normalizedProvider)) return true;
 
   // 2. Check environment variable: CLI_COMPAT_<PROVIDER>=1
   const envKey = `CLI_COMPAT_${key?.toUpperCase()}`;
