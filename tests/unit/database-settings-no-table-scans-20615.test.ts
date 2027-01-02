@@ -17,18 +17,16 @@ test.after(() => {
 });
 
 test("#20615: getDatabaseSettings() must not run per-table COUNT(*) / dbstat scans", () => {
-  const db = core.getDbInstance() as unknown as {
-    prepare: (sql: string) => unknown;
-  };
-  const original = db.prepare.bind(db);
+  const db = core.getDbInstance();
+  const original = db.prepare;
   const scans: string[] = [];
-  db.prepare = (sql: string) => {
+  db.prepare = <Row>(sql: string) => {
     if (/COUNT\(\*\)\s+as\s+count\s+FROM\s+"/i.test(sql) || /FROM\s+dbstat/i.test(sql)) {
       scans.push(sql.replace(/\s+/g, " ").trim());
     }
-    return (original as (s: string) => unknown)(sql);
+    return (original<Row>).call(db, sql);
   };
-  let settings;
+  let settings: ReturnType<typeof databaseSettings.getDatabaseSettings>;
   try {
     settings = databaseSettings.getDatabaseSettings();
   } finally {
