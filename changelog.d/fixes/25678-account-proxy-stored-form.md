@@ -1,0 +1,1 @@
+- **fix(db):** the password of a proxy typed for one account is stored the same way as the password of a proxy in the pool. Saved rows change on the first use after the update. ([#25678](https://github.com/cheaper-inference/OmniRoute/pull/25678))
