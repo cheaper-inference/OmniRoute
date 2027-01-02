@@ -420,8 +420,21 @@ export default function CachePage() {
     void (async () => {
       await fetchStats();
     })();
-    const id = setInterval(() => void fetchStats(), REFRESH_INTERVAL_MS);
-    return () => clearInterval(id);
+    // Skip ticks while the tab is hidden; a hidden tab gets nothing from a
+    // refetch, so the poll only costs the server.
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void fetchStats();
+    }, REFRESH_INTERVAL_MS);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetchStats();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [fetchStats]);
 
   const handleClearAll = async () => {

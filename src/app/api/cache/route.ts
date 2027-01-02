@@ -9,7 +9,13 @@ import {
 } from "@/lib/semanticCache";
 import { getIdempotencyStats } from "@/lib/idempotencyLayer";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
-import { getCacheMetrics, getCacheTrend } from "@/lib/db/settings";
+import { createSharedRead } from "@/lib/db/readQueryOffThread";
+import {
+  type CacheMetrics,
+  type CacheTrendPoint,
+  getCacheMetricsOffThread,
+  getCacheTrendOffThread,
+} from "@/lib/db/settings";
 import { getCachedSettings } from "@/lib/db/readCache";
 import {
   getCacheMetricsMinComputeMs,
@@ -25,6 +31,48 @@ import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
 
 /** Key prefix of the opt-in history entries in the shared analytics response cache. */
 const CACHE_METRICS_KEY_PREFIX = "cache-metrics?";
+const CACHE_READ_OPTIONS = { staleAfterMs: 1_000, maxAgeMs: 60_000 };
+const MAX_SHARED_TREND_READERS = 32;
+
+const sharedPromptCache = createSharedRead<CacheMetrics>();
+const sharedTrendReaders = new Map<
+  number,
+  ReturnType<typeof createSharedRead<CacheTrendPoint[]>>
+>();
+
+function getSharedTrendReader(trendHours: number) {
+  const existing = sharedTrendReaders.get(trendHours);
+  if (existing) {
+    sharedTrendReaders.delete(trendHours);
+    sharedTrendReaders.set(trendHours, existing);
+    return existing;
+  }
+  if (sharedTrendReaders.size >= MAX_SHARED_TREND_READERS) {
+    const oldestKey = sharedTrendReaders.keys().next().value;
+    if (oldestKey !== undefined) sharedTrendReaders.delete(oldestKey);
+  }
+  const reader = createSharedRead<CacheTrendPoint[]>();
+  sharedTrendReaders.set(trendHours, reader);
+  return reader;
+}
+
+function readPromptCacheMetrics(): Promise<CacheMetrics> {
+  return sharedPromptCache.read(getCacheMetricsOffThread, CACHE_READ_OPTIONS);
+}
+
+function readPromptCacheTrend(trendHours: number): Promise<CacheTrendPoint[]> {
+  return getSharedTrendReader(trendHours).read(
+    () => getCacheTrendOffThread(trendHours),
+    CACHE_READ_OPTIONS
+  );
+}
+
+function invalidateCacheMetricsReads(): void {
+  sharedPromptCache.reset();
+  for (const reader of sharedTrendReaders.values()) reader.reset();
+  sharedTrendReaders.clear();
+  invalidateAnalyticsCachePrefix(CACHE_METRICS_KEY_PREFIX);
+}
 
 function errorMessage(error: unknown): string {
   return sanitizeErrorMessage(error);
@@ -56,8 +104,8 @@ export async function GET(req: NextRequest) {
     // which is safe for this read-only stats endpoint.
     const [idempotencyStats, promptCacheMetrics, trend, settings] = await Promise.all([
       getIdempotencyStats(),
-      history ? history.body.promptCache : getCacheMetrics(),
-      history ? history.body.trend : getCacheTrend(trendHours),
+      history ? history.body.promptCache : readPromptCacheMetrics(),
+      history ? history.body.trend : readPromptCacheTrend(trendHours),
       getCachedSettings().catch((): Record<string, unknown> => ({})),
     ]);
 
@@ -110,13 +158,13 @@ export async function DELETE(req: NextRequest) {
     if (model) {
       const removed = invalidateByModel(model);
       if (manager.getConfig().enabled) await manager.invalidateByModel(model);
-      invalidateAnalyticsCachePrefix(CACHE_METRICS_KEY_PREFIX);
+      invalidateCacheMetricsReads();
       return NextResponse.json({ ok: true, invalidated: removed, scope: "model", model });
     }
 
     if (signature) {
       const removed = invalidateBySignature(signature);
-      invalidateAnalyticsCachePrefix(CACHE_METRICS_KEY_PREFIX);
+      invalidateCacheMetricsReads();
       return NextResponse.json({ ok: true, invalidated: removed ? 1 : 0, scope: "signature" });
     }
 
@@ -129,14 +177,14 @@ export async function DELETE(req: NextRequest) {
         );
       }
       const removed = invalidateStale(maxAgeMs);
-      invalidateAnalyticsCachePrefix(CACHE_METRICS_KEY_PREFIX);
+      invalidateCacheMetricsReads();
       return NextResponse.json({ ok: true, invalidated: removed, scope: "stale", maxAgeMs });
     }
 
     // Full clear
     if (manager.getConfig().enabled) await manager.clear();
     const cleared = clearCache();
-    invalidateAnalyticsCachePrefix(CACHE_METRICS_KEY_PREFIX);
+    invalidateCacheMetricsReads();
     return NextResponse.json({ ok: true, cleared, scope: "all" });
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error) }, { status: 500 });
@@ -152,8 +200,8 @@ async function readCachedHistory(
     `${CACHE_METRICS_KEY_PREFIX}trendHours=${trendHours}`,
     async () => {
       const [promptCache, trend] = await Promise.all([
-        getCacheMetrics(),
-        getCacheTrend(trendHours),
+        readPromptCacheMetrics(),
+        readPromptCacheTrend(trendHours),
       ]);
       return NextResponse.json({ promptCache, trend });
     },
