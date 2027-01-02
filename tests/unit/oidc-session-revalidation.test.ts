@@ -28,6 +28,7 @@ const { runScheduledCleanupPass } = await import("../../src/lib/db/cleanup.ts");
 const callback = await import("../../src/app/api/auth/oidc/callback/route.ts");
 const logout = await import("../../src/app/api/auth/logout/route.ts");
 const settingsRoute = await import("../../src/app/api/settings/route.ts");
+const requireLoginRoute = await import("../../src/app/api/settings/require-login/route.ts");
 const { runAuthzPipeline } = await import("../../src/server/authz/pipeline.ts");
 const {
   OIDC_SESSIONS_VALID_AFTER_SETTING,
@@ -48,10 +49,11 @@ const { privateKey, publicKey } = await generateKeyPair("RS256");
 const foreignKey = (await generateKeyPair("RS256")).privateKey;
 const jwk = { ...(await exportJWK(publicKey)), kid: "key-1" };
 
-type TokenReply = { status?: number; body?: unknown };
+type TokenReply = { status?: number; body?: unknown; location?: string };
 let onToken: (form: URLSearchParams) => TokenReply | Promise<TokenReply> = () => ({});
 let refreshes: URLSearchParams[] = [];
 let jwksStatus = 200;
+let redirected: string[] = [];
 
 const server = http.createServer(async (request, response) => {
   response.setHeader("content-type", "application/json");
@@ -67,10 +69,12 @@ const server = http.createServer(async (request, response) => {
     for await (const chunk of request) raw += chunk;
     const form = new URLSearchParams(raw);
     if (form.get("grant_type") === "refresh_token") refreshes.push(form);
-    const { status = 200, body } = await onToken(form);
+    const { status = 200, body, location } = await onToken(form);
     if (status === 0) return void request.socket.destroy();
+    if (location) response.setHeader("location", location);
     response.writeHead(status).end(typeof body === "string" ? body : JSON.stringify(body));
   } else {
+    for await (const chunk of request) redirected.push(String(chunk));
     response.writeHead(404).end("{}");
   }
 });
@@ -170,6 +174,7 @@ test.beforeEach(() => {
   process.env.STORAGE_ENCRYPTION_KEY = ENCRYPTION_KEY;
   refreshes = [];
   jwksStatus = 200;
+  redirected = [];
   callback.oidcCallbackInternals.clearJwksCache();
 });
 
@@ -341,6 +346,15 @@ for (const [name, reply] of NO_DECISION) {
     assert.equal(grantOf(token), null);
   });
 }
+
+test("a refresh answered with a redirect is a failed check and is not sent again", async () => {
+  const token = await signedInSession();
+  onToken = async () => ({ status: 307, body: {}, location: `${issuer}/elsewhere` });
+  assert.equal((await openPage(token)).status, 200);
+  assert.equal(refreshes.length, 1);
+  assert.deepEqual(redirected, [], "the redirect target must not receive the token request");
+  assert.ok(grantOf(token)?.retryAt, "the check is retried like any other failure");
+});
 
 test("a provider that recovers after the grace period does not bring the session back", async () => {
   const token = await signedInSession();
@@ -728,6 +742,32 @@ test("a password change under revalidation signs the OIDC caller out too", async
       })
     );
     assert.equal(response.status, 200);
+    assert.equal(storedRows().includes("refreshToken"), false);
+    const reissued = /auth_token=([^;]+)/.exec(response.headers.get("set-cookie") || "")?.[1];
+    if (minutes > 0) assert.equal(reissued, undefined);
+    else assert.equal(decodeJwt(reissued!).oidc, true);
+  }
+});
+
+test("a password change in the login settings follows the same rule for the OIDC caller", async () => {
+  for (const minutes of [INTERVAL_MINUTES, 0]) {
+    core.resetDbInstance();
+    fs.rmSync(DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    await updateSettings(oidcSettings(minutes));
+    const { token } = await signIn();
+    const response = await requireLoginRoute.POST(
+      new Request("http://localhost/api/settings/require-login", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: `auth_token=${token}` },
+        body: JSON.stringify({
+          currentPassword: "bootstrap-secret",
+          password: "a-rotated-secret",
+        }),
+      })
+    );
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal(await isLive(token), false);
     assert.equal(storedRows().includes("refreshToken"), false);
     const reissued = /auth_token=([^;]+)/.exec(response.headers.get("set-cookie") || "")?.[1];
     if (minutes > 0) assert.equal(reissued, undefined);

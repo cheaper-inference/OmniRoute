@@ -37,9 +37,13 @@ const RETIRED = [
   "gpt-4o-mini",
   "claude-opus-5",
   "gpt-5.6-terra",
+  "claude-opus-4.8-fast",
+  "gemini-3.8-flash",
+  "grok-4.6",
+  "kimi-k3",
 ];
 
-test("September retirements and October advance removals stay out of Copilot catalogs", () => {
+test("retired and removed models stay out of Copilot catalogs", () => {
   const catalog = getModelsByProviderId("github");
   for (const id of RETIRED) {
     assert.equal(isRetiredGitHubCopilotModelId("github", id), true, id);
@@ -51,8 +55,8 @@ test("September retirements and October advance removals stay out of Copilot cat
 });
 
 test("Copilot live and fallback refreshes cannot restore announced retirements", async () => {
-  const ids = [...RETIRED, "gpt-6-astra", "gemini-3.8-flash", "kimi-k3"];
-  const expected = ["gpt-6-astra", "gemini-3.8-flash", "kimi-k3"];
+  const ids = [...RETIRED, "gpt-6-astra", "claude-sonnet-5", "mai-code-2-flash"];
+  const expected = ["gpt-6-astra", "claude-sonnet-5", "mai-code-2-flash"];
   const data = ids.map((id) => ({
     id,
     capabilities: { type: "chat" },
@@ -71,13 +75,13 @@ test("Copilot live and fallback refreshes cannot restore announced retirements",
 });
 
 test("Selected replacements remain eligible", () => {
-  for (const id of ["claude-sonnet-5", "gemini-3.8-flash", "grok-4.6", "claude-fable-5.1"]) {
+  for (const id of ["claude-sonnet-5", "claude-opus-4.8", "mai-code-2-flash", "claude-fable-5.1"]) {
     assert.equal(isRetiredGitHubCopilotModelId("github", id), false, id);
     assert.ok(new Set<string>(GITHUB_COPILOT_STATIC_FALLBACK_MODELS).has(id), id);
   }
 });
 
-test("Copilot static catalog and fallback contain exactly the approved fourteen models", () => {
+test("Copilot static catalog and fallback contain exactly the approved ten models", () => {
   const expected = [
     "gpt-6-astra",
     "gpt-6-luna",
@@ -86,13 +90,9 @@ test("Copilot static catalog and fallback contain exactly the approved fourteen 
     "claude-fable-5.1",
     "claude-sonnet-5",
     "claude-sonnet-5.5",
-    "claude-opus-4.8-fast",
     "claude-opus-4.8",
     "claude-haiku-4.5",
-    "gemini-3.8-flash",
     "mai-code-2-flash",
-    "kimi-k3",
-    "grok-4.6",
     // Copilot-side model selection (Copilot Free); resolved per request via /auto.
     "auto",
   ];

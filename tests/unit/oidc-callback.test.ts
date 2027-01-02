@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
@@ -961,5 +962,58 @@ test("OIDC callback sends no code_verifier without its cookie and refuses the le
     assert.equal(capturedCookies["auth_token"], undefined);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("OIDC callback does not resend the token request to a redirect target", async () => {
+  await setupFullOidcSettings();
+  capturedCookies["oidc_state"] = { value: "state-redirect" };
+  capturedCookies["oidc_nonce"] = { value: "nonce-redirect" };
+
+  const received: string[] = [];
+  const listen = async (handler: http.RequestListener) => {
+    const server = http.createServer(handler);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as { port: number };
+    return { server, url: `http://127.0.0.1:${port}/token` };
+  };
+  const target = await listen((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      received.push(body);
+      res.end("{}");
+    });
+  });
+  const idp = await listen((req, res) => {
+    req.resume();
+    res.writeHead(307, { location: target.url }).end();
+  });
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes("/.well-known/openid-configuration")) {
+      return new Response(
+        JSON.stringify({ token_endpoint: idp.url, jwks_uri: "https://idp.test/jwks" }),
+        { status: 200 }
+      );
+    }
+    return originalFetch(input, init);
+  }) as unknown as typeof fetch;
+
+  try {
+    const response = await callbackRoute.GET(
+      new Request("http://localhost/api/auth/oidc/callback?code=code-redirect&state=state-redirect")
+    );
+    assert.deepEqual(received, [], "the redirect target must not receive the token request");
+    assert.equal(response.status, 307);
+    assert.ok((response.headers.get("location") || "").includes("oidc_error=token_exchange"));
+    assert.equal(capturedCookies["auth_token"], undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const { server } of [idp, target]) {
+      server.closeAllConnections();
+      server.close();
+    }
   }
 });

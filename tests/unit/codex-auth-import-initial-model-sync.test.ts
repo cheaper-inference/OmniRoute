@@ -40,7 +40,10 @@ const { makeManagementSessionRequest } = await import("../helpers/managementSess
 const { waitForConnectionFollowUps } =
   await import("../../src/lib/providers/connectionFollowUps.ts");
 
+const { answerCodexVersionLookup } = await import("../helpers/codexVersionLookup.ts");
+
 const originalFetch = globalThis.fetch;
+const restoreVersionLookup = answerCodexVersionLookup();
 const FUTURE = Math.floor(Date.now() / 1000) + 86400;
 const LIVE_MODEL = "codex-import-live-model";
 
@@ -154,6 +157,7 @@ test.beforeEach(() => {
 });
 
 test.after(() => {
+  restoreVersionLookup();
   globalThis.fetch = originalFetch;
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

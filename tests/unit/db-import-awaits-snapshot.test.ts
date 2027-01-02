@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createManagementSessionHeaders } from "../helpers/managementSession.ts";
+import { CURRENT_PASSWORD_HEADER } from "../../src/shared/constants/currentPasswordHeader.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-import-snapshot-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -54,6 +55,7 @@ test.after(() => {
 async function postImport(): Promise<Response> {
   const headers = await createManagementSessionHeaders({
     "content-type": "application/octet-stream",
+    [CURRENT_PASSWORD_HEADER]: "import-snapshot-password",
   });
   return importRoute.POST(
     new Request("http://localhost:20128/api/db-backups/import", {

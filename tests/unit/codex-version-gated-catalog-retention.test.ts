@@ -23,14 +23,15 @@ const { clearCodexGithubCatalogCacheForTests } =
   await import("../../src/app/api/providers/[id]/models/discovery/codex.ts");
 const { resetCodexClientVersionCacheForTests } =
   await import("../../open-sse/config/codexClient.ts");
-const { setSafeOutboundPinnedFetchTestOverride } =
-  await import("../../src/shared/network/safeOutboundFetch.ts");
+const { answerCodexVersionLookup } = await import("../helpers/codexVersionLookup.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { getModelInfo } = await import("../../src/sse/services/model.ts");
 const { scrubCodexPersistedCatalogs } =
   await import("../../src/shared/services/codexCatalogRevalidation.ts");
 
 const originalFetch = globalThis.fetch;
+// The npm registry is down in every test.
+const restoreVersionLookup = answerCodexVersionLookup(() => new Response("down", { status: 503 }));
 
 const GATED = "gpt-9.1-gated";
 const OPEN = "gpt-9.0-open";
@@ -69,7 +70,7 @@ async function seed(rows: ReturnType<typeof storedRow>[]) {
   return id;
 }
 
-/** The npm registry is down in every test; `live` is the answer of the Codex models endpoint. */
+/** `live` is the answer of the Codex models endpoint. */
 function mockUpstreams(live: () => Response) {
   globalThis.fetch = async (input) => {
     const request = input instanceof Request ? input : new Request(String(input));
@@ -81,7 +82,6 @@ function mockUpstreams(live: () => Response) {
     }
     return url.hostname === "chatgpt.com" ? live() : new Response("down", { status: 503 });
   };
-  setSafeOutboundPinnedFetchTestOverride(() => async () => new Response("down", { status: 503 }));
 }
 
 async function readModels(id: string, query = ""): Promise<ModelsBody> {
@@ -107,7 +107,7 @@ test.beforeEach(() => {
 });
 
 test.after(() => {
-  setSafeOutboundPinnedFetchTestOverride(undefined);
+  restoreVersionLookup();
   globalThis.fetch = originalFetch;
   delete process.env.CODEX_CLIENT_VERSION;
   resetCodexClientVersionCacheForTests();

@@ -202,7 +202,11 @@ test("the search route leaves upAPI out of the automatic choice and uses it when
 
   // A key is saved for upAPI (test.before), yet a search that names no provider skips it.
   await search({}).then((response) => response.text());
-  assert.equal(hosts.includes("api.upapi.io"), false, hosts.join(", "));
+  assert.equal(
+    hosts.some((host) => host === "api.upapi.io"),
+    false,
+    hosts.join(", ")
+  );
 
   const named = await search({ provider: "upapi" });
   assert.equal(named.status, 200);

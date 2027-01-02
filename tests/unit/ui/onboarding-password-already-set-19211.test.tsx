@@ -7,6 +7,7 @@ import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DEFAULT_PLACEHOLDER_PASSWORD } from "../../../src/shared/constants/insecureDefaultPasswords";
 
 const { pushMock, replaceMock } = vi.hoisted(() => ({
   pushMock: vi.fn(),
@@ -31,7 +32,7 @@ vi.mock("@/shared/hooks", () => ({
 const { default: OnboardingWizard } =
   await import("../../../src/app/(dashboard)/dashboard/onboarding/page");
 
-type FetchCall = { url: string; method: string };
+type FetchCall = { url: string; method: string; body?: unknown };
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -58,7 +59,7 @@ function stubFetch(requireLogin: Record<string, unknown> | Error): void {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = (init?.method ?? "GET").toUpperCase();
-      calls.push({ url, method });
+      calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (url === "/api/settings" && method === "GET") {
         return jsonResponse({ setupComplete: false });
       }
@@ -220,4 +221,24 @@ it("falls back to the password form when the login settings cannot be read", asy
   expect(container.textContent).not.toContain("passwordAlreadySet");
   expect(container.querySelectorAll('input[type="password"]')).toHaveLength(2);
   expect(container.textContent).toContain("setPassword");
+});
+
+it("skipping sends the well-known default password, which the server asks a session for", async () => {
+  stubFetch({ hasPassword: true, passwordIsDefault: true, requireLogin: true });
+  await openSecurityStep();
+
+  const skip = container.querySelector<HTMLElement>('input[type="checkbox"], [role="checkbox"]');
+  await act(async () => {
+    skip?.click();
+  });
+  await waitForText("securityDescSkipWarning");
+  await clickButton("skipAndContinue");
+  await waitForText("providerDesc");
+
+  const writes = calls.filter(
+    (call) => call.url === "/api/settings/require-login" && call.method === "POST"
+  );
+  expect(writes.map((call) => call.body)).toEqual([
+    { requireLogin: false, currentPassword: DEFAULT_PLACEHOLDER_PASSWORD },
+  ]);
 });
