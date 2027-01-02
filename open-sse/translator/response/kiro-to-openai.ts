@@ -13,6 +13,10 @@ type KiroStreamState = {
   chunkIndex: number;
   toolNameMap?: Map<string, string>;
   sawToolUse?: boolean;
+  toolCallIndex?: number;
+  seenToolIds?: Map<string, number>;
+  emittedToolArgs?: Set<string>;
+  closedToolIds?: Set<string>;
   finishReason?: string;
   usage?: unknown;
 };
@@ -68,15 +72,124 @@ function emitDelta(state: KiroStreamState, fields: Record<string, unknown>) {
   return chunk;
 }
 
+function markEmittedToolArgs(state: KiroStreamState, toolUseId: string) {
+  if (!(state.emittedToolArgs instanceof Set)) {
+    state.emittedToolArgs = new Set();
+  }
+  state.emittedToolArgs.add(toolUseId);
+}
+
+function markClosedTool(state: KiroStreamState, toolUseId: string) {
+  if (!(state.closedToolIds instanceof Set)) {
+    state.closedToolIds = new Set();
+  }
+  state.closedToolIds.add(toolUseId);
+}
+
 function emitToolUse(state: KiroStreamState, toolUse: ToolUse) {
-  const toolCallId = toolUse.toolUseId || fallbackToolCallId();
+  const toolUseId =
+    typeof toolUse.toolUseId === "string" && toolUse.toolUseId.trim().length > 0
+      ? toolUse.toolUseId
+      : "";
+  const hasInput = toolUse.input !== undefined && toolUse.input !== null;
+  const isStringInput = typeof toolUse.input === "string";
+  const isStop = toolUse.stop === true;
+
+  if (toolUseId) {
+    if (!(state.seenToolIds instanceof Map)) {
+      state.seenToolIds = new Map();
+    }
+    const existingIndex = state.seenToolIds.get(toolUseId);
+    if (existingIndex !== undefined) {
+      if (state.closedToolIds instanceof Set && state.closedToolIds.has(toolUseId)) {
+        return null;
+      }
+      const alreadyEmitted =
+        state.emittedToolArgs instanceof Set && state.emittedToolArgs.has(toolUseId);
+      if (isStringInput) {
+        const delta = toolUse.input as string;
+        if (delta.length > 0) {
+          if (delta.trim().length > 0) {
+            markEmittedToolArgs(state, toolUseId);
+          }
+          if (isStop) {
+            markClosedTool(state, toolUseId);
+          }
+          state.sawToolUse = true;
+          return emitDelta(state, {
+            tool_calls: [{ index: existingIndex, function: { arguments: delta } }],
+          });
+        }
+      } else if (hasInput) {
+        markClosedTool(state, toolUseId);
+        if (alreadyEmitted) {
+          return null;
+        }
+        markEmittedToolArgs(state, toolUseId);
+        state.sawToolUse = true;
+        return emitDelta(state, {
+          tool_calls: [
+            { index: existingIndex, function: { arguments: JSON.stringify(toolUse.input) } },
+          ],
+        });
+      }
+      if (isStop) {
+        markClosedTool(state, toolUseId);
+        if (!alreadyEmitted) {
+          markEmittedToolArgs(state, toolUseId);
+          state.sawToolUse = true;
+          return emitDelta(state, {
+            tool_calls: [{ index: existingIndex, function: { arguments: "{}" } }],
+          });
+        }
+      }
+      return null;
+    }
+  }
+
+  const toolIndex = state.toolCallIndex ?? 0;
+  state.toolCallIndex = toolIndex + 1;
+  const toolCallId = toolUseId || fallbackToolCallId(toolIndex);
+  if (toolUseId) {
+    (state.seenToolIds as Map<string, number>).set(toolUseId, toolIndex);
+  }
   // #1375: long tool names were hash-truncated for Kiro (sanitizeKiroTools).
   // Map the streamed name back to the original so the client sees the name
   // it sent. `state.toolNameMap` carries truncated → original entries.
   const rawName = toolUse.name || "";
   const toolName =
     state.toolNameMap instanceof Map ? state.toolNameMap.get(rawName) || rawName : rawName;
-  const toolInput = toolUse.input || {};
+
+  let serializedArgs: string;
+  if (isStringInput) {
+    const strInput = toolUse.input as string;
+    if (strInput.trim().length > 0) {
+      serializedArgs = strInput;
+      if (toolUseId) markEmittedToolArgs(state, toolUseId);
+    } else if (!toolUseId || isStop) {
+      serializedArgs = "{}";
+      if (toolUseId) markEmittedToolArgs(state, toolUseId);
+    } else {
+      serializedArgs = strInput;
+    }
+    if (toolUseId && isStop) {
+      markClosedTool(state, toolUseId);
+    }
+  } else if (hasInput) {
+    serializedArgs = JSON.stringify(toolUse.input);
+    if (toolUseId) {
+      markEmittedToolArgs(state, toolUseId);
+      markClosedTool(state, toolUseId);
+    }
+  } else if (!toolUseId || isStop) {
+    serializedArgs = "{}";
+    if (toolUseId) {
+      markEmittedToolArgs(state, toolUseId);
+      markClosedTool(state, toolUseId);
+    }
+  } else {
+    serializedArgs = "";
+  }
 
   // #3980: record that this stream produced tool calls so the terminal
   // event reports finish_reason: "tool_calls" instead of "stop" — otherwise
@@ -86,16 +199,32 @@ function emitToolUse(state: KiroStreamState, toolUse: ToolUse) {
   return emitDelta(state, {
     tool_calls: [
       {
-        index: 0,
+        index: toolIndex,
         id: toolCallId,
         type: "function",
-        function: { name: toolName, arguments: JSON.stringify(toolInput) },
+        function: { name: toolName, arguments: serializedArgs },
       },
     ],
   });
 }
 
 function finishStream(state: KiroStreamState) {
+  const emptyArgChunks: Record<string, unknown>[] = [];
+  if (state.seenToolIds instanceof Map && state.seenToolIds.size > 0) {
+    for (const [toolUseId, toolIndex] of state.seenToolIds) {
+      if (state.emittedToolArgs instanceof Set && state.emittedToolArgs.has(toolUseId)) {
+        continue;
+      }
+      markEmittedToolArgs(state, toolUseId);
+      markClosedTool(state, toolUseId);
+      emptyArgChunks.push(
+        emitDelta(state, {
+          tool_calls: [{ index: toolIndex, function: { arguments: "{}" } }],
+        })
+      );
+    }
+  }
+
   // #3980: if the stream produced tool calls, the terminal finish_reason must
   // be "tool_calls" (OpenAI semantics), not "stop".
   const finishReason = state.sawToolUse ? "tool_calls" : "stop";
@@ -120,7 +249,7 @@ function finishStream(state: KiroStreamState) {
     openaiChunk.usage = state.usage;
   }
 
-  return openaiChunk;
+  return emptyArgChunks.length > 0 ? [...emptyArgChunks, openaiChunk] : openaiChunk;
 }
 
 /**
@@ -148,7 +277,7 @@ export function convertKiroToOpenAI(chunk, state) {
   return translateKiroEvent(data, state);
 }
 
-type ToolUse = { toolUseId?: string; name?: string; input?: unknown };
+type ToolUse = { toolUseId?: string; name?: string; input?: unknown; stop?: boolean };
 type Usage = { inputTokens?: number; outputTokens?: number };
 type KiroEvent = ToolUse &
   Usage & {
