@@ -133,6 +133,8 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     models: [
       { id: "kling-3.0-turbo-t2v", name: "Kling 3.0 Turbo T2V" },
       { id: "happyhorse-1.1-t2v", name: "HappyHorse 1.1 T2V" },
+      { id: "kling-3.0-turbo-i2v", name: "Kling 3.0 Turbo I2V" },
+      { id: "happyhorse-1.1-i2v", name: "HappyHorse 1.1 I2V" },
     ],
   },
 

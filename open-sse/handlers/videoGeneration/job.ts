@@ -24,6 +24,7 @@ import {
   parseRetryAfterMs,
 } from "./pollRetry.ts";
 import { abortedVideoResult } from "./abort.ts";
+import { firstImage } from "./videoTask.ts";
 import {
   WAVESPEED_BASE_URL,
   WAVESPEED_FAILED_STATUSES,
@@ -125,6 +126,8 @@ export type VideoJobPreset = {
       duration?: number;
       extras: Record<string, unknown>;
     }) => Record<string, unknown>;
+    /** Why a request cannot be submitted, or null. */
+    inputError?: (model: string, body: Record<string, unknown>) => string | null;
   };
   /** dot path into the submit response identifying the job */
   taskIdPath: string;
@@ -481,9 +484,13 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
           ...(duration === undefined
             ? {}
             : { duration: model?.startsWith("kling") ? String(duration) : duration }),
-          ...extras,
+          ...toGmiImageFields(model, extras),
         },
       }),
+      inputError: (model, body) =>
+        GMI_IMAGE_TO_VIDEO_MODELS.has(model) && !gmiFirstFrame(body)
+          ? `Image input is required for video model: ${model}`
+          : null,
     },
     taskIdPath: "request_id",
     poll: { pathTemplate: "/requests/{taskId}" },
@@ -495,6 +502,21 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     pollIntervalMs: 5000,
   },
 };
+
+// Their model pages name the input image `first_frame`.
+const GMI_IMAGE_TO_VIDEO_MODELS = new Set(["kling-3.0-turbo-i2v", "happyhorse-1.1-i2v"]);
+
+function gmiFirstFrame(body: Record<string, unknown>) {
+  const explicit = typeof body.first_frame === "string" ? body.first_frame.trim() : "";
+  return explicit || firstImage(body);
+}
+
+function toGmiImageFields(model: string, extras: Record<string, unknown>) {
+  const firstFrame = gmiFirstFrame(extras);
+  if (!GMI_IMAGE_TO_VIDEO_MODELS.has(model) || !firstFrame) return extras;
+  const { image_url: _imageUrl, image: _image, ...rest } = extras;
+  return { ...rest, first_frame: firstFrame };
+}
 
 /** Resolve a configured job preset; null when the preset is unknown/none. */
 export function getVideoJobPreset(presetName: unknown): VideoJobPreset | null {
@@ -641,6 +663,8 @@ async function runVideoJobGeneration({
       error: `Unknown video job preset: ${presetName}`,
     };
   }
+  const inputError = preset.submit.inputError?.(model, body);
+  if (inputError) return { success: false, status: 400, error: inputError };
 
   const baseUrl = resolveJobBaseUrl(preset, credentials);
   log?.info?.("VIDEO", `Job preset ${presetName} submitting ${model}`);

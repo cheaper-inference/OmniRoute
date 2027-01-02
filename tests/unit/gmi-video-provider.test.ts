@@ -11,6 +11,8 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-video-gmi-"));
 const { handleVideoGeneration } = await import("../../open-sse/handlers/videoGeneration.ts");
 const { VIDEO_PROVIDERS } = await import("../../open-sse/config/videoRegistry.ts");
 const { APIKEY_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
+const { isVideoPromptOptional } =
+  await import("../../src/app/api/v1/_shared/videoModelResolution.ts");
 const { isPrimaryLlmProviderEntry } =
   await import("../../src/app/(dashboard)/dashboard/providers/providerPageUtils.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
@@ -94,7 +96,7 @@ const urlOf = (result: unknown) =>
 test("GMI Cloud is registered as a video provider", () => {
   assert.deepEqual(
     VIDEO_PROVIDERS["gmi-serving"]?.models.map((model) => model.id),
-    ["kling-3.0-turbo-t2v", "happyhorse-1.1-t2v"]
+    ["kling-3.0-turbo-t2v", "happyhorse-1.1-t2v", "kling-3.0-turbo-i2v", "happyhorse-1.1-i2v"]
   );
   assert.deepEqual(APIKEY_PROVIDERS["gmi-serving"].serviceKinds, ["llm", "video"]);
 });
@@ -169,6 +171,80 @@ test("keeps a duration sent as text", async () => {
       payload: { prompt: "a heron over a lake", duration: expected },
     });
   }
+});
+
+test("sends the input image of an image-to-video model as first_frame", async () => {
+  const done = { status: "success", outcome: { video_url: "https://cdn.invalid/e.mp4" } };
+  const image = "https://example.com/start.png";
+  for (const [model, duration] of [
+    ["kling-3.0-turbo-i2v", "5"],
+    ["happyhorse-1.1-i2v", 5],
+  ] as const) {
+    for (const input of [
+      { image_url: image },
+      { image },
+      { first_frame: image },
+      { first_frame: image, image_url: "https://example.com/other.png" },
+      { first_frame: "   ", image_url: image },
+      { first_frame: [], image_url: image },
+      { first_frame: {}, image },
+    ]) {
+      const result = await generate([done], {
+        model: `gmi-serving/${model}`,
+        duration: 5,
+        ...input,
+      });
+      assert.equal(result.success, true);
+      assert.deepEqual(seen[0].body, {
+        model,
+        payload: { prompt: "a heron over a lake", duration, first_frame: image },
+      });
+    }
+  }
+});
+
+test("rejects an image-to-video request without an image before submitting it", async () => {
+  for (const model of ["kling-3.0-turbo-i2v", "happyhorse-1.1-i2v"]) {
+    for (const input of [
+      {},
+      { first_frame: "" },
+      { first_frame: "   " },
+      { first_frame: [] },
+      { first_frame: {} },
+      { images: ["https://example.com/a.png"] },
+    ]) {
+      const result = await generate([{ status: "success" }], {
+        model: `gmi-serving/${model}`,
+        ...input,
+      });
+      assert.deepEqual(result, {
+        success: false,
+        status: 400,
+        error: `Image input is required for video model: ${model}`,
+      });
+      assert.equal(seen.length, 0);
+    }
+  }
+});
+
+test("leaves the image fields of a text-to-video request as sent", async () => {
+  await generate([{ status: "success", outcome: { video_url: "https://cdn.invalid/f.mp4" } }], {
+    image_url: "https://example.com/start.png",
+  });
+  assert.deepEqual(seen[0].body, {
+    model: "kling-3.0-turbo-t2v",
+    payload: { prompt: "a heron over a lake", image_url: "https://example.com/start.png" },
+  });
+});
+
+test("does not require a prompt for GMI Cloud image-to-video models", () => {
+  for (const model of ["kling-3.0-turbo-i2v", "happyhorse-1.1-i2v"]) {
+    assert.ok(isVideoPromptOptional({ provider: "gmi-serving", model }), model);
+  }
+  assert.equal(
+    isVideoPromptOptional({ provider: "gmi-serving", model: "kling-3.0-turbo-t2v" }),
+    false
+  );
 });
 
 test("reports failed and cancelled jobs", async () => {
