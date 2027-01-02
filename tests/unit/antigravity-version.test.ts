@@ -224,6 +224,25 @@ test("a refused version lookup is not retried on every request until the backoff
   await resolveAntigravityCliVersion(refusingFetch as typeof fetch);
   assert.equal(calls, 2, "lookup resumes after the backoff");
 });
+for (const excess of [0, 1]) {
+  test(`version feed counts a split UTF-8 BOM toward the byte limit (excess: ${excess})`, async () => {
+    const json = JSON.stringify([{ version: CLI_PLUS_1 }]);
+    const size = ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES + excess;
+    const bytes = new TextEncoder().encode("\uFEFF" + json.padEnd(size - 3));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, 1));
+        controller.enqueue(bytes.subarray(1, size - 1));
+        controller.enqueue(bytes.subarray(size - 1));
+        controller.close();
+      },
+    });
+    const version = await resolveAntigravityCliVersion(async () => new Response(body));
+    assert.equal(version, excess === 0 ? CLI_PLUS_1 : ANTIGRAVITY_CLI_FALLBACK_VERSION);
+    assert.equal(body.locked, false);
+  });
+}
+
 test("an oversized version response is rejected and the CLI keeps its floor (#20306)", async () => {
   let pulls = 0;
   const chunk = new Uint8Array(64 * 1024).fill(0x20);
