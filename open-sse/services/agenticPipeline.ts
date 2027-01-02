@@ -13,6 +13,7 @@ import { stalledToolLoopReason } from "./agenticLoopGuard.ts";
 import type { ComboLogger, HandleSingleModel, ResolvedComboTarget } from "./combo/types.ts";
 import { extractPanelText, isToolBearingRequest } from "./fusion.ts";
 import { prependSystemInstruction, type PipelineStep } from "./pipeline.ts";
+import { isCredentialProtectionFailure } from "../utils/credentialProtectionTypes.ts";
 
 type Body = Record<string, unknown>;
 
@@ -299,6 +300,7 @@ async function dispatchExecutors(
       // after a successful response starts; preserve the final failure intact.
       if (executor !== executors.at(-1)) await response.body?.cancel().catch(() => undefined);
     } catch (error) {
+      if (isCredentialProtectionFailure(error)) throw error;
       if (error instanceof Error && error.name === "AbortError") throw error;
       log.warn("AGENTIC_PIPELINE", `Tool executor ${model} failed before responding`);
       lastFailure = errorResponse(502, "All configured agentic tool executors failed");
