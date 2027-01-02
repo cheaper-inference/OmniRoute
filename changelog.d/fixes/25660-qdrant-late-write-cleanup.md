@@ -1,0 +1,1 @@
+- **fix(memory):** when Qdrant is slow or fails while saving a memory that is then deleted, OmniRoute now checks again about a minute later and removes the copy if Qdrant saved it late ([#25660](https://github.com/cheaper-inference/OmniRoute/pull/25660))

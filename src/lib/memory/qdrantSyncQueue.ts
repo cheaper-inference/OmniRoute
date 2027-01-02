@@ -78,6 +78,7 @@ const _pendingReconcileTimers = new Map<
   number,
   { timer: ReturnType<typeof setTimeout>; memoryId: string; mode: QdrantWriteMode }
 >();
+const _lateCleanupTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function parseMetadataJson(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "string" || value.trim() === "") return {};
@@ -497,6 +498,30 @@ function enqueueQdrantReconcile(
 }
 
 /**
+ * Qdrant can apply an upsert after the first reconciliation pass already ran. If the memory was
+ * deleted in the meantime, that write would bring its text back, so check once more later. The row is
+ * looked up when the job runs: a memory that exists by then is left alone.
+ */
+function scheduleLateDeletedMemoryCleanup(id: string): void {
+  clearTimeout(_lateCleanupTimers.get(id));
+  const timer = setTimeout(() => {
+    _lateCleanupTimers.delete(id);
+    void enqueueQdrantSync(
+      id,
+      async (ctx) => {
+        if (ctx.signal.aborted) return false;
+        const isDeleted =
+          _deletingMemoryIds.has(id) || lookupLatestPointInput(id).status === "missing";
+        return isDeleted ? await runReconcileDelete(id, 0, ctx) : true;
+      },
+      { kind: "reconcile" }
+    );
+  }, getQdrantSyncTimeouts().lateCleanupMs);
+  timer.unref?.();
+  _lateCleanupTimers.set(id, timer);
+}
+
+/**
  * Schedules a bounded in-process reconciliation pass (up to `MAX_QDRANT_RECONCILE_DEPTH`) for a
  * late-settling or indeterminate mutating write/delete. This narrows transient drift without
  * promising unbounded cross-process eventual consistency.
@@ -518,6 +543,7 @@ function reconcileLateQdrantWrite(
     enqueueQdrantReconcile(id, mode, depth, true);
     return;
   }
+  if (mode === "upsert") scheduleLateDeletedMemoryCleanup(id);
   if (_pendingReconcileTimers.has(writeId)) return;
   const delayMs = getQdrantSyncTimeouts().reconcileDelayMs;
   const timer = setTimeout(() => {
