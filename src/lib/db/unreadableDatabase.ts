@@ -8,18 +8,20 @@ const MIGRATION_LEDGER = "_omniroute_migrations";
 
 /**
  * Rename a database together with its write-ahead log. The log can hold the newest commits, and
- * SQLite would replay it over any other database later put under the old name.
+ * SQLite would replay it over any other database later put under the old name. All of them move
+ * or none does: without its log, the database would open and silently miss those commits.
  */
 export function renameDatabase(from: string, to: string): void {
-  fs.renameSync(from, to);
-  for (const suffix of ["-wal", "-shm"]) {
-    try {
+  const moved: string[] = [];
+  try {
+    for (const suffix of ["-wal", "-shm", ""]) {
+      if (suffix && !fs.existsSync(from + suffix)) continue;
       fs.renameSync(from + suffix, to + suffix);
-    } catch (error: unknown) {
-      if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") continue;
-      const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[DB] Could not move ${path.basename(from + suffix)}: ${message}`);
+      moved.push(suffix);
     }
+  } catch (error: unknown) {
+    for (const suffix of moved) fs.renameSync(to + suffix, from + suffix);
+    throw error;
   }
 }
 
@@ -45,10 +47,26 @@ export function isUnfinishedInstall(db: Pick<SqliteAdapter, "prepare">): boolean
   }
 }
 
-/** The newest automatic backup that opens and has data: a copy of an empty database is no help. */
+// Checking a backup reads all of it, and a server that failed to start asks on every request.
+const usableBackups = new Map<string, string | null>();
+
+/** The newest automatic backup that is whole and has data. Looked up once per process. */
 function newestUsableBackup(backupDir: string): string | null {
-  if (!fs.existsSync(backupDir)) return null;
-  const files = listBackupIds(backupDir)
+  const known = usableBackups.get(backupDir);
+  if (known !== undefined) return known;
+  const found = findUsableBackup(backupDir);
+  usableBackups.set(backupDir, found);
+  return found;
+}
+
+function findUsableBackup(backupDir: string): string | null {
+  let ids: string[];
+  try {
+    ids = listBackupIds(backupDir);
+  } catch {
+    return null; // no such folder, or one that cannot be listed
+  }
+  const files = ids
     .flatMap((id) => {
       try {
         const file = resolveBackupFile(backupDir, id);
@@ -58,15 +76,17 @@ function newestUsableBackup(backupDir: string): string | null {
       }
     })
     .sort((left, right) => right.time - left.time);
-  return files.find(({ file }) => hasData(file))?.file ?? null;
+  return files.find(({ file }) => isUsableBackup(file))?.file ?? null;
 }
 
-function hasData(file: string): boolean {
+/** False for a damaged file and for a copy of an empty database, which is no help. */
+function isUsableBackup(file: string): boolean {
   let db: SqliteAdapter | null = null;
   try {
     db = tryOpenSync(file, { readonly: true });
-    // Reading the schema fails on a damaged file.
-    return !!db?.prepare("SELECT 1 FROM sqlite_master").get() && !isUnfinishedInstall(db);
+    const check = db?.prepare("PRAGMA quick_check(1)").get() as
+      { quick_check?: string } | undefined;
+    return check?.quick_check === "ok" && !!db && !isUnfinishedInstall(db);
   } catch {
     return false; // an older one may open
   } finally {

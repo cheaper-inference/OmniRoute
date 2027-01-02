@@ -1344,8 +1344,9 @@ export function getDbInstance(): SqliteDatabase {
           console.warn(`[DB] Renamed corrupt DB to ${path.basename(failedPath)}`);
           failedProbePath = failedPath;
           failedProbeMessage = message;
-        } catch {
-          /* ok */
+        } catch (renameError: unknown) {
+          const reason = renameError instanceof Error ? renameError.message : String(renameError);
+          console.warn(`[DB] Could not rename corrupt DB, left in place: ${reason}`);
         }
       }
     } finally {

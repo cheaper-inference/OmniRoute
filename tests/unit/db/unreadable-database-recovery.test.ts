@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { isUnfinishedInstall } from "../../../src/lib/db/unreadableDatabase.ts";
+import { isUnfinishedInstall, renameDatabase } from "../../../src/lib/db/unreadableDatabase.ts";
 import { startDatabase } from "../_helpers/startDatabase.ts";
 
 // Two first-start failures ended in the same misleading message, "Detected N pending migrations on
@@ -117,6 +117,87 @@ test("the steps in the error bring the data back", (t) => {
   const row = db.prepare("SELECT value FROM key_value WHERE namespace = 't'").get();
   db.close();
   assert.equal(row?.value, "from-backup");
+});
+
+/** A file that cannot be moved to `target`: a folder with something in it is in the way. */
+function blockRename(target: string): void {
+  fs.mkdirSync(target);
+  fs.writeFileSync(path.join(target, "in-the-way"), "");
+}
+
+test("a kept database does not come back without its write-ahead log", (t) => {
+  const dataDir = makeDataDir(t);
+  assert.equal(startDatabase(dataDir).error, null);
+  const keptFile = `${database(dataDir)}.probe-failed-${Date.UTC(2026, 11, 31)}`;
+  const writer = new DatabaseSync(database(dataDir));
+  writer.exec("INSERT INTO key_value (namespace, key, value) VALUES ('t', 'k', 'newest')");
+  // The newest write is only in the log.
+  fs.copyFileSync(database(dataDir), keptFile);
+  fs.copyFileSync(`${database(dataDir)}-wal`, `${keptFile}-wal`);
+  writer.close();
+  for (const suffix of ["", "-wal", "-shm"]) {
+    fs.rmSync(database(dataDir) + suffix, { force: true });
+  }
+
+  blockRename(`${database(dataDir)}-wal`);
+  assert.ok(startDatabase(dataDir).error?.includes(keptFile), "the error names the kept database");
+  assert.ok(fs.existsSync(keptFile) && fs.existsSync(`${keptFile}-wal`), "both stay together");
+  assert.equal(fs.existsSync(database(dataDir)), false);
+
+  fs.rmSync(`${database(dataDir)}-wal`, { recursive: true });
+  assert.equal(startDatabase(dataDir).error, null);
+  const db = new DatabaseSync(database(dataDir), { readOnly: true });
+  const row = db.prepare("SELECT value FROM key_value WHERE namespace = 't'").get();
+  db.close();
+  assert.equal(row?.value, "newest");
+});
+
+test("a database that cannot be moved stays whole under its name", (t) => {
+  const from = database(makeDataDir(t));
+  for (const blocked of ["", "-wal", "-shm"]) {
+    for (const suffix of ["", "-wal", "-shm"]) fs.writeFileSync(from + suffix, `file${suffix}`);
+    const to = `${from}.probe-failed-${blocked.length}`;
+    blockRename(to + blocked);
+    assert.throws(() => renameDatabase(from, to));
+    for (const suffix of ["", "-wal", "-shm"]) {
+      assert.equal(fs.readFileSync(from + suffix, "utf8"), `file${suffix}`, `blocked: ${blocked}`);
+    }
+  }
+});
+
+test("a backup with a damaged page is not recommended", (t) => {
+  const dataDir = makeDataDir(t);
+  fs.writeFileSync(database(dataDir), damaged);
+  const backups = path.join(dataDir, "db_backups");
+  fs.mkdirSync(backups);
+  const older = path.join(backups, "db_2026-12-29T10-00-00-000Z_pre-write.sqlite");
+  const newer = path.join(backups, "db_2026-12-30T10-00-00-000Z_pre-write.sqlite");
+  for (const [day, file] of [older, newer].entries()) {
+    execSql(
+      file,
+      `CREATE TABLE notes (body TEXT);
+       WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+       INSERT INTO notes SELECT printf('%0500d', i) FROM n;`
+    );
+    if (file === newer) {
+      const handle = fs.openSync(file, "r+");
+      fs.writeSync(handle, Buffer.alloc(4096, 0xff), 0, 4096, 4096 * 9);
+      fs.closeSync(handle);
+    }
+    const time = new Date(Date.UTC(2026, 11, 29 + day));
+    fs.utimesSync(file, time, time);
+  }
+  const { error } = startDatabase(dataDir);
+  assert.ok(error?.includes(`copy ${older} to `), String(error));
+});
+
+test("the error names the kept database when the backup folder cannot be listed", (t) => {
+  const dataDir = makeDataDir(t);
+  fs.writeFileSync(database(dataDir), damaged);
+  fs.writeFileSync(path.join(dataDir, "db_backups"), "not a folder");
+  const { error } = startDatabase(dataDir);
+  assert.ok(error?.includes(path.join(dataDir, kept(dataDir)[0])), String(error));
+  assert.match(error, /Nothing was deleted/);
 });
 
 test("an install stopped in its first migrations opens on the next start", (t) => {
