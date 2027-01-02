@@ -66,6 +66,11 @@ export function listenPort(): string {
   return process.env.PORT || process.env.DASHBOARD_PORT || process.env.API_PORT || "20128";
 }
 
+/** The port a URL connects to. `URL.port` is empty on the default port of the protocol. */
+export function effectivePort(url: URL): string {
+  return url.port || (url.protocol === "https:" ? "443" : "80");
+}
+
 export function isOwnListenerUrl(raw: string): boolean {
   let url: URL;
   try {
@@ -75,8 +80,7 @@ export function isOwnListenerUrl(raw: string): boolean {
   }
   const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   const loopback = host === "127.0.0.1" || host === "localhost" || host === "::1";
-  const port = url.port || (url.protocol === "https:" ? "443" : "80");
-  return loopback && port === listenPort();
+  return loopback && effectivePort(url) === listenPort();
 }
 
 export function isOwnListenerSelfHop(value: string | null | undefined): boolean {

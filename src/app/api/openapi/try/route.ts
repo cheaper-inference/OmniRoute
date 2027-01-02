@@ -9,6 +9,7 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import {
   INTERNAL_CALL_HEADER,
   INTERNAL_TEST_HEADER,
+  effectivePort,
   internalCallHeaders,
   listenPort,
 } from "@omniroute/open-sse/utils/selfHop";
@@ -132,7 +133,7 @@ export async function POST(request: NextRequest) {
       ...buildForwardHeaders(headers as Record<string, string>),
       ...callerAddressHeaders(request),
       // The address above says who is calling, so the server's own hop is not judged.
-      ...(targetUrl.port === listenPort() ? internalCallHeaders(targetUrl) : {}),
+      ...(effectivePort(targetUrl) === listenPort() ? internalCallHeaders(targetUrl) : {}),
     };
 
     // Forward auth from the dashboard session
